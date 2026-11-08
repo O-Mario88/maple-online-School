@@ -12,6 +12,8 @@ type designData struct {
 	Accounts map[string]account         `json:"accounts"`
 	API      map[string]json.RawMessage `json:"api"`
 	School   schoolDesigns              `json:"school"`
+	Access   accessDesigns              `json:"access"`
+	Hub      hubDesigns                 `json:"hub"`
 }
 
 type account struct {
@@ -71,14 +73,16 @@ type apiLive struct {
 	JoinURL         string `json:"join_url"`
 }
 
+// apiAssessment is the API's Assessment (openapi/maple.yaml), plus the class it was set for.
 type apiAssessment struct {
-	ID             int64  `json:"id"`
-	Title          string `json:"title"`
-	Description    string `json:"description"`
-	AssessmentType string `json:"assessment_type"`
-	TotalMarks     int    `json:"total_marks"`
-	ParentClass    int64  `json:"parent_class"`
-	IsPublished    bool   `json:"is_published"`
+	ID           int64  `json:"id"`
+	Title        string `json:"title"`
+	Instructions string `json:"instructions"`
+	Type         string `json:"type"`
+	MaxScore     string `json:"max_score"`
+	DueAt        string `json:"due_at"`
+	ParentClass  int64  `json:"parent_class"`
+	IsPublished  bool   `json:"is_published"`
 }
 
 type apiSubmission struct {
@@ -210,6 +214,18 @@ type schoolDesigns struct {
 			Method string `json:"method"`
 			Ref    string `json:"ref"`
 		} `json:"payments"`
+		Arrears []struct {
+			Name string `json:"name"`
+		} `json:"arrears"`
+		Installments []struct {
+			Title string `json:"title"`
+			Pct   string `json:"pct"`
+		} `json:"installments"`
+		Scholarships []struct {
+			Name   string `json:"name"`
+			Covers string `json:"covers"`
+			Budget string `json:"budget"`
+		} `json:"scholarships"`
 	} `json:"fees"`
 }
 

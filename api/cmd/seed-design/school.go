@@ -194,6 +194,12 @@ func (s *seeder) seedDesignClasses() error {
 
 // seedMemberships gives everyone a place in the schools their classes are in: staff by what they
 // do there, learners as students, the parent through their children.
+// The school accountant the seeder adds (see seedMemberships).
+const (
+	accountantName  = "Agnes Nakato"
+	accountantEmail = "accountant@" + designEmailDomain
+)
+
 func (s *seeder) seedMemberships() error {
 	head, err := s.user(s.data.Accounts["institution"].FullName)
 	if err != nil {
@@ -228,6 +234,16 @@ func (s *seeder) seedMemberships() error {
 			return err
 		}
 	}
+	// The school's accountant: a registrar (roles.Finance), so the fees, invoices, payments and ledger
+	// pages can be tested as the person who runs them. The designs name no one in this role.
+	accountant, err := s.person(accountantName, "teacher", accountantEmail)
+	if err != nil {
+		return err
+	}
+	if err := s.member(accountant, s.schools[1], "registrar"); err != nil {
+		return err
+	}
+	s.accountEmails["accountant"] = accountantEmail
 	// Teachers who only appear on the timetable or in messages teach subjects at the first school.
 	for name, role := range s.roles {
 		if role == "teacher" {

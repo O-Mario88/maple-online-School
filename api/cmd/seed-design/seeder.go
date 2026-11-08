@@ -71,10 +71,15 @@ func (s *seeder) steps() []step {
 		{"lessons and live classes", s.seedLessons},
 		{"assignments and grades", s.seedAssessments},
 		{"marks and report cards", s.seedMarks},
+		{"report card totals", s.seedCardTotals},
 		{"fees, invoices and payments", s.seedFinance},
 		{"library", s.seedLibrary},
 		{"messages", s.seedMessages},
 		{"notifications", s.seedNotices},
+		{"school network", s.seedNetwork},
+		{"school network posts", s.seedNetworkFeed},
+		{"plans and free months", s.seedAccess},
+		{"live classes hub", s.seedHub},
 	}
 }
 

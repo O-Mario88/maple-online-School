@@ -3,15 +3,62 @@ package main
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 )
 
 const (
-	currency         = "UGX"
-	minorPerShilling = 100 // the API keeps money in minor units; the designs write whole shillings
-	paidStatus       = "successful"
+	currency   = "UGX"
+	paidStatus = "successful"
 )
+
+// minor is a design amount (whole shillings) in the API's minor units. UGX has no smaller unit, so
+// the API's minor unit is the shilling itself (openapi: "Whole minor units (for UGX, shillings)").
+func minor(shillings int64) int64 { return shillings }
+
+// seedZone is Kampala's clock (UTC+3 all year), the day the school keeps its books in.
+var seedZone = time.FixedZone("EAT", 3*60*60)
+
+// planDays: the design's installments fall due this many days into term, so on the seeding day
+// the first three are 45, 28 and 15 days past (the ages of the debts the fees design lists) and
+// the last is still to come.
+var planDays = []int{15, 32, 45, 75}
+
+// paymentHour is when the designs' payments reach the bursar on their day.
+const paymentHour = 10
+
+// earlyPaymentDays: the sample API's payments came in this many days into term, before the
+// designed ones, so receipt numbers follow the dates.
+const earlyPaymentDays = 3
+
+// termStart is 08:00 on the term's first day, when the term's invoices go out.
+func termStart(now time.Time) time.Time {
+	d := now.In(seedZone).AddDate(0, 0, -termDaysBefore)
+	return time.Date(d.Year(), d.Month(), d.Day(), 8, 0, 0, 0, seedZone)
+}
+
+// installmentDue is when the i-th installment of the design's plan falls due.
+func installmentDue(start time.Time, i int) time.Time {
+	return start.AddDate(0, 0, planDays[min(i, len(planDays)-1)])
+}
+
+// paidOn is a design payment's day ("Oct 10, 2026") at 10:00: never before the invoice went out,
+// and nil (now) for a day still to come.
+func paidOn(day string, issued, now time.Time) *time.Time {
+	d, err := time.ParseInLocation("Jan 2, 2006", day, seedZone)
+	if err != nil {
+		return nil
+	}
+	at := d.Add(paymentHour * time.Hour)
+	switch {
+	case at.After(now):
+		return nil
+	case at.Before(issued):
+		at = issued.Add(2 * time.Hour)
+	}
+	return &at
+}
 
 // designAppliesToPrimaryOne: the fee structures that apply to Primary 1 (its own and "All Grades").
 func designAppliesToPrimaryOne(grade string) bool {
@@ -55,16 +102,18 @@ func (s *seeder) feeItem(fin *finance.PostgresStore, school int64, name string, 
 	return item, nil
 }
 
-func (s *seeder) bill(fin *finance.PostgresStore, class, by int64, items []finance.FeeItem) error {
+// bill invoices a class at the term's start, due on the day given (nil: no due date).
+func (s *seeder) bill(fin *finance.PostgresStore, class, by int64, items []finance.FeeItem, due *time.Time) error {
 	school := s.classSchool[class]
 	term := s.terms[school]
-	if _, _, err := fin.GenerateInvoices(s.ctx, finance.Generate{School: school, Class: class, Term: &term, Items: items, By: by}); err != nil {
+	issued := termStart(time.Now())
+	if _, _, err := fin.GenerateInvoices(s.ctx, finance.Generate{School: school, Class: class, Term: &term, Items: items, By: by, Due: due, IssuedAt: &issued}); err != nil {
 		return fmt.Errorf("bill class %d: %w", class, err)
 	}
 	return nil
 }
 
-func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor int64, how, ref string, by int64) error {
+func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor int64, how, ref string, by int64, at *time.Time) error {
 	student, err := s.user(studentName)
 	if err != nil {
 		return err
@@ -79,7 +128,7 @@ func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor
 	}
 	_, _, err = fin.RecordPayment(s.ctx, finance.NewPayment{
 		Invoice: invoice, AmountMinor: min(amountMinor, invoice.BalanceMinor), Method: how, Status: paidStatus,
-		IdempotencyKey: "design-" + ref, By: by,
+		IdempotencyKey: "design-" + ref, By: by, ReceivedAt: at,
 	})
 	if err != nil {
 		return fmt.Errorf("payment by %s: %w", studentName, err)
@@ -130,13 +179,14 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 		for _, l := range inv.Lines {
 			lines = append(lines, created[l.FeeItem])
 		}
-		if err := s.bill(fin, s.classes[inv.Class], head, lines); err != nil {
+		if err := s.bill(fin, s.classes[inv.Class], head, lines, nil); err != nil {
 			return err
 		}
 	}
+	early := termStart(time.Now()).AddDate(0, 0, earlyPaymentDays).Add(2 * time.Hour)
 	for i, inv := range invoices {
 		if inv.PaidMinor > 0 {
-			if err := s.pay(fin, s.fakeStudents[inv.Student], inv.PaidMinor, "bank", fmt.Sprintf("FAKE-%d", i+1), head); err != nil {
+			if err := s.pay(fin, s.fakeStudents[inv.Student], inv.PaidMinor, "bank", fmt.Sprintf("FAKE-%d", i+1), head, &early); err != nil {
 				return err
 			}
 		}
@@ -156,7 +206,7 @@ func (s *seeder) designFinance(fin *finance.PostgresStore, head int64) error {
 				level = &id
 			}
 		}
-		item, err := s.feeItem(fin, school, st.Item, st.Amount*minorPerShilling, level)
+		item, err := s.feeItem(fin, school, st.Item, minor(st.Amount), level)
 		if err != nil {
 			return err
 		}
@@ -164,15 +214,22 @@ func (s *seeder) designFinance(fin *finance.PostgresStore, head int64) error {
 			primaryOne = append(primaryOne, item)
 		}
 	}
+	now := time.Now()
+	start := termStart(now)
+	if err := s.seedPlan(fin, school, start); err != nil {
+		return err
+	}
+	// Each invoice falls due with the plan's last installment; arrears follow the plan before then.
+	due := installmentDue(start, len(s.data.School.Fees.Installments)-1)
 	for _, title := range s.data.School.Timetable.Classes {
-		if err := s.bill(fin, s.designClasses[title], head, primaryOne); err != nil {
+		if err := s.bill(fin, s.designClasses[title], head, primaryOne, &due); err != nil {
 			return err
 		}
 	}
 	for _, p := range s.data.School.Fees.Payments {
-		if err := s.pay(fin, p.Name, p.Amount*minorPerShilling, method(p.Method, p.Ref), p.Ref, head); err != nil {
+		if err := s.pay(fin, p.Name, minor(p.Amount), method(p.Method, p.Ref), p.Ref, head, paidOn(p.Date, start, now)); err != nil {
 			return err
 		}
 	}
-	return nil
+	return s.seedBursaries(fin, school, head)
 }

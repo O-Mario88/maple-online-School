@@ -43,6 +43,8 @@ func run() error {
 	dataPath := flag.String("data", filepath.Join("..", ".local", "design-data.json"), "the export from `npm run design:export`")
 	dbURL := flag.String("db", envOr("DESIGN_DATABASE_URL", defaultDB), "the local design database (its name must end in _design)")
 	accountsOut := flag.String("accounts", filepath.Join("..", ".local", "design-accounts.env"), "where to write the sign-in emails")
+	pagesPath := flag.String("pages", filepath.Join("..", ".local", "design-pages.json"), "every sample page, from `npm run design:export`")
+	appRoot := flag.String("app", filepath.Join("..", "mobile"), "the app folder the sample images are in")
 	flag.Parse()
 
 	name, err := checkTarget(*dbURL, os.Getenv("APP_ENV"))
@@ -82,9 +84,14 @@ func run() error {
 			return fmt.Errorf("%s: %w", step.name, err)
 		}
 	}
+	pages, images, err := seedPages(ctx, pool, *pagesPath, *appRoot)
+	if err != nil {
+		return fmt.Errorf("sample pages: %w", err)
+	}
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
+	fmt.Printf("Stored %d sample page groups and %d images.\n", pages, images)
 	fmt.Printf("Seeded %s: %d people, %d classes. Sign-in emails are in %s.\n", name, len(s.users), len(s.classes)+len(s.designClasses), *accountsOut)
 	return nil
 }

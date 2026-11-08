@@ -106,16 +106,39 @@ func (s *seeder) seedAssessments() error {
 	if err != nil {
 		return err
 	}
+	dues := make([]string, 0, len(items))
+	for _, a := range items {
+		if a.DueAt != "" {
+			dues = append(dues, a.DueAt)
+		}
+	}
+	// Due dates move with today like lessons do: the earliest is tomorrow, the rest keep their spacing.
+	dueOn, err := upcoming(dues)
+	if err != nil {
+		return err
+	}
 	for _, a := range items {
 		class := s.classes[a.ParentClass]
 		teacher, err := s.classTeacher(class)
 		if err != nil {
 			return fmt.Errorf("teacher of %s: %w", a.Title, err)
 		}
+		var due any
+		if a.DueAt != "" {
+			t, err := dueOn(a.DueAt)
+			if err != nil {
+				return err
+			}
+			due = endOfSchoolDay(t)
+		}
+		kind := a.Type
+		if kind == "" {
+			kind = assessmentKind
+		}
 		id, err := s.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published,
-			  created_by_id, created_at, term_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8) RETURNING id`,
-			a.Title, a.Description, assessmentKind, assessmentSource, a.TotalMarks, a.IsPublished, teacher, s.terms[s.classSchool[class]])
+			  created_by_id, created_at, term_id, due_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9) RETURNING id`,
+			a.Title, a.Instructions, kind, assessmentSource, a.MaxScore, a.IsPublished, teacher, s.terms[s.classSchool[class]], due)
 		if err != nil {
 			return fmt.Errorf("assignment %s: %w", a.Title, err)
 		}
@@ -247,4 +270,54 @@ func (s *seeder) designMarks() error {
 		}
 	}
 	return nil
+}
+
+// seedCardTotals sets every report card's overall score and grade the way the API does when it builds
+// a card (db/queries/reports.sql StudentTermAverage): the mean of the learner's subject totals for the
+// term within the card's school. It runs after every mark is in, so a card never contradicts the
+// marks beneath it; a card whose learner has no marks keeps the sample's figure.
+func (s *seeder) seedCardTotals() error {
+	rows, err := s.pool.Query(s.ctx, `
+		SELECT rc.id, avg(g.total_score)::float8
+		FROM grading_reportcard rc
+		JOIN grading_subjectgrade g ON g.student_id = rc.student_id AND g.term_id = rc.term_id
+		JOIN classes_class c ON c.id = g.assigned_class_id AND c.institution_id = rc.institution_id
+		GROUP BY rc.id`)
+	if err != nil {
+		return fmt.Errorf("report card means: %w", err)
+	}
+	type mean struct {
+		card  int64
+		value float64
+	}
+	var means []mean
+	for rows.Next() {
+		var m mean
+		if err := rows.Scan(&m.card, &m.value); err != nil {
+			rows.Close()
+			return err
+		}
+		means = append(means, m)
+	}
+	rows.Close()
+	for _, m := range means {
+		total := math.Round(m.value*100) / 100
+		if err := s.exec(`UPDATE grading_reportcard SET overall_score = $1, overall_grade_letter = $2 WHERE id = $3`, total, reports.Band(total).Grade, m.card); err != nil {
+			return fmt.Errorf("report card %d: %w", m.card, err)
+		}
+	}
+	return nil
+}
+
+// schoolDueHour is when work set in the designs falls due: 17:00, the end of the school day.
+const schoolDueHour = 17
+
+// endOfSchoolDay is 17:00 in Kampala on the day t falls on there; the designs' "23:59 UTC" would be 02:59.
+func endOfSchoolDay(t time.Time) time.Time {
+	kampala, err := time.LoadLocation("Africa/Kampala")
+	if err != nil {
+		kampala = time.FixedZone("EAT", 3*60*60) // Kampala keeps UTC+3 all year
+	}
+	local := t.In(kampala)
+	return time.Date(local.Year(), local.Month(), local.Day(), schoolDueHour, 0, 0, 0, kampala)
 }

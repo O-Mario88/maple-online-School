@@ -69,6 +69,9 @@ func (s *seeder) slot(class int64, day int, start, end, roomName, teacherName st
 		day, start, end, class, school, room, teacher, s.terms[school], subj)
 }
 
+// designDay is the timetable API's day for the designs' n-th weekday column (0 = Monday, as the API counts).
+func designDay(column int) int { return column }
+
 // seedTimetable: the fake API's three Monday lessons, and Primary 1A's whole designed week.
 func (s *seeder) seedTimetable() error {
 	slots, err := apiList[apiSlot](s.data, "/api/v1/scheduling/timetable/")
@@ -90,7 +93,7 @@ func (s *seeder) seedTimetable() error {
 			return err
 		}
 		for i, l := range row.Lessons {
-			if err := s.slot(class, i+1, start, end, l.Room, l.Teacher, s.subject(l.Subject)); err != nil {
+			if err := s.slot(class, designDay(i), start, end, l.Room, l.Teacher, s.subject(l.Subject)); err != nil {
 				return err
 			}
 		}
