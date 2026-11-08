@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/finance/fees';
 
 import type { BillingState, PayFor, Plan } from './useBilling';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const NAVY = Maple.navy;
 const BODY = Maple.body;
@@ -285,7 +286,7 @@ export function BillingDialogs({ s }: { s: BillingState }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(8,12,20,0.5)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint080C14A50 },
   dialog: { width: '100%', maxWidth: 460, maxHeight: '90%', borderRadius: 14, backgroundColor: Maple.surface, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16 },
   title: { fontSize: 17, fontWeight: '700', color: NAVY },

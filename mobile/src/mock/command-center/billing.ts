@@ -3,6 +3,7 @@
  * Statuses are not stored: the pages work them out from due dates and payments.
  */
 import type { Invoice, InvoiceLine } from '@/features/command/logic/invoices';
+import { dayLabel } from '@/lib/day-label';
 import type { Filing, TaxTxn } from '@/features/command/logic/tax';
 
 import type { KpiData } from './shared';
@@ -20,7 +21,7 @@ export interface InvoiceRow extends Invoice {
   recurring: boolean;
 }
 
-const D = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const D = dayLabel;
 export const dateLabel = D;
 
 const line = (description: string, qty: number, unitPrice: number): InvoiceLine => ({ description, qty, unitPrice });

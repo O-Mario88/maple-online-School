@@ -12,6 +12,7 @@ const invoice = (id: number, student: number, name: string, total: number, paid:
   currency: 'UGX',
   total_minor: total,
   paid_minor: paid,
+  credited_minor: 0,
   balance_minor: total - paid,
   status,
   due_date: null,
@@ -39,5 +40,9 @@ describe('studentBalances', () => {
 describe('exportFileName', () => {
   it('names the CSV after the school and the day, safe for any file system', () => {
     expect(exportFileName('St. Mary’s Kitende', new Date(2026, 10, 3))).toBe('st-mary-s-kitende-journal-2026-11-03.csv');
+  });
+
+  it('names other exports by what they hold', () => {
+    expect(exportFileName('Kampala Hill', new Date(2026, 10, 7), 'arrears')).toBe('kampala-hill-arrears-2026-11-07.csv');
   });
 });

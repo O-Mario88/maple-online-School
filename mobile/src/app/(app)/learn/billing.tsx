@@ -12,6 +12,7 @@ import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The billing reference's desktop panel (x 16–1170 of 1536), laid out in its pixels. */
 const BILLING_REF_WIDTH = 1154;
@@ -149,5 +150,5 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 13, color: NAVY },
   tabTextOn: { fontWeight: '600', color: Maple.blue },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.92)', fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
 });

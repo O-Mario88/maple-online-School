@@ -53,6 +53,14 @@ export function financeSchools(memberships: readonly MembershipLike[]): SchoolCh
   return out;
 }
 
+/** A typed amount in whole shillings ("1,200,000"), or null for anything that isn't a positive whole number. */
+export function parseAmount(text: string): number | null {
+  const cleaned = text.replace(/[,\s]/g, '');
+  if (!/^\d+$/.test(cleaned)) return null;
+  const n = Number(cleaned);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
 /** A fresh key for one payment attempt, so a retry can't charge twice. */
 export function newIdempotencyKey(): string {
   const random = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);

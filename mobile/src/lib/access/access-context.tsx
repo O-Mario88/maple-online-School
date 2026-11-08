@@ -1,13 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { useGlobalSearchParams } from 'expo-router';
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { api } from '@/lib/api/client';
+import { useAuth, useMe } from '@/lib/auth/auth-context';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
 import type { PayPlan } from '@/mock/access';
 
 import { type Payer, payerFor, resourceFor } from './areas';
 import { freeAllows, type FreeUse, monthOf, noFreeUse, recordFree } from './free';
+import { accessFromApi } from './from-api';
 import { guestLock } from './guest';
 import { type Access, accessOn, dayLabel, type Feature, featureOpen, type LockReason, lockReason, localToday, planOverride, type Resource, samplePlan, type Tier, trialEnd, trialOverride } from './trial';
 
@@ -66,18 +69,23 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const today = localToday();
   const payer = guest ? null : payerFor(portal);
   const sample = mock?.shared.access;
+  const live = useLiveAccess(!mock && !guest ? payer : null);
 
   const access = useMemo(() => {
-    if (!payer || !sample) return null;
+    // A real account stands where the API says: its free month, plan and tier.
+    if (!sample) return live?.access ?? null;
+    if (!payer) return null;
     // Signing up after browsing free starts the free month today.
     const plan = samplePlan(sample.trialDaysUsed[payer], today, preview ?? (joinedFromGuest ? 'active' : null), previewTier ?? 'pro');
     const bought = paid[payer];
     return accessOn(bought ? { ...plan, paidUntil: bought.until, tier: bought.tier } : plan, today);
-  }, [payer, sample, today, preview, previewTier, paid, joinedFromGuest]);
+  }, [payer, sample, today, preview, previewTier, paid, joinedFromGuest, live]);
 
   const pay = useCallback(
     (planId: string) => {
       if (!payer) return '';
+      // A real account's plan is paid through the payments connector; nothing is marked paid here.
+      if (!sample) return 'Paying for a plan opens once mobile money is connected. Nothing has been charged.';
       const until = trialEnd(today);
       const chosen = sample?.plans[payer].find((x) => x.id === planId);
       setPaid((p) => ({ ...p, [payer]: { until, tier: chosen?.tier } }));
@@ -120,8 +128,8 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AccessValue>(
-    () => ({ guest, payer, access, plans: payer && sample ? sample.plans[payer] : [], payWith: sample?.payWith ?? '', pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen }),
-    [guest, payer, access, sample, pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen],
+    () => ({ guest, payer, access, plans: payer && sample ? sample.plans[payer] : (live?.plans ?? []), payWith: sample?.payWith ?? '', pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen }),
+    [guest, payer, access, sample, live, pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen],
   );
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 }
@@ -135,4 +143,23 @@ export function useAccess(): AccessValue {
 /** Access where there may be no provider (public pages outside the app): null there. */
 export function useOptionalAccess(): AccessValue | null {
   return useContext(AccessContext);
+}
+
+/** Roles that hold no school plan: a school's plan is shown to its staff. */
+const NOT_STAFF: ReadonlySet<string> = new Set(['student', 'parent']);
+
+/** A real account's standing and plans from the API (GET /api/v1/access/); null in sample builds and for non-payers. */
+function useLiveAccess(payer: Payer | null) {
+  const me = useMe();
+  const school = payer === 'school' ? (me.data?.memberships.find((m) => m.status === 'active' && !NOT_STAFF.has(m.role))?.institution_id ?? null) : null;
+  const res = useQuery({
+    queryKey: ['access', payer, school],
+    enabled: payer !== null && (payer !== 'school' || school !== null),
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/access/', { params: { query: { payer: payer as Payer, ...(school !== null ? { school } : {}) } } });
+      if (error || !data) throw new Error('Could not load your plan.');
+      return accessFromApi(data);
+    },
+  });
+  return res.data ?? null;
 }

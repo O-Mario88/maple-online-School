@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { Btn } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, MUTED, NAVY, RED, WHITE } from '@/features/portal/tokens';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 export interface Field {
   key: string;
@@ -110,7 +111,7 @@ export function amount(v: string | undefined): number {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(10,20,50,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0A1432A45 },
   box: { width: '100%', maxWidth: 520, maxHeight: '90%', gap: 12, padding: 20, borderRadius: 16, backgroundColor: WHITE },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1, fontSize: 18, fontWeight: '800', color: NAVY },

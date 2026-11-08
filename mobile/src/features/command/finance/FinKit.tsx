@@ -19,6 +19,7 @@ import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const F = '/command/finance';
 /** The finance references are drawn 1672 wide; pages lay out at that width and scale to the window. */
@@ -399,7 +400,7 @@ const styles = StyleSheet.create({
   meAvatar: { width: 44, height: 44, borderRadius: 22 },
   meName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   meRole: { marginTop: 1, fontSize: 12.5, color: BODY },
-  promo: { alignItems: 'center', gap: 8, marginTop: 'auto', paddingVertical: 18, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  promo: { alignItems: 'center', gap: 8, marginTop: 'auto', paddingVertical: 18, paddingHorizontal: 12, borderRadius: 14, backgroundColor: Overlay.whiteA7, borderWidth: 1, borderColor: Overlay.whiteA10 },
   promoIcon: { width: 54, height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   promoTitle: { fontSize: 18, lineHeight: 22, fontWeight: '800', color: WHITE, textAlign: 'center' },
   promoBody: { fontSize: 12.5, lineHeight: 18, color: Maple.blueLine, textAlign: 'center' },
@@ -425,7 +426,7 @@ const styles = StyleSheet.create({
   statCaption: { fontSize: 12, fontWeight: '600', color: BODY },
   deltaPill: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   deltaText: { fontSize: 12, fontWeight: '800' },
-  track: { height: 6, marginTop: 8, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.85)', overflow: 'hidden' },
+  track: { height: 6, marginTop: 8, borderRadius: 3, backgroundColor: Overlay.whiteA85, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
   panel: { gap: 10, padding: 15, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   panelHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },

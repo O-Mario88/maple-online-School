@@ -28,11 +28,11 @@ export function studentBalances(invoices: readonly Invoice[]): StudentBalance[] 
   return [...rows.values()].sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
 }
 
-/** "st-mary-s-kitende-journal-2026-11-03.csv": the school's name made safe for a file name. */
-export function exportFileName(school: string, day = new Date()): string {
+/** "st-mary-s-kitende-journal-2026-11-03.csv": the school's name made safe for a file name, then what the file holds. */
+export function exportFileName(school: string, day = new Date(), kind: 'journal' | 'arrears' | 'payments' | 'statements' = 'journal'): string {
   const slug = school
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `${slug || 'school'}-journal-${localToday(day)}.csv`;
+  return `${slug || 'school'}-${kind}-${localToday(day)}.csv`;
 }

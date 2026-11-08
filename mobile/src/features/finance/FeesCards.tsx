@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge, Body, Button, Card, ErrorText, Field, Loading, Row } from '@/components/ui';
-import { formatMoney, invoiceStatusLabel, type Invoice, type SchoolChoice } from '@/lib/finance/fees';
+import { formatMoney, invoiceStatusLabel, parseAmount, type Invoice, type SchoolChoice } from '@/lib/finance/fees';
 import {
   useAddFeeItem,
   useCheckout,
@@ -14,13 +14,9 @@ import {
   useSummary,
 } from '@/lib/finance/queries';
 import { useClasses } from '@/lib/school/queries';
+import { shortDate } from '@/lib/format/dates';
 
 const tick = (on: boolean, label: string) => (on ? `✓ ${label}` : label);
-
-function wholeNumber(text: string): number | null {
-  const n = Number(text.replace(/[,\s]/g, ''));
-  return Number.isInteger(n) && n > 0 ? n : null;
-}
 
 // ---- families --------------------------------------------------------------------------
 
@@ -38,7 +34,7 @@ export function FamilyInvoicesCard() {
         <View key={inv.id}>
           <Row
             title={`${inv.number} · ${inv.student_name}`}
-            detail={`${formatMoney(inv.total_minor, inv.currency)} · balance ${formatMoney(inv.balance_minor, inv.currency)}${inv.due_date ? ` · due ${inv.due_date}` : ''}`}
+            detail={`${formatMoney(inv.total_minor, inv.currency)} · balance ${formatMoney(inv.balance_minor, inv.currency)}${inv.due_date ? ` · due ${shortDate(inv.due_date)}` : ''}`}
             badge={<Badge label={invoiceStatusLabel(inv.status)} tone={inv.status === 'paid' ? 'good' : 'accent'} />}
           />
           {inv.balance_minor > 0 && inv.status !== 'void' ? (
@@ -61,7 +57,7 @@ function PayPanel({ invoice, onDone }: { invoice: Invoice; onDone: () => void })
   const payment = usePayment(paymentId);
 
   async function pay() {
-    const minor = wholeNumber(amount);
+    const minor = parseAmount(amount);
     if (!minor || minor > invoice.balance_minor) {
       setProblem(`Enter an amount up to ${formatMoney(invoice.balance_minor, invoice.currency)}.`);
       return;
@@ -133,7 +129,7 @@ function FeeItemsCard({ school }: { school: SchoolChoice }) {
   const [problem, setProblem] = useState<string | null>(null);
 
   async function save() {
-    const minor = wholeNumber(amount);
+    const minor = parseAmount(amount);
     if (!name.trim() || !minor) {
       setProblem('Give the fee a name and an amount in shillings.');
       return;
@@ -212,7 +208,7 @@ function RecordPaymentCard({ school }: { school: SchoolChoice }) {
   const inv = open.find((i) => i.id === invoiceId) ?? open[0];
 
   async function submit() {
-    const minor = wholeNumber(amount);
+    const minor = parseAmount(amount);
     if (!minor || minor > inv.balance_minor) {
       setProblem(`Enter an amount up to ${formatMoney(inv.balance_minor, inv.currency)}.`);
       return;

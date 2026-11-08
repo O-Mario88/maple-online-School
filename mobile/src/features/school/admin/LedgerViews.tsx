@@ -11,6 +11,7 @@ import type { LedgerTx } from '@/mock/school-admin';
 import { AdminDesk, AdminPhone, BigButton, Cell, type Column, DataTable, Face, Legend, ListCard, ListRow, MiniBtn, money, PageHead, Pager, Search, SelectBox, Segments, StatusCell, useChoice, useSelection } from '../kit/AdminKit';
 import { BarChart, Donut, DonutLabel } from '../kit/Charts';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type Admin = MockData['schoolAdmin'];
 type Ledger = Admin['ledger'];
@@ -369,7 +370,7 @@ const styles = StyleSheet.create({
   txSearch: { width: 180 },
   txFoot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   exports: { flexDirection: 'row', gap: 10 },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(15,23,42,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: Overlay.tint0F172AA45 },
   modal: { width: '100%', maxWidth: 480, gap: 10, padding: 22, borderRadius: 16, backgroundColor: WHITE },
   modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   modalTitle: { fontSize: 20, fontWeight: '800', color: NAVY },

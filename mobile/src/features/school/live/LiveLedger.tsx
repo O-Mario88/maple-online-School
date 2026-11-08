@@ -1,28 +1,19 @@
 import { useState } from 'react';
-import { Platform, Share } from 'react-native';
 
 import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Segmented, Stat } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { financeSchools, formatMoney, invoiceStatusLabel, type Invoice, type SchoolChoice } from '@/lib/finance/fees';
 import { exportFileName, type StudentBalance, studentBalances } from '@/lib/finance/ledger';
 import { fetchJournalCsv, useSchoolInvoices, useStatement, useSummary, useVoidInvoice } from '@/lib/finance/queries';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
+import { shortDate } from '@/lib/format/dates';
 
 const CURRENCY = 'UGX';
 
 /** Save the journal: a download on the web, the share sheet on phones. */
 async function exportJournal(school: SchoolChoice) {
-  const csv = await fetchJournalCsv(school.id);
-  if (Platform.OS === 'web') {
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = exportFileName(school.name);
-    a.click();
-    URL.revokeObjectURL(url);
-    return;
-  }
-  await Share.share({ title: exportFileName(school.name), message: csv });
+  await saveCsv(exportFileName(school.name), await fetchJournalCsv(school.id));
 }
 
 /** An invoice line; an unpaid invoice can be cancelled with a second tap. */
@@ -43,7 +34,7 @@ function InvoiceRow({ inv }: { inv: Invoice }) {
   return (
     <Row
       title={`${inv.number} · ${formatMoney(inv.total_minor, inv.currency)}`}
-      detail={`${invoiceStatusLabel(inv.status)} · paid ${formatMoney(inv.paid_minor, inv.currency)}${inv.due_date ? ` · due ${inv.due_date}` : ''}`}
+      detail={`${invoiceStatusLabel(inv.status)} · paid ${formatMoney(inv.paid_minor, inv.currency)}${inv.due_date ? ` · due ${shortDate(inv.due_date)}` : ''}`}
       badge={
         canCancel ? (
           <Button compact variant={confirming ? 'danger' : 'ghost'} label={confirming ? 'Tap again to cancel' : 'Cancel invoice'} busy={cancel.isPending} onPress={onCancel} />
