@@ -13,9 +13,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
+	"github.com/O-Mario88/maple-online-School/api/internal/bootcamps"
 	"github.com/O-Mario88/maple-online-School/api/internal/careers"
 	"github.com/O-Mario88/maple-online-School/api/internal/config"
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum"
+	"github.com/O-Mario88/maple-online-School/api/internal/designpages"
 	"github.com/O-Mario88/maple-online-School/api/internal/family"
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
@@ -26,17 +29,25 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/lessons"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/netfeed"
 	"github.com/O-Mario88/maple-online-School/api/internal/network"
+	"github.com/O-Mario88/maple-online-School/api/internal/openclasses"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/postgres"
+	"github.com/O-Mario88/maple-online-School/api/internal/reminders"
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 	"github.com/O-Mario88/maple-online-School/api/internal/school"
 	"github.com/O-Mario88/maple-online-School/api/internal/server"
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 	"github.com/O-Mario88/maple-online-School/api/internal/timetable"
+	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 )
 
 const shutdownGrace = 15 * time.Second
+
+// reminderPass is how often due reminders are sent.
+const reminderPass = time.Minute
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
@@ -82,14 +93,29 @@ func run() error {
 	watch := insights.NewHandler(insights.NewPostgresStore(pool), auth.RequireUser)
 	talk := messages.NewHandler(messages.NewPostgresStore(pool), auth.RequireUser)
 	compass := careers.NewHandler(careers.NewPostgresStore(pool), auth.RequireUser)
+	standing := access.NewHandler(access.NewPostgresStore(pool), auth.RequireUser)
+	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
+	images := media.NewHandler(media.NewPostgresStore(pool), media.DiskBlobs{Dir: cfg.MediaDir}, signer, auth.RequireUser)
+	camps := bootcamps.NewHandler(bootcamps.NewPostgresStore(pool), auth.RequireUser)
+	feed := netfeed.NewHandler(netfeed.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), auth.RequireUser)
+	open := openclasses.NewHandler(openclasses.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), auth.RequireUser)
+	remind := reminders.NewPostgresStore(pool)
+	go remind.Run(ctx, reminderPass)
+	rescue := tutoring.NewHandler(tutoring.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), auth.RequireUser)
 	directory := network.NewHandler(network.NewPostgresStore(pool), auth.RequireUser)
 	join := signup.NewHandler(signup.NewPostgresStore(pool), signup.Signer{Key: cfg.JWTSigningKey}, mailer(cfg.SMTP), cfg.AppURL)
 
+	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, auth.RequireUser).Mount, feed.Mount}
+	if cfg.DesignPages {
+		// The local design database's sample pages (config allows this only on a *_design database, never in production).
+		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)
+		slog.Warn("serving the design database's sample pages (DESIGN_PAGES is on)")
+	}
 	handler, err := server.NewRouter(server.Options{
 		Pinger:            pool,
 		CORSOrigins:       cfg.CORSOrigins,
 		TrustProxyHeaders: cfg.TrustProxyHeaders,
-		Modules:           []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount},
+		Modules:           modules,
 	})
 	if err != nil {
 		return err

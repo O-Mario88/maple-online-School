@@ -1580,6 +1580,19 @@ paths:
               schema: { $ref: "#/components/schemas/Invoice" }
         "409": { description: The invoice has payments }
   /api/v1/finance/payments/:
+    get:
+      summary: A school's payments, newest first (finance staff)
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { name: school, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: A page of payments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentPage" }
+        "400": { description: No school chosen }
+        "403": { $ref: "#/components/responses/Forbidden" }
     post:
       summary: Record cash or a bank deposit (finance staff)
       parameters: [{ name: Idempotency-Key, in: header, required: true, description: "A unique key per payment attempt; a retry with the same key returns the first result", schema: { type: string, maxLength: 100 } }]
@@ -1639,6 +1652,182 @@ paths:
         "200": { description: Applied (or already applied) }
         "401": { description: Bad signature }
         "409": { description: Amount or currency doesn't match }
+  /api/v1/finance/reminders/:
+    post:
+      summary: Remind the families of learners in arrears, in the app (finance staff); at most once a day per learner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [school]
+              properties:
+                school: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: How many families were reminded, and how many were skipped because they were reminded in the last day
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reminders" }
+        "400": { description: No school chosen }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/media/:
+    post:
+      summary: Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents
+      requestBody:
+        required: true
+        content:
+          image/*: { schema: { type: string, format: binary } }
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        "201":
+          description: Stored, with a signed link to it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaUpload" }
+        "401": { description: Sign in first }
+        "413": { description: Over 5 MB }
+        "415": { description: Not a JPEG, PNG or WebP image }
+  /api/v1/media/{id}/:
+    get:
+      summary: An image, by its signed link (the API hands these out; they expire)
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: exp, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: sig, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The image, cached privately for an hour, content: { image/*: { schema: { type: string, format: binary } } } }
+        "403": { description: The link has expired or isn't valid }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/media/profile-photo/:
+    put:
+      summary: Use one of your uploaded images as your profile photo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [media], properties: { media: { type: string, format: uuid } } }
+      responses:
+        "200":
+          description: Set
+          content:
+            application/json:
+              schema: { type: object, required: [media, url], properties: { media: { type: string, format: uuid }, url: { type: string } } }
+        "403": { description: The image isn't one you uploaded }
+  /api/v1/access/:
+    get:
+      summary: Where a payer stands (free month, paid or locked) and the plans they can buy
+      parameters:
+        - { name: payer, in: query, required: true, schema: { type: string, enum: [learner, teacher, school] } }
+        - { name: school, in: query, description: The school, for payer=school (its staff only), schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The payer's standing and plans
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Access" }
+        "400": { description: No payer, or no school for a school's plan }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/finance/installments/:
+    get:
+      summary: A school's installment plans, one term's with ?term= (finance staff)
+      parameters:
+        - { name: school, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The plan's installments in order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallmentList" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Replace a term's installment plan (finance staff). Shares add up to 100% and fall due in order; an empty list clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [school, term, items]
+              properties:
+                school: { type: integer, format: int64 }
+                term: { type: integer, format: int64 }
+                items:
+                  type: array
+                  maxItems: 12
+                  items:
+                    type: object
+                    required: [title, due_date, percent]
+                    properties:
+                      title: { type: string, maxLength: 80 }
+                      due_date: { type: string, format: date }
+                      percent: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The plan as saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallmentList" }
+        "400": { description: The plan doesn't add up, isn't in order, or the term isn't the school's }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/finance/bursaries/:
+    get:
+      summary: A school's bursaries and scholarships, with what each has awarded (finance staff)
+      parameters: [{ name: school, in: query, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The bursaries
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BursaryList" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Create a bursary or scholarship (finance staff)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [school, name, percent, applies_to, budget_minor]
+              properties:
+                school: { type: integer, format: int64 }
+                name: { type: string, maxLength: 80 }
+                percent: { type: integer, minimum: 1, maximum: 100 }
+                applies_to: { type: string, enum: [tuition, all] }
+                budget_minor: { type: integer, format: int64 }
+                currency: { type: string, default: UGX }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } }
+        "400": { description: A field is missing or out of range }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/finance/bursaries/{id}/awards/:
+    post:
+      summary: Apply a bursary to an invoice (finance staff); posts an adjustment journal and tells the family
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [invoice], properties: { invoice: { type: integer, format: int64 } } }
+      responses:
+        "201":
+          description: Awarded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BursaryAward" }
+        "400": { description: Nothing left to cover, or over the bursary's budget }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: This bursary already covers the invoice }
   /api/v1/finance/students/{id}/statement/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }, { name: school, in: query, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -1786,6 +1975,364 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Already submitted }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/tutoring/tutors/:
+    get:
+      summary: Tutors taking Homework Rescue sessions now, most reviewed first
+      parameters:
+        - { name: subject, in: query, description: Only this subject, schema: { type: string } }
+      responses:
+        "200":
+          description: The tutors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/Tutor" } }
+  /api/v1/tutoring/bookings/:
+    get:
+      summary: Your rescue sessions, as the learner or the tutor, newest first
+      responses:
+        "200":
+          description: The bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/TutorBooking" } }
+    post:
+      summary: Book a rescue with a tutor, starting now, paid from your wallet (learners)
+      parameters: [{ name: Idempotency-Key, in: header, required: true, description: "A unique key per tap; a retry with the same key returns the first booking and charges nothing", schema: { type: string, maxLength: 100 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tutor]
+              properties:
+                tutor: { type: integer, format: int64 }
+      responses:
+        "201": { description: Booked, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "200": { description: The same Idempotency-Key booked before; this is that booking, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "402": { description: The wallet can't pay for this session, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/wallet/:
+    get:
+      summary: Your Maple wallet balance and latest movements
+      responses:
+        "200": { description: The wallet, content: { application/json: { schema: { $ref: "#/components/schemas/Wallet" } } } }
+  /api/v1/bootcamps/:
+    get:
+      summary: Published bootcamps with their schedule and progress; ?mine=1 for the learner's own
+      parameters:
+        - { name: mine, in: query, schema: { type: string, enum: ["1"] } }
+      responses:
+        "200":
+          description: The bootcamps
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/Bootcamp" } }
+  /api/v1/bootcamps/{id}/enrol/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Enrol in a bootcamp, paid from your wallet when it has a price (learners). Enrolling again charges nothing.
+      responses:
+        "201": { description: Enrolled, content: { application/json: { schema: { $ref: "#/components/schemas/BootcampEnrolment" } } } }
+        "200": { description: Already enrolled, content: { application/json: { schema: { $ref: "#/components/schemas/BootcampEnrolment" } } } }
+        "402": { description: The wallet can't pay for this bootcamp, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/bootcamps/sessions/:
+    get:
+      summary: The sessions of your bootcamps on these Kampala days (to included, at most 62 days)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The sessions in time order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/BootcampSession" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/bootcamps/sessions/{id}/join/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Open a session's room (from 10 minutes before it starts until it ends) and count you as attending
+      responses:
+        "200":
+          description: The room
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [meeting_link]
+                properties:
+                  meeting_link: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The room isn't open yet, or the session has ended, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/open-classes/:
+    get:
+      summary: Maple's open live classes and help sessions on these Kampala days (to included, at most 62 days), with whether you added each
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The classes in time order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/OpenClass" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/open-classes/{id}/save/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Add an open class to your calendar (learners)
+      responses:
+        "200":
+          description: Added
+          content:
+            application/json:
+              schema: { type: object, required: [class, saved], properties: { class: { type: integer, format: int64 }, saved: { type: boolean } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take an open class off your calendar
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/open-classes/{id}/join/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Open the class's room (from 10 minutes before it starts until it ends)
+      responses:
+        "200":
+          description: The room
+          content:
+            application/json:
+              schema: { type: object, required: [meeting_link], properties: { meeting_link: { type: string } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not open yet, or ended, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/reminders/:
+    get:
+      summary: Your reminders for what hasn't started yet
+      responses:
+        "200":
+          description: The reminders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/Reminder" } }
+    post:
+      summary: Remind me 15 minutes before a live class, bootcamp session or open class on my schedule; a second request changes nothing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item]
+              properties:
+                item: { type: string, pattern: "^(live|camp|open):[0-9]+$", description: "live:<live session>, camp:<bootcamp session> or open:<open class>" }
+      responses:
+        "201": { description: Set, content: { application/json: { schema: { $ref: "#/components/schemas/Reminder" } } } }
+        "200": { description: Already set, content: { application/json: { schema: { $ref: "#/components/schemas/Reminder" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: It has already started, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      summary: Turn a reminder off before it is sent
+      parameters:
+        - { name: item, in: query, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Off }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/network/feed/:
+    get:
+      summary: School Network posts the viewer may see (their own class, level, school and the teacher network), newest first
+      parameters:
+        - { name: tab, in: query, schema: { type: string, enum: [all, following, schools, teachers, learners, from-learners, questions, projects, ideas, resources, events, opportunities, my-school] } }
+      responses:
+        "200":
+          description: The posts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/NetPost" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/network/posts/:
+    post:
+      summary: Post to School Network. Teachers reach only classes and levels they teach; learners only their own class or level (held for a moderator); a verified school posts publicly through its leaders.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NetPostInput" }
+      responses:
+        "201":
+          description: Saved, published or waiting for a moderator
+          content:
+            application/json:
+              schema: { type: object, required: [id, status], properties: { id: { type: integer, format: int64 }, status: { type: string, enum: [published, pending] } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: One post, if the viewer may see it
+      responses:
+        "200": { description: The post, content: { application/json: { schema: { $ref: "#/components/schemas/NetPost" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/network/posts/{id}/answers/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: A question's answers as far as the viewer may see them (others' only after answering, when the teacher set it so)
+      responses:
+        "200":
+          description: The answers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results, shown]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  shown: { type: string, enum: [none, own, all] }
+                  results: { type: array, items: { $ref: "#/components/schemas/NetAnswer" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: A learner's one answer to a question they can see
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string } } } } } }
+      responses:
+        "201": { description: Answered, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already answered, or the question has closed, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/network/answers/{id}/feedback/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: The asking teacher's feedback on an answer
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { feedback: { type: string }, helpful: { type: boolean } } } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 }, helpful: { type: boolean } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/reactions/{kind}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [like, helpful, save, join] } }
+    put:
+      summary: Like, mark helpful, save, or join a project
+      responses: { "204": { description: Done }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      summary: Take a reaction back
+      responses: { "204": { description: Done } }
+  /api/v1/network/posts/{id}/comments/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: Published comments, and the viewer's own waiting for a moderator
+      responses:
+        "200":
+          description: The comments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/NetComment" } }
+    post:
+      summary: Comment on a post; a learner's comment waits for a moderator
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string } } } } } }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { type: object, required: [id, status], properties: { id: { type: integer, format: int64 }, status: { type: string } } } } } }
+  /api/v1/network/posts/{id}/report/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Report a post to the moderators; it leaves the reporter's feed at once
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses: { "204": { description: Reported }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/network/moderation/:
+    get:
+      summary: Posts waiting for a moderator and reported posts, for the schools the viewer leads (all, for Maple's moderators)
+      responses:
+        "200":
+          description: The queue
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/NetQueueItem" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/moderate/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Publish or remove a post the viewer moderates
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [publish, remove] } } } } } }
+      responses: { "200": { description: Decided }, "403": { $ref: "#/components/responses/Forbidden" } }
+  /api/v1/network/schools/{id}/follow/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Follow a school's posts
+      responses: { "204": { description: Following } }
+    delete:
+      summary: Stop following a school
+      responses: { "204": { description: Not following } }
 components:
   parameters:
     Page:
@@ -2402,7 +2949,7 @@ components:
         correct_answer: { type: string, description: Staff only }
     Assessment:
       type: object
-      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, questions]
+      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -2417,6 +2964,7 @@ components:
         term: { type: [integer, "null"], format: int64 }
         topic: { type: [integer, "null"], format: int64 }
         window: { type: [integer, "null"], format: int64 }
+        due_at: { type: [string, "null"], format: date-time, description: "When the work is due; null for open-ended work" }
         questions:
           type: array
           items: { $ref: "#/components/schemas/Question" }
@@ -2429,6 +2977,7 @@ components:
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
         max_score: { type: string, description: "Defaults to 100" }
         is_published: { type: boolean, default: false }
+        due_at: { type: string, format: date-time, description: "Optional; refused when it has already passed" }
     Submission:
       type: object
       required: [id, assessment, student, status, submitted_at, answers_data, total_score]
@@ -2722,7 +3271,7 @@ components:
         email: { type: string }
     LibraryItem:
       type: object
-      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name]
+      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -2749,6 +3298,7 @@ components:
         uploader_name: { type: string }
         subject_name: { type: string }
         topic_name: { type: string }
+        class_level_name: { type: string, description: "The class level's short name (P6, S2); empty for an item for every level" }
     LibraryItemInput:
       type: object
       properties:
@@ -2877,7 +3427,7 @@ components:
         amount_minor: { type: integer, format: int64 }
     Invoice:
       type: object
-      required: [id, school, student, student_name, number, currency, total_minor, paid_minor, balance_minor, status, due_date, created_at, lines]
+      required: [id, school, student, student_name, number, currency, total_minor, paid_minor, credited_minor, balance_minor, status, due_date, created_at, lines]
       properties:
         id: { type: integer, format: int64 }
         school: { type: integer, format: int64 }
@@ -2889,6 +3439,7 @@ components:
         currency: { type: string }
         total_minor: { type: integer, format: int64 }
         paid_minor: { type: integer, format: int64 }
+        credited_minor: { type: integer, format: int64, description: What bursaries and scholarships have waived; balance_minor is total less paid less credited }
         balance_minor: { type: integer, format: int64 }
         status: { type: string, enum: [issued, partially_paid, paid, void] }
         due_date: { type: [string, "null"], format: date }
@@ -2903,6 +3454,326 @@ components:
         next: { type: [string, "null"] }
         previous: { type: [string, "null"] }
         results: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
+    NetPostInput:
+      type: object
+      required: [kind, scope, body]
+      properties:
+        kind: { type: string, enum: [post, question, project, idea, resource, event, vacancy] }
+        scope: { type: string, enum: [class, school_level, maple_level, teachers, public] }
+        class: { type: integer, format: int64 }
+        school: { type: integer, format: int64 }
+        level: { type: integer, format: int64 }
+        as_school: { type: integer, format: int64, description: Post as this school (its leaders only; the school must be verified) }
+        subject: { type: string }
+        title: { type: string }
+        body: { type: string }
+        answers_visible: { type: string, enum: [teacher_only, after_answer, open] }
+        due_at: { type: string, format: date-time }
+        images: { type: array, items: { type: string, format: uuid } }
+        resource: { type: object, required: [name], properties: { media: { type: string, format: uuid }, name: { type: string }, size: { type: string }, kind: { type: string } } }
+    NetPost:
+      type: object
+      required: [id, kind, scope, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { type: string, enum: [post, question, project, idea, resource, event, vacancy] }
+        scope: { type: string, enum: [class, school_level, maple_level, teachers, public] }
+        status: { type: string, enum: [published, pending] }
+        subject: { type: string }
+        title: { type: string }
+        body: { type: string }
+        created_at: { type: string, format: date-time }
+        due_at: { type: [string, "null"], format: date-time }
+        author:
+          type: object
+          required: [id, name, role, place, photo_url]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            role: { type: string }
+            place: { type: string }
+            photo_url: { type: [string, "null"] }
+        school:
+          type: [object, "null"]
+          required: [id, name, kind, verified]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            kind: { type: string }
+            verified: { type: boolean }
+        level_name: { type: string }
+        images: { type: array, items: { type: string } }
+        resource:
+          type: [object, "null"]
+          required: [name, size, kind, url]
+          properties:
+            name: { type: string }
+            size: { type: string }
+            kind: { type: string }
+            url: { type: [string, "null"] }
+        answers_visible: { type: string, enum: [teacher_only, after_answer, open] }
+        likes: { type: integer }
+        helpfuls: { type: integer }
+        joins: { type: integer }
+        comments: { type: integer }
+        answers: { type: integer }
+        liked: { type: boolean }
+        helpful: { type: boolean }
+        saved: { type: boolean }
+        joined: { type: boolean }
+        answered: { type: boolean }
+        following: { type: boolean }
+    NetAnswer:
+      type: object
+      required: [id, learner_name, mine, body, helpful, feedback, feedback_at, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        learner_name: { type: string }
+        mine: { type: boolean }
+        body: { type: string }
+        helpful: { type: boolean }
+        feedback: { type: string }
+        feedback_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    NetComment:
+      type: object
+      required: [id, author_name, author_role, body, status, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        author_name: { type: string }
+        author_role: { type: string }
+        body: { type: string }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+    NetQueueItem:
+      type: object
+      required: [id, kind, body, status, author_name, author_role, reports, reasons, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { type: string }
+        body: { type: string }
+        status: { type: string }
+        author_name: { type: string }
+        author_role: { type: string }
+        reports: { type: integer }
+        reasons: { type: string }
+        created_at: { type: string, format: date-time }
+    OpenClass:
+      type: object
+      required: [id, title, subject, kind, host, host_name, photo_url, domain, starts_at, ends_at, saved]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        subject: { type: string }
+        kind: { type: string, enum: [class, help] }
+        host: { type: [integer, "null"], format: int64 }
+        host_name: { type: string }
+        photo_url: { type: [string, "null"], description: Signed path to the host's photo; it expires }
+        domain: { type: [string, "null"], enum: [knowledge, skills, values, null] }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        saved: { type: boolean, description: On your calendar }
+    Reminder:
+      type: object
+      required: [item, title, starts_at, send_at, sent_at]
+      properties:
+        item: { type: string }
+        title: { type: string }
+        starts_at: { type: string, format: date-time }
+        send_at: { type: string, format: date-time }
+        sent_at: { type: [string, "null"], format: date-time }
+    Bootcamp:
+      type: object
+      required: [id, slug, title, subject, host_name, certificate, price_minor, currency, starts_on, ends_on, total, done, status, enrolled]
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        subject: { type: string }
+        host_name: { type: string }
+        certificate: { type: boolean }
+        price_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date }
+        total: { type: integer, description: Sessions in all }
+        done: { type: integer, description: Sessions held so far }
+        status: { type: string, enum: [upcoming, ongoing, completed] }
+        enrolled: { type: boolean }
+    BootcampEnrolment:
+      type: object
+      required: [bootcamp, enrolled]
+      properties:
+        bootcamp: { type: integer, format: int64 }
+        enrolled: { type: boolean }
+    BootcampSession:
+      type: object
+      required: [id, bootcamp, bootcamp_title, subject, position, title, short, host_name, starts_at, ends_at, attended, replay_url]
+      properties:
+        id: { type: integer, format: int64 }
+        bootcamp: { type: integer, format: int64 }
+        bootcamp_title: { type: string }
+        subject: { type: string }
+        position: { type: integer }
+        title: { type: string }
+        short: { type: string }
+        host_name: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        attended: { type: boolean }
+        replay_url: { type: [string, "null"] }
+    Tutor:
+      type: object
+      required: [id, name, subject, short, levels, price_minor, currency, minutes, rating, reviews, photo_url]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        subject: { type: string }
+        short: { type: string, description: A short subject label for the card }
+        levels: { type: string }
+        price_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        minutes: { type: integer }
+        rating: { type: number, description: Average of learners' reviews, 0 with none }
+        reviews: { type: integer }
+        photo_url: { type: [string, "null"], description: Signed path to the tutor's photo; it expires }
+    TutorBooking:
+      type: object
+      required: [id, learner, learner_name, tutor, tutor_name, subject, starts_at, ends_at, minutes, price_minor, currency, status, meeting_link]
+      properties:
+        id: { type: integer, format: int64 }
+        learner: { type: integer, format: int64 }
+        learner_name: { type: string }
+        tutor: { type: integer, format: int64 }
+        tutor_name: { type: string }
+        subject: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        price_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        status: { type: string, enum: [booked, done, cancelled] }
+        meeting_link: { type: string }
+    WalletEntry:
+      type: object
+      required: [id, amount_minor, currency, kind, reference, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        amount_minor: { type: integer, format: int64, description: Positive in, negative out }
+        currency: { type: string }
+        kind: { type: string, enum: [topup, booking, refund, adjustment] }
+        reference: { type: string }
+        created_at: { type: string, format: date-time }
+    Wallet:
+      type: object
+      required: [balance_minor, currency, entries]
+      properties:
+        balance_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        entries: { type: array, items: { $ref: "#/components/schemas/WalletEntry" } }
+    MediaUpload:
+      type: object
+      required: [id, url, content_type, size]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, description: Signed path to the image, relative to the API; it expires }
+        content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        size: { type: integer }
+    AccessPlan:
+      type: object
+      required: [id, payer, name, short, tier, monthly_minor, currency, blurb, features, icon, tint, popular]
+      properties:
+        id: { type: string }
+        payer: { type: string, enum: [learner, teacher, school] }
+        name: { type: string }
+        short: { type: string }
+        tier: { type: [string, "null"], enum: [basic, pro, premium, null] }
+        monthly_minor: { type: integer, format: int64, description: For a school, per learner each month }
+        currency: { type: string }
+        blurb: { type: string }
+        features: { type: array, items: { type: string } }
+        icon: { type: string }
+        tint: { type: string, description: A palette name (blue, warning, success) }
+        popular: { type: boolean }
+    Access:
+      type: object
+      required: [payer, phase, trial_start, trial_ends, days_left, plans]
+      properties:
+        payer: { type: string, enum: [learner, teacher, school] }
+        phase: { type: string, enum: [trial, paid, locked] }
+        trial_start: { type: string, format: date }
+        trial_ends: { type: string, format: date }
+        days_left: { type: integer }
+        tier: { type: string, enum: [basic, pro, premium] }
+        paid_until: { type: string, format: date }
+        plan: { type: string }
+        plans: { type: array, items: { $ref: "#/components/schemas/AccessPlan" } }
+    Installment:
+      type: object
+      required: [id, school, term, position, title, due_date, percent]
+      properties:
+        id: { type: integer, format: int64 }
+        school: { type: integer, format: int64 }
+        term: { type: integer, format: int64 }
+        position: { type: integer }
+        title: { type: string }
+        due_date: { type: string, format: date }
+        percent: { type: integer }
+    InstallmentList:
+      type: object
+      required: [count, next, previous, results]
+      properties:
+        count: { type: integer }
+        next: { type: [string, "null"] }
+        previous: { type: [string, "null"] }
+        results: { type: array, items: { $ref: "#/components/schemas/Installment" } }
+    Bursary:
+      type: object
+      required: [id, school, name, percent, applies_to, budget_minor, currency, awarded_minor, learners, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        school: { type: integer, format: int64 }
+        name: { type: string }
+        percent: { type: integer }
+        applies_to: { type: string, enum: [tuition, all] }
+        budget_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        awarded_minor: { type: integer, format: int64 }
+        learners: { type: integer }
+        created_at: { type: string, format: date-time }
+    BursaryList:
+      type: object
+      required: [count, next, previous, results]
+      properties:
+        count: { type: integer }
+        next: { type: [string, "null"] }
+        previous: { type: [string, "null"] }
+        results: { type: array, items: { $ref: "#/components/schemas/Bursary" } }
+    BursaryAward:
+      type: object
+      required: [id, bursary, invoice, student, amount_minor, currency, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        bursary: { type: integer, format: int64 }
+        invoice: { type: integer, format: int64 }
+        student: { type: integer, format: int64 }
+        amount_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        created_at: { type: string, format: date-time }
+    Reminders:
+      type: object
+      required: [reminded, skipped]
+      properties:
+        reminded: { type: integer }
+        skipped: { type: integer }
+    PaymentPage:
+      type: object
+      required: [count, next, previous, results]
+      properties:
+        count: { type: integer }
+        next: { type: [string, "null"] }
+        previous: { type: [string, "null"] }
+        results: { type: array, items: { $ref: "#/components/schemas/Payment" } }
     PaymentInput:
       type: object
       required: [invoice, amount_minor, method]
@@ -2911,6 +3782,7 @@ components:
         amount_minor: { type: integer, format: int64 }
         method: { type: string, enum: [cash, bank, mtn_momo, airtel_money, card] }
         phone: { type: string, description: Mobile money number, for example +256772000111 }
+        received_on: { type: string, format: date, description: "Cash or bank only: the day the bursar was handed the money (Kampala), if not today. Not in the future or before the invoice." }
     Payment:
       type: object
       required: [id, school, school_name, student, student_name, invoice, invoice_number, amount_minor, currency, method, status, receipt_number, created_at]
