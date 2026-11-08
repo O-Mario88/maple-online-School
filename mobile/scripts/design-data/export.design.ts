@@ -10,14 +10,31 @@
  * - `api`: what the design build's fake API (mock/shared.ts) answers for every page that already
  *   runs on the real API, read as the school admin, who sees every school record.
  * - `school`: the school-admin designs' own rows (roster, timetable, marks, fees, payments, arrears).
+ *
+ * It also writes .local/design-pages.json: every sample page's data as it is (lib/design-pages/codec.ts),
+ * with the path of every image it draws. The seeder stores both in the design database, and the app on
+ * that database draws every sample page from it, so each page keeps its exact sample look.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { encodeSample } from '@/lib/design-pages/codec';
+import { mock } from '@/mock';
+import * as access from '@/mock/access';
 import * as schoolAdmin from '@/mock/school-admin';
+import { Maple } from '@/constants/maple';
 import { demoAccounts, mockApiFetch, setActiveDemoAccount, type DemoAccountKey } from '@/mock/shared';
 
 const OUT = process.env.DESIGN_DATA_OUT ?? path.resolve(__dirname, '../../../.local/design-data.json');
+const PAGES_OUT = process.env.DESIGN_PAGES_OUT ?? path.resolve(__dirname, '../../../.local/design-pages.json');
+const APP_ROOT = path.resolve(__dirname, '../..');
+
+/** Jest stands in each bundled image as { testUri: '../../../src/mock/images/x.jpg' }: its path in the app, from mobile/. */
+function assetPath(v: object): string | null {
+  const keys = Object.keys(v);
+  if (keys.length !== 1 || !('testUri' in v) || typeof v.testUri !== 'string') return null;
+  return v.testUri.replace(/^(\.\.\/)+/, '');
+}
 
 /** The fake API's read endpoints the live app calls, with every class and thread the samples name. */
 const ENDPOINTS: readonly string[] = [
@@ -60,10 +77,41 @@ test('export the design data', async () => {
     marks: schoolAdmin.reportCards.marks,
     subjects: schoolAdmin.reportCards.subjects,
     roster: schoolAdmin.roster.rows,
-    fees: { structures: schoolAdmin.fees.structures, payments: schoolAdmin.fees.payments, arrears: schoolAdmin.fees.arrears },
+    fees: { structures: schoolAdmin.fees.structures, payments: schoolAdmin.fees.payments, arrears: schoolAdmin.fees.arrears, installments: schoolAdmin.fees.installments, scholarships: schoolAdmin.fees.scholarships },
+  };
+
+  // Each payer's plans and how far into the free month the sample is; a plan's colour by palette name.
+  const tintName = (hex: string) => (Object.entries(Maple).find(([, v]) => v === hex)?.[0] ?? 'blue');
+  const plans = Object.fromEntries(
+    Object.entries(access.plans).map(([payer, list]) => [payer, list.map((p) => ({ ...p, tint: tintName(p.tint) }))]),
+  );
+  const accessData = { plans, trialDaysUsed: access.trialDaysUsed };
+
+  // The live classes hub: its week of sessions, tutors (with their photo files), bootcamps and wallet.
+  const lh = mock.learner.liveHub;
+  const photoPath = (p: unknown) => (typeof p === 'object' && p !== null ? assetPath(p) : null);
+  const hub = {
+    now: lh.now,
+    sessionMinutes: lh.sessionMinutes,
+    walletUGX: lh.walletUGX,
+    sessions: lh.sessions,
+    thisWeek: lh.thisWeek,
+    liveClasses: lh.liveClasses.map(({ face, thumb, ...c }) => ({ ...c, face: photoPath(face) })),
+    tutors: lh.tutors.map(({ photo, ...t }) => ({ ...t, photo: photoPath(photo) })),
+    bootcamps: lh.bootcamps.map(({ icon, ...b }) => b),
   };
 
   mkdirSync(path.dirname(OUT), { recursive: true });
-  writeFileSync(OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), accounts, api, school }, null, 2)}\n`);
+  writeFileSync(OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), accounts, api, school, access: accessData, hub }, null, 2)}\n`);
   expect(Object.keys(api)).toHaveLength(ENDPOINTS.length);
+});
+
+test('export every sample page as it is', () => {
+  const { value, assets, dropped } = encodeSample(mock, assetPath);
+  const missing = assets.filter((a) => !existsSync(path.join(APP_ROOT, a)));
+  expect(missing).toEqual([]);
+  mkdirSync(path.dirname(PAGES_OUT), { recursive: true });
+  writeFileSync(PAGES_OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), pages: value, assets, dropped })}\n`);
+  // Only the fake API's helpers and two date formatters (now in lib/day-label.ts) are code, not data.
+  expect(dropped.every((d) => d.startsWith('shared.') || /\.(dayLabel|dateLabel)$/.test(d))).toBe(true);
 });

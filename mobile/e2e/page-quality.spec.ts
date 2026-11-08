@@ -1,8 +1,21 @@
 /**
  * The page-quality gates from the Nov 2026 audit, on the key pages of every portal (sample-data build):
  * one h1 per page, no sideways scroll on a 320px phone, and no label cut off with "…" on a desktop.
+ *
+ * Two more gates are limits that can only come down (e2e/quality-limits.json): text drawn smaller than
+ * 12px on a desktop (the scaled reference pages draw much of their text that small) and labels cut off
+ * on a 320px phone. A page fails if it gets worse; when a page gets better, lower its limit to keep the
+ * gain (QUALITY_RECORD=1 writes today's counts to test-results/quality-counts.json).
  */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { expect, type Page, test } from '@playwright/test';
+
+/** The audit's target: no text smaller than this on screen. */
+const MIN_TEXT_PX = 12;
+const LIMITS: Record<string, { tinyText: number; cutAt320: number }> = JSON.parse(readFileSync(path.join(__dirname, 'quality-limits.json'), 'utf8'));
+const recorded: Record<string, { tinyText: number; cutAt320: number; cutLabels?: string[] }> = {};
 
 /** The audit's key pages, each in the role that sees it. */
 const PAGES: readonly string[] = [
@@ -45,6 +58,21 @@ function cutLabels(page: Page): Promise<string[]> {
   );
 }
 
+/** Visible text drawn smaller than MIN_TEXT_PX on screen: its font size times the scale it is drawn at. */
+function tinyText(page: Page, min: number): Promise<string[]> {
+  return page.evaluate((minPx) =>
+    [...document.querySelectorAll('body *')]
+      .filter((el) => el.checkVisibility() && [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()))
+      .filter((el) => {
+        const h = (el as HTMLElement).offsetHeight;
+        if (!h) return false;
+        const scale = el.getBoundingClientRect().height / h;
+        return parseFloat(getComputedStyle(el).fontSize) * scale < minPx - 0.01;
+      })
+      .map((el) => el.textContent?.trim().slice(0, 30) ?? ''),
+  min);
+}
+
 function headingOnes(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     [...document.querySelectorAll('h1,[role=heading][aria-level="1"]')].filter((el) => el.checkVisibility()).map((el) => el.textContent?.trim().slice(0, 40) ?? ''),
@@ -53,6 +81,22 @@ function headingOnes(page: Page): Promise<string[]> {
 
 for (const url of PAGES) {
   test.describe(url, () => {
+    test('draws no more text under 12px, and cuts off no more labels on a phone, than its limit', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await open(page, url);
+      const tiny = (await tinyText(page, MIN_TEXT_PX)).length;
+      await page.setViewportSize({ width: 320, height: 800 });
+      await open(page, url);
+      const cutNames = await cutLabels(page);
+      const cut = cutNames.length;
+      recorded[url] = { tinyText: tiny, cutAt320: cut, ...(cut ? { cutLabels: cutNames } : {}) };
+      const limit = LIMITS[url] ?? { tinyText: 0, cutAt320: 0 };
+      if (!process.env.QUALITY_RECORD) {
+        expect(tiny, `text under ${MIN_TEXT_PX}px at 1440px (limit ${limit.tinyText})`).toBeLessThanOrEqual(limit.tinyText);
+        expect(cut, `labels cut off at 320px (limit ${limit.cutAt320})`).toBeLessThanOrEqual(limit.cutAt320);
+      }
+    });
+
     test('on a desktop it has one h1 and no label is cut off', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await open(page, url);
@@ -85,4 +129,11 @@ test("the learner's top menu shows at most seven pages, each read out by the lab
   expect(tabs.length).toBeGreaterThan(3);
   expect(tabs.length).toBeLessThanOrEqual(7);
   for (const t of tabs) expect(t.name, `the "${t.shown}" tab`).toBe(t.shown);
+});
+
+test.afterAll(() => {
+  if (!process.env.QUALITY_RECORD) return;
+  const dir = path.join(__dirname, '..', 'test-results');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'quality-counts.json'), `${JSON.stringify(recorded, null, 2)}\n`);
 });

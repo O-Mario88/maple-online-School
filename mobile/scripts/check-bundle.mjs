@@ -5,10 +5,12 @@
  * Exports a deployment build (no mock data), serves it with `expo serve`, and adds up the
  * gzipped JavaScript each key page's HTML loads. Exits 1 if any page is over budget.
  *
- * About 300 KB of every page is the framework itself (Expo Router, React Native Web and
- * React DOM), so the budget leaves roughly 175 KB for Maple's own shared code and the page.
- * Granular chunking (app.json experiments.chunking) is what keeps pages near 430 KB; without
- * it every page loaded one ~680 KB common chunk.
+ * About 255 KB of every page is the framework itself (Expo Router 112 KB, React Native Web
+ * 78 KB, React DOM 63 KB) plus an 18 KB table of every route, so the budget leaves roughly 170 KB
+ * for Maple's own shared code and the page. Granular chunking (app.json experiments.chunking)
+ * keeps pages near 410 KB; without it every page loaded one ~680 KB common chunk. On the web,
+ * icons draw as DOM svg (no react-native-svg), images as plain <img> (no expo-image) and the site
+ * footer loads after the page, which took about 30 KB off every page (Nov 2026).
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const BUDGET_KB = 475;
+const BUDGET_KB = 445;
 const PAGES = ['/sign-in', '/welcome', '/schools/pricing'];
 const PORT = Number(process.env.BUNDLE_CHECK_PORT ?? 8093);
 const SERVER_START_TIMEOUT_MS = 60_000;

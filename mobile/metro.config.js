@@ -12,11 +12,18 @@
 //    On the web, Expo rewrites `import { Text } from 'react-native'` into react-native-web's own
 //    Text and TextInput files, so those two land on small files that re-export the same wrappers.
 //    Libraries in node_modules, and the files in src/lib/fonts, get React Native untouched.
+//
+// 3. On the web, Lucide icons are drawn as plain DOM <svg> (src/components/lucide-dom-icon.tsx)
+//    instead of through react-native-svg, which keeps react-native-svg off the first page load.
+//    iOS and Android keep lucide-react-native's own Icon.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-const mockEnabled = process.env.EXPO_PUBLIC_MOCK_DATA === 'true' || process.env.EXPO_PUBLIC_DESIGN_DATA === 'true';
+// With EXPO_PUBLIC_DESIGN_SOURCE=database (npm run web:design-db) the sample pages come from the local
+// design database, so the bundle leaves the fixtures out too, which proves every page draws from it.
+const designFromDatabase = process.env.EXPO_PUBLIC_DESIGN_SOURCE === 'database' && process.env.EXPO_PUBLIC_MOCK_DATA !== 'true';
+const mockEnabled = process.env.EXPO_PUBLIC_MOCK_DATA === 'true' || (process.env.EXPO_PUBLIC_DESIGN_DATA === 'true' && !designFromDatabase);
 const SRC = path.join(__dirname, 'src') + path.sep;
 const FONTS = path.join(__dirname, 'src', 'lib', 'fonts');
 const TYPE_SHIM = path.join(FONTS, 'react-native.js');
@@ -24,6 +31,9 @@ const WEB_TEXT = {
   'react-native-web/dist/exports/Text': path.join(FONTS, 'web-text.tsx'),
   'react-native-web/dist/exports/TextInput': path.join(FONTS, 'web-text-input.tsx'),
 };
+
+const LUCIDE_FACTORY = path.join('lucide-react-native', 'dist', 'esm', 'createLucideIcon.mjs');
+const LUCIDE_DOM_ICON = path.join(__dirname, 'src', 'components', 'lucide-dom-icon.tsx');
 
 const upstream = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
@@ -38,6 +48,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
   if (appCode && WEB_TEXT[moduleName]) {
     return resolve(context, WEB_TEXT[moduleName], platform);
+  }
+  if (platform === 'web' && moduleName === './Icon.mjs' && origin.endsWith(LUCIDE_FACTORY)) {
+    return resolve(context, LUCIDE_DOM_ICON, platform);
   }
   return resolve(context, moduleName, platform);
 };
