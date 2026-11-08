@@ -14,6 +14,7 @@ import { Cell, type Column, DataTable, PageHead, Search, useChoice } from '@/fea
 import { toast } from '@/lib/toast';
 import type { Framework } from '@/mock/command-center/curricula';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type K = CommandData['curricula'];
 const PER_PAGE = 10;
@@ -575,7 +576,7 @@ const styles = StyleSheet.create({
   fwChipText: { fontSize: 13, fontWeight: '600', color: NAVY },
   fwChipTextOn: { color: BLUE },
   subjectCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(10,20,50,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0A1432A45 },
   modal: { width: '100%', maxWidth: 420, gap: 8, padding: 20, borderRadius: 16, backgroundColor: WHITE },
   modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
   label: { marginTop: 4, fontSize: 13, fontWeight: '600', color: NAVY },

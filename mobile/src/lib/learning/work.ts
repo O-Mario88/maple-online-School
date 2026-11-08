@@ -9,6 +9,8 @@ export interface WorkItem {
   maxScore: string;
   score?: string;
   feedback?: string | null;
+  /** When it is due (ISO time), or null for open-ended work. */
+  dueAt: string | null;
 }
 
 const ORDER: Record<WorkState, number> = { todo: 0, submitted: 1, graded: 2 };
@@ -18,7 +20,7 @@ export function trimDecimal(value: string): string {
   return value.includes('.') ? value.replace(/\.?0+$/, '') : value;
 }
 
-/** A student's assignments with where each one stands, work still to do first. */
+/** A student's assignments with where each one stands: work still to do first, soonest due first. */
 export function studentWork(assessments: Assessment[], submissions: Submission[], grades: Grade[]): WorkItem[] {
   const subByAssessment = new Map(submissions.map((s) => [s.assessment, s]));
   const gradeBySubmission = new Map(grades.map((g) => [g.submission, g]));
@@ -26,7 +28,7 @@ export function studentWork(assessments: Assessment[], submissions: Submission[]
   const items = assessments.map((a): WorkItem => {
     const sub = subByAssessment.get(a.id);
     const grade = sub ? gradeBySubmission.get(sub.id) : undefined;
-    const base = { assessmentId: a.id, title: a.title, maxScore: trimDecimal(a.max_score) };
+    const base = { assessmentId: a.id, title: a.title, maxScore: trimDecimal(a.max_score), dueAt: a.due_at ?? null };
     if (grade) {
       return { ...base, state: 'graded', score: trimDecimal(grade.score), feedback: grade.teacher_feedback };
     }
@@ -36,7 +38,15 @@ export function studentWork(assessments: Assessment[], submissions: Submission[]
     return { ...base, state: 'todo' };
   });
 
-  return [...items].sort((x, y) => ORDER[x.state] - ORDER[y.state]);
+  return [...items].sort((x, y) => ORDER[x.state] - ORDER[y.state] || byDue(x, y));
+}
+
+/** Soonest due first; open-ended work after everything with a date. */
+function byDue(x: WorkItem, y: WorkItem): number {
+  if (x.dueAt === y.dueAt) return 0;
+  if (x.dueAt === null) return 1;
+  if (y.dueAt === null) return -1;
+  return Date.parse(x.dueAt) - Date.parse(y.dueAt);
 }
 
 /** Submissions a teacher still has to mark, oldest first. */

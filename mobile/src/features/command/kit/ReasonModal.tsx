@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Icon } from '@/components/icon';
 import { Btn } from '@/features/portal/PortalParts';
 import { BODY, LINE, MUTED, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { Overlay } from '@/constants/palette';
 
 export interface ReasonAsk {
   title: string;
@@ -77,7 +78,7 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk | null; onClose: 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(10,20,50,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0A1432A45 },
   box: { width: '100%', maxWidth: 460, gap: 10, padding: 20, borderRadius: 16, backgroundColor: WHITE },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, fontSize: 18, fontWeight: '800', color: NAVY },

@@ -18,7 +18,7 @@ import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** The exam reference's page (x 18–1166, y 78–1002 at 1536 wide); the desktop layout uses its pixels. */
 const EXAM_REF_WIDTH = 1148;
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   watchTextP: { fontSize: 13.5, fontWeight: '500', color: BLUE },
   autoTitle: { marginBottom: 10, fontSize: 13.5, fontWeight: '700', color: INK },
   phoneProgress: { marginTop: 14, marginBottom: 10, fontSize: 12, color: BODY },
-  sheetBg: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(8,12,20,0.88)' },
+  sheetBg: { flex: 1, alignItems: 'center', backgroundColor: Overlay.tint080C14A88 },
   sheet: { flex: 1, width: '100%', maxWidth: 760, padding: 12, gap: 12 },
   sheetBody: { flex: 1, borderRadius: 10, backgroundColor: Maple.surface },
   sheetBodyIn: { padding: 16, paddingBottom: 40 },

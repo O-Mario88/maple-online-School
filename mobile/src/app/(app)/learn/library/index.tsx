@@ -6,15 +6,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { useShell } from '@/components/ui';
 import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
-import { type Home } from '@/features/learner/home/HomeFrame';
 import { BookCard, CompletedItem, ContinueItem, DoneMark, Filters, Head, Hero, Levels, MyLibrary, MySubjects, Shelf, SidePanel, Subjects } from '@/features/learner/library/ShelfParts';
 import { LiveLibrary } from '@/features/learner/library/LiveLibrary';
 import { type Hub, type ShelfState, useShelf } from '@/features/learner/library/useShelf';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
+import { useMe } from '@/lib/auth/auth-context';
+import { LibraryStatus, useLiveLibraryHub } from '@/lib/library/live';
 import { mockData } from '@/lib/mock';
-import { Maple } from '@/constants/maple';
+import { Maple, TypeScale } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The library reference's desktop (x 0–1276 of 1536, sidebar included), laid out in its pixels. */
 const LIB_REF_WIDTH = 1276;
@@ -57,12 +59,14 @@ function SideColumn({ hub, s }: { hub: Hub; s: ShelfState }) {
         <MyLibrary hub={hub} />
       </View>
       <SidePanel title="Continue Reading">
+        {hub.continue.length === 0 ? <Text style={styles.sideEmpty}>Nothing in progress yet. Open a book to start.</Text> : null}
         {hub.continue.map((c) => {
           const b = s.byId(c.id);
           return b ? <ContinueItem key={c.id} b={b} progress={c.progress} thumb={c.thumb} /> : null;
         })}
       </SidePanel>
       <SidePanel title="Completed" icon={<DoneMark />}>
+        {hub.completed.length === 0 ? <Text style={styles.sideEmpty}>Finished reading shows here.</Text> : null}
         {hub.completed.map((c) => {
           const b = s.byId(c.id);
           return b ? <CompletedItem key={c.id} b={b} on={c.on} thumb={c.thumb} /> : null;
@@ -77,7 +81,7 @@ function SideColumn({ hub, s }: { hub: Hub; s: ShelfState }) {
   );
 }
 
-function Desktop({ hub, h, s, onFilters }: { hub: Hub; h: Home; s: ShelfState; onFilters: () => void }) {
+function Desktop({ hub, s, onFilters }: { hub: Hub; s: ShelfState; onFilters: () => void }) {
   return (
     <View style={styles.canvas}>
       <View style={styles.body}>
@@ -151,14 +155,14 @@ function LevelPicker({ hub, s }: { hub: Hub; s: ShelfState }) {
   );
 }
 
-function Phone({ hub, h, s, onFilters }: { hub: Hub; h: Home; s: ShelfState; onFilters: () => void }) {
+function Phone({ hub, avatar, s, onFilters }: { hub: Hub; avatar?: number; s: ShelfState; onFilters: () => void }) {
   const first = hub.continue[0];
   const firstBook = s.byId(first.id);
   const done = hub.completed[0];
   const doneBook = s.byId(done.id);
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={h.avatar} />
+      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={styles.titleP} {...PAGE_TITLE}>
@@ -201,12 +205,26 @@ function Phone({ hub, h, s, onFilters }: { hub: Hub; h: Home; s: ShelfState; onF
 
 export default function LibraryHubScreen() {
   const mock = useMemo(() => mockData(), []);
-  // Real builds read the API's library; design builds keep the reference's sample shelves.
-  if (!mock) return <LiveLibrary />;
-  return <LibraryView hub={mock.learner.libraryHub} h={mock.learner.learnerHome} />;
+  // Real builds: learners get the designed library on the API's items. Design builds, and the app on the
+  // local design database (which loads the same sample shelves from it), keep the reference's shelves.
+  if (!mock) return <LiveLibraryScreen />;
+  return <LibraryView hub={mock.learner.libraryHub} avatar={mock.learner.learnerHome.avatar} />;
 }
 
-function LibraryView({ hub, h }: { hub: Hub; h: Home }) {
+/** Learners get the designed library; teachers, school staff and parents keep the library with their upload and reading-list tools. */
+function LiveLibraryScreen() {
+  const me = useMe();
+  if (me.data && me.data.role !== 'student') return <LiveLibrary />;
+  return <LiveLearnerLibrary />;
+}
+
+function LiveLearnerLibrary() {
+  const live = useLiveLibraryHub();
+  if (!live.hub) return <LibraryStatus pending={live.pending} error={live.error} />;
+  return <LibraryView hub={live.hub} />;
+}
+
+function LibraryView({ hub, avatar }: { hub: Hub; avatar?: number }) {
   const params = useLocalSearchParams<{ subject?: string; q?: string; publisher?: string }>();
   const subject = hub.subjects.some((x) => x.name === params.subject) ? params.subject : undefined;
   const publisher = hub.filters.publishers.find((x) => x === params.publisher);
@@ -217,14 +235,14 @@ function LibraryView({ hub, h }: { hub: Hub; h: Home }) {
   if (!wide)
     return (
       <>
-        <Phone hub={hub} h={h} s={s} onFilters={() => setFilters(true)} />
+        <Phone hub={hub} avatar={avatar} s={s} onFilters={() => setFilters(true)} />
         {sheet}
       </>
     );
   return (
     <PageScroll style={styles.deskBg}>
       <HomeCanvas refWidth={LIB_REF_WIDTH}>
-        <Desktop hub={hub} h={h} s={s} onFilters={() => setFilters(true)} />
+        <Desktop hub={hub} s={s} onFilters={() => setFilters(true)} />
       </HomeCanvas>
       {sheet}
     </PageScroll>
@@ -232,6 +250,7 @@ function LibraryView({ hub, h }: { hub: Hub; h: Home }) {
 }
 
 const styles = StyleSheet.create({
+  sideEmpty: { ...TypeScale.meta, paddingHorizontal: 12, paddingBottom: 10, color: BODY },
   deskBg: { backgroundColor: Maple.blueSoft },
   canvas: { width: LIB_REF_WIDTH, minHeight: 1024, backgroundColor: Maple.blueSoft },
   body: { flexDirection: 'row', gap: 15, paddingTop: 56, paddingLeft: 198, paddingRight: 11, paddingBottom: 20 },
@@ -263,7 +282,7 @@ const styles = StyleSheet.create({
   doneHeadP: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   doneTitleP: { fontSize: 14, fontWeight: '700', color: NAVY },
   gapP: { gap: 12 },
-  sheetBg: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,12,20,0.5)' },
+  sheetBg: { flex: 1, justifyContent: 'flex-end', backgroundColor: Overlay.tint080C14A50 },
   sheetBgWide: { justifyContent: 'flex-start', alignItems: 'flex-start' },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   sheet: { maxHeight: '85%', padding: 16, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: Maple.surface },

@@ -6,6 +6,7 @@ import { L } from '@/features/learner/frame/LightFrame';
 import type { IconName } from '@/lib/icons';
 import type { Career, Program, University } from '@/mock/career-compass';
 import { Maple, Radii } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 export const BRAND_BLUE = Maple.blue;
 export const BRAND_SOFT = Maple.blueSoft;
@@ -339,7 +340,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
-    backgroundColor: 'rgba(11,26,63,0.35)',
+    backgroundColor: Overlay.tint0B1A3FA35,
   },
   sheet: {
     width: '100%',

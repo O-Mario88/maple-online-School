@@ -13,7 +13,8 @@ import { Donut, DonutLabel } from '@/features/school/kit/Charts';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import { dateLabel, type TaxRow } from '@/mock/command-center/billing';
+import { dayLabel as dateLabel } from '@/lib/day-label';
+import type { TaxRow } from '@/mock/command-center/billing';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 

@@ -16,6 +16,7 @@ import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The progress reference's desktop panel (x 18–1168 of 1536), laid out in its pixels. */
 const PROGRESS_REF_WIDTH = 1150;
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
   centre: { width: TREE_CARD.w },
   right: { flex: 1, gap: 8 },
   careers: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,12,20,0.55)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Overlay.tint080C14A55 },
   phoneRoot: { flex: 1, backgroundColor: Maple.surface },
   phone: { gap: 14, padding: 16, paddingBottom: 110 },
   titleP: { fontSize: 22, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },

@@ -20,6 +20,7 @@ const base: LibraryItem = {
   uploader_name: 'Teacher Adongo',
   subject_name: '',
   topic_name: '',
+  class_level_name: '',
 };
 
 describe('itemHref', () => {

@@ -842,7 +842,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     return listResponse([
       {
         id: 1,
-        day_of_week: 1,
+        day_of_week: 0, // Monday: the timetable API counts Monday as 0
         start_time: '09:00',
         end_time: '10:00',
         class_id: 1,
@@ -852,7 +852,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       },
       {
         id: 2,
-        day_of_week: 1,
+        day_of_week: 0, // Monday: the timetable API counts Monday as 0
         start_time: '10:30',
         end_time: '11:30',
         class_id: 2,
@@ -862,7 +862,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       },
       {
         id: 3,
-        day_of_week: 1,
+        day_of_week: 0, // Monday: the timetable API counts Monday as 0
         start_time: '15:00',
         end_time: '16:00',
         class_id: 3,
@@ -933,32 +933,44 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       {
         id: 1,
         title: 'Quadratic Equations – Problem Set 2',
-        description: 'Solve the quadratic equations showing full working.',
-        assessment_type: 'assignment',
-        due_date: '2026-10-31T23:59:00Z',
-        total_marks: 100,
+        instructions: 'Solve the quadratic equations showing full working.',
+        type: 'assignment',
+        due_at: '2026-10-31T23:59:00Z',
+        max_score: '100.00',
         parent_class: 1,
         is_published: true,
+        source: 'manual_school_test',
+        created_at: '2026-10-20T08:00:00Z',
+        created_by: 5,
+        questions: [],
       },
       {
         id: 2,
         title: 'Algebra Worksheet',
-        description: 'Complete questions 1–10 on linear and quadratic expressions.',
-        assessment_type: 'assignment',
-        due_date: '2026-10-28T23:59:00Z',
-        total_marks: 100,
+        instructions: 'Complete questions 1–10 on linear and quadratic expressions.',
+        type: 'assignment',
+        due_at: '2026-10-28T23:59:00Z',
+        max_score: '100.00',
         parent_class: 1,
         is_published: true,
+        source: 'manual_school_test',
+        created_at: '2026-10-20T08:00:00Z',
+        created_by: 5,
+        questions: [],
       },
       {
         id: 3,
         title: 'Science Lab Report',
-        description: 'Write up your findings on soil permeability.',
-        assessment_type: 'project',
-        due_date: '2026-10-29T23:59:00Z',
-        total_marks: 100,
+        instructions: 'Write up your findings on soil permeability.',
+        type: 'assignment',
+        due_at: '2026-10-29T23:59:00Z',
+        max_score: '100.00',
         parent_class: 2,
         is_published: true,
+        source: 'manual_school_test',
+        created_at: '2026-10-20T08:00:00Z',
+        created_by: 5,
+        questions: [],
       },
     ]);
   }
@@ -966,12 +978,16 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     return jsonResponse({
       id: 1,
       title: 'Quadratic Equations – Problem Set 2',
-      description: 'Solve the quadratic equations showing full working.',
-      assessment_type: 'assignment',
-      due_date: '2026-10-31T23:59:00Z',
-      total_marks: 100,
+      instructions: 'Solve the quadratic equations showing full working.',
+      type: 'assignment',
+      due_at: '2026-10-31T23:59:00Z',
+      max_score: '100.00',
       parent_class: 1,
       is_published: true,
+      source: 'manual_school_test',
+      created_at: '2026-10-20T08:00:00Z',
+      created_by: 5,
+      questions: [],
     });
   }
   if (path === '/api/v1/assessments/submission/') {
@@ -1109,6 +1125,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       pending_payments: 3,
     });
   }
+  // Money is in the API's minor units, which for UGX are whole shillings (openapi FeeItem.amount_minor).
   if (path === '/api/v1/finance/invoices/') {
     const invoice = (
       id: number,
@@ -1131,6 +1148,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       currency: 'UGX',
       total_minor: total,
       paid_minor: paid,
+      credited_minor: 0,
       balance_minor: total - paid,
       status,
       due_date: due,
@@ -1144,15 +1162,15 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       })),
     });
     return listResponse([
-      invoice(1, 'INV-2026-00458', 201, 'Mary N.', 57000000, 57000000, 'paid', '2026-10-15', [
-        ['Term 3 tuition', 45000000],
-        ['Science & virtual lab pack', 12000000],
+      invoice(1, 'INV-2026-00458', 201, 'Mary N.', 570000, 570000, 'paid', '2026-10-15', [
+        ['Term 3 tuition', 450000],
+        ['Science & virtual lab pack', 120000],
       ]),
-      invoice(2, 'INV-2026-00492', 202, 'Daniel O.', 65000000, 40000000, 'partially_paid', '2026-11-15', [
-        ['Term 3 tuition', 53000000],
-        ['Science & virtual lab pack', 12000000],
+      invoice(2, 'INV-2026-00492', 202, 'Daniel O.', 650000, 400000, 'partially_paid', '2026-11-15', [
+        ['Term 3 tuition', 530000],
+        ['Science & virtual lab pack', 120000],
       ]),
-      invoice(3, 'INV-2026-00511', 203, 'Grace N.', 45000000, 0, 'issued', '2026-11-30', [['Term 3 tuition', 45000000]]),
+      invoice(3, 'INV-2026-00511', 203, 'Grace N.', 450000, 0, 'issued', '2026-11-30', [['Term 3 tuition', 450000]]),
     ]);
   }
   if (path === '/api/v1/finance/fee-items/') {
@@ -1161,7 +1179,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         id: 1,
         school: 1,
         name: 'Term 3 tuition',
-        amount_minor: 45000000,
+        amount_minor: 450000,
         currency: 'UGX',
         term: 3,
         class_level: null,
@@ -1171,7 +1189,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         id: 2,
         school: 1,
         name: 'Science & virtual lab pack',
-        amount_minor: 12000000,
+        amount_minor: 120000,
         currency: 'UGX',
         term: 3,
         class_level: 2,

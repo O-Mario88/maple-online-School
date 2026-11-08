@@ -13,7 +13,7 @@ import { JOIN_EARLY_MINUTES, joinState, SESSION_MINUTES, slotLabel } from './com
 import { addAction, seedCounseling, seedSaves, toggleAction, useCareerSaves, useCounseling } from './saved';
 import type { CC } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const DARK = Maple.navy;
 const PANEL = Maple.navy;
@@ -270,9 +270,9 @@ const s = StyleSheet.create({
   stage: { flex: 1, overflow: 'hidden', borderRadius: 18, backgroundColor: PANEL },
   portrait: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   portraitPhoto: { width: 168, height: 168, borderRadius: 84, borderWidth: 4, borderColor: Maple.navy },
-  nameTag: { position: 'absolute', left: 14, bottom: 14, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: 'rgba(15,18,34,0.7)' },
+  nameTag: { position: 'absolute', left: 14, bottom: 14, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: Overlay.tint0F1222A70 },
   nameText: { fontSize: 13.5, fontWeight: '700', color: Maple.surface },
-  waitTag: { position: 'absolute', top: 14, left: 14, right: 14, padding: 10, borderRadius: 10, backgroundColor: 'rgba(15,18,34,0.78)' },
+  waitTag: { position: 'absolute', top: 14, left: 14, right: 14, padding: 10, borderRadius: 10, backgroundColor: Overlay.tint0F1222A78 },
   waitText: { fontSize: 13, color: Palette.yellow300 },
   self: { position: 'absolute', right: 14, bottom: 14, width: 150, height: 96, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.navy },
   selfText: { fontSize: 12.5, fontWeight: '600', color: SOFT },

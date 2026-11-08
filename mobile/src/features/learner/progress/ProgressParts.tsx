@@ -11,6 +11,7 @@ import type { IconName } from '@/lib/icons';
 import { TONE } from './SkillTree';
 import type { Progress, ProgressState, View as PageView } from './useProgress';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const NAVY = Maple.navy;
 const BODY = Maple.body;
@@ -484,7 +485,7 @@ const styles = StyleSheet.create({
   goalIcon: { width: 20, height: 20 },
   goalTitle: { flex: 1, fontSize: 10.5, fontWeight: '500', color: NAVY, letterSpacing: -0.2 },
   goalCount: { fontSize: 10, color: BODY, textDecorationLine: 'underline' },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(8,12,20,0.5)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint080C14A50 },
   dialog: { width: '100%', maxWidth: 420, gap: 10, padding: 18, borderRadius: 14, backgroundColor: Maple.surface },
   dialogHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dialogDot: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15, borderWidth: 3 },

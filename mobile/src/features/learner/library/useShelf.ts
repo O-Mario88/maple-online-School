@@ -1,10 +1,13 @@
 import { useState } from 'react';
 
 import { filterBooks } from '@/lib/library/shelf';
+import type { LibraryHub, ShelfBook } from '@/lib/library/hub';
 import type { MockData } from '@/mock';
 
-export type Hub = MockData['learner']['libraryHub'];
-export type Book = Hub['books'][number];
+export type Hub = LibraryHub;
+export type Book = ShelfBook;
+/** The design build's library, with the in-app reader and flashcards (no API serves those yet). */
+export type SampleHub = MockData['learner']['libraryHub'];
 
 const DEFAULT_LEVEL = 'Primary 6';
 const DEFAULT_LANGUAGES: readonly string[] = ['English'];

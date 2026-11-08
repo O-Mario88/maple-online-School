@@ -11,7 +11,7 @@ import type { Career } from '@/mock/career-compass';
 import { BRAND_SOFT, BRAND_BLUE } from './CareerParts';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export { BRAND_BLUE };
 /** The main study route into a career, e.g. "Degree · 4 years". */
@@ -191,7 +191,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    backgroundColor: Overlay.whiteA94,
   },
   cardBody: { gap: 6, padding: 12 },
   cardTitle: { fontSize: 15, fontWeight: '700', color: L.navy },
@@ -271,7 +271,7 @@ export function PurpleHero({ kicker, icon, title, sub, photo, buttons, phone = f
       <View style={phone ? h.photoP : wide ? h.photoWide : h.photo} pointerEvents="none">
         {/* On phones the photo strip is narrow, so keep its left side, where the person is. */}
         <Image decorative source={photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={phone ? 'top left' : 'top'} />
-        <LinearGradient colors={[Maple.blue, 'rgba(106,68,223,0.55)', 'rgba(106,68,223,0)']} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[Maple.blue, Overlay.tint2D4A6EA55, Overlay.tint2D4A6EA0]} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       <View style={phone ? h.textP : h.text}>
         <View style={h.kicker}>

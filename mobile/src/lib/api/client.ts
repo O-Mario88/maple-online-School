@@ -1,13 +1,14 @@
 import createClient from 'openapi-fetch';
 
+import { apiUrlForThisBuild } from '@/lib/api/api-url';
 import { SessionManager } from '@/lib/auth/session';
 import { tokenStore } from '@/lib/auth/token-store';
 import { mockApi } from '@/lib/mock';
 
 import type { components, paths } from './schema';
 
-/** The Go API. Override per build with EXPO_PUBLIC_API_URL. */
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+/** The Go API: EXPO_PUBLIC_API_URL, with localhost pointed at the computer from a phone or emulator (lib/api/api-url). */
+export const API_URL = apiUrlForThisBuild();
 
 export type Me = components['schemas']['Me'];
 

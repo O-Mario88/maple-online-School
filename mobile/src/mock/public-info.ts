@@ -1,6 +1,7 @@
 /**
  * Sample copy for the public information pages the top bar and footers link to:
- * Pricing, Curriculums, For Teachers, About, Terms of Service and Privacy Policy.
+ * Pricing, For Teachers, About, Terms of Service and Privacy Policy. (Curriculums ships its own copy:
+ * features/public/curriculums/content.ts.)
  * Pricing shows the Free plan, then the same study pass plans as the learner's Billing page.
  */
 import type { IconName } from '@/lib/icons';
@@ -55,36 +56,6 @@ const pricing: InfoPageData = {
         { q: 'Can I try before I pay?', a: 'Yes. Every subject has free sample lessons and one free past paper question a day, with no card needed.' },
         { q: 'How do I pay with mobile money?', a: 'Choose MTN MoMo or Airtel Money at checkout and approve the prompt on your phone. Your receipt arrives straight away.' },
         { q: 'Can I switch passes?', a: 'Upgrade at any time and only pay the difference. Downgrades start at your next renewal.' },
-      ],
-    },
-  ],
-};
-
-const curriculums: InfoPageData = {
-  nav: 'Curriculums',
-  icon: 'map',
-  eyebrow: 'Curriculums',
-  title: 'Lessons mapped to the curriculum you sit',
-  sub: 'Every lesson, quiz and past paper on Maple is tagged to its exam board, so learners study exactly what they will be tested on.',
-  cta: { label: 'Find your subject', href: '/explore' },
-  blocks: [
-    {
-      kind: 'cards',
-      title: 'Boards we teach',
-      cards: [
-        { icon: 'map', title: 'UNEB (Uganda)', body: 'PLE, UCE and UACE, including the new lower secondary competency-based curriculum.', href: '/explore?q=UNEB', link: 'UNEB subjects' },
-        { icon: 'map', title: 'KCSE and CBC (Kenya)', body: 'Form 1 to Form 4 for KCSE, and junior school learning areas for CBC.', href: '/explore?q=KCSE', link: 'KCSE subjects' },
-        { icon: 'map', title: 'WAEC (West Africa)', body: 'WASSCE revision for SS1 to SS3 with past papers and marking schemes.', href: '/explore?q=WAEC', link: 'WAEC subjects' },
-        { icon: 'globe', title: 'Cambridge IGCSE and A Level', body: 'International syllabuses taught by examiners, with practical support for sciences.', href: '/explore?q=Cambridge', link: 'Cambridge subjects' },
-      ],
-    },
-    {
-      kind: 'steps',
-      title: 'How we keep lessons aligned',
-      steps: [
-        { title: 'Mapped topic by topic', body: 'Each lesson is linked to a syllabus outcome, so progress shows real coverage of the syllabus.' },
-        { title: 'Checked every year', body: 'Teachers review lessons when a board updates its syllabus or publishes a new paper.' },
-        { title: 'Practised the exam way', body: 'Quizzes use the question styles and marking of the real exam.' },
       ],
     },
   ],
@@ -182,7 +153,7 @@ const privacy: InfoPageData = {
   ],
 };
 
-export const infoPages = { pricing, curriculums, teachers, about, terms, privacy };
+export const infoPages = { pricing, teachers, about, terms, privacy };
 /** The Free plan first, then the study passes. */
 export const pricingPlans = [
   { id: 'free', name: freePlan.name, monthly: 0, blurb: freePlan.blurb, popular: false, features: [...freePlan.features.map((label) => ({ label, on: true })), { label: 'Shows ads', on: true }] },

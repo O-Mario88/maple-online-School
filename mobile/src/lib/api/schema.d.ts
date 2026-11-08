@@ -4700,7 +4700,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** A school's payments, newest first (finance staff) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description 1-based page number; 20 items per page */
+                    page?: components["parameters"]["Page"];
+                    school: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentPage"];
+                    };
+                };
+                /** @description No school chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
         put?: never;
         /** Record cash or a bank deposit (finance staff) */
         post: {
@@ -4882,6 +4914,502 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Amount or currency doesn't match */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reminders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remind the families of learners in arrears, in the app (finance staff); at most once a day per learner */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        school: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description How many families were reminded, and how many were skipped because they were reminded in the last day */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Reminders"];
+                    };
+                };
+                /** @description No school chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/*": string;
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Stored, with a signed link to it */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MediaUpload"];
+                    };
+                };
+                /** @description Sign in first */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 5 MB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a JPEG */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An image, by its signed link (the API hands these out; they expire) */
+        get: {
+            parameters: {
+                query: {
+                    exp: number;
+                    sig: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description The link has expired or isn't valid */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/profile-photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Use one of your uploaded images as your profile photo */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        media: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Set */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            media: string;
+                            url: string;
+                        };
+                    };
+                };
+                /** @description The image isn't one you uploaded */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where a payer stands (free month, paid or locked) and the plans they can buy */
+        get: {
+            parameters: {
+                query: {
+                    payer: "learner" | "teacher" | "school";
+                    /** @description The school */
+                    school?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payer's standing and plans */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Access"];
+                    };
+                };
+                /** @description No payer */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/installments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A school's installment plans, one term's with ?term= (finance staff) */
+        get: {
+            parameters: {
+                query: {
+                    school: number;
+                    term?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plan's installments in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstallmentList"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /** Replace a term's installment plan (finance staff). Shares add up to 100% and fall due in order; an empty list clears it. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        school: number;
+                        /** Format: int64 */
+                        term: number;
+                        items: {
+                            title: string;
+                            /** Format: date */
+                            due_date: string;
+                            percent: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The plan as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstallmentList"];
+                    };
+                };
+                /** @description The plan doesn't add up */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/bursaries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A school's bursaries and scholarships, with what each has awarded (finance staff) */
+        get: {
+            parameters: {
+                query: {
+                    school: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bursaries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BursaryList"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Create a bursary or scholarship (finance staff) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        school: number;
+                        name: string;
+                        percent: number;
+                        /** @enum {string} */
+                        applies_to: "tuition" | "all";
+                        /** Format: int64 */
+                        budget_minor: number;
+                        /** @default UGX */
+                        currency?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                /** @description A field is missing or out of range */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/bursaries/{id}/awards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply a bursary to an invoice (finance staff); posts an adjustment journal and tells the family */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        invoice: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Awarded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BursaryAward"];
+                    };
+                };
+                /** @description Nothing left to cover */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description This bursary already covers the invoice */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5414,6 +5942,1256 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tutoring/tutors/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tutors taking Homework Rescue sessions now, most reviewed first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only this subject */
+                    subject?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tutors */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["Tutor"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tutoring/bookings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your rescue sessions, as the learner or the tutor, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bookings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["TutorBooking"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Book a rescue with a tutor, starting now, paid from your wallet (learners) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A unique key per tap; a retry with the same key returns the first booking and charges nothing */
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        tutor: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The same Idempotency-Key booked before; this is that booking */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutorBooking"];
+                    };
+                };
+                /** @description Booked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutorBooking"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description The wallet can't pay for this session */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallet/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your Maple wallet balance and latest movements */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The wallet */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Wallet"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published bootcamps with their schedule and progress; ?mine=1 for the learner's own */
+        get: {
+            parameters: {
+                query?: {
+                    mine?: "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bootcamps */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["Bootcamp"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/{id}/enrol/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enrol in a bootcamp, paid from your wallet when it has a price (learners). Enrolling again charges nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Already enrolled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BootcampEnrolment"];
+                    };
+                };
+                /** @description Enrolled */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BootcampEnrolment"];
+                    };
+                };
+                /** @description The wallet can't pay for this bootcamp */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sessions of your bootcamps on these Kampala days (to included, at most 62 days) */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The sessions in time order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["BootcampSession"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/sessions/{id}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a session's room (from 10 minutes before it starts until it ends) and count you as attending */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The room */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            meeting_link: string;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The room isn't open yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/open-classes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple's open live classes and help sessions on these Kampala days (to included, at most 62 days), with whether you added each */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The classes in time order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["OpenClass"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/open-classes/{id}/save/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Add an open class to your calendar (learners) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Added */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            class: number;
+                            saved: boolean;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take an open class off your calendar */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/open-classes/{id}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the class's room (from 10 minutes before it starts until it ends) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The room */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            meeting_link: string;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Not open yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reminders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your reminders for what hasn't started yet */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The reminders */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["Reminder"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Remind me 15 minutes before a live class, bootcamp session or open class on my schedule; a second request changes nothing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description live:<live session>, camp:<bootcamp session> or open:<open class> */
+                        item: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Already set */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Reminder"];
+                    };
+                };
+                /** @description Set */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Reminder"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description It has already started */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /** Turn a reminder off before it is sent */
+        delete: {
+            parameters: {
+                query: {
+                    item: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Off */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/feed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** School Network posts the viewer may see (their own class, level, school and the teacher network), newest first */
+        get: {
+            parameters: {
+                query?: {
+                    tab?: "all" | "following" | "schools" | "teachers" | "learners" | "from-learners" | "questions" | "projects" | "ideas" | "resources" | "events" | "opportunities" | "my-school";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The posts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["NetPost"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post to School Network. Teachers reach only classes and levels they teach; learners only their own class or level (held for a moderator); a verified school posts publicly through its leaders. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NetPostInput"];
+                };
+            };
+            responses: {
+                /** @description Saved, published or waiting for a moderator */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            /** @enum {string} */
+                            status: "published" | "pending";
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** One post, if the viewer may see it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The post */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NetPost"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/answers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A question's answers as far as the viewer may see them (others' only after answering, when the teacher set it so) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The answers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            /** @enum {string} */
+                            shown: "none" | "own" | "all";
+                            results: components["schemas"]["NetAnswer"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /** A learner's one answer to a question they can see */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Answered */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already answered */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/answers/{id}/feedback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The asking teacher's feedback on an answer */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        feedback?: string;
+                        helpful?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id?: number;
+                            helpful?: boolean;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/reactions/{kind}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                kind: "like" | "helpful" | "save" | "join";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Like, mark helpful, save, or join a project */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    kind: "like" | "helpful" | "save" | "join";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take a reaction back */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    kind: "like" | "helpful" | "save" | "join";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** Published comments, and the viewer's own waiting for a moderator */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The comments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["NetComment"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Comment on a post; a learner's comment waits for a moderator */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            status: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a post to the moderators; it leaves the reporter's feed at once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Reported */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/moderation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Posts waiting for a moderator and reported posts, for the schools the viewer leads (all, for Maple's moderators) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The queue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["NetQueueItem"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/moderate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish or remove a post the viewer moderates */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "publish" | "remove";
+                    };
+                };
+            };
+            responses: {
+                /** @description Decided */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/schools/{id}/follow/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Follow a school's posts */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Following */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Stop following a school */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not following */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -6025,6 +7803,11 @@ export interface components {
             topic?: number | null;
             /** Format: int64 */
             window?: number | null;
+            /**
+             * Format: date-time
+             * @description When the work is due; null for open-ended work
+             */
+            due_at: string | null;
             questions: components["schemas"]["Question"][];
         };
         NewAssessment: {
@@ -6039,6 +7822,11 @@ export interface components {
             max_score?: string;
             /** @default false */
             is_published: boolean;
+            /**
+             * Format: date-time
+             * @description Optional; refused when it has already passed
+             */
+            due_at?: string;
         };
         Submission: {
             /** Format: int64 */
@@ -6355,6 +8143,8 @@ export interface components {
             uploader_name: string;
             subject_name: string;
             topic_name: string;
+            /** @description The class level's short name (P6, S2); empty for an item for every level */
+            class_level_name: string;
         };
         LibraryItemInput: {
             title?: string;
@@ -6518,6 +8308,11 @@ export interface components {
             total_minor: number;
             /** Format: int64 */
             paid_minor: number;
+            /**
+             * Format: int64
+             * @description What bursaries and scholarships have waived; balance_minor is total less paid less credited
+             */
+            credited_minor: number;
             /** Format: int64 */
             balance_minor: number;
             /** @enum {string} */
@@ -6536,6 +8331,380 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["Invoice"][];
         };
+        NetPostInput: {
+            /** @enum {string} */
+            kind: "post" | "question" | "project" | "idea" | "resource" | "event" | "vacancy";
+            /** @enum {string} */
+            scope: "class" | "school_level" | "maple_level" | "teachers" | "public";
+            /** Format: int64 */
+            class?: number;
+            /** Format: int64 */
+            school?: number;
+            /** Format: int64 */
+            level?: number;
+            /**
+             * Format: int64
+             * @description Post as this school (its leaders only; the school must be verified)
+             */
+            as_school?: number;
+            subject?: string;
+            title?: string;
+            body: string;
+            /** @enum {string} */
+            answers_visible?: "teacher_only" | "after_answer" | "open";
+            /** Format: date-time */
+            due_at?: string;
+            images?: string[];
+            resource?: {
+                /** Format: uuid */
+                media?: string;
+                name: string;
+                size?: string;
+                kind?: string;
+            };
+        };
+        NetPost: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "post" | "question" | "project" | "idea" | "resource" | "event" | "vacancy";
+            /** @enum {string} */
+            scope: "class" | "school_level" | "maple_level" | "teachers" | "public";
+            /** @enum {string} */
+            status: "published" | "pending";
+            subject: string;
+            title: string;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            due_at: string | null;
+            author: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                role: string;
+                place: string;
+                photo_url: string | null;
+            };
+            school: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                kind: string;
+                verified: boolean;
+            } | null;
+            level_name: string;
+            images: string[];
+            resource: {
+                name: string;
+                size: string;
+                kind: string;
+                url: string | null;
+            } | null;
+            /** @enum {string} */
+            answers_visible: "teacher_only" | "after_answer" | "open";
+            likes: number;
+            helpfuls: number;
+            joins: number;
+            comments: number;
+            answers: number;
+            liked: boolean;
+            helpful: boolean;
+            saved: boolean;
+            joined: boolean;
+            answered: boolean;
+            following: boolean;
+        };
+        NetAnswer: {
+            /** Format: int64 */
+            id: number;
+            learner_name: string;
+            mine: boolean;
+            body: string;
+            helpful: boolean;
+            feedback: string;
+            /** Format: date-time */
+            feedback_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        NetComment: {
+            /** Format: int64 */
+            id: number;
+            author_name: string;
+            author_role: string;
+            body: string;
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        NetQueueItem: {
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            body: string;
+            status: string;
+            author_name: string;
+            author_role: string;
+            reports: number;
+            reasons: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        OpenClass: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            subject: string;
+            /** @enum {string} */
+            kind: "class" | "help";
+            /** Format: int64 */
+            host: number | null;
+            host_name: string;
+            /** @description Signed path to the host's photo; it expires */
+            photo_url: string | null;
+            /** @enum {string|null} */
+            domain: "knowledge" | "skills" | "values" | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @description On your calendar */
+            saved: boolean;
+        };
+        Reminder: {
+            item: string;
+            title: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            send_at: string;
+            /** Format: date-time */
+            sent_at: string | null;
+        };
+        Bootcamp: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            title: string;
+            subject: string;
+            host_name: string;
+            certificate: boolean;
+            /** Format: int64 */
+            price_minor: number;
+            currency: string;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            /** @description Sessions in all */
+            total: number;
+            /** @description Sessions held so far */
+            done: number;
+            /** @enum {string} */
+            status: "upcoming" | "ongoing" | "completed";
+            enrolled: boolean;
+        };
+        BootcampEnrolment: {
+            /** Format: int64 */
+            bootcamp: number;
+            enrolled: boolean;
+        };
+        BootcampSession: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            bootcamp: number;
+            bootcamp_title: string;
+            subject: string;
+            position: number;
+            title: string;
+            short: string;
+            host_name: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            attended: boolean;
+            replay_url: string | null;
+        };
+        Tutor: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            subject: string;
+            /** @description A short subject label for the card */
+            short: string;
+            levels: string;
+            /** Format: int64 */
+            price_minor: number;
+            currency: string;
+            minutes: number;
+            /** @description Average of learners' reviews */
+            rating: number;
+            reviews: number;
+            /** @description Signed path to the tutor's photo; it expires */
+            photo_url: string | null;
+        };
+        TutorBooking: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner: number;
+            learner_name: string;
+            /** Format: int64 */
+            tutor: number;
+            tutor_name: string;
+            subject: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            minutes: number;
+            /** Format: int64 */
+            price_minor: number;
+            currency: string;
+            /** @enum {string} */
+            status: "booked" | "done" | "cancelled";
+            meeting_link: string;
+        };
+        WalletEntry: {
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description Positive in
+             */
+            amount_minor: number;
+            currency: string;
+            /** @enum {string} */
+            kind: "topup" | "booking" | "refund" | "adjustment";
+            reference: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Wallet: {
+            /** Format: int64 */
+            balance_minor: number;
+            currency: string;
+            entries: components["schemas"]["WalletEntry"][];
+        };
+        MediaUpload: {
+            /** Format: uuid */
+            id: string;
+            /** @description Signed path to the image */
+            url: string;
+            /** @enum {string} */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            size: number;
+        };
+        AccessPlan: {
+            id: string;
+            /** @enum {string} */
+            payer: "learner" | "teacher" | "school";
+            name: string;
+            short: string;
+            /** @enum {string|null} */
+            tier: "basic" | "pro" | "premium" | null;
+            /**
+             * Format: int64
+             * @description For a school
+             */
+            monthly_minor: number;
+            currency: string;
+            blurb: string;
+            features: string[];
+            icon: string;
+            /** @description A palette name (blue */
+            tint: string;
+            popular: boolean;
+        };
+        Access: {
+            /** @enum {string} */
+            payer: "learner" | "teacher" | "school";
+            /** @enum {string} */
+            phase: "trial" | "paid" | "locked";
+            /** Format: date */
+            trial_start: string;
+            /** Format: date */
+            trial_ends: string;
+            days_left: number;
+            /** @enum {string} */
+            tier?: "basic" | "pro" | "premium";
+            /** Format: date */
+            paid_until?: string;
+            plan?: string;
+            plans: components["schemas"]["AccessPlan"][];
+        };
+        Installment: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            school: number;
+            /** Format: int64 */
+            term: number;
+            position: number;
+            title: string;
+            /** Format: date */
+            due_date: string;
+            percent: number;
+        };
+        InstallmentList: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["Installment"][];
+        };
+        Bursary: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            school: number;
+            name: string;
+            percent: number;
+            /** @enum {string} */
+            applies_to: "tuition" | "all";
+            /** Format: int64 */
+            budget_minor: number;
+            currency: string;
+            /** Format: int64 */
+            awarded_minor: number;
+            learners: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        BursaryList: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["Bursary"][];
+        };
+        BursaryAward: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            bursary: number;
+            /** Format: int64 */
+            invoice: number;
+            /** Format: int64 */
+            student: number;
+            /** Format: int64 */
+            amount_minor: number;
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Reminders: {
+            reminded: number;
+            skipped: number;
+        };
+        PaymentPage: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["Payment"][];
+        };
         PaymentInput: {
             /** Format: int64 */
             invoice: number;
@@ -6545,6 +8714,11 @@ export interface components {
             method: "cash" | "bank" | "mtn_momo" | "airtel_money" | "card";
             /** @description Mobile money number */
             phone?: string;
+            /**
+             * Format: date
+             * @description Cash or bank only: the day the bursar was handed the money (Kampala), if not today. Not in the future or before the invoice.
+             */
+            received_on?: string;
         };
         Payment: {
             /** Format: int64 */

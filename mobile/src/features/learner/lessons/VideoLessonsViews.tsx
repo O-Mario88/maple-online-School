@@ -16,6 +16,7 @@ import { ChalkThumb, LessonMenu, LessonStats, Picker, StatusChip } from './Lesso
 import { clock, continueWatching, filterLessons, learningPath, type LessonSort, type LessonTab, lessonStatus, subjectProgress, topicsOf, type VideoLessonItem } from './videoLessons';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 type Hub = MockData['learner']['videoHub'];
 
@@ -157,9 +158,8 @@ function LessonRow({ v, l }: { v: V; l: VideoLessonItem }) {
           <ChalkThumb l={l} height={78} />
         </View>
         <View style={s.flex}>
-          <Text style={s.cardTitle} numberOfLines={3}>
-            {l.title}
-          </Text>
+          {/* A row grows with its title, so long titles wrap in full on a narrow phone. */}
+          <Text style={s.cardTitle}>{l.title}</Text>
           <Text style={s.cardMeta}>{`Lesson ${l.n} • ${Math.round(l.seconds / 60)} min • ${l.topic}`}</Text>
           <LessonStats l={l} size={11.5} />
           <StatusChip l={l} locked={locked} small />
@@ -334,7 +334,7 @@ export function VideoLessonsDesk({ hub, avatar, subject }: { hub: Hub; avatar?: 
     <LightFrame>
       <View style={s.heroPhoto} pointerEvents="none">
         <Image decorative source={hub.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" />
-        <LinearGradient colors={[L.canvas, 'rgba(246,248,253,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.45, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[L.canvas, Overlay.tintF6F8FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: 0.45, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       <View style={s.head}>
         <View style={s.headIcon}>
@@ -401,7 +401,7 @@ const s = StyleSheet.create({
   headIcon: { width: 57, height: 57, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: Maple.blueSelected },
   title: { fontSize: 36, lineHeight: 42, fontWeight: '700', color: L.navy },
   sub: { marginTop: 6, fontSize: 16, color: L.body },
-  tabsWrap: { width: 829, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.96)', borderWidth: 1, borderColor: L.line },
+  tabsWrap: { width: 829, borderRadius: 14, backgroundColor: Overlay.whiteA96, borderWidth: 1, borderColor: L.line },
   tabs: { flexDirection: 'row', paddingHorizontal: 8 },
   tabsP: { paddingHorizontal: 0, gap: 4 },
   tab: { height: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 18 },

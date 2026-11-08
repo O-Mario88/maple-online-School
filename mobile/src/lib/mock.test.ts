@@ -1,4 +1,4 @@
-import { designDataEnabled, mockEnabled } from './mock';
+import { designDataEnabled, designFromDatabase, mockEnabled } from './mock';
 
 describe('mockEnabled', () => {
   it('is on only when the build sets EXPO_PUBLIC_MOCK_DATA to "true"', () => {
@@ -50,5 +50,20 @@ describe('signing in to a demo account by email', () => {
     expect(setActiveDemoByEmail('head@kampala.school').key).toBe('student');
     expect(setActiveDemoByEmail('principal.james@x.org').key).toBe('institution');
     expect(setActiveDemoByEmail('amina@x.org').key).toBe('admin');
+  });
+});
+
+describe('designFromDatabase', () => {
+  it('draws the sample pages from the design database in the app built for it', () => {
+    expect(designFromDatabase(undefined, 'true', 'database')).toBe(true);
+  });
+
+  it('keeps the bundled sample pages in the design build (faked API) and when no source is named', () => {
+    expect(designFromDatabase('true', 'true', 'database')).toBe(false);
+    expect(designFromDatabase(undefined, 'true', undefined)).toBe(false);
+  });
+
+  it('never applies to a deployment build', () => {
+    expect(designFromDatabase(undefined, undefined, 'database')).toBe(false);
   });
 });

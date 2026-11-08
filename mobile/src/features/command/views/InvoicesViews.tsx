@@ -10,7 +10,8 @@ import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
-import { dateLabel, type InvoiceRow } from '@/mock/command-center/billing';
+import { dayLabel as dateLabel } from '@/lib/day-label';
+import type { InvoiceRow } from '@/mock/command-center/billing';
 
 import { CreateInvoiceModal, type MoneyAsk, MoneyModal, type NewInvoice } from './InvoiceModals';
 import { Maple } from '@/constants/maple';

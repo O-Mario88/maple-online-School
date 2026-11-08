@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { BLUE, BODY, GREEN, INK, LINE, MUTED } from '@/features/teacher/frame/TeacherParts';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -13,7 +13,7 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(11, 20, 36, 0.38)',
+    backgroundColor: Overlay.tint0B1424A38,
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingTop: 56,

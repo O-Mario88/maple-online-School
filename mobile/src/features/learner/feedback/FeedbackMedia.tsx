@@ -10,6 +10,7 @@ import { chapterAt, mmss } from '@/lib/feedback';
 
 import type { Feedback } from './FeedbackParts';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const ZOOMS = [1, 1.5, 2] as const;
 
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   thumbText: { fontSize: 11, color: INK },
   download: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginLeft: 8, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   downloadText: { fontSize: 13, fontWeight: '600', color: BLUE },
-  full: { flex: 1, backgroundColor: 'rgba(8,12,20,0.94)' },
+  full: { flex: 1, backgroundColor: Overlay.tint080C14A94 },
   fullHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   fullBody: { padding: 16, alignItems: 'center', gap: 12 },
   stripHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
   player: { marginTop: 12, borderRadius: 8, overflow: 'hidden', backgroundColor: Maple.navy },
   playerP: { marginTop: 0 },
   frame: { width: '100%', aspectRatio: 278 / 190, backgroundColor: Maple.navy },
-  caption: { position: 'absolute', left: 16, right: 16, bottom: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.7)', fontSize: 11.5, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  caption: { position: 'absolute', left: 16, right: 16, bottom: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 3, backgroundColor: Overlay.blackA70, fontSize: 11.5, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
   tabs: { flexDirection: 'row', gap: 24, marginTop: 12, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
   tab: { paddingVertical: 9, paddingHorizontal: 20 },
   tabText: { fontSize: 12.5, color: Maple.body },

@@ -16,7 +16,7 @@ import { AcademicsFrame } from './AcademicsFrame';
 import type { AcademicsPage } from './academicsShape';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const HERO = require('@/assets/images/academics-hero.png') as number;
 
@@ -160,7 +160,7 @@ function Hero() {
   return (
     <View style={styles.hero}>
       <Image decorative source={HERO} style={styles.heroPhoto} contentFit="cover" contentPosition="right" accessibilityIgnoresInvertColors />
-      <LinearGradient colors={[Maple.blueSoft, 'rgba(238,244,253,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroFade} />
+      <LinearGradient colors={[Maple.blueSoft, Overlay.tintEEF4FDA0]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroFade} />
       <View style={styles.heroIcon}>
         <Icon name="cap" size={40} color={BLUE} />
       </View>

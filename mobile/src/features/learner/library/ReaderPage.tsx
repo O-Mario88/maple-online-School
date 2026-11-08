@@ -7,7 +7,7 @@ import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { MathLine } from '@/features/learner/work/MathText';
 import type { IconName } from '@/lib/icons';
 
-import type { Book, Hub } from './useShelf';
+import type { Book, SampleHub as Hub } from './useShelf';
 import { Maple } from '@/constants/maple';
 import { useUiScaleRef } from '@/lib/ui-scale';
 import { Palette } from '@/constants/palette';

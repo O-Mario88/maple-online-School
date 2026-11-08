@@ -8,6 +8,7 @@ import { formatPlayback } from '@/lib/exam';
 
 import type { Question } from './useExam';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const BLUE = Maple.blue;
 const SPEEDS = [1, 1.5, 2] as const;
@@ -123,7 +124,7 @@ export function WalkthroughPlayer({ q, frame, onClose, onExpand }: { q: Question
       <Pressable style={styles.frame} onPress={p.toggle} accessibilityRole="button" accessibilityLabel={p.running ? 'Pause walkthrough' : 'Play walkthrough'}>
         <Image decorative source={frame} style={StyleSheet.absoluteFill} contentFit="cover" />
         {q.walkthrough.board ? null : <Board q={q} />}
-        <LinearGradient colors={['rgba(16,20,30,0)', 'rgba(16,20,30,0.85)']} style={styles.fade} />
+        <LinearGradient colors={[Overlay.tint10141EA0, Overlay.tint10141EA85]} style={styles.fade} />
         {cc && p.running ? <Text style={styles.caption}>{q.walkthrough.caption}</Text> : null}
       </Pressable>
       <PlayerControls total={q.walkthrough.seconds} p={p} muted={muted} onMute={() => setMuted((m) => !m)} cc={cc} onCc={() => setCc((c) => !c)} onExpand={onExpand} />
@@ -140,10 +141,10 @@ const styles = StyleSheet.create({
   board: { position: 'absolute', left: '37%', right: '3%', top: '4%', bottom: '12%', justifyContent: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 3, backgroundColor: Maple.canvas },
   boardText: { fontFamily: HAND, fontSize: 14, color: Maple.body },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '30%' },
-  caption: { position: 'absolute', left: 24, right: 24, bottom: 8, alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.7)', fontSize: 12, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
-  controls: { paddingHorizontal: 12, paddingBottom: 9, backgroundColor: 'rgba(16,20,30,0.85)' },
+  caption: { position: 'absolute', left: 24, right: 24, bottom: 8, alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 3, backgroundColor: Overlay.blackA70, fontSize: 12, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  controls: { paddingHorizontal: 12, paddingBottom: 9, backgroundColor: Overlay.tint10141EA85 },
   track: { height: 14, justifyContent: 'center' },
-  trackLine: { height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' },
+  trackLine: { height: 3, borderRadius: 2, backgroundColor: Overlay.whiteA35, overflow: 'hidden' },
   trackFill: { height: 3, backgroundColor: BLUE },
   knob: { position: 'absolute', top: 2, width: 10, height: 10, marginLeft: -5, borderRadius: 5, borderWidth: 2, borderColor: Maple.surface, backgroundColor: BLUE },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },

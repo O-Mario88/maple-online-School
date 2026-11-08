@@ -10,6 +10,7 @@ import { formatTimestamp, parseTimestamp } from '@/lib/course-builder';
 
 import type { Builder } from './useCourseBuilder';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const TICK_MS = 250;
 const SPEEDS = [1, 1.25, 1.5, 2];
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   player: { borderRadius: 8, overflow: 'hidden', backgroundColor: Maple.navy },
   frame: { width: '100%', aspectRatio: 426 / 203 },
-  pauseOver: { position: 'absolute', top: '50%', left: '50%', width: 52, height: 52, marginTop: -26, marginLeft: -26, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: 'rgba(30,30,32,0.92)' },
+  pauseOver: { position: 'absolute', top: '50%', left: '50%', width: 52, height: 52, marginTop: -26, marginLeft: -26, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: Overlay.tint1E1E20A92 },
   bar: { backgroundColor: Maple.navy },
   track: { height: 10, justifyContent: 'center' },
   fill: { position: 'absolute', left: 0, height: 3, backgroundColor: RED },

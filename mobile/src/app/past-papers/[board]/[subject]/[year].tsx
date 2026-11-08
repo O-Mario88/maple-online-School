@@ -23,6 +23,7 @@ import { findPaper } from '@/lib/past-paper';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 const PAPER_TABS = ['Paper 1', 'Paper 2', 'Marking Scheme', 'Exam Report', 'Related Resources'] as const;
 const SHOWN_QUESTIONS = 10;
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
   crumbs: { fontSize: 12, color: Brand.muted },
   hero: { borderRadius: 16, overflow: 'hidden', backgroundColor: Maple.blueSoft, padding: 22, minHeight: 150, justifyContent: 'center' },
   heroPhoto: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '38%', opacity: 0.9 },
-  heroFade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: '30%', backgroundColor: 'rgba(238,242,250,0.94)' },
+  heroFade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: '30%', backgroundColor: Overlay.tintEEF2FAA94 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   crest: { width: 72, height: 72 },
   crestSmall: { width: 48, height: 48 },

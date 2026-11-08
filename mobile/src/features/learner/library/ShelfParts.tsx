@@ -1,13 +1,15 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type ImageStyle, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ContentStats } from '@/features/shared/ContentStats';
 import { statsSpoken } from '@/lib/engagement';
 import type { IconName } from '@/lib/icons';
+import type { Art } from '@/lib/library/hub';
+import { toast } from '@/lib/toast';
 
 import type { Book, Hub, ShelfState } from './useShelf';
 import { Maple } from '@/constants/maple';
@@ -30,8 +32,50 @@ const TAG: Record<string, { bg: string; fg: string }> = {
   'Mixed Subjects': { bg: Maple.blueSelected, fg: Maple.blueHover },
 };
 
-/** Every book, video and resource opens in the book reader. */
+/** Every sample book, video and resource opens in the book reader. */
 export const openBook = (id: string) => router.push({ pathname: '/learn/library/[id]', params: { id } });
+
+/** A book from the library API opens its file or link; a sample book opens in the book reader. */
+async function openShelfBook(b: Book) {
+  if (!b.source) {
+    openBook(b.id);
+    return;
+  }
+  if (!b.source.href) {
+    toast('This item has no file or link yet.');
+    return;
+  }
+  try {
+    await Linking.openURL(b.source.href);
+  } catch {
+    toast('Could not open this on this device.');
+  }
+}
+
+/** The share of a tile its vector icon fills. */
+const ART_ICON_RATIO = 0.46;
+
+/**
+ * A cover, thumbnail or subject picture: the image, a vector icon in a soft tile, or (with none)
+ * a plain Maple Blue tile with a book, as the API has no cover art yet.
+ */
+function ArtBox({ art, style }: { art: Art; style: ViewStyle }) {
+  // A bundled image is a number on iOS and Android and an object on the web; an icon is its name.
+  if (art !== null && typeof art !== 'string') return <Image decorative source={art} style={style as ImageStyle} contentFit="cover" />;
+  const side = Math.min(Number(style.width) || 24, Number(style.height) || 24);
+  const size = Math.max(12, Math.round(side * ART_ICON_RATIO));
+  if (typeof art === 'string')
+    return (
+      <View style={[style, styles.artTile]}>
+        <Icon name={art} size={size} color={BLUE} />
+      </View>
+    );
+  return (
+    <View style={[style, styles.artBlank]}>
+      <Icon name="book" size={size} color={Maple.surface} />
+    </View>
+  );
+}
 const typeLabel = (t: string) => (t === 'E-books' ? 'eBook' : t.replace(/s$/, ''));
 const LEAF = require('@/assets/images/maple-leaf.png') as number;
 
@@ -59,7 +103,7 @@ export function Head({ icon, color, title, sub, link = 'View All', onLink, leaf 
 export function Hero({ hub, s }: { hub: Hub; s: ShelfState }) {
   return (
     <View style={styles.hero}>
-      <Image source={hub.hero} style={styles.fill} contentFit="cover" accessibilityLabel="A girl dreaming in front of a bookshelf" />
+      {hub.hero !== null ? <Image source={hub.hero} style={styles.fill} contentFit="cover" accessibilityLabel="A girl dreaming in front of a bookshelf" /> : null}
       <View style={styles.heroCopy}>
         <Text style={styles.heroTitle} {...PAGE_TITLE}>
           Digital Library
@@ -85,7 +129,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
         const on = s.subject === x.name;
         return (
           <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${x.name}, ${x.count}`}>
-            <Image decorative source={x.icon} style={styles.subjectIcon} />
+            <ArtBox art={x.icon} style={styles.subjectIcon} />
             <Text style={styles.subjectName} numberOfLines={2}>
               {x.name}
             </Text>
@@ -96,7 +140,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
       <Pressable style={styles.subject} onPress={() => s.setSubject(undefined)} accessibilityRole="button">
         <Icon name="chevronRight" size={22} color={BLUE} />
         <Text style={styles.subjectName}>View All</Text>
-        <Text style={styles.subjectCount}>20 Subjects</Text>
+        <Text style={styles.subjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>
       </Pressable>
     </View>
   );
@@ -123,8 +167,8 @@ export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
 /** The "Recommended for You" card: landscape thumbnail, title, subject tag, rating and type. Every shelf row uses it. */
 export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
   return (
-    <Pressable style={[styles.card, small && styles.cardS]} onPress={() => openBook(b.id)} accessibilityRole="link" accessibilityLabel={`${b.title}, ${b.subject}, ${typeLabel(b.type)}. ${statsSpoken(b)}`}>
-      <Image decorative source={b.cover} style={small ? styles.coverS : styles.cover} contentFit="cover" />
+    <Pressable style={[styles.card, small && styles.cardS]} onPress={() => openShelfBook(b)} accessibilityRole="link" accessibilityLabel={`${b.title}, ${b.subject}, ${typeLabel(b.type)}. ${b.source ? `Uploaded by ${b.uploader}` : statsSpoken(b)}`}>
+      <ArtBox art={b.cover} style={small ? styles.coverS : styles.cover} />
       <Text style={[styles.cardTitle, small && styles.cardTitleS]} numberOfLines={2}>
         {b.title}
       </Text>
@@ -133,7 +177,14 @@ export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
         {small ? null : <Text style={styles.cardType}>{typeLabel(b.type)}</Text>}
       </View>
       <View style={styles.cardStats}>
-        <ContentStats e={b} size={small ? 8.5 : 9} />
+        {/* Books from the API have no views or ratings yet: only who uploaded them. */}
+        {b.source ? (
+          <Text style={[styles.uploader, { fontSize: small ? 8.5 : 9 }]} numberOfLines={1}>
+            {b.uploader}
+          </Text>
+        ) : (
+          <ContentStats e={b} size={small ? 8.5 : 9} />
+        )}
       </View>
     </Pressable>
   );
@@ -144,6 +195,8 @@ export function Shelf({ title, sub, books, leaf = false, icon = 'book', color = 
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const [x, setX] = useState(0);
   const step = small ? 3 * 104 : 3 * 133;
+  // A shelf with nothing on it (on the API, until people use the library) isn't drawn.
+  if (books.length === 0) return null;
   return (
     <View style={[styles.shelf, small && styles.shelfP]}>
       <Head leaf={leaf} icon={icon} color={color} title={title} sub={sub} link={small ? 'See All' : 'View All'} onLink={onAll} />
@@ -163,11 +216,11 @@ export function Shelf({ title, sub, books, leaf = false, icon = 'book', color = 
   );
 }
 
-export function ContinueItem({ b, progress, thumb }: { b: Book; progress: number; thumb: number }) {
+export function ContinueItem({ b, progress, thumb }: { b: Book; progress: number; thumb: number | null }) {
   const pct = Math.round(progress * 100);
   return (
-    <Pressable style={styles.cont} onPress={() => openBook(b.id)} accessibilityRole="link" accessibilityLabel={`Continue ${b.title}, ${pct}%`}>
-      <Image decorative source={thumb} style={styles.contCover} contentFit="cover" />
+    <Pressable style={styles.cont} onPress={() => openShelfBook(b)} accessibilityRole="link" accessibilityLabel={`Continue ${b.title}, ${pct}%`}>
+      <ArtBox art={thumb} style={styles.contCover} />
       <View style={styles.flex}>
         <Text style={styles.contTitle} numberOfLines={2}>
           {b.title}
@@ -184,16 +237,16 @@ export function ContinueItem({ b, progress, thumb }: { b: Book; progress: number
   );
 }
 
-export function CompletedItem({ b, on, thumb }: { b: Book; on: string; thumb: number }) {
+export function CompletedItem({ b, on, thumb }: { b: Book; on: string; thumb: number | null }) {
   return (
-    <Pressable style={styles.cont} onPress={() => openBook(b.id)} accessibilityRole="link" accessibilityLabel={`${b.title}, completed ${on}`}>
-      <Image decorative source={thumb} style={styles.contCover} contentFit="cover" />
+    <Pressable style={styles.cont} onPress={() => openShelfBook(b)} accessibilityRole="link" accessibilityLabel={on ? `${b.title}, completed ${on}` : `${b.title}, completed`}>
+      <ArtBox art={thumb} style={styles.contCover} />
       <View style={styles.flex}>
         <Text style={styles.contTitle} numberOfLines={2}>
           {b.title}
         </Text>
         <Text style={styles.contSub} numberOfLines={1}>{`${b.level} • ${b.subject}`}</Text>
-        <Text style={styles.contSub} numberOfLines={1}>{`Completed ${on}`}</Text>
+        <Text style={styles.contSub} numberOfLines={1}>{on ? `Completed ${on}` : 'Completed'}</Text>
       </View>
       <View style={[styles.done, styles.doneSmall]}>
         <Icon name="check" size={12} color={Maple.surface} />
@@ -240,7 +293,7 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
         const on = s.subject === x.name;
         return (
           <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${x.name}, ${x.count}`}>
-            <Image decorative source={x.icon} style={phone ? styles.mySubjectIconP : styles.mySubjectIcon} />
+            <ArtBox art={x.icon} style={phone ? styles.mySubjectIconP : styles.mySubjectIcon} />
             <Text style={styles.mySubjectName} numberOfLines={2}>
               {phone ? (x.name === 'Social Studies' ? 'Social\nStudies' : SHORT[x.name] ?? x.name) : x.name === 'Religious Education' ? 'R.E.' : x.name}
             </Text>
@@ -252,7 +305,7 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
         <Pressable style={styles.mySubject} onPress={() => s.setSubject(undefined)} accessibilityRole="button">
           <Icon name="chevronRight" size={22} color={BLUE} />
           <Text style={[styles.mySubjectName, styles.blue]}>View All</Text>
-          <Text style={styles.mySubjectCount}>20 Subjects</Text>
+          <Text style={styles.mySubjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>
         </Pressable>
       )}
     </View>
@@ -292,7 +345,7 @@ export function MyLibrary({ hub }: { hub: Hub }) {
       </View>
       {hub.myLibrary.map((m) => (
         <Pressable key={m.title} style={styles.my} onPress={() => openBook(CURRENT_BOOK)} accessibilityRole="link" accessibilityLabel={`${m.title}, ${m.meta}`}>
-          <Image decorative source={m.icon} style={styles.myIcon} />
+          <ArtBox art={m.icon} style={styles.myIcon} />
           <View style={styles.flex}>
             <Text style={styles.myTitle}>{m.title}</Text>
             <Text style={styles.myMeta}>{m.meta}</Text>
@@ -369,6 +422,9 @@ const styles = StyleSheet.create({
   card: { width: 126, padding: 4, paddingBottom: 7, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   cardS: { width: 98, padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   cover: { width: 116, height: 88, borderRadius: 5 },
+  artTile: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft, overflow: 'hidden' },
+  artBlank: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blue, overflow: 'hidden' },
+  uploader: { fontWeight: '500', color: BODY },
   coverS: { width: 98, height: 78, borderRadius: 5 },
   cardTitle: { marginTop: 8, minHeight: 28, paddingHorizontal: 1, fontSize: 10, lineHeight: 14, letterSpacing: -0.25, fontWeight: '500', color: NAVY },
   cardTitleS: { minHeight: 26, paddingHorizontal: 0, fontSize: 10, lineHeight: 13 },

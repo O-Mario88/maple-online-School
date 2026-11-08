@@ -14,7 +14,7 @@ import { Bullets, cs, BRAND_SOFT, BRAND_BLUE, Sheet } from './CareerParts';
 import { CareerListRow, PathwayBanner } from './CompassCards';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const SORTS: readonly { value: CareerSort; label: string }[] = [
   { value: 'relevant', label: 'Most Relevant' },
@@ -193,7 +193,7 @@ function Hero({ x }: { x: Compass }) {
       <LinearGradient colors={[Maple.blue, BRAND_BLUE, Maple.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={s.heroPhoto} pointerEvents="none">
         <Image decorative source={x.cc.photos.directoryHero} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <LinearGradient colors={[Maple.blue, 'rgba(106,68,223,0.5)', 'rgba(106,68,223,0)']} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[Maple.blue, Overlay.tint2D4A6EA50, Overlay.tint2D4A6EA0]} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       <View style={s.heroText}>
         <View style={s.kicker}>

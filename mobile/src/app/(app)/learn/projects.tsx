@@ -17,6 +17,7 @@ import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The Projects reference is a full 1536-wide page, sidebar included; the desktop layout uses its pixels. */
 const PROJ_REF_WIDTH = 1536;
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
   newBtnP: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: Maple.blue },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   cardP: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(8,12,20,0.55)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
   sheet: { width: '100%', maxWidth: 440, padding: 20, gap: 12, borderRadius: 14, backgroundColor: Maple.surface },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: INK },
   sheetSub: { marginTop: -6, fontSize: 12.5, color: BODY },

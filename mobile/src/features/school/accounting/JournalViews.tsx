@@ -11,7 +11,8 @@ import { AdminPhone, Cell, type Column, DataTable, PageHead, Search, SelectBox, 
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
-import { type BookEntry, dayLabel } from '@/mock/school-books';
+import { dayLabel } from '@/lib/day-label';
+import type { BookEntry } from '@/mock/school-books';
 
 import { canEdit, type EntryStatus, entryTotals, type JournalLine, nextEntryId, postEntry, reverseEntry } from './books';
 import { BooksDesk, BooksHead } from './BooksFrame';

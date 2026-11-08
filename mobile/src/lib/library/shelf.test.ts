@@ -18,6 +18,11 @@ const books = [
 ];
 
 describe('filterBooks', () => {
+  it('keeps an item for every level (no level of its own) under any level', () => {
+    const all = [...books, { ...books[0], id: 'every', level: '' }];
+    expect(filterBooks(all, { level: books[0].level }).map((x) => x.id)).toContain('every');
+  });
+
   it('keeps everything with no filters', () => {
     expect(filterBooks(books, {})).toHaveLength(4);
   });

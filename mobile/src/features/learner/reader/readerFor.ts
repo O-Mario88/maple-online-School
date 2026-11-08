@@ -12,8 +12,10 @@ const FALLBACK_SUBJECT = 'Science';
 export function readerFor(mock: MockData, id: string): ReaderData | null {
   if (id === mock.bookReader.book.id) return mock.bookReader;
   const item = mock.learner.libraryHub.books.find((b) => b.id === id);
-  if (!item) return null;
+  // Every sample book has a cover; books without one (from the API) don't open in this reader.
+  if (!item || item.cover === null) return null;
+  const cover = item.cover;
   const outlines = mock.readerLibrary.outlines;
   const outline = withTopics(outlines[item.subject] ?? outlines[FALLBACK_SUBJECT], mock.readerLibrary.bookTopics[item.id] ?? []);
-  return { ...buildReaderBook(item, outline), learner: mock.bookReader.learner };
+  return { ...buildReaderBook({ ...item, cover }, outline), learner: mock.bookReader.learner };
 }

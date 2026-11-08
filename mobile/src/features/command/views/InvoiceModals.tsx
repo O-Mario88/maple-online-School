@@ -8,6 +8,7 @@ import { BLUE, BODY, LINE, MUTED, NAVY, RED, WHITE } from '@/features/portal/tok
 import { Segments } from '@/features/school/kit/AdminKit';
 import type { catalogue as Catalogue, learnerCustomers as Learners } from '@/mock/command-center/billing';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 /** What the amount dialog is for. */
 export interface MoneyAsk {
@@ -207,7 +208,7 @@ export function CreateInvoiceModal({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(10,20,50,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0A1432A45 },
   box: { width: '100%', maxWidth: 520, maxHeight: '92%', padding: 20, borderRadius: 16, backgroundColor: WHITE },
   scroll: { gap: 10, paddingTop: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },

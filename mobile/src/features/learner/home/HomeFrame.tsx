@@ -16,7 +16,7 @@ import { openMenuPage } from '@/lib/menu-nav';
 import { FRAME_HEADER, FRAME_SIDE } from './frameBody';
 import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export type Home = MockData['learner']['learnerHome'];
 
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: Maple.navy,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: Overlay.whiteA10,
     alignItems: 'center',
   },
   sidebarBooksImg: {

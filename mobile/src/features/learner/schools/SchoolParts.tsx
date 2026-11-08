@@ -9,6 +9,7 @@ import type { IconName } from '@/lib/icons';
 import type { ExamCentre, SchoolCard } from './networkData';
 import type { SchoolPrefs, Stay } from './schoolNetwork';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 export const BRAND_BLUE = Maple.blue;
 export const BRAND_SOFT = Maple.blueSoft;
@@ -302,7 +303,7 @@ const s = StyleSheet.create({
   viewText: { fontSize: 12.5, fontWeight: '600', color: L.navy },
   apply: { flex: 1, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: L.blue },
   applyText: { fontSize: 12.5, fontWeight: '600', color: L.white },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(11,26,63,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0B1A3FA35 },
   sheet: { width: '100%', maxWidth: 560, maxHeight: '90%', overflow: 'hidden', borderRadius: 18, backgroundColor: L.white },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderBottomWidth: 1, borderBottomColor: L.line },
   sheetTitle: { flex: 1, fontSize: 19, fontWeight: '700', color: L.navy },

@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 
 import { openBook } from './ShelfParts';
-import type { Hub } from './useShelf';
+import type { SampleHub as Hub } from './useShelf';
 import { Maple } from '@/constants/maple';
 
 const INK = Maple.navy;

@@ -14,6 +14,7 @@ import { AdminDesk, AdminPhone, SelectBox } from '../kit/AdminKit';
 import { HubHeader, HubTabs, KpiCard, KpiRow, PrivacyNote } from '../kit/HubKit';
 import { advance, contactFor, exportInquiries, type Inquiry, PIPELINE, pipeline } from './admissions';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type Admin = MockData['schoolAdmin'];
 type Campaign = Admin['admissionsHub']['campaigns'][number];
@@ -419,7 +420,7 @@ const s = StyleSheet.create({
   colConsent: { width: 100 },
   colShare: { width: 140, textAlign: 'right' },
   sumRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(17,28,78,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint111C4EA35 },
   sheet: { width: '100%', maxWidth: 460, gap: 12, padding: 22, borderRadius: 16, backgroundColor: WHITE },
   sheetTitle: { fontSize: 18, fontWeight: '700', color: NAVY },
   consent: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 10, backgroundColor: Maple.blueSoft },

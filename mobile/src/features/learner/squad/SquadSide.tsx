@@ -9,6 +9,7 @@ import type { IconName } from '@/lib/icons';
 import { invite } from './SquadCards';
 import type { Room, SquadState } from './useSquad';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const INK = Maple.navy;
 const NAVY = Maple.blueHover;
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 10.5, color: BODY },
   action: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4, paddingHorizontal: 12, borderRadius: 6, backgroundColor: Maple.blueSoft },
   actionText: { fontSize: 12, fontWeight: '500', color: BLUE },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(8,12,20,0.5)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint080C14A50 },
   dialog: { width: '100%', maxWidth: 420, gap: 10, padding: 18, borderRadius: 14, backgroundColor: Maple.surface },
   dialogText: { fontSize: 12.5, lineHeight: 18, color: BODY },
   input: { height: 42, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 14, color: INK },

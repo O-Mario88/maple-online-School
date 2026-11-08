@@ -11,7 +11,7 @@ import type { LibraryRequest, Resource, ResourceKind } from '@/mock/school-admin
 
 import { AdminDesk, AdminPhone, ListCard, ListRow, MenuRow, PageHead, Search, SelectBox, Segments, useChoice } from '../kit/AdminKit';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Admin = MockData['schoolAdmin'];
 type Lib = Admin['library'];
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   resCell: { width: '25%', paddingHorizontal: 8 },
   res: { gap: 5, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   cover: { width: '100%', aspectRatio: 1.35, borderRadius: 6 },
-  resMenu: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.9)' },
+  resMenu: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: Overlay.whiteA90 },
   resTitle: { marginTop: 4, fontSize: 13.5, fontWeight: '600', color: NAVY },
   resMeta: { fontSize: 12, color: BODY },
   resFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },

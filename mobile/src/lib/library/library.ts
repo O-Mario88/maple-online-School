@@ -1,3 +1,4 @@
+import { forThisDevice } from '@/lib/api/api-url';
 import type { components } from '@/lib/api/schema';
 import { isStaff } from '@/lib/roles';
 
@@ -9,7 +10,7 @@ export type ReadingRow = components['schemas']['ReadingRow'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Where uploaded files are served from. */
-export const MEDIA_URL = process.env.EXPO_PUBLIC_MEDIA_URL ?? 'http://localhost:8000';
+export const MEDIA_URL = forThisDevice(process.env.EXPO_PUBLIC_MEDIA_URL ?? 'http://localhost:8000');
 
 const TYPE_LABEL: Readonly<Record<string, string>> = {
   notes: 'Notes',

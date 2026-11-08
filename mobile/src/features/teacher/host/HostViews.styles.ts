@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** The host console reference's desktop width, laid out in its pixels and scaled. */
 export const HOST_REF_WIDTH = 1220;
@@ -14,7 +14,7 @@ export const d = StyleSheet.create({
     left: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: Overlay.tint0F172AA45,
   },
   confirmCard: { width: 360, padding: 20, gap: 10, borderRadius: 14, backgroundColor: Maple.surface },
   confirmTitle: { fontSize: 16, fontWeight: '700', color: Maple.navy },
@@ -67,7 +67,7 @@ export const d = StyleSheet.create({
   topSep: {
     width: 1,
     height: 22,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: Overlay.whiteA15,
   },
   courseCluster: {
     gap: 1,

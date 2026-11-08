@@ -9,7 +9,7 @@ import type { IconName } from '@/lib/icons';
 
 import { clock, type LessonStatus, lessonStatus, type VideoLessonItem } from './videoLessons';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** A lesson's thumbnail: a chalkboard with what the lesson writes on it, its running time, and how far it is watched. */
 export function ChalkThumb({ l, height, big = false }: { l: VideoLessonItem; height: number; big?: boolean }) {
@@ -132,12 +132,12 @@ export function LessonMenu({ l, later, downloaded, onLater, onDownload }: { l: V
 
 const s = StyleSheet.create({
   thumb: { overflow: 'hidden', borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  chalkLine: { position: 'absolute', left: 12, right: 12, bottom: 18, height: 1, backgroundColor: 'rgba(255,255,255,0.18)' },
-  chalk: { paddingHorizontal: 8, fontSize: 17, fontStyle: 'italic', color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
+  chalkLine: { position: 'absolute', left: 12, right: 12, bottom: 18, height: 1, backgroundColor: Overlay.whiteA18 },
+  chalk: { paddingHorizontal: 8, fontSize: 17, fontStyle: 'italic', color: Overlay.whiteA92, textAlign: 'center' },
   chalkBig: { position: 'absolute', top: 18, right: 22, fontSize: 22 },
-  play: { width: 50, height: 50, borderRadius: 25, borderWidth: 2.5, borderColor: L.white, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
-  duration: { position: 'absolute', right: 8, bottom: 8, overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, fontSize: 11.5, fontWeight: '600', color: L.white, backgroundColor: 'rgba(0,0,0,0.65)' },
-  track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
+  play: { width: 50, height: 50, borderRadius: 25, borderWidth: 2.5, borderColor: L.white, alignItems: 'center', justifyContent: 'center', backgroundColor: Overlay.blackA25 },
+  duration: { position: 'absolute', right: 8, bottom: 8, overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, fontSize: 11.5, fontWeight: '600', color: L.white, backgroundColor: Overlay.blackA65 },
+  track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: Overlay.whiteA25 },
   fill: { height: 4, backgroundColor: L.blue },
   chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 7 },
   chipText: { fontSize: 12.5, fontWeight: '600' },
@@ -147,7 +147,7 @@ const s = StyleSheet.create({
   pickerC: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: L.white },
   pickerTextC: { fontSize: 13, color: L.ink },
   pickerValue: { fontWeight: '600' },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(11,26,63,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: Overlay.tint0B1A3FA35 },
   sheet: { width: '100%', maxWidth: 360, gap: 4, padding: 16, borderRadius: 16, backgroundColor: L.white },
   sheetTitle: { marginBottom: 6, fontSize: 16, fontWeight: '600', color: L.navy },
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 10, borderRadius: 10 },

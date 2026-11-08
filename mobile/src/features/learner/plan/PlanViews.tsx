@@ -35,7 +35,7 @@ import type { Session } from './schedule';
 import { Maple } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Plan = MockData['learner']['learnerPlan'];
 type Tab = PlanTab;
@@ -578,13 +578,13 @@ export function PlanDesk({ plan, lessons, avatar, tab }: PlanProps) {
       <View style={s.heroPhoto} pointerEvents="none">
         <Image decorative source={plan.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
         <LinearGradient
-          colors={[L.canvas, 'rgba(246,248,253,0)']}
+          colors={[L.canvas, Overlay.tintF6F8FDA0]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 0.6, y: 0.5 }}
           style={StyleSheet.absoluteFill}
         />
         <LinearGradient
-          colors={['rgba(246,248,253,0)', L.canvas]}
+          colors={[Overlay.tintF6F8FDA0, L.canvas]}
           start={{ x: 0.5, y: 0.6 }}
           end={{ x: 0.5, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -658,7 +658,7 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: L.line,
-    backgroundColor: 'rgba(255,255,255,0.96)',
+    backgroundColor: Overlay.whiteA96,
   },
   statCardP: { paddingVertical: 12 },
   goalCard: { width: 293, height: 84 },
@@ -859,7 +859,7 @@ const s = StyleSheet.create({
   recBody: { gap: 4, padding: 10 },
   recTitle: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: L.navy },
   recMeta: { fontSize: 12.5, color: L.body },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(11,26,63,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0B1A3FA35 },
   sheet: { width: '100%', maxWidth: 520, gap: 14, padding: 20, borderRadius: 18, backgroundColor: L.white },
   group: { gap: 8 },
   groupTitle: { fontSize: 14, fontWeight: '600', color: L.body },

@@ -12,6 +12,7 @@ import { SquadChat } from './SquadChat';
 import { type Dialog, SquadDialogs, SquadSide } from './SquadSide';
 import { type Room, type Squad, type SquadState, useSquad } from './useSquad';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 /** The squad reference's desktop panel (x 16–1172 of 1536), laid out in its pixels. */
 const SQUAD_REF_WIDTH = 1156;
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
   otherSquads: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 },
   otherText: { fontSize: 12.5, fontWeight: '500', color: Maple.blue },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.92)', fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: Maple.surface },
   missingTitle: { fontSize: 17, fontWeight: '700', color: Maple.navy },
 });

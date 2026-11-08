@@ -10,7 +10,7 @@ import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } fr
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export interface Kpi {
   label: string;
@@ -494,8 +494,8 @@ const styles = StyleSheet.create({
   primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 9 },
   primaryHover: { opacity: 0.92 },
   primaryText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: WHITE, textAlign: 'center' },
-  primaryRule: { width: 1, height: 18, marginHorizontal: 2, backgroundColor: 'rgba(255,255,255,0.4)' },
-  flag: { overflow: 'hidden', borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.12)' },
+  primaryRule: { width: 1, height: 18, marginHorizontal: 2, backgroundColor: Overlay.whiteA40 },
+  flag: { overflow: 'hidden', borderWidth: 0.5, borderColor: Overlay.blackA12 },
   ringText: { fontWeight: '700', color: NAVY },
   checkDot: { alignItems: 'center', justifyContent: 'center' },
   checkLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },

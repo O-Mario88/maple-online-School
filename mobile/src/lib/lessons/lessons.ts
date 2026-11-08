@@ -1,3 +1,4 @@
+import { whenLabel } from '@/lib/format/dates';
 import type { components } from '@/lib/api/schema';
 
 export type Lesson = components['schemas']['Lesson'];
@@ -32,8 +33,5 @@ export function parseLessonTime(date: string, time: string): Parsed {
 
 /** A short local label such as "Mon 2 Nov, 09:30". */
 export function lessonWhen(iso: string): string {
-  const when = new Date(iso);
-  const day = when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  const time = when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  return `${day}, ${time}`;
+  return whenLabel(iso);
 }

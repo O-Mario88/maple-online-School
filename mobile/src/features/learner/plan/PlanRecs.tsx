@@ -12,6 +12,7 @@ import { Card, k, LAV, Pill, BRAND_BLUE, SubjectIcon } from './PlanKit';
 import type { PlanState } from './PlanViews';
 import { focusLabel } from './schedule';
 import { Maple, Radii } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type Kind = 'All' | 'Lessons' | 'Practice' | 'Revision';
 const KINDS: readonly Kind[] = ['All', 'Lessons', 'Practice', 'Revision'];
@@ -198,7 +199,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: Overlay.whiteA18,
   },
   bannerTitle: { fontSize: 22, fontWeight: '800', color: L.white },
   bannerSub: { marginTop: 4, fontSize: 14, color: Maple.blueSelected },

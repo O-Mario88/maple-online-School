@@ -11,6 +11,7 @@ import { BLUE, BODY, INK, LINE, NAVY, WHITE } from './ReaderBody';
 import { gradeQuiz, lookUp } from './reader';
 import type { Reader } from './useBookReader';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const MUTED = Maple.faint;
 const TABS = ['Learn', 'Notes', 'Highlights', 'More'] as const;
@@ -373,10 +374,10 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 13.5, fontWeight: '700', color: NAVY },
   thumb: { width: 76, height: 48, borderRadius: 8 },
   docThumb: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
-  playOver: { position: 'absolute', left: 26, top: 12, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,20,40,0.6)' },
+  playOver: { position: 'absolute', left: 26, top: 12, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: Overlay.tint0A1428A60 },
   note: { gap: 2, padding: 10, borderRadius: 10, backgroundColor: Maple.warningSoft },
   mark: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 10, backgroundColor: Maple.warningSoft },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(10,20,50,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0A1432A45 },
   box: { width: '100%', maxWidth: 560, maxHeight: '90%', gap: 12, padding: 20, borderRadius: 16, backgroundColor: WHITE },
   modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
   quiz: { gap: 14 },

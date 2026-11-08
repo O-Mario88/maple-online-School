@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { BLUE, BODY, INK, LINE, MUTED } from '@/features/teacher/frame/TeacherParts';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 /** Styles for AttendanceViews (kept apart so the view file stays readable). */
 export const ATTENDANCE_REF_WIDTH = 1220;
@@ -23,7 +24,7 @@ export const s = StyleSheet.create({
   leftSide: {
     width: 182,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.78)',
+    backgroundColor: Overlay.whiteA78,
     borderWidth: 1,
     borderColor: LINE,
     padding: 10,
@@ -519,7 +520,7 @@ export const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(15,23,42,0.68)',
+    backgroundColor: Overlay.tint0F172AA68,
     borderWidth: 1.5,
     borderColor: Maple.surface,
     alignItems: 'center',
@@ -531,7 +532,7 @@ export const s = StyleSheet.create({
     right: 6,
     bottom: 6,
     gap: 5,
-    backgroundColor: 'rgba(15,23,42,0.82)',
+    backgroundColor: Overlay.tint0F172AA82,
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 5,
@@ -539,7 +540,7 @@ export const s = StyleSheet.create({
   videoScrubberTrack: {
     height: 2.5,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: Overlay.whiteA45,
     justifyContent: 'center',
   },
   videoScrubberDot: {
@@ -560,7 +561,7 @@ export const s = StyleSheet.create({
   },
   speedChip: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.4)',
+    borderColor: Overlay.whiteA40,
     borderRadius: 4,
     paddingHorizontal: 4,
     paddingVertical: 1,

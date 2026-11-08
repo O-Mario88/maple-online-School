@@ -10,7 +10,7 @@ import type { IconName } from '@/lib/icons';
 import { BLUE, BODY, GREEN, INK, RED } from './MathText';
 import type { Work, WorkState } from './useWork';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 
 export function StepHead({ n, title, sub }: { n: number; title: string; sub: string }) {
@@ -217,7 +217,7 @@ function VivaFrame({ w, s, phone = false }: { w: Work; s: WorkState; phone?: boo
   return (
     <View style={phone ? styles.frameP : styles.frame}>
       <Image source={w.viva.frame} style={styles.fill} contentFit="cover" contentPosition="top" accessibilityLabel="Your camera preview" />
-      <LinearGradient colors={['rgba(10,14,24,0)', 'rgba(10,14,24,0.7)']} style={styles.frameFade} />
+      <LinearGradient colors={[Overlay.tint0A0E18A0, Overlay.tint0A0E18A70]} style={styles.frameFade} />
       <Timer s={s} />
       {s.viva.mode === 'idle' ? <Text style={styles.idleText}>Tap the red button to start (up to 60 s)</Text> : null}
       <VivaControls s={s} phone={phone} />
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   thumb: { width: 58, height: 55, borderRadius: 4, borderWidth: 1, borderColor: Maple.blueSelected, overflow: 'hidden' },
   thumbP: { width: 56, height: 40, borderRadius: 4, borderWidth: 1, borderColor: Maple.blueSelected, overflow: 'hidden' },
   thumbOn: { borderWidth: 2, borderColor: BLUE },
-  remove: { position: 'absolute', top: 2, right: 2, width: 15, height: 15, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: 'rgba(11,20,36,0.75)' },
+  remove: { position: 'absolute', top: 2, right: 2, width: 15, height: 15, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: Overlay.tint0B1424A75 },
   galleryTile: { width: 63, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: Maple.surface },
   galleryText: { fontSize: 10.5, color: BODY },
   scanRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 12 },
@@ -286,32 +286,32 @@ const styles = StyleSheet.create({
   tr: { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3 },
   bl: { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3 },
   br: { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3 },
-  veil: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.45)' },
-  veilText: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: 'rgba(11,20,36,0.8)', fontSize: 11.5, color: Maple.surface, overflow: 'hidden' },
+  veil: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: Overlay.whiteA45 },
+  veilText: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: Overlay.tint0B1424A80, fontSize: 11.5, color: Maple.surface, overflow: 'hidden' },
   panel: { padding: 10, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface, gap: 10 },
   panelHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   panelTitle: { flex: 1, fontSize: 12.5, fontWeight: '700', color: INK },
   collapsed: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   collapsedDetail: { fontSize: 12, color: BODY },
   shotP: { width: '100%', aspectRatio: 281 / 188, borderRadius: 6, overflow: 'hidden', backgroundColor: Maple.secondary },
-  count: { position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: 'rgba(11,20,36,0.75)', fontSize: 10.5, color: Maple.surface, overflow: 'hidden' },
+  count: { position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: Overlay.tint0B1424A75, fontSize: 10.5, color: Maple.surface, overflow: 'hidden' },
   scanRowP: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   scanBtn: { flex: 1, height: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 5, backgroundColor: Maple.blue },
   scanText: { fontSize: 13.5, fontWeight: '500', color: Maple.surface },
   frame: { height: 250, marginTop: 14, borderRadius: 6, overflow: 'hidden', backgroundColor: Maple.navy },
   frameP: { width: '100%', aspectRatio: 281 / 132, borderRadius: 6, overflow: 'hidden', backgroundColor: Maple.navy },
   frameFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '35%' },
-  timer: { position: 'absolute', top: 8, right: 4, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, height: 27, borderRadius: 7, backgroundColor: 'rgba(22,26,36,0.92)' },
+  timer: { position: 'absolute', top: 8, right: 4, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, height: 27, borderRadius: 7, backgroundColor: Overlay.tint161A24A92 },
   timerDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: Maple.surface, backgroundColor: RED },
   timerDotIdle: { backgroundColor: Palette.red400 },
   timerText: { fontSize: 13, fontWeight: '600', color: Maple.surface, fontVariant: ['tabular-nums'] },
-  idleText: { position: 'absolute', top: '42%', alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.75)', fontSize: 11.5, color: Maple.surface, overflow: 'hidden' },
+  idleText: { position: 'absolute', top: '42%', alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: Overlay.tint0B1424A75, fontSize: 11.5, color: Maple.surface, overflow: 'hidden' },
   vivaBar: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center' },
   vivaBarP: { bottom: 6 },
   vivaSide: { flex: 1, flexDirection: 'row' },
   vivaRight: { justifyContent: 'flex-end' },
   vivaLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  disc: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(11,20,36,0.55)' },
+  disc: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: Overlay.tint0B1424A55 },
   vivaLabel: { fontSize: 11.5, color: Maple.surface },
   rec: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 25, borderWidth: 3, borderColor: Maple.surface, backgroundColor: RED },
   recP: { width: 42, height: 42, borderRadius: 21 },

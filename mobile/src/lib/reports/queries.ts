@@ -118,3 +118,16 @@ export function useUpdateReport(id: number) {
     onSuccess: () => client.invalidateQueries({ queryKey: ['reports'] }),
   });
 }
+
+/** The signed-in learner's own subject marks (the API sends a learner only their own). */
+export function useMySubjectMarks(enabled = true) {
+  return useQuery({
+    queryKey: ['subject-marks', 'mine'],
+    enabled,
+    queryFn: async (): Promise<SubjectMark[]> => {
+      const { data, error } = await api.GET('/api/v1/grading/subjects/');
+      if (error || !data) fail(error, 'Could not load your marks.');
+      return data.results;
+    },
+  });
+}

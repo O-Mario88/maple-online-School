@@ -14,7 +14,7 @@ import type { CompassSection } from '@/lib/careers/sections';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const STATUS = { done: 'Completed', current: 'In progress', next: 'Next', later: 'Coming up' } as const;
 const OPPORTUNITIES: readonly { key: CompassSection; title: string; sub: string; icon: IconName }[] = [
@@ -31,7 +31,7 @@ function Hero({ x, phone }: { x: Compass; phone: boolean }) {
       <LinearGradient colors={[Maple.blue, BRAND_BLUE, Maple.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={phone ? s.heroPhotoP : s.heroPhoto} pointerEvents="none">
         <Image decorative source={phone ? p.heroPhone : p.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
-        <LinearGradient colors={[Maple.blue, 'rgba(106,68,223,0.6)', 'rgba(106,68,223,0)']} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[Maple.blue, Overlay.tint2D4A6EA60, Overlay.tint2D4A6EA0]} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       <View style={phone ? s.heroTextP : s.heroText}>
         {!phone ? (

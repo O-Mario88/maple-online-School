@@ -8,6 +8,7 @@ import type { IconName } from '@/lib/icons';
 import { STEPS, type StepKey } from './applicationForm';
 import { BRAND_SOFT, BRAND_BLUE } from './SchoolParts';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const RED = Maple.error;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -261,7 +262,7 @@ const s = StyleSheet.create({
   code: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRightWidth: 1, borderRightColor: Maple.borderStrong },
   flag: { fontSize: 15 },
   codeText: { fontSize: 14, color: L.ink },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(11,26,63,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0B1A3FA35 },
   sheet: { width: '100%', maxWidth: 420, gap: 8, padding: 16, borderRadius: 16, backgroundColor: L.white },
   sheetTitle: { marginBottom: 4, fontSize: 16, fontWeight: '700', color: L.navy },
   options: { maxHeight: 360 },

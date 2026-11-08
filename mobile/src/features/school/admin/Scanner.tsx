@@ -14,7 +14,7 @@ import type { ScanMode, ScanResult } from '@/mock/school-admin';
 import { initialScanState, type ScanLog, scanReducer } from './scanState';
 import { Maple } from '@/constants/maple';
 import { useReducedMotion } from '@/lib/motion';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Admin = MockData['schoolAdmin'];
 
@@ -69,7 +69,7 @@ function Viewfinder({ onScan, tint, big = false }: { onScan: () => void; tint: s
         {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
           <View key={c} style={[styles.corner, styles[c], tint ? { borderColor: tint } : null]} />
         ))}
-        <Icon name="qr" size={size * 0.38} color={big ? 'rgba(255,255,255,0.35)' : Maple.blueLine} />
+        <Icon name="qr" size={size * 0.38} color={big ? Overlay.whiteA35 : Maple.blueLine} />
         <Animated.View style={[styles.sweep, { width: size - 24, transform: [{ translateY: sweep.interpolate({ inputRange: [0, 1], outputRange: [12, size - 12] }) }] }, tint ? { backgroundColor: tint } : null]} />
       </View>
       <Text style={[styles.finderHint, big && styles.finderHintBig]} numberOfLines={1}>
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   panelTitle: { fontSize: 17, fontWeight: '800', color: NAVY },
   panelBtns: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
   modes: { flexDirection: 'row', alignSelf: 'stretch', gap: 4, padding: 4, borderRadius: 12, backgroundColor: Maple.blueSelected },
-  modesDark: { marginHorizontal: 18, backgroundColor: 'rgba(255,255,255,0.1)' },
+  modesDark: { marginHorizontal: 18, backgroundColor: Overlay.whiteA10 },
   mode: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 38, borderRadius: 9 },
   modeOn: { backgroundColor: BLUE },
   modeText: { fontSize: 13, fontWeight: '500', color: NAVY },
@@ -247,13 +247,13 @@ const styles = StyleSheet.create({
   screenHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 },
   screenTitle: { fontSize: 20, fontWeight: '800', color: WHITE },
   screenSub: { fontSize: 13, color: Maple.blue },
-  netPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(34,165,90,0.85)' },
-  netPillOff: { backgroundColor: 'rgba(217,127,6,0.9)' },
+  netPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: Overlay.tint22A55AA85 },
+  netPillOff: { backgroundColor: Overlay.tintD97F06A90 },
   netText: { fontSize: 12.5, fontWeight: '700', color: WHITE },
-  lesson: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 18, padding: 10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)' },
+  lesson: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 18, padding: 10, borderRadius: 10, backgroundColor: Overlay.whiteA8 },
   lessonText: { flex: 1, fontSize: 12.5, color: Maple.blueSelected },
   counts: { flexDirection: 'row', gap: 8, marginHorizontal: 18 },
-  count: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.04)' },
+  count: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, borderWidth: 1, backgroundColor: Overlay.whiteA4 },
   countNum: { fontSize: 20, fontWeight: '800' },
   countLabel: { fontSize: 11.5, color: Maple.blueLine },
   sheet: { flexGrow: 1, gap: 8, padding: 18, paddingBottom: 28, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: WHITE },

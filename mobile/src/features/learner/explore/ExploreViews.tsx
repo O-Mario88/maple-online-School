@@ -17,6 +17,7 @@ import type { MockData } from '@/mock';
 import { continueLearning, type Curriculum, exploreRows, offeringSize, filterCourses, goalsDone, justForYou, type Kind, liveNow, type Row, type RowKey, toggleGoal, upcoming } from './explore';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 export type ExploreData = MockData['learner']['explore'];
 type Course = ExploreData['catalogue'][number];
@@ -501,7 +502,7 @@ const styles = StyleSheet.create({
   courseWide: { flexGrow: 0, flexShrink: 0, flexBasis: 230, width: 230 },
   coursePhoto: { width: '100%', height: 104 },
   courseLock: { position: 'absolute', top: 8, right: 8 },
-  courseBadge: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(11,20,36,0.75)' },
+  courseBadge: { position: 'absolute', top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: Overlay.tint0B1424A75 },
   courseBadgeText: { fontSize: 9.5, fontWeight: '700', color: Maple.surface },
   courseBody: { gap: 5, padding: 9 },
   courseTitle: { minHeight: 32, fontSize: 12.5, fontWeight: '800', color: INK },

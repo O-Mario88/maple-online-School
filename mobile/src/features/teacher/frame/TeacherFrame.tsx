@@ -16,6 +16,7 @@ import { BLUE, BODY, INK, LINE, RED } from './TeacherParts';
 import { Maple } from '@/constants/maple';
 import { isNarrowPhone } from '@/lib/layout';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { Overlay } from '@/constants/palette';
 
 
 /** The teacher top bar's height at the designs' scale. */
@@ -338,7 +339,7 @@ const styles = StyleSheet.create({
   meText: { maxWidth: 112 },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   meMode: { flexShrink: 1, fontSize: 11, color: BODY },
-  side: { width: 175, paddingVertical: 14, paddingHorizontal: 10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: LINE },
+  side: { width: 175, paddingVertical: 14, paddingHorizontal: 10, borderRadius: 10, backgroundColor: Overlay.whiteA70, borderWidth: 1, borderColor: LINE },
   sideTitle: { fontSize: 17, fontWeight: '800', color: INK, marginLeft: 8, marginBottom: 10 },
   sideTitleDense: { fontSize: 15 },
   sideList: { gap: 3 },
@@ -350,7 +351,7 @@ const styles = StyleSheet.create({
   sideDense: { paddingHorizontal: 6 },
   sideItemDense: { gap: 8, paddingHorizontal: 7 },
   sideBadge: { minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: RED },
-  growSide: { width: 158, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 1, borderColor: LINE },
+  growSide: { width: 158, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: Overlay.whiteA75, borderWidth: 1, borderColor: LINE },
   growHeading: { fontSize: 12.5, fontWeight: '800', color: INK, marginLeft: 8, marginBottom: 6 },
   growList: { gap: 2 },
   growSideItem: { height: 31, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 8, borderRadius: 7 },

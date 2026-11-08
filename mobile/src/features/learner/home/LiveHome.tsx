@@ -15,10 +15,13 @@ import { groupSessions } from '@/lib/lessons/live';
 import { useLessons, useLiveSessions } from '@/lib/lessons/queries';
 import { itemHref, MEDIA_URL } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
+import { dueLabel, isOverdue, longDate } from '@/lib/format/dates';
+import { mySubjects, termAverage } from '@/lib/reports/marks';
+import { useMySubjectMarks, useReports } from '@/lib/reports/queries';
 import { PORTAL_LABELS } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { toast } from '@/lib/toast';
-import { Maple } from '@/constants/maple';
+import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
 const INK = Maple.navy;
@@ -81,6 +84,8 @@ export function LiveHome({ firstName }: { firstName: string }) {
   const sessions = useLiveSessions();
   const lessons = useLessons();
   const reading = useContinue(true);
+  const marks = useMySubjectMarks();
+  const reports = useReports();
 
   const work = studentWork(assignments.data ?? [], submissions.data ?? [], grades.data ?? []);
   const todo = work.filter((w) => w.state === 'todo');
@@ -90,6 +95,10 @@ export function LiveHome({ firstName }: { firstName: string }) {
   const planned = upcomingLessons(lessons.data ?? [], now).filter((l) => l.access_mode !== 'draft');
   const nextWork = todo[0];
   const books = reading.data ?? [];
+  const subjects = mySubjects(marks.data ?? []);
+  const average = termAverage(marks.data ?? []);
+  // The learner's newest published card, which the subjects card links to.
+  const card = (reports.data ?? []).filter((r) => r.is_published).sort((a, b) => Date.parse(b.published_at ?? '') - Date.parse(a.published_at ?? ''))[0];
 
   return (
     <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
@@ -97,9 +106,9 @@ export function LiveHome({ firstName }: { firstName: string }) {
         <Segmented label="Switch portal" options={portals.map((p) => ({ value: p, label: PORTAL_LABELS[p] }))} value={portal} onChange={setPortal} />
       ) : null}
       <View style={styles.hero}>
-        <Text style={styles.eyebrow}>{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}</Text>
+        <Text style={styles.eyebrow}>{longDate(now).toUpperCase()}</Text>
         <Text style={styles.h1} {...PAGE_TITLE}>{`${greeting(now)}, ${firstName}`}</Text>
-        <Text style={styles.heroBody}>{nextWork ? `Next up: ${nextWork.title}` : 'You’re all caught up. Explore your classes and library.'}</Text>
+        <Text style={styles.heroBody}>{nextWork ? [`Next up: ${nextWork.title}`, dueLabel(nextWork.dueAt, now)].filter(Boolean).join(' · ') : 'You’re all caught up. Explore your classes and library.'}</Text>
         <Pressable
           style={styles.heroButton}
           onPress={() => router.push(nextWork ? { pathname: '/learn/assignments/[id]', params: { id: String(nextWork.assessmentId) } } : '/learn/live')}
@@ -110,6 +119,7 @@ export function LiveHome({ firstName }: { firstName: string }) {
       </View>
 
       <View style={styles.stats}>
+        <Stat icon="chart" tint={Maple.blueHover} value={average === null ? '–' : `${average}%`} label="Average" />
         <Stat icon="clipboard" tint={Maple.warning} value={String(todo.length)} label="To do" />
         <Stat icon="check" tint={Maple.successText} value={String(marked.length)} label="Marked" />
         <Stat icon="calendar" tint={BLUE} value={String(groups.live.length + groups.upcoming.length + planned.length)} label="Coming up" />
@@ -132,11 +142,14 @@ export function LiveHome({ firstName }: { firstName: string }) {
                 }
                 accessibilityRole="link">
                 <Icon name="clipboard" size={18} color={BLUE} />
-                <Text style={[styles.rowTitle, styles.flex]} numberOfLines={1}>
-                  {w.title}
-                </Text>
-                <Text style={[styles.pill, w.state === 'todo' ? styles.pillTodo : w.state === 'graded' ? styles.pillDone : styles.pillSent]}>
-                  {w.state === 'graded' ? `${w.score}/${w.maxScore}` : w.state === 'todo' ? 'To do' : 'Submitted'}
+                <View style={styles.flex}>
+                  <Text style={styles.rowTitle} numberOfLines={2}>
+                    {w.title}
+                  </Text>
+                  {w.state === 'todo' && w.dueAt ? <Text style={[styles.muted, isOverdue(w.dueAt, now) && styles.late]}>{dueLabel(w.dueAt, now)}</Text> : null}
+                </View>
+                <Text style={[styles.pill, w.state === 'todo' ? (isOverdue(w.dueAt, now) ? styles.pillLate : styles.pillTodo) : w.state === 'graded' ? styles.pillDone : styles.pillSent]}>
+                  {w.state === 'graded' ? `${w.score}/${w.maxScore}` : w.state === 'todo' ? (isOverdue(w.dueAt, now) ? 'Overdue' : 'To do') : 'Submitted'}
                 </Text>
               </Pressable>
             ))}
@@ -171,6 +184,22 @@ export function LiveHome({ firstName }: { firstName: string }) {
             ) : (
               <Text style={styles.body}>{planned[0] ? `Next lesson: ${planned[0].title}, ${lessonWhen(planned[0].scheduled_at)}` : 'No live classes scheduled yet.'}</Text>
             )}
+          </Card>
+          <Card title="My Subjects" link={card ? { label: 'Report card', href: { pathname: '/report/[id]', params: { id: String(card.id) } } } : undefined}>
+            {subjects.length === 0 ? <Text style={styles.body}>Your subject marks appear here once your teachers enter them.</Text> : null}
+            {subjects.map((sub) => (
+              <View key={sub.subject} style={styles.subject} accessible accessibilityLabel={`${sub.subject}: ${sub.score} out of 100${sub.grade ? `, grade ${sub.grade}` : ''}`}>
+                <View style={styles.subjectHead}>
+                  <Text style={[styles.rowTitle, styles.flex]} numberOfLines={2}>
+                    {sub.subject}
+                  </Text>
+                  <Text style={styles.subjectScore}>{`${Math.round(sub.score)}%${sub.grade ? ` · ${sub.grade}` : ''}`}</Text>
+                </View>
+                <View style={styles.track}>
+                  <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, sub.score))}%` }]} />
+                </View>
+              </View>
+            ))}
           </Card>
           <Card title="Quick Links">
             {QUICK.map((q) => (
@@ -223,6 +252,13 @@ const styles = StyleSheet.create({
   pillTodo: { color: Maple.warningText, backgroundColor: Maple.warningSoft },
   pillSent: { color: Maple.body, backgroundColor: Maple.blueSelected },
   pillDone: { color: Maple.successText, backgroundColor: Maple.successSoft },
+  pillLate: { color: Maple.errorText, backgroundColor: Maple.errorSoft },
+  late: { color: Maple.errorText },
+  subject: { gap: 6, paddingVertical: 8, borderTopWidth: 1, borderTopColor: Maple.blueSoft },
+  subjectHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  subjectScore: { ...TypeScale.label, color: INK, fontVariant: ['tabular-nums'] },
+  track: { height: 8, borderRadius: Radii.pill, overflow: 'hidden', backgroundColor: Maple.blueSoft },
+  fill: { height: 8, borderRadius: Radii.pill, backgroundColor: Maple.blue },
   live: { gap: 6, padding: 14, borderRadius: 10, backgroundColor: Maple.blueHover },
   liveTitle: { fontSize: 16, fontWeight: '800', color: Maple.surface },
   liveMeta: { fontSize: 12.5, color: Maple.blueSelected },

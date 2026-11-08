@@ -13,6 +13,7 @@ import { cs, BRAND_SOFT, BRAND_BLUE } from './CareerParts';
 import { SectionHead, SideCard } from './CompassCards';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const OTHER = 'A different direction worth exploring';
 
@@ -193,7 +194,7 @@ function Radar({ x }: { x: Compass }) {
             const p = at(i, R);
             return <Line key={i} x1={C} y1={C} x2={p.x} y2={p.y} stroke={Maple.blueSelected} strokeWidth={1} />;
           })}
-          <Polygon points={shape} fill="rgba(109,63,224,0.28)" stroke={BRAND_BLUE} strokeWidth={2} />
+          <Polygon points={shape} fill={Overlay.tint2D4A6EA28} stroke={BRAND_BLUE} strokeWidth={2} />
           {x.profile.map((a, i) => {
             const p = at(i, R * Math.max(0.12, a.score));
             return <Circle key={a.axis} cx={p.x} cy={p.y} r={4} fill={BRAND_BLUE} />;
@@ -295,11 +296,11 @@ const s = StyleSheet.create({
   changeText: { fontSize: 13.5, fontWeight: '700', color: BRAND_BLUE },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   statsD: { marginRight: 250 },
-  stat: { flexGrow: 1, flexBasis: 130, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.16)' },
+  stat: { flexGrow: 1, flexBasis: 130, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: Overlay.whiteA35, backgroundColor: Overlay.whiteA16 },
   statValue: { fontSize: 22, fontWeight: '800', color: L.white },
   statLabel: { fontSize: 12, color: Maple.blueSoft },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, fontSize: 12.5, fontWeight: '600', color: L.white, backgroundColor: 'rgba(255,255,255,0.2)' },
+  chip: { overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, fontSize: 12.5, fontWeight: '600', color: L.white, backgroundColor: Overlay.whiteA20 },
   panel: { gap: 10, padding: 20, borderRadius: 18, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   panelTitle: { fontSize: 21, fontWeight: '800', color: L.navy },
   toggle: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },

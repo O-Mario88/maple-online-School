@@ -5,6 +5,7 @@ import { Badge, Card, Chip, ChipRow, EmptyState, ErrorText, Loading, Row, Screen
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork, type WorkState } from '@/lib/learning/work';
+import { dueLabel, isOverdue } from '@/lib/format/dates';
 import { mockData } from '@/lib/mock';
 import type { AssignmentState } from '@/mock/learner';
 
@@ -44,8 +45,14 @@ function LiveAssignments() {
               key={w.assessmentId}
               icon="clipboard"
               title={w.title}
-              detail={w.state === 'graded' && w.feedback ? w.feedback : `Out of ${w.maxScore} marks`}
-              badge={<Badge label={w.state === 'graded' ? `${w.score}/${w.maxScore}` : LIVE_LABEL[w.state]} tone={LIVE_TONE[w.state]} />}
+              detail={w.state === 'graded' && w.feedback ? w.feedback : [w.state === 'todo' ? dueLabel(w.dueAt) : null, `Out of ${w.maxScore} marks`].filter(Boolean).join(' · ')}
+              badge={
+                w.state === 'todo' && isOverdue(w.dueAt) ? (
+                  <Badge label="Overdue" tone="danger" />
+                ) : (
+                  <Badge label={w.state === 'graded' ? `${w.score}/${w.maxScore}` : LIVE_LABEL[w.state]} tone={LIVE_TONE[w.state]} />
+                )
+              }
               onPress={() =>
                 router.push(
                   w.state === 'graded'

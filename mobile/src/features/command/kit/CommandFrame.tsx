@@ -16,6 +16,7 @@ import { SIDEBAR, SIDEBAR_ACTIVE, SIDEBAR_TEXT } from './tokens';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 
 export interface CmdMe {
@@ -373,20 +374,20 @@ const styles = StyleSheet.create({
   items: { gap: 1 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 37, paddingHorizontal: 9, borderRadius: 9 },
   itemOn: { backgroundColor: SIDEBAR_ACTIVE },
-  itemHover: { backgroundColor: 'rgba(255,255,255,0.07)' },
+  itemHover: { backgroundColor: Overlay.whiteA7 },
   itemText: { flex: 1, minWidth: 0, fontSize: 14, color: WHITE },
   itemTextOn: { fontWeight: '700', color: WHITE },
   child: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 31, marginTop: 2, marginLeft: 4, paddingHorizontal: 8, borderRadius: 8 },
   childOn: { backgroundColor: SIDEBAR_ACTIVE },
   childText: { flex: 1, minWidth: 0, fontSize: 12.5, color: SIDEBAR_TEXT },
   bullet: { fontSize: 13, color: SIDEBAR_TEXT },
-  count: { minWidth: 22, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center' },
+  count: { minWidth: 22, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10, backgroundColor: Overlay.whiteA18, alignItems: 'center' },
   countOn: { backgroundColor: WHITE },
   countText: { fontSize: 11.5, fontWeight: '700', color: WHITE },
   countTextOn: { color: NAVY },
-  sideRule: { height: 1, marginVertical: 12, backgroundColor: 'rgba(255,255,255,0.12)' },
+  sideRule: { height: 1, marginVertical: 12, backgroundColor: Overlay.whiteA12 },
   healthDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Maple.success },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 'auto', padding: 11, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 'auto', padding: 11, borderRadius: 12, backgroundColor: Overlay.whiteA7, borderWidth: 1, borderColor: Overlay.whiteA10 },
   statusIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.successText },
   statusTitle: { fontSize: 13, fontWeight: '700', color: WHITE },
   statusBody: { marginTop: 2, fontSize: 11.5, color: SIDEBAR_TEXT },

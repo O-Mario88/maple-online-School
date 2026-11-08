@@ -357,6 +357,11 @@ export const courseOverview = {
 
 export { examSimulator } from './exam';
 export { liveHub } from './live-hub';
+export { networkHome } from './network-home';
+export { communityFeed, learnerFeed } from './network-feeds';
+export { schoolFeed, teacherFeed } from './network-feeds-staff';
+export { schoolSpace, teacherSpace } from './network-spaces';
+export { riversideProfile } from './network-profile';
 export { assignmentWork } from './assignment-work';
 export { assignmentFeedback } from './assignment-feedback';
 export { learnerHome } from './learner-home';
@@ -371,3 +376,4 @@ export { squadRoom } from './squad-room';
 export { billingHub } from './billing-hub';
 export { learnerAccount } from './learner-account';
 export * as explore from './learner-explore';
+export { questionReview } from './network-review';

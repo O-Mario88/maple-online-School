@@ -15,7 +15,7 @@ import { type Dir, useDirectory } from './useDirectory';
 import type { CC } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const CHECKS = ['Verified Institutions', 'Accredited Programs', 'Entry Requirements', 'Scholarships', 'Open Days & Events'];
 const LEVEL_INFO: Readonly<Record<string, { sub: string; icon: 'people' | 'building' | 'doc' | 'award'; tint: string }>> = {
@@ -41,7 +41,7 @@ function Hero({ phone, photo }: { phone: boolean; photo: number }) {
       {!phone ? (
         <View style={s.heroPhoto} pointerEvents="none">
           <Image decorative source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={[Maple.blueSoft, 'rgba(247,244,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.5, y: 0.5 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={[Maple.blueSoft, Overlay.tintF6F8FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: 0.5, y: 0.5 }} style={StyleSheet.absoluteFill} />
         </View>
       ) : null}
       <View style={[s.heroHead, !phone && s.heroHeadD]}>

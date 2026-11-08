@@ -30,7 +30,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'Student Ledger', icon: 'doc', href: '/admin/finance/ledger' },
   { label: 'Accounting', icon: 'chart', href: '/admin/finance/accounting' },
   { label: 'School Growth', icon: 'pulse', href: '/admin/growth' },
-  { label: 'Community', icon: 'people', href: '/admin/community' },
+  { label: 'School Network', icon: 'globe', href: '/network/school' },
   { label: 'Rosters', icon: 'columns', href: '/admin/rosters' },
   { label: 'Communication', icon: 'chat', href: '/messages' },
   { label: 'School Profile', icon: 'building', href: '/admin/school-profile' },
@@ -41,7 +41,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
 export interface AdminMe {
   name: string;
   role: string;
-  avatar: number;
+  avatar?: number;
   initial: string;
   notifications: number;
 }

@@ -13,7 +13,7 @@ import { EnvironmentArt } from './ReaderArt';
 import { clock } from './reader';
 import type { Reader } from './useBookReader';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export const INK = Maple.navy;
 export const NAVY = Maple.blueHover;
@@ -355,9 +355,9 @@ const styles = StyleSheet.create({
   topMain: { flexDirection: 'row', alignItems: 'center', gap: 20, flex: 1, minWidth: 0 },
   cover: { width: 132, height: 106, borderRadius: 10, overflow: 'hidden' },
   coverText: { position: 'absolute', left: 0, right: 0, top: 6, alignItems: 'center' },
-  coverTitle: { fontSize: 17, lineHeight: 18, fontWeight: '900', color: Maple.blueHover, textAlign: 'center', textShadowColor: 'rgba(255,255,255,0.9)', textShadowRadius: 4 },
+  coverTitle: { fontSize: 17, lineHeight: 18, fontWeight: '900', color: Maple.blueHover, textAlign: 'center', textShadowColor: Overlay.whiteA90, textShadowRadius: 4 },
   coverTitlePhone: { fontSize: 12, lineHeight: 13 },
-  coverLevel: { marginTop: 2, fontSize: 11, fontWeight: '800', color: Maple.blue, textShadowColor: 'rgba(255,255,255,0.9)', textShadowRadius: 3 },
+  coverLevel: { marginTop: 2, fontSize: 11, fontWeight: '800', color: Maple.blue, textShadowColor: Overlay.whiteA90, textShadowRadius: 3 },
   coverLevelPhone: { fontSize: 9 },
   coverPhone: { width: 92, height: 74 },
   bookTitle: { fontSize: 27, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   figure: { gap: 0, borderRadius: 12, overflow: 'hidden', backgroundColor: Palette.lime100 },
   figureArt: { borderRadius: 12, overflow: 'hidden' },
   media: { borderRadius: 12, overflow: 'hidden', backgroundColor: Maple.navy },
-  mediaShade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 12, backgroundColor: 'rgba(8,16,40,0.45)' },
+  mediaShade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 12, backgroundColor: Overlay.tint081028A45 },
   mediaPlay: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: BLUE },
   mediaTitle: { fontSize: 17, fontWeight: '800', color: WHITE, textAlign: 'center' },
   mediaCaption: { fontSize: 12.5, color: Maple.blueSelected, textAlign: 'center' },

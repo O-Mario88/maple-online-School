@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { BLUE, BODY, INK, LINE } from '@/features/teacher/frame/TeacherParts';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** Styles for MasteryHeatmapViews (kept apart so the view file stays readable). */
 export const MASTERY_REF_WIDTH = 1220;
@@ -24,7 +24,7 @@ export const s = StyleSheet.create({
   leftSide: {
     width: 174,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.78)',
+    backgroundColor: Overlay.whiteA78,
     borderWidth: 1,
     borderColor: LINE,
     padding: 10,

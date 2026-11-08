@@ -12,6 +12,7 @@ import { Cell, type Column, DataTable, PageHead, useSelection } from '@/features
 import { toast } from '@/lib/toast';
 import type { PayoutRow } from '@/mock/command-center/finance';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type F = CommandData['finance'];
 const PER_PAGE = 10;
@@ -492,7 +493,7 @@ const styles = StyleSheet.create({
   card: { gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   amount: { fontSize: 14, fontWeight: '800', color: NAVY },
   smallBtn: { height: 32 },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(10,20,50,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0A1432A45 },
   modal: { width: '100%', maxWidth: 460, gap: 10, padding: 20, borderRadius: 16, backgroundColor: WHITE },
   modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
