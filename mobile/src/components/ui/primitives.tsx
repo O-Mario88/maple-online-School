@@ -7,6 +7,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, ty
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 import { Elevation, Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import type { IconName } from '@/lib/icons';
@@ -152,7 +153,8 @@ function badgeColors(t: Theme, tone: BadgeTone): [string, string] {
  * Maple Blue surface such as a hero. All are 8px rounded rectangles, never pills.
  * `ghost` is the old name for tertiary.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'accent';
+/** `inverse`: a white outline for a second action on a dark photo or Maple Blue hero. */
+export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'accent' | 'inverse';
 export type ButtonSize = 'standard' | 'compact' | 'large';
 
 interface ButtonProps {
@@ -186,7 +188,7 @@ export function Button({
   const kind = variant === 'ghost' ? 'tertiary' : variant;
   const scale = size ?? (compact ? 'compact' : 'standard');
   const inactive = disabled || busy;
-  const textColor = disabled ? Maple.disabledText : kind === 'primary' || kind === 'danger' ? Maple.white : kind === 'accent' ? Maple.navy : Maple.blueText;
+  const textColor = disabled ? Maple.disabledText : kind === 'primary' || kind === 'danger' || kind === 'inverse' ? Maple.white : kind === 'accent' ? Maple.navy : Maple.blueText;
   return (
     <Pressable
       style={({ pressed, hovered, focused }: PressState) => [
@@ -350,6 +352,8 @@ function makeStyles(t: Theme) {
     dangerHover: { backgroundColor: Maple.errorText, borderColor: Maple.errorText },
     accent: { backgroundColor: Maple.goldSoft, borderColor: Maple.goldSoft },
     accentHover: { backgroundColor: Maple.goldHover, borderColor: Maple.goldHover },
+    inverse: { backgroundColor: 'transparent', borderColor: Overlay.whiteA80 },
+    inverseHover: { backgroundColor: Overlay.whiteA12 },
     secondary: { backgroundColor: Maple.surface, borderColor: Maple.blue },
     secondaryHover: { backgroundColor: Maple.blueSoft },
     tertiary: { backgroundColor: 'transparent', paddingHorizontal: Space.xs },

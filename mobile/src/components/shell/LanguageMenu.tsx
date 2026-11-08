@@ -3,6 +3,7 @@ import { Modal, Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyl
 
 import { Icon } from '@/components/icon';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const LANGUAGES = [
   { name: 'English', ready: true },
@@ -37,7 +38,7 @@ export function LanguageMenu({ style, children }: { style?: StyleProp<ViewStyle>
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(8,12,20,0.45)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: Overlay.tint080C14A45 },
   sheet: { width: '100%', maxWidth: 320, paddingVertical: 8, borderRadius: 14, backgroundColor: Maple.surface },
   title: { paddingHorizontal: 18, paddingVertical: 10, fontSize: 15, fontWeight: '700', color: Maple.navy },
   row: { height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, borderTopWidth: 1, borderTopColor: Maple.blueSelected },

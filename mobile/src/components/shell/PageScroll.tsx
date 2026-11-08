@@ -1,9 +1,14 @@
 import { usePathname } from 'expo-router';
-import { type ComponentRef, createContext, type Ref, useContext } from 'react';
+import { type ComponentRef, createContext, lazy, type Ref, Suspense, useContext } from 'react';
 import { Platform, ScrollView, type ScrollViewProps, StyleSheet, View } from 'react-native';
 
-import { SiteFooter } from '@/features/public/SiteFooter';
 import { hasSiteFooter } from '@/lib/public-footer';
+
+/**
+ * The footer loads after the page (its own script), so its code and store/social art stay off the
+ * first load. It sits below the fold, so nothing visible waits for it.
+ */
+const SiteFooter = lazy(() => import('@/features/public/SiteFooter').then((m) => ({ default: m.SiteFooter })));
 
 /** True inside a page's scroll, so a scroll within it doesn't add a second footer. */
 const InPage = createContext(false);
@@ -30,7 +35,9 @@ export function PageScroll({ children, contentContainerStyle, ...props }: PageSc
     <InPage.Provider value>
       <ScrollView {...props} contentContainerStyle={styles.grow}>
         <View style={[styles.grow, contentContainerStyle]}>{children}</View>
-        <SiteFooter />
+        <Suspense fallback={null}>
+          <SiteFooter />
+        </Suspense>
       </ScrollView>
     </InPage.Provider>
   );

@@ -7,7 +7,7 @@ import { Brand } from '@/features/public/palette';
 import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Art = MockData['publicPages']['signUpArt'];
 
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   circle: { width: 57, height: 57, alignItems: 'center', justifyContent: 'center', borderRadius: 29 },
   promiseTitle: { fontSize: 16.5, lineHeight: 21, fontWeight: '700', color: Brand.surface },
   promiseBody: { marginTop: 3, fontSize: 14.5, lineHeight: 19, color: Maple.blueLine },
-  quote: { position: 'absolute', left: 36, top: 672, width: 372, height: 117, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', backgroundColor: 'rgba(240,244,250,0.88)' },
+  quote: { position: 'absolute', left: 36, top: 672, width: 372, height: 117, borderRadius: 14, borderWidth: 1, borderColor: Overlay.whiteA70, backgroundColor: Overlay.tintF0F4FAA88 },
   face: { position: 'absolute', left: 14, top: 12, width: 66, height: 66, borderRadius: 33, backgroundColor: Maple.blueLine },
   mark: { position: 'absolute', left: 99, top: 4, fontSize: 40, fontWeight: '800', color: Maple.blue },
   quoteBody: { position: 'absolute', left: 127, top: 20, width: 232 },
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   quoteBy: { marginTop: 8, fontSize: 12.5, color: Maple.body },
   stats: { position: 'absolute', left: 14, top: 806, width: 600, height: 100, flexDirection: 'row', alignItems: 'center' },
   stat: { flex: 1, alignItems: 'center', gap: 4 },
-  statRule: { borderLeftWidth: 1, borderLeftColor: 'rgba(15,27,61,0.18)' },
+  statRule: { borderLeftWidth: 1, borderLeftColor: Overlay.tint0F1B3DA18 },
   statValue: { marginTop: 4, fontSize: 18.5, fontWeight: '800', color: DARK },
   statLabel: { fontSize: 14, lineHeight: 18, color: DARK, textAlign: 'center' },
 });

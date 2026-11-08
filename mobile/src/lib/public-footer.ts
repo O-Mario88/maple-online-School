@@ -93,7 +93,8 @@ export const SOCIAL_LINKS = {
 
 /** Full-screen rooms (live classes, the host console, the classroom), the gate QR scanner and the book reader have no footer. */
 const NO_FOOTER_PATHS: readonly string[] = ['/teach/host', '/learn/live-room', '/admin/scan'];
-const NO_FOOTER_PREFIXES: readonly string[] = ['/teach/live-host/', '/classroom/', '/learn/library/'];
+// School Network is a full-screen app frame (its rail and feed), like the live rooms.
+const NO_FOOTER_PREFIXES: readonly string[] = ['/teach/live-host/', '/classroom/', '/learn/library/', '/network'];
 
 export function hasSiteFooter(path: string): boolean {
   return !NO_FOOTER_PATHS.includes(path) && !NO_FOOTER_PREFIXES.some((p) => path.startsWith(p));

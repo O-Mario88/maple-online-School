@@ -11,7 +11,7 @@ import type { MockData } from '@/mock';
 import { Brand } from '../palette';
 import { MessageSheet } from './MessageSheet';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Storefront = MockData['publicPages']['teacherStorefront'];
 
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   quote: { position: 'absolute', top: 30, width: 260, fontSize: 24, lineHeight: 32, color: Brand.surface },
   quoteLeft: { left: 40, transform: [{ rotate: '-6deg' }] },
   quoteRight: { right: 40, transform: [{ rotate: '4deg' }] },
-  intro: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 999, backgroundColor: 'rgba(11,20,36,0.6)', marginTop: 40 },
+  intro: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 999, backgroundColor: Overlay.tint0B1424A60, marginTop: 40 },
   introPlay: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
   introText: { fontSize: 14, fontWeight: '600', color: Brand.surface },
   card: { gap: 20, padding: 20, marginTop: -30, marginHorizontal: 12, borderRadius: 16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },

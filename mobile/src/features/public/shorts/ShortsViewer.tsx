@@ -16,6 +16,7 @@ import { Brand } from '../palette';
 import { Caption } from './ShortCard';
 import { Maple, Radii } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
+import { Overlay } from '@/constants/palette';
 
 const CLIP_SECONDS = 60;
 const TICK_MS = 250;
@@ -131,7 +132,7 @@ function ShortPage({ clip, active, width, height, stage, courseSlug }: PageProps
           {clip.photo ? <Image decorative source={clip.photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Caption clip={clip} size={30} />}
           {/* Remounts when the short comes on screen, so it always starts from 0:00. */}
           <Playback key={active ? 'on' : 'off'} active={active} />
-          <LinearGradient colors={['transparent', 'rgba(0,0,0,0.75)']} style={[styles.shade, { paddingBottom: 20 + bottomInset }]} pointerEvents="box-none">
+          <LinearGradient colors={['transparent', Overlay.blackA75]} style={[styles.shade, { paddingBottom: 20 + bottomInset }]} pointerEvents="box-none">
             <View style={styles.channel}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>{initial(clip.teacher)}</Text>
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
   page: { justifyContent: 'center', alignItems: 'center' },
   stageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 16 },
   video: { overflow: 'hidden', justifyContent: 'flex-end' },
-  bigPlay: { position: 'absolute', alignSelf: 'center', top: '45%', width: 68, height: 68, borderRadius: 34, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  bigPlay: { position: 'absolute', alignSelf: 'center', top: '45%', width: 68, height: 68, borderRadius: 34, backgroundColor: Overlay.blackA55, alignItems: 'center', justifyContent: 'center' },
   bigPlayIcon: { fontSize: 28, color: Brand.surface, marginLeft: 4 },
   shade: { paddingHorizontal: 16, paddingTop: 60, paddingBottom: 20, paddingRight: 72, gap: 10 },
   channel: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -276,14 +277,14 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 14, fontWeight: '700', color: Brand.surface },
   channelName: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: Brand.surface },
   follow: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: Radii.control, backgroundColor: Brand.surface },
-  following: { backgroundColor: 'rgba(255,255,255,0.18)' },
+  following: { backgroundColor: Overlay.whiteA18 },
   followText: { fontSize: 13, fontWeight: '700', color: DARK },
   followingText: { color: Brand.surface },
   domain: { marginTop: 6 },
   title: { fontSize: 15, lineHeight: 20, color: Brand.surface },
-  course: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.16)' },
+  course: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: Overlay.whiteA16 },
   courseText: { fontSize: 13, fontWeight: '600', color: Brand.surface },
-  track: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' },
+  track: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2, height: 3, backgroundColor: Overlay.whiteA30 },
   fill: { height: 3, backgroundColor: Brand.blue },
   railCol: { gap: 14, alignItems: 'center', paddingBottom: 4 },
   railOverlay: { position: 'absolute', right: 10, bottom: 110 },
@@ -292,7 +293,7 @@ const styles = StyleSheet.create({
   railLabel: { fontSize: 12, fontWeight: '500', color: Brand.surface },
   flip: { transform: [{ rotate: '180deg' }] },
   top: { position: 'absolute', top: 16, left: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: Overlay.whiteA12, alignItems: 'center', justifyContent: 'center' },
   closeText: { fontSize: 18, color: Brand.surface },
   brand: { fontSize: 17, fontWeight: '700', color: Brand.surface },
   nav: { position: 'absolute', right: 28, top: 0, bottom: 0, justifyContent: 'center', gap: 16 },

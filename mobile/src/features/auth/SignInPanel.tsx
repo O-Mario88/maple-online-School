@@ -7,7 +7,7 @@ import { Brand } from '@/features/public/palette';
 import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Art = MockData['publicPages']['signInArt'];
 
@@ -81,18 +81,18 @@ const styles = StyleSheet.create({
   promise: { flexDirection: 'row', alignItems: 'center', gap: 26 },
   promiseTitle: { fontSize: 15, fontWeight: '700', color: Brand.surface },
   promiseBody: { marginTop: 5, fontSize: 14, color: Maple.blueLine },
-  quote: { position: 'absolute', left: 46, top: 601, width: 404, height: 139, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.07)' },
+  quote: { position: 'absolute', left: 46, top: 601, width: 404, height: 139, borderRadius: 14, borderWidth: 1, borderColor: Overlay.whiteA16, backgroundColor: Overlay.whiteA7 },
   face: { position: 'absolute', left: 16, top: 13, width: 66, height: 66, borderRadius: 33, backgroundColor: Maple.blueHover },
   mark: { position: 'absolute', left: 104, top: 4, fontSize: 42, fontWeight: '800', color: Maple.blue },
   quoteBody: { position: 'absolute', left: 137, top: 28, width: 250 },
   quoteText: { fontSize: 14.5, lineHeight: 21, color: Brand.surface },
   quoteBy: { marginTop: 10, fontSize: 12.5, color: Maple.blueLine },
   dots: { position: 'absolute', left: 230, top: 758, flexDirection: 'row', gap: 10 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.45)' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Overlay.whiteA45 },
   dotOn: { backgroundColor: Maple.blue },
-  stats: { position: 'absolute', left: 0, top: 792, width: 452, height: 131, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 30, backgroundColor: 'rgba(4,18,42,0.45)' },
+  stats: { position: 'absolute', left: 0, top: 792, width: 452, height: 131, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 30, backgroundColor: Overlay.tint04122AA45 },
   stat: { flex: 1, alignItems: 'center', gap: 6 },
-  statRule: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.18)' },
+  statRule: { borderLeftWidth: 1, borderLeftColor: Overlay.whiteA18 },
   statValue: { fontSize: 16.5, fontWeight: '700', color: Brand.surface },
   statLabel: { fontSize: 13, lineHeight: 17, color: Maple.blueLine, textAlign: 'center' },
 });

@@ -82,7 +82,7 @@ export function HomeNav({ wide, active = 'Home', fullWidth = false, links: own, 
   };
   return (
     <View style={[styles.bar, t && styles.barTall, !wide && styles.barNarrow]} role="banner">
-      <Pressable style={[styles.brand, t && styles.brandTall]} accessibilityRole="link" accessibilityLabel="Maple Online School, home" onPress={() => router.push('/welcome')}>
+      <Pressable style={[styles.brand, t && styles.brandTall]} accessibilityRole="link" accessibilityLabel="Maple Online School Learning Without Borders, home" onPress={() => router.push('/welcome')}>
         <MapleLogo markStyle={[styles.leaf, t && styles.leafTall, !wide && styles.leafNarrow]} markOnly={!wide && width < NAME_MIN} />
       </Pressable>
       {wide ? (

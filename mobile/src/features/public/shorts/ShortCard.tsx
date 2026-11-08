@@ -6,6 +6,7 @@ import type { ShortEntry } from '@/mock/public';
 
 import { Brand } from '../palette';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const HIGHLIGHT = Maple.warning;
 
@@ -62,11 +63,11 @@ const styles = StyleSheet.create({
   frameActive: { borderWidth: 3, borderColor: Brand.blue },
   photoFrame: { padding: 0, backgroundColor: Brand.video },
   top: { gap: 2 },
-  subject: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: Brand.surface, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
-  meta: { fontSize: 10, color: 'rgba(255,255,255,0.85)' },
+  subject: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: Brand.surface, backgroundColor: Overlay.blackA45, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
+  meta: { fontSize: 10, color: Overlay.whiteA85 },
   emoji: { position: 'absolute', alignSelf: 'center', top: '22%', fontSize: 64 },
   caption: { gap: 2 },
-  capText: { fontWeight: '900', color: Brand.surface, alignSelf: 'flex-start', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
+  capText: { fontWeight: '900', color: Brand.surface, alignSelf: 'flex-start', textShadowColor: Overlay.blackA50, textShadowRadius: 4 },
   capHighlight: { color: Brand.ink, backgroundColor: HIGHLIGHT, paddingHorizontal: 4, textShadowRadius: 0 },
   bottom: { flexDirection: 'row', justifyContent: 'space-between' },
   stat: { fontSize: 11, fontWeight: '600', color: Brand.surface },

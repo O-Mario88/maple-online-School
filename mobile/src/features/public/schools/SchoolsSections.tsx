@@ -7,6 +7,7 @@ import type { MockData } from '@/mock';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type Page = MockData['publicPages']['schoolsPage'];
 
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
   stripLabel: { fontSize: 9, color: Brand.body, textAlign: 'center' },
   trustedWide: { paddingVertical: 14, marginRight: 12 },
   trustedRow: { flexWrap: 'nowrap', justifyContent: 'space-between', columnGap: 8 },
-  featuresWide: { flexWrap: 'nowrap', gap: 0, paddingVertical: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)' },
+  featuresWide: { flexWrap: 'nowrap', gap: 0, paddingVertical: 14, borderRadius: 14, backgroundColor: Overlay.whiteA60 },
   featureWide: { flexBasis: 0, flexGrow: 1, paddingVertical: 4 },
   featureRule: { borderLeftWidth: 1, borderLeftColor: Maple.disabledSurface },
   copy: { gap: 12 },

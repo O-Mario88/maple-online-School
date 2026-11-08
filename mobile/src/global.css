@@ -36,11 +36,20 @@
 }
 
 /*
- * Click areas: a control smaller than 24px (an icon button, a "View All" link, a row checkbox)
- * gets an invisible layer that widens what a click or tap hits to 24px each way, centred on it,
+ * Click areas: a control smaller than --tap (an icon button, a "View All" link, a row checkbox)
+ * gets an invisible layer that widens what a click or tap hits to --tap each way, centred on it,
  * so it meets WCAG 2.5.8 without changing how it looks. Bigger controls are left alone.
+ * --tap is 24px with a mouse and 44px on a touch screen (a finger needs the bigger target).
  * (React Native Web draws every view and text with position: relative, which this layer sizes from.)
  */
+:root {
+  --tap: 24px;
+}
+@media (pointer: coarse) {
+  :root {
+    --tap: 44px;
+  }
+}
 [role='button']::after,
 [role='link']::after,
 [role='tab']::after,
@@ -54,11 +63,11 @@ button::after {
   position: absolute;
   /* Above a following neighbour (a shelf under a "See All" link), which would otherwise cover it. */
   z-index: 1;
-  /* Inside a scaled frame (lib/ui-scale.ts), 24px on screen is 24px divided by the frame's scale. */
-  top: min(0px, calc((100% - 24px / var(--ui-scale, 1)) / 2));
-  bottom: min(0px, calc((100% - 24px / var(--ui-scale, 1)) / 2));
-  left: min(0px, calc((100% - 24px / var(--ui-scale, 1)) / 2));
-  right: min(0px, calc((100% - 24px / var(--ui-scale, 1)) / 2));
+  /* Inside a scaled frame (lib/ui-scale.ts), --tap on screen is --tap divided by the frame's scale. */
+  top: min(0px, calc((100% - var(--tap) / var(--ui-scale, 1)) / 2));
+  bottom: min(0px, calc((100% - var(--tap) / var(--ui-scale, 1)) / 2));
+  left: min(0px, calc((100% - var(--tap) / var(--ui-scale, 1)) / 2));
+  right: min(0px, calc((100% - var(--tap) / var(--ui-scale, 1)) / 2));
 }
 /* A control holding other controls (a card with its own buttons) gets no layer, so it never covers them. */
 :is([role='button'], [role='link'], [role='tab'], [role='menuitem'], a, button):has([role='button'], [role='link'], [role='tab'], [role='menuitem'], [role='checkbox'], [role='switch'], [role='radio'], a, button, input, textarea, select)::after {

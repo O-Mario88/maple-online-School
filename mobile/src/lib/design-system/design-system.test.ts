@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 import { contrast, isAccentBlue, isPurple } from './color';
 
@@ -73,6 +74,15 @@ describe('Maple palette contrast (WCAG 2.2 AA)', () => {
 });
 
 describe('pages stay on the Maple palette', () => {
+  it('has no purple among the see-through Overlay colours either', () => {
+    const toHex = (v: string) => {
+      const [r, g, b] = (v.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+      return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    };
+    const purple = Object.entries(Overlay).filter(([, v]) => isPurple(toHex(v)));
+    expect(purple.map(([k]) => k)).toEqual([]);
+  });
+
   it('uses no purple anywhere in interface code', () => {
     const purple = hexLiterals().filter(({ hex }) => isPurple(hex));
     expect(purple.map(({ file, hex }) => `${file} ${hex}`)).toEqual([]);
@@ -134,12 +144,14 @@ describe('pages stay on the Maple palette', () => {
     expect(block).toMatch(/scroll-behavior:\s*auto !important/);
   });
 
-  it('gives every control on the web a click area of at least 24px, without changing how it looks', () => {
+  it('gives every control on the web a click area of at least 24px, and 44px on a touch screen, without changing how it looks', () => {
     const css = fs.readFileSync(path.join(SRC, 'global.css'), 'utf8');
     const rule = css.match(/\[role='button'\][^{]*::after\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/content:\s*''/);
     expect(rule).toMatch(/position:\s*absolute/);
-    for (const side of ['top', 'bottom', 'left', 'right']) expect(rule).toMatch(new RegExp(`${side}:\\s*min\\(0px, calc\\(\\(100% - 24px / var\\(--ui-scale, 1\\)\\) / 2\\)\\)`));
+    for (const side of ['top', 'bottom', 'left', 'right']) expect(rule).toMatch(new RegExp(`${side}:\\s*min\\(0px, calc\\(\\(100% - var\\(--tap\\) / var\\(--ui-scale, 1\\)\\) / 2\\)\\)`));
+    expect(css).toMatch(/:root\s*\{\s*--tap:\s*24px;/);
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*:root\s*\{\s*--tap:\s*44px;/);
   });
 
   it('never answers a button with only a toast on a page a deployment build shows', () => {
@@ -166,7 +178,8 @@ describe('pages stay on the Maple palette', () => {
   // TypeScale, Radii, the shared controls and responsive layouts. When a migration lowers a count,
   // lower its ceiling here to lock the gain in.
   it('never adds hand-built font sizes, radii, buttons, rgba colours or scaled canvases', () => {
-    const CEILING = { fontSize: 4027, borderRadius: 2568, pressable: 1580, rgba: 184, refScale: 43 } as const;
+    // rgba: the one shadow left in features/public/palette.ts; every other see-through colour is an Overlay token.
+    const CEILING = { fontSize: 4027, borderRadius: 2568, pressable: 1576, rgba: 1, refScale: 43 } as const;
     const counts = { fontSize: 0, borderRadius: 0, pressable: 0, rgba: 0, refScale: 0 };
     for (const file of sourceFiles()) {
       if (TOKEN_FILES.has(path.relative(SRC, file))) continue;
@@ -188,7 +201,8 @@ describe('pages stay on the Maple palette', () => {
 
   it('draws every image through the Maple Image, which needs a label or the decorative flag', () => {
     const direct = sourceFiles()
-      .filter((file) => path.relative(SRC, file) !== 'components/picture.tsx')
+      // picture.tsx is the Maple Image; image-view(.web).tsx is the element it draws on each platform.
+      .filter((file) => !['components/picture.tsx', 'components/image-view.tsx', 'components/image-view.web.tsx'].includes(path.relative(SRC, file)))
       .filter((file) => {
         const text = fs.readFileSync(file, 'utf8');
         return /from 'expo-image'/.test(text) || /import \{[^}]*\b(Image|ImageBackground)\b[^}]*\} from 'react-native'/.test(text);

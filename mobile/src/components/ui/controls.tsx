@@ -3,7 +3,7 @@
  * designed pages, with every value from constants/maple.
  */
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { Platform, Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, IconSize, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
@@ -199,6 +199,41 @@ export function IconButton({ icon, label, onPress, variant = 'plain', disabled =
       accessibilityState={{ disabled }}>
       <Icon name={icon} size={IconSize.standard} color={color} />
       {dot ? <View style={s.dot} /> : null}
+    </Pressable>
+  );
+}
+
+interface TapProps {
+  onPress: () => void;
+  /** What it does, read out and shown on hover; give one whenever the contents aren't a plain label. */
+  label?: string;
+  role?: 'button' | 'link' | 'tab';
+  selected?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  /** Drawn while hovered or pressed (web) / pressed (phones). */
+  hoverStyle?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}
+
+/**
+ * Anything tappable that isn't a Button or IconButton: a card, a tile, a menu row, a chip. It brings
+ * the focus ring, hover state and screen-reader role every tappable needs, so pages never hand-build them.
+ */
+export function Tap({ onPress, label, role = 'button', selected, disabled = false, style, hoverStyle, children }: TapProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
+        style,
+        !disabled && (hovered || pressed) && hoverStyle,
+        focused && s.tabFocus,
+      ]}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected }}>
+      {children}
     </Pressable>
   );
 }

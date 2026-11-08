@@ -24,6 +24,7 @@ export const ICON_NAMES = [
   'chevronRight',
   'chevronLeft',
   'chevronDown',
+  'chevronUp',
   'swap',
   'logout',
   'sparkle',

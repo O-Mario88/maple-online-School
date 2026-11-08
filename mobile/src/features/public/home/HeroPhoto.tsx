@@ -7,7 +7,7 @@ import { VideoSheet } from '@/features/shared/VideoSheet';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import type { Landing } from './types';
-import { Maple } from '@/constants/maple';
+import { Maple, TypeScale } from '@/constants/maple';
 
 // The hero photo is the reference's x 620–1536, y 57–570, so it is 916×513.
 // It already carries the "Anytime Anywhere Together" note and the sticky note;
@@ -22,7 +22,7 @@ const PHOTO_LABEL = 'A smiling learner with headphones studying online, with a g
 
 type Stat = Landing['stats'][number];
 
-function StatCard({ stat, style }: { stat: Stat; style?: object }) {
+function StatCard({ stat, style, phone = false }: { stat: Stat; style?: object; phone?: boolean }) {
   return (
     <View style={[styles.stat, style]}>
       <View style={[styles.statIcon, { backgroundColor: stat.color }]}>
@@ -30,7 +30,8 @@ function StatCard({ stat, style }: { stat: Stat; style?: object }) {
       </View>
       <View style={styles.statText}>
         <Text style={styles.statValue}>{stat.value}</Text>
-        <Text style={styles.statLabel} numberOfLines={2}>
+        {/* On a phone the card grows with its label (the type scale's meta size) instead of cutting it off. */}
+        <Text style={phone ? styles.statLabelPhone : styles.statLabel} numberOfLines={phone ? undefined : 2}>
           {stat.label}
         </Text>
       </View>
@@ -88,7 +89,7 @@ export function HeroPhotoPhone({ landing, width }: { landing: Landing; width: nu
       <Image source={landing.stickyNote} style={[styles.sticky, { top: height - 88 }]} contentFit="contain" accessibilityLabel="Same opportunities for every learner" />
       <View style={styles.statGrid}>
         {landing.stats.map((s) => (
-          <StatCard key={s.label} stat={s} style={styles.statPhone} />
+          <StatCard key={s.label} stat={s} style={styles.statPhone} phone />
         ))}
       </View>
     </View>
@@ -107,11 +108,12 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.surface,
   },
   statDesk: { position: 'absolute', left: 680, width: 172 },
-  statPhone: { width: '48.5%', ...CARD_SHADOW },
+  statPhone: { width: '48.5%', height: 'auto', minHeight: 54, paddingVertical: 8, ...CARD_SHADOW },
   statIcon: { width: 26, height: 26, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   statText: { flexShrink: 1 },
   statValue: { fontSize: 14.5, lineHeight: 17, fontWeight: '700', color: Brand.ink },
   statLabel: { fontSize: 9.5, lineHeight: 13, color: Maple.body },
+  statLabelPhone: { ...TypeScale.meta, color: Maple.body },
   story: {
     flexDirection: 'row',
     alignItems: 'center',

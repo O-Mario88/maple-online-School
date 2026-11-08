@@ -19,3 +19,25 @@ type Status = 'restoring' | 'signedOut' | 'signedIn';
 export function goesHomeOnSignIn(prev: Status | undefined, next: Status): boolean {
   return prev === 'signedOut' && next === 'signedIn';
 }
+
+/**
+ * The first part of every address anyone can open, signed in or not: the public pages and the
+ * sign-in pages registered in app/_layout.tsx outside the (app) group. Teacher storefronts are /@handle.
+ */
+const OPEN_TO_EVERYONE = new Set([
+  'welcome', 'sign-in', 'sign-up', 'forgot-password', 'activate', 'reset-password',
+  'courses', 'universities', 'explore', 'schools', 'p', 'pay', 'shorts', 'live', 'past-papers',
+  'event', 'digest', 'verify', 'help', 'get-started', 'qr-sign-in', 'qr-login', 'consent',
+  'guardian-consent', 'claim-child', 'pricing', 'curriculums', 'teachers', 'about', 'terms', 'privacy',
+]);
+
+/**
+ * Whether a page draws while the saved session is still being checked. Pages anyone can open draw
+ * at once, so the web server sends them with their content instead of an empty page. Signed-in
+ * pages wait: drawn early, they would send a returning user to sign-in before the session loads.
+ */
+export function drawsWhileRestoring(path: string): boolean {
+  const first = path.split(/[?#]/)[0].split('/').find(Boolean);
+  if (!first) return false;
+  return first.startsWith('@') || OPEN_TO_EVERYONE.has(first);
+}

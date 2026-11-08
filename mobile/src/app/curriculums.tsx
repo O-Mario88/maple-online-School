@@ -1,6 +1,6 @@
-import { InfoPage } from '@/features/public/info/InfoPage';
+import { CurriculumsPage } from '@/features/public/curriculums/CurriculumsPage';
 
-/** The public Curriculums page. */
+/** The public Curriculums page: the boards Maple teaches and how lessons stay on each syllabus. */
 export default function CurriculumsScreen() {
-  return <InfoPage page="curriculums" />;
+  return <CurriculumsPage />;
 }

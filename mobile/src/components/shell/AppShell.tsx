@@ -58,6 +58,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const target = accessRedirect({ path, phase: access.access?.phase ?? null, lock, pricingSeen: access.pricingSeen });
   const locked = target !== null;
   const pricingPage = path === PRICING;
+  // School Network draws its own navy frame (rail and top bar) for every role on wide screens.
+  const networkPage = path === '/network' || path.startsWith('/network/');
   const ended = access.access?.phase === 'locked';
   const { markPricingSeen } = access;
   useEffect(() => {
@@ -103,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     [design, phase, lockFor, pricingSeen, portal],
   );
   // The Pricing page draws its own frame (its design) on wide screens.
-  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || layout !== null || liveRoom || pricingPage);
+  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || liveRoom || pricingPage);
   // The learner's one header and sidebar, on every learner page except full-screen rooms and Pricing.
   const learnerChrome = wide && portal === 'learner' && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.

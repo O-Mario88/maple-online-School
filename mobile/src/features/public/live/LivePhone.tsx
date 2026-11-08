@@ -13,7 +13,7 @@ import { LiveBooking, register, type Session } from './LiveBooking';
 import { AboutLive, card, LearnList, MoreLive, TeacherCard } from './LiveCards';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const TABS = ['Overview', 'Syllabus', 'Teacher', 'Reviews'] as const;
 type Tab = (typeof TABS)[number];
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   hero: { height: 196, marginHorizontal: 10, marginTop: 4, borderRadius: 14, overflow: 'hidden', backgroundColor: Palette.blue950e },
   badge: { position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, backgroundColor: Maple.error },
   badgeText: { fontSize: 10.5, fontWeight: '700', color: Brand.surface },
-  play: { position: 'absolute', alignSelf: 'center', top: 72, width: 52, height: 52, borderRadius: 26, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
+  play: { position: 'absolute', alignSelf: 'center', top: 72, width: 52, height: 52, borderRadius: 26, borderWidth: 5, borderColor: Overlay.whiteA45, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
   playIcon: { fontSize: 18, color: Brand.surface, marginLeft: 3 },
   pad: { paddingHorizontal: 16 },
   title: { marginTop: 16, fontSize: 22, lineHeight: 27, fontWeight: '700', color: Brand.ink, letterSpacing: -0.3 },

@@ -27,6 +27,7 @@ import ChartColumnGlyph from 'lucide-react-native/icons/chart-column';
 import CheckGlyph from 'lucide-react-native/icons/check';
 import CheckCheckGlyph from 'lucide-react-native/icons/check-check';
 import ChevronDownGlyph from 'lucide-react-native/icons/chevron-down';
+import ChevronUpGlyph from 'lucide-react-native/icons/chevron-up';
 import ChevronLeftGlyph from 'lucide-react-native/icons/chevron-left';
 import ChevronRightGlyph from 'lucide-react-native/icons/chevron-right';
 import CircleCheckGlyph from 'lucide-react-native/icons/circle-check';
@@ -173,6 +174,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   chevronRight: { glyph: ChevronRightGlyph },
   chevronLeft: { glyph: ChevronLeftGlyph },
   chevronDown: { glyph: ChevronDownGlyph },
+  chevronUp: { glyph: ChevronUpGlyph },
   swap: { glyph: ArrowLeftRightGlyph },
   logout: { glyph: LogOutGlyph },
   sparkle: { glyph: SparklesGlyph },

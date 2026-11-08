@@ -138,4 +138,12 @@ export const TypeScale = {
   label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   kpi: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
   meta: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  // The public site's larger editorial sizes (the Curriculums page and other photo heroes).
+  heroTitle: { fontSize: 56, lineHeight: 62, fontWeight: '700', letterSpacing: -1.2 },
+  heroTitlePhone: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
+  displayTitle: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: -0.8 },
+  displayTitlePhone: { fontSize: 28, lineHeight: 35, fontWeight: '700', letterSpacing: -0.4 },
+  displayCard: { fontSize: 21, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
+  lead: { fontSize: 18, lineHeight: 27, fontWeight: '400' },
+  eyebrow: { fontSize: 14, lineHeight: 20, fontWeight: '600', letterSpacing: 1.4 },
 } as const;

@@ -11,6 +11,7 @@ import type { ShortEntry } from '@/mock/public';
 import { Brand } from '../palette';
 import { Caption } from './ShortCard';
 import { Maple, Radii } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const CLIP_SECONDS = 60;
 const TICK_MS = 1000;
@@ -142,12 +143,12 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   headActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   subject: { fontSize: 16, fontWeight: '700', color: Brand.surface },
-  meta: { fontSize: 12, color: 'rgba(255,255,255,0.85)' },
-  followDark: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: Radii.control, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
+  meta: { fontSize: 12, color: Overlay.whiteA85 },
+  followDark: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: Radii.control, borderWidth: 1, borderColor: Overlay.whiteA70 },
   followDarkText: { fontSize: 13, fontWeight: '600', color: Brand.surface },
   close: { fontSize: 20, color: Brand.surface },
   emoji: { position: 'absolute', alignSelf: 'center', top: '18%', fontSize: 130 },
-  play: { position: 'absolute', alignSelf: 'center', top: '40%', width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(11,20,36,0.6)', alignItems: 'center', justifyContent: 'center' },
+  play: { position: 'absolute', alignSelf: 'center', top: '40%', width: 64, height: 64, borderRadius: 32, backgroundColor: Overlay.tint0B1424A60, alignItems: 'center', justifyContent: 'center' },
   playIcon: { fontSize: 24, color: Brand.surface },
   side: { position: 'absolute', right: 10, top: '30%', gap: 16, alignItems: 'center' },
   action: { alignItems: 'center', minWidth: 44 },
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   actionLabel: { fontSize: 12, fontWeight: '600', color: Brand.surface },
   captionWrap: { marginTop: 'auto', marginBottom: 12, paddingRight: 56 },
   scrub: { gap: 6 },
-  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
+  track: { height: 4, borderRadius: 2, backgroundColor: Overlay.whiteA30, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: Brand.surface },
   time: { fontSize: 12, color: Brand.surface },
   title: { fontSize: 20, fontWeight: '800', color: Brand.ink },

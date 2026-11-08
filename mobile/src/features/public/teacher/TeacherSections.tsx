@@ -8,6 +8,7 @@ import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type Storefront = MockData['publicPages']['teacherStorefront'];
 
@@ -83,7 +84,7 @@ export function CoursesRow({ t }: { t: Storefront }) {
                 <Image decorative source={c.photo} style={styles.fill} contentFit="cover" />
               ) : (
                 <>
-                  <Icon name="chart" size={30} color="rgba(255,255,255,0.85)" />
+                  <Icon name="chart" size={30} color={Overlay.whiteA85} />
                   {c.badge ? <Text style={styles.courseBadge}>{c.badge}</Text> : null}
                 </>
               )}

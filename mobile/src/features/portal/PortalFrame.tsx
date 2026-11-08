@@ -20,6 +20,7 @@ import { Maple } from '@/constants/maple';
 import { isNarrowPhone } from '@/lib/layout';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { Overlay } from '@/constants/palette';
 
 
 /** The parent and school-admin desktop top bar's height at the designs' scale. */
@@ -482,7 +483,7 @@ const styles = StyleSheet.create({
     gap: 18,
     height: PORTAL_TOP_HEIGHT,
     paddingHorizontal: 28,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: Overlay.whiteA92,
     borderBottomWidth: 1,
     borderColor: LINE,
   },
@@ -491,7 +492,7 @@ const styles = StyleSheet.create({
   schoolSearch: { width: 600, marginLeft: 24 },
   topDivider: { width: 1, height: 40, backgroundColor: LINE },
   body: { flexDirection: 'row', flex: 1 },
-  side: { width: 214, paddingTop: 24, paddingHorizontal: 14, gap: 4, borderRightWidth: 1, borderColor: LINE, backgroundColor: 'rgba(255,255,255,0.55)' },
+  side: { width: 214, paddingTop: 24, paddingHorizontal: 14, gap: 4, borderRightWidth: 1, borderColor: LINE, backgroundColor: Overlay.whiteA55 },
   sideHeading: { marginBottom: 6, marginLeft: 14, fontSize: 17, fontWeight: '800', color: NAVY },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 48, paddingHorizontal: 14, borderRadius: 12 },
   sideItemOn: { backgroundColor: SELECT },

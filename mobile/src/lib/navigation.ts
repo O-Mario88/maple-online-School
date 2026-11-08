@@ -102,7 +102,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     tab(4, { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' }),
     p('progress', 'Progress', '/learn/progress', 'chart'),
     library,
-    { ...p('schools', 'School Network', '/learn/schools', 'building'), short: 'Schools', also: ['/learn/apply'] },
+    // School Network: the shared network, on the API in every build (school discovery is inside it).
+    { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
     { ...p('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
     ...inGroup('More', [
       tab(2, p('explore', 'Explore', '/learn/explore', 'search')),
@@ -175,7 +176,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     p('subscription', 'Subscription & billing', '/admin/subscription', 'receipt'),
     p('admissions', 'Admissions', '/admin/admissions', 'clipboard'),
     p('school-growth', 'School growth', '/admin/growth', 'pulse'),
-    p('community', 'School community', '/admin/community', 'people'),
+    // School Community merged into School Network (docs/school-network.md): the school's dashboard there.
+    p('community', 'School Network', '/network/school', 'globe'),
     p('school-profile', 'School profile', '/admin/school-profile', 'building'),
   ],
   command: [

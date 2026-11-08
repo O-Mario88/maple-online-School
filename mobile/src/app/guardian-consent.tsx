@@ -16,6 +16,7 @@ import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 const DESKTOP_MIN = 900;
 // The reference's desktop frame: 1178 × 1010 (bar at (18, 14), photo panel at (18, 142), middle column x 398–902, right x 913–1153).
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   panel: { position: 'absolute', left: 18, top: 142, width: 370, height: 851, overflow: 'hidden', borderBottomLeftRadius: 14 },
   promises: { position: 'absolute', left: 0, right: 0, top: 628, flexDirection: 'row' },
   promise: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
-  promiseRule: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.18)' },
+  promiseRule: { borderLeftWidth: 1, borderLeftColor: Overlay.whiteA18 },
   promiseTitle: { marginTop: 12, fontSize: 11.5, fontWeight: '700', color: Brand.surface, textAlign: 'center' },
   promiseBody: { marginTop: 8, fontSize: 9.5, lineHeight: 15, color: Maple.blueSelected, textAlign: 'center' },
   card: { position: 'absolute', borderRadius: 10, backgroundColor: Brand.surface },

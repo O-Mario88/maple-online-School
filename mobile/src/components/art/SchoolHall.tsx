@@ -2,8 +2,9 @@ import { type StyleProp, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
-const LINE = 'rgba(255, 255, 255, 0.16)';
+const LINE = Overlay.whiteA16;
 const LEAVES: readonly (readonly [number, number, number])[] = [
   [24, 210, 5],
   [40, 192, 4],

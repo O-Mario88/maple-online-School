@@ -11,8 +11,9 @@ import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
-import { goesHomeOnSignIn, signedOutLanding } from '@/lib/landing';
-import { DESIGN_DATA } from '@/lib/mock';
+import { drawsWhileRestoring, goesHomeOnSignIn, signedOutLanding } from '@/lib/landing';
+import { DESIGN_DATA, DESIGN_FROM_DATABASE } from '@/lib/mock';
+import { DesignPagesGate } from '@/components/shell/DesignPagesGate';
 import { Maple } from '@/constants/maple';
 
 // Signed-out visitors who open a signed-in address (such as /) land on the public
@@ -36,7 +37,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(INTER_FAMILY);
   if (!fontsLoaded && !fontError && Platform.OS !== 'web') return null;
 
-  return (
+  const app = (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider value={NAV_THEME}>
@@ -53,6 +54,8 @@ export default function RootLayout() {
       </AuthProvider>
     </QueryClientProvider>
   );
+  // On the local design database every sample page draws from the database: wait until it has loaded.
+  return DESIGN_FROM_DATABASE ? <DesignPagesGate>{app}</DesignPagesGate> : app;
 }
 
 function RootNavigator() {
@@ -77,8 +80,10 @@ function RootNavigator() {
     if (path !== '/') router.replace('/');
   }, [path, status]);
 
-  if (status === 'restoring') {
-    return null; // The splash screen stays up while the saved session is checked.
+  // The splash screen stays up while the saved session is checked. Pages anyone can open draw at once,
+  // so the web server sends them with their content; signed-in pages wait for the session.
+  if (status === 'restoring' && !drawsWhileRestoring(path)) {
+    return null;
   }
 
   const signedIn = status === 'signedIn';

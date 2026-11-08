@@ -177,7 +177,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         <Icon name="shield" size={p ? 24 : 30} color={Brand.blue} />
         <View style={styles.flex}>
           <Text style={[styles.secureTitle, p && styles.secureTitleP]}>Secure & Private</Text>
-          <Text style={[styles.secureText, p && styles.secureTextP]}>We use industry-standard encryption to keep your data safe. No passwords required.</Text>
+          <Text style={[styles.secureText, p && styles.secureTextP]}>We use industry-standard encryption to keep your account and data safe.</Text>
         </View>
       </View>
       {MOCK_DATA ? (

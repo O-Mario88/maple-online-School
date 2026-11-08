@@ -7,7 +7,7 @@ import { estimateRoi, type RoiEstimate } from '@/lib/roi';
 import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Roi = MockData['publicPages']['schoolsPage']['roi'];
 
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   flexShrink: { flexShrink: 1 },
   card: { gap: 6, padding: 14, borderRadius: 12, backgroundColor: NAVY },
   title: { fontSize: 17, fontWeight: '800', color: Brand.surface },
-  sub: { fontSize: 10.5, color: 'rgba(255,255,255,0.8)', marginBottom: 6 },
+  sub: { fontSize: 10.5, color: Overlay.whiteA80, marginBottom: 6 },
   label: { fontSize: 11, color: Brand.surface, marginTop: 6 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34, paddingHorizontal: 11, borderRadius: 6, backgroundColor: Brand.surface },
   input: { flex: 1, fontSize: 12, color: Brand.ink, minHeight: 32, lineHeight: 32 },
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   menuText: { fontSize: 13, color: Brand.ink },
   menuTextOn: { color: Brand.blue, fontWeight: '700' },
   subjects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  subject: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)' },
+  subject: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: Overlay.whiteA40 },
   subjectOn: { backgroundColor: Brand.surface, borderColor: Brand.surface },
   subjectText: { fontSize: 10.5, color: Brand.surface },
   subjectTextOn: { color: Brand.blue, fontWeight: '700' },

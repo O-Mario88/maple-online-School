@@ -20,6 +20,7 @@ import { useSwitcher } from '@/lib/switcher-context';
 import { openMenuPage } from '@/lib/menu-nav';
 import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { Overlay } from '@/constants/palette';
 
 /** Sidebar width on wide screens; below the extra-wide breakpoint it folds to an icon rail. */
 export const LEARNER_SIDE = 208;
@@ -485,7 +486,7 @@ const s = StyleSheet.create({
     elevation: 6,
   },
   menuList: { paddingVertical: 8 },
-  drawerRoot: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(11,26,63,0.35)' },
+  drawerRoot: { flex: 1, flexDirection: 'row', backgroundColor: Overlay.tint0B1A3FA35 },
   drawer: { width: 290, backgroundColor: C.white },
   drawerHead: {
     flexDirection: 'row',
