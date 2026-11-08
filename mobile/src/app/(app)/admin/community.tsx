@@ -1,7 +1,9 @@
-import { CommunityDesk, CommunityPhone } from '@/features/school/community/CommunityViews';
-import { AdminRoute } from '@/features/school/kit/AdminRoute';
+import { Redirect } from 'expo-router';
 
-/** School Community (`/(school-admin)/community`): the school's own moderated feed, groups, announcements and events. */
+/**
+ * School Community is now part of School Network (docs/school-network.md): a school's own feed,
+ * posts, events and partnerships live on its School Network dashboard. Old links land there.
+ */
 export default function AdminCommunityScreen() {
-  return <AdminRoute desk={CommunityDesk} phone={CommunityPhone} title="School Community" subtitle="Your school's moderated space for learning and announcements" />;
+  return <Redirect href="/network/school" />;
 }

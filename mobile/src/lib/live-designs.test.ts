@@ -13,6 +13,15 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/learn/apply')).toBe(true);
   });
 
+  it('includes Fees & Finance, which runs on the finance API', () => {
+    expect(isLiveDesign('/admin/finance/fees')).toBe(true);
+  });
+
+  it("includes every School Network page, each school's profile among them", () => {
+    for (const path of ['/network', '/network/learning', '/network/teaching', '/network/school', '/network/schools/riverside-secondary']) expect(isLiveDesign(path)).toBe(true);
+    expect(isLiveDesign('/network/schools/')).toBe(false);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

@@ -15,6 +15,7 @@ import { AdminDesk, AdminPhone } from '../kit/AdminKit';
 import { HubHeader, HubTabs } from '../kit/HubKit';
 import { CATEGORIES, filterFeed, postStatus, toggleLike } from './community';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type Admin = MockData['schoolAdmin'];
 type Cat = (typeof CATEGORIES)[number];
@@ -68,7 +69,7 @@ function LeftNav({ x }: { x: X }) {
     <View style={s.stack}>
       <Card style={s.coverCard}>
         <Image decorative source={x.c.cover} style={s.cover} contentFit="cover" />
-        <LinearGradient colors={['rgba(11,26,63,0)', 'rgba(11,26,63,0.75)']} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[Overlay.tint0B1A3FA0, Overlay.tint0B1A3FA75]} style={StyleSheet.absoluteFill} />
         <Text style={s.coverText}>{x.c.title}</Text>
       </Card>
       <Card style={s.navCard}>

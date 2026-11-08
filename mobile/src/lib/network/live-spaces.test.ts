@@ -1,0 +1,122 @@
+import type { ApiNetPost } from './from-api';
+import { schoolSpaceFrom, teacherSpaceFrom } from './live-spaces';
+
+const NOW = new Date('2026-11-08T10:00:00Z');
+const ME = 3;
+
+const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
+  id: 1,
+  kind: 'question',
+  scope: 'maple_level',
+  status: 'published',
+  subject: 'Science',
+  title: 'Question for P5 Science',
+  body: 'Why do plants need sunlight to grow?',
+  created_at: '2026-11-08T08:00:00Z',
+  due_at: null,
+  author: { id: ME, name: 'Ms. Achieng S.', role: 'teacher', place: 'Riverside Primary School', photo_url: null },
+  school: null,
+  level_name: 'Primary 5',
+  images: [],
+  resource: null,
+  answers_visible: 'after_answer',
+  likes: 0,
+  helpfuls: 0,
+  joins: 0,
+  comments: 0,
+  answers: 0,
+  liked: false,
+  helpful: false,
+  saved: false,
+  joined: false,
+  answered: false,
+  following: false,
+  ...over,
+});
+
+const riverside = { id: 9, name: 'Riverside Secondary School', kind: 'secondary', verified: true };
+const classes = [
+  { id: 1, title: 'P5 Science', class_level_name: 'Primary 5', subject_name: 'Science' },
+  { id: 2, title: 'P5 Maths', class_level_name: 'Primary 5', subject_name: '' },
+];
+const insights = (home: ReturnType<typeof teacherSpaceFrom>) => {
+  const card = home.right.find((c) => c.kind === 'insights');
+  return card?.kind === 'insights' ? card : null;
+};
+
+describe("a real teacher's space", () => {
+  const home = teacherSpaceFrom({
+    me: ME,
+    name: 'Achieng Sarah',
+    classes,
+    learners: { 1: 32 },
+    unread: 2,
+    posts: [
+      post({ id: 1, answers: 24 }),
+      post({ id: 2, due_at: '2026-11-07T10:00:00Z', answers: 5 }),
+      post({ id: 3, kind: 'project', title: 'Plants project' }),
+      post({ id: 4, kind: 'idea', author: { id: 8, name: 'Mr. Otieno K.', role: 'teacher', place: 'Hillview', photo_url: null } }),
+      post({ id: 5, kind: 'event', school: riverside, title: 'Open Day', due_at: '2026-11-12T07:00:00Z' }),
+    ],
+    apiBase: 'http://api',
+    now: NOW,
+  });
+
+  it('greets the teacher and counts their own open questions, projects and answers in', () => {
+    expect(insights(home)?.title).toBe('Welcome, Achieng 👋');
+    expect(insights(home)?.stats.map((s) => [s.label, s.value])).toEqual([
+      ['My Classes', '2'],
+      ['Active Questions', '1'],
+      ['Projects', '1'],
+      ['Answers In', '29'],
+    ]);
+    expect(home.nav[0].items.find((i) => i.key === 'qa')?.count).toBe(1);
+    expect(home.nav[0].items.find((i) => i.key === 'messages')?.count).toBe(2);
+  });
+
+  it("lists their classes and leaves schools' marketing out of the teaching feed", () => {
+    expect(home.strip?.items).toEqual([
+      { title: 'P5 Science', sub: '32 learners', icon: 'people' },
+      { title: 'P5 Maths', sub: 'Primary 5', icon: 'people' },
+    ]);
+    const events = home.right.find((c) => c.kind === 'events');
+    expect(events?.kind === 'events' && events.title).toBe('Upcoming PD & Events');
+    expect(home.posts.map((p) => p.id)).toEqual(['1', '2', '3', '4']);
+    expect(home.posts[0].media).toMatchObject({ kind: 'responses', count: 24 });
+  });
+
+  it('has no classes row for a teacher with no classes yet', () => {
+    expect(teacherSpaceFrom({ me: ME, name: 'New Teacher', classes: [], learners: {}, posts: [], apiBase: '', now: NOW }).strip).toBeUndefined();
+  });
+});
+
+describe("a real school's space", () => {
+  const home = schoolSpaceFrom({
+    school: riverside,
+    posts: [post({ id: 1, kind: 'post', school: riverside, likes: 10, comments: 3 }), post({ id: 2, kind: 'event', school: riverside, likes: 5, comments: 1 }), post({ id: 3, kind: 'idea' })],
+    apiBase: 'http://api',
+    now: NOW,
+  });
+
+  it("shows only the school's own posts and their reach", () => {
+    expect(home.person).toMatchObject({ name: 'Riverside Secondary School', role: 'School Admin' });
+    expect(home.account).toMatchObject({ role: 'School Account' });
+    expect(home.posts.map((p) => p.id)).toEqual(['1', '2']);
+    const card = home.right.find((c) => c.kind === 'insights');
+    expect(card?.kind === 'insights' && card.stats.map((s) => [s.label, s.value])).toEqual([
+      ['Posts', '2'],
+      ['Reactions', '15'],
+      ['Comments', '4'],
+    ]);
+  });
+
+  it("links its menu's School Profile to its listed profile", () => {
+    const listed = schoolSpaceFrom({ school: riverside, posts: [], profile: '/network/schools/riverside-secondary', apiBase: '', now: NOW });
+    expect(listed.nav[0].items.find((i) => i.key === 'profile')?.href).toBe('/network/schools/riverside-secondary');
+  });
+
+  it('draws its pathway with its own name', () => {
+    const card = home.right.find((c) => c.kind === 'pathway');
+    expect(card?.kind === 'pathway' && card.steps[1].label).toBe('Riverside Secondary School');
+  });
+});

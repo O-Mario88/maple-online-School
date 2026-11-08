@@ -26,6 +26,8 @@ const LEARNER_REF_PATHS: readonly string[] = [
   '/learn/schools',
   '/learn/apply',
   '/learn/careers',
+  '/network',
+  '/network/learning',
 ];
 
 /** Teacher pages that draw the teacher frame in any mode (a link can open one from another mode). */
@@ -76,6 +78,8 @@ export function routePath(name: string, params?: Readonly<Record<string, unknown
 
 /** The frame this page draws itself in a design build, or null when it leaves the frame to the layout. */
 export function ownFrame(portal: string, path: string): PageFrame | null {
+  // School Network draws its own navy frame for every role.
+  if (path === '/network' || path.startsWith('/network/')) return portal === 'command' ? 'school' : (portal as PageFrame);
   if (isSchoolRefPath(path) || isCommandRefPath(path) || (portal === 'school' && path === '/')) return 'school';
   if (isTeacherRefPath(path) || (portal === 'teacher' && path === '/')) return 'teacher';
   if (portal === 'parent' && (path === '/' || PARENT_REF_PATHS.includes(path))) return 'parent';

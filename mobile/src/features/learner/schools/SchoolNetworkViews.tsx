@@ -14,6 +14,7 @@ import { BRAND_SOFT, PrefsSheet, ProfileSheet, BRAND_BLUE, SchoolCardView } from
 import { type Net, type NetActions, type NetTab, type SN, useSchoolNetwork } from './useSchoolNetwork';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 const TABS: readonly { key: NetTab; label: string; icon: IconName }[] = [
   { key: 'discover', label: 'Discover Schools', icon: 'building' },
@@ -289,7 +290,7 @@ export function SchoolNetworkDesk({ net, avatar, profile, actions }: Props) {
       {net.hero ? (
         <View style={s.heroPhoto} pointerEvents="none">
           <Image decorative source={net.hero} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={[L.canvas, 'rgba(246,248,253,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.3, y: 0.5 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={[L.canvas, Overlay.tintF6F8FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: 0.3, y: 0.5 }} style={StyleSheet.absoluteFill} />
         </View>
       ) : null}
       <View style={s.head}>
