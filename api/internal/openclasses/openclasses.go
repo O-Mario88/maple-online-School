@@ -1,0 +1,244 @@
+// Package openclasses is Maple's open live classes: live classes and help sessions any signed-in learner
+// can join, outside their school's own classes. Learners see what's on, add classes to their calendar
+// and join while the room is open.
+package openclasses
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+)
+
+const (
+	prefix      = "/api/v1/open-classes/"
+	learnerRole = "student"
+	// A class's room opens this long before it starts.
+	joinEarly = 10 * time.Minute
+	// The longest range of days listed at once.
+	maxRangeDays = 62
+)
+
+var kampala = schoolday.Zone
+
+// Class is one open class as a learner sees it.
+type Class struct {
+	ID       int64     `json:"id"`
+	Title    string    `json:"title"`
+	Subject  string    `json:"subject"`
+	Kind     string    `json:"kind"`
+	Host     *int64    `json:"host"`
+	HostName string    `json:"host_name"`
+	PhotoURL *string   `json:"photo_url"`
+	Domain   *string   `json:"domain"`
+	StartsAt time.Time `json:"starts_at"`
+	EndsAt   time.Time `json:"ends_at"`
+	Saved    bool      `json:"saved"`
+}
+
+var (
+	errNotFound = errors.New("not found")
+	errNotOpen  = errors.New("not open yet")
+	errEnded    = errors.New("ended")
+)
+
+// Photos gives people's photo links (media.PhotoLinks).
+type Photos interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
+}
+
+// Store is what the handler needs from the database.
+type Store interface {
+	Classes(ctx context.Context, learner int64, from, to time.Time) ([]Class, error)
+	Save(ctx context.Context, learner, class int64, saved bool) error
+	Join(ctx context.Context, class int64, now time.Time) (string, error)
+}
+
+type PostgresStore struct{ q *dbgen.Queries }
+
+func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{q: dbgen.New(pool)} }
+
+func at(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
+
+func (s *PostgresStore) Classes(ctx context.Context, learner int64, from, to time.Time) ([]Class, error) {
+	rows, err := s.q.OpenClasses(ctx, dbgen.OpenClassesParams{Learner: learner, FromAt: at(from), ToAt: at(to)})
+	if err != nil {
+		return nil, fmt.Errorf("open classes: %w", err)
+	}
+	out := make([]Class, 0, len(rows))
+	for _, r := range rows {
+		c := Class{ID: r.ID, Title: r.Title, Subject: r.Subject, Kind: r.Kind, HostName: r.HostName, StartsAt: r.StartsAt.Time,
+			EndsAt: r.StartsAt.Time.Add(time.Duration(r.Minutes) * time.Minute), Saved: r.Saved}
+		if r.HostID.Valid {
+			host := r.HostID.Int64
+			c.Host = &host
+		}
+		if r.Domain.Valid {
+			domain := r.Domain.String
+			c.Domain = &domain
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+func (s *PostgresStore) Save(ctx context.Context, learner, class int64, saved bool) error {
+	if _, err := s.q.GetOpenClass(ctx, class); errors.Is(err, pgx.ErrNoRows) {
+		return errNotFound
+	} else if err != nil {
+		return fmt.Errorf("get open class: %w", err)
+	}
+	var err error
+	if saved {
+		err = s.q.SaveOpenClass(ctx, dbgen.SaveOpenClassParams{ClassID: class, LearnerID: learner})
+	} else {
+		err = s.q.UnsaveOpenClass(ctx, dbgen.UnsaveOpenClassParams{ClassID: class, LearnerID: learner})
+	}
+	if err != nil {
+		return fmt.Errorf("save open class: %w", err)
+	}
+	return nil
+}
+
+// Join returns the class's room while it is open.
+func (s *PostgresStore) Join(ctx context.Context, class int64, now time.Time) (string, error) {
+	c, err := s.q.GetOpenClass(ctx, class)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", errNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("get open class: %w", err)
+	}
+	start := c.StartsAt.Time
+	switch {
+	case now.Before(start.Add(-joinEarly)):
+		return "", errNotOpen
+	case !now.Before(start.Add(time.Duration(c.Minutes) * time.Minute)):
+		return "", errEnded
+	}
+	return c.MeetingLink, nil
+}
+
+// Handler serves open classes.
+type Handler struct {
+	store       Store
+	photos      Photos
+	requireUser func(http.Handler) http.Handler
+}
+
+func NewHandler(store Store, photos Photos, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{store: store, photos: photos, requireUser: requireUser}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Get(prefix, h.list)
+		r.Put(prefix+"{id}/save/", h.save(true))
+		r.Delete(prefix+"{id}/save/", h.save(false))
+		r.Post(prefix+"{id}/join/", h.join)
+	})
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	from, to, ok := schoolday.Range(r, maxRangeDays)
+	if !ok {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Send from and to as YYYY-MM-DD, at most %d days apart.", maxRangeDays))
+		return
+	}
+	list, err := h.store.Classes(r.Context(), identity.UserFrom(r.Context()).ID, from, to)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	var hosts []int64
+	for _, c := range list {
+		if c.Host != nil {
+			hosts = append(hosts, *c.Host)
+		}
+	}
+	links, err := h.photos.Links(r.Context(), hosts)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	for i := range list {
+		if list[i].Host == nil {
+			continue
+		}
+		if link, ok := links[*list[i].Host]; ok {
+			list[i].PhotoURL = &link
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(list), "next": nil, "previous": nil, "results": list})
+}
+
+func pathID(r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	return id, err == nil && id > 0
+}
+
+func (h *Handler) save(saved bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		user := identity.UserFrom(r.Context())
+		id, ok := pathID(r)
+		if !ok {
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class.")
+			return
+		}
+		if user.Role != learnerRole {
+			httpx.WriteError(w, http.StatusForbidden, "forbidden", "Adding classes to a calendar is for learners.")
+			return
+		}
+		err := h.store.Save(r.Context(), user.ID, id, saved)
+		switch {
+		case errors.Is(err, errNotFound):
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class.")
+		case err != nil:
+			serverError(w, err)
+		case saved:
+			httpx.WriteJSON(w, http.StatusOK, map[string]any{"class": id, "saved": true})
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}
+}
+
+func (h *Handler) join(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class.")
+		return
+	}
+	link, err := h.store.Join(r.Context(), id, time.Now())
+	switch {
+	case errors.Is(err, errNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class.")
+	case errors.Is(err, errNotOpen):
+		httpx.WriteError(w, http.StatusConflict, "not_open", fmt.Sprintf("The room opens %d minutes before the class starts.", int(joinEarly.Minutes())))
+	case errors.Is(err, errEnded):
+		httpx.WriteError(w, http.StatusConflict, "ended", "This class has ended.")
+	case err != nil:
+		serverError(w, err)
+	default:
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"meeting_link": link})
+	}
+}
+
+func serverError(w http.ResponseWriter, err error) {
+	slog.Error("open classes", "err", err)
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}

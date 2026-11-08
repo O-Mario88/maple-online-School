@@ -1,0 +1,114 @@
+package openclasses
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+const room = "https://meet.google.com/abc-defg-hij"
+
+func newWorld(t *testing.T) (*testkit.World, *dbgen.Queries) {
+	w := testkit.New(t)
+	signer := media.NewSigner([]byte("media-test-key-media-test-key-1234"), time.Hour)
+	r := chi.NewRouter()
+	NewHandler(NewPostgresStore(w.Pool), media.NewPhotoLinks(w.Pool, signer), w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	// Runs before testkit removes the people (cleanups run last-first).
+	t.Cleanup(func() {
+		ctx := context.Background()
+		people := `(SELECT id FROM accounts_user WHERE email LIKE '%@testkit.test')`
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM open_class_saves WHERE learner_id IN `+people)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM open_classes WHERE host_id IN `+people+` OR title LIKE 'Test open %'`)
+	})
+	return w, dbgen.New(w.Pool)
+}
+
+func openClass(t *testing.T, q *dbgen.Queries, p dbgen.CreateOpenClassParams) int64 {
+	t.Helper()
+	p.MeetingLink = room
+	p.Minutes = 60
+	id, err := q.CreateOpenClass(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func after(d time.Duration) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: time.Now().Add(d), Valid: true}
+}
+
+func row(list map[string]any, id int64) map[string]any {
+	for _, x := range list["results"].([]any) {
+		if r := x.(map[string]any); r["id"] == float64(id) {
+			return r
+		}
+	}
+	return nil
+}
+
+func TestLearnersSeeSaveAndJoinOpenClasses(t *testing.T) {
+	w, q := newWorld(t)
+	host := w.Person("teacher", "", 0)
+	learner := w.Person("student", "", 0)
+	live := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Fractions in Real Life", Subject: "Mathematics", Kind: "class",
+		HostID: pgtype.Int8{Int64: host, Valid: true}, Domain: pgtype.Text{String: "skills", Valid: true}, StartsAt: after(-5 * time.Minute)})
+	help := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Q&A: Ask a Teacher", Subject: "General", Kind: "help",
+		HostLabel: "Multiple Teachers", StartsAt: after(48 * time.Hour)})
+
+	day := func(d time.Duration) string { return time.Now().Add(d).In(kampala).Format(time.DateOnly) }
+	week := "/api/v1/open-classes/?from=" + day(-24*time.Hour) + "&to=" + day(72*time.Hour)
+	_, list := w.Call(learner, http.MethodGet, week, nil)
+	a, b := row(list, live), row(list, help)
+	if a == nil || a["kind"] != "class" || a["domain"] != "skills" || a["saved"] != false || a["photo_url"] != nil || a["host"] != float64(host) {
+		t.Fatalf("a live open class: %v", a)
+	}
+	if b == nil || b["host_name"] != "Multiple Teachers" || b["host"] != nil || b["domain"] != nil {
+		t.Fatalf("a help session hosted by a team: %v", b)
+	}
+
+	save := fmt.Sprintf("/api/v1/open-classes/%d/save/", help)
+	if code, res := w.Call(learner, http.MethodPut, save, nil); code != http.StatusOK || res["saved"] != true {
+		t.Fatalf("add to calendar: %d %v", code, res)
+	}
+	_, list = w.Call(learner, http.MethodGet, week, nil)
+	if row(list, help)["saved"] != true {
+		t.Error("an added class shows as added")
+	}
+	if code, _ := w.Call(learner, http.MethodDelete, save, nil); code != http.StatusNoContent {
+		t.Errorf("take it off the calendar: %d", code)
+	}
+	_, list = w.Call(learner, http.MethodGet, week, nil)
+	if row(list, help)["saved"] != false {
+		t.Error("a removed class shows as not added")
+	}
+	if code, _ := w.Call(host, http.MethodPut, save, nil); code != http.StatusForbidden {
+		t.Errorf("calendars are for learners: %d", code)
+	}
+	if code, _ := w.Call(learner, http.MethodPut, "/api/v1/open-classes/999999999/save/", nil); code != http.StatusNotFound {
+		t.Errorf("no such class: %d", code)
+	}
+
+	join := func(id int64) (int, map[string]any) {
+		return w.Call(learner, http.MethodPost, fmt.Sprintf("/api/v1/open-classes/%d/join/", id), nil)
+	}
+	if code, res := join(live); code != http.StatusOK || res["meeting_link"] != room {
+		t.Errorf("join the class under way: %d %v", code, res)
+	}
+	if code, _ := join(help); code != http.StatusConflict {
+		t.Errorf("a class two days away isn't open yet: %d", code)
+	}
+	if code, _ := w.Call(learner, http.MethodGet, "/api/v1/open-classes/?from=nope&to="+day(0), nil); code != http.StatusBadRequest {
+		t.Errorf("an unreadable range is refused: %d", code)
+	}
+}
