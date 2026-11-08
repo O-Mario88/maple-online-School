@@ -1,0 +1,45 @@
+-- Access: the plans on sale and each payer's free month and plan (migration 00013).
+
+-- name: AccessPlans :many
+SELECT id, payer, name, short, tier, monthly_minor, currency, blurb, features, icon, tint, popular, position
+FROM access_plans WHERE payer = $1 AND active ORDER BY position, id;
+
+-- name: PersonSubscription :one
+SELECT trial_start, plan_id, paid_until, tier FROM access_subscriptions WHERE payer = $1 AND user_id = $2;
+
+-- name: SchoolSubscription :one
+SELECT trial_start, plan_id, paid_until, tier FROM access_subscriptions WHERE school_id = $1;
+
+-- name: UserJoinedDay :one
+-- The day a person joined, in Kampala: their free month starts then unless a subscription says otherwise.
+SELECT (date_joined AT TIME ZONE 'Africa/Kampala')::date FROM accounts_user WHERE id = $1;
+
+-- name: SchoolJoinedDay :one
+SELECT (created_at AT TIME ZONE 'Africa/Kampala')::date FROM institutions_institution WHERE id = $1;
+
+-- name: SchoolStaffAt :one
+-- Whether the person works at the school: a school's plan is shown to its own staff.
+SELECT EXISTS (SELECT 1 FROM institutions_institutionmembership
+               WHERE user_id = $1 AND institution_id = $2 AND status = 'active'
+                 AND role = ANY(sqlc.arg(staff_roles)::text[]))::boolean;
+
+-- name: UpsertAccessPlan :exec
+INSERT INTO access_plans (id, payer, name, short, tier, monthly_minor, currency, blurb, features, icon, tint, popular, position)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+ON CONFLICT (id) DO UPDATE SET payer = EXCLUDED.payer, name = EXCLUDED.name, short = EXCLUDED.short, tier = EXCLUDED.tier,
+    monthly_minor = EXCLUDED.monthly_minor, currency = EXCLUDED.currency, blurb = EXCLUDED.blurb, features = EXCLUDED.features,
+    icon = EXCLUDED.icon, tint = EXCLUDED.tint, popular = EXCLUDED.popular, position = EXCLUDED.position, active = true;
+
+-- name: UpsertPersonSubscription :exec
+INSERT INTO access_subscriptions (payer, user_id, trial_start, plan_id, paid_until, tier)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (payer, user_id) WHERE user_id IS NOT NULL
+DO UPDATE SET trial_start = EXCLUDED.trial_start, plan_id = EXCLUDED.plan_id, paid_until = EXCLUDED.paid_until,
+    tier = EXCLUDED.tier, updated_at = now();
+
+-- name: UpsertSchoolSubscription :exec
+INSERT INTO access_subscriptions (payer, school_id, trial_start, plan_id, paid_until, tier)
+VALUES ('school', $1, $2, $3, $4, $5)
+ON CONFLICT (school_id) WHERE school_id IS NOT NULL
+DO UPDATE SET trial_start = EXCLUDED.trial_start, plan_id = EXCLUDED.plan_id, paid_until = EXCLUDED.paid_until,
+    tier = EXCLUDED.tier, updated_at = now();

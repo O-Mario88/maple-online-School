@@ -1,0 +1,63 @@
+// Package access is who may open what on Maple: every payer (a learner, a teacher or a school)
+// starts with a free month of everything; after it only the free tier opens until they pay, and a
+// plan opens its level and below. It mirrors mobile/src/lib/access/trial.ts, the rules the sample
+// pages follow, so a real account sees the same strip, locks and plans.
+package access
+
+import "time"
+
+// Subscription is a payer's free month and plan: the day the month started, and what they paid for.
+type Subscription struct {
+	TrialStart time.Time
+	PaidUntil  *time.Time
+	Tier       string
+	PlanID     string
+}
+
+// Standing is where a payer stands on a day.
+type Standing struct {
+	Phase     string `json:"phase"` // trial, paid or locked
+	TrialEnds string `json:"trial_ends"`
+	DaysLeft  int    `json:"days_left"`
+	Tier      string `json:"tier,omitempty"`
+	PaidUntil string `json:"paid_until,omitempty"`
+}
+
+const dayHours = 24
+
+// trialEnd is the day the free month ends: the same date a month on, or that month's last day.
+func trialEnd(start time.Time) time.Time {
+	y, m, d := start.Date()
+	first := time.Date(y, m+1, 1, 0, 0, 0, 0, time.UTC)
+	last := first.AddDate(0, 1, -1).Day()
+	return time.Date(first.Year(), first.Month(), min(d, last), 0, 0, 0, 0, time.UTC)
+}
+
+func dateOnly(t time.Time) time.Time {
+	y, m, d := t.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
+// standingOn is a payer's standing on a calendar day (the school's day in Kampala).
+func standingOn(s Subscription, today time.Time) Standing {
+	today = dateOnly(today)
+	ends := trialEnd(dateOnly(s.TrialStart))
+	out := Standing{TrialEnds: ends.Format(time.DateOnly)}
+	if s.PaidUntil != nil && !dateOnly(*s.PaidUntil).Before(today) {
+		out.Phase = "paid"
+		out.Tier = s.Tier
+		if out.Tier == "" {
+			out.Tier = "basic"
+		}
+		out.PaidUntil = dateOnly(*s.PaidUntil).Format(time.DateOnly)
+		return out
+	}
+	left := int(ends.Sub(today).Hours() / dayHours)
+	if left > 0 {
+		out.Phase = "trial"
+		out.DaysLeft = left
+		return out
+	}
+	out.Phase = "locked"
+	return out
+}
