@@ -79,6 +79,8 @@ type Item struct {
 	UploaderName      string     `json:"uploader_name"`
 	SubjectName       string     `json:"subject_name"`
 	TopicName         string     `json:"topic_name"`
+	// ClassLevelName is the class level's short name ("P6", "S2"), empty for an item for every level.
+	ClassLevelName string `json:"class_level_name"`
 }
 
 // Progress is one learner's progress on one item.

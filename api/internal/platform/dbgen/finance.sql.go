@@ -37,6 +37,32 @@ func (q *Queries) AddEntry(ctx context.Context, arg AddEntryParams) error {
 	return err
 }
 
+const addInstallment = `-- name: AddInstallment :exec
+INSERT INTO fin_installments (school_id, term_id, position, title, due_date, percent)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type AddInstallmentParams struct {
+	SchoolID int64
+	TermID   int64
+	Position int32
+	Title    string
+	DueDate  pgtype.Date
+	Percent  int32
+}
+
+func (q *Queries) AddInstallment(ctx context.Context, arg AddInstallmentParams) error {
+	_, err := q.db.Exec(ctx, addInstallment,
+		arg.SchoolID,
+		arg.TermID,
+		arg.Position,
+		arg.Title,
+		arg.DueDate,
+		arg.Percent,
+	)
+	return err
+}
+
 const addInvoiceLine = `-- name: AddInvoiceLine :exec
 INSERT INTO fin_invoice_lines (invoice_id, fee_item_id, description, amount_minor) VALUES ($1, $2, $3, $4)
 `
@@ -58,19 +84,57 @@ func (q *Queries) AddInvoiceLine(ctx context.Context, arg AddInvoiceLineParams) 
 	return err
 }
 
+const bursaryAwardExists = `-- name: BursaryAwardExists :one
+SELECT EXISTS (SELECT 1 FROM fin_bursary_awards WHERE bursary_id = $1 AND invoice_id = $2)::boolean
+`
+
+type BursaryAwardExistsParams struct {
+	BursaryID int64
+	InvoiceID int64
+}
+
+func (q *Queries) BursaryAwardExists(ctx context.Context, arg BursaryAwardExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, bursaryAwardExists, arg.BursaryID, arg.InvoiceID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const clearInstallments = `-- name: ClearInstallments :exec
+DELETE FROM fin_installments WHERE school_id = $1 AND term_id = $2
+`
+
+type ClearInstallmentsParams struct {
+	SchoolID int64
+	TermID   int64
+}
+
+func (q *Queries) ClearInstallments(ctx context.Context, arg ClearInstallmentsParams) error {
+	_, err := q.db.Exec(ctx, clearInstallments, arg.SchoolID, arg.TermID)
+	return err
+}
+
 const completePayment = `-- name: CompletePayment :exec
-UPDATE fin_payments SET status = 'successful', journal_id = $2, receipt_number = $3, completed_at = now()
-WHERE id = $1
+UPDATE fin_payments SET status = 'successful', journal_id = $1, receipt_number = $2,
+    completed_at = CASE WHEN $3::boolean THEN created_at ELSE now() END
+WHERE id = $4
 `
 
 type CompletePaymentParams struct {
-	ID            int64
 	JournalID     pgtype.Int8
 	ReceiptNumber pgtype.Text
+	Backdated     bool
+	ID            int64
 }
 
+// A payment recorded for an earlier day completes on that day (its created_at); a live one now.
 func (q *Queries) CompletePayment(ctx context.Context, arg CompletePaymentParams) error {
-	_, err := q.db.Exec(ctx, completePayment, arg.ID, arg.JournalID, arg.ReceiptNumber)
+	_, err := q.db.Exec(ctx, completePayment,
+		arg.JournalID,
+		arg.ReceiptNumber,
+		arg.Backdated,
+		arg.ID,
+	)
 	return err
 }
 
@@ -100,12 +164,34 @@ func (q *Queries) CountInvoices(ctx context.Context, arg CountInvoicesParams) (i
 	return count, err
 }
 
+const countSchoolBursaryAwards = `-- name: CountSchoolBursaryAwards :one
+SELECT count(*) FROM fin_bursary_awards a JOIN fin_bursaries b ON b.id = a.bursary_id WHERE b.school_id = $1
+`
+
+func (q *Queries) CountSchoolBursaryAwards(ctx context.Context, schoolID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, countSchoolBursaryAwards, schoolID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countSchoolInvoices = `-- name: CountSchoolInvoices :one
 SELECT count(*) FROM fin_invoices WHERE school_id = $1
 `
 
 func (q *Queries) CountSchoolInvoices(ctx context.Context, schoolID int64) (int64, error) {
 	row := q.db.QueryRow(ctx, countSchoolInvoices, schoolID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countSchoolPayments = `-- name: CountSchoolPayments :one
+SELECT count(*) FROM fin_payments WHERE school_id = $1
+`
+
+func (q *Queries) CountSchoolPayments(ctx context.Context, schoolID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, countSchoolPayments, schoolID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -120,6 +206,73 @@ func (q *Queries) CountSchoolReceipts(ctx context.Context, schoolID int64) (int6
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createBursary = `-- name: CreateBursary :one
+
+INSERT INTO fin_bursaries (school_id, name, percent, applies_to, budget_minor, currency, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id
+`
+
+type CreateBursaryParams struct {
+	SchoolID    int64
+	Name        string
+	Percent     int32
+	AppliesTo   string
+	BudgetMinor int64
+	Currency    string
+	CreatedBy   pgtype.Int8
+}
+
+// ---- bursaries and scholarships ------------------------------------------------------
+func (q *Queries) CreateBursary(ctx context.Context, arg CreateBursaryParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createBursary,
+		arg.SchoolID,
+		arg.Name,
+		arg.Percent,
+		arg.AppliesTo,
+		arg.BudgetMinor,
+		arg.Currency,
+		arg.CreatedBy,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createBursaryAward = `-- name: CreateBursaryAward :one
+INSERT INTO fin_bursary_awards (bursary_id, invoice_id, student_id, amount_minor, journal_id, awarded_by)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, created_at
+`
+
+type CreateBursaryAwardParams struct {
+	BursaryID   int64
+	InvoiceID   int64
+	StudentID   int64
+	AmountMinor int64
+	JournalID   int64
+	AwardedBy   pgtype.Int8
+}
+
+type CreateBursaryAwardRow struct {
+	ID        int64
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) CreateBursaryAward(ctx context.Context, arg CreateBursaryAwardParams) (CreateBursaryAwardRow, error) {
+	row := q.db.QueryRow(ctx, createBursaryAward,
+		arg.BursaryID,
+		arg.InvoiceID,
+		arg.StudentID,
+		arg.AmountMinor,
+		arg.JournalID,
+		arg.AwardedBy,
+	)
+	var i CreateBursaryAwardRow
+	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
 }
 
 const createFeeItem = `-- name: CreateFeeItem :one
@@ -164,8 +317,9 @@ func (q *Queries) CreateFeeItem(ctx context.Context, arg CreateFeeItemParams) (F
 }
 
 const createInvoice = `-- name: CreateInvoice :one
-INSERT INTO fin_invoices (school_id, student_id, term_id, class_id, number, currency, total_minor, due_date, journal_id, issued_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO fin_invoices (school_id, student_id, term_id, class_id, number, currency, total_minor, due_date, journal_id, issued_by, created_at)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, COALESCE($11::timestamptz, now()))
 RETURNING id
 `
 
@@ -180,6 +334,7 @@ type CreateInvoiceParams struct {
 	DueDate    pgtype.Date
 	JournalID  int64
 	IssuedBy   pgtype.Int8
+	CreatedAt  pgtype.Timestamptz
 }
 
 func (q *Queries) CreateInvoice(ctx context.Context, arg CreateInvoiceParams) (int64, error) {
@@ -194,6 +349,7 @@ func (q *Queries) CreateInvoice(ctx context.Context, arg CreateInvoiceParams) (i
 		arg.DueDate,
 		arg.JournalID,
 		arg.IssuedBy,
+		arg.CreatedAt,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -201,8 +357,9 @@ func (q *Queries) CreateInvoice(ctx context.Context, arg CreateInvoiceParams) (i
 }
 
 const createJournal = `-- name: CreateJournal :one
-INSERT INTO fin_journals (school_id, kind, reference, memo, created_by)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO fin_journals (school_id, kind, reference, memo, created_by, created_at)
+VALUES ($1, $2, $3, $4, $5,
+        COALESCE($6::timestamptz, now()))
 RETURNING id
 `
 
@@ -212,8 +369,10 @@ type CreateJournalParams struct {
 	Reference string
 	Memo      string
 	CreatedBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
 }
 
+// created_at is when the money moved; imported history passes its own day, everything else now.
 func (q *Queries) CreateJournal(ctx context.Context, arg CreateJournalParams) (int64, error) {
 	row := q.db.QueryRow(ctx, createJournal,
 		arg.SchoolID,
@@ -221,6 +380,7 @@ func (q *Queries) CreateJournal(ctx context.Context, arg CreateJournalParams) (i
 		arg.Reference,
 		arg.Memo,
 		arg.CreatedBy,
+		arg.CreatedAt,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -230,8 +390,10 @@ func (q *Queries) CreateJournal(ctx context.Context, arg CreateJournalParams) (i
 const createPayment = `-- name: CreatePayment :one
 
 INSERT INTO fin_payments (school_id, student_id, invoice_id, amount_minor, currency, method, status, payer_phone,
-                          provider, provider_reference, idempotency_key, initiated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                          provider, provider_reference, idempotency_key, initiated_by, created_at)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, $11,
+        $12, COALESCE($13::timestamptz, now()))
 RETURNING id
 `
 
@@ -248,6 +410,7 @@ type CreatePaymentParams struct {
 	ProviderReference pgtype.Text
 	IdempotencyKey    pgtype.Text
 	InitiatedBy       pgtype.Int8
+	CreatedAt         pgtype.Timestamptz
 }
 
 // ---- payments ------------------------------------------------------------------------
@@ -265,6 +428,7 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (i
 		arg.ProviderReference,
 		arg.IdempotencyKey,
 		arg.InitiatedBy,
+		arg.CreatedAt,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -280,7 +444,8 @@ VALUES ($1, '1000', 'Cash at hand', 'asset'),
        ($1, '1020', 'Mobile money clearing', 'asset'),
        ($1, '1030', 'Card clearing', 'asset'),
        ($1, '1100', 'Student fees receivable', 'asset'),
-       ($1, '4000', 'Fee income', 'income')
+       ($1, '4000', 'Fee income', 'income'),
+       ($1, '5100', 'Bursaries and scholarships', 'expense')
 ON CONFLICT (school_id, code) DO NOTHING
 `
 
@@ -308,10 +473,12 @@ func (q *Queries) FailPayment(ctx context.Context, arg FailPaymentParams) error 
 }
 
 const feeItemsByID = `-- name: FeeItemsByID :many
+
 SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at
 FROM fin_fee_items WHERE id = ANY($1::bigint[]) AND active
 `
 
+// the order the school set its fees up in (tuition first, as it added them)
 func (q *Queries) FeeItemsByID(ctx context.Context, ids []int64) ([]FinFeeItem, error) {
 	rows, err := q.db.Query(ctx, feeItemsByID, ids)
 	if err != nil {
@@ -364,27 +531,29 @@ func (q *Queries) FinanceClass(ctx context.Context, id int64) (FinanceClassRow, 
 const getInvoice = `-- name: GetInvoice :one
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
-       COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor
+       COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
+       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id), 0)::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE i.id = $1
 `
 
 type GetInvoiceRow struct {
-	ID          int64
-	SchoolID    int64
-	StudentID   int64
-	StudentName string
-	TermID      pgtype.Int8
-	ClassID     pgtype.Int8
-	Number      string
-	Currency    string
-	TotalMinor  int64
-	Status      string
-	DueDate     pgtype.Date
-	CreatedAt   pgtype.Timestamptz
-	VoidedAt    pgtype.Timestamptz
-	PaidMinor   int64
+	ID            int64
+	SchoolID      int64
+	StudentID     int64
+	StudentName   string
+	TermID        pgtype.Int8
+	ClassID       pgtype.Int8
+	Number        string
+	Currency      string
+	TotalMinor    int64
+	Status        string
+	DueDate       pgtype.Date
+	CreatedAt     pgtype.Timestamptz
+	VoidedAt      pgtype.Timestamptz
+	PaidMinor     int64
+	CreditedMinor int64
 }
 
 func (q *Queries) GetInvoice(ctx context.Context, id int64) (GetInvoiceRow, error) {
@@ -405,6 +574,7 @@ func (q *Queries) GetInvoice(ctx context.Context, id int64) (GetInvoiceRow, erro
 		&i.CreatedAt,
 		&i.VoidedAt,
 		&i.PaidMinor,
+		&i.CreditedMinor,
 	)
 	return i, err
 }
@@ -498,6 +668,19 @@ func (q *Queries) InvoiceLines(ctx context.Context, invoiceIds []int64) ([]FinIn
 	return items, nil
 }
 
+const invoiceTuitionMinor = `-- name: InvoiceTuitionMinor :one
+SELECT COALESCE(sum(amount_minor), 0)::bigint FROM fin_invoice_lines
+WHERE invoice_id = $1 AND description ILIKE '%tuition%'
+`
+
+// The tuition on an invoice: its lines named for tuition.
+func (q *Queries) InvoiceTuitionMinor(ctx context.Context, invoiceID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, invoiceTuitionMinor, invoiceID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const journalExport = `-- name: JournalExport :many
 SELECT j.id AS journal_id, j.created_at, j.kind, j.reference, j.memo, a.code AS account_code, a.name AS account_name,
        COALESCE(u.full_name, '')::text AS student_name, e.currency, e.debit_minor, e.credit_minor
@@ -559,7 +742,7 @@ func (q *Queries) JournalExport(ctx context.Context, schoolID int64) ([]JournalE
 const listFeeItems = `-- name: ListFeeItems :many
 SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at
 FROM fin_fee_items WHERE school_id = ANY($1::bigint[]) AND active
-ORDER BY school_id, name, id
+ORDER BY school_id, id
 `
 
 func (q *Queries) ListFeeItems(ctx context.Context, schoolIds []int64) ([]FinFeeItem, error) {
@@ -595,7 +778,8 @@ func (q *Queries) ListFeeItems(ctx context.Context, schoolIds []int64) ([]FinFee
 const listInvoices = `-- name: ListInvoices :many
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
-       COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor
+       COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
+       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id), 0)::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE (i.school_id = ANY($1::bigint[]) OR i.student_id = ANY($2::bigint[]))
@@ -615,20 +799,21 @@ type ListInvoicesParams struct {
 }
 
 type ListInvoicesRow struct {
-	ID          int64
-	SchoolID    int64
-	StudentID   int64
-	StudentName string
-	TermID      pgtype.Int8
-	ClassID     pgtype.Int8
-	Number      string
-	Currency    string
-	TotalMinor  int64
-	Status      string
-	DueDate     pgtype.Date
-	CreatedAt   pgtype.Timestamptz
-	VoidedAt    pgtype.Timestamptz
-	PaidMinor   int64
+	ID            int64
+	SchoolID      int64
+	StudentID     int64
+	StudentName   string
+	TermID        pgtype.Int8
+	ClassID       pgtype.Int8
+	Number        string
+	Currency      string
+	TotalMinor    int64
+	Status        string
+	DueDate       pgtype.Date
+	CreatedAt     pgtype.Timestamptz
+	VoidedAt      pgtype.Timestamptz
+	PaidMinor     int64
+	CreditedMinor int64
 }
 
 // Finance staff see their schools' invoices; learners see their own.
@@ -663,6 +848,7 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]L
 			&i.CreatedAt,
 			&i.VoidedAt,
 			&i.PaidMinor,
+			&i.CreditedMinor,
 		); err != nil {
 			return nil, err
 		}
@@ -672,6 +858,120 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const listSchoolPayments = `-- name: ListSchoolPayments :many
+SELECT p.id, p.school_id, p.student_id, u.full_name AS student_name, p.invoice_id, p.amount_minor, p.currency, p.method,
+       p.status, p.payer_phone, p.provider, p.provider_reference, p.failure_reason, p.receipt_number,
+       p.created_at, p.completed_at, s.name AS school_name, COALESCE(i.number, '')::text AS invoice_number
+FROM fin_payments p
+JOIN accounts_user u ON u.id = p.student_id
+JOIN institutions_institution s ON s.id = p.school_id
+LEFT JOIN fin_invoices i ON i.id = p.invoice_id
+WHERE p.school_id = $1
+ORDER BY p.created_at DESC, p.id DESC
+LIMIT $3 OFFSET $2
+`
+
+type ListSchoolPaymentsParams struct {
+	SchoolID   int64
+	PageOffset int32
+	PageLimit  int32
+}
+
+type ListSchoolPaymentsRow struct {
+	ID                int64
+	SchoolID          int64
+	StudentID         int64
+	StudentName       string
+	InvoiceID         pgtype.Int8
+	AmountMinor       int64
+	Currency          string
+	Method            string
+	Status            string
+	PayerPhone        string
+	Provider          string
+	ProviderReference pgtype.Text
+	FailureReason     string
+	ReceiptNumber     pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+	CompletedAt       pgtype.Timestamptz
+	SchoolName        string
+	InvoiceNumber     string
+}
+
+// A school's payments, newest first, for its finance staff.
+func (q *Queries) ListSchoolPayments(ctx context.Context, arg ListSchoolPaymentsParams) ([]ListSchoolPaymentsRow, error) {
+	rows, err := q.db.Query(ctx, listSchoolPayments, arg.SchoolID, arg.PageOffset, arg.PageLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSchoolPaymentsRow{}
+	for rows.Next() {
+		var i ListSchoolPaymentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SchoolID,
+			&i.StudentID,
+			&i.StudentName,
+			&i.InvoiceID,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.Method,
+			&i.Status,
+			&i.PayerPhone,
+			&i.Provider,
+			&i.ProviderReference,
+			&i.FailureReason,
+			&i.ReceiptNumber,
+			&i.CreatedAt,
+			&i.CompletedAt,
+			&i.SchoolName,
+			&i.InvoiceNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockBursary = `-- name: LockBursary :one
+SELECT b.id, b.school_id, b.name, b.percent, b.applies_to, b.budget_minor, b.currency,
+       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.bursary_id = b.id), 0)::bigint AS awarded_minor
+FROM fin_bursaries b WHERE b.id = $1
+FOR UPDATE
+`
+
+type LockBursaryRow struct {
+	ID           int64
+	SchoolID     int64
+	Name         string
+	Percent      int32
+	AppliesTo    string
+	BudgetMinor  int64
+	Currency     string
+	AwardedMinor int64
+}
+
+func (q *Queries) LockBursary(ctx context.Context, id int64) (LockBursaryRow, error) {
+	row := q.db.QueryRow(ctx, lockBursary, id)
+	var i LockBursaryRow
+	err := row.Scan(
+		&i.ID,
+		&i.SchoolID,
+		&i.Name,
+		&i.Percent,
+		&i.AppliesTo,
+		&i.BudgetMinor,
+		&i.Currency,
+		&i.AwardedMinor,
+	)
+	return i, err
 }
 
 const lockPayment = `-- name: LockPayment :one
@@ -773,6 +1073,81 @@ func (q *Queries) OpenInvoiceForTerm(ctx context.Context, arg OpenInvoiceForTerm
 	return exists, err
 }
 
+const overdueBalances = `-- name: OverdueBalances :many
+WITH today AS (SELECT (now() AT TIME ZONE 'Africa/Kampala')::date AS d),
+inv AS (
+    SELECT i.id, i.student_id, i.currency, i.total_minor, i.due_date, i.term_id, i.school_id,
+           (COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)
+            + COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id), 0))::bigint AS settled,
+           EXISTS (SELECT 1 FROM fin_installments f WHERE f.school_id = i.school_id AND f.term_id = i.term_id) AS planned
+    FROM fin_invoices i
+    WHERE i.school_id = $1 AND i.status <> 'void'
+),
+owed AS (
+    SELECT inv.student_id, inv.currency,
+           (CASE WHEN inv.planned THEN
+                (SELECT COALESCE(sum(f.percent), 0) FROM fin_installments f, today
+                 WHERE f.school_id = inv.school_id AND f.term_id = inv.term_id AND f.due_date < today.d) * inv.total_minor / 100
+            WHEN inv.due_date < (SELECT d FROM today) THEN inv.total_minor
+            ELSE 0 END - inv.settled)::bigint AS overdue,
+           (CASE WHEN inv.planned THEN
+                (SELECT min(c.due_date) FROM today,
+                        (SELECT f.due_date, sum(f.percent) OVER (ORDER BY f.position) AS upto
+                         FROM fin_installments f WHERE f.school_id = inv.school_id AND f.term_id = inv.term_id) c
+                 WHERE c.due_date < today.d AND c.upto * inv.total_minor > 100 * inv.settled)
+            ELSE inv.due_date END)::date AS since
+    FROM inv
+)
+SELECT o.student_id, u.full_name AS student_name, o.currency, sum(o.overdue)::bigint AS balance_minor,
+       min(o.since)::date AS oldest_due, s.name AS school_name
+FROM owed o
+JOIN accounts_user u ON u.id = o.student_id
+JOIN institutions_institution s ON s.id = $1
+WHERE o.overdue > 0
+GROUP BY o.student_id, u.full_name, o.currency, s.name
+ORDER BY min(o.since), o.student_id
+`
+
+type OverdueBalancesRow struct {
+	StudentID    int64
+	StudentName  string
+	Currency     string
+	BalanceMinor int64
+	OldestDue    pgtype.Date
+	SchoolName   string
+}
+
+// Each learner at a school who owes more than has fallen due by today in Kampala. With an
+// installment plan for the invoice's term, the share due is the plan's percentages whose day has
+// passed; without one, the whole invoice once its due date passes. Payments and bursary awards both
+// settle it. oldest_due is the first day an unpaid share fell due.
+func (q *Queries) OverdueBalances(ctx context.Context, id int64) ([]OverdueBalancesRow, error) {
+	rows, err := q.db.Query(ctx, overdueBalances, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OverdueBalancesRow{}
+	for rows.Next() {
+		var i OverdueBalancesRow
+		if err := rows.Scan(
+			&i.StudentID,
+			&i.StudentName,
+			&i.Currency,
+			&i.BalanceMinor,
+			&i.OldestDue,
+			&i.SchoolName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const paymentByIdempotencyKey = `-- name: PaymentByIdempotencyKey :one
 SELECT id FROM fin_payments WHERE school_id = $1 AND idempotency_key = $2
 `
@@ -789,6 +1164,19 @@ func (q *Queries) PaymentByIdempotencyKey(ctx context.Context, arg PaymentByIdem
 	return id, err
 }
 
+const remindedRecently = `-- name: RemindedRecently :one
+SELECT EXISTS (SELECT 1 FROM inbox_notifications
+               WHERE user_id = $1 AND kind = 'fee_reminder' AND created_at > now() - interval '1 day')::boolean
+`
+
+// Whether the learner had a fees reminder in the last day, so a second press doesn't nag the family.
+func (q *Queries) RemindedRecently(ctx context.Context, userID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, remindedRecently, userID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const schoolAccountID = `-- name: SchoolAccountID :one
 SELECT id FROM fin_accounts WHERE school_id = $1 AND code = $2
 `
@@ -803,6 +1191,102 @@ func (q *Queries) SchoolAccountID(ctx context.Context, arg SchoolAccountIDParams
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const schoolBursaries = `-- name: SchoolBursaries :many
+SELECT b.id, b.school_id, b.name, b.percent, b.applies_to, b.budget_minor, b.currency, b.created_at,
+       COALESCE(sum(a.amount_minor), 0)::bigint AS awarded_minor, count(DISTINCT a.student_id)::int AS learners
+FROM fin_bursaries b
+LEFT JOIN fin_bursary_awards a ON a.bursary_id = b.id
+WHERE b.school_id = $1
+GROUP BY b.id
+ORDER BY b.created_at, b.id
+`
+
+type SchoolBursariesRow struct {
+	ID           int64
+	SchoolID     int64
+	Name         string
+	Percent      int32
+	AppliesTo    string
+	BudgetMinor  int64
+	Currency     string
+	CreatedAt    pgtype.Timestamptz
+	AwardedMinor int64
+	Learners     int32
+}
+
+// Each bursary with what it has awarded so far and to how many learners.
+func (q *Queries) SchoolBursaries(ctx context.Context, schoolID int64) ([]SchoolBursariesRow, error) {
+	rows, err := q.db.Query(ctx, schoolBursaries, schoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SchoolBursariesRow{}
+	for rows.Next() {
+		var i SchoolBursariesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SchoolID,
+			&i.Name,
+			&i.Percent,
+			&i.AppliesTo,
+			&i.BudgetMinor,
+			&i.Currency,
+			&i.CreatedAt,
+			&i.AwardedMinor,
+			&i.Learners,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schoolInstallments = `-- name: SchoolInstallments :many
+
+SELECT id, school_id, term_id, position, title, due_date, percent FROM fin_installments
+WHERE school_id = $1 AND ($2::bigint IS NULL OR term_id = $2)
+ORDER BY term_id, position
+`
+
+type SchoolInstallmentsParams struct {
+	SchoolID int64
+	TermID   pgtype.Int8
+}
+
+// ---- installment plans --------------------------------------------------------------
+func (q *Queries) SchoolInstallments(ctx context.Context, arg SchoolInstallmentsParams) ([]FinInstallment, error) {
+	rows, err := q.db.Query(ctx, schoolInstallments, arg.SchoolID, arg.TermID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FinInstallment{}
+	for rows.Next() {
+		var i FinInstallment
+		if err := rows.Scan(
+			&i.ID,
+			&i.SchoolID,
+			&i.TermID,
+			&i.Position,
+			&i.Title,
+			&i.DueDate,
+			&i.Percent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const schoolSummary = `-- name: SchoolSummary :one
@@ -921,4 +1405,15 @@ func (q *Queries) StudentStatement(ctx context.Context, arg StudentStatementPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const termSchool = `-- name: TermSchool :one
+SELECT institution_id FROM scheduling_academicterm WHERE id = $1
+`
+
+func (q *Queries) TermSchool(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRow(ctx, termSchool, id)
+	var institution_id int64
+	err := row.Scan(&institution_id)
+	return institution_id, err
 }

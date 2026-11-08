@@ -364,11 +364,13 @@ SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_
        i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
-       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name
+       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
+       COALESCE(cl.name, '')::text AS class_level_name
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE i.id = $1 AND i.archived_at IS NULL
   AND (i.uploaded_by_id = $2
        OR i.owner_institution_id = ANY($3::bigint[])
@@ -416,6 +418,7 @@ type GetLibraryItemRow struct {
 	UploaderName       string
 	SubjectName        string
 	TopicName          string
+	ClassLevelName     string
 }
 
 func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) (GetLibraryItemRow, error) {
@@ -454,6 +457,7 @@ func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) 
 		&i.UploaderName,
 		&i.SubjectName,
 		&i.TopicName,
+		&i.ClassLevelName,
 	)
 	return i, err
 }
@@ -482,11 +486,13 @@ SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_
        i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
-       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name
+       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
+       COALESCE(cl.name, '')::text AS class_level_name
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE (i.uploaded_by_id = $1
        OR i.owner_institution_id = ANY($2::bigint[])
        OR ($3::boolean AND i.visibility_scope = 'global')
@@ -551,6 +557,7 @@ type ListLibraryItemsRow struct {
 	UploaderName       string
 	SubjectName        string
 	TopicName          string
+	ClassLevelName     string
 }
 
 func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsParams) ([]ListLibraryItemsRow, error) {
@@ -603,6 +610,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 			&i.UploaderName,
 			&i.SubjectName,
 			&i.TopicName,
+			&i.ClassLevelName,
 		); err != nil {
 			return nil, err
 		}

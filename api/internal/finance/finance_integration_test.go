@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -59,6 +60,9 @@ func newSchool(t *testing.T) school {
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			for _, q := range []string{
 				`SET LOCAL maple.ledger_purge = 'on'`,
+				`DELETE FROM fin_bursary_awards WHERE bursary_id IN (SELECT id FROM fin_bursaries WHERE school_id = ` + school + `)`,
+				`DELETE FROM fin_bursaries WHERE school_id = ` + school,
+				`DELETE FROM fin_installments WHERE school_id = ` + school,
 				`DELETE FROM fin_payments WHERE school_id = ` + school,
 				`DELETE FROM fin_invoice_lines WHERE invoice_id IN (SELECT id FROM fin_invoices WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_invoices WHERE school_id = ` + school,
@@ -306,5 +310,220 @@ func TestLedgerGuarantees(t *testing.T) {
 	}
 	if code, _ := s.w.Call(s.teacher, http.MethodGet, "/api/v1/finance/summary/?school="+itoa(s.id), nil); code != http.StatusForbidden {
 		t.Errorf("teachers don't see school finances: %d", code)
+	}
+}
+
+func TestFinanceStaffListTheSchoolsPayments(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t)
+	for i, amount := range []int64{100000, 50000} {
+		code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+			"invoice": invoice, "amount_minor": amount, "method": "cash",
+		}, map[string]string{"Idempotency-Key": "list-" + itoa(int64(i))})
+		if code != http.StatusCreated {
+			t.Fatalf("cash payment: %d %v", code, res)
+		}
+	}
+	code, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil)
+	if code != http.StatusOK || page["count"] != float64(2) {
+		t.Fatalf("the headteacher lists the school's payments: %d %v", code, page)
+	}
+	results := page["results"].([]any)
+	newest := results[0].(map[string]any)
+	if newest["amount_minor"] != float64(50000) || newest["status"] != "successful" || newest["student_name"] == "" {
+		t.Errorf("newest payment first, with the learner's name: %v", newest)
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil); code != http.StatusForbidden {
+		t.Errorf("a subject teacher can't see the school's payments: %d", code)
+	}
+	if code, _ := s.w.Call(s.parent, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil); code != http.StatusForbidden {
+		t.Errorf("a parent can't see the school's payments: %d", code)
+	}
+	if code, _ := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/payments/", nil); code != http.StatusBadRequest {
+		t.Errorf("listing payments needs a school: %d", code)
+	}
+}
+
+func TestArrearsRemindersReachFamiliesOnceADay(t *testing.T) {
+	s := newSchool(t)
+	code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/fee-items/", map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 500000, "currency": "UGX"})
+	if code != http.StatusCreated {
+		t.Fatalf("fee item: %d %v", code, res)
+	}
+	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{
+		"class": s.class, "fee_items": []int64{testkit.ID(res)}, "due_date": "2020-01-15",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("generate: %d %v", code, res)
+	}
+	// One learner pays in full, so only the other is in arrears.
+	_, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.other), nil)
+	paid := testkit.IDs(page)[0]
+	if code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": paid, "amount_minor": 500000, "method": "cash"}, map[string]string{"Idempotency-Key": "full"}); code != http.StatusCreated {
+		t.Fatalf("pay in full: %d %v", code, res)
+	}
+
+	before := s.w.Notes(s.parent, "fee_reminder")
+	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
+	if code != http.StatusOK || res["reminded"] != float64(1) || res["skipped"] != float64(0) {
+		t.Fatalf("one family in arrears is reminded: %d %v", code, res)
+	}
+	if got := s.w.Notes(s.parent, "fee_reminder") - before; got != 1 {
+		t.Errorf("the parent of the learner in arrears gets one reminder, got %d", got)
+	}
+	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
+	if code != http.StatusOK || res["reminded"] != float64(0) || res["skipped"] != float64(1) {
+		t.Errorf("a second press the same day reminds nobody again: %d %v", code, res)
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id}); code != http.StatusForbidden {
+		t.Errorf("a subject teacher can't send fee reminders: %d", code)
+	}
+}
+
+func TestCashIsRecordedOnTheDayItWasReceived(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t)
+	kampala, _ := time.LoadLocation("Africa/Kampala")
+	today := time.Now().In(kampala)
+	pay := func(key, day string) (int, map[string]any) {
+		return s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+			"invoice": invoice, "amount_minor": 10000, "method": "cash", "received_on": day,
+		}, map[string]string{"Idempotency-Key": key})
+	}
+	if code, res := pay("tomorrow", today.AddDate(0, 0, 1).Format(time.DateOnly)); code != http.StatusBadRequest {
+		t.Errorf("money can't be received tomorrow: %d %v", code, res)
+	}
+	if code, res := pay("before-invoice", today.AddDate(0, 0, -1).Format(time.DateOnly)); code != http.StatusBadRequest {
+		t.Errorf("money can't be received before the invoice was issued: %d %v", code, res)
+	}
+	if code, res := pay("garbled", "7 Nov"); code != http.StatusBadRequest {
+		t.Errorf("received_on must look like 2026-11-07: %d %v", code, res)
+	}
+	code, res := pay("today", today.Format(time.DateOnly))
+	if code != http.StatusCreated || !strings.HasPrefix(res["created_at"].(string), today.Format(time.DateOnly)) {
+		t.Errorf("cash received today is recorded today: %d %v", code, res)
+	}
+}
+
+func TestImportedHistoryKeepsItsDates(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	store := NewPostgresStore(s.w.Pool)
+	kampala, _ := time.LoadLocation("Africa/Kampala")
+	issued := time.Date(2026, 9, 1, 8, 0, 0, 0, kampala)
+	received := time.Date(2026, 10, 10, 12, 0, 0, 0, kampala)
+	item, err := store.CreateFeeItem(ctx, FeeItem{School: s.id, Name: "Tuition", AmountMinor: 500000, Currency: "UGX"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.GenerateInvoices(ctx, Generate{School: s.id, Class: s.class, Items: []FeeItem{item}, By: s.head, IssuedAt: &issued}); err != nil {
+		t.Fatal(err)
+	}
+	_, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.student), nil)
+	inv, err := store.Invoice(ctx, testkit.IDs(page)[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !inv.CreatedAt.Equal(issued) {
+		t.Errorf("the invoice keeps the day it was issued: %v", inv.CreatedAt)
+	}
+	id, _, err := store.RecordPayment(ctx, NewPayment{Invoice: inv, AmountMinor: 200000, Method: "cash", Status: statusSucceeded, IdempotencyKey: "import-1", By: s.head, ReceivedAt: &received})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, _ := store.Payment(ctx, id)
+	if !p.CreatedAt.Equal(received) || p.CompletedAt == nil || !p.CompletedAt.Equal(received) {
+		t.Errorf("the payment keeps the day it was received: %v %v", p.CreatedAt, p.CompletedAt)
+	}
+	st, err := store.Statement(ctx, s.id, s.student)
+	if err != nil || len(st.Lines) != 2 || !st.Lines[0].Date.Equal(issued) || !st.Lines[1].Date.Equal(received) {
+		t.Errorf("the statement shows the invoice and payment on their own days: %v %+v", err, st.Lines)
+	}
+}
+
+func TestAnInstallmentPlanSetsWhenFeesFallDue(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t) // 650,000 each, due 2026-12-01
+	kampala := time.FixedZone("EAT", 3*60*60)
+	past := time.Now().In(kampala).AddDate(0, 0, -10).Format(time.DateOnly)
+	future := time.Now().In(kampala).AddDate(0, 0, 20).Format(time.DateOnly)
+	plan := func(who int64, items []map[string]any) (int, map[string]any) {
+		return s.w.Call(who, http.MethodPut, "/api/v1/finance/installments/", map[string]any{"school": s.id, "term": s.term, "items": items})
+	}
+
+	if code, _ := plan(s.head, []map[string]any{{"title": "First", "due_date": past, "percent": 40}, {"title": "Second", "due_date": future, "percent": 50}}); code != http.StatusBadRequest {
+		t.Errorf("a plan's shares must add up to 100%%: %d", code)
+	}
+	if code, _ := plan(s.head, []map[string]any{{"title": "First", "due_date": future, "percent": 40}, {"title": "Second", "due_date": past, "percent": 60}}); code != http.StatusBadRequest {
+		t.Errorf("installments fall due in order: %d", code)
+	}
+	if code, _ := plan(s.teacher, []map[string]any{{"title": "All", "due_date": past, "percent": 100}}); code != http.StatusForbidden {
+		t.Errorf("only finance staff set a plan: %d", code)
+	}
+	code, res := plan(s.head, []map[string]any{{"title": "First Installment", "due_date": past, "percent": 40}, {"title": "Final Installment", "due_date": future, "percent": 60}})
+	if code != http.StatusOK || len(res["results"].([]any)) != 2 {
+		t.Fatalf("set the plan: %d %v", code, res)
+	}
+	_, list := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/installments/?school="+itoa(s.id), nil)
+	first := list["results"].([]any)[0].(map[string]any)
+	if first["title"] != "First Installment" || first["percent"] != float64(40) || first["due_date"] != past || first["term"] != float64(s.term) {
+		t.Errorf("the plan lists in order: %v", list)
+	}
+
+	// 40% of 650,000 (260,000) has fallen due. One learner has paid 300,000; the other nothing.
+	if code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 300000, "method": "cash"}, map[string]string{"Idempotency-Key": "plan-1"}); code != http.StatusCreated {
+		t.Fatalf("pay: %d %v", code, res)
+	}
+	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
+	if code != http.StatusOK || res["reminded"] != float64(1) {
+		t.Errorf("only the learner behind the plan is in arrears: %d %v", code, res)
+	}
+	if code, _ := plan(s.head, []map[string]any{}); code != http.StatusOK {
+		t.Errorf("an empty plan clears it, and the invoice's own due date applies again: %d", code)
+	}
+}
+
+func TestBursariesWaiveFeesThroughTheLedger(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t) // Tuition 500,000 + Lunch 150,000
+	create := func(who int64, body map[string]any) (int, map[string]any) {
+		body["school"] = s.id
+		return s.w.Call(who, http.MethodPost, "/api/v1/finance/bursaries/", body)
+	}
+	if code, _ := create(s.teacher, map[string]any{"name": "Nope", "percent": 50, "applies_to": "tuition", "budget_minor": 1000000}); code != http.StatusForbidden {
+		t.Errorf("only finance staff create bursaries: %d", code)
+	}
+	code, b := create(s.head, map[string]any{"name": "Bright Futures Bursary", "percent": 50, "applies_to": "tuition", "budget_minor": 5400000})
+	if code != http.StatusCreated {
+		t.Fatalf("create bursary: %d %v", code, b)
+	}
+	award := func(bursary int64) (int, map[string]any) {
+		return s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(bursary)+"/awards/", map[string]any{"invoice": invoice})
+	}
+	code, res := award(testkit.ID(b))
+	if code != http.StatusCreated || res["amount_minor"] != float64(250000) {
+		t.Fatalf("half the tuition is waived: %d %v", code, res)
+	}
+	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	if inv["credited_minor"] != float64(250000) || inv["balance_minor"] != float64(400000) {
+		t.Errorf("the invoice owes 400,000 after the bursary: %v", inv)
+	}
+	if got := s.balance(t, s.head, s.student); got != 400000 {
+		t.Errorf("the ledger agrees: %v", got)
+	}
+	if n := s.w.Notes(s.parent, "bursary"); n != 1 {
+		t.Errorf("the family hears about the bursary once, got %d", n)
+	}
+	if code, _ := award(testkit.ID(b)); code != http.StatusConflict {
+		t.Errorf("a bursary is awarded once per invoice: %d", code)
+	}
+	_, small := create(s.head, map[string]any{"name": "Small Fund", "percent": 100, "applies_to": "tuition", "budget_minor": 100000})
+	if code, res := award(testkit.ID(small)); code != http.StatusBadRequest {
+		t.Errorf("an award can't exceed what the bursary has left: %d %v", code, res)
+	}
+	_, list := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/bursaries/?school="+itoa(s.id), nil)
+	first := list["results"].([]any)[0].(map[string]any)
+	if first["name"] != "Bright Futures Bursary" || first["learners"] != float64(1) || first["awarded_minor"] != float64(250000) {
+		t.Errorf("each bursary lists its learners and what it has awarded: %v", list)
 	}
 }

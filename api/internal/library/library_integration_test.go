@@ -266,3 +266,24 @@ func TestClassReadingLists(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func TestItemsNameTheirClassLevel(t *testing.T) {
+	s := newShelf(t)
+	var p6 int64
+	if err := s.w.Pool.QueryRow(context.Background(), `SELECT id FROM curriculum_classlevel WHERE name = 'P6' LIMIT 1`).Scan(&p6); err != nil {
+		t.Skipf("no P6 class level in this database: %v", err)
+	}
+	item := s.add(t, s.teacher, map[string]any{"title": "Fractions for P6", "content_type": "notes", "external_url": "https://example.org/f", "class_level": p6})
+	if item["class_level_name"] != "P6" {
+		t.Errorf("a new item names its class level: %v", item["class_level_name"])
+	}
+	_, page := s.w.Call(s.teacher, http.MethodGet, itemsURL+"?q=fractions", nil)
+	results, _ := page["results"].([]any)
+	if len(results) == 0 || results[0].(map[string]any)["class_level_name"] != "P6" {
+		t.Errorf("the list names each item's class level: %v", results)
+	}
+	general := s.add(t, s.teacher, map[string]any{"title": "Study tips", "content_type": "notes", "external_url": "https://example.org/t"})
+	if general["class_level_name"] != "" {
+		t.Errorf("an item for every level has an empty class level name: %v", general["class_level_name"])
+	}
+}

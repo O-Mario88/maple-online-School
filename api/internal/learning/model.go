@@ -35,20 +35,22 @@ type Question struct {
 }
 
 type Assessment struct {
-	ID           int64      `json:"id"`
-	Title        string     `json:"title"`
-	Instructions string     `json:"instructions"`
-	Type         string     `json:"type"`
-	Source       string     `json:"source"`
-	MaxScore     string     `json:"max_score"`
-	IsPublished  bool       `json:"is_published"`
-	CreatedAt    time.Time  `json:"created_at"`
-	CreatedBy    *int64     `json:"created_by"`
-	TargetGroup  *int64     `json:"target_group"`
-	Term         *int64     `json:"term"`
-	Topic        *int64     `json:"topic"`
-	Window       *int64     `json:"window"`
-	Questions    []Question `json:"questions"`
+	ID           int64     `json:"id"`
+	Title        string    `json:"title"`
+	Instructions string    `json:"instructions"`
+	Type         string    `json:"type"`
+	Source       string    `json:"source"`
+	MaxScore     string    `json:"max_score"`
+	IsPublished  bool      `json:"is_published"`
+	CreatedAt    time.Time `json:"created_at"`
+	CreatedBy    *int64    `json:"created_by"`
+	TargetGroup  *int64    `json:"target_group"`
+	Term         *int64    `json:"term"`
+	Topic        *int64    `json:"topic"`
+	Window       *int64    `json:"window"`
+	// DueAt is when the work is due; null for open-ended work.
+	DueAt     *time.Time `json:"due_at"`
+	Questions []Question `json:"questions"`
 }
 
 type Submission struct {
@@ -86,6 +88,7 @@ type NewAssessment struct {
 	MaxScore     float64
 	IsPublished  bool
 	CreatedBy    int64
+	DueAt        *time.Time
 }
 
 // ---- decimals ---------------------------------------------------------------

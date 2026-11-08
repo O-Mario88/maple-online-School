@@ -24,6 +24,7 @@ const (
 	acctCard       = "1030"
 	acctReceivable = "1100"
 	acctFeeIncome  = "4000"
+	acctBursary    = "5100"
 )
 
 const (
@@ -74,22 +75,24 @@ type Line struct {
 }
 
 type Invoice struct {
-	ID           int64      `json:"id"`
-	School       int64      `json:"school"`
-	Student      int64      `json:"student"`
-	StudentName  string     `json:"student_name"`
-	Term         *int64     `json:"term"`
-	Class        *int64     `json:"class"`
-	Number       string     `json:"number"`
-	Currency     string     `json:"currency"`
-	TotalMinor   int64      `json:"total_minor"`
-	PaidMinor    int64      `json:"paid_minor"`
-	BalanceMinor int64      `json:"balance_minor"`
-	Status       string     `json:"status"`
-	DueDate      *string    `json:"due_date"`
-	CreatedAt    time.Time  `json:"created_at"`
-	VoidedAt     *time.Time `json:"voided_at"`
-	Lines        []Line     `json:"lines"`
+	ID          int64  `json:"id"`
+	School      int64  `json:"school"`
+	Student     int64  `json:"student"`
+	StudentName string `json:"student_name"`
+	Term        *int64 `json:"term"`
+	Class       *int64 `json:"class"`
+	Number      string `json:"number"`
+	Currency    string `json:"currency"`
+	TotalMinor  int64  `json:"total_minor"`
+	PaidMinor   int64  `json:"paid_minor"`
+	// CreditedMinor is what bursaries and scholarships have waived.
+	CreditedMinor int64      `json:"credited_minor"`
+	BalanceMinor  int64      `json:"balance_minor"`
+	Status        string     `json:"status"`
+	DueDate       *string    `json:"due_date"`
+	CreatedAt     time.Time  `json:"created_at"`
+	VoidedAt      *time.Time `json:"voided_at"`
+	Lines         []Line     `json:"lines"`
 }
 
 type Payment struct {
@@ -156,3 +159,10 @@ func (v Viewer) sees(school, student int64) bool {
 }
 
 func validAmount(n int64) bool { return n > 0 && n <= maxAmountMinor }
+
+// Reminders says how many families a reminder run reached, and how many it
+// left alone because they were reminded within the last day.
+type Reminders struct {
+	Reminded int `json:"reminded"`
+	Skipped  int `json:"skipped"`
+}

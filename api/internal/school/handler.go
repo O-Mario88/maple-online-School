@@ -82,7 +82,9 @@ func (h *Handler) viewer(w http.ResponseWriter, r *http.Request) (Viewer, bool) 
 	var err error
 	if v.Leader, err = h.store.SchoolsWithRoles(r.Context(), user.ID, roles.Leaders); err == nil {
 		if v.Teacher, err = h.store.SchoolsWithRoles(r.Context(), user.ID, roles.Teachers); err == nil {
-			v.Staff, err = h.store.SchoolsWithRoles(r.Context(), user.ID, roles.Staff)
+			if v.Staff, err = h.store.SchoolsWithRoles(r.Context(), user.ID, roles.Staff); err == nil {
+				v.Office, err = h.store.SchoolsWithRoles(r.Context(), user.ID, roles.Office)
+			}
 		}
 	}
 	if err != nil {

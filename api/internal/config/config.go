@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -23,6 +24,13 @@ type Config struct {
 	AppURL            string // where emailed links open (the app)
 	SMTP              SMTP
 	Finance           Finance
+	// DesignPages serves the sample pages stored in the local design database (npm run db:design), so
+	// the app on it draws every sample page from the database. Only on a database named *_design, and
+	// never in production.
+	DesignPages bool
+	// MediaDir is the folder uploaded images live in (profile photos, class pictures). Development
+	// defaults to .local/media; production must name a folder on a disk that persists.
+	MediaDir string
 }
 
 // Finance configures fee payments. WebhookSecret verifies provider
@@ -53,6 +61,8 @@ func Load() (Config, error) {
 		TrustProxyHeaders: envBool("TRUST_PROXY_HEADERS"),
 		AppURL:            env("APP_URL", "http://localhost:8081"),
 		Finance:           Finance{WebhookSecret: []byte(os.Getenv("FINANCE_WEBHOOK_SECRET")), Sandbox: envBool("FINANCE_SANDBOX")},
+		DesignPages:       envBool("DESIGN_PAGES"),
+		MediaDir:          os.Getenv("MEDIA_DIR"),
 		SMTP: SMTP{
 			Host: os.Getenv("SMTP_HOST"), Port: env("SMTP_PORT", "587"), Username: os.Getenv("SMTP_USERNAME"),
 			Password: os.Getenv("SMTP_PASSWORD"), From: env("MAIL_FROM", "no-reply@maple.school"),
@@ -78,6 +88,15 @@ func Load() (Config, error) {
 	}
 	if len(cfg.Finance.WebhookSecret) > 0 && len(cfg.Finance.WebhookSecret) < minKeyLength {
 		problems = append(problems, fmt.Errorf("FINANCE_WEBHOOK_SECRET must be at least %d characters", minKeyLength))
+	}
+	if cfg.DesignPages {
+		problems = append(problems, designPagesProblems(cfg.DatabaseURL, os.Getenv("APP_ENV"))...)
+	}
+	if cfg.MediaDir == "" {
+		if os.Getenv("APP_ENV") == "production" {
+			problems = append(problems, errors.New("MEDIA_DIR is required in production: a folder on a disk that persists, or uploaded photos are lost"))
+		}
+		cfg.MediaDir = ".local/media"
 	}
 	if err := errors.Join(problems...); err != nil {
 		return Config{}, err
@@ -117,4 +136,29 @@ func envDuration(key string, fallback time.Duration) (time.Duration, error) {
 		return 0, fmt.Errorf("%s must be a positive duration like 15m or 168h", key)
 	}
 	return d, nil
+}
+
+// designSuffix ends the name of every local design database (api/cmd/seed-design builds them).
+const designSuffix = "_design"
+
+// designPagesProblems keeps the sample pages to a local design database: never in production, and
+// only on a database whose name says it holds design data.
+func designPagesProblems(databaseURL, appEnv string) []error {
+	var out []error
+	if appEnv == "production" {
+		out = append(out, errors.New("DESIGN_PAGES can't be on in production: it serves the designs' sample data"))
+	}
+	if name := databaseName(databaseURL); !strings.HasSuffix(name, designSuffix) {
+		out = append(out, fmt.Errorf("DESIGN_PAGES needs the design database (a name ending in %s), not %q", designSuffix, name))
+	}
+	return out
+}
+
+// databaseName is the database a postgres:// address names, or "" when it names none.
+func databaseName(databaseURL string) string {
+	u, err := url.Parse(databaseURL)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(u.Path, "/")
 }

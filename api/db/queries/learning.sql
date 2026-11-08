@@ -29,7 +29,7 @@ WHERE (a.created_by_id = sqlc.arg(viewer_id)
 
 -- name: ListVisibleAssessments :many
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
-       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at
 FROM assessments_assessment a
 WHERE (a.created_by_id = sqlc.arg(viewer_id)
        OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
@@ -41,7 +41,7 @@ LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
 -- name: GetVisibleAssessment :one
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
-       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at
 FROM assessments_assessment a
 WHERE a.id = sqlc.arg(id)
   AND (a.created_by_id = sqlc.arg(viewer_id)
@@ -51,10 +51,10 @@ WHERE a.id = sqlc.arg(id)
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published);
 
 -- name: CreateAssessment :one
-INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8)
 RETURNING id, title, instructions, type, source, max_score, is_published,
-          created_at, created_by_id, target_group_id, term_id, topic_id, window_id;
+          created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at;
 
 -- name: ListQuestions :many
 SELECT id, assessment_id, type, content, marks, options, correct_answer, "order"

@@ -183,3 +183,18 @@ func TestRegisterNeedsATerm(t *testing.T) {
 		t.Fatalf("want 409 no_term, got %d %v", code, body)
 	}
 }
+
+func TestTheSchoolOfficeSeesClassesButLeadersRunThem(t *testing.T) {
+	w := newWorld(t)
+	s := setUp(w)
+	registrar := w.Person("teacher", "registrar", s.id)
+	if _, page := w.Call(registrar, http.MethodGet, classesURL, nil); !testkit.Contains(testkit.IDs(page), s.class) {
+		t.Errorf("the registrar bills and admits by class, so sees the school's classes: %v", page)
+	}
+	if code, _ := w.Call(registrar, http.MethodGet, fmt.Sprintf("%s%d/", classesURL, s.class), nil); code != http.StatusOK {
+		t.Errorf("the registrar opens a class: %d", code)
+	}
+	if code, _ := w.Call(registrar, http.MethodPatch, fmt.Sprintf("%s%d/", classesURL, s.class), map[string]any{"title": "Renamed"}); code != http.StatusForbidden {
+		t.Errorf("only leaders change a class: %d", code)
+	}
+}

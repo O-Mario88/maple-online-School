@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -100,6 +101,7 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	row, err := s.q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
 		Title: in.Title, Instructions: in.Instructions, Type: in.Type, Source: "manual_school_test",
 		MaxScore: maxScore, IsPublished: in.IsPublished, CreatedByID: pgtype.Int8{Int64: in.CreatedBy, Valid: true},
+		DueAt: dueTime(in.DueAt),
 	})
 	if err != nil {
 		return Assessment{}, fmt.Errorf("create assignment: %w", err)
@@ -321,7 +323,15 @@ func toAssessment(r dbgen.ListVisibleAssessmentsRow) Assessment {
 		MaxScore: decimalString(r.MaxScore), IsPublished: r.IsPublished, CreatedAt: r.CreatedAt.Time,
 		CreatedBy: optionalID(r.CreatedByID), TargetGroup: optionalID(r.TargetGroupID),
 		Term: optionalID(r.TermID), Topic: optionalID(r.TopicID), Window: optionalID(r.WindowID),
+		DueAt: optionalTime(r.DueAt),
 	}
+}
+
+func dueTime(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: *t, Valid: true}
 }
 
 func toSubmission(r dbgen.CreateSubmissionRow) Submission {

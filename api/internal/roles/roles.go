@@ -17,3 +17,7 @@ var Finance = []string{"headteacher", "deputy", "registrar"}
 // Admissions confirms who belongs to a learner: leaders and the registrar
 // approve or decline a parent's link to a child at their school.
 var Admissions = append(append([]string{}, Leaders...), "registrar")
+
+// Office runs a school's fees and admissions without leading it (the registrar). They see the
+// school's classes, to bill and admit by class, but don't change them.
+var Office = []string{"registrar"}

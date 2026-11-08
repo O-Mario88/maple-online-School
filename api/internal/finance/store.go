@@ -23,6 +23,8 @@ type Generate struct {
 	Items         []FeeItem
 	Due           *time.Time
 	By            int64
+	// IssuedAt dates the invoices when a school's past records are imported; nil means now.
+	IssuedAt *time.Time
 }
 
 // NewPayment is money to record or collect.
@@ -35,6 +37,8 @@ type NewPayment struct {
 	Provider       string
 	IdempotencyKey string
 	By             int64
+	// ReceivedAt is when the bursar was handed the money, if not now (cash banked yesterday, imported history).
+	ReceivedAt *time.Time
 }
 
 // PostgresStore implements Store.
@@ -157,7 +161,7 @@ func invoiceOne(ctx context.Context, q *dbgen.Queries, accts map[string]int64, g
 	number := fmt.Sprintf("INV-%06d", count+1)
 	currency := g.Items[0].Currency
 	journal, err := q.CreateJournal(ctx, dbgen.CreateJournalParams{
-		SchoolID: g.School, Kind: "invoice", Reference: number, Memo: "School fees", CreatedBy: person(g.By),
+		SchoolID: g.School, Kind: "invoice", Reference: number, Memo: "School fees", CreatedBy: person(g.By), CreatedAt: stamp(g.IssuedAt),
 	})
 	if err != nil {
 		return fmt.Errorf("open journal: %w", err)
@@ -177,6 +181,7 @@ func invoiceOne(ctx context.Context, q *dbgen.Queries, accts map[string]int64, g
 	invoice, err := q.CreateInvoice(ctx, dbgen.CreateInvoiceParams{
 		SchoolID: g.School, StudentID: student, TermID: id(g.Term), ClassID: pgtype.Int8{Int64: g.Class, Valid: true},
 		Number: number, Currency: currency, TotalMinor: total, DueDate: due, JournalID: journal, IssuedBy: person(g.By),
+		CreatedAt: stamp(g.IssuedAt),
 	})
 	if err != nil {
 		return fmt.Errorf("create invoice: %w", err)
@@ -315,6 +320,7 @@ func (s *PostgresStore) RecordPayment(ctx context.Context, p NewPayment) (int64,
 			SchoolID: p.Invoice.School, StudentID: p.Invoice.Student, InvoiceID: id(&invoice), AmountMinor: p.AmountMinor,
 			Currency: p.Invoice.Currency, Method: p.Method, Status: statusPending, PayerPhone: p.Phone, Provider: p.Provider,
 			IdempotencyKey: pgtype.Text{String: p.IdempotencyKey, Valid: true}, InitiatedBy: person(p.By),
+			CreatedAt: stamp(p.ReceivedAt),
 		})
 		if err != nil {
 			return fmt.Errorf("record payment: %w", err)
@@ -323,7 +329,7 @@ func (s *PostgresStore) RecordPayment(ctx context.Context, p NewPayment) (int64,
 		if p.Status != statusSucceeded {
 			return nil
 		}
-		return settle(ctx, q, paymentID, p.By)
+		return settle(ctx, q, paymentID, p.By, p.ReceivedAt)
 	})
 	return paymentID, created, err
 }
@@ -366,13 +372,14 @@ func (s *PostgresStore) Confirm(ctx context.Context, provider, ref string, succe
 		if p.AmountMinor != amount || p.Currency != currency {
 			return ErrMismatch
 		}
-		return settle(ctx, q, p.ID, 0)
+		return settle(ctx, q, p.ID, 0, nil)
 	})
 }
 
 // settle posts a pending payment to the ledger, numbers its receipt and
 // updates its invoice.
-func settle(ctx context.Context, q *dbgen.Queries, paymentID, by int64) error {
+// settle posts a payment to the ledger. at is the day the money was received when it wasn't now.
+func settle(ctx context.Context, q *dbgen.Queries, paymentID, by int64, at *time.Time) error {
 	p, err := q.LockPayment(ctx, paymentID)
 	if err != nil {
 		return fmt.Errorf("lock payment: %w", err)
@@ -391,6 +398,7 @@ func settle(ctx context.Context, q *dbgen.Queries, paymentID, by int64) error {
 	receipt := fmt.Sprintf("RCT-%06d", count+1)
 	journal, err := q.CreateJournal(ctx, dbgen.CreateJournalParams{
 		SchoolID: p.SchoolID, Kind: "payment", Reference: receipt, Memo: "Fee payment (" + p.Method + ")", CreatedBy: person(by),
+		CreatedAt: stamp(at),
 	})
 	if err != nil {
 		return fmt.Errorf("open journal: %w", err)
@@ -403,6 +411,7 @@ func settle(ctx context.Context, q *dbgen.Queries, paymentID, by int64) error {
 	}
 	err = q.CompletePayment(ctx, dbgen.CompletePaymentParams{
 		ID: p.ID, JournalID: pgtype.Int8{Int64: journal, Valid: true}, ReceiptNumber: pgtype.Text{String: receipt, Valid: true},
+		Backdated: at != nil,
 	})
 	if err != nil {
 		return fmt.Errorf("complete payment: %w", err)
@@ -420,8 +429,13 @@ func settle(ctx context.Context, q *dbgen.Queries, paymentID, by int64) error {
 	if err != nil {
 		return fmt.Errorf("reload invoice: %w", err)
 	}
+	return settleStatus(ctx, q, inv)
+}
+
+// settleStatus marks an invoice part paid or paid from its payments and bursary awards together.
+func settleStatus(ctx context.Context, q *dbgen.Queries, inv dbgen.GetInvoiceRow) error {
 	status := "partially_paid"
-	if inv.PaidMinor >= inv.TotalMinor {
+	if inv.PaidMinor+inv.CreditedMinor >= inv.TotalMinor {
 		status = "paid"
 	}
 	return q.SetInvoiceStatus(ctx, dbgen.SetInvoiceStatusParams{ID: inv.ID, Status: status})
@@ -435,13 +449,72 @@ func (s *PostgresStore) Payment(ctx context.Context, paymentID int64) (Payment, 
 	if err != nil {
 		return Payment{}, fmt.Errorf("get payment: %w", err)
 	}
+	return toPayment(r), nil
+}
+
+func toPayment(r dbgen.GetPaymentRow) Payment {
 	return Payment{
 		ID: r.ID, School: r.SchoolID, SchoolName: r.SchoolName, Student: r.StudentID, StudentName: r.StudentName,
 		Invoice: optID(r.InvoiceID), InvoiceNumber: r.InvoiceNumber, AmountMinor: r.AmountMinor, Currency: r.Currency,
 		Method: r.Method, Status: r.Status, PayerPhone: r.PayerPhone, Provider: r.Provider,
 		ProviderReference: r.ProviderReference.String, FailureReason: r.FailureReason, ReceiptNumber: optText(r.ReceiptNumber),
 		CreatedAt: r.CreatedAt.Time, CompletedAt: optTime(r.CompletedAt),
-	}, nil
+	}
+}
+
+// SchoolPayments lists one school's payments, newest first, a page at a time.
+func (s *PostgresStore) SchoolPayments(ctx context.Context, school int64, page httpx.Page) ([]Payment, int64, error) {
+	count, err := s.q.CountSchoolPayments(ctx, school)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count payments: %w", err)
+	}
+	rows, err := s.q.ListSchoolPayments(ctx, dbgen.ListSchoolPaymentsParams{SchoolID: school, PageLimit: page.Limit, PageOffset: page.Offset})
+	if err != nil {
+		return nil, 0, fmt.Errorf("list payments: %w", err)
+	}
+	out := make([]Payment, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, toPayment(dbgen.GetPaymentRow(r)))
+	}
+	return out, count, nil
+}
+
+// RemindArrears notes each learner in arrears (and their confirmed parents) once a day at most.
+func (s *PostgresStore) RemindArrears(ctx context.Context, school int64) (Reminders, error) {
+	var out Reminders
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		owed, err := q.OverdueBalances(ctx, school)
+		if err != nil {
+			return fmt.Errorf("overdue balances: %w", err)
+		}
+		for _, o := range owed {
+			recent, err := q.RemindedRecently(ctx, o.StudentID)
+			if err != nil {
+				return fmt.Errorf("reminded recently: %w", err)
+			}
+			if recent {
+				out.Skipped++
+				continue
+			}
+			if err := inbox.NotifyFamily(ctx, q, o.StudentID, reminderNote(o)); err != nil {
+				return err
+			}
+			out.Reminded++
+		}
+		return nil
+	})
+	return out, err
+}
+
+func reminderNote(o dbgen.OverdueBalancesRow) inbox.Note {
+	return inbox.Note{
+		Kind:  "fee_reminder",
+		Title: "School fees reminder",
+		Body: o.SchoolName + ": " + money(o.BalanceMinor, o.Currency) + " for " + o.StudentName +
+			" has been due since " + o.OldestDue.Time.Format("2 January 2006") + ". Pay the bursar, or pay in the app.",
+		Link: "/fees",
+	}
 }
 
 // ---- statements and reports --------------------------------------------------------------
@@ -487,7 +560,7 @@ func ledgerAccounts(ctx context.Context, q *dbgen.Queries, school int64) (map[st
 		return nil, fmt.Errorf("set up accounts: %w", err)
 	}
 	out := map[string]int64{}
-	for _, code := range []string{acctCash, acctBank, acctMobile, acctCard, acctReceivable, acctFeeIncome} {
+	for _, code := range []string{acctCash, acctBank, acctMobile, acctCard, acctReceivable, acctFeeIncome, acctBursary} {
 		accountID, err := q.SchoolAccountID(ctx, dbgen.SchoolAccountIDParams{SchoolID: school, Code: code})
 		if err != nil {
 			return nil, fmt.Errorf("find account %s: %w", code, err)
@@ -508,6 +581,14 @@ func post(ctx context.Context, q *dbgen.Queries, journal, account, student int64
 	return nil
 }
 
+// stamp is an optional moment for the database: nil leaves it to now().
+func stamp(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: *t, Valid: true}
+}
+
 func toFeeItem(r dbgen.FinFeeItem) FeeItem {
 	return FeeItem{ID: r.ID, School: r.SchoolID, Name: r.Name, AmountMinor: r.AmountMinor, Currency: r.Currency,
 		Term: optID(r.TermID), ClassLevel: optID(r.ClassLevelID), CreatedAt: r.CreatedAt.Time}
@@ -525,7 +606,7 @@ func toInvoice(r dbgen.GetInvoiceRow) Invoice {
 	inv := Invoice{
 		ID: r.ID, School: r.SchoolID, Student: r.StudentID, StudentName: r.StudentName, Term: optID(r.TermID),
 		Class: optID(r.ClassID), Number: r.Number, Currency: r.Currency, TotalMinor: r.TotalMinor, PaidMinor: r.PaidMinor,
-		BalanceMinor: r.TotalMinor - r.PaidMinor, Status: r.Status, CreatedAt: r.CreatedAt.Time, VoidedAt: optTime(r.VoidedAt),
+		CreditedMinor: r.CreditedMinor, BalanceMinor: r.TotalMinor - r.PaidMinor - r.CreditedMinor, Status: r.Status, CreatedAt: r.CreatedAt.Time, VoidedAt: optTime(r.VoidedAt),
 	}
 	if inv.Status == "void" {
 		inv.BalanceMinor = 0

@@ -24,7 +24,14 @@ type Viewer struct {
 	Leader   []int64 // schools they lead
 	Teacher  []int64 // schools they teach in
 	Staff    []int64 // schools they work in (any staff role)
+	Office   []int64 // schools whose fees or admissions they run (the registrar): they read its classes
 	Learners []int64 // themselves if a student, plus approved children if a parent
+}
+
+// classReaders is every school whose classes the viewer sees in full: those they lead or run the office of.
+// Changing a class still needs Leads.
+func (v Viewer) classReaders() []int64 {
+	return append(append([]int64{}, v.Leader...), v.Office...)
 }
 
 // Leads reports whether the viewer leads school.

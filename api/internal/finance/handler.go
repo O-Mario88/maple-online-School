@@ -44,6 +44,14 @@ type Store interface {
 	FailPayment(ctx context.Context, paymentID int64, reason string) error
 	Confirm(ctx context.Context, provider, ref string, succeeded bool, amount int64, currency, reason string) error
 	Payment(ctx context.Context, id int64) (Payment, error)
+	SchoolPayments(ctx context.Context, school int64, page httpx.Page) ([]Payment, int64, error)
+	RemindArrears(ctx context.Context, school int64) (Reminders, error)
+	Installments(ctx context.Context, school int64, term *int64) ([]Installment, error)
+	SetInstallments(ctx context.Context, school, term int64, items []NewInstallment) ([]Installment, error)
+	TermSchool(ctx context.Context, term int64) (int64, error)
+	CreateBursary(ctx context.Context, b NewBursary) (int64, error)
+	Bursaries(ctx context.Context, school int64) ([]Bursary, error)
+	AwardBursary(ctx context.Context, bursary int64, inv Invoice, by int64) (Award, error)
 	Statement(ctx context.Context, school, student int64) (Statement, error)
 	Summary(ctx context.Context, school int64, currency string) (Summary, error)
 	Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error)
@@ -72,9 +80,16 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"invoices/", h.listInvoices)
 		r.Get(prefix+"invoices/{id}/", h.getInvoice)
 		r.Post(prefix+"invoices/{id}/void/", h.voidInvoice)
+		r.Get(prefix+"payments/", h.listPayments)
 		r.Post(prefix+"payments/", h.recordPayment)
 		r.Post(prefix+"payments/checkout/", h.checkout)
 		r.Get(prefix+"payments/{id}/", h.getPayment)
+		r.Post(prefix+"reminders/", h.remind)
+		r.Get(prefix+"installments/", h.listInstallments)
+		r.Put(prefix+"installments/", h.setInstallments)
+		r.Get(prefix+"bursaries/", h.listBursaries)
+		r.Post(prefix+"bursaries/", h.createBursary)
+		r.Post(prefix+"bursaries/{id}/awards/", h.awardBursary)
 		r.Get(prefix+"students/{id}/statement/", h.statement)
 		r.Get(prefix+"summary/", h.summary)
 		r.Get(prefix+"export.csv", h.export)
@@ -326,6 +341,33 @@ type paymentInput struct {
 	AmountMinor int64  `json:"amount_minor"`
 	Method      string `json:"method"`
 	Phone       string `json:"phone"`
+	ReceivedOn  string `json:"received_on"`
+}
+
+// schoolZone is Kampala's clock (UTC+3 all year, no daylight saving): the day a bursar means.
+var schoolZone = time.FixedZone("EAT", 3*60*60)
+
+// receivedAt reads the day cash or a deposit reached the bursar: empty or today means now; an
+// earlier day is recorded at midday on it; a future day, or one before the invoice, is refused.
+func receivedAt(day string, issued, now time.Time) (*time.Time, string) {
+	if day == "" {
+		return nil, ""
+	}
+	d, err := time.ParseInLocation(time.DateOnly, day, schoolZone)
+	if err != nil {
+		return nil, "received_on must look like 2026-11-07."
+	}
+	today := now.In(schoolZone).Format(time.DateOnly)
+	switch {
+	case day > today:
+		return nil, "Money can't be received on a day that hasn't come yet."
+	case day < issued.In(schoolZone).Format(time.DateOnly):
+		return nil, "That day is before the invoice was issued."
+	case day == today:
+		return nil, ""
+	}
+	at := d.Add(12 * time.Hour)
+	return &at, ""
 }
 
 // idempotencyKey reads the required Idempotency-Key header (playbook section 15).
@@ -365,8 +407,14 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "That invoice was cancelled.")
 		return
 	}
+	at, problem := receivedAt(strings.TrimSpace(in.ReceivedOn), inv.CreatedAt, time.Now())
+	if problem != "" {
+		badRequest(w, problem)
+		return
+	}
 	paymentID, created, err := h.store.RecordPayment(r.Context(), NewPayment{
 		Invoice: inv, AmountMinor: in.AmountMinor, Method: in.Method, Status: statusSucceeded, IdempotencyKey: key, By: v.UserID,
+		ReceivedAt: at,
 	})
 	if err != nil {
 		serverError(w, "record payment", err)
@@ -487,6 +535,25 @@ func (h *Handler) getPayment(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// listPayments is a school's payments, newest first, for its finance staff.
+func (h *Handler) listPayments(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	school, ok := h.schoolParam(w, r, v)
+	if !ok {
+		return
+	}
+	page := httpx.ParsePage(r)
+	payments, count, err := h.store.SchoolPayments(r.Context(), school, page)
+	if err != nil {
+		serverError(w, "list payments", err)
+		return
+	}
+	httpx.WritePage(w, r, page, count, payments)
+}
+
 func (h *Handler) respondPayment(w http.ResponseWriter, r *http.Request, paymentID int64, status int) {
 	p, err := h.store.Payment(r.Context(), paymentID)
 	if err != nil {
@@ -494,6 +561,31 @@ func (h *Handler) respondPayment(w http.ResponseWriter, r *http.Request, payment
 		return
 	}
 	httpx.WriteJSON(w, status, p)
+}
+
+// remind sends an in-app fees reminder to the family of each learner in arrears.
+func (h *Handler) remind(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		School int64 `json:"school"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil || in.School <= 0 {
+		badRequest(w, "Choose a school.")
+		return
+	}
+	if !v.runs(in.School) {
+		forbidden(w, "Only the school's headteacher, deputy or registrar send fee reminders.")
+		return
+	}
+	sent, err := h.store.RemindArrears(r.Context(), in.School)
+	if err != nil {
+		serverError(w, "remind arrears", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, sent)
 }
 
 // ---- statements and reports -------------------------------------------------------------------

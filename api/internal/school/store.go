@@ -39,13 +39,13 @@ func (s *PostgresStore) SchoolsWithRoles(ctx context.Context, userID int64, rs [
 
 func (s *PostgresStore) ListClasses(ctx context.Context, v Viewer, page httpx.Page) ([]Class, int64, error) {
 	count, err := s.q.CountVisibleClasses(ctx, dbgen.CountVisibleClassesParams{
-		LeaderSchools: v.Leader, ViewerID: v.UserID, TeacherSchools: v.Teacher, LearnerIds: v.Learners,
+		LeaderSchools: v.classReaders(), ViewerID: v.UserID, TeacherSchools: v.Teacher, LearnerIds: v.Learners,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count classes: %w", err)
 	}
 	rows, err := s.q.ListVisibleClasses(ctx, dbgen.ListVisibleClassesParams{
-		LeaderSchools: v.Leader, ViewerID: v.UserID, TeacherSchools: v.Teacher, LearnerIds: v.Learners,
+		LeaderSchools: v.classReaders(), ViewerID: v.UserID, TeacherSchools: v.Teacher, LearnerIds: v.Learners,
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {
@@ -60,7 +60,7 @@ func (s *PostgresStore) ListClasses(ctx context.Context, v Viewer, page httpx.Pa
 
 func (s *PostgresStore) GetClass(ctx context.Context, v Viewer, id int64) (Class, error) {
 	row, err := s.q.GetVisibleClass(ctx, dbgen.GetVisibleClassParams{
-		ID: id, LeaderSchools: v.Leader, ViewerID: v.UserID, TeacherSchools: v.Teacher, LearnerIds: v.Learners,
+		ID: id, LeaderSchools: v.classReaders(), ViewerID: v.UserID, TeacherSchools: v.Teacher, LearnerIds: v.Learners,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Class{}, ErrNotFound

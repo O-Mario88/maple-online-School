@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -126,6 +127,8 @@ type createAssessmentRequest struct {
 	Type         string          `json:"type"`
 	MaxScore     json.RawMessage `json:"max_score"`
 	IsPublished  bool            `json:"is_published"`
+	// DueAt is optional; when given it must be an RFC 3339 time that hasn't passed.
+	DueAt *string `json:"due_at"`
 	// Accepted for compatibility with the Django API and ignored.
 	Source json.RawMessage `json:"source"`
 }
@@ -182,7 +185,29 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		}
 		maxScore = v
 	}
-	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished, CreatedBy: author}, ""
+	due, problem := parseDue(req.DueAt, time.Now())
+	if problem != "" {
+		return NewAssessment{}, problem
+	}
+	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished, CreatedBy: author, DueAt: due}, ""
+}
+
+// dueGrace lets a due time a moment in the past through (a slow phone, a clock a little behind).
+const dueGrace = 5 * time.Minute
+
+// parseDue reads an optional due time. Work can't be due before it is set, so a time already past is refused.
+func parseDue(raw *string, now time.Time) (*time.Time, string) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil, ""
+	}
+	due, err := time.Parse(time.RFC3339, strings.TrimSpace(*raw))
+	if err != nil {
+		return nil, "Due date must be a date and time like 2026-11-14T17:00:00+03:00."
+	}
+	if due.Before(now.Add(-dueGrace)) {
+		return nil, "The due date has already passed. Choose a later date."
+	}
+	return &due, ""
 }
 
 // ---- submissions --------------------------------------------------------------

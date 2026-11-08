@@ -8,6 +8,35 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccessPlan struct {
+	ID           string
+	Payer        string
+	Name         string
+	Short        string
+	Tier         pgtype.Text
+	MonthlyMinor int64
+	Currency     string
+	Blurb        string
+	Features     []string
+	Icon         string
+	Tint         string
+	Popular      bool
+	Position     int32
+	Active       bool
+}
+
+type AccessSubscription struct {
+	ID         int64
+	Payer      string
+	UserID     pgtype.Int8
+	SchoolID   pgtype.Int8
+	TrialStart pgtype.Date
+	PlanID     pgtype.Text
+	PaidUntil  pgtype.Date
+	Tier       pgtype.Text
+	UpdatedAt  pgtype.Timestamptz
+}
+
 type AccountsInstitutionadminprofile struct {
 	ID     int64
 	UserID int64
@@ -67,6 +96,7 @@ type AssessmentsAssessment struct {
 	Instructions  string
 	IsPublished   bool
 	Title         string
+	DueAt         pgtype.Timestamptz
 }
 
 type AssessmentsAssessmentwindow struct {
@@ -125,6 +155,43 @@ type AttendanceLessonattendance struct {
 	LessonID         int64
 	MarkedByID       pgtype.Int8
 	StudentID        int64
+}
+
+type Bootcamp struct {
+	ID          int64
+	Slug        string
+	Title       string
+	Subject     string
+	HostID      int64
+	Certificate bool
+	PriceMinor  int64
+	Currency    string
+	Published   bool
+	CreatedAt   pgtype.Timestamptz
+}
+
+type BootcampAttendance struct {
+	SessionID int64
+	LearnerID int64
+	JoinedAt  pgtype.Timestamptz
+}
+
+type BootcampEnrolment struct {
+	BootcampID int64
+	LearnerID  int64
+	EnrolledAt pgtype.Timestamptz
+}
+
+type BootcampSession struct {
+	ID          int64
+	BootcampID  int64
+	Position    int32
+	Title       string
+	Short       string
+	StartsAt    pgtype.Timestamptz
+	Minutes     int32
+	MeetingLink string
+	ReplayUrl   pgtype.Text
 }
 
 type CareerRequest struct {
@@ -244,6 +311,29 @@ type FinAccount struct {
 	Kind     string
 }
 
+type FinBursary struct {
+	ID          int64
+	SchoolID    int64
+	Name        string
+	Percent     int32
+	AppliesTo   string
+	BudgetMinor int64
+	Currency    string
+	CreatedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
+type FinBursaryAward struct {
+	ID          int64
+	BursaryID   int64
+	InvoiceID   int64
+	StudentID   int64
+	AmountMinor int64
+	JournalID   int64
+	AwardedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
 type FinEntry struct {
 	ID          int64
 	JournalID   int64
@@ -264,6 +354,16 @@ type FinFeeItem struct {
 	ClassLevelID pgtype.Int8
 	Active       bool
 	CreatedAt    pgtype.Timestamptz
+}
+
+type FinInstallment struct {
+	ID       int64
+	SchoolID int64
+	TermID   int64
+	Position int32
+	Title    string
+	DueDate  pgtype.Date
+	Percent  int32
 }
 
 type FinInvoice struct {
@@ -482,6 +582,17 @@ type InterventionsStudentriskalert struct {
 	StudentID     int64
 }
 
+type LearnerReminder struct {
+	ID        int64
+	UserID    int64
+	Item      string
+	Title     string
+	StartsAt  pgtype.Timestamptz
+	SendAt    pgtype.Timestamptz
+	SentAt    pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
 type LessonsLesson struct {
 	ID            int64
 	Title         string
@@ -611,6 +722,16 @@ type MarketplaceTeacherpayoutbatch struct {
 	TeacherID       int64
 }
 
+type MediaFile struct {
+	ID          pgtype.UUID
+	OwnerID     pgtype.Int8
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+	CreatedAt   pgtype.Timestamptz
+}
+
 type MsgMessage struct {
 	ID        int64
 	ThreadID  int64
@@ -628,6 +749,71 @@ type MsgThread struct {
 	CreatedBy     int64
 	CreatedAt     pgtype.Timestamptz
 	LastMessageAt pgtype.Timestamptz
+}
+
+type NetAnswer struct {
+	ID         int64
+	PostID     int64
+	LearnerID  int64
+	Body       string
+	Helpful    bool
+	Feedback   string
+	FeedbackAt pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
+}
+
+type NetComment struct {
+	ID        int64
+	PostID    int64
+	UserID    int64
+	Body      string
+	Status    string
+	CreatedAt pgtype.Timestamptz
+}
+
+type NetFollow struct {
+	UserID    int64
+	SchoolID  int64
+	CreatedAt pgtype.Timestamptz
+}
+
+type NetPost struct {
+	ID             int64
+	AuthorID       int64
+	AuthorSchoolID pgtype.Int8
+	Kind           string
+	Scope          string
+	ClassID        pgtype.Int8
+	SchoolID       pgtype.Int8
+	LevelID        pgtype.Int8
+	Subject        string
+	Title          string
+	Body           string
+	AnswersVisible string
+	DueAt          pgtype.Timestamptz
+	Images         []pgtype.UUID
+	ResourceMedia  pgtype.UUID
+	ResourceName   string
+	ResourceSize   string
+	ResourceKind   string
+	Status         string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type NetReaction struct {
+	PostID    int64
+	UserID    int64
+	Kind      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type NetReport struct {
+	ID         int64
+	PostID     int64
+	ReporterID int64
+	Reason     string
+	Status     string
+	CreatedAt  pgtype.Timestamptz
 }
 
 type NetworkApplication struct {
@@ -711,6 +897,27 @@ type NetworkVacancy struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type OpenClass struct {
+	ID          int64
+	Title       string
+	Subject     string
+	Kind        string
+	HostID      pgtype.Int8
+	HostLabel   string
+	Domain      pgtype.Text
+	StartsAt    pgtype.Timestamptz
+	Minutes     int32
+	MeetingLink string
+	Published   bool
+	CreatedAt   pgtype.Timestamptz
+}
+
+type OpenClassSafe struct {
+	ClassID   int64
+	LearnerID int64
+	SavedAt   pgtype.Timestamptz
+}
+
 type ParentPortalParentstudentlink struct {
 	ID               int64
 	RelationshipType string
@@ -718,6 +925,12 @@ type ParentPortalParentstudentlink struct {
 	LinkedAt         pgtype.Timestamptz
 	ParentProfileID  int64
 	StudentProfileID int64
+}
+
+type ProfilePhoto struct {
+	UserID    int64
+	MediaID   pgtype.UUID
+	UpdatedAt pgtype.Timestamptz
 }
 
 type ResourcesContentassignment struct {
@@ -922,4 +1135,48 @@ type SeedRule struct {
 type SeedSubject struct {
 	Code pgtype.Text
 	Name pgtype.Text
+}
+
+type TutorBooking struct {
+	ID             int64
+	LearnerID      int64
+	TutorID        int64
+	Subject        string
+	StartsAt       pgtype.Timestamptz
+	Minutes        int32
+	PriceMinor     int64
+	Currency       string
+	Status         string
+	IdempotencyKey string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type TutorProfile struct {
+	UserID         int64
+	Subject        string
+	Short          string
+	Levels         string
+	PriceMinor     int64
+	Currency       string
+	SessionMinutes int32
+	MeetingLink    string
+	Available      bool
+	CreatedAt      pgtype.Timestamptz
+}
+
+type TutorReview struct {
+	BookingID int64
+	Rating    int32
+	Comment   string
+	CreatedAt pgtype.Timestamptz
+}
+
+type WalletEntry struct {
+	ID          int64
+	UserID      int64
+	AmountMinor int64
+	Currency    string
+	Kind        string
+	Reference   string
+	CreatedAt   pgtype.Timestamptz
 }

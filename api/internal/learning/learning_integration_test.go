@@ -386,3 +386,36 @@ func contains(list []int64, id int64) bool {
 	}
 	return false
 }
+
+func TestAssignmentsCarryTheirDueDate(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Due School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	student := w.person("student", "student", school)
+
+	due := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Second)
+	code, a := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Essay", "instructions": "Write 300 words.", "is_published": true, "due_at": due.Format(time.RFC3339)})
+	if code != http.StatusCreated {
+		t.Fatalf("create with a due date: %d %v", code, a)
+	}
+	got, err := time.Parse(time.RFC3339, fmt.Sprint(a["due_at"]))
+	if err != nil || !got.Equal(due) {
+		t.Errorf("the assignment keeps its due date: %v", a["due_at"])
+	}
+	_, page := w.call(student, http.MethodGet, assessmentsURL, nil)
+	results, _ := page["results"].([]any)
+	if len(results) == 0 || results[0].(map[string]any)["due_at"] == nil {
+		t.Errorf("learners see when work is due: %v", results)
+	}
+
+	past := time.Now().Add(-48 * time.Hour).Format(time.RFC3339)
+	if code, body := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Late", "instructions": "x", "due_at": past}); code != http.StatusBadRequest {
+		t.Errorf("a due date in the past is refused: %d %v", code, body)
+	}
+	if code, _ := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Bad", "instructions": "x", "due_at": "next Friday"}); code != http.StatusBadRequest {
+		t.Errorf("an unreadable due date is refused: %d", code)
+	}
+	if code, body := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Open", "instructions": "x"}); code != http.StatusCreated || body["due_at"] != nil {
+		t.Errorf("an assignment may have no due date: %d %v", code, body["due_at"])
+	}
+}
