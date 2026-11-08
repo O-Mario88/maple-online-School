@@ -8,7 +8,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -16,11 +15,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/network/sample"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/postgres"
 )
-
-//go:embed sample.sql
-var sample string
 
 func main() {
 	if err := run(context.Background()); err != nil {
@@ -47,7 +44,7 @@ func run(ctx context.Context) error {
 		return err
 	}
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, sample); err != nil {
+		if _, err := tx.Exec(ctx, sample.SQL); err != nil {
 			return fmt.Errorf("add sample schools: %w", err)
 		}
 		return nil
