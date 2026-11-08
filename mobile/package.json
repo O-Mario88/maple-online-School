@@ -41,8 +41,10 @@
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",
+    "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
+    "axe-core": "^4.14.0",
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.13",
@@ -73,6 +75,7 @@
     "preset": "jest-expo",
     "moduleNameMapper": {
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
+      "\\.css$": "<rootDir>/test/style-stub.js",
       "^lucide-react-native/icons/(.*)$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/icons/$1.js",
       "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
     },
