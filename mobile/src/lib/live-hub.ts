@@ -88,3 +88,12 @@ export function dayDot(sessions: readonly { kind: SessionKind; attended?: boolea
   if (sessions.some((s) => s.kind === 'school')) return 'school';
   return sessions.length > 0 ? 'bootcamp' : 'none';
 }
+
+/** The note beside a session's teacher: "Missed" once it's over and they weren't there (with its recording, if there is one). */
+export function sessionNote(
+  s: { day: string; start: string; end: string; context: string; attended?: boolean; recording?: boolean },
+  now: { day: string; time: string },
+): string {
+  if (s.attended !== false || sessionAction(s, now) !== 'ended') return s.context;
+  return s.recording ? 'Missed • Recording available' : 'Missed';
+}

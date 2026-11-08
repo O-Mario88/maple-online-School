@@ -1,0 +1,191 @@
+/** Builds the classes hub from the API's live classes, bootcamps, tutors, rescues and wallet. */
+import type { Picture } from '@/components/picture';
+import { type ApiBootcamp, type ApiBootcampSession, campSession, hubCamp } from '@/lib/bootcamps/from-api';
+import { schoolDay, timeOfDay } from '@/lib/format/dates';
+import type { components } from '@/lib/api/schema';
+import { addDays } from '@/lib/live-hub';
+import type { LiveSession } from '@/lib/lessons/live';
+import { type ApiBooking, type ApiTutor, type ApiWallet, hubTutor, rescueSession, subjectIcon } from '@/lib/tutoring/from-api';
+
+import { type ClassesHub, HUB_COPY, type HubLiveClass, type HubSession, NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
+
+/** Today's and coming classes shown as cards. */
+const LIVE_CARDS = 4;
+/** The bootcamp panel: the learner's furthest ongoing bootcamp and the next one they could join. */
+const CAMP_ROWS = 2;
+/** "This week" offers: the days after today, up to a week ahead. */
+const WEEK_DAYS = 7;
+/** A rescue's length when no tutor is free to say. */
+const DEFAULT_RESCUE_MINUTES = 15;
+
+export interface HubThumbs {
+  math: Picture;
+  english: Picture;
+  science: Picture;
+  general: Picture;
+}
+
+export type ApiOpenClass = components['schemas']['OpenClass'];
+
+export interface HubInput {
+  now: Date;
+  apiBase: string;
+  hero: Picture;
+  thumbs: HubThumbs;
+  live: readonly LiveSession[];
+  campSessions: readonly ApiBootcampSession[];
+  camps: readonly ApiBootcamp[];
+  tutors: readonly ApiTutor[];
+  bookings: readonly ApiBooking[];
+  wallet: ApiWallet;
+  openClasses: readonly ApiOpenClass[];
+  /** The items the learner has reminders for ("live:12"). */
+  reminders: readonly string[];
+}
+
+type Scheduled = LiveSession & { scheduled_start: string };
+
+const isScheduled = (s: LiveSession): s is Scheduled => s.scheduled_start != null && s.status !== 'cancelled';
+const endOf = (s: Scheduled) => new Date(new Date(s.scheduled_start).getTime() + s.duration_minutes * 60_000);
+const fullTitle = (s: LiveSession) => (s.subject ? `${s.subject} - ${s.title}` : s.title);
+
+function schoolSession(s: Scheduled): HubSession {
+  return {
+    id: `live-${s.id}`,
+    day: schoolDay(s.scheduled_start),
+    start: timeOfDay(s.scheduled_start),
+    end: timeOfDay(endOf(s)),
+    kind: 'school',
+    title: fullTitle(s),
+    short: fullTitle(s),
+    teacher: s.hostName,
+    context: 'School Class',
+    icon: subjectIcon(s.subject),
+    recording: s.replay_url != null,
+    replayUrl: s.replay_url,
+    link: s.meeting_link,
+    remindItem: `live:${s.id}`,
+  };
+}
+
+function thumbFor(subject: string, thumbs: HubThumbs): Picture {
+  const icon = subjectIcon(subject);
+  return icon === 'math' || icon === 'english' || icon === 'science' ? thumbs[icon] : thumbs.general;
+}
+
+function liveCard(s: Scheduled, thumbs: HubThumbs): HubLiveClass {
+  return {
+    id: `live-${s.id}`,
+    subject: s.subject || 'Class',
+    title: s.title,
+    day: schoolDay(s.scheduled_start),
+    start: timeOfDay(s.scheduled_start),
+    end: timeOfDay(endOf(s)),
+    teacher: s.hostName,
+    face: TEACHER_ART,
+    thumb: thumbFor(s.subject, thumbs),
+    link: s.meeting_link,
+    remindItem: `live:${s.id}`,
+  };
+}
+
+const openEnd = (c: ApiOpenClass) => new Date(c.ends_at);
+
+function openCard(c: ApiOpenClass, input: HubInput): HubLiveClass {
+  return {
+    id: `open-${c.id}`,
+    subject: c.subject,
+    title: c.title,
+    day: schoolDay(c.starts_at),
+    start: timeOfDay(c.starts_at),
+    end: timeOfDay(c.ends_at),
+    teacher: c.host_name,
+    face: c.photo_url ? { uri: input.apiBase + c.photo_url } : TEACHER_ART,
+    thumb: thumbFor(c.subject, input.thumbs),
+    ...(c.domain ? { domain: c.domain } : {}),
+    openId: c.id,
+    remindItem: `open:${c.id}`,
+  };
+}
+
+/** An open class as a row on the schedule or in "this week": help sessions sit with the tutors. */
+function openSession(c: ApiOpenClass): HubSession {
+  return {
+    id: `open-${c.id}`,
+    day: schoolDay(c.starts_at),
+    start: timeOfDay(c.starts_at),
+    end: timeOfDay(c.ends_at),
+    kind: c.kind === 'help' ? 'tutor' : 'school',
+    title: c.title,
+    short: c.title,
+    teacher: c.host_name,
+    context: c.kind === 'help' ? 'Live Session' : 'Open Class',
+    icon: subjectIcon(c.subject),
+    openId: c.id,
+    remindItem: `open:${c.id}`,
+  };
+}
+
+const byStart = (a: { day: string; start: string }, b: { day: string; start: string }) => (a.day + a.start).localeCompare(b.day + b.start);
+
+/** The learner's ongoing bootcamps, furthest along first, then ones starting soon that they aren't in. */
+function campRows(camps: readonly ApiBootcamp[]): ApiBootcamp[] {
+  const ongoing = camps.filter((b) => b.enrolled && b.status === 'ongoing').sort((a, b) => b.done - a.done);
+  const next = camps.filter((b) => !b.enrolled && b.status === 'upcoming').sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  return [...ongoing.slice(0, 1), ...next].slice(0, CAMP_ROWS);
+}
+
+/** Open classes first (soonest first), topped up with the learner's school live classes. */
+function liveCards(input: HubInput, scheduled: readonly Scheduled[]): HubLiveClass[] {
+  const open = input.openClasses
+    .filter((c) => c.kind === 'class' && openEnd(c) > input.now)
+    .slice(0, LIVE_CARDS)
+    .map((c) => openCard(c, input));
+  const school = scheduled
+    .filter((s) => endOf(s) > input.now)
+    .sort((a, b) => a.scheduled_start.localeCompare(b.scheduled_start))
+    .map((s) => liveCard(s, input.thumbs));
+  return [...open, ...school].slice(0, LIVE_CARDS);
+}
+
+export function hubFromApi(input: HubInput): ClassesHub {
+  const today = schoolDay(input.now);
+  const weekAhead = addDays(today, WEEK_DAYS);
+  const scheduled = input.live.filter(isScheduled);
+  const liveClasses = liveCards(input, scheduled);
+  const carded = new Set(liveClasses.map((c) => c.id));
+  // Open classes in the next seven days, after today, to add to the calendar.
+  const thisWeek = input.openClasses.map(openSession).filter((x) => !carded.has(x.id) && x.day > today && x.day <= weekAhead);
+  const offered = new Set(thisWeek.map((x) => x.id));
+  const sessions: HubSession[] = [
+    ...scheduled.map(schoolSession),
+    ...input.campSessions.map(campSession).map((x) => ({ ...x, remindItem: `camp:${x.sessionId}` })),
+    ...input.bookings.filter((b) => b.status !== 'cancelled').map(rescueSession),
+    ...input.openClasses.filter((c) => c.saved).map(openSession).filter((x) => !offered.has(x.id)),
+  ].sort(byStart);
+  const reminded = new Set(input.reminders);
+  const remindable: { id: string; remindItem?: string }[] = [...sessions, ...thisWeek, ...liveClasses];
+  const tutors = input.tutors.map((t) => {
+    const card = hubTutor(t, input.apiBase);
+    return { ...card, photo: card.photo ?? SUBJECT_ART[card.icon] };
+  });
+  return {
+    ...HUB_COPY,
+    now: { day: schoolDay(input.now), time: timeOfDay(input.now) },
+    hero: input.hero,
+    nowIcon: NOW_ART,
+    icons: SUBJECT_ART,
+    sessions,
+    thisWeek,
+    liveClasses,
+    added: input.openClasses.filter((c) => c.saved && offered.has(`open-${c.id}`)).map((c) => `open-${c.id}`),
+    reminded: [...new Set(remindable.filter((x) => x.remindItem && reminded.has(x.remindItem)).map((x) => x.id))],
+    tutors,
+    sessionMinutes: input.tutors[0]?.minutes ?? DEFAULT_RESCUE_MINUTES,
+    walletUGX: input.wallet.balance_minor,
+    bootcamps: campRows(input.camps).map((b) => {
+      const row = hubCamp(b);
+      return { ...row, icon: SUBJECT_ART[row.icon] };
+    }),
+  };
+}

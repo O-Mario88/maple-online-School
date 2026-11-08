@@ -1,4 +1,4 @@
-import { addDays, addMinutes, addMonths, clock12, dayDot, dayParts, monthTitle, monthWeeks, sessionAction, weekOf } from './live-hub';
+import { addDays, addMinutes, addMonths, clock12, dayDot, dayParts, monthTitle, monthWeeks, sessionAction, sessionNote, weekOf } from './live-hub';
 
 describe('dates', () => {
   it('moves across month ends', () => {
@@ -74,5 +74,16 @@ describe('addMinutes and addMonths', () => {
   it('moves to the first day of another month', () => {
     expect(addMonths('2026-10-21', 1)).toBe('2026-11-01');
     expect(addMonths('2026-01-15', -1)).toBe('2025-12-01');
+  });
+});
+
+describe('the note under a session', () => {
+  const now = { day: '2026-10-21', time: '15:30' };
+  const ended = { day: '2026-10-21', start: '14:00', end: '15:00', context: 'Enrolled Bootcamp' };
+  it('says a session was missed only once it is over, and offers the recording only when there is one', () => {
+    expect(sessionNote({ ...ended, attended: false, recording: true }, now)).toBe('Missed • Recording available');
+    expect(sessionNote({ ...ended, attended: false, recording: false }, now)).toBe('Missed');
+    expect(sessionNote({ ...ended, start: '16:00', end: '17:00', attended: false }, now)).toBe('Enrolled Bootcamp');
+    expect(sessionNote({ ...ended, attended: true, recording: true }, now)).toBe('Enrolled Bootcamp');
   });
 });

@@ -12,7 +12,7 @@ import { addDays, clock12, dayParts } from '@/lib/live-hub';
 import { BLUE, BODY, GREEN, INK, LiveBadge } from './HubSchedule';
 import type { Hub, HubState, Tutor } from './useLiveHub';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const ugx = (n: number) => formatMoney(n, 'UGX');
 const STAR = Maple.warning;
@@ -53,7 +53,7 @@ export function TutorCard({ hub, t, s, phone = false }: { hub: Hub; t: Tutor; s:
       <Text style={[styles.bookText, phone && styles.bookTextP]}>{phone ? 'Premium' : 'With Premium'}</Text>
     </Pressable>
   ) : booked ? (
-    <Pressable style={[styles.book, phone && styles.bookP, styles.joinBooked]} onPress={() => router.push('/learn/live-room')} accessibilityRole="button" accessibilityLabel={`Join your session with ${t.name}`}>
+    <Pressable style={[styles.book, phone && styles.bookP, styles.joinBooked]} onPress={() => s.join(booked)} accessibilityRole="button" accessibilityLabel={`Join your session with ${t.name}`}>
       <Text style={styles.bookText}>{phone ? 'Join' : 'Join Session'}</Text>
     </Pressable>
   ) : (
@@ -124,7 +124,7 @@ export function BookingSheet({ hub, s }: { hub: Hub; s: HubState }) {
                 <Text style={styles.sheetValue}>{v}</Text>
               </View>
             ))}
-            <Pressable style={styles.confirm} onPress={() => s.book(t)} accessibilityRole="button">
+            <Pressable style={styles.confirm} onPress={() => void s.book(t)} disabled={s.paying} accessibilityRole="button" accessibilityState={{ disabled: s.paying, busy: s.paying }}>
               <Text style={styles.confirmText}>{`Confirm and pay ${ugx(t.priceUGX)}`}</Text>
             </Pressable>
             <Pressable style={styles.cancel} onPress={() => s.setBooking(null)} accessibilityRole="button">
@@ -148,14 +148,14 @@ function when(hub: Hub, c: LiveClass) {
 function ClassButton({ c, s, phone = false }: { c: LiveClass; s: HubState; phone?: boolean }) {
   if (s.action(c) === 'join')
     return (
-      <Pressable style={[styles.classBtn, styles.classJoin, phone && styles.classBtnP]} onPress={() => router.push(`/learn/live-room?id=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Join ${c.title}`}>
+      <Pressable style={[styles.classBtn, styles.classJoin, phone && styles.classBtnP]} onPress={() => s.join(c)} accessibilityRole="button" accessibilityLabel={`Join ${c.title}`}>
         <Icon name="video" size={15} color={Maple.surface} />
         <Text style={[styles.classBtnText, styles.white]}>Join</Text>
       </Pressable>
     );
   const on = s.reminded(c.id);
   return (
-    <Pressable style={[styles.classBtn, on && styles.classDone]} onPress={() => s.toggleReminder(c.id)} accessibilityRole="button" accessibilityLabel={`${on ? 'Reminder set for' : 'Remind me about'} ${c.title}`}>
+    <Pressable style={[styles.classBtn, on && styles.classDone]} onPress={() => s.toggleReminder(c)} accessibilityRole="button" accessibilityLabel={`${on ? 'Reminder set for' : 'Remind me about'} ${c.title}`}>
       <Icon name={on ? 'check' : 'bell'} size={14} color={on ? GREEN : BLUE} />
       <Text style={[styles.classBtnText, on && { color: GREEN }]}>{on ? 'Reminder Set' : 'Remind Me'}</Text>
     </Pressable>
@@ -176,9 +176,11 @@ export function LiveClassCard({ hub, c, s }: { hub: Hub; c: LiveClass; s: HubSta
       <View style={styles.classBody}>
         <Text style={styles.classSubject}>{c.subject}</Text>
         <Text style={styles.classTitle}>{c.title}</Text>
-        <View style={styles.classDomain}>
-          <DomainChip domain={c.domain} />
-        </View>
+        {c.domain ? (
+          <View style={styles.classDomain}>
+            <DomainChip domain={c.domain} />
+          </View>
+        ) : null}
         <Text style={styles.classWhen}>{when(hub, c)}</Text>
         <View style={styles.teacher}>
           <Image decorative source={c.face} style={styles.face} />
@@ -213,7 +215,7 @@ export function LiveClassRow({ hub, c, s }: { hub: Hub; c: LiveClass; s: HubStat
 
 type Camp = Hub['bootcamps'][number];
 
-export function BootcampRow({ b }: { b: Camp }) {
+export function BootcampRow({ b, s }: { b: Camp; s: HubState }) {
   const progress = b.done != null && b.total ? { done: b.done, total: b.total } : null;
   const ongoing = progress != null;
   return (
@@ -241,7 +243,7 @@ export function BootcampRow({ b }: { b: Camp }) {
         )}
       </View>
       {ongoing ? (
-        <Pressable style={[styles.campBtn, styles.classJoin]} onPress={() => router.push(`/learn/live-room?id=${b.id}`)} accessibilityRole="button" accessibilityLabel={`Join ${b.title}`}>
+        <Pressable style={[styles.campBtn, styles.classJoin]} onPress={() => s.joinCamp(b)} accessibilityRole="button" accessibilityLabel={`Join ${b.title}`}>
           <Text style={[styles.classBtnText, styles.white]}>Join Now</Text>
         </Pressable>
       ) : (
@@ -267,7 +269,7 @@ export function WeekRow({ hub, x, s, phone = false }: { hub: Hub; x: Hub['thisWe
         <Text style={styles.rowTitle}>{x.title}</Text>
         <Text style={styles.rowSub}>{x.teacher}</Text>
       </View>
-      <Pressable style={[styles.addBtn, on && styles.classDone]} onPress={() => s.toggleAdded(x.id)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      <Pressable style={[styles.addBtn, on && styles.classDone]} onPress={() => s.toggleAdded(x)} accessibilityRole="button" accessibilityState={{ selected: on }}>
         {on ? <Icon name="check" size={12} color={GREEN} /> : null}
         <Text style={[styles.addText, on && { color: GREEN }]}>{on ? 'Added' : phone ? 'Add' : 'Add to Calendar'}</Text>
       </Pressable>
@@ -305,7 +307,7 @@ const styles = StyleSheet.create({
   joinBooked: { backgroundColor: GREEN },
   bookText: { fontSize: 13, fontWeight: '500', color: Maple.surface },
   bookTextP: { fontSize: 11.5 },
-  scrim: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: 'rgba(8,12,20,0.55)' },
+  scrim: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
   sheet: { width: '100%', maxWidth: 420, padding: 20, borderRadius: 14, backgroundColor: Maple.surface },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: INK },
   sheetTutor: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, marginBottom: 8 },

@@ -2,25 +2,29 @@ import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { useContentWidth, useShell } from '@/components/ui';
+import { ErrorText, Tap, useContentWidth, useShell } from '@/components/ui';
 import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { BookingSheet, BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
 import { LiveClasses } from '@/features/learner/live/LiveClasses';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
-import { type Hub, type HubState, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
+import { type Hub, type HubOps, type HubState, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
+import { useMe } from '@/lib/auth/auth-context';
+import { useLiveClassesHub } from '@/lib/classes-hub/live';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The live hub reference's page (x 18–1168 at 1536 wide); the desktop layout uses its pixels. */
 const HUB_REF_WIDTH = 1150;
 const MAX_DESK_WIDTH = 1400;
 const VISIBLE_TUTORS = 3;
+const NOTHING_THIS_WEEK = 'Nothing else on offer in the next seven days.';
 
 function Empty({ s }: { s: HubState }) {
   return (
@@ -54,21 +58,21 @@ function Hero({ hub, s }: { hub: Hub; s: HubState }) {
         {TABS.map((t) => {
           const on = s.tab === t.key;
           return (
-            <Pressable key={t.key} style={[styles.tab, on && styles.tabOn]} onPress={() => s.setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+            <Tap key={t.key} style={[styles.tab, on && styles.tabOn]} onPress={() => s.setTab(t.key)} role="tab" selected={on}>
               <Text style={[styles.tabText, on && styles.white]}>{t.label}</Text>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>
       <View style={styles.nowOuter}>
-        <Pressable style={styles.now} onPress={() => s.setTab('tutor')} accessibilityRole="button" accessibilityLabel="Available now: get 1-on-1 help in 15 minutes">
+        <Tap style={styles.now} onPress={() => s.setTab('tutor')} label="Available now: get 1-on-1 help in 15 minutes">
           <Image decorative source={hub.nowIcon} style={styles.nowIcon} />
           <View style={styles.flex}>
             <Text style={styles.nowTitle}>Available Now</Text>
             <Text style={styles.nowSub} numberOfLines={1}>{`Get 1-on-1 help in ${hub.sessionMinutes} minutes`}</Text>
           </View>
           <Icon name="chevronRight" size={16} color={INK} />
-        </Pressable>
+        </Tap>
       </View>
     </View>
   );
@@ -83,14 +87,14 @@ function Tutors({ hub, s }: { hub: Hub; s: HubState }) {
         <TutorCard key={t.id} hub={hub} t={t} s={s} />
       ))}
       {offset > 0 ? (
-        <Pressable style={[styles.carouselBtn, styles.carouselPrev]} onPress={() => setOffset((o) => o - 1)} accessibilityRole="button" accessibilityLabel="Previous tutors">
+        <Tap style={[styles.carouselBtn, styles.carouselPrev]} onPress={() => setOffset((o) => o - 1)} label="Previous tutors">
           <Icon name="chevronLeft" size={14} color={INK} />
-        </Pressable>
+        </Tap>
       ) : null}
       {more ? (
-        <Pressable style={[styles.carouselBtn, styles.carouselNext]} onPress={() => setOffset((o) => o + 1)} accessibilityRole="button" accessibilityLabel="More tutors">
+        <Tap style={[styles.carouselBtn, styles.carouselNext]} onPress={() => setOffset((o) => o + 1)} label="More tutors">
           <Icon name="chevronRight" size={14} color={INK} />
-        </Pressable>
+        </Tap>
       ) : null}
     </View>
   );
@@ -126,13 +130,14 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
             <Head title="My Enrolled Bootcamps" link="View All" onLink={() => s.setTab('bootcamp')} />
             <View style={styles.campList}>
               {hub.bootcamps.map((b) => (
-                <BootcampRow key={b.id} b={b} />
+                <BootcampRow key={b.id} b={b} s={s} />
               ))}
             </View>
           </View>
           <View style={[styles.card, styles.panel, styles.weekPanel]}>
             <Head title="Upcoming This Week" link="See All" onLink={s.today} />
             <View style={styles.weekList}>
+              {hub.thisWeek.length === 0 ? <Text style={styles.emptyText}>{NOTHING_THIS_WEEK}</Text> : null}
               {hub.thisWeek.map((x) => (
                 <WeekRow key={x.id} hub={hub} x={x} s={s} />
               ))}
@@ -144,7 +149,7 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
   );
 }
 
-function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar: number }) {
+function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
   return (
     <View style={styles.phoneRoot}>
       <LearnerPhoneTop avatar={avatar} />
@@ -157,9 +162,9 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar: number }) {
           {TABS.filter((t) => t.phone).map((t) => {
             const on = s.tab === t.key;
             return (
-              <Pressable key={t.key} style={[styles.tabP, on && styles.tabOn]} onPress={() => s.setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+              <Tap key={t.key} style={[styles.tabP, on && styles.tabOn]} onPress={() => s.setTab(t.key)} role="tab" selected={on}>
                 <Text style={[styles.tabTextP, on && styles.white]}>{t.phone}</Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -189,13 +194,14 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar: number }) {
         </View>
         <View style={styles.listP}>
           {hub.bootcamps.map((b) => (
-            <BootcampRow key={b.id} b={b} />
+            <BootcampRow key={b.id} b={b} s={s} />
           ))}
         </View>
         <View style={styles.gapP}>
           <Head title="Upcoming This Week" small />
         </View>
         <View style={styles.listP}>
+          {hub.thisWeek.length === 0 ? <Text style={styles.emptyText}>{NOTHING_THIS_WEEK}</Text> : null}
           {hub.thisWeek.map((x) => (
             <WeekRow key={x.id} hub={hub} x={x} s={s} phone />
           ))}
@@ -208,13 +214,35 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar: number }) {
 /** Inventory 24: the learner's live schedule and booking hub: calendar, bootcamps and 15-minute homework rescue. */
 export default function LiveScreen() {
   const mock = useMemo(() => mockData(), []);
-  // Real builds list the API's live sessions and lessons; design builds keep the reference's sample hub.
-  if (!mock) return <LiveClasses />;
+  // Real builds: learners get the designed hub on the API; staff keep the list with their teaching tools.
+  // Design builds keep the reference's sample hub.
+  if (!mock) return <LiveHubScreen />;
   return <HubView hub={mock.learner.liveHub} avatar={mock.learner.dashboard.avatar} />;
 }
 
-function HubView({ hub, avatar }: { hub: Hub; avatar: number }) {
-  const s = useLiveHub(hub);
+function LiveHubScreen() {
+  const me = useMe();
+  if (me.data && me.data.role !== 'student') return <LiveClasses />;
+  return <LearnerLiveHub />;
+}
+
+function LearnerLiveHub() {
+  const live = useLiveClassesHub();
+  if (!live.hub) return <HubStatus pending={live.pending} error={live.error} />;
+  return <HubView hub={live.hub} ops={live.ops} />;
+}
+
+/** While the hub loads, or if it can't. */
+function HubStatus({ pending, error }: { pending: boolean; error: Error | null }) {
+  return (
+    <View style={styles.status}>
+      {pending ? <ActivityIndicator color={Maple.blue} size="large" accessibilityLabel="Loading your classes" /> : <ErrorText message={error?.message ?? 'Could not load your classes.'} />}
+    </View>
+  );
+}
+
+function HubView({ hub, avatar, ops }: { hub: Hub; avatar?: number; ops?: HubOps }) {
+  const s = useLiveHub(hub, ops);
   const { wide } = useShell();
   const width = useContentWidth();
   const sheet = <BookingSheet hub={hub} s={s} />;
@@ -236,6 +264,7 @@ function HubView({ hub, avatar }: { hub: Hub; avatar: number }) {
 }
 
 const styles = StyleSheet.create({
+  status: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: Maple.surface },
   flex: { flex: 1 },
   white: { color: Maple.surface },
   deskBg: { backgroundColor: Maple.blueSoft },
@@ -245,11 +274,11 @@ const styles = StyleSheet.create({
   heroPhoto: { position: 'absolute', left: 574, top: 0, width: 574, height: 175 },
   title: { position: 'absolute', left: 28, top: 28, fontSize: 37, fontWeight: '800', color: INK, letterSpacing: -1 },
   sub: { position: 'absolute', left: 28, top: 76, fontSize: 16.5, color: BODY },
-  tabs: { position: 'absolute', left: 26, top: 132, height: 35, flexDirection: 'row', borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.85)' },
+  tabs: { position: 'absolute', left: 26, top: 132, height: 35, flexDirection: 'row', borderRadius: 5, backgroundColor: Overlay.whiteA85 },
   tab: { height: 35, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 5 },
   tabOn: { backgroundColor: Maple.blue },
   tabText: { fontSize: 13.5, color: INK },
-  nowOuter: { position: 'absolute', left: 868, top: 36, width: 269, height: 95, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.45)' },
+  nowOuter: { position: 'absolute', left: 868, top: 36, width: 269, height: 95, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 12, backgroundColor: Overlay.whiteA45 },
   now: { height: 70, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 11, paddingRight: 8, borderRadius: 8, backgroundColor: Maple.surface },
   nowIcon: { width: 32, height: 32 },
   nowTitle: { fontSize: 14.5, fontWeight: '600', color: Maple.successText },

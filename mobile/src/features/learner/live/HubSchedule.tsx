@@ -1,11 +1,10 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ContentStats } from '@/features/shared/ContentStats';
-import { clock12, type DayDot, dayParts, monthTitle, monthWeeks, weekOf } from '@/lib/live-hub';
+import { clock12, type DayDot, dayParts, monthTitle, monthWeeks, sessionNote, weekOf } from '@/lib/live-hub';
 import type { IconName } from '@/lib/icons';
 
 import { type Hub, type HubState, type Session, TABS } from './useLiveHub';
@@ -51,16 +50,15 @@ function Btn({ label, icon, kind, onPress, phone }: { label: string; icon?: Icon
 /** The session's button: join while live, "Upcoming" inside two hours, a reminder toggle later on, the recording once over. */
 export function SessionButton({ x, s, phone = false }: { x: Session; s: HubState; phone?: boolean }) {
   const a = s.action(x);
-  if (a === 'join') return <Btn label={phone ? 'Join' : 'Join Class'} icon="video" kind="fill" phone={phone} onPress={() => router.push(`/learn/live-room?id=${x.id}`)} />;
+  if (a === 'join') return <Btn label={phone ? 'Join' : 'Join Class'} icon="video" kind="fill" phone={phone} onPress={() => s.join(x)} />;
   if (a === 'soon') return <Btn label="Upcoming" kind="soft" phone={phone} />;
-  if (a === 'ended') return x.recording ? <Btn label={phone ? 'Recording' : 'Watch Recording'} icon="playFill" kind="outline" phone={phone} onPress={() => router.push('/learn/lesson')} /> : <Btn label="Ended" kind="soft" phone={phone} />;
+  if (a === 'ended') return x.recording ? <Btn label={phone ? 'Recording' : 'Watch Recording'} icon="playFill" kind="outline" phone={phone} onPress={() => s.watch(x)} /> : <Btn label="Ended" kind="soft" phone={phone} />;
   const on = s.reminded(x.id);
-  return <Btn label={on ? 'Reminder Set' : 'Remind Me'} icon={on ? 'check' : 'bell'} kind={on ? 'done' : 'outline'} phone={phone} onPress={() => s.toggleReminder(x.id)} />;
+  return <Btn label={on ? 'Reminder Set' : 'Remind Me'} icon={on ? 'check' : 'bell'} kind={on ? 'done' : 'outline'} phone={phone} onPress={() => s.toggleReminder(x)} />;
 }
 
 export function ScheduleRow({ hub, x, s, phone = false, showDay = false }: { hub: Hub; x: Session; s: HubState; phone?: boolean; showDay?: boolean }) {
   const live = s.action(x) === 'join';
-  const missed = x.attended === false;
   return (
     <View style={[styles.row, phone && styles.rowP]}>
       {phone ? null : <View style={[styles.dot, { backgroundColor: LINE[x.icon] }]} />}
@@ -76,7 +74,7 @@ export function ScheduleRow({ hub, x, s, phone = false, showDay = false }: { hub
           {phone ? x.short : x.title}
         </Text>
         <Text style={[styles.sub, phone && styles.subP]} numberOfLines={1}>
-          {phone ? x.teacher : `${x.teacher} • ${missed ? 'Missed • Recording available' : x.context}`}
+          {phone ? x.teacher : `${x.teacher} • ${sessionNote(x, hub.now)}`}
         </Text>
         {x.replay && s.action(x) === 'ended' ? (
           <View style={styles.replay}>

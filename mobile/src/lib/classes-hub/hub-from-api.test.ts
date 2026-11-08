@@ -1,0 +1,183 @@
+import type { LiveSession } from '@/lib/lessons/live';
+
+import { NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
+import { type ApiOpenClass, hubFromApi } from './hub-from-api';
+
+const thumbs = { math: 1, english: 2, science: 3, general: 4 };
+const NOW = new Date('2026-10-21T06:20:00Z'); // 09:20 in Kampala
+
+const live = (id: number, start: string | null, extra: Partial<LiveSession> = {}): LiveSession =>
+  ({
+    id,
+    meeting_link: `https://meet.google.com/aaa-bbbb-${id}`,
+    replay_url: null,
+    provider: 'google_meet',
+    scheduled_start: start,
+    duration_minutes: 45,
+    capacity: 40,
+    enrolled_count: 30,
+    status: 'scheduled',
+    artifact_sync_status: 'none',
+    lesson: id,
+    title: 'Fractions and Decimals',
+    hostName: 'Ms. Achieng',
+    subject: 'Mathematics',
+    ...extra,
+  }) as LiveSession;
+
+const input = {
+  now: NOW,
+  apiBase: 'http://api',
+  thumbs,
+  hero: 9,
+  live: [
+    live(1, '2026-10-21T06:00:00Z'),
+    live(2, '2026-10-20T07:00:00Z', { title: 'Poetry and Imagery', subject: 'English', hostName: 'Mr. Okello', replay_url: 'https://videos.example/2' }),
+    live(3, '2026-10-22T08:00:00Z', { title: 'Cells and Tissues', subject: 'Biology' }),
+    live(4, null),
+    live(5, '2026-10-21T12:00:00Z', { status: 'cancelled' }),
+  ],
+  campSessions: [],
+  camps: [],
+  tutors: [],
+  bookings: [],
+  wallet: { balance_minor: 42000, currency: 'UGX', entries: [] },
+  openClasses: [],
+  reminders: [],
+};
+
+describe('the classes hub from the API', () => {
+  const hub = hubFromApi(input);
+
+  it("is today on Kampala's clock", () => {
+    expect(hub.now).toEqual({ day: '2026-10-21', time: '09:20' });
+    expect(hub.walletUGX).toBe(42000);
+    expect(hub.hero).toBe(9);
+    expect(hub.nowIcon).toBe(NOW_ART);
+  });
+
+  it('puts school classes on the schedule, leaving out unscheduled and cancelled ones', () => {
+    expect(hub.sessions.map((s) => s.id)).toEqual(['live-2', 'live-1', 'live-3']);
+    expect(hub.sessions[1]).toEqual({
+      id: 'live-1',
+      day: '2026-10-21',
+      start: '09:00',
+      end: '09:45',
+      kind: 'school',
+      title: 'Mathematics - Fractions and Decimals',
+      short: 'Mathematics - Fractions and Decimals',
+      teacher: 'Ms. Achieng',
+      context: 'School Class',
+      icon: 'math',
+      recording: false,
+      replayUrl: null,
+      link: 'https://meet.google.com/aaa-bbbb-1',
+      remindItem: 'live:1',
+    });
+    expect(hub.sessions[0]).toMatchObject({ recording: true, replayUrl: 'https://videos.example/2', icon: 'english' });
+  });
+
+  it("shows live and coming classes as cards with the subject's picture", () => {
+    expect(hub.liveClasses.map((c) => c.id)).toEqual(['live-1', 'live-3']);
+    expect(hub.liveClasses[0]).toMatchObject({ subject: 'Mathematics', title: 'Fractions and Decimals', start: '09:00', end: '09:45', thumb: 1, face: TEACHER_ART });
+    expect(hub.liveClasses[1].thumb).toBe(3);
+  });
+
+  it('draws tutors without a photo as their subject', () => {
+    const t = { id: 5, name: 'Mr. Mugisha', subject: 'ICT', short: 'ICT', levels: 'O-Level – A-Level', price_minor: 10000, currency: 'UGX', minutes: 20, rating: 4.7, reviews: 156, photo_url: null };
+    const withTutor = hubFromApi({ ...input, tutors: [t] });
+    expect(withTutor.tutors[0]).toMatchObject({ id: '5', photo: SUBJECT_ART.ict, priceUGX: 10000 });
+    expect(withTutor.sessionMinutes).toBe(20);
+    expect(hub.sessionMinutes).toBe(15);
+  });
+
+  it('adds bootcamp sessions and rescues to the schedule, and bootcamps with their art', () => {
+    const withMore = hubFromApi({
+      ...input,
+      live: [],
+      campSessions: [
+        { id: 7, bootcamp: 3, bootcamp_title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', position: 8, title: 'Session 8', short: 'Maths Exam Prep', host_name: 'Ms. Achieng', starts_at: '2026-10-19T13:00:00Z', ends_at: '2026-10-19T14:00:00Z', attended: true, replay_url: null },
+      ],
+      bookings: [
+        { id: 4, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:10:00Z', ends_at: '2026-10-21T06:25:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'cancelled', meeting_link: 'x' },
+        { id: 6, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:15:00Z', ends_at: '2026-10-21T06:30:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'booked', meeting_link: 'https://meet.google.com/x' },
+      ],
+      camps: [{ id: 3, slug: 'uce', title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', host_name: 'Ms. Achieng', certificate: true, price_minor: 0, currency: 'UGX', starts_on: '2026-09-28', ends_on: '2026-11-08', total: 12, done: 8, status: 'ongoing', enrolled: true }],
+    });
+    expect(withMore.sessions.map((s) => s.id)).toEqual(['camp-7', 'rescue-6']);
+    expect(withMore.sessions[0]).toMatchObject({ kind: 'bootcamp', sessionId: 7, attended: true });
+    expect(withMore.bootcamps[0]).toMatchObject({ id: '3', status: 'Ongoing', done: 8, icon: SUBJECT_ART.math });
+  });
+
+  it("lists the learner's furthest ongoing bootcamp, then the next one they could join", () => {
+    const camp = { slug: 's', subject: 'Science', host_name: 'H', certificate: true, price_minor: 25000, currency: 'UGX', ends_on: '2026-12-01', total: 12 };
+    const camps = [
+      { ...camp, id: 1, title: 'One-off', starts_on: '2026-10-21', done: 0, status: 'ongoing' as const, enrolled: true, total: 1 },
+      { ...camp, id: 2, title: 'Later', starts_on: '2026-12-01', done: 0, status: 'upcoming' as const, enrolled: false },
+      { ...camp, id: 3, title: 'Maths', starts_on: '2026-09-01', done: 8, status: 'ongoing' as const, enrolled: true },
+      { ...camp, id: 4, title: 'Practical', starts_on: '2026-11-02', done: 0, status: 'upcoming' as const, enrolled: false },
+      { ...camp, id: 5, title: 'Over', starts_on: '2026-01-01', done: 12, status: 'completed' as const, enrolled: true },
+      { ...camp, id: 6, title: 'Not mine', starts_on: '2026-09-01', done: 4, status: 'ongoing' as const, enrolled: false },
+    ];
+    expect(hubFromApi({ ...input, camps }).bootcamps.map((b) => b.title)).toEqual(['Maths', 'Practical']);
+  });
+});
+
+describe('open classes on the hub', () => {
+  const open = (id: number, start: string, extra: Partial<ApiOpenClass> = {}): ApiOpenClass => ({
+    id,
+    title: `Open ${id}`,
+    subject: 'Mathematics',
+    kind: 'class',
+    host: 9,
+    host_name: 'Ms. Achieng',
+    photo_url: '/api/v1/media/f/?sig=1',
+    domain: 'skills',
+    starts_at: start,
+    ends_at: new Date(new Date(start).getTime() + 45 * 60_000).toISOString(),
+    saved: false,
+    ...extra,
+  });
+  // Wednesday 21 Oct 2026, 09:20 in Kampala.
+  const classes = [
+    open(1, '2026-10-21T06:00:00Z'), // 09:00 today, live
+    open(2, '2026-10-21T08:00:00Z', { subject: 'English' }),
+    open(3, '2026-10-21T12:00:00Z', { subject: 'Science', domain: 'knowledge' }),
+    open(4, '2026-10-22T07:00:00Z', { subject: 'Exam Tips', domain: 'values', host: null, host_name: 'Mr. Tumusiime', photo_url: null }),
+    open(5, '2026-10-22T13:00:00Z', { subject: 'ICT' }), // Thu 16:00: this week
+    open(6, '2026-10-23T12:00:00Z', { kind: 'help', title: 'Past Paper Walkthrough', saved: true }), // Fri, added
+    open(7, '2026-10-21T13:00:00Z', { kind: 'help', title: 'Q&A Session', saved: true, host: null, host_name: 'Multiple Teachers' }), // today, added
+    open(8, '2026-10-20T13:00:00Z', { kind: 'help', title: 'Over' }), // yesterday
+    open(9, '2026-10-29T13:00:00Z', { title: 'Over a week away' }),
+    open(10, '2026-10-27T13:00:00Z', { subject: 'English', title: 'Within seven days' }),
+  ];
+  const hub = hubFromApi({ ...input, openClasses: classes, reminders: ['open:3', 'live:3'] });
+
+  it("shows the next open classes as cards, with the host's photo and the learning domain", () => {
+    expect(hub.liveClasses.map((c) => c.id)).toEqual(['open-1', 'open-2', 'open-3', 'open-4']);
+    expect(hub.liveClasses[0]).toMatchObject({ subject: 'Mathematics', title: 'Open 1', domain: 'skills', face: { uri: 'http://api/api/v1/media/f/?sig=1' }, openId: 1, remindItem: 'open:1' });
+    expect(hub.liveClasses[3]).toMatchObject({ face: TEACHER_ART, domain: 'values', teacher: 'Mr. Tumusiime' });
+  });
+
+  it('offers the next seven days, after today, to add to the calendar', () => {
+    expect(hub.thisWeek.map((x) => x.id)).toEqual(['open-5', 'open-6', 'open-10']);
+    expect(hub.thisWeek[1]).toMatchObject({ kind: 'tutor', title: 'Past Paper Walkthrough', teacher: 'Ms. Achieng', day: '2026-10-23', start: '15:00', openId: 6 });
+    expect(hub.added).toEqual(['open-6']);
+  });
+
+  it('puts other added classes on the schedule', () => {
+    const qa = hub.sessions.find((x) => x.id === 'open-7');
+    expect(qa).toMatchObject({ kind: 'tutor', teacher: 'Multiple Teachers', context: 'Live Session', remindItem: 'open:7' });
+    expect(hub.sessions.some((x) => x.id === 'open-6')).toBe(false);
+  });
+
+  it('knows which reminders are set', () => {
+    expect([...(hub.reminded ?? [])].sort()).toEqual(['live-3', 'open-3']);
+    expect(hub.sessions.find((x) => x.id === 'live-3')?.remindItem).toBe('live:3');
+  });
+
+  it('tops the cards up with school live classes when there are few open ones', () => {
+    const few = hubFromApi({ ...input, openClasses: [open(2, '2026-10-21T08:00:00Z')] });
+    expect(few.liveClasses.map((c) => c.id)).toEqual(['open-2', 'live-1', 'live-3']);
+  });
+});
