@@ -1183,3 +1183,20 @@ Index, totals and the status key: [`09-defect-register.md`](09-defect-register.m
 - **Fix:** a Go test that walks the router and compares with the parsed OpenAPI; `npm run api:types && git diff --exit-code` in CI; validate mock responses with the schema (or remove the mock API per DS-001).
 - **Effort:** L
 - **Acceptance test:** adding an undocumented route fails CI.
+
+## Found during the fixes (after the audit)
+
+These were found while fixing, not by the audit, and are not in the audit's totals.
+
+### XP-010 · P3 · A failed request on Android shows the raw network error
+
+- **Portal / route:** any form, seen on `/fees` (Record payment) in Expo Go on Android.
+- **Component:** the client's error path passes the transport message through (`fail()` in `lib/*/queries.ts`, openapi-fetch's thrown `TypeError`).
+- **Description:** When the request can't reach the API, the form shows "fetch failed: java.io.IOException …" instead of saying the connection failed and what to do.
+- **Severity (final):** P3
+- **Root cause:** RC-11
+- **Platforms:** seen on Android. iOS and web show their own engine's text, not checked.
+- **Status:** Found 2026-11-09 by the T-01 agent (dropped request through a test proxy). Not yet re-tested.
+- **Fix:** One mapping for network failures: "Couldn't reach Maple. Check your connection and try again." (T-07, "honest recovery errors").
+- **Effort:** S
+- **Acceptance test:** With the API unreachable, a form shows that sentence on web, iOS and Android, and no engine or exception text.

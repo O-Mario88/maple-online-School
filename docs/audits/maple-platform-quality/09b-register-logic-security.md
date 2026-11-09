@@ -532,3 +532,20 @@ Index, totals and the status key: [`09-defect-register.md`](09-defect-register.m
 - **Effort:** M
 - **Acceptance test:** see LP-005
 - **Merged:** duplicate of **LP-005**; tracked there.
+
+## Found during the fixes (after the audit)
+
+These were found while fixing, not by the audit, and are not in the audit's totals.
+
+### SP-020 · P3 · The staff console's Settings and unbuilt menu items answer with a toast
+
+- **Portal / route:** Staff · console frame on every `/command…` page.
+- **Component:** `features/command/kit/CommandFrame.tsx:121` (`toast(\`${label} opens here in the next release.\`)` for menu items without a page), `:189` ("Platform settings: plans, regions, feature flags and admin roles."), `:238` ("Command settings: alert routing, dashboards and admin roles.").
+- **Description:** Three controls look like working settings or pages and answer with a description of something that doesn't exist. "Opens here in the next release" promises a date nobody has set.
+- **Severity (final):** P3
+- **Root cause:** RC-2
+- **Platforms:** all (shared component).
+- **Status:** Found 2026-11-09 by the widened toast guard (KNOWN list); confirmed in code.
+- **Fix:** Remove the controls until their pages exist (T-06, T-07).
+- **Effort:** S
+- **Acceptance test:** The toast guard's KNOWN list no longer has `CommandFrame.tsx`.

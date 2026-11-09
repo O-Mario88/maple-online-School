@@ -1371,3 +1371,33 @@ Index, totals and the status key: [`09-defect-register.md`](09-defect-register.m
 - **Fix:** A real menu/sheet listing the options (native: action sheet), with the selected value announced.
 - **Effort:** S
 - **Acceptance test:** Tapping "Campus" opens a list naming both schools; choosing one updates the board.
+
+## Found during the fixes (after the audit)
+
+These were found while fixing, not by the audit, and are not in the audit's totals. They are planned like any other defect and re-tested at the phase's independent re-check.
+
+### SC-018 · P2 · On a phone, the school fees board has no way to record a cash or bank payment
+
+- **Portal / route:** School · `/admin/finance/fees` below the wide breakpoint.
+- **Component:** `features/school/live/LiveFees.tsx:244–251` (desktop quick actions include "Record Manual Payment") and `:300–312` (the phone menu doesn't). `RecordPaymentSheet` is opened only from `LiveFees`.
+- **Description:** The bursar's main action exists only in the desktop layout. On a phone the menu offers Fee Structures, Scholarships, Installments, Payment Records (the ledger, read-only), Reminders and Reports, but no way to record money received.
+- **Severity (final):** P2
+- **Root cause:** RC-1, RC-8 (two layouts per width, each with its own list of actions)
+- **Platforms:** phone width on web, PWA, iOS and Android (same component).
+- **Status:** Found 2026-11-09 by the T-01 agent on the real build; confirmed in code by the lead. Not yet re-tested in a browser.
+- **Fix:** One list of actions for both layouts, with "Record a payment" on the phone menu. Long term, one layout with breakpoints (T-24).
+- **Effort:** S
+- **Acceptance test:** At 390 px, the bursar opens "Record a payment" from `/admin/finance/fees` and records one payment; the ledger shows it.
+
+### PC-015 · P3 · The parent's "More children" chevron only shows a toast
+
+- **Portal / route:** Parent · portal header child card.
+- **Component:** `features/portal/PortalFrame.tsx:375` (`onPress={() => toast('Swipe to see all your children, or add one from Settings.')}`).
+- **Description:** A control that looks like it opens the list of children only tells the parent to swipe. "Add one from Settings" points at a flow that doesn't exist (PC-002).
+- **Severity (final):** P3
+- **Root cause:** RC-2
+- **Platforms:** all (shared component).
+- **Status:** Found 2026-11-09 by the widened toast guard (`lib/design-system/design-system.test.ts`, KNOWN list); confirmed in code.
+- **Fix:** Open the child switcher, or remove the chevron until it can (T-07).
+- **Effort:** S
+- **Acceptance test:** The toast guard's KNOWN list no longer has `PortalFrame.tsx`; pressing the chevron opens the children list or there is no chevron.
