@@ -1188,15 +1188,15 @@ Index, totals and the status key: [`09-defect-register.md`](09-defect-register.m
 
 These were found while fixing, not by the audit, and are not in the audit's totals.
 
-### XP-010 · P3 · A failed request on Android shows the raw network error
+### XP-010 · P3 · A failed request on a phone shows the raw network error
 
 - **Portal / route:** any form, seen on `/fees` (Record payment) in Expo Go on Android.
 - **Component:** the client's error path passes the transport message through (`fail()` in `lib/*/queries.ts`, openapi-fetch's thrown `TypeError`).
 - **Description:** When the request can't reach the API, the form shows "fetch failed: java.io.IOException …" instead of saying the connection failed and what to do.
 - **Severity (final):** P3
 - **Root cause:** RC-11
-- **Platforms:** seen on Android. iOS and web show their own engine's text, not checked.
-- **Status:** Found 2026-11-09 by the T-01 agent (dropped request through a test proxy). Not yet re-tested.
+- **Platforms:** Android and iOS. Web not checked.
+- **Status:** Found 2026-11-09 by the T-01 agent on Android (dropped request through a test proxy). Seen again the same day by the reviewer on iOS, on the lesson form: "fetch failed: Could not connect to the server."
 - **Fix:** One mapping for network failures: "Couldn't reach Maple. Check your connection and try again." (T-07, "honest recovery errors").
 - **Effort:** S
 - **Acceptance test:** With the API unreachable, a form shows that sentence on web, iOS and Android, and no engine or exception text.

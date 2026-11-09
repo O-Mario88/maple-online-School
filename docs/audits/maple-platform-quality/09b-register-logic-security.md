@@ -537,6 +537,19 @@ Index, totals and the status key: [`09-defect-register.md`](09-defect-register.m
 
 These were found while fixing, not by the audit, and are not in the audit's totals.
 
+### PV-003 · P2 · Once, a payment was saved with fewer digits than the amount field showed
+
+- **Portal / route:** School · `/admin/finance/fees`, Record a payment sheet, in Expo Go on iOS.
+- **Component:** `features/finance/FeeSheets.tsx` (`RecordPaymentSheet`: the amount is React state, read when "Record payment" is pressed).
+- **Description:** During the T-01 native checks, the field showed "151" but the payment was saved as UGX 1 (payment 30 in the design database, since deleted). The machine was under heavy load (load average 15–17) and the simulator tool typed at machine speed. A likely mechanism: the press was handled before React had stored the last keystrokes, so the form sent the amount as it stood after the first digit. The "Recorded UGX 1" toast showed the saved amount, but nothing stopped it first.
+- **Severity (final):** P2 (money, rare, not yet reproduced).
+- **Root cause:** RC-9 (the money model trusts one read of the form at press time).
+- **Platforms:** seen once on iOS. Not reproduced on 2026-11-09 by the reviewer: on an unloaded machine, iOS saved the exact text both after waiting and when Save was pressed straight after typing.
+- **Status:** Found 2026-11-09 by the T-01 agent; not reproduced; not caused by T-01 (the amount handling is unchanged).
+- **Fix:** To be decided by the owner. Options: read the amount from the field's latest text at press time (a ref set in `onChangeText`), and name the amount on the button or in a confirmation ("Record UGX 151").
+- **Effort:** S
+- **Acceptance test:** A test that presses "Record payment" in the same tick as the last keystroke saves the full amount; the amount being recorded is shown before it is saved.
+
 ### SP-020 · P3 · The staff console's Settings and unbuilt menu items answer with a toast
 
 - **Portal / route:** Staff · console frame on every `/command…` page.
