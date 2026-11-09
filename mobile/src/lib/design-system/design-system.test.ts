@@ -6,27 +6,10 @@ import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
 import { contrast, isAccentBlue, isPurple } from './color';
+import { shippedFiles, sourceFiles, SRC } from '../../../test/shipped-files';
 
-const SRC = path.resolve(__dirname, '../..');
 /** Token files are where colours are allowed to be written as hex. */
 const TOKEN_FILES = new Set(['constants/maple.ts', 'constants/theme.ts', 'constants/palette.ts', 'lib/design-system/color.ts']);
-
-function sourceFiles(): string[] {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        // Sample data is not interface code.
-        if (entry.name !== 'mock' && entry.name !== 'node_modules') walk(full);
-      } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
-        out.push(full);
-      }
-    }
-  };
-  walk(SRC);
-  return out;
-}
 
 function hexLiterals(): { file: string; hex: string }[] {
   return sourceFiles()
@@ -154,23 +137,30 @@ describe('pages stay on the Maple palette', () => {
     expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*:root\s*\{\s*--tap:\s*44px;/);
   });
 
-  it('never answers a button with only a toast on a page a deployment build shows', () => {
-    // Pages that ship: the real-data screens (Live*), shared components, sign-in and messages, and
-    // every route that isn't design-only (design-only routes say "Coming soon" when deployed).
-    const designOnly = (text: string) => /<PreviewScreen\b/.test(text) && !/:\s*<Live[A-Z]\w*/.test(text);
-    const ships = (rel: string, text: string) =>
-      /(^|\/)Live[A-Z]\w*\.tsx$/.test(rel) ||
-      rel.startsWith('components/') ||
-      rel.startsWith('features/auth/') ||
-      rel.startsWith('features/messages/') ||
-      (rel.startsWith('app/') && !designOnly(text));
-    const toastOnly = sourceFiles().flatMap((file) => {
-      const rel = path.relative(SRC, file);
-      const text = fs.readFileSync(file, 'utf8');
-      if (!ships(rel, text)) return [];
-      return [...text.matchAll(/onPress=\{\(\) => toast\(/g)].map(() => rel);
-    });
-    expect(toastOnly).toEqual([]);
+  // A control whose handler only shows a toast does nothing (gate G22, audit VD/LC "misleading"). The
+  // rule covers any press, change or submit handler, in JSX (`onPress={() => toast(`) or in an action
+  // list (`onPress: () => toast(`). Feedback after a real action (onSuccess, onError) is fine.
+  const TOAST_ONLY = /\bon(?!Success\b|Error\b|Settled\b|Mutate\b)[A-Z]\w*(?:=\{|:\s*)\(\)\s*=>\s*toast\(/g;
+  const toastOnlyIn = (rel: string) => (fs.readFileSync(path.join(SRC, rel), 'utf8').match(TOAST_ONLY) ?? []).length;
+
+  it('never answers a control with only a toast on a page a deployment build shows', () => {
+    // Known offenders, each to be fixed by its task; remove a file here once it has none.
+    // All are toast stand-ins that task T-07 removes (16-implementation-plan.md, phase 0b).
+    const KNOWN: Record<string, number> = {
+      'features/command/kit/CommandFrame.tsx': 2, // "Platform settings" and "Command settings" (admin console)
+      'features/learner/schools/SchoolPanels.tsx': 2, // "Inquiry sent …" and "Application started …" (LC-001)
+      'features/portal/PortalFrame.tsx': 1, // parent child switcher's "More children" chevron
+    };
+    const found = Object.fromEntries(shippedFiles().map((rel) => [rel, toastOnlyIn(rel)] as const).filter(([, n]) => n > 0));
+    expect(found).toEqual(KNOWN);
+  });
+
+  it('never adds a toast-only control anywhere, sample screens included', () => {
+    // Sample screens hold most of these; the count falls as real pages replace them (D17). When it
+    // falls, lower the ceiling to lock the gain in.
+    const CEILING = 278;
+    const total = sourceFiles().reduce((n, file) => n + toastOnlyIn(path.relative(SRC, file)), 0);
+    expect(total).toBe(CEILING);
   });
 
   // A ratchet on the hand-built styling the Nov 2026 audit found (pages ported screenshot by
