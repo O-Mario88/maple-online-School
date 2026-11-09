@@ -53,8 +53,11 @@ test('every control on the served pages responds (desktop)', async ({ browser })
   const totals = { nothing: 0, comingSoon: 0, roleNotice: 0, crash: 0, notFound: 0 };
   for (const [role, pages] of byRole(served)) {
     const context = await browser.newContext(DESKTOP);
-    context.on('page', (popup) => void popup.close().catch(() => {}));
     const page = await context.newPage();
+    // Links that open a new tab: close the tab, the press still counts as a response.
+    context.on('page', (opened) => {
+      if (opened !== page) void opened.close().catch(() => {});
+    });
     page.on('dialog', (d) => void d.dismiss().catch(() => {}));
     let writes = 0;
     await page.route('**/api/v1/**', (route) => {
