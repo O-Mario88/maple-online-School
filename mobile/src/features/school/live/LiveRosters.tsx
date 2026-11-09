@@ -19,16 +19,12 @@ function MemberRow({ m, self }: { m: SchoolMember; self: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const suspended = m.status === 'suspended';
 
-  const toggle = () => {
+  const toggle = async () => {
     if (!suspended && !confirming) return setConfirming(true);
-    setStatus.mutate(
-      { id: m.id, status: suspended ? 'active' : 'suspended' },
-      {
-        onSuccess: (u) => toast(u.status === 'suspended' ? `${m.full_name} can no longer sign in to this school.` : `${m.full_name} has access again.`),
-        onError: (e) => toast(e.message),
-        onSettled: () => setConfirming(false),
-      },
-    );
+    const changed = await setStatus.submit({ id: m.id, status: suspended ? 'active' : 'suspended' });
+    setConfirming(false);
+    if (changed.status === 'failed') return toast(changed.error.message);
+    if (changed.status === 'done') toast(changed.value.status === 'suspended' ? `${m.full_name} can no longer sign in to this school.` : `${m.full_name} has access again.`);
   };
 
   let action = null;
@@ -39,7 +35,7 @@ function MemberRow({ m, self }: { m: SchoolMember; self: boolean }) {
         compact
         variant={confirming ? 'danger' : suspended ? 'secondary' : 'ghost'}
         label={suspended ? 'Reactivate' : confirming ? 'Tap again to suspend' : 'Suspend'}
-        busy={setStatus.isPending}
+        busy={setStatus.busy}
         onPress={toggle}
       />
     );
@@ -48,13 +44,23 @@ function MemberRow({ m, self }: { m: SchoolMember; self: boolean }) {
   return <Row title={m.full_name} detail={`${roleLabel(m.role)}${suspended ? ' · suspended' : ''} · ${m.email}`} badge={action ?? undefined} />;
 }
 
+/** "Add to class" for one learner, with its own submit so adding one doesn't hold up the others. */
+function EnrolButton({ classId, classTitle, learner }: { classId: number; classTitle: string; learner: SchoolMember }) {
+  const enrol = useEnrol();
+  const add = async () => {
+    const added = await enrol.submit({ classId, student: learner.user });
+    if (added.status === 'done') toast(`${learner.full_name} added to ${classTitle}.`);
+    if (added.status === 'failed') toast(added.error.message);
+  };
+  return <Button compact variant="secondary" label="Add to class" busyLabel="Adding…" busy={enrol.busy} onPress={add} />;
+}
+
 /** Put the school's learners on a class list. */
 function EnrolCard({ classes, learners }: { classes: readonly Class[]; learners: readonly SchoolMember[] }) {
   const [picked, setClassId] = useState<number | null>(null);
   // Until someone picks a class, show the first one (classes may arrive after this card opens).
   const classId = picked ?? classes[0]?.id ?? null;
   const roster = useRoster(classId ?? 0);
-  const enrol = useEnrol();
   const onList = new Set((roster.data?.students ?? []).map((s) => s.student));
   const active = learners.filter((l) => l.status === 'active');
 
@@ -78,18 +84,9 @@ function EnrolCard({ classes, learners }: { classes: readonly Class[]; learners:
               badge={
                 onList.has(l.user) ? (
                   <Badge label="On the list" tone="good" />
-                ) : (
-                  <Button
-                    compact
-                    variant="secondary"
-                    label="Add to class"
-                    busy={enrol.isPending && enrol.variables?.student === l.user}
-                    onPress={() =>
-                      classId !== null &&
-                      enrol.mutate({ classId, student: l.user }, { onSuccess: () => toast(`${l.full_name} added to ${roster.data?.class.title ?? 'the class'}.`), onError: (e) => toast(e.message) })
-                    }
-                  />
-                )
+                ) : classId !== null ? (
+                  <EnrolButton classId={classId} classTitle={roster.data?.class.title ?? 'the class'} learner={l} />
+                ) : null
               }
             />
           ))

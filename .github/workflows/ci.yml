@@ -83,7 +83,7 @@ jobs:
     name: Real-build tests (${{ matrix.shard.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    # Two halves in parallel, each on its own seeded database, so a push gets its answer sooner.
+    # Three shards in parallel, each on its own seeded database, so a push gets its answer sooner.
     strategy:
       fail-fast: false
       matrix:
@@ -92,6 +92,9 @@ jobs:
             specs: crawl.spec.ts axe.spec.ts responsive.spec.ts money.spec.ts flash.spec.ts navigation.spec.ts
           - name: controls
             specs: controls.spec.ts
+          # Presses that save real records (audit PV-001, TC-002): each test deletes what it made.
+          - name: writes
+            specs: double-submit.spec.ts duplicate-payment.spec.ts
     services:
       postgres:
         image: postgres:16-alpine

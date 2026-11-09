@@ -33,14 +33,11 @@ function AddItem({ choices }: { choices: LibraryChoice[] }) {
     setProblem(message);
     if (message) return;
     const placement = where.scope === 'institution' ? { visibility_scope: 'institution' as const, owner_institution: where.school } : { visibility_scope: where.scope };
-    await add.mutateAsync({ title: title.trim(), external_url: link.trim(), content_type: type, ...placement }).then(
-      (item) => {
-        setSaved(`Added “${item.title}”${item.publication_status === 'under_review' ? '. It appears for everyone once reviewed.' : '.'}`);
-        setTitle('');
-        setLink('');
-      },
-      () => undefined,
-    );
+    const added = await add.submit({ title: title.trim(), external_url: link.trim(), content_type: type, ...placement });
+    if (added.status !== 'done') return;
+    setSaved(`Added “${added.value.title}”${added.value.publication_status === 'under_review' ? '. It appears for everyone once reviewed.' : '.'}`);
+    setTitle('');
+    setLink('');
   };
 
   return (
@@ -63,7 +60,7 @@ function AddItem({ choices }: { choices: LibraryChoice[] }) {
       </Choices>
       <FormMessage text={problem ?? add.error?.message} />
       <FormMessage text={saved} good />
-      <PrimaryButton label="Add" busy={add.isPending} onPress={save} />
+      <PrimaryButton label="Add" busy={add.busy} onPress={save} />
     </FormCard>
   );
 }
@@ -93,10 +90,8 @@ function ShareWithClass() {
       dueDate = parsed.value;
     }
     setProblem(null);
-    await share.mutateAsync({ id: item, body: { class: cls, ...(dueDate ? { due_date: dueDate } : {}) } }).then(
-      (res) => setDone(`Shared with ${res.assigned} student${res.assigned === 1 ? '' : 's'}.`),
-      () => undefined,
-    );
+    const shared = await share.submit({ id: item, body: { class: cls, ...(dueDate ? { due_date: dueDate } : {}) } });
+    if (shared.status === 'done') setDone(`Shared with ${shared.value.assigned} student${shared.value.assigned === 1 ? '' : 's'}.`);
   };
 
   return (
@@ -116,7 +111,7 @@ function ShareWithClass() {
       <Input label="Due date (YYYY-MM-DD, optional)" value={due} onChangeText={setDue} placeholder="2026-11-20" autoCorrect={false} />
       <FormMessage text={problem ?? share.error?.message} />
       <FormMessage text={done} good />
-      <PrimaryButton label="Share" busy={share.isPending} onPress={submit} />
+      <PrimaryButton label="Share" busy={share.busy} onPress={submit} />
     </FormCard>
   );
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import type { components } from '@/lib/api/schema';
 
 import type { AssignedReading, ContinueItem, LibraryItem } from './library';
@@ -53,26 +54,26 @@ export function useContinue(enabled: boolean) {
 
 export function useAddItem() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: ItemInput): Promise<LibraryItem> => {
-      const { data, error } = await api.POST('/api/v1/library/items/', { body });
+  return useSubmit(
+    async (body: ItemInput, key): Promise<LibraryItem> => {
+      const { data, error } = await api.POST('/api/v1/library/items/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not add the item.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['library'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['library'] }),
+  );
 }
 
 export function useShareWithClass() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: ShareInput }) => {
-      const { data, error } = await api.POST('/api/v1/library/items/{id}/share/', { params: { path: { id } }, body });
+  return useSubmit(
+    async ({ id, body }: { id: string; body: ShareInput }, key) => {
+      const { data, error } = await api.POST('/api/v1/library/items/{id}/share/', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not share with the class.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['library'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['library'] }),
+  );
 }
 
 /** Students record opening an item and finishing it. */

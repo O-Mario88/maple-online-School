@@ -14,6 +14,7 @@ import { toast } from '@/lib/toast';
 import { useAnswer, useCreatePost, useNetFeed, useReact, useReport } from './feed-queries';
 import type { LearnerNetworkHome } from './learner-home';
 import { homeClass, learnerSpaceFrom } from './live-learning';
+import { sent } from './sent';
 
 const HERO = require('@/assets/images/network-learner-hero.jpg') as number;
 const NO_CLASS = 'Join a class first, then you can ask your level.';
@@ -35,21 +36,20 @@ function useLearningOps(cls: { institution: number; class_level: number } | unde
   const report = useReport();
   const mark = (kind: 'join' | 'helpful' | 'save') => (id: string, on: boolean) => attempt(() => react.mutateAsync({ id: Number(id), kind, on }));
   return {
-    answer: (q, body) => attempt(() => answer.mutateAsync({ id: Number(q.id), body })),
+    answer: async (q, body) => sent(await answer.submit({ id: Number(q.id), body })),
     ask: async (body) => {
       if (!cls) {
         toast(NO_CLASS);
         return false;
       }
-      return attempt(async () => {
-        await create.mutateAsync({ kind: 'question', scope: 'school_level', school: cls.institution, level: cls.class_level, body });
-        toast('Sent. A moderator checks learners’ questions before your level sees them.');
-      });
+      const asked = await create.submit({ kind: 'question', scope: 'school_level', school: cls.institution, level: cls.class_level, body });
+      if (asked.status === 'done') toast('Sent. A moderator checks learners’ questions before your level sees them.');
+      return sent(asked);
     },
     join: (id) => mark('join')(id, true),
     helpful: mark('helpful'),
     save: mark('save'),
-    report: (id, reason) => attempt(() => report.mutateAsync({ id: Number(id), reason })),
+    report: async (id, reason) => sent(await report.submit({ id: Number(id), reason })),
   };
 }
 

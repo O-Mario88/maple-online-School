@@ -35,7 +35,7 @@ export default function NewAssignmentScreen() {
   const canSave = title.trim() !== '' && instructions.trim() !== '' && scoreOk && dueOk;
 
   async function handleSave() {
-    await create.mutateAsync({
+    const saved = await create.submit({
       title: title.trim(),
       instructions: instructions.trim(),
       type: 'assignment',
@@ -43,7 +43,7 @@ export default function NewAssignmentScreen() {
       is_published: publish,
       ...(dueAt ? { due_at: dueAt } : {}),
     });
-    router.back();
+    if (saved.status === 'done') router.back();
   }
 
   return (
@@ -87,9 +87,10 @@ export default function NewAssignmentScreen() {
         <ErrorText message={create.error?.message} />
         <Button
           label={publish ? 'Publish assignment' : 'Save draft'}
+          busyLabel="Saving…"
           onPress={handleSave}
           disabled={!canSave}
-          busy={create.isPending}
+          busy={create.busy}
         />
       </Card>
     </Screen>

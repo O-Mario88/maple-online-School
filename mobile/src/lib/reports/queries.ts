@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import { collectPages } from '@/lib/api/pages';
 import type { components } from '@/lib/api/schema';
 
@@ -89,16 +90,16 @@ export function useSaveMarks() {
 
 export function useGenerateReports() {
   const client = useQueryClient();
-  return useMutation({
+  return useSubmit(
     /** A class id prepares the current term; `{ class, term }` prepares a chosen term. */
-    mutationFn: async (target: number | { class: number; term: number }) => {
+    async (target: number | { class: number; term: number }, key) => {
       const body = typeof target === 'number' ? { class: target } : target;
-      const { data, error } = await api.POST('/api/v1/grading/reports/generate/', { body });
+      const { data, error } = await api.POST('/api/v1/grading/reports/generate/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not prepare report cards.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['reports'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['reports'] }),
+  );
 }
 
 export interface ReportChange {

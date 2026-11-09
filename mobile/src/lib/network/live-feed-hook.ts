@@ -23,6 +23,7 @@ import { type ApiNetPost, feedPostFrom } from './from-api';
 import { draftFor, type FeedRole, liveRight, teachersToMeet } from './live-feed';
 import { schoolCardFrom } from './live-profile';
 import { useNetworkSchools } from './queries';
+import { sent } from './sent';
 
 const ROLE_LABEL: Readonly<Record<FeedRole, string>> = { learner: 'Learner', parent: 'Parent', teacher: 'Teacher', school: 'School Admin' };
 const PERSON = iconArt('person', 'slate');
@@ -57,18 +58,16 @@ export function useFeedOps(role: FeedRole, places: Parameters<typeof draftFor>[1
         toast(NO_POST);
         return false;
       }
-      const ok = await attempt(async () => {
-        const res = await create.mutateAsync({ ...draft, body });
-        if (res.status === 'pending') toast('Posted. A moderator will check it before others see it.');
-      });
-      return ok;
+      const posted = await create.submit({ ...draft, body });
+      if (posted.status === 'done' && posted.value.status === 'pending') toast('Posted. A moderator will check it before others see it.');
+      return sent(posted);
     },
     react: (p, kind, on) => attempt(() => react.mutateAsync({ id: id(p), kind, on })),
     follow: (p, on) => (p.author.schoolId == null ? Promise.resolve(false) : attempt(() => follow.mutateAsync({ id: p.author.schoolId as number, on }))),
     followSchool: (school, on) => attempt(() => follow.mutateAsync({ id: school, on })),
-    comment: (p, body) => attempt(() => comment.mutateAsync({ id: id(p), body })),
-    answer: (p, body) => attempt(() => answer.mutateAsync({ id: id(p), body })),
-    report: (p, reason) => attempt(() => report.mutateAsync({ id: id(p), reason })),
+    comment: async (p, body) => sent(await comment.submit({ id: id(p), body })),
+    answer: async (p, body) => sent(await answer.submit({ id: id(p), body })),
+    report: async (p, reason) => sent(await report.submit({ id: id(p), reason })),
   };
 }
 

@@ -3,7 +3,8 @@
  * Port of the Principal's re-tests for PV-001 (school "Record payment") and PC-001 (parent "Send
  * payment prompt"). Each request is held, then aborted, so nothing is written to the database: the
  * test counts how many requests one double-click sends, and how many different idempotency keys they
- * carry. Today both forms send two requests with two keys.
+ * carry. Before T-01 both forms sent two requests with two keys; the submit-once primitive
+ * (lib/api/use-submit.ts) brought both to one request with one key.
  */
 import { type Page, type Route, test } from '@playwright/test';
 

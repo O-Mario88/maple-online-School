@@ -97,9 +97,9 @@ function Composer({ threadId }: { threadId: number }) {
   const reply = useReply(threadId);
   const empty = text.trim() === '';
   const send = async () => {
-    if (empty || reply.isPending) return;
-    await reply.mutateAsync(text.trim());
-    setText('');
+    if (empty) return;
+    const sent = await reply.submit(text.trim());
+    if (sent.status === 'done') setText('');
   };
   return (
     <View style={styles.composeWrap}>
@@ -116,7 +116,7 @@ function Composer({ threadId }: { threadId: number }) {
           onSubmitEditing={send}
           returnKeyType="send"
         />
-        <IconButton icon="send" label="Send" variant="primary" disabled={empty || reply.isPending} onPress={send} />
+        <IconButton icon="send" label="Send" variant="primary" disabled={empty || reply.busy} onPress={send} />
       </View>
     </View>
   );

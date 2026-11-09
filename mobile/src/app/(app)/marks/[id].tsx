@@ -72,8 +72,8 @@ export default function MarksScreen() {
   }
 
   async function handleGenerate() {
-    const result = await generate.mutateAsync(classId);
-    setNotice(`Prepared ${result.generated} draft report cards. A school leader can publish them.`);
+    const result = await generate.submit(classId);
+    if (result.status === 'done') setNotice(`Prepared ${result.value.generated} draft report cards. A school leader can publish them.`);
   }
 
   return (
@@ -110,7 +110,7 @@ export default function MarksScreen() {
       <ErrorText message={save.error?.message ?? generate.error?.message} />
       {notice ? <Body>{notice}</Body> : null}
       <Button label="Save marks" onPress={handleSave} disabled={entries.length === 0 || invalid} busy={save.isPending} />
-      <Button label="Prepare report cards" variant="secondary" onPress={handleGenerate} busy={generate.isPending} />
+      <Button label="Prepare report cards" variant="secondary" onPress={handleGenerate} busy={generate.busy} />
     </Screen>
   );
 }

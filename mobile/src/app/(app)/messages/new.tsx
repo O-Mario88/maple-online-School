@@ -45,12 +45,10 @@ export default function NewConversationScreen() {
   const chosenStaff = isParent ? Number(staff) || contacts.data?.[0]?.id : undefined;
   const ready = subject.trim() !== '' && body.trim() !== '' && (!isParent || chosenStaff != null);
 
-  // A failure shows under the form (start.error), so it isn't thrown on as well.
-  function send() {
-    start.mutate(
-      { student: student as number, staff: chosenStaff, subject: subject.trim(), body: body.trim() },
-      { onSuccess: (thread) => router.replace({ pathname: '/messages/[id]', params: { id: String(thread.id) } }) },
-    );
+  // A failure shows under the form (start.error).
+  async function send() {
+    const sent = await start.submit({ student: student as number, staff: chosenStaff, subject: subject.trim(), body: body.trim() });
+    if (sent.status === 'done') router.replace({ pathname: '/messages/[id]', params: { id: String(sent.value.id) } });
   }
 
   return (
@@ -89,7 +87,7 @@ export default function NewConversationScreen() {
         <Field label="Subject" value={subject} onChangeText={setSubject} maxLength={200} placeholder="e.g. Missed days this week" />
         <Field label="Message" value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="Write your message…" />
         <ErrorText message={start.error?.message} />
-        <Button label="Send" icon="check" busy={start.isPending} disabled={!ready} onPress={send} />
+        <Button label="Send" busyLabel="Sending…" icon="check" busy={start.busy} disabled={!ready} onPress={send} />
       </Card>
     </Screen>
   );

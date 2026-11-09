@@ -61,12 +61,6 @@ export function parseAmount(text: string): number | null {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
-/** A fresh key for one payment attempt, so a retry can't charge twice. */
-export function newIdempotencyKey(): string {
-  const random = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
-  return `app-${Date.now().toString(36)}-${random}`;
-}
-
 const STATUS: Readonly<Record<Invoice['status'], string>> = {
   issued: 'Unpaid',
   partially_paid: 'Part paid',

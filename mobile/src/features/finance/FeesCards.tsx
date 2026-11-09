@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { Badge, Body, Button, Card, ErrorText, Field, Loading, Row } from '@/components/ui';
 import { formatMoney, invoiceStatusLabel, parseAmount, type Invoice, type SchoolChoice } from '@/lib/finance/fees';
 import {
+  DuplicatePaymentError,
+  type PaymentInput,
   useAddFeeItem,
   useCheckout,
   useFeeItems,
@@ -15,6 +17,8 @@ import {
 } from '@/lib/finance/queries';
 import { useClasses } from '@/lib/school/queries';
 import { shortDate } from '@/lib/format/dates';
+
+import { DuplicatePaymentPrompt } from './DuplicatePaymentPrompt';
 
 const tick = (on: boolean, label: string) => (on ? `✓ ${label}` : label);
 
@@ -63,8 +67,8 @@ function PayPanel({ invoice, onDone }: { invoice: Invoice; onDone: () => void })
       return;
     }
     setProblem(null);
-    const started = await checkout.mutateAsync({ invoice: invoice.id, amount_minor: minor, method, phone: phone.trim() });
-    setPaymentId(started.id);
+    const r = await checkout.submit({ invoice: invoice.id, amount_minor: minor, method, phone: phone.trim() });
+    if (r.status === 'done') setPaymentId(r.value.id);
   }
 
   if (payment.data) {
@@ -89,7 +93,7 @@ function PayPanel({ invoice, onDone }: { invoice: Invoice; onDone: () => void })
       <Field label="Mobile money number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+256 772 000 111" />
       <Field label={`Amount (${invoice.currency})`} value={amount} onChangeText={setAmount} keyboardType="number-pad" />
       <ErrorText message={problem ?? checkout.error?.message} />
-      <Button label="Send payment prompt" onPress={pay} busy={checkout.isPending} />
+      <Button label="Send payment prompt" busyLabel="Sending…" onPress={pay} busy={checkout.busy} />
       <Button label="Cancel" variant="secondary" onPress={onDone} />
     </View>
   );
@@ -135,7 +139,8 @@ function FeeItemsCard({ school }: { school: SchoolChoice }) {
       return;
     }
     setProblem(null);
-    await add.mutateAsync({ school: school.id, name: name.trim(), amount_minor: minor, currency: 'UGX' });
+    const r = await add.submit({ school: school.id, name: name.trim(), amount_minor: minor, currency: 'UGX' });
+    if (r.status !== 'done') return;
     setName('');
     setAmount('');
   }
@@ -147,7 +152,7 @@ function FeeItemsCard({ school }: { school: SchoolChoice }) {
       <Field label="Fee name" value={name} onChangeText={setName} placeholder="e.g. Tuition" />
       <Field label="Amount (UGX)" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder="500000" />
       <ErrorText message={problem ?? add.error?.message} />
-      <Button label="Add fee" onPress={save} busy={add.isPending} />
+      <Button label="Add fee" busyLabel="Saving…" onPress={save} busy={add.busy} />
     </Card>
   );
 }
@@ -165,8 +170,9 @@ function GenerateCard({ school }: { school: SchoolChoice }) {
   const cls = classId ?? schoolClasses[0].id;
 
   async function submit() {
-    const res = await generate.mutateAsync({ class: cls, fee_items: chosen, ...(due.trim() ? { due_date: due.trim() } : {}) });
-    setResult(`Created ${res.created} invoices${res.skipped ? `, skipped ${res.skipped} already billed` : ''}.`);
+    const r = await generate.submit({ class: cls, fee_items: chosen, ...(due.trim() ? { due_date: due.trim() } : {}) });
+    if (r.status !== 'done') return;
+    setResult(`Created ${r.value.created} invoices${r.value.skipped ? `, skipped ${r.value.skipped} already billed` : ''}.`);
   }
 
   return (
@@ -190,7 +196,7 @@ function GenerateCard({ school }: { school: SchoolChoice }) {
       <Field label="Due date (YYYY-MM-DD, optional)" value={due} onChangeText={setDue} placeholder="2026-12-01" autoCorrect={false} />
       <ErrorText message={generate.error?.message} />
       {result ? <Body>{result}</Body> : null}
-      <Button label="Create invoices" onPress={submit} busy={generate.isPending} disabled={chosen.length === 0} />
+      <Button label="Create invoices" busyLabel="Creating…" onPress={submit} busy={generate.busy} disabled={chosen.length === 0} />
     </Card>
   );
 }
@@ -203,9 +209,21 @@ function RecordPaymentCard({ school }: { school: SchoolChoice }) {
   const [amount, setAmount] = useState('');
   const [done, setDone] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // A payment the API held because the same amount was entered on the invoice a moment ago.
+  const [held, setHeld] = useState<{ error: DuplicatePaymentError; input: PaymentInput } | null>(null);
   const open = (invoices.data ?? []).filter((i) => i.school === school.id && i.balance_minor > 0 && i.status !== 'void');
   if (open.length === 0) return null;
   const inv = open.find((i) => i.id === invoiceId) ?? open[0];
+
+  async function send(input: PaymentInput) {
+    setDone(null);
+    const r = await record.submit(input);
+    if (r.status === 'failed' && r.error instanceof DuplicatePaymentError) return setHeld({ error: r.error, input });
+    setHeld(null);
+    if (r.status !== 'done') return;
+    setDone(`Recorded ${formatMoney(r.value.amount_minor, r.value.currency)} for ${r.value.student_name}. Receipt ${r.value.receipt_number}.`);
+    setAmount('');
+  }
 
   async function submit() {
     const minor = parseAmount(amount);
@@ -214,9 +232,7 @@ function RecordPaymentCard({ school }: { school: SchoolChoice }) {
       return;
     }
     setProblem(null);
-    const p = await record.mutateAsync({ invoice: inv.id, amount_minor: minor, method });
-    setDone(`Recorded ${formatMoney(p.amount_minor, p.currency)} for ${p.student_name}. Receipt ${p.receipt_number}.`);
-    setAmount('');
+    await send({ invoice: inv.id, amount_minor: minor, method });
   }
 
   return (
@@ -236,9 +252,19 @@ function RecordPaymentCard({ school }: { school: SchoolChoice }) {
         <Button label={tick(method === 'bank', 'Bank deposit')} variant="secondary" onPress={() => setMethod('bank')} />
       </View>
       <Field label={`Amount (${inv.currency})`} value={amount} onChangeText={setAmount} keyboardType="number-pad" />
-      <ErrorText message={problem ?? record.error?.message} />
+      <ErrorText message={problem ?? (held ? null : record.error?.message)} />
       {done ? <Body>{done}</Body> : null}
-      <Button label="Record payment" onPress={submit} busy={record.isPending} />
+      {held ? (
+        <DuplicatePaymentPrompt
+          held={held.error}
+          amountMinor={held.input.amount_minor}
+          currency={inv.currency}
+          onConfirm={() => send({ ...held.input, confirm_duplicate: true })}
+          onCancel={() => setHeld(null)}
+        />
+      ) : (
+        <Button label="Record payment" busyLabel="Recording…" onPress={submit} busy={record.busy} />
+      )}
     </Card>
   );
 }

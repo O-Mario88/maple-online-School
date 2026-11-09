@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 
 import type { Room, Slot, Term } from './types';
 
@@ -56,25 +57,25 @@ export interface NewLesson {
 /** Add a lesson; a clash comes back as an error whose message names what it clashes with. */
 export function useAddLesson() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: NewLesson): Promise<Slot> => {
-      const { data, error } = await api.POST('/api/v1/scheduling/timetable/', { body });
+  return useSubmit(
+    async (body: NewLesson, key): Promise<Slot> => {
+      const { data, error } = await api.POST('/api/v1/scheduling/timetable/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not add the lesson.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['timetable'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['timetable'] }),
+  );
 }
 
 export function useRemoveLesson() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number): Promise<void> => {
+  return useSubmit(
+    async (id: number): Promise<void> => {
       const { error } = await api.DELETE('/api/v1/scheduling/timetable/{id}/', { params: { path: { id } } });
       if (error) fail(error, 'Could not remove the lesson.');
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['timetable'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['timetable'] }),
+  );
 }
 
 export interface NewTerm {
@@ -87,14 +88,14 @@ export interface NewTerm {
 
 export function useAddTerm() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: NewTerm): Promise<Term> => {
-      const { data, error } = await api.POST('/api/v1/scheduling/terms/', { body });
+  return useSubmit(
+    async (body: NewTerm, key): Promise<Term> => {
+      const { data, error } = await api.POST('/api/v1/scheduling/terms/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error as { detail?: string } | undefined, 'Could not add the term.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['terms'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['terms'] }),
+  );
 }
 
 export interface NewRoom {
@@ -105,12 +106,12 @@ export interface NewRoom {
 
 export function useAddRoom() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: NewRoom): Promise<Room> => {
-      const { data, error } = await api.POST('/api/v1/scheduling/rooms/', { body });
+  return useSubmit(
+    async (body: NewRoom, key): Promise<Room> => {
+      const { data, error } = await api.POST('/api/v1/scheduling/rooms/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error as { detail?: string } | undefined, 'Could not add the room.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['rooms'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['rooms'] }),
+  );
 }

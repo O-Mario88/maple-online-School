@@ -27,6 +27,7 @@ type school struct {
 	id, head, teacher, student, other   int64
 	parent, outsiderParent, class, term int64
 	router                              http.Handler
+	store                               *PostgresStore
 }
 
 func newSchool(t *testing.T) school {
@@ -45,7 +46,8 @@ func newSchool(t *testing.T) school {
 	w.LinkParent(s.parent, s.student, "approved")
 
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser, Payments{
+	s.store = NewPostgresStore(w.Pool)
+	NewHandler(s.store, w.Auth.RequireUser, Payments{
 		WebhookSecret: []byte(secret),
 		Providers:     map[string]Provider{"mtn_momo": Sandbox{}, "airtel_money": Sandbox{}, "card": Sandbox{}},
 	}).Mount(r)

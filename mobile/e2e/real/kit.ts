@@ -39,11 +39,18 @@ function accounts(): Record<string, string> {
   );
 }
 
-/**
- * A fresh refresh token for a design account. Refresh tokens are single use, and the API allows 10
- * sign-ins a minute per address, so a 429 waits for the next minute.
- */
+/** A fresh refresh token for a design account (refresh tokens are single use). */
 async function refreshToken(role: Exclude<Role, 'NONE'>): Promise<string> {
+  return (await tokens(role)).refresh;
+}
+
+/** An access token for a design account, for tests that check what the API saved. */
+export async function accessToken(role: Exclude<Role, 'NONE'>): Promise<string> {
+  return (await tokens(role)).access;
+}
+
+/** Signs a design account in. The API allows 10 sign-ins a minute per address, so a 429 waits for the next minute. */
+async function tokens(role: Exclude<Role, 'NONE'>): Promise<{ access: string; refresh: string }> {
   const a = accounts();
   const password = process.env.DESIGN_PASSWORD ?? a.DESIGN_PASSWORD;
   for (let attempt = 1; ; attempt++) {
@@ -57,7 +64,7 @@ async function refreshToken(role: Exclude<Role, 'NONE'>): Promise<string> {
       continue;
     }
     if (!res.ok) throw new Error(`The design API refused ${role}'s sign-in (${res.status}). Is it running on ${API}?`);
-    return ((await res.json()) as { refresh: string }).refresh;
+    return (await res.json()) as { access: string; refresh: string };
   }
 }
 

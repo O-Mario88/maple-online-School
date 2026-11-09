@@ -36,6 +36,11 @@ const STEP_TONES = ['red', 'orange', 'purple', 'blue'] as const;
 const pct = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 100));
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const yearOf = (t: Term) => t.start_date.slice(0, 4);
+/**
+ * Cash or bank received, in the desktop quick actions and the phone menu alike: one action, so the
+ * phone can't lose it again (audit SC-018).
+ */
+const RECORD_PAYMENT = { desk: 'Record Manual Payment', phone: 'Record a payment', body: 'Cash or bank received', icon: 'wallet' } as const;
 
 /** Fees & Finance for the school's finance staff: the designed page on the finance API. */
 export function LiveFees() {
@@ -102,14 +107,14 @@ function SchoolFees({ school, schools, onSchool, person }: SchoolFeesProps) {
   const shownPlanTerm = planTerm ?? term?.id ?? null;
   const open = (name: SheetName) => setSheet(name);
 
-  const sendReminders = () =>
-    remind.mutate(school.id, {
-      onSuccess: (r) => {
-        setReminded(new Set(overview.arrears.map((a) => String(a.student))));
-        toast(r.reminded === 0 ? 'Every family in arrears already had a reminder today.' : `Reminded ${plural(r.reminded, 'family', 'families')} in the app.${r.skipped ? ` ${r.skipped} already had one today.` : ''}`);
-      },
-      onError: (e) => toast(e.message),
-    });
+  const sendReminders = async () => {
+    const sent = await remind.submit(school.id);
+    if (sent.status === 'failed') return toast(sent.error.message);
+    if (sent.status !== 'done') return;
+    const r = sent.value;
+    setReminded(new Set(overview.arrears.map((a) => String(a.student))));
+    toast(r.reminded === 0 ? 'Every family in arrears already had a reminder today.' : `Reminded ${plural(r.reminded, 'family', 'families')} in the app.${r.skipped ? ` ${r.skipped} already had one today.` : ''}`);
+  };
   const statements = () => saveCsv(exportFileName(school.name, new Date(), 'statements'), feeStatementsCsv(overview.invoices)).catch((e: Error) => toast(e.message));
 
   const board = liveBoard({
@@ -132,7 +137,7 @@ function SchoolFees({ school, schools, onSchool, person }: SchoolFeesProps) {
       setBursaryFor(id);
       open('bursary');
     },
-    remind: { label: 'Send Reminders', icon: 'chat', tone: 'green', onPress: sendReminders, busy: remind.isPending },
+    remind: { label: 'Send Reminders', icon: 'chat', tone: 'green', onPress: sendReminders, busy: remind.busy },
     statements,
   });
   const close = () => setSheet(null);
@@ -216,6 +221,7 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
   const boxes = pickerBoxes(p);
   const grades = [ALL_GRADES, ...new Set(o.structures.map((s) => s.grade))];
   const structures = o.structures.filter((s) => p.grade === ALL_GRADES || s.grade === p.grade);
+  const recordPayment = () => x.open('payment');
   const trendMax = Math.max(0, ...o.trend.map((t) => t.collected + t.outstanding));
   const covers = (b: Bursary) => `${b.percent}% ${b.applies_to === 'tuition' ? 'tuition' : 'all fees'}`;
   return {
@@ -246,7 +252,7 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
       { label: 'Manage Scholarships', icon: 'cap', tone: 'blue', tab: 'Scholarships & Bursaries' },
       { label: 'Set Installment Deadlines', icon: 'calendar', tone: 'blue', onPress: () => x.open('plan') },
       { ...x.remind, label: 'Send Arrears Reminders' },
-      { label: 'Record Manual Payment', icon: 'wallet', tone: 'blue', onPress: () => x.open('payment') },
+      { label: RECORD_PAYMENT.desk, icon: RECORD_PAYMENT.icon, tone: 'blue', onPress: recordPayment },
       { label: 'Generate Fee Statements', icon: 'doc', tone: 'blue', onPress: x.statements },
     ],
     structures: {
@@ -301,6 +307,7 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
       right: boxes.phone,
       main: { label: 'View Collection Details', onPress: () => x.open('collection') },
       menu: [
+        { title: RECORD_PAYMENT.phone, body: RECORD_PAYMENT.body, icon: RECORD_PAYMENT.icon, tone: 'blue', onPress: recordPayment },
         { title: 'Fee Structures', body: 'Set tuition, boarding, exams, etc.', icon: 'settings', tone: 'blue', onPress: () => x.open('structures') },
         { title: 'Scholarships & Bursaries', body: 'Manage student financial support', icon: 'cap', tone: 'green', onPress: () => x.openBursary(null) },
         { title: 'Installment Schedules', body: 'Set payment deadlines', icon: 'calendar', tone: 'purple', onPress: () => x.open('plan') },

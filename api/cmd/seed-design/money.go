@@ -129,6 +129,8 @@ func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor
 	_, _, err = fin.RecordPayment(s.ctx, finance.NewPayment{
 		Invoice: invoice, AmountMinor: min(amountMinor, invoice.BalanceMinor), Method: how, Status: paidStatus,
 		IdempotencyKey: "design-" + ref, By: by, ReceivedAt: at,
+		// Sample history: two equal installments on one invoice are meant, not a slip.
+		ConfirmDuplicate: true,
 	})
 	if err != nil {
 		return fmt.Errorf("payment by %s: %w", studentName, err)

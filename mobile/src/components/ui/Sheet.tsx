@@ -5,6 +5,8 @@ import { Icon } from '@/components/icon';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 
+import { type PressAction, usePressOnce } from './press-once';
+
 const INK = Palette.blue950g;
 const BLUE = Maple.blue;
 
@@ -40,21 +42,29 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
 
 interface SheetButtonProps {
   label: string;
-  onPress: () => void;
+  /** An action that returns a promise keeps the button busy, and ignores further presses, until it settles. */
+  onPress: PressAction;
   primary?: boolean;
   disabled?: boolean;
+  /** The form's own "saving" state, for work started elsewhere. */
+  busy?: boolean;
+  /** Shown instead of the label while busy, e.g. "Recording…". */
+  busyLabel?: string;
 }
 
 /** A full-width button for a sheet's actions: blue when it is the main one, outlined otherwise. */
-export function SheetButton({ label, onPress, primary = false, disabled = false }: SheetButtonProps) {
+export function SheetButton({ label, onPress, primary = false, disabled = false, busy = false, busyLabel }: SheetButtonProps) {
+  const { press, running } = usePressOnce(onPress);
+  const working = busy || running;
+  const inactive = disabled || working;
   return (
     <Pressable
-      style={[styles.button, primary ? styles.primary : styles.outline, disabled && styles.disabled]}
-      onPress={onPress}
-      disabled={disabled}
+      style={[styles.button, primary ? styles.primary : styles.outline, inactive && styles.disabled]}
+      onPress={press}
+      disabled={inactive}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}>
-      <Text style={[styles.buttonText, primary && styles.primaryText]}>{label}</Text>
+      accessibilityState={{ disabled: inactive, busy: working }}>
+      <Text style={[styles.buttonText, primary && styles.primaryText]}>{working && busyLabel ? busyLabel : label}</Text>
     </Pressable>
   );
 }

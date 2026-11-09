@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type PressAction, usePressOnce } from '@/components/ui/press-once';
 import { Maple } from '@/constants/maple';
 
 /** The designed pages' form pieces: white cards, pill choices, labelled inputs and a blue button. */
@@ -56,17 +57,33 @@ export function FormMessage({ text, good = false }: { text: string | null | unde
   );
 }
 
-export function PrimaryButton({ label, busy = false, onPress }: { label: string; busy?: boolean; onPress: () => void }) {
+/** The form's main button. An action that returns a promise keeps it busy, and ignores further presses, until it settles. */
+export function PrimaryButton({ label, busy = false, onPress }: { label: string; busy?: boolean; onPress: PressAction }) {
+  const { press, running } = usePressOnce(onPress);
+  const working = busy || running;
   return (
-    <Pressable style={[styles.primary, busy && styles.busy]} onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }}>
-      {busy ? <ActivityIndicator color={Maple.surface} /> : <Text style={styles.primaryText}>{label}</Text>}
+    <Pressable
+      style={[styles.primary, working && styles.busy]}
+      onPress={press}
+      disabled={working}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: working, busy: working }}>
+      {working ? <ActivityIndicator color={Maple.surface} /> : <Text style={styles.primaryText}>{label}</Text>}
     </Pressable>
   );
 }
 
-export function OutlineButton({ label, onPress, accessibilityLabel }: { label: string; onPress: () => void; accessibilityLabel?: string }) {
+export function OutlineButton({ label, onPress, accessibilityLabel }: { label: string; onPress: PressAction; accessibilityLabel?: string }) {
+  const { press, running } = usePressOnce(onPress);
   return (
-    <Pressable style={styles.outline} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}>
+    <Pressable
+      style={[styles.outline, running && styles.busy]}
+      onPress={press}
+      disabled={running}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: running, busy: running }}>
       <Text style={styles.outlineText}>{label}</Text>
     </Pressable>
   );

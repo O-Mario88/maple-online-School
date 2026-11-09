@@ -30,15 +30,13 @@ function ClassReports({ cls, term }: { cls: Class; term: Term }) {
   const counts = reportCounts(rows);
   const drafts = rows.flatMap((r) => (r.report && !r.report.is_published ? [r.report.id] : []));
 
-  const prepare = () =>
-    generate.mutate(
-      { class: cls.id, term: term.id },
-      {
-        onSuccess: (d) =>
-          toast(`Prepared ${countOf(d.generated, 'report card')} for ${cls.title}.${d.already_published ? ` ${countOf(d.already_published, 'was', 'were')} already published.` : ''}`),
-        onError: (e) => toast(e.message),
-      },
-    );
+  const prepare = async () => {
+    const prepared = await generate.submit({ class: cls.id, term: term.id });
+    if (prepared.status === 'failed') return toast(prepared.error.message);
+    if (prepared.status !== 'done') return;
+    const d = prepared.value;
+    toast(`Prepared ${countOf(d.generated, 'report card')} for ${cls.title}.${d.already_published ? ` ${countOf(d.already_published, 'was', 'were')} already published.` : ''}`);
+  };
 
   const publishDrafts = () => {
     if (!confirmPublish) return setConfirmPublish(true);
@@ -64,7 +62,7 @@ function ClassReports({ cls, term }: { cls: Class; term: Term }) {
       <Card title={`${cls.title} · ${term.name}`} subtitle="Drafts are only seen by staff until they are published" icon="clipboard">
         <ChipRow>
           <Button label="Enter marks" variant="secondary" icon="edit" onPress={() => router.push(`/marks/${cls.id}`)} />
-          <Button label={counts.draft + counts.published > 0 ? 'Prepare again from marks' : 'Prepare report cards'} variant="secondary" icon="sync" busy={generate.isPending} onPress={prepare} />
+          <Button label={counts.draft + counts.published > 0 ? 'Prepare again from marks' : 'Prepare report cards'} variant="secondary" icon="sync" busy={generate.busy} onPress={prepare} />
           {drafts.length > 0 ? (
             <Button
               label={confirmPublish ? `Tap again to publish ${countOf(drafts.length, 'report card')} to families` : `Publish ${countOf(drafts.length, 'draft')}`}

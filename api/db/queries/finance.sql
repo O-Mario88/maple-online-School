@@ -111,11 +111,19 @@ WHERE id = sqlc.arg(id);
 
 -- name: CreatePayment :one
 INSERT INTO fin_payments (school_id, student_id, invoice_id, amount_minor, currency, method, status, payer_phone,
-                          provider, provider_reference, idempotency_key, initiated_by, created_at)
+                          provider, provider_reference, idempotency_key, initiated_by, created_at, recorded_at)
 VALUES (sqlc.arg(school_id), sqlc.arg(student_id), sqlc.narg(invoice_id), sqlc.arg(amount_minor), sqlc.arg(currency), sqlc.arg(method),
         sqlc.arg(status), sqlc.arg(payer_phone), sqlc.arg(provider), sqlc.narg(provider_reference), sqlc.narg(idempotency_key),
-        sqlc.narg(initiated_by), COALESCE(sqlc.narg(created_at)::timestamptz, now()))
+        sqlc.narg(initiated_by), COALESCE(sqlc.narg(created_at)::timestamptz, now()), sqlc.arg(recorded_at))
 RETURNING id;
+
+-- name: RecentPaymentLike :one
+-- The latest successful payment of this amount on the invoice entered since a moment (audit PV-001).
+SELECT id, COALESCE(receipt_number, '')::text AS receipt_number, recorded_at
+FROM fin_payments
+WHERE invoice_id = $1 AND amount_minor = $2 AND status = 'successful' AND recorded_at >= $3
+ORDER BY recorded_at DESC
+LIMIT 1;
 
 -- name: PaymentByIdempotencyKey :one
 SELECT id FROM fin_payments WHERE school_id = $1 AND idempotency_key = $2;

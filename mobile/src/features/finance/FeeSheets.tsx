@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Body, Chip, ChipRow, ErrorText, Field } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { formatMoney, type Invoice, parseAmount, type SchoolChoice } from '@/lib/finance/fees';
-import { useAddFeeItem, useFeeItems, useGenerateInvoices, useRecordPayment } from '@/lib/finance/queries';
+import { DuplicatePaymentError, type PaymentInput, useAddFeeItem, useFeeItems, useGenerateInvoices, useRecordPayment } from '@/lib/finance/queries';
 import { parseDueDay, parsePastDay } from '@/lib/format/dates';
 import { useClasses, useClassLevels } from '@/lib/school/queries';
 import { useTerms } from '@/lib/school/timetable-queries';
 import { toast } from '@/lib/toast';
+
+import { DuplicatePaymentPrompt } from './DuplicatePaymentPrompt';
 
 /** The pop-up forms on the designed Fees page: each saves through the finance API. */
 
@@ -41,21 +43,16 @@ export function AddFeeSheet({ school, visible, onClose }: SheetProps) {
     onClose();
   };
 
-  const save = () => {
+  const save = async () => {
     const minor = parseAmount(amount);
     if (!name.trim()) return setProblem('Give the fee a name, for example Tuition.');
     if (!minor) return setProblem('Enter the amount in whole shillings, for example 450,000.');
     setProblem(null);
-    add.mutate(
-      { school: school.id, name: name.trim(), amount_minor: minor, currency: 'UGX', ...(level !== null ? { class_level: level } : {}), ...(term !== null ? { term } : {}) },
-      {
-        onSuccess: (fee) => {
-          toast(`${fee.name} added at ${formatMoney(fee.amount_minor, fee.currency)}.`);
-          close();
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const r = await add.submit({ school: school.id, name: name.trim(), amount_minor: minor, currency: 'UGX', ...(level !== null ? { class_level: level } : {}), ...(term !== null ? { term } : {}) });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    toast(`${r.value.name} added at ${formatMoney(r.value.amount_minor, r.value.currency)}.`);
+    close();
   };
 
   return (
@@ -77,7 +74,7 @@ export function AddFeeSheet({ school, visible, onClose }: SheetProps) {
         ))}
       </ChipRow>
       <ErrorText message={problem} />
-      <SheetButton primary label={add.isPending ? 'Saving…' : 'Add fee'} onPress={save} disabled={add.isPending} />
+      <SheetButton primary label="Add fee" busyLabel="Saving…" onPress={save} busy={add.busy} />
     </Sheet>
   );
 }
@@ -103,22 +100,18 @@ export function InvoiceClassSheet({ school, visible, onClose, fee = null }: Shee
     onClose();
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (classId === null) return setProblem('Choose the class to bill.');
     if (chosen.length === 0) return setProblem('Choose at least one fee.');
     const day = due.trim() ? parseDueDay(due) : null;
     if (day && 'error' in day) return setProblem(day.error);
     setProblem(null);
-    generate.mutate(
-      { class: classId, fee_items: [...chosen], ...(day ? { due_date: day.iso.slice(0, 10) } : {}) },
-      {
-        onSuccess: (res) => {
-          toast(`Created ${res.created} invoice${res.created === 1 ? '' : 's'}${res.skipped ? `; ${res.skipped} learner${res.skipped === 1 ? ' was' : 's were'} already billed` : ''}. Each family has a note in the app.`);
-          close();
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const r = await generate.submit({ class: classId, fee_items: [...chosen], ...(day ? { due_date: day.iso.slice(0, 10) } : {}) });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    const res = r.value;
+    toast(`Created ${res.created} invoice${res.created === 1 ? '' : 's'}${res.skipped ? `; ${res.skipped} learner${res.skipped === 1 ? ' was' : 's were'} already billed` : ''}. Each family has a note in the app.`);
+    close();
   };
 
   return (
@@ -140,7 +133,7 @@ export function InvoiceClassSheet({ school, visible, onClose, fee = null }: Shee
       <Field label="Due day (DD/MM/YYYY, optional)" value={due} onChangeText={setDue} placeholder="30/11/2026" autoCorrect={false} />
       {total > 0 ? <Body>{`Each learner is billed ${formatMoney(total, 'UGX')}.`}</Body> : null}
       <ErrorText message={problem} />
-      <SheetButton primary label={generate.isPending ? 'Creating…' : 'Create invoices'} onPress={submit} disabled={generate.isPending} />
+      <SheetButton primary label="Create invoices" busyLabel="Creating…" onPress={submit} busy={generate.busy} />
     </Sheet>
   );
 }
@@ -158,6 +151,8 @@ export function RecordPaymentSheet({ school, visible, onClose, invoices }: Sheet
   const query = search.trim().toLowerCase();
   const matches = open.filter((i) => !query || i.student_name.toLowerCase().includes(query) || i.number.toLowerCase().includes(query)).slice(0, MATCHES);
   const inv = open.find((i) => i.id === invoiceId) ?? null;
+  // A payment the API held because the same amount was entered on the invoice a moment ago.
+  const [held, setHeld] = useState<{ error: DuplicatePaymentError; input: PaymentInput } | null>(null);
 
   const close = () => {
     setSearch('');
@@ -166,26 +161,28 @@ export function RecordPaymentSheet({ school, visible, onClose, invoices }: Sheet
     setAmount('');
     setReceived('');
     setProblem(null);
+    setHeld(null);
     onClose();
   };
 
-  const submit = () => {
+  const send = async (input: PaymentInput) => {
+    const r = await record.submit(input);
+    if (r.status === 'failed' && r.error instanceof DuplicatePaymentError) return setHeld({ error: r.error, input });
+    setHeld(null);
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    toast(`Recorded ${formatMoney(r.value.amount_minor, r.value.currency)} for ${r.value.student_name}. Receipt ${r.value.receipt_number}.`);
+    close();
+  };
+
+  const submit = async () => {
     if (!inv) return setProblem('Choose the learner who paid.');
     const minor = parseAmount(amount);
     if (!minor || minor > inv.balance_minor) return setProblem(`Enter an amount up to ${formatMoney(inv.balance_minor, inv.currency)}.`);
     const day = received.trim() ? parsePastDay(received) : null;
     if (day && 'error' in day) return setProblem(day.error);
     setProblem(null);
-    record.mutate(
-      { invoice: inv.id, amount_minor: minor, method, ...(day ? { received_on: day.day } : {}) },
-      {
-        onSuccess: (p) => {
-          toast(`Recorded ${formatMoney(p.amount_minor, p.currency)} for ${p.student_name}. Receipt ${p.receipt_number}.`);
-          close();
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    await send({ invoice: inv.id, amount_minor: minor, method, ...(day ? { received_on: day.day } : {}) });
   };
 
   return (
@@ -206,7 +203,17 @@ export function RecordPaymentSheet({ school, visible, onClose, invoices }: Sheet
       {inv ? <Body muted>{`Up to ${formatMoney(inv.balance_minor, inv.currency)} on ${inv.number}.`}</Body> : null}
       <Field label="Day received (DD/MM/YYYY, leave empty for today)" value={received} onChangeText={setReceived} placeholder="05/11/2026" autoCorrect={false} />
       <ErrorText message={problem} />
-      <SheetButton primary label={record.isPending ? 'Recording…' : 'Record payment'} onPress={submit} disabled={record.isPending} />
+      {held ? (
+        <DuplicatePaymentPrompt
+          held={held.error}
+          amountMinor={held.input.amount_minor}
+          currency={inv?.currency ?? 'UGX'}
+          onConfirm={() => send({ ...held.input, confirm_duplicate: true })}
+          onCancel={() => setHeld(null)}
+        />
+      ) : (
+        <SheetButton primary label="Record payment" busyLabel="Recording…" onPress={submit} busy={record.busy} />
+      )}
     </Sheet>
   );
 }

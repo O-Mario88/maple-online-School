@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Choice, Choices, FORM, FormCard, FormLabel, FormMessage, FormRow, Input, OutlineButton, PrimaryButton } from '@/features/shared/DesignForm';
-import { lessonWhen, parseLessonTime, upcomingLessons } from '@/lib/lessons/lessons';
+import { type Lesson, lessonWhen, parseLessonTime, upcomingLessons } from '@/lib/lessons/lessons';
 import { providerFor } from '@/lib/lessons/live';
 import { useAddLiveSession, useLessons, useLiveSessions, usePlanLesson, usePublishLesson } from '@/lib/lessons/queries';
 import { useClasses } from '@/lib/school/queries';
@@ -12,26 +12,33 @@ import { Maple } from '@/constants/maple';
 /** Draft lessons for staff to publish. */
 function Drafts() {
   const lessons = useLessons();
-  const publish = usePublishLesson();
   const drafts = useMemo(() => upcomingLessons(lessons.data ?? [], new Date()).filter((l) => l.access_mode === 'draft'), [lessons.data]);
   if (drafts.length === 0) return null;
   return (
     <FormCard title="Drafts">
       {drafts.map((l) => (
-        <View key={l.id} style={styles.row}>
-          <View style={styles.flex}>
-            <Text style={styles.rowTitle}>{l.title}</Text>
-            <Text style={styles.muted}>{[lessonWhen(l.scheduled_at), l.class_title].filter(Boolean).join(' · ')}</Text>
-          </View>
-          <OutlineButton
-            label="Publish"
-            accessibilityLabel={`Publish ${l.title}`}
-            onPress={() => publish.mutate(l.id, { onSuccess: () => toast(`${l.title} published. Learners can see it now.`) })}
-          />
-        </View>
+        <DraftRow key={l.id} lesson={l} />
       ))}
-      <FormMessage text={publish.error?.message} />
     </FormCard>
+  );
+}
+
+/** One draft with its own Publish, so publishing one doesn't hold up the others. */
+function DraftRow({ lesson: l }: { lesson: Lesson }) {
+  const publish = usePublishLesson();
+  const onPublish = async () => {
+    const done = await publish.submit(l.id);
+    if (done.status === 'done') toast(`${l.title} published. Learners can see it now.`);
+  };
+  return (
+    <View style={styles.row}>
+      <View style={styles.flex}>
+        <Text style={styles.rowTitle}>{l.title}</Text>
+        <Text style={styles.muted}>{[lessonWhen(l.scheduled_at), l.class_title].filter(Boolean).join(' · ')}</Text>
+        <FormMessage text={publish.error?.message} />
+      </View>
+      <OutlineButton label="Publish" accessibilityLabel={`Publish ${l.title}`} onPress={onPublish} />
+    </View>
   );
 }
 
@@ -52,13 +59,10 @@ function PlanLesson() {
     const message = !title.trim() ? 'Give the lesson a title.' : when.error;
     setProblem(message);
     if (message || !when.value) return;
-    await plan.mutateAsync({ parent_class: chosen, title: title.trim(), scheduled_at: when.value, access_mode: 'draft' }).then(
-      () => {
-        setTitle('');
-        toast('Lesson saved as a draft. Publish it when you’re ready.');
-      },
-      () => undefined,
-    );
+    const saved = await plan.submit({ parent_class: chosen, title: title.trim(), scheduled_at: when.value, access_mode: 'draft' });
+    if (saved.status !== 'done') return;
+    setTitle('');
+    toast('Lesson saved as a draft. Publish it when you’re ready.');
   };
 
   return (
@@ -75,7 +79,7 @@ function PlanLesson() {
         <Input label="Time (HH:MM)" value={time} onChangeText={setTime} placeholder="08:00" autoCorrect={false} />
       </FormRow>
       <FormMessage text={problem ?? plan.error?.message} />
-      <PrimaryButton label="Save as draft" busy={plan.isPending} onPress={save} />
+      <PrimaryButton label="Save as draft" busy={plan.busy} onPress={save} />
     </FormCard>
   );
 }
@@ -99,13 +103,10 @@ function AddMeetingLink() {
     const provider = providerFor(link);
     setProblem(provider ? null : 'Paste a Google Meet (https://meet.google.com/…) or Zoom link.');
     if (!provider) return;
-    await add.mutateAsync({ lesson: chosen, meeting_link: link.trim(), provider }).then(
-      () => {
-        setLink('');
-        toast('Live session added. Learners can join from Classes.');
-      },
-      () => undefined,
-    );
+    const saved = await add.submit({ lesson: chosen, meeting_link: link.trim(), provider });
+    if (saved.status !== 'done') return;
+    setLink('');
+    toast('Live session added. Learners can join from Classes.');
   };
 
   return (
@@ -118,7 +119,7 @@ function AddMeetingLink() {
       </Choices>
       <Input label="Meeting link" value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" placeholder="https://meet.google.com/…" />
       <FormMessage text={problem ?? add.error?.message} />
-      <PrimaryButton label="Add live session" busy={add.isPending} onPress={save} />
+      <PrimaryButton label="Add live session" busy={add.busy} onPress={save} />
     </FormCard>
   );
 }

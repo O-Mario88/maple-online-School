@@ -39,16 +39,36 @@ type NewPayment struct {
 	By             int64
 	// ReceivedAt is when the bursar was handed the money, if not now (cash banked yesterday, imported history).
 	ReceivedAt *time.Time
+	// ConfirmDuplicate records a cash or bank payment even when the same amount was entered on the
+	// invoice within duplicateWindow.
+	ConfirmDuplicate bool
+}
+
+// DuplicateError is a cash or bank payment held for confirmation: the same amount was entered on
+// the same invoice a moment ago (audit PV-001).
+type DuplicateError struct {
+	Receipt    string
+	RecordedAt time.Time
+}
+
+func (e *DuplicateError) Error() string {
+	return "possible duplicate of " + e.Receipt
 }
 
 // PostgresStore implements Store.
 type PostgresStore struct {
 	pool *pgxpool.Pool
 	q    *dbgen.Queries
+	// now is the store's clock; tests move it to check time windows.
+	now func() time.Time
 }
 
+// duplicateWindow is how long after a manual payment the same amount on the same invoice is
+// held for confirmation (audit PV-001).
+const duplicateWindow = 2 * time.Minute
+
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
-	return &PostgresStore{pool: pool, q: dbgen.New(pool)}
+	return &PostgresStore{pool: pool, q: dbgen.New(pool), now: time.Now}
 }
 
 func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (Viewer, error) {
@@ -315,12 +335,18 @@ func (s *PostgresStore) RecordPayment(ctx context.Context, p NewPayment) (int64,
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("check idempotency key: %w", err)
 		}
+		now := s.now()
+		if p.Status == statusSucceeded && !p.ConfirmDuplicate {
+			if err := heldAsDuplicate(ctx, q, p, now); err != nil {
+				return err
+			}
+		}
 		invoice := p.Invoice.ID
 		paymentID, err = q.CreatePayment(ctx, dbgen.CreatePaymentParams{
 			SchoolID: p.Invoice.School, StudentID: p.Invoice.Student, InvoiceID: id(&invoice), AmountMinor: p.AmountMinor,
 			Currency: p.Invoice.Currency, Method: p.Method, Status: statusPending, PayerPhone: p.Phone, Provider: p.Provider,
 			IdempotencyKey: pgtype.Text{String: p.IdempotencyKey, Valid: true}, InitiatedBy: person(p.By),
-			CreatedAt: stamp(p.ReceivedAt),
+			CreatedAt: stamp(p.ReceivedAt), RecordedAt: pgtype.Timestamptz{Time: now, Valid: true},
 		})
 		if err != nil {
 			return fmt.Errorf("record payment: %w", err)
@@ -332,6 +358,22 @@ func (s *PostgresStore) RecordPayment(ctx context.Context, p NewPayment) (int64,
 		return settle(ctx, q, paymentID, p.By, p.ReceivedAt)
 	})
 	return paymentID, created, err
+}
+
+// heldAsDuplicate returns a DuplicateError when the same amount was entered on the invoice within
+// duplicateWindow of now. It runs under the school's ledger lock, so two entries can't both pass it.
+func heldAsDuplicate(ctx context.Context, q *dbgen.Queries, p NewPayment, now time.Time) error {
+	earlier, err := q.RecentPaymentLike(ctx, dbgen.RecentPaymentLikeParams{
+		InvoiceID: pgtype.Int8{Int64: p.Invoice.ID, Valid: true}, AmountMinor: p.AmountMinor,
+		RecordedAt: pgtype.Timestamptz{Time: now.Add(-duplicateWindow), Valid: true},
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("check for a duplicate payment: %w", err)
+	}
+	return &DuplicateError{Receipt: earlier.ReceiptNumber, RecordedAt: earlier.RecordedAt.Time}
 }
 
 func (s *PostgresStore) SetProviderReference(ctx context.Context, paymentID int64, ref string) error {

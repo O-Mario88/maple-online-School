@@ -22,13 +22,10 @@ function MarkOne({ s, waiting, onDone }: { s: Submission; waiting: number; onDon
   const save = async () => {
     setTried(true);
     if (problem) return;
-    await grade.mutateAsync({ submission: s.id, score: String(Number(score)), feedback: comment.trim() }).then(
-      () => {
-        toast(`Marked ${name}’s work.`);
-        onDone();
-      },
-      () => undefined,
-    );
+    const marked = await grade.submit({ submission: s.id, score: String(Number(score)), feedback: comment.trim() });
+    if (marked.status !== 'done') return;
+    toast(`Marked ${name}’s work.`);
+    onDone();
   };
 
   return (
@@ -40,7 +37,7 @@ function MarkOne({ s, waiting, onDone }: { s: Submission; waiting: number; onDon
         <Field label="Score" value={score} onChangeText={setScore} keyboardType="decimal-pad" placeholder={`0 to ${trimDecimal(max)}`} />
         <Field label="Comment" value={comment} onChangeText={setComment} multiline maxLength={5000} placeholder="What went well, and one thing to fix" />
         <ErrorText message={(tried ? problem : null) ?? grade.error?.message} />
-        <Button label="Save and next" icon="check" onPress={save} busy={grade.isPending} disabled={!assignment.data} />
+        <Button label="Save and next" busyLabel="Saving…" icon="check" onPress={save} busy={grade.busy} disabled={!assignment.data} />
         <Row title={`${waiting} waiting`} detail="Oldest first" />
       </Card>
     </Grid>

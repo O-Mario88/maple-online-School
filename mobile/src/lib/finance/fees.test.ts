@@ -1,4 +1,4 @@
-import { financeSchools, formatMoney, formatMoneyCompact, invoiceStatusLabel, newIdempotencyKey, parseAmount } from './fees';
+import { financeSchools, formatMoney, formatMoneyCompact, invoiceStatusLabel, parseAmount } from './fees';
 
 describe('formatMoney', () => {
   it('shows whole shillings with separators', () => {
@@ -19,14 +19,6 @@ describe('financeSchools', () => {
       { id: 1, name: 'Hill School' },
       { id: 2, name: 'Lake School' },
     ]);
-  });
-});
-
-describe('newIdempotencyKey', () => {
-  it('is different every time', () => {
-    const keys = new Set(Array.from({ length: 50 }, () => newIdempotencyKey()));
-    expect(keys.size).toBe(50);
-    expect([...keys][0].length).toBeLessThanOrEqual(100);
   });
 });
 

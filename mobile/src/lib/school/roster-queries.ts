@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 
 import type { SchoolMember } from './types';
 
@@ -23,25 +24,25 @@ export function useMembers() {
 /** Suspend or reactivate a member; the API refuses to remove a school's last leader. */
 export function useSetMemberStatus() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, status }: { id: number; status: 'active' | 'suspended' }): Promise<SchoolMember> => {
+  return useSubmit(
+    async ({ id, status }: { id: number; status: 'active' | 'suspended' }): Promise<SchoolMember> => {
       const { data, error } = await api.PATCH('/api/v1/institution-memberships/{id}/', { params: { path: { id } }, body: { status } });
       if (error || !data) fail(error as { detail?: string } | undefined, 'Could not change this person’s access.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['members'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['members'] }),
+  );
 }
 
 /** Put a learner of the school on a class list. */
 export function useEnrol() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ classId, student }: { classId: number; student: number }) => {
-      const { data, error } = await api.POST('/api/v1/class-enrollments/', { body: { enrolled_class: classId, student } });
+  return useSubmit(
+    async ({ classId, student }: { classId: number; student: number }, key) => {
+      const { data, error } = await api.POST('/api/v1/class-enrollments/', { params: { header: { 'Idempotency-Key': key } }, body: { enrolled_class: classId, student } });
       if (error || !data) fail(error as { detail?: string } | undefined, 'Could not add the learner to the class.');
       return data;
     },
-    onSuccess: (_d, v) => client.invalidateQueries({ queryKey: ['roster', v.classId] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['roster'] }),
+  );
 }

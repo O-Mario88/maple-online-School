@@ -342,6 +342,9 @@ type paymentInput struct {
 	Method      string `json:"method"`
 	Phone       string `json:"phone"`
 	ReceivedOn  string `json:"received_on"`
+	// ConfirmDuplicate records a cash or bank payment that matches one entered on the invoice a
+	// moment ago (the bursar has said it is a second payment, not a slip).
+	ConfirmDuplicate bool `json:"confirm_duplicate"`
 }
 
 // schoolZone is Kampala's clock (UTC+3 all year, no daylight saving): the day a bursar means.
@@ -414,8 +417,13 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	paymentID, created, err := h.store.RecordPayment(r.Context(), NewPayment{
 		Invoice: inv, AmountMinor: in.AmountMinor, Method: in.Method, Status: statusSucceeded, IdempotencyKey: key, By: v.UserID,
-		ReceivedAt: at,
+		ReceivedAt: at, ConfirmDuplicate: in.ConfirmDuplicate,
 	})
+	var dup *DuplicateError
+	if errors.As(err, &dup) {
+		possibleDuplicate(w, dup, money(in.AmountMinor, inv.Currency))
+		return
+	}
 	if err != nil {
 		serverError(w, "record payment", err)
 		return
@@ -680,6 +688,17 @@ func queryID(s string) *int64 {
 		return nil
 	}
 	return &n
+}
+
+// possibleDuplicate answers 409 for a payment held for confirmation, naming the earlier receipt and
+// when it was entered, so the app can ask "Record it again?" and resend with confirm_duplicate.
+func possibleDuplicate(w http.ResponseWriter, dup *DuplicateError, amount string) {
+	httpx.WriteJSON(w, http.StatusConflict, map[string]any{
+		"code":           "possible_duplicate",
+		"detail":         amount + " was recorded for this invoice at " + dup.RecordedAt.In(schoolZone).Format("15:04") + " (" + dup.Receipt + "). Send it again with confirm_duplicate to record a second payment.",
+		"receipt_number": dup.Receipt,
+		"recorded_at":    dup.RecordedAt,
+	})
 }
 
 func badRequest(w http.ResponseWriter, msg string) {

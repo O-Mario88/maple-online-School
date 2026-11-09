@@ -390,10 +390,10 @@ func (q *Queries) CreateJournal(ctx context.Context, arg CreateJournalParams) (i
 const createPayment = `-- name: CreatePayment :one
 
 INSERT INTO fin_payments (school_id, student_id, invoice_id, amount_minor, currency, method, status, payer_phone,
-                          provider, provider_reference, idempotency_key, initiated_by, created_at)
+                          provider, provider_reference, idempotency_key, initiated_by, created_at, recorded_at)
 VALUES ($1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11,
-        $12, COALESCE($13::timestamptz, now()))
+        $12, COALESCE($13::timestamptz, now()), $14)
 RETURNING id
 `
 
@@ -411,6 +411,7 @@ type CreatePaymentParams struct {
 	IdempotencyKey    pgtype.Text
 	InitiatedBy       pgtype.Int8
 	CreatedAt         pgtype.Timestamptz
+	RecordedAt        pgtype.Timestamptz
 }
 
 // ---- payments ------------------------------------------------------------------------
@@ -429,6 +430,7 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (i
 		arg.IdempotencyKey,
 		arg.InitiatedBy,
 		arg.CreatedAt,
+		arg.RecordedAt,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -1162,6 +1164,34 @@ func (q *Queries) PaymentByIdempotencyKey(ctx context.Context, arg PaymentByIdem
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const recentPaymentLike = `-- name: RecentPaymentLike :one
+SELECT id, COALESCE(receipt_number, '')::text AS receipt_number, recorded_at
+FROM fin_payments
+WHERE invoice_id = $1 AND amount_minor = $2 AND status = 'successful' AND recorded_at >= $3
+ORDER BY recorded_at DESC
+LIMIT 1
+`
+
+type RecentPaymentLikeParams struct {
+	InvoiceID   pgtype.Int8
+	AmountMinor int64
+	RecordedAt  pgtype.Timestamptz
+}
+
+type RecentPaymentLikeRow struct {
+	ID            int64
+	ReceiptNumber string
+	RecordedAt    pgtype.Timestamptz
+}
+
+// The latest successful payment of this amount on the invoice entered since a moment (audit PV-001).
+func (q *Queries) RecentPaymentLike(ctx context.Context, arg RecentPaymentLikeParams) (RecentPaymentLikeRow, error) {
+	row := q.db.QueryRow(ctx, recentPaymentLike, arg.InvoiceID, arg.AmountMinor, arg.RecordedAt)
+	var i RecentPaymentLikeRow
+	err := row.Scan(&i.ID, &i.ReceiptNumber, &i.RecordedAt)
+	return i, err
 }
 
 const remindedRecently = `-- name: RemindedRecently :one

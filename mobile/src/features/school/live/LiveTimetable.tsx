@@ -17,13 +17,12 @@ function DayCard({ name, lessons }: { name: string; lessons: readonly Slot[] }) 
   const remove = useRemoveLesson();
   const [confirming, setConfirming] = useState<number | null>(null);
 
-  const onRemove = (s: Slot) => {
+  const onRemove = async (s: Slot) => {
     if (confirming !== s.id) return setConfirming(s.id);
-    remove.mutate(s.id, {
-      onSuccess: () => toast(`Removed ${s.class_title} at ${s.start_time}.`),
-      onError: (e) => toast(e.message),
-      onSettled: () => setConfirming(null),
-    });
+    const removed = await remove.submit(s.id);
+    setConfirming(null);
+    if (removed.status === 'done') toast(`Removed ${s.class_title} at ${s.start_time}.`);
+    if (removed.status === 'failed') toast(removed.error.message);
   };
 
   return (
@@ -39,7 +38,7 @@ function DayCard({ name, lessons }: { name: string; lessons: readonly Slot[] }) 
               compact
               variant={confirming === s.id ? 'danger' : 'ghost'}
               label={confirming === s.id ? 'Tap again to remove' : 'Remove'}
-              busy={remove.isPending && confirming === s.id}
+              busy={remove.busy && confirming === s.id}
               onPress={() => onRemove(s)}
             />
           }

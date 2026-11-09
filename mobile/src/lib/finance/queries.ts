@@ -1,12 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { collectPages } from '@/lib/api/pages';
+import { type SendRequest, type Submit, useSubmit } from '@/lib/api/use-submit';
 import type { components } from '@/lib/api/schema';
 
-import { newIdempotencyKey, type FeeItem, type FinanceSummary, type Invoice, type Payment } from './fees';
+import { type FeeItem, type FinanceSummary, type Invoice, type Payment } from './fees';
 
-type PaymentInput = components['schemas']['PaymentInput'];
+export type PaymentInput = components['schemas']['PaymentInput'];
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
@@ -57,14 +58,10 @@ export function useStatement(student: number | null, school: number | null) {
 
 /** Cancel an unpaid invoice; the API posts a reversing journal and refuses one that has payments. */
 export function useVoidInvoice() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number): Promise<Invoice> => {
-      const { data, error } = await api.POST('/api/v1/finance/invoices/{id}/void/', { params: { path: { id } } });
-      if (error || !data) fail(error as { detail?: string } | undefined, 'Could not cancel the invoice.');
-      return data;
-    },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['finance'] }),
+  return useFinanceSubmit(async (id: number, key): Promise<Invoice> => {
+    const { data, error } = await api.POST('/api/v1/finance/invoices/{id}/void/', { params: { path: { id }, header: { 'Idempotency-Key': key } } });
+    if (error || !data) fail(error as { detail?: string } | undefined, 'Could not cancel the invoice.');
+    return data;
   });
 }
 
@@ -127,32 +124,37 @@ export function usePayment(id: number | null) {
   });
 }
 
-function useFinanceMutation<TArgs, TResult>(run: (args: TArgs) => Promise<TResult>) {
+/**
+ * A finance write, sent once per press (useSubmit) with its Idempotency-Key, that refreshes the
+ * finance queries when it lands. The API answers a repeat of a POST with the first answer
+ * (internal/idempotency); the installment plan is a PUT that replaces the plan, so it sends none.
+ */
+function useFinanceSubmit<A, R>(send: SendRequest<A, R>): Submit<A, R> {
   const client = useQueryClient();
-  return useMutation({ mutationFn: run, onSuccess: () => client.invalidateQueries({ queryKey: ['finance'] }) });
+  return useSubmit(send, () => client.invalidateQueries({ queryKey: ['finance'] }));
 }
 
 export function useAddFeeItem() {
-  return useFinanceMutation(async (body: components['schemas']['FeeItemInput']) => {
-    const { data, error } = await api.POST('/api/v1/finance/fee-items/', { body });
+  return useFinanceSubmit(async (body: components['schemas']['FeeItemInput'], key) => {
+    const { data, error } = await api.POST('/api/v1/finance/fee-items/', { params: { header: { 'Idempotency-Key': key } }, body });
     if (error || !data) fail(error, 'Could not add the fee.');
     return data;
   });
 }
 
 export function useGenerateInvoices() {
-  return useFinanceMutation(async (body: { class: number; fee_items: number[]; due_date?: string }) => {
-    const { data, error } = await api.POST('/api/v1/finance/invoices/generate/', { body });
+  return useFinanceSubmit(async (body: { class: number; fee_items: number[]; due_date?: string }, key) => {
+    const { data, error } = await api.POST('/api/v1/finance/invoices/generate/', { params: { header: { 'Idempotency-Key': key } }, body });
     if (error || !data) fail(error, 'Could not create the invoices.');
     return data;
   });
 }
 
-/** Mobile money or card from a parent or student. One idempotency key per tap. */
+/** Mobile money or card from a parent or student. One idempotency key per payment intent (useSubmit). */
 export function useCheckout() {
-  return useFinanceMutation(async (body: PaymentInput) => {
+  return useFinanceSubmit(async (body: PaymentInput, key) => {
     const { data, error } = await api.POST('/api/v1/finance/payments/checkout/', {
-      params: { header: { 'Idempotency-Key': newIdempotencyKey() } },
+      params: { header: { 'Idempotency-Key': key } },
       body,
     });
     if (error || !data) fail(error, 'Could not start the payment.');
@@ -160,13 +162,27 @@ export function useCheckout() {
   });
 }
 
-/** Cash or bank recorded by finance staff. */
+/**
+ * The API held a cash or bank payment because the same amount was entered on the invoice in the
+ * last 2 minutes (audit PV-001). The form asks, and resends with confirm_duplicate if it is meant.
+ */
+export class DuplicatePaymentError extends Error {
+  constructor(
+    readonly receipt: string,
+    readonly recordedAt: string,
+  ) {
+    super(`This amount was recorded for this invoice a moment ago (${receipt}).`);
+  }
+}
+
+/** Cash or bank recorded by finance staff. One idempotency key per payment intent (useSubmit). */
 export function useRecordPayment() {
-  return useFinanceMutation(async (body: PaymentInput) => {
+  return useFinanceSubmit(async (body: PaymentInput, key) => {
     const { data, error } = await api.POST('/api/v1/finance/payments/', {
-      params: { header: { 'Idempotency-Key': newIdempotencyKey() } },
+      params: { header: { 'Idempotency-Key': key } },
       body,
     });
+    if (error && 'receipt_number' in error && error.code === 'possible_duplicate') throw new DuplicatePaymentError(error.receipt_number, error.recorded_at);
     if (error || !data) fail(error, 'Could not record the payment.');
     return data;
   });
@@ -176,8 +192,8 @@ export type Reminders = components['schemas']['Reminders'];
 
 /** In-app reminders to the families of learners in arrears; the API skips anyone reminded in the last day. */
 export function useSendReminders() {
-  return useFinanceMutation(async (school: number): Promise<Reminders> => {
-    const { data, error } = await api.POST('/api/v1/finance/reminders/', { body: { school } });
+  return useFinanceSubmit(async (school: number, key): Promise<Reminders> => {
+    const { data, error } = await api.POST('/api/v1/finance/reminders/', { params: { header: { 'Idempotency-Key': key } }, body: { school } });
     if (error || !data) fail(error as { detail?: string } | undefined, 'Could not send the reminders.');
     return data;
   });
@@ -201,7 +217,7 @@ export function useInstallments(school: number | null) {
 
 /** Replaces one term's plan; the API checks the shares add up to 100% and fall due in order. */
 export function useSetInstallments() {
-  return useFinanceMutation(async (body: { school: number; term: number; items: { title: string; due_date: string; percent: number }[] }) => {
+  return useFinanceSubmit(async (body: { school: number; term: number; items: { title: string; due_date: string; percent: number }[] }) => {
     const { data, error } = await api.PUT('/api/v1/finance/installments/', { body });
     if (error || !data) fail(error as { detail?: string } | undefined, 'Could not save the plan.');
     return data.results;
@@ -221,8 +237,8 @@ export function useBursaries(school: number | null) {
 }
 
 export function useCreateBursary() {
-  return useFinanceMutation(async (body: { school: number; name: string; percent: number; applies_to: 'tuition' | 'all'; budget_minor: number }) => {
-    const { data, error } = await api.POST('/api/v1/finance/bursaries/', { body });
+  return useFinanceSubmit(async (body: { school: number; name: string; percent: number; applies_to: 'tuition' | 'all'; budget_minor: number }, key) => {
+    const { data, error } = await api.POST('/api/v1/finance/bursaries/', { params: { header: { 'Idempotency-Key': key } }, body });
     if (error || !data) fail(error as { detail?: string } | undefined, 'Could not create the bursary.');
     return data;
   });
@@ -230,8 +246,8 @@ export function useCreateBursary() {
 
 /** Applies a bursary to one invoice: the API posts the adjustment and tells the family. */
 export function useAwardBursary() {
-  return useFinanceMutation(async ({ bursary, invoice }: { bursary: number; invoice: number }) => {
-    const { data, error } = await api.POST('/api/v1/finance/bursaries/{id}/awards/', { params: { path: { id: bursary } }, body: { invoice } });
+  return useFinanceSubmit(async ({ bursary, invoice }: { bursary: number; invoice: number }, key) => {
+    const { data, error } = await api.POST('/api/v1/finance/bursaries/{id}/awards/', { params: { path: { id: bursary }, header: { 'Idempotency-Key': key } }, body: { invoice } });
     if (error || !data) fail(error as { detail?: string } | undefined, 'Could not award the bursary.');
     return data;
   });

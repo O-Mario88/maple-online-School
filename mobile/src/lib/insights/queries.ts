@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import type { components } from '@/lib/api/schema';
 
 import type { Intervention, InterventionKind, LearnerInsight } from './insights';
@@ -36,12 +37,12 @@ export function useInterventions(student: number | null) {
 
 export function useIntervene() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: { class: number; student: number; kind: InterventionKind; note: string }): Promise<Intervention> => {
-      const { data, error } = await api.POST('/api/v1/insights/interventions/', { body });
+  return useSubmit(
+    async (body: { class: number; student: number; kind: InterventionKind; note: string }, key): Promise<Intervention> => {
+      const { data, error } = await api.POST('/api/v1/insights/interventions/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not save that.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['insights'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['insights'] }),
+  );
 }

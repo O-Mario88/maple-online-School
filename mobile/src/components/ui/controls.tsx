@@ -11,6 +11,8 @@ import { nextTabKey } from '@/lib/design-system/tabs';
 import type { IconName } from '@/lib/icons';
 import { prefersReducedMotion } from '@/lib/motion';
 
+import { type PressAction, usePressOnce } from './press-once';
+
 export interface TabItem<K extends string = string> {
   key: K;
   label: string;
@@ -171,7 +173,8 @@ interface IconButtonProps {
   icon: IconName;
   /** Required: there is no visible text for screen readers to announce. */
   label: string;
-  onPress: () => void;
+  /** An action that returns a promise disables the button, and ignores further presses, until it settles. */
+  onPress: PressAction;
   variant?: 'plain' | 'outline' | 'primary';
   disabled?: boolean;
   /** A dot for unread notifications. */
@@ -179,11 +182,13 @@ interface IconButtonProps {
 }
 
 /** A square icon-only button with a 40px target (44px hit area). */
-export function IconButton({ icon, label, onPress, variant = 'plain', disabled = false, dot = false }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, variant = 'plain', disabled: off = false, dot = false }: IconButtonProps) {
+  const { press, running } = usePressOnce(onPress);
+  const disabled = off || running;
   const color = disabled ? Maple.disabledText : variant === 'primary' ? Maple.white : variant === 'outline' ? Maple.blueText : Maple.body;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={press}
       disabled={disabled}
       hitSlop={2}
       style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
@@ -196,7 +201,7 @@ export function IconButton({ icon, label, onPress, variant = 'plain', disabled =
       ]}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}>
+      accessibilityState={{ disabled, busy: running }}>
       <Icon name={icon} size={IconSize.standard} color={color} />
       {dot ? <View style={s.dot} /> : null}
     </Pressable>

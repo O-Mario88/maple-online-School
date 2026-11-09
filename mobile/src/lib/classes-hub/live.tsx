@@ -10,12 +10,13 @@ import { Linking } from 'react-native';
 import type { HubOps } from '@/features/learner/live/useLiveHub';
 import { api, API_URL } from '@/lib/api/client';
 import { collectPages } from '@/lib/api/pages';
+import { newIdempotencyKey } from '@/lib/api/use-submit';
 import { useBootcamps, useBootcampSessions, useJoinBootcampSession } from '@/lib/bootcamps/queries';
 import { schoolDay } from '@/lib/format/dates';
 import { addDays, clock12, dayParts, sessionAction } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
 import { toast } from '@/lib/toast';
-import { newIdempotencyKey, useBookRescue, useRescueBookings, useTutors, useWallet } from '@/lib/tutoring/queries';
+import { useBookRescue, useRescueBookings, useTutors, useWallet } from '@/lib/tutoring/queries';
 
 import type { ClassesHub, HubCampRow, HubLiveClass, HubSession } from './hub';
 import { hubFromApi, type HubThumbs } from './hub-from-api';

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import type { components, paths } from '@/lib/api/schema';
+import { type SendRequest, type Submit, useSubmit } from '@/lib/api/use-submit';
 
 import type { ApiNetPost } from './from-api';
 
@@ -46,9 +47,15 @@ function useFeedMutation<I, O>(run: (input: I) => Promise<O>) {
   return useMutation({ mutationFn: run, onSuccess: () => void client.invalidateQueries({ queryKey: ['network'] }) });
 }
 
+/** A post, answer, comment, feedback or report: sent once per press with an Idempotency-Key (useSubmit). */
+function useFeedSubmit<I, O>(send: SendRequest<I, O>): Submit<I, O> {
+  const client = useQueryClient();
+  return useSubmit(send, () => client.invalidateQueries({ queryKey: ['network'] }));
+}
+
 export function useCreatePost() {
-  return useFeedMutation(async (body: NetPostInput) => {
-    const { data, error } = await api.POST('/api/v1/network/posts/', { body });
+  return useFeedSubmit(async (body: NetPostInput, key) => {
+    const { data, error } = await api.POST('/api/v1/network/posts/', { params: { header: { 'Idempotency-Key': key } }, body });
     if (error || !data) fail(error, 'Could not post.');
     return data;
   });
@@ -77,31 +84,31 @@ export function useAnswers(id: number | null) {
 }
 
 export function useAnswer() {
-  return useFeedMutation(async ({ id, body }: { id: number; body: string }) => {
-    const { data, error } = await api.POST('/api/v1/network/posts/{id}/answers/', { params: { path: { id } }, body: { body } });
+  return useFeedSubmit(async ({ id, body }: { id: number; body: string }, key) => {
+    const { data, error } = await api.POST('/api/v1/network/posts/{id}/answers/', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body: { body } });
     if (error || !data) fail(error, 'Could not send your answer.');
     return data;
   });
 }
 
 export function useFeedback() {
-  return useFeedMutation(async ({ id, feedback, helpful }: { id: number; feedback: string; helpful: boolean }) => {
-    const { error } = await api.POST('/api/v1/network/answers/{id}/feedback/', { params: { path: { id } }, body: { feedback, helpful } });
+  return useFeedSubmit(async ({ id, feedback, helpful }: { id: number; feedback: string; helpful: boolean }, key) => {
+    const { error } = await api.POST('/api/v1/network/answers/{id}/feedback/', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body: { feedback, helpful } });
     if (error) fail(error, 'Could not save your feedback.');
   });
 }
 
 export function useComment() {
-  return useFeedMutation(async ({ id, body }: { id: number; body: string }) => {
-    const { data, error } = await api.POST('/api/v1/network/posts/{id}/comments/', { params: { path: { id } }, body: { body } });
+  return useFeedSubmit(async ({ id, body }: { id: number; body: string }, key) => {
+    const { data, error } = await api.POST('/api/v1/network/posts/{id}/comments/', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body: { body } });
     if (error || !data) fail(error, 'Could not send your comment.');
     return data;
   });
 }
 
 export function useReport() {
-  return useFeedMutation(async ({ id, reason }: { id: number; reason: string }) => {
-    const { error } = await api.POST('/api/v1/network/posts/{id}/report/', { params: { path: { id } }, body: { reason } });
+  return useFeedSubmit(async ({ id, reason }: { id: number; reason: string }, key) => {
+    const { error } = await api.POST('/api/v1/network/posts/{id}/report/', { params: { path: { id }, header: { 'Idempotency-Key': key } }, body: { reason } });
     if (error) fail(error, 'Could not send your report.');
   });
 }

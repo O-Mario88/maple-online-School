@@ -48,7 +48,7 @@ function PlanEditor({ school, term, plan, onDone }: { school: SchoolChoice; term
   const total = rows.reduce((n, r) => n + (Number(r.percent) || 0), 0);
   const edit = (i: number, patch: Partial<Row>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
-  const submit = () => {
+  const submit = async () => {
     const items: { title: string; due_date: string; percent: number }[] = [];
     for (const r of rows) {
       const day = parseDay(r.due);
@@ -56,16 +56,12 @@ function PlanEditor({ school, term, plan, onDone }: { school: SchoolChoice; term
       items.push({ title: r.title.trim(), due_date: day.day, percent: Number(r.percent) });
     }
     setProblem(null);
-    save.mutate(
-      { school: school.id, term, items },
-      {
-        onSuccess: (saved) => {
-          toast(saved.length ? `Saved ${saved.length} installments. Arrears now follow the plan.` : 'Plan cleared: each invoice’s own due date applies.');
-          onDone();
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const result = await save.submit({ school: school.id, term, items });
+    if (result.status === 'failed') return setProblem(result.error.message);
+    if (result.status !== 'done') return;
+    const saved = result.value;
+    toast(saved.length ? `Saved ${saved.length} installments. Arrears now follow the plan.` : 'Plan cleared: each invoice’s own due date applies.');
+    onDone();
   };
 
   return (
@@ -89,7 +85,7 @@ function PlanEditor({ school, term, plan, onDone }: { school: SchoolChoice; term
       {rows.length < MAX_ROWS ? <Button variant="ghost" icon="plus" label="Add an installment" onPress={() => setRows((all) => [...all, blank(all.length + 1)])} /> : null}
       <Body muted>{rows.length ? `The shares add up to ${total}%. They must make 100%.` : 'No installments: each invoice’s own due date applies.'}</Body>
       <ErrorText message={problem} />
-      <SheetButton primary label={save.isPending ? 'Saving…' : 'Save the plan'} onPress={submit} disabled={save.isPending} />
+      <SheetButton primary label="Save the plan" busyLabel="Saving…" onPress={submit} busy={save.busy} />
     </>
   );
 }
@@ -114,19 +110,15 @@ function AwardForm({ bursaries, invoices, start, onDone }: { bursaries: readonly
   const open = invoices.filter((i) => i.status !== 'void' && i.balance_minor > 0 && (!query || i.student_name.toLowerCase().includes(query))).slice(0, MATCHES);
   const b = bursaries.find((x) => x.id === bursary);
 
-  const submit = () => {
+  const submit = async () => {
     if (invoice === null) return setProblem('Choose the learner the bursary is for.');
     setProblem(null);
-    award.mutate(
-      { bursary, invoice },
-      {
-        onSuccess: (a) => {
-          toast(`${formatMoney(a.amount_minor, a.currency)} waived. The family has a note in the app.`);
-          onDone();
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const r = await award.submit({ bursary, invoice });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    const a = r.value;
+    toast(`${formatMoney(a.amount_minor, a.currency)} waived. The family has a note in the app.`);
+    onDone();
   };
 
   return (
@@ -145,7 +137,7 @@ function AwardForm({ bursaries, invoices, start, onDone }: { bursaries: readonly
         ))}
       </ChipRow>
       <ErrorText message={problem} />
-      <SheetButton primary label={award.isPending ? 'Awarding…' : 'Award the bursary'} onPress={submit} disabled={award.isPending} />
+      <SheetButton primary label="Award the bursary" busyLabel="Awarding…" onPress={submit} busy={award.busy} />
     </>
   );
 }
@@ -158,25 +150,20 @@ function NewBursaryForm({ school, first }: { school: SchoolChoice; first: boolea
   const [budget, setBudget] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
-  const submit = () => {
+  const submit = async () => {
     const share = Number(percent);
     const minor = parseAmount(budget);
     if (!name.trim()) return setProblem('Name the bursary, for example Bright Futures Bursary.');
     if (!Number.isInteger(share) || share < 1 || share > 100) return setProblem('A bursary covers from 1% to 100%.');
     if (!minor) return setProblem('Set its budget in whole shillings, for example 5,400,000.');
     setProblem(null);
-    create.mutate(
-      { school: school.id, name: name.trim(), percent: share, applies_to: covers, budget_minor: minor },
-      {
-        onSuccess: () => {
-          toast(`${name.trim()} is set up. Award it to learners from the list.`);
-          setName('');
-          setPercent('');
-          setBudget('');
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const r = await create.submit({ school: school.id, name: name.trim(), percent: share, applies_to: covers, budget_minor: minor });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    toast(`${name.trim()} is set up. Award it to learners from the list.`);
+    setName('');
+    setPercent('');
+    setBudget('');
   };
 
   return (
@@ -190,7 +177,7 @@ function NewBursaryForm({ school, first }: { school: SchoolChoice; first: boolea
       </ChipRow>
       <Field label="Budget (UGX)" value={budget} onChangeText={setBudget} keyboardType="number-pad" placeholder="5,400,000" />
       <ErrorText message={problem} />
-      <SheetButton label={create.isPending ? 'Creating…' : 'Create the bursary'} onPress={submit} disabled={create.isPending} />
+      <SheetButton label="Create the bursary" busyLabel="Creating…" onPress={submit} busy={create.busy} />
     </>
   );
 }

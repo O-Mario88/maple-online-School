@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import type { components } from '@/lib/api/schema';
 
 import type { Lesson } from './lessons';
@@ -26,20 +27,20 @@ export function useLessons() {
 
 export function usePlanLesson() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: LessonInput): Promise<Lesson> => {
-      const { data, error } = await api.POST('/api/v1/lessons/lesson/', { body });
+  return useSubmit(
+    async (body: LessonInput, key): Promise<Lesson> => {
+      const { data, error } = await api.POST('/api/v1/lessons/lesson/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not plan the lesson.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['lessons'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['lessons'] }),
+  );
 }
 
 export function usePublishLesson() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number): Promise<Lesson> => {
+  return useSubmit(
+    async (id: number): Promise<Lesson> => {
       const { data, error } = await api.PATCH('/api/v1/lessons/lesson/{id}/', {
         params: { path: { id } },
         body: { access_mode: 'published' },
@@ -47,8 +48,8 @@ export function usePublishLesson() {
       if (error || !data) fail(error, 'Could not publish the lesson.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['lessons'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['lessons'] }),
+  );
 }
 
 type LiveSessionInput = components['schemas']['LiveSessionInput'];
@@ -68,12 +69,12 @@ export function useLiveSessions() {
 /** Staff attach a Meet or Zoom link to a lesson. */
 export function useAddLiveSession() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: LiveSessionInput): Promise<LiveSession> => {
-      const { data, error } = await api.POST('/api/v1/live-sessions/live-session/', { body });
+  return useSubmit(
+    async (body: LiveSessionInput, key): Promise<LiveSession> => {
+      const { data, error } = await api.POST('/api/v1/live-sessions/live-session/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not add the live session.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['live-sessions'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['live-sessions'] }),
+  );
 }

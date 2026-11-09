@@ -30,13 +30,9 @@ export function useLiveReview(id: number | null): LiveReview {
   const review = useMemo(() => (post.data && answers.data ? reviewFrom(post.data, answers.data.results) : null), [post.data, answers.data]);
   const ops: ReviewOps = {
     feedback: async (answer, text, helpful) => {
-      try {
-        await feedback.mutateAsync({ id: Number(answer), feedback: text, helpful });
-        return true;
-      } catch (e) {
-        toast((e as Error).message);
-        return false;
-      }
+      const saved = await feedback.submit({ id: Number(answer), feedback: text, helpful });
+      if (saved.status === 'failed') toast(saved.error.message);
+      return saved.status === 'done';
     },
   };
   const notYours = answers.data && answers.data.shown !== 'all' ? new Error(NOT_YOURS) : null;

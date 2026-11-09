@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 
 import type { Assessment, Grade, NewAssessment, Submission } from './types';
 
@@ -63,43 +64,45 @@ export function useGrades(student?: number) {
 
 export function useCreateAssignment() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: NewAssessment): Promise<Assessment> => {
-      const { data, error } = await api.POST('/api/v1/assessments/assessment/', { body });
+  return useSubmit(
+    async (body: NewAssessment, key): Promise<Assessment> => {
+      const { data, error } = await api.POST('/api/v1/assessments/assessment/', { params: { header: { 'Idempotency-Key': key } }, body });
       if (error || !data) fail(error, 'Could not create the assignment.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: KEYS.assignments }),
-  });
+    () => client.invalidateQueries({ queryKey: KEYS.assignments }),
+  );
 }
 
 export function useSubmitWork() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { assessment: number; answer: string }): Promise<Submission> => {
+  return useSubmit(
+    async (input: { assessment: number; answer: string }, key): Promise<Submission> => {
       const { data, error } = await api.POST('/api/v1/assessments/submission/', {
+        params: { header: { 'Idempotency-Key': key } },
         body: { assessment: input.assessment, answers_data: { essay: input.answer } },
       });
       if (error || !data) fail(error, 'Could not submit your work.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: KEYS.submissions }),
-  });
+    () => client.invalidateQueries({ queryKey: KEYS.submissions }),
+  );
 }
 
 export function useGradeSubmission() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { submission: number; score: string; feedback: string }): Promise<Grade> => {
+  return useSubmit(
+    async (input: { submission: number; score: string; feedback: string }, key): Promise<Grade> => {
       const { data, error } = await api.POST('/api/v1/grading/records/', {
+        params: { header: { 'Idempotency-Key': key } },
         body: { submission: input.submission, score: input.score, teacher_feedback: input.feedback },
       });
       if (error || !data) fail(error, 'Could not save the grade.');
       return data;
     },
-    onSuccess: () => {
+    () => {
       client.invalidateQueries({ queryKey: KEYS.grades });
       client.invalidateQueries({ queryKey: KEYS.submissions });
     },
-  });
+  );
 }

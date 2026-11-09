@@ -54,12 +54,12 @@ export default function RegisterScreen() {
   };
 
   async function handleSave() {
-    await save.mutateAsync({
+    const done = await save.submit({
       class: classId,
       record_date: day,
       entries: students.map((s) => ({ student: s.student, status: register?.[s.student] ?? 'present' })),
     });
-    setSaved(true);
+    if (done.status === 'done') setSaved(true);
   }
 
   return (
@@ -90,7 +90,7 @@ export default function RegisterScreen() {
 
       <ErrorText message={save.error?.message} />
       {saved ? <Body>Register saved. Parents can see today’s marks now.</Body> : null}
-      <Button label="Save register" onPress={handleSave} disabled={students.length === 0} busy={save.isPending} />
+      <Button label="Save register" busyLabel="Saving…" onPress={handleSave} disabled={students.length === 0} busy={save.busy} />
       <Button
         label="Term marks and report cards"
         variant="secondary"

@@ -100,6 +100,7 @@ paths:
               schema: { $ref: "#/components/schemas/AssessmentPage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Create an assignment (school staff only)
       requestBody:
         required: true
@@ -141,6 +142,7 @@ paths:
               schema: { $ref: "#/components/schemas/SubmissionPage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Submit work for an assignment (students only, once per assignment)
       requestBody:
         required: true
@@ -178,6 +180,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Record or update the grade for a submission (school staff only)
       requestBody:
         required: true
@@ -212,6 +215,7 @@ paths:
               schema: { $ref: "#/components/schemas/ClassPage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Create a class (school leaders only)
       requestBody:
         required: true
@@ -251,6 +255,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/class-enrollments/:
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Enrol a student of the school in a class (school leaders only)
       requestBody:
         required: true
@@ -355,6 +360,7 @@ paths:
               schema: { $ref: "#/components/schemas/ReportPage" }
   /api/v1/grading/reports/generate/:
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Prepare draft report cards for a class (class teacher or school leader)
       requestBody:
         required: true
@@ -432,6 +438,7 @@ paths:
                   count: { type: integer }
                   results: { type: array, items: { $ref: "#/components/schemas/Term" } }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Add a term (school leaders); making it active deactivates the others
       requestBody:
         required: true
@@ -470,6 +477,7 @@ paths:
                   count: { type: integer }
                   results: { type: array, items: { $ref: "#/components/schemas/Room" } }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Add a room (school leaders)
       requestBody:
         required: true
@@ -511,6 +519,7 @@ paths:
                   count: { type: integer }
                   results: { type: array, items: { $ref: "#/components/schemas/Slot" } }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Add a lesson to the timetable (school leaders); refuses clashes of class, teacher or room
       requestBody:
         required: true
@@ -576,6 +585,7 @@ paths:
                   count: { type: integer }
                   results: { type: array, items: { $ref: "#/components/schemas/School" } }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Register a school; the caller (a school-admin or Maple admin account) becomes its headteacher
       requestBody:
         required: true
@@ -611,6 +621,7 @@ paths:
   /api/v1/institutions/{id}/bulk_invite/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Invite staff or students by email (school leaders)
       description: New people get an account with no usable password and a pending membership; they set a password with "Forgot password".
       requestBody:
@@ -777,6 +788,7 @@ paths:
                   results: { type: array, items: { $ref: "#/components/schemas/CareerRequest" } }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Ask Maple's career team for an event or a community (10 an hour)
       requestBody:
         required: true
@@ -862,6 +874,7 @@ paths:
                   count: { type: integer }
                   results: { type: array, items: { $ref: "#/components/schemas/Intervention" } }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Record what you did about a learner; a parent message goes to their confirmed parents
       requestBody:
         required: true
@@ -918,6 +931,7 @@ paths:
                   previous: { type: string, nullable: true }
                   results: { type: array, items: { $ref: "#/components/schemas/ThreadSummary" } }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Start a conversation about a learner
       description: >-
         Staff who teach the learner or lead their school write to the
@@ -949,6 +963,7 @@ paths:
   /api/v1/messages/threads/{id}/messages/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Reply (the staff member and confirmed parents only)
       requestBody:
         required: true
@@ -1053,6 +1068,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LessonPage" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Plan a lesson (the class's teacher or the school's leaders)
       requestBody:
         required: true
@@ -1145,6 +1161,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LiveSessionPage" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Add a live session to a lesson (the class's teacher or the school's leaders)
       description: One per lesson. The link must be Google Meet (https://meet.google.com/...) or, with provider zoom, a zoom.us link.
       requestBody:
@@ -1339,6 +1356,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryItemPage" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Add an item by link (teachers, school staff, administrators)
       description: Platform-wide items from anyone but an administrator wait for review (under_review).
       requestBody:
@@ -1406,6 +1424,7 @@ paths:
   /api/v1/library/items/{id}/share/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Put an item on a class's reading list (the class's teacher or the school's leaders)
       description: Assigns it to every student enrolled now. A teacher's private item becomes visible to the class.
       requestBody:
@@ -1507,6 +1526,7 @@ paths:
               schema: { type: object, required: [count, results], properties: { count: { type: integer }, results: { type: array, items: { $ref: "#/components/schemas/FeeItem" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Add a fee item
       requestBody:
         required: true
@@ -1523,6 +1543,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/finance/invoices/generate/:
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Invoice every student in a class (one open invoice per student per term)
       requestBody:
         required: true
@@ -1571,6 +1592,7 @@ paths:
   /api/v1/finance/invoices/{id}/void/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Cancel an unpaid invoice (posts a reversing journal)
       responses:
         "200":
@@ -1608,11 +1630,16 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Payment" }
         "200":
-          description: The same Idempotency-Key was used before; this is that payment
+          description: "The same Idempotency-Key was used over a day ago; this is that payment. Within a day a repeat gets the first answer itself (201), marked Idempotent-Replayed."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Payment" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The same amount was entered on this invoice in the last 2 minutes; nothing was recorded. Resend with confirm_duplicate (and a new Idempotency-Key) to record a second payment.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PossibleDuplicate" }
   /api/v1/finance/payments/checkout/:
     post:
       summary: Pay an invoice by mobile money or card (parents, students, finance staff)
@@ -1654,6 +1681,7 @@ paths:
         "409": { description: Amount or currency doesn't match }
   /api/v1/finance/reminders/:
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Remind the families of learners in arrears, in the app (finance staff); at most once a day per learner
       requestBody:
         required: true
@@ -1786,6 +1814,7 @@ paths:
               schema: { $ref: "#/components/schemas/BursaryList" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Create a bursary or scholarship (finance staff)
       requestBody:
         required: true
@@ -1812,7 +1841,7 @@ paths:
   /api/v1/finance/bursaries/{id}/awards/:
     post:
       summary: Apply a bursary to an invoice (finance staff); posts an adjustment journal and tells the family
-      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }, { $ref: "#/components/parameters/IdempotencyKey" }]
       requestBody:
         required: true
         content:
@@ -2208,6 +2237,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
   /api/v1/network/posts/:
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Post to School Network. Teachers reach only classes and levels they teach; learners only their own class or level (held for a moderator); a verified school posts publicly through its leaders.
       requestBody:
         required: true
@@ -2249,6 +2279,7 @@ paths:
                   results: { type: array, items: { $ref: "#/components/schemas/NetAnswer" } }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: A learner's one answer to a question they can see
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string } } } } } }
       responses:
@@ -2259,6 +2290,7 @@ paths:
   /api/v1/network/answers/{id}/feedback/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: The asking teacher's feedback on an answer
       requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { feedback: { type: string }, helpful: { type: boolean } } } } } }
       responses:
@@ -2292,6 +2324,7 @@ paths:
                   previous: { type: [string, "null"] }
                   results: { type: array, items: { $ref: "#/components/schemas/NetComment" } }
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Comment on a post; a learner's comment waits for a moderator
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string } } } } } }
       responses:
@@ -2299,6 +2332,7 @@ paths:
   /api/v1/network/posts/{id}/report/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Report a post to the moderators; it leaves the reporter's feed at once
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
       responses: { "204": { description: Reported }, "404": { $ref: "#/components/responses/NotFound" } }
@@ -2335,6 +2369,12 @@ paths:
       responses: { "204": { description: Not following } }
 components:
   parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: "One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422)."
+      schema: { type: string, maxLength: 255 }
     Page:
       name: page
       in: query
@@ -3783,6 +3823,15 @@ components:
         method: { type: string, enum: [cash, bank, mtn_momo, airtel_money, card] }
         phone: { type: string, description: Mobile money number, for example +256772000111 }
         received_on: { type: string, format: date, description: "Cash or bank only: the day the bursar was handed the money (Kampala), if not today. Not in the future or before the invoice." }
+        confirm_duplicate: { type: boolean, description: "Cash or bank only: record it even though the same amount was entered on this invoice in the last 2 minutes (the 409 possible_duplicate answer)." }
+    PossibleDuplicate:
+      type: object
+      required: [code, detail, receipt_number, recorded_at]
+      properties:
+        code: { type: string, enum: [possible_duplicate] }
+        detail: { type: string }
+        receipt_number: { type: string, description: The earlier payment's receipt }
+        recorded_at: { type: string, format: date-time, description: When the earlier payment was entered }
     Payment:
       type: object
       required: [id, school, school_name, student, student_name, invoice, invoice_number, amount_minor, currency, method, status, receipt_number, created_at]

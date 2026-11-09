@@ -6,6 +6,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Brand } from '@/features/public/palette';
 import { api } from '@/lib/api/client';
+import type { components } from '@/lib/api/schema';
+import { useSubmit } from '@/lib/api/use-submit';
 import { apiRole, needsGuardian, newAccountProblem, parseDob, type SignUpRole } from '@/lib/auth/signup';
 import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
@@ -13,6 +15,7 @@ import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
 type Art = MockData['publicPages']['signUpArt'];
+type RegisterBody = components['schemas']['SignUpInput'];
 
 const INK = Maple.navy;
 const BODY = Maple.body;
@@ -81,7 +84,13 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [soon, setSoon] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Sign-up takes no Idempotency-Key (no one is signed in yet); the lock stops a double press sending two.
+  const register = useSubmit(async (body: RegisterBody) => {
+    const { data, error } = await api.POST('/api/v1/auth/register/', { body });
+    if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'Could not create the account. Please try again.');
+    return data;
+  });
+  const busy = register.busy;
   const [done, setDone] = useState<{ email: string; guardian: boolean } | null>(null);
   const learner = role === 'learner';
 
@@ -91,15 +100,10 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     setProblem(message);
     const accountRole = apiRole(role);
     if (message || !accountRole) return;
-    setBusy(true);
-    const { data, error } = await api.POST('/api/v1/auth/register/', {
-      body: { email: email.trim(), full_name: `${first.trim()} ${last.trim()}`, country_code: COUNTRY, password, role: accountRole },
-    });
-    setBusy(false);
-    if (error || !data) {
-      setProblem((error as { detail?: string } | undefined)?.detail ?? 'Could not create the account. Please try again.');
-      return;
-    }
+    const made = await register.submit({ email: email.trim(), full_name: `${first.trim()} ${last.trim()}`, country_code: COUNTRY, password, role: accountRole });
+    if (made.status === 'failed') return setProblem(made.error.message);
+    if (made.status !== 'done') return;
+    const data = made.value;
     const born = learner ? parseDob(dob, today) : null;
     setDone({ email: data.email, guardian: born != null && 'age' in born && needsGuardian(born.age) });
   }

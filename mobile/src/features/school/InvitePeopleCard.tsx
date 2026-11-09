@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { Body, Button, Card, Chip, ChipRow, ErrorText, Field } from '@/components/ui';
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import { parseEmails } from '@/lib/school/invites';
 
 const ROLES: readonly { value: string; label: string }[] = [
@@ -20,7 +21,14 @@ export function InvitePeopleCard({ school, name }: { school: number; name: strin
   const [role, setRole] = useState('subject_teacher');
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const send = useSubmit(
+    async (body: { emails: string[]; role: string }, key) => {
+      const { data, error } = await api.POST('/api/v1/institutions/{id}/bulk_invite/', { params: { path: { id: school }, header: { 'Idempotency-Key': key } }, body });
+      if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'Could not send the invitations.');
+      return data;
+    },
+    () => client.invalidateQueries({ queryKey: ['members'] }),
+  );
 
   const invite = async () => {
     const { valid, invalid } = parseEmails(text);
@@ -29,16 +37,11 @@ export function InvitePeopleCard({ school, name }: { school: number; name: strin
       return;
     }
     setProblem(null);
-    setBusy(true);
-    const { data, error } = await api.POST('/api/v1/institutions/{id}/bulk_invite/', { params: { path: { id: school } }, body: { emails: valid, role } });
-    setBusy(false);
-    if (error || !data) {
-      setProblem((error as { detail?: string } | undefined)?.detail ?? 'Could not send the invitations.');
-      return;
-    }
-    setDone(`${data.detail} Each person gets an email: new staff choose a password from it, and people with an account accept from their school page.`);
+    const sent = await send.submit({ emails: valid, role });
+    if (sent.status === 'failed') return setProblem(sent.error.message);
+    if (sent.status !== 'done') return;
+    setDone(`${sent.value.detail} Each person gets an email: new staff choose a password from it, and people with an account accept from their school page.`);
     setText('');
-    await client.invalidateQueries({ queryKey: ['members'] });
   };
 
   return (
@@ -51,7 +54,7 @@ export function InvitePeopleCard({ school, name }: { school: number; name: strin
       <Field label="Email addresses (one per line)" value={text} onChangeText={setText} multiline autoCapitalize="none" keyboardType="email-address" />
       <ErrorText message={problem} />
       {done ? <Body>{done}</Body> : null}
-      <Button label="Send invitations" onPress={invite} busy={busy} />
+      <Button label="Send invitations" busyLabel="Sending…" onPress={invite} busy={send.busy} />
     </Card>
   );
 }

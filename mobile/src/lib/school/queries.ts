@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import { collectPages } from '@/lib/api/pages';
 
 import type { Class, ClassLevel, Mark, RegisterRequest, Roster, School } from './types';
@@ -49,14 +50,14 @@ export function useClassLevels() {
 /** Create a class (school leaders only); it starts published so learners can be added straight away. */
 export function useCreateClass() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: { title: string; institution: number; class_level: number; teacher: number }): Promise<Class> => {
-      const { data, error } = await api.POST('/api/v1/classes/', { body: { ...body, is_published: true } });
+  return useSubmit(
+    async (body: { title: string; institution: number; class_level: number; teacher: number }, key): Promise<Class> => {
+      const { data, error } = await api.POST('/api/v1/classes/', { params: { header: { 'Idempotency-Key': key } }, body: { ...body, is_published: true } });
       if (error || !data) fail(error, 'Could not create the class.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['classes'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['classes'] }),
+  );
 }
 
 export function useRoster(classId: number) {
@@ -106,12 +107,12 @@ export async function classDayMarks(classId: number, day: string): Promise<Mark[
 
 export function useSaveRegister() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: RegisterRequest) => {
+  return useSubmit(
+    async (body: RegisterRequest) => {
       const { data, error } = await api.POST('/api/v1/attendance/daily/', { body });
       if (error || !data) fail(error, 'Could not save the register.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['marks'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['marks'] }),
+  );
 }

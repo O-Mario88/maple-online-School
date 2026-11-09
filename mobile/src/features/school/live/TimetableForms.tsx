@@ -34,16 +34,15 @@ export function AddLessonCard({ term, classes, rooms, initialClass }: AddLessonP
     );
   }
 
-  const save = () => {
+  const save = async () => {
     const timeProblem = lessonTimeProblem(start, end);
     if (classId === null) return setProblem('Choose a class.');
     if (timeProblem) return setProblem(timeProblem);
     setProblem(null);
     const body = { class: classId, term: term.id, day_of_week: day, start_time: normalizeTime(start) ?? start, end_time: normalizeTime(end) ?? end };
-    add.mutate(room === null ? body : { ...body, room }, {
-      onSuccess: (s) => toast(`${s.class_title} added on ${DAY_NAMES[s.day_of_week]} at ${s.start_time}.`),
-      onError: (e) => setProblem(e.message),
-    });
+    const r = await add.submit(room === null ? body : { ...body, room });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status === 'done') toast(`${r.value.class_title} added on ${DAY_NAMES[r.value.day_of_week]} at ${r.value.start_time}.`);
   };
 
   return (
@@ -74,7 +73,7 @@ export function AddLessonCard({ term, classes, rooms, initialClass }: AddLessonP
         </>
       ) : null}
       <ErrorText message={problem} />
-      <Button label="Add lesson" icon="plus" onPress={save} busy={add.isPending} />
+      <Button label="Add lesson" icon="plus" onPress={save} busy={add.busy} />
     </Card>
   );
 }
@@ -88,22 +87,18 @@ export function TermsCard({ school, terms }: { school: number; terms: readonly T
   const [active, setActive] = useState(terms.length === 0);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const save = () => {
+  const save = async () => {
     const p = termProblem(name, start, end);
     if (p) return setProblem(p);
     setProblem(null);
-    add.mutate(
-      { institution: school, name: name.trim(), start_date: start.trim(), end_date: end.trim(), is_active: active },
-      {
-        onSuccess: (t) => {
-          toast(`${t.name} added.`);
-          setName('');
-          setStart('');
-          setEnd('');
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const r = await add.submit({ institution: school, name: name.trim(), start_date: start.trim(), end_date: end.trim(), is_active: active });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    const t = r.value;
+    toast(`${t.name} added.`);
+    setName('');
+    setStart('');
+    setEnd('');
   };
 
   return (
@@ -118,7 +113,7 @@ export function TermsCard({ school, terms }: { school: number; terms: readonly T
         <Chip label="Make it the current term" selected={active} onPress={() => setActive(!active)} />
       </ChipRow>
       <ErrorText message={problem} />
-      <Button label="Add term" variant="secondary" onPress={save} busy={add.isPending} />
+      <Button label="Add term" variant="secondary" onPress={save} busy={add.busy} />
     </Card>
   );
 }
@@ -130,22 +125,17 @@ export function RoomsCard({ school, rooms }: { school: number; rooms: readonly R
   const [capacity, setCapacity] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
-  const save = () => {
+  const save = async () => {
     const seats = Number(capacity);
     if (!name.trim()) return setProblem('Give the room a name, such as Lab 1.');
     if (!Number.isInteger(seats) || seats < 1 || seats > MAX_ROOM_CAPACITY) return setProblem('Seats must be a whole number from 1 to 5,000.');
     setProblem(null);
-    add.mutate(
-      { institution: school, name: name.trim(), capacity: seats },
-      {
-        onSuccess: (r) => {
-          toast(`${r.name} added.`);
-          setName('');
-          setCapacity('');
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const saved = await add.submit({ institution: school, name: name.trim(), capacity: seats });
+    if (saved.status === 'failed') return setProblem(saved.error.message);
+    if (saved.status !== 'done') return;
+    toast(`${saved.value.name} added.`);
+    setName('');
+    setCapacity('');
   };
 
   return (
@@ -156,7 +146,7 @@ export function RoomsCard({ school, rooms }: { school: number; rooms: readonly R
       <Field label="New room name" value={name} onChangeText={setName} placeholder="Lab 1" maxLength={100} />
       <Field label="Seats" value={capacity} onChangeText={setCapacity} placeholder="40" keyboardType="number-pad" maxLength={4} />
       <ErrorText message={problem} />
-      <Button label="Add room" variant="secondary" onPress={save} busy={add.isPending} />
+      <Button label="Add room" variant="secondary" onPress={save} busy={add.busy} />
     </Card>
   );
 }

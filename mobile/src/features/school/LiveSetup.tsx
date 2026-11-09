@@ -9,6 +9,7 @@ import { FamilyLinksCard } from '@/features/family/FamilyLinksCard';
 import { InvitePeopleCard } from '@/features/school/InvitePeopleCard';
 import { useStyles } from '@/hooks/use-styles';
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import { useMe } from '@/lib/auth/auth-context';
 import { admissionsSchools, isLeader } from '@/lib/roles';
 import { toast } from '@/lib/toast';
@@ -28,22 +29,23 @@ function CreateSchool() {
   const [country, setCountry] = useState<(typeof COUNTRIES)[number]['code']>('UG');
   const [level, setLevel] = useState<'primary' | 'secondary'>('secondary');
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const save = useSubmit(
+    async (body: { name: string; country_code: (typeof COUNTRIES)[number]['code']; school_level: 'primary' | 'secondary' }, key) => {
+      const { error } = await api.POST('/api/v1/institutions/', { params: { header: { 'Idempotency-Key': key } }, body });
+      if (error) throw new Error((error as { detail?: string }).detail ?? 'Could not create the school.');
+    },
+    () => client.invalidateQueries({ queryKey: ['me'] }),
+  );
 
   const create = async () => {
     if (!name.trim()) {
       setProblem('Enter the school name.');
       return;
     }
-    setBusy(true);
-    const { error } = await api.POST('/api/v1/institutions/', { body: { name: name.trim(), country_code: country, school_level: level } });
-    setBusy(false);
-    if (error) {
-      setProblem((error as { detail?: string }).detail ?? 'Could not create the school.');
-      return;
-    }
-    toast(`${name.trim()} is set up. You are its headteacher.`);
-    await client.invalidateQueries({ queryKey: ['me'] });
+    setProblem(null);
+    const created = await save.submit({ name: name.trim(), country_code: country, school_level: level });
+    if (created.status === 'failed') return setProblem(created.error.message);
+    if (created.status === 'done') toast(`${name.trim()} is set up. You are its headteacher.`);
   };
 
   return (
@@ -61,7 +63,7 @@ function CreateSchool() {
         <Chip label="Secondary" selected={level === 'secondary'} onPress={() => setLevel('secondary')} />
       </ChipRow>
       <ErrorText message={problem} />
-      <Button label="Create school" onPress={create} busy={busy} />
+      <Button label="Create school" busyLabel="Creating…" onPress={create} busy={save.busy} />
     </Card>
   );
 }

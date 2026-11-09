@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
-import { newIdempotencyKey } from '@/lib/finance/fees';
 
 import type { ApiBooking, ApiTutor, ApiWallet } from './from-api';
 
@@ -64,4 +63,3 @@ export function useBookRescue() {
   });
 }
 
-export { newIdempotencyKey };

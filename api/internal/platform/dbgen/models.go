@@ -420,6 +420,7 @@ type FinPayment struct {
 	InitiatedBy       pgtype.Int8
 	CreatedAt         pgtype.Timestamptz
 	CompletedAt       pgtype.Timestamptz
+	RecordedAt        pgtype.Timestamptz
 }
 
 type GradingGraderecord struct {
@@ -466,6 +467,17 @@ type GradingSubjectgrade struct {
 	FinalizedByID   pgtype.Int8
 	StudentID       int64
 	TermID          int64
+}
+
+type IdempotentRequest struct {
+	UserID      int64
+	Key         string
+	Route       string
+	RequestHash []byte
+	Status      pgtype.Int4
+	ContentType string
+	Body        []byte
+	CreatedAt   pgtype.Timestamptz
 }
 
 type IdentityRevokedToken struct {

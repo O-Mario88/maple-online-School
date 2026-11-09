@@ -22,13 +22,12 @@ function InvoiceRow({ inv }: { inv: Invoice }) {
   const [confirming, setConfirming] = useState(false);
   const canCancel = inv.status === 'issued' && inv.paid_minor === 0;
 
-  const onCancel = () => {
+  const onCancel = async () => {
     if (!confirming) return setConfirming(true);
-    cancel.mutate(inv.id, {
-      onSuccess: () => toast(`${inv.number} cancelled. A reversing entry is in the journal.`),
-      onError: (e) => toast(e.message),
-      onSettled: () => setConfirming(false),
-    });
+    const r = await cancel.submit(inv.id);
+    setConfirming(false);
+    if (r.status === 'done') toast(`${inv.number} cancelled. A reversing entry is in the journal.`);
+    if (r.status === 'failed') toast(r.error.message);
   };
 
   return (
@@ -37,7 +36,7 @@ function InvoiceRow({ inv }: { inv: Invoice }) {
       detail={`${invoiceStatusLabel(inv.status)} · paid ${formatMoney(inv.paid_minor, inv.currency)}${inv.due_date ? ` · due ${shortDate(inv.due_date)}` : ''}`}
       badge={
         canCancel ? (
-          <Button compact variant={confirming ? 'danger' : 'ghost'} label={confirming ? 'Tap again to cancel' : 'Cancel invoice'} busy={cancel.isPending} onPress={onCancel} />
+          <Button compact variant={confirming ? 'danger' : 'ghost'} label={confirming ? 'Tap again to cancel' : 'Cancel invoice'} busy={cancel.busy} onPress={onCancel} />
         ) : (
           <Badge label={invoiceStatusLabel(inv.status)} tone={inv.status === 'paid' ? 'good' : 'info'} />
         )

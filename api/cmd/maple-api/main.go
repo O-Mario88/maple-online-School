@@ -21,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/designpages"
 	"github.com/O-Mario88/maple-online-School/api/internal/family"
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
+	"github.com/O-Mario88/maple-online-School/api/internal/idempotency"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/insights"
@@ -77,35 +78,39 @@ func run() error {
 	store := identity.NewPostgresStore(pool)
 	tokens := &identity.TokenIssuer{SigningKey: cfg.JWTSigningKey, AccessTTL: cfg.AccessTTL, RefreshTTL: cfg.RefreshTTL}
 	auth := identity.NewHandler(store, store, store, tokens, cfg.RequireVerified)
-	work := learning.NewHandler(learning.NewPostgresStore(pool), store, auth.RequireUser)
-	classes := school.NewHandler(school.NewPostgresStore(pool), store, auth.RequireUser)
-	cards := reports.NewHandler(reports.NewPostgresStore(pool), store, auth.RequireUser)
-	week := timetable.NewHandler(timetable.NewPostgresStore(pool), store, auth.RequireUser)
+	// A POST sent with an Idempotency-Key runs once per person and key; repeats get the first answer
+	// (internal/idempotency). Finance and tutoring also check payment and booking keys themselves,
+	// under their own locks. Media uploads are not keyed. Webhooks are outside sign-in, so unguarded.
+	signedIn := idempotency.New(pool).After(auth.RequireUser)
+	work := learning.NewHandler(learning.NewPostgresStore(pool), store, signedIn)
+	classes := school.NewHandler(school.NewPostgresStore(pool), store, signedIn)
+	cards := reports.NewHandler(reports.NewPostgresStore(pool), store, signedIn)
+	week := timetable.NewHandler(timetable.NewPostgresStore(pool), store, signedIn)
 	invites := staffInvites{signup.Inviter{Links: signup.Signer{Key: cfg.JWTSigningKey}, Mail: mailer(cfg.SMTP), AppURL: cfg.AppURL}}
-	schools := institutions.NewHandler(institutions.NewPostgresStore(pool), auth.RequireUser, invites)
-	catalog := curriculum.NewHandler(curriculum.NewPostgresStore(pool), auth.RequireUser)
-	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), auth.RequireUser)
-	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), auth.RequireUser)
-	fees := finance.NewHandler(finance.NewPostgresStore(pool), auth.RequireUser, payments(cfg.Finance))
-	shelf := library.NewHandler(library.NewPostgresStore(pool), auth.RequireUser)
-	households := family.NewHandler(family.NewPostgresStore(pool), auth.RequireUser)
-	notes := inbox.NewHandler(inbox.NewPostgresStore(pool), auth.RequireUser)
-	watch := insights.NewHandler(insights.NewPostgresStore(pool), auth.RequireUser)
-	talk := messages.NewHandler(messages.NewPostgresStore(pool), auth.RequireUser)
-	compass := careers.NewHandler(careers.NewPostgresStore(pool), auth.RequireUser)
-	standing := access.NewHandler(access.NewPostgresStore(pool), auth.RequireUser)
+	schools := institutions.NewHandler(institutions.NewPostgresStore(pool), signedIn, invites)
+	catalog := curriculum.NewHandler(curriculum.NewPostgresStore(pool), signedIn)
+	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), signedIn)
+	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), signedIn)
+	fees := finance.NewHandler(finance.NewPostgresStore(pool), signedIn, payments(cfg.Finance))
+	shelf := library.NewHandler(library.NewPostgresStore(pool), signedIn)
+	households := family.NewHandler(family.NewPostgresStore(pool), signedIn)
+	notes := inbox.NewHandler(inbox.NewPostgresStore(pool), signedIn)
+	watch := insights.NewHandler(insights.NewPostgresStore(pool), signedIn)
+	talk := messages.NewHandler(messages.NewPostgresStore(pool), signedIn)
+	compass := careers.NewHandler(careers.NewPostgresStore(pool), signedIn)
+	standing := access.NewHandler(access.NewPostgresStore(pool), signedIn)
 	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
 	images := media.NewHandler(media.NewPostgresStore(pool), media.DiskBlobs{Dir: cfg.MediaDir}, signer, auth.RequireUser)
-	camps := bootcamps.NewHandler(bootcamps.NewPostgresStore(pool), auth.RequireUser)
-	feed := netfeed.NewHandler(netfeed.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), auth.RequireUser)
-	open := openclasses.NewHandler(openclasses.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), auth.RequireUser)
+	camps := bootcamps.NewHandler(bootcamps.NewPostgresStore(pool), signedIn)
+	feed := netfeed.NewHandler(netfeed.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), signedIn)
+	open := openclasses.NewHandler(openclasses.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), signedIn)
 	remind := reminders.NewPostgresStore(pool)
 	go remind.Run(ctx, reminderPass)
-	rescue := tutoring.NewHandler(tutoring.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), auth.RequireUser)
-	directory := network.NewHandler(network.NewPostgresStore(pool), auth.RequireUser)
+	rescue := tutoring.NewHandler(tutoring.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), signedIn)
+	directory := network.NewHandler(network.NewPostgresStore(pool), signedIn)
 	join := signup.NewHandler(signup.NewPostgresStore(pool), signup.Signer{Key: cfg.JWTSigningKey}, mailer(cfg.SMTP), cfg.AppURL)
 
-	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, auth.RequireUser).Mount, feed.Mount}
+	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount}
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)
