@@ -75,3 +75,79 @@ jobs:
       # (The visual snapshots are macOS pictures and skip on Linux.)
       - name: Browser tests (navigation and page quality)
         run: npm run test:nav
+
+  # The audit's measurements (docs/audits/maple-platform-quality) as tests on the deployment build:
+  # no sample data, the design API on a freshly seeded design database. Counts must not rise above
+  # mobile/e2e/real/limits.json, and a fix must lower its limit in the same change.
+  real-build:
+    name: Real-build tests (${{ matrix.shard.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    # Two halves in parallel, each on its own seeded database, so a push gets its answer sooner.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - name: pages
+            specs: crawl.spec.ts axe.spec.ts responsive.spec.ts money.spec.ts flash.spec.ts navigation.spec.ts
+          - name: controls
+            specs: controls.spec.ts
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: maple
+          POSTGRES_PASSWORD: maple_ci
+          POSTGRES_DB: maple_design
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U maple -d maple_design"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DESIGN_DATABASE_URL: postgres://maple:maple_ci@localhost:5432/maple_design
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mobile/package-lock.json
+      - working-directory: mobile
+        run: npm ci --no-audit --no-fund
+      # Throwaway settings for this run only: nothing here is a real secret.
+      - name: Write throwaway API settings
+        run: |
+          mkdir -p .local
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "DESIGN_PASSWORD=$password" >> "$GITHUB_ENV"
+          {
+            echo "JWT_SIGNING_KEY=$(openssl rand -hex 32)"
+            echo "FINANCE_SANDBOX=true"
+            echo "FINANCE_WEBHOOK_SECRET=$(openssl rand -hex 16)"
+          } > .local/api.env
+      - name: Seed the design database
+        working-directory: mobile
+        run: npm run db:design
+      - name: Start the design API
+        working-directory: api
+        run: |
+          go build -o "$RUNNER_TEMP/maple-api" ./cmd/maple-api
+          set -a && . ../.local/design-api.env && set +a
+          nohup "$RUNNER_TEMP/maple-api" > "$RUNNER_TEMP/api.log" 2>&1 &
+      - name: Real-build tests
+        working-directory: mobile
+        run: npm run test:real -- ${{ matrix.shard.specs }}
+      - name: Keep the measurements and the API log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-build-${{ matrix.shard.name }}
+          path: |
+            mobile/test-results/real/
+            ${{ runner.temp }}/api.log
+          if-no-files-found: ignore
