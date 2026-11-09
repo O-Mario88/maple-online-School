@@ -19,7 +19,7 @@ export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ADMIN' | 
 
 export const API = process.env.REAL_API_URL ?? 'http://localhost:8088';
 const ROOT = join(__dirname, '..', '..', '..');
-const OUT = join(__dirname, '..', '..', 'test-results', 'real');
+export const OUT = join(__dirname, '..', '..', 'test-results', 'real');
 const LIMITS_FILE = join(__dirname, 'limits.json');
 const SIGN_IN_WAIT_MS = 61_000;
 const SIGN_IN_TRIES = 4;
