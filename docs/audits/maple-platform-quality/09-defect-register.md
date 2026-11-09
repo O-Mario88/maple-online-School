@@ -326,7 +326,7 @@ Not in the totals above, which stay as the audit measured them. Each is re-teste
 
 | ID | Severity | Title | Area | Root cause | Status | Effort | Planned in |
 |---|---|---|---|---|---|---|---|
-| SC-018 | P2 | On a phone, the school fees board has no way to record a cash or bank payment | School controls | RC-1, RC-8 | confirmed in code | S | T-24 (phase 1), or sooner as a menu item |
+| SC-018 | P2 | On a phone, the school fees board has no way to record a cash or bank payment | School controls | RC-1, RC-8 | confirmed in code | S | T-01 (phase 0b, owner's decision 2026-11-09) |
 | PC-015 | P3 | The parent's "More children" chevron only shows a toast | Parent controls | RC-2 | confirmed in code | S | T-07 |
 | SP-020 | P3 | The staff console's Settings and unbuilt menu items answer with a toast | Staff and public | RC-2 | confirmed in code | S | T-06, T-07 |
 | XP-010 | P3 | A failed request on Android shows the raw network error | Cross-platform | RC-11 | reported, not re-tested | S | T-07 |

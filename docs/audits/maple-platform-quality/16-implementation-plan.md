@@ -115,7 +115,7 @@ Task IDs are in `12`; gates are in `14`.
 
 | Order | Task | Fixes | Platforms proven |
 |---|---|---|---|
-| 1 | T-01 submit-once primitive, one key per payment intent | PV-001, PC-001, TC-002, SC-002 (client) | Web, iOS, Android |
+| 1 | T-01 submit-once primitive, one key per payment intent; "Record a payment" on the phone fees board (added 2026-11-09) | PV-001, PC-001, TC-002, SC-002 (client), SC-018 | Web, iOS, Android |
 | 2 | T-02 server balance guards, settlement re-check, database constraint | LP-001, LP-002 | API + web |
 | 3 | T-36 (first part): payment reversal API; void with a bursary refused or reversed | PV-002, LP-003 | API |
 | 4 | T-03 live-room links only to enrolled learners and verified staff; no links in lists (D1) | LP-008, PC-012 | API + all clients |

@@ -1386,6 +1386,7 @@ These were found while fixing, not by the audit, and are not in the audit's tota
 - **Platforms:** phone width on web, PWA, iOS and Android (same component).
 - **Status:** Found 2026-11-09 by the T-01 agent on the real build; confirmed in code by the lead. Not yet re-tested in a browser.
 - **Fix:** One list of actions for both layouts, with "Record a payment" on the phone menu. Long term, one layout with breakpoints (T-24).
+- **Planned in:** T-01, phase 0b (owner's decision, 2026-11-09).
 - **Effort:** S
 - **Acceptance test:** At 390 px, the bursar opens "Record a payment" from `/admin/finance/fees` and records one payment; the ledger shows it.
 
