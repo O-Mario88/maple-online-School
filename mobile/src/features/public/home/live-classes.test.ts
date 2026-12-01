@@ -11,6 +11,11 @@ const row = (id: number, startMin: number, endMin: number, extra: Record<string,
   domain: null,
   starts_at: at(startMin),
   ends_at: at(endMin),
+  board: '',
+  level: '',
+  class_photo_url: null,
+  host_photo_url: null,
+  learners: 0,
   ...extra,
 });
 
@@ -35,6 +40,21 @@ describe('the homepage strip from the public open classes', () => {
       teacher: 'Multiple Teachers',
       status: 'soon',
       startsIn: '30 min',
+    });
+  });
+
+  it("shows the class's curriculum, level, pictures and learners when it has them", () => {
+    const [card] = liveCards(
+      [row(7, -5, 55, { board: 'IGCSE', level: 'Year 10', class_photo_url: '/api/v1/site/assets/home/a.jpg', host_photo_url: '/api/v1/site/assets/home/b.png', learners: 12 })],
+      NOW,
+      'http://api.test',
+    );
+    expect(card).toMatchObject({
+      board: 'IGCSE',
+      level: 'Year 10',
+      photo: { uri: 'http://api.test/api/v1/site/assets/home/a.jpg' },
+      face: { uri: 'http://api.test/api/v1/site/assets/home/b.png' },
+      learners: 12,
     });
   });
 

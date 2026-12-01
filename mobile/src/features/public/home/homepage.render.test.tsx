@@ -7,12 +7,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import type { LiveClass } from './types';
+import { HOME_CONTENT } from './content';
+import type { Landing, LiveClass } from './types';
 
 let mockClasses: readonly LiveClass[] = [];
+let mockSite: Landing | null | undefined = null;
 
 jest.mock('@/lib/mock', () => ({ ...jest.requireActual('@/lib/mock'), MOCK_DATA: false, mockData: () => null, mockApi: () => null }));
 jest.mock('./live-classes', () => ({ usePublicLiveClasses: () => mockClasses }));
+jest.mock('./site-home', () => ({ useSiteHome: () => mockSite }));
 jest.mock('@/lib/auth/auth-context', () => ({
   ...jest.requireActual('@/lib/auth/auth-context'),
   useAuth: () => ({ status: 'signedOut', user: null, signIn: jest.fn(), signOut: jest.fn() }),
@@ -37,7 +40,11 @@ const draw = () =>
   );
 
 describe('the homepage in a real build', () => {
-  it('shows the design on real content and nothing that is not true', async () => {
+  beforeEach(() => {
+    mockSite = null;
+  });
+
+  it('shows the built-in content when the API has no homepage yet, with nothing that is not true', async () => {
     mockClasses = [];
     await draw();
     expect(screen.getByText(/A global online school/)).toBeTruthy();
@@ -48,6 +55,25 @@ describe('the homepage in a real build', () => {
     expect(screen.getByText(/Try 3 questions/)).toBeTruthy();
     // No live classes this week: no empty strip.
     expect(screen.queryByText('Live Classes Happening Now')).toBeNull();
+  });
+
+  it("draws the API's homepage, with its curricula and counted figures", async () => {
+    mockClasses = [];
+    mockSite = {
+      ...HOME_CONTENT,
+      curricula: [...HOME_CONTENT.curricula, { code: 'IB', region: 'International', badge: { uri: 'http://api.test/ib.png' } }],
+      stats: [{ value: '35', label: 'Active Learners', icon: 'person', color: '#159947' }],
+    };
+    await draw();
+    expect(screen.getByText('IB')).toBeTruthy();
+    expect(screen.getByText('35')).toBeTruthy();
+    expect(screen.getByText('Active Learners')).toBeTruthy();
+  });
+
+  it('waits for the API before drawing the hero', async () => {
+    mockSite = undefined;
+    await draw();
+    expect(screen.queryByText(/A global online school/)).toBeNull();
   });
 
   it('lists the live classes the API returns', async () => {

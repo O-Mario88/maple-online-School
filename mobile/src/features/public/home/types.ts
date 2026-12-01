@@ -1,7 +1,8 @@
+import type { Picture } from '@/components/picture';
 import type { IconName } from '@/lib/icons';
 
-/** A bundled image (the number `require` returns). */
-type Photo = number;
+/** A bundled image (`require`) or one the API serves ({ uri }). */
+type Photo = Picture;
 
 export interface Curriculum {
   code: string;
@@ -56,14 +57,15 @@ export interface LessonCopy {
 
 export interface SampleLesson {
   title: string;
-  /** The lesson's video poster; without one there is no video to play. */
+  /** The lesson's video poster, and the video it opens; the design build plays its sample film instead. */
   photo?: Photo;
+  videoUrl?: string;
   questions: readonly QuizQuestion[];
   trophy: Photo;
   results: readonly string[];
   /** The design shows the first answer already picked. */
   firstPicked?: boolean;
-  copy?: LessonCopy;
+  copy: LessonCopy;
 }
 
 /** The public homepage's content: the design's sample data, or the real content module. */

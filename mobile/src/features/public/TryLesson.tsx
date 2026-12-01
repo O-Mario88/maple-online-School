@@ -7,25 +7,12 @@ import { Icon } from '@/components/icon';
 import { VideoSheet } from '@/features/shared/VideoSheet';
 import { scoreQuiz } from '@/lib/quiz';
 
-import type { LessonCopy, SampleLesson } from './home/types';
+import type { SampleLesson } from './home/types';
 import { Brand, CARD_SHADOW } from './palette';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
 import { isServed } from '@/lib/served';
+import { MOCK_DATA } from '@/lib/mock';
 
-/** The design's wording; a real lesson brings its own (lesson.copy) where the design promises more. */
-const DESIGN_COPY: LessonCopy = {
-  heading: 'Experience a real lesson\nin just 3 questions.',
-  intro: 'See how Maple works. Watch a short lesson and answer 3 questions to get instant feedback and personalized recommendations.',
-  points: [
-    { label: 'Real lesson content', icon: 'play', color: Palette.sky700 },
-    { label: 'Instant feedback', icon: 'check', color: Palette.sky700 },
-    { label: 'Personalized next steps', icon: 'check', color: Maple.successText },
-  ],
-  perfect: 'Perfect. You are ready for the next topic.',
-  partial: 'Good start. Maple will plan what to practise next.',
-  finish: 'Save my results',
-};
 
 function Stepper({ step, total }: { step: number; total: number }) {
   return (
@@ -53,7 +40,7 @@ function Quiz({ lesson, phone }: { lesson: SampleLesson; phone: boolean }) {
   const [step, setStep] = useState(0);
   // The reference shows the first answer already picked.
   const [picks, setPicks] = useState<(number | null)[]>(() => lesson.questions.map((_, i) => (i === 0 && lesson.firstPicked ? 0 : null)));
-  const copy = lesson.copy ?? DESIGN_COPY;
+  const copy = lesson.copy;
   const total = lesson.questions.length;
   const done = step >= total;
   const q = lesson.questions[Math.min(step, total - 1)];
@@ -104,8 +91,9 @@ function Quiz({ lesson, phone }: { lesson: SampleLesson; phone: boolean }) {
 /** "Try before you sign up": a short lesson and three questions with instant results. */
 export function TryLesson({ lesson, phone = false }: { lesson: SampleLesson; phone?: boolean }) {
   const [playing, setPlaying] = useState(false);
-  const copy = lesson.copy ?? DESIGN_COPY;
-  const video = lesson.photo;
+  const copy = lesson.copy;
+  // A video tile needs a video: the API's lesson brings one, or the design build plays its sample film.
+  const video = lesson.photo && (lesson.videoUrl || MOCK_DATA) ? lesson.photo : undefined;
   return (
     <View style={[styles.wrap, phone && styles.wrapPhone]}>
       <View style={[styles.copy, phone && styles.copyPhone]}>

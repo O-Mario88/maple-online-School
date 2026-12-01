@@ -1,11 +1,10 @@
 /**
  * "Live Classes Happening Now" in real builds: the open classes under way or starting within a week,
- * from the public list (no sign-in). Real classes carry no photo, host photo or head count, so the
- * cards show none (the strip draws tiles instead).
+ * from the public list (no sign-in), with the pictures Maple published and how many learners added each.
  */
 import { useQuery } from '@tanstack/react-query';
 
-import { api } from '@/lib/api/client';
+import { api, API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
 import type { LiveClass } from './types';
@@ -25,22 +24,29 @@ function startsIn(ms: number): string {
   return days === 1 ? '1 day' : `${days} days`;
 }
 
+/** An image the API serves, as an image source. */
+const served = (url: string | null, base: string) => (url ? { uri: `${base}${url}` } : undefined);
+
 /** The strip's cards for the classes that haven't ended, in the order given (soonest first). */
-export function liveCards(rows: readonly PublicOpenClass[], now: Date): LiveClass[] {
+export function liveCards(rows: readonly PublicOpenClass[], now: Date, apiUrl: string = API_URL): LiveClass[] {
   const t = now.getTime();
   return rows
     .filter((r) => new Date(r.ends_at).getTime() > t)
     .map((r) => {
       const until = new Date(r.starts_at).getTime() - t;
-      return {
+      const card: LiveClass = {
         id: `open-${r.id}`,
         subject: r.title,
-        board: r.subject,
-        level: r.kind === 'help' ? 'Help session' : 'Open class',
+        board: r.board || r.subject,
+        level: r.level || (r.kind === 'help' ? 'Help session' : 'Open class'),
         teacher: r.host_name,
         status: until <= 0 ? 'live' : 'soon',
         startsIn: until <= 0 ? '' : startsIn(until),
       };
+      // Pictures and the learner count only when the class has them (no stand-ins, no zero).
+      const photo = served(r.class_photo_url, apiUrl);
+      const face = served(r.host_photo_url, apiUrl);
+      return { ...card, ...(photo ? { photo } : {}), ...(face ? { face } : {}), ...(r.learners > 0 ? { learners: r.learners } : {}) };
     });
 }
 

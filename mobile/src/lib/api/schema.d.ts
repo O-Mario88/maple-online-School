@@ -6717,6 +6717,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/home/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The homepage's content (no sign-in); its figures are counted from the database now */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The homepage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteHome"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/assets/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description e.g. home/hero.png */
+                key: string;
+            };
+            cookie?: never;
+        };
+        /** A public site image (no sign-in), cached for an hour */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description e.g. home/hero.png */
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image (PNG */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/open-classes/public/": {
         parameters: {
             query?: never;
@@ -7557,6 +7635,72 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SitePoint: {
+            label: string;
+            icon: string;
+            color: string;
+        };
+        SiteHome: {
+            eyebrow: string;
+            headline: {
+                lead: string;
+                pre: string;
+                accent: string;
+            };
+            sub: string;
+            hero: {
+                photo_url: string;
+                /** @description The photo in the 1536 px reference layout, and the part phones show */
+                frame: {
+                    w: number;
+                    h: number;
+                    left: number;
+                    phone_x: number;
+                    phone_w: number;
+                };
+            };
+            sticky_note_url: string;
+            story_video_url: string | null;
+            curricula: {
+                code: string;
+                region: string;
+                badge_url: string;
+            }[];
+            trust: components["schemas"]["SitePoint"][];
+            stats: {
+                /** @enum {string} */
+                metric: "learners" | "teachers" | "schools" | "countries";
+                /**
+                 * Format: int64
+                 * @description Counted from the database when asked
+                 */
+                value: number;
+                label: string;
+                icon: string;
+                color: string;
+            }[];
+            lesson: {
+                title: string;
+                poster_url: string | null;
+                video_url: string | null;
+                questions: {
+                    text: string;
+                    options: string[];
+                    answer: number;
+                }[];
+                trophy_url: string;
+                results: string[];
+                first_picked: boolean;
+                copy: {
+                    heading: string;
+                    intro: string;
+                    points: components["schemas"]["SitePoint"][];
+                    perfect: string;
+                    partial: string;
+                    finish: string;
+                };
+            };
+        };
         PublicOpenClass: {
             /** Format: int64 */
             id: number;
@@ -7570,6 +7714,15 @@ export interface components {
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
+            board: string;
+            level: string;
+            class_photo_url: string | null;
+            host_photo_url: string | null;
+            /**
+             * Format: int64
+             * @description Learners who added the class to their calendar
+             */
+            learners: number;
         };
         NetworkSchool: {
             /** Format: int64 */

@@ -88,6 +88,16 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("sample pages: %w", err)
 	}
+	// The homepage is real site content now: the API serves it, so the app draws it from the API.
+	exported, err := loadPages(*pagesPath)
+	if err != nil {
+		return err
+	}
+	homeClasses, err := seedHome(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("homepage: %w", err)
+	}
+	fmt.Printf("Stored the homepage as site content, with %d live classes.\n", homeClasses)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

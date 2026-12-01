@@ -56,6 +56,18 @@ export const landing = {
     ],
     trophy: photos.homeTrophy,
     firstPicked: true,
+    copy: {
+      heading: 'Experience a real lesson\nin just 3 questions.',
+      intro: 'See how Maple works. Watch a short lesson and answer 3 questions to get instant feedback and personalized recommendations.',
+      points: [
+        { label: 'Real lesson content', icon: 'play' as const, color: '#3E7A97' },
+        { label: 'Instant feedback', icon: 'check' as const, color: '#3E7A97' },
+        { label: 'Personalized next steps', icon: 'check' as const, color: Maple.successText },
+      ],
+      perfect: 'Perfect. You are ready for the next topic.',
+      partial: 'Good start. Maple will plan what to practise next.',
+      finish: 'Save my results',
+    },
     results: ['See your score', 'Identify your strengths', 'Get recommended subjects', 'Continue learning with a free account'],
   },
 };

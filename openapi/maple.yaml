@@ -2226,6 +2226,25 @@ paths:
         "204": { description: Removed }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/home/:
+    get:
+      summary: The homepage's content (no sign-in); its figures are counted from the database now
+      security: []
+      responses:
+        "200":
+          description: The homepage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteHome" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/assets/{key}:
+    parameters: [{ name: key, in: path, required: true, schema: { type: string }, description: "e.g. home/hero.png" }]
+    get:
+      summary: A public site image (no sign-in), cached for an hour
+      security: []
+      responses:
+        "200": { description: The image (PNG, JPEG or WebP) }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/open-classes/public/:
     get:
       summary: Open classes under way or starting within a week, for the public homepage (no sign-in)
@@ -2505,9 +2524,79 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    SitePoint:
+      type: object
+      required: [label, icon, color]
+      properties: { label: { type: string }, icon: { type: string }, color: { type: string } }
+    SiteHome:
+      type: object
+      required: [eyebrow, headline, sub, hero, sticky_note_url, story_video_url, curricula, trust, stats, lesson]
+      properties:
+        eyebrow: { type: string }
+        headline:
+          type: object
+          required: [lead, pre, accent]
+          properties: { lead: { type: string }, pre: { type: string }, accent: { type: string } }
+        sub: { type: string }
+        hero:
+          type: object
+          required: [photo_url, frame]
+          properties:
+            photo_url: { type: string }
+            frame:
+              type: object
+              description: The photo in the 1536 px reference layout, and the part phones show
+              required: [w, h, left, phone_x, phone_w]
+              properties: { w: { type: number }, h: { type: number }, left: { type: number }, phone_x: { type: number }, phone_w: { type: number } }
+        sticky_note_url: { type: string }
+        story_video_url: { type: string, nullable: true }
+        curricula:
+          type: array
+          items:
+            type: object
+            required: [code, region, badge_url]
+            properties: { code: { type: string }, region: { type: string }, badge_url: { type: string } }
+        trust: { type: array, items: { $ref: "#/components/schemas/SitePoint" } }
+        stats:
+          type: array
+          items:
+            type: object
+            required: [metric, value, label, icon, color]
+            properties:
+              metric: { type: string, enum: [learners, teachers, schools, countries] }
+              value: { type: integer, format: int64, description: Counted from the database when asked }
+              label: { type: string }
+              icon: { type: string }
+              color: { type: string }
+        lesson:
+          type: object
+          required: [title, poster_url, video_url, questions, trophy_url, results, first_picked, copy]
+          properties:
+            title: { type: string }
+            poster_url: { type: string, nullable: true }
+            video_url: { type: string, nullable: true }
+            questions:
+              type: array
+              items:
+                type: object
+                required: [text, options, answer]
+                properties: { text: { type: string }, options: { type: array, items: { type: string } }, answer: { type: integer } }
+            trophy_url: { type: string }
+            results: { type: array, items: { type: string } }
+            first_picked: { type: boolean }
+            copy:
+              type: object
+              required: [heading, intro, points, perfect, partial, finish]
+              properties:
+                heading: { type: string }
+                intro: { type: string }
+                points: { type: array, items: { $ref: "#/components/schemas/SitePoint" } }
+                perfect: { type: string }
+                partial: { type: string }
+                finish: { type: string }
     PublicOpenClass:
       type: object
-      required: [id, title, subject, kind, host_name, domain, starts_at, ends_at]
+      required: [id, title, subject, kind, host_name, domain, starts_at, ends_at, board, level, class_photo_url, host_photo_url, learners]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -2517,6 +2606,11 @@ components:
         domain: { type: string, nullable: true }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
+        board: { type: string }
+        level: { type: string }
+        class_photo_url: { type: string, nullable: true }
+        host_photo_url: { type: string, nullable: true }
+        learners: { type: integer, format: int64, description: "Learners who added the class to their calendar" }
     NetworkSchool:
       type: object
       required: [id, slug, name, town, district, curricula, levels, stay, mode, programs, facilities, blurb, pass_rate, learners, established, scholarships, admissions, exam_centre, vacancies, apply, views, listed_at]

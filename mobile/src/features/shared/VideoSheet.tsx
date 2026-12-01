@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -7,7 +7,7 @@ import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 
-function Player({ poster, title, seconds, onClose }: { poster?: number; title: string; seconds: number; onClose: () => void }) {
+function Player({ poster, title, seconds, onClose }: { poster?: Picture; title: string; seconds: number; onClose: () => void }) {
   const p = usePlayback(seconds);
   const [muted, setMuted] = useState(false);
   const [cc, setCc] = useState(true);
@@ -45,7 +45,7 @@ export function lengthSeconds(length?: string): number {
 }
 
 /** A video in a sheet: the poster with a working player (simulated playback on sample data). */
-export function VideoSheet({ visible, poster, title, seconds = 120, onClose }: { visible: boolean; poster?: number; title: string; seconds?: number; onClose: () => void }) {
+export function VideoSheet({ visible, poster, title, seconds = 120, onClose }: { visible: boolean; poster?: Picture; title: string; seconds?: number; onClose: () => void }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>{visible ? <Player poster={poster} title={title} seconds={seconds} onClose={onClose} /> : null}</View>

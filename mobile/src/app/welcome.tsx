@@ -10,6 +10,8 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { TryLesson } from '@/features/public/TryLesson';
 import { HOME_CONTENT } from '@/features/public/home/content';
 import { usePublicLiveClasses } from '@/features/public/home/live-classes';
+import { useSiteHome } from '@/features/public/home/site-home';
+import { Loading } from '@/components/ui';
 import type { Landing } from '@/features/public/home/types';
 import { mockData } from '@/lib/mock';
 import { PUBLIC_PREVIEWS } from '@/lib/navigation';
@@ -43,9 +45,21 @@ export default function WelcomeScreen() {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
   const desktop = width >= DESKTOP_MIN;
-  // One page for both builds (D17): the design's sample data, or the real content and the API's live classes.
+  // One page for both builds (D17): the design's sample data, or the API's homepage (seeded from the
+  // design locally) and its live classes; the built-in content stands in until the API has a homepage.
+  const site = useSiteHome(!mock);
   const live = usePublicLiveClasses(!mock);
-  const landing: Landing = mock ? mock.publicPages.landing : { ...HOME_CONTENT, liveClasses: live };
+  if (!mock && site === undefined) {
+    return (
+      <LightOnly>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+          <HomeNav wide={desktop} fullWidth={desktop} />
+          <Loading label="Loading Maple" />
+        </SafeAreaView>
+      </LightOnly>
+    );
+  }
+  const landing: Landing = mock ? mock.publicPages.landing : { ...(site ?? HOME_CONTENT), liveClasses: live };
   const hasLive = landing.liveClasses.length > 0;
   const column = Math.min(width, COLUMN_MAX);
 
