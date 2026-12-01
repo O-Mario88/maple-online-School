@@ -56,7 +56,7 @@ describe('the free plan, each month', () => {
   });
 
   test('nothing else is on the free plan', () => {
-    for (const path of ['/learn/course', '/learn/shorts', '/learn/squads/s1', '/copilot', '/teach/studio']) {
+    for (const path of ['/learn/course', '/learn/shorts', '/learn/squads/s1', '/teach/studio']) {
       expect(freeAllows(path, 'x3', noFreeUse(MONTH), MONTH)).toBe(false);
     }
   });

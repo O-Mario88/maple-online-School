@@ -166,7 +166,6 @@ export const consent = {
     { label: 'Join live classes with video off by default', on: true },
     { label: 'Message teachers (you can read every message)', on: true },
     { label: 'Appear on class leaderboards', on: false },
-    { label: 'Use the AI study helper', on: true },
   ],
 };
 

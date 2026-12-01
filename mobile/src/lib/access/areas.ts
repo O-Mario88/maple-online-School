@@ -17,7 +17,7 @@ export function payerFor(portal: Portal): Payer | null {
 }
 
 /** A page, or every page under it when it ends in "/". */
-const LEARNER_OPENS = ['/learn/lesson', '/learn/paper', '/learn/library/', '/learn/shorts', '/copilot'];
+const LEARNER_OPENS = ['/learn/lesson', '/learn/paper', '/learn/library/', '/learn/shorts'];
 /** Learner pages that need Pro or above (live classes), and Premium (projects and study squads). */
 const LEARNER_PRO = ['/learn/live-room'];
 const LEARNER_PREMIUM = ['/learn/projects', '/learn/squads', '/learn/plan', '/learn/careers'];

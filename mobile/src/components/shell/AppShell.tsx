@@ -22,7 +22,7 @@ import { commandTabs, isCommandRefPath } from '@/features/command/kit/CommandFra
 import { PortalTabBar, portalTabsFor } from '@/features/portal/PortalFrame';
 import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
-import { DesignOverlays, OfflineStrip } from './DesignOverlays';
+import { OfflineStrip } from './DesignOverlays';
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
 import { type FrameRule, FrameRuleContext } from './PortalScreen';
 import { Sidebar } from './Sidebar';
@@ -150,7 +150,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <NotForRole />
                 </View>
               ) : null}
-              {refScreen || locked ? null : <DesignOverlays />}
             </View>
             {refScreen ? null : <OfflineStrip />}
             {!wide && !locked ? <AdBanner /> : null}

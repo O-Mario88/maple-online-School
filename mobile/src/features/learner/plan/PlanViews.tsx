@@ -407,26 +407,6 @@ function WeekFocus({ p, phone = false }: { p: P; phone?: boolean }) {
   );
 }
 
-function Advisor({ p }: { p: P }) {
-  return (
-    <View style={[s.card, s.advisor]}>
-      <LinearGradient colors={[Maple.blueSoft, Maple.blueSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={s.advisorText}>
-        <View style={s.cardHead}>
-          <Icon name="sparkle" size={24} color={Maple.blue} />
-          <Text style={s.cardTitle}>AI Learning Advisor</Text>
-        </View>
-        <Text style={s.advisorBody}>{p.plan.advisor.text}</Text>
-        <Pressable style={s.boost} onPress={() => p.go('/copilot')} accessibilityRole="button">
-          <Icon name="bolt" size={16} color={Maple.blue} />
-          <Text style={s.boostText}>Get a Study Boost</Text>
-        </Pressable>
-      </View>
-      <Image source={p.plan.advisor.robot} style={s.robot} contentFit="contain" accessibilityLabel="Maple's study robot" />
-    </View>
-  );
-}
-
 function Recommended({ p, count = 2, phone = false }: { p: P; count?: number; phone?: boolean }) {
   return (
     <View style={s.card}>
@@ -539,7 +519,6 @@ function TabBody({ p, phone }: { p: P; phone: boolean }) {
         <View style={s.card}>
           <SupportsGoalsCard subjects={p.plan.subjects.map((x) => x.name)} onCareerPath={() => p.setTab('career')} />
         </View>
-        <Advisor p={p} />
         <Recommended p={p} phone />
       </View>
     );
@@ -555,7 +534,6 @@ function TabBody({ p, phone }: { p: P; phone: boolean }) {
         <View style={s.card}>
           <SupportsGoalsCard subjects={p.plan.subjects.map((x) => x.name)} onCareerPath={() => p.setTab('career')} />
         </View>
-        <Advisor p={p} />
         <Recommended p={p} />
       </View>
     </View>
@@ -835,23 +813,6 @@ const s = StyleSheet.create({
   checkOn: { borderColor: L.green, backgroundColor: L.green },
   focusText: { fontSize: 14.5, color: L.ink },
   focusDone: { color: L.body },
-  advisor: { flexDirection: 'row', borderColor: Maple.blueSelected },
-  advisorText: { flex: 1, gap: 10 },
-  advisorBody: { fontSize: 14, lineHeight: 20, color: L.body },
-  boost: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 18,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: Maple.blue,
-    backgroundColor: L.white,
-  },
-  boostText: { fontSize: 14, fontWeight: '600', color: Maple.blue },
-  robot: { width: 104, height: 104, alignSelf: 'center' },
   seeAll: { fontSize: 14, fontWeight: '600', color: L.blue },
   recs: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   rec: { flex: 1, minWidth: 140, overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderColor: L.line },

@@ -1,33 +1,10 @@
-import { router, usePathname } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Elevation, Radius, Spacing, type Theme, Type } from '@/constants/theme';
+import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
-import { mockApi, mockData } from '@/lib/mock';
-
-/**
- * Design builds only: the floating "Ask Maple" button that every signed-in screen
- * will carry. Renders nothing without mock data, so deployment builds are unchanged.
- */
-export function DesignOverlays() {
-  const { styles, theme } = useStyles(makeStyles);
-  const mock = useMemo(() => mockData(), []);
-  const path = usePathname();
-  // A conversation and the New conversation form keep their send controls where the button would float.
-  if (!mock || path === '/copilot' || path.startsWith('/messages/')) return null;
-  return (
-    <Pressable
-      style={styles.fab}
-      onPress={() => router.push('/copilot')}
-      accessibilityRole="button"
-      accessibilityLabel="Ask Maple, your study helper">
-      <Icon name="sparkle" size={18} color={theme.onAccent} />
-      <Text style={styles.fabText}>Ask Maple</Text>
-    </Pressable>
-  );
-}
+import { mockApi } from '@/lib/mock';
 
 /**
  * Design builds only: the offline-sync notice, as a slim strip in the layout (above the tab bar)
@@ -59,19 +36,5 @@ function makeStyles(t: Theme) {
       backgroundColor: t.warningSoft,
     },
     stripText: { ...Type.caption, color: t.warning, fontWeight: '600' },
-    fab: {
-      position: 'absolute',
-      right: Spacing.four,
-      bottom: Spacing.four,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.two,
-      minHeight: 48,
-      paddingHorizontal: Spacing.four,
-      borderRadius: Radius.pill,
-      backgroundColor: t.accent,
-      ...Elevation.raised,
-    },
-    fabText: { ...Type.small, fontWeight: '700', color: t.onAccent },
   });
 }

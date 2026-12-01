@@ -17,8 +17,8 @@ describe('which pages open a resource', () => {
     }
   });
 
-  test("opening a lesson, paper, book or the study helper is Maple's content, on any plan", () => {
-    for (const path of ['/learn/lesson', '/learn/paper', '/learn/library/our-environment', '/learn/shorts', '/copilot']) {
+  test("opening a lesson, paper or book is Maple's content, on any plan", () => {
+    for (const path of ['/learn/lesson', '/learn/paper', '/learn/library/our-environment', '/learn/shorts']) {
       expect(resourceFor(path, 'learner')).toEqual({ source: 'maple' });
     }
   });

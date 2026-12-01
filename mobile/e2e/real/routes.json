@@ -330,11 +330,6 @@
   "role": "NONE"
  },
  {
-  "route": "/copilot",
-  "url": "/copilot",
-  "role": "STUDENT"
- },
- {
   "route": "/counseling/[session]",
   "url": "/counseling/1",
   "role": "STUDENT"

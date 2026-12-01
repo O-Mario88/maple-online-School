@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Banner, Button, Card, Chip, ChipRow, Field, Grid, Row } from '@/components/ui';
+import { Banner, Card, Chip, ChipRow, Grid, Row } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
 import { LiveLessonDetail } from '@/features/learner/LiveLearnerScreens';
@@ -51,14 +51,12 @@ function LessonPlayer({ title, seconds, quality, at }: { title: string; seconds:
   );
 }
 
-/** Inventory 21: the lesson player with transcript, chapters, a check and the AI study buddy. */
+/** Inventory 21: the lesson player with transcript, chapters and a check. */
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { styles } = useStyles(makeStyles);
   const [quality, setQuality] = useState('360p');
   const [answer, setAnswer] = useState<number | null>(null);
-  const [buddyOpen, setBuddyOpen] = useState(true);
-  const [question, setQuestion] = useState('');
   const [jump, setJump] = useState<Jump | null>(null);
   if (!mockData()) return <LiveLessonDetail id={typeof id === 'string' ? id : undefined} />;
   return (
@@ -103,25 +101,6 @@ export default function LessonScreen() {
                 <Banner tone="warning" title="Not quite" body="Halve the 10 first, then square it." />
               )}
             </Card>
-            <Card
-              title="AI study buddy"
-              subtitle="Answers about this moment in the lesson (03:05)"
-              icon="sparkle"
-              action={<Button label={buddyOpen ? 'Hide' : 'Open'} variant="ghost" compact onPress={() => setBuddyOpen(!buddyOpen)} />}>
-              {buddyOpen ? (
-                <>
-                  <View style={styles.bubbleMe}>
-                    <Text style={styles.bubbleText}>Why do we halve the 6?</Text>
-                  </View>
-                  <View style={styles.bubbleAi}>
-                    <Text style={styles.bubbleText}>
-                      Because (x + a)² = x² + 2ax + a². The middle term is 2a·x, so a is half of the 6. Then you add a² = 9 to make the square.
-                    </Text>
-                  </View>
-                  <Field label="Ask about this lesson" value={question} onChangeText={setQuestion} placeholder="e.g. What if the number is odd?" />
-                </>
-              ) : null}
-            </Card>
           </>
         );
       }}
@@ -138,8 +117,5 @@ function makeStyles(t: Theme) {
     line: { flexDirection: 'row', gap: Spacing.three, paddingVertical: Spacing.two },
     at: { ...Type.caption, color: t.accentText, width: 44 },
     lineText: { ...Type.small, color: t.text, flex: 1 },
-    bubbleMe: { alignSelf: 'flex-end', maxWidth: '85%', padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: t.accentSoft },
-    bubbleAi: { alignSelf: 'flex-start', maxWidth: '85%', padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: t.backgroundSelected },
-    bubbleText: { ...Type.small, color: t.text },
   });
 }

@@ -100,7 +100,7 @@ export function MessagesPage() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: Maple.canvas },
-  // Room to scroll the card's reply box clear of the floating Ask Maple button.
+  // Room to scroll the card's reply box clear of the bottom edge.
   pageContent: { paddingBottom: 96 },
   card: {
     marginTop: -36,

@@ -134,7 +134,6 @@ export const studioNew = {
     { label: 'My Subjects', icon: 'book', go: '/teach/course-editor' },
     { label: 'Imported Content', icon: 'upload', go: '/learn/library' },
     { label: 'Question Bank', icon: 'clipboard', go: '/teach/studio' },
-    { label: 'AI Tools', icon: 'sparkle', go: '/copilot' },
     { label: 'Templates', icon: 'columns', go: '/teach/studio' },
     { label: 'Competency Tags', icon: 'flag', go: '/teach/studio' },
     { label: 'Drafts', icon: 'notes', go: '/teach/course-editor' },
