@@ -103,6 +103,11 @@ func run() error {
 		return fmt.Errorf("catalogue: %w", err)
 	}
 	fmt.Printf("Stored the Explore catalogue: %d items.\n", catalogueItems)
+	handle, err := seedStorefront(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher storefront: %w", err)
+	}
+	fmt.Printf("Stored the teacher storefront /@%s.\n", handle)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

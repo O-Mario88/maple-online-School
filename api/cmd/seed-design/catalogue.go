@@ -4,15 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path"
 	"regexp"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 // The design's Explore catalogue (publicPages.catalogue in the sample pages), stored as real catalogue
@@ -95,23 +92,8 @@ func seedCatalogue(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, a
 		return 0, err
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		for key, p := range c.assets {
-			if !site.ValidAssetKey(key) {
-				return fmt.Errorf("image %s makes an invalid site key %q", p, key)
-			}
-			file, err := assetFile(appRoot, p)
-			if err != nil {
-				return err
-			}
-			data, err := os.ReadFile(file)
-			if err != nil {
-				return fmt.Errorf("image %s: %w", p, err)
-			}
-			if _, err := tx.Exec(ctx, `INSERT INTO site_assets (key, content_type, bytes) VALUES ($1, $2, $3)
-				ON CONFLICT (key) DO UPDATE SET content_type = EXCLUDED.content_type, bytes = EXCLUDED.bytes, updated_at = now()`,
-				key, assetContentType(p), data); err != nil {
-				return fmt.Errorf("image %s: %w", p, err)
-			}
+		if err := storeSiteAssets(ctx, tx, appRoot, c.assets); err != nil {
+			return err
 		}
 		for _, it := range c.items {
 			if _, err := tx.Exec(ctx, `INSERT INTO catalogue_items (slug, kind, title, board, country, level, subject, teacher_name,

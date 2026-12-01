@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path"
 	"strconv"
 	"strings"
@@ -170,23 +169,8 @@ func seedHome(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoo
 		return 0, fmt.Errorf("homepage content: %w", err)
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		for key, p := range h.assets {
-			if !site.ValidAssetKey(key) {
-				return fmt.Errorf("image %s makes an invalid site key %q", p, key)
-			}
-			file, err := assetFile(appRoot, p)
-			if err != nil {
-				return err
-			}
-			data, err := os.ReadFile(file)
-			if err != nil {
-				return fmt.Errorf("image %s: %w", p, err)
-			}
-			if _, err := tx.Exec(ctx, `INSERT INTO site_assets (key, content_type, bytes) VALUES ($1, $2, $3)
-				ON CONFLICT (key) DO UPDATE SET content_type = EXCLUDED.content_type, bytes = EXCLUDED.bytes, updated_at = now()`,
-				key, assetContentType(p), data); err != nil {
-				return fmt.Errorf("image %s: %w", p, err)
-			}
+		if err := storeSiteAssets(ctx, tx, appRoot, h.assets); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO site_content (key, body) VALUES ('home', $1)
 			ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, updated_at = now()`, body); err != nil {

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -68,6 +69,30 @@ func assetFile(appRoot, path string) (string, error) {
 		return "", fmt.Errorf("image path %q leaves the app folder", path)
 	}
 	return filepath.Join(appRoot, clean), nil
+}
+
+// storeSiteAssets stores each sample image under its site key (internal/site serves it), replacing
+// an image already stored under that key.
+func storeSiteAssets(ctx context.Context, tx pgx.Tx, appRoot string, assets map[string]string) error {
+	for key, p := range assets {
+		if !site.ValidAssetKey(key) {
+			return fmt.Errorf("image %s makes an invalid site key %q", p, key)
+		}
+		file, err := assetFile(appRoot, p)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return fmt.Errorf("image %s: %w", p, err)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO site_assets (key, content_type, bytes) VALUES ($1, $2, $3)
+			ON CONFLICT (key) DO UPDATE SET content_type = EXCLUDED.content_type, bytes = EXCLUDED.bytes, updated_at = now()`,
+			key, assetContentType(p), data); err != nil {
+			return fmt.Errorf("image %s: %w", p, err)
+		}
+	}
+	return nil
 }
 
 // seedPages stores every sample page and every image it draws.
