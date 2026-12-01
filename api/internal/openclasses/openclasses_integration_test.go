@@ -171,7 +171,13 @@ func TestVisitorsSeeUpcomingOpenClasses(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	t.Cleanup(func() { _, _ = w.Pool.Exec(context.Background(), `DELETE FROM site_assets WHERE key LIKE 'testopen/%'`) })
+	// The class still points at these images when this runs (its own cleanup comes later), so let go of them first.
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = w.Pool.Exec(ctx, `UPDATE open_classes SET photo_asset = NULL, host_photo_asset = NULL
+			WHERE photo_asset LIKE 'testopen/%' OR host_photo_asset LIKE 'testopen/%'`)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM site_assets WHERE key LIKE 'testopen/%'`)
+	})
 	if _, err := w.Pool.Exec(ctx, `UPDATE open_classes SET board = 'IGCSE', level = 'Year 10', photo_asset = 'testopen/class.png', host_photo_asset = 'testopen/face.png' WHERE id = $1`, live); err != nil {
 		t.Fatal(err)
 	}
