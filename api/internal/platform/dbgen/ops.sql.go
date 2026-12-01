@@ -11,6 +11,124 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addRecommendation = `-- name: AddRecommendation :execrows
+INSERT INTO ops.recommendations (tenant_id, target_role, target_user_id, rec_type, payload_json, student_id, dedupe_key)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7)
+ON CONFLICT (target_user_id, dedupe_key) DO NOTHING
+`
+
+type AddRecommendationParams struct {
+	TenantID     int64
+	TargetRole   string
+	TargetUserID int64
+	RecType      string
+	PayloadJson  []byte
+	StudentID    pgtype.Int8
+	DedupeKey    string
+}
+
+// A suggestion for a person, unless they have already been offered the same one.
+func (q *Queries) AddRecommendation(ctx context.Context, arg AddRecommendationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addRecommendation,
+		arg.TenantID,
+		arg.TargetRole,
+		arg.TargetUserID,
+		arg.RecType,
+		arg.PayloadJson,
+		arg.StudentID,
+		arg.DedupeKey,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const approvedParents = `-- name: ApprovedParents :many
+SELECT DISTINCT pp.user_id
+FROM parent_portal_parentstudentlink l
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+WHERE sp.user_id = $1 AND l.consent_status = 'approved'
+ORDER BY pp.user_id
+`
+
+// The parents a school has confirmed for a learner.
+func (q *Queries) ApprovedParents(ctx context.Context, userID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, approvedParents, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const classTeachers = `-- name: ClassTeachers :many
+SELECT DISTINCT c.teacher_id
+FROM classes_classenrollment e
+JOIN classes_class c ON c.id = e.enrolled_class_id AND c.institution_id = $1
+WHERE e.student_id = $2 AND e.status = 'active'
+ORDER BY c.teacher_id
+`
+
+type ClassTeachersParams struct {
+	School  int64
+	Student int64
+}
+
+// A learner's class teachers at a school.
+func (q *Queries) ClassTeachers(ctx context.Context, arg ClassTeachersParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, classTeachers, arg.School, arg.Student)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var teacher_id int64
+		if err := rows.Scan(&teacher_id); err != nil {
+			return nil, err
+		}
+		items = append(items, teacher_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const decideRecommendation = `-- name: DecideRecommendation :execrows
+UPDATE ops.recommendations SET status = $1, decided_at = now()
+WHERE id = $2 AND target_user_id = $3 AND status = 'pending'
+`
+
+type DecideRecommendationParams struct {
+	Status string
+	ID     int64
+	Viewer int64
+}
+
+// Accept or dismiss one of the person's own pending suggestions.
+func (q *Queries) DecideRecommendation(ctx context.Context, arg DecideRecommendationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, decideRecommendation, arg.Status, arg.ID, arg.Viewer)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const opsSchools = `-- name: OpsSchools :many
 
 SELECT DISTINCT m.institution_id
@@ -34,6 +152,121 @@ func (q *Queries) OpsSchools(ctx context.Context) ([]int64, error) {
 			return nil, err
 		}
 		items = append(items, institution_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recommendationsFor = `-- name: RecommendationsFor :many
+SELECT r.id, r.tenant_id, i.name AS school_name, r.rec_type, r.payload_json, r.status, r.created_at,
+       COALESCE(r.student_id, 0)::bigint AS student_id, COALESCE(u.full_name, '')::text AS student_name,
+       COALESCE(k.risk_score, 0)::smallint AS risk_score, COALESCE(k.risk_tier, '')::text AS risk_tier
+FROM ops.recommendations r
+JOIN institutions_institution i ON i.id = r.tenant_id
+LEFT JOIN accounts_user u ON u.id = r.student_id
+LEFT JOIN ops.student_risk_snapshots k ON k.tenant_id = r.tenant_id AND k.student_id = r.student_id
+WHERE r.target_user_id = $1 AND r.status = $2
+ORDER BY r.created_at DESC, r.id DESC
+LIMIT 100
+`
+
+type RecommendationsForParams struct {
+	Viewer int64
+	Status string
+}
+
+type RecommendationsForRow struct {
+	ID          int64
+	TenantID    int64
+	SchoolName  string
+	RecType     string
+	PayloadJson []byte
+	Status      string
+	CreatedAt   pgtype.Timestamptz
+	StudentID   int64
+	StudentName string
+	RiskScore   int16
+	RiskTier    string
+}
+
+// A person's own suggestions with the learner's current risk, newest first.
+func (q *Queries) RecommendationsFor(ctx context.Context, arg RecommendationsForParams) ([]RecommendationsForRow, error) {
+	rows, err := q.db.Query(ctx, recommendationsFor, arg.Viewer, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecommendationsForRow{}
+	for rows.Next() {
+		var i RecommendationsForRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SchoolName,
+			&i.RecType,
+			&i.PayloadJson,
+			&i.Status,
+			&i.CreatedAt,
+			&i.StudentID,
+			&i.StudentName,
+			&i.RiskScore,
+			&i.RiskTier,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const remedialItems = `-- name: RemedialItems :many
+SELECT i.id, i.title, i.content_type
+FROM resources_contentitem i
+WHERE i.publication_status = 'published' AND i.moderation_status = 'approved' AND i.archived_at IS NULL
+  AND (i.visibility_scope = 'global' OR (i.visibility_scope = 'institution' AND i.owner_institution_id = $1))
+  AND (i.topic_id = $2 OR (i.subject_id = $3 AND i.class_level_id = $4))
+ORDER BY (i.topic_id = $2) DESC, i.is_featured DESC, i.published_at DESC NULLS LAST, i.id
+LIMIT 3
+`
+
+type RemedialItemsParams struct {
+	School     pgtype.Int8
+	Topic      pgtype.Int8
+	Subject    pgtype.Int8
+	ClassLevel pgtype.Int8
+}
+
+type RemedialItemsRow struct {
+	ID          pgtype.UUID
+	Title       string
+	ContentType string
+}
+
+// Vetted library items for a topic, visible to the school: published, approved by moderation, not archived,
+// for everyone or for this school. Items on the topic itself come first, then the subject at that level.
+func (q *Queries) RemedialItems(ctx context.Context, arg RemedialItemsParams) ([]RemedialItemsRow, error) {
+	rows, err := q.db.Query(ctx, remedialItems,
+		arg.School,
+		arg.Topic,
+		arg.Subject,
+		arg.ClassLevel,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RemedialItemsRow{}
+	for rows.Next() {
+		var i RemedialItemsRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.ContentType); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -291,6 +524,60 @@ func (q *Queries) SetRiskStatus(ctx context.Context, arg SetRiskStatusParams) (i
 	return result.RowsAffected(), nil
 }
 
+const subjectTutors = `-- name: SubjectTutors :many
+SELECT p.user_id, u.full_name, p.subject, p.price_minor, p.currency, p.session_minutes,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating, count(r.booking_id)::bigint AS reviews
+FROM tutor_profiles p
+JOIN accounts_user u ON u.id = p.user_id AND u.is_active AND u.verified_at IS NOT NULL
+LEFT JOIN tutor_bookings b ON b.tutor_id = p.user_id
+LEFT JOIN tutor_reviews r ON r.booking_id = b.id
+WHERE p.available AND lower(p.subject) = lower($1::text)
+GROUP BY p.user_id, u.full_name, p.subject, p.price_minor, p.currency, p.session_minutes
+ORDER BY COALESCE(avg(r.rating), 0) DESC, count(r.booking_id) DESC, p.price_minor, p.user_id
+LIMIT 3
+`
+
+type SubjectTutorsRow struct {
+	UserID         int64
+	FullName       string
+	Subject        string
+	PriceMinor     int64
+	Currency       string
+	SessionMinutes int32
+	Rating         float64
+	Reviews        int64
+}
+
+// Verified tutors taking bookings in a subject, best reviewed first, then most reviewed, then cheapest.
+func (q *Queries) SubjectTutors(ctx context.Context, subject string) ([]SubjectTutorsRow, error) {
+	rows, err := q.db.Query(ctx, subjectTutors, subject)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SubjectTutorsRow{}
+	for rows.Next() {
+		var i SubjectTutorsRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.FullName,
+			&i.Subject,
+			&i.PriceMinor,
+			&i.Currency,
+			&i.SessionMinutes,
+			&i.Rating,
+			&i.Reviews,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertRiskSnapshot = `-- name: UpsertRiskSnapshot :one
 WITH prev AS (
     SELECT risk_tier FROM ops.student_risk_snapshots WHERE tenant_id = $1 AND student_id = $2
@@ -335,4 +622,74 @@ func (q *Queries) UpsertRiskSnapshot(ctx context.Context, arg UpsertRiskSnapshot
 	var i UpsertRiskSnapshotRow
 	err := row.Scan(&i.ID, &i.PreviousTier)
 	return i, err
+}
+
+const weakTopics = `-- name: WeakTopics :many
+
+SELECT t.id AS topic_id, t.name AS topic_name, t.subject_id, sj.name AS subject_name, t.class_level_id,
+       avg(gr.score / a.max_score * 100)::float8 AS avg_pct, count(*)::bigint AS tests
+FROM grading_graderecord gr
+JOIN assessments_submission s ON s.id = gr.submission_id AND s.student_id = $1
+JOIN assessments_assessment a ON a.id = s.assessment_id AND a.max_score > 0
+JOIN institutions_institutionmembership cm ON cm.user_id = a.created_by_id AND cm.institution_id = $2 AND cm.status = 'active'
+JOIN curriculum_topic t ON t.id = a.topic_id
+JOIN curriculum_subject sj ON sj.id = t.subject_id
+WHERE gr.graded_at > $3::timestamptz - interval '90 days' AND gr.graded_at <= $3::timestamptz
+GROUP BY t.id, t.name, t.subject_id, sj.name, t.class_level_id
+HAVING avg(gr.score / a.max_score * 100) < $4::float8
+ORDER BY avg(gr.score / a.max_score * 100), t.id
+LIMIT 3
+`
+
+type WeakTopicsParams struct {
+	Student  int64
+	School   int64
+	AsOf     pgtype.Timestamptz
+	PassMark float64
+}
+
+type WeakTopicsRow struct {
+	TopicID      int64
+	TopicName    string
+	SubjectID    int64
+	SubjectName  string
+	ClassLevelID int64
+	AvgPct       float64
+	Tests        int64
+}
+
+// ---- Module B: recommendations from risk ----------------------------------------
+// A learner's weakest topics at a school over the last 90 days: topics whose marked tests average below
+// the pass mark, weakest first.
+func (q *Queries) WeakTopics(ctx context.Context, arg WeakTopicsParams) ([]WeakTopicsRow, error) {
+	rows, err := q.db.Query(ctx, weakTopics,
+		arg.Student,
+		arg.School,
+		arg.AsOf,
+		arg.PassMark,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WeakTopicsRow{}
+	for rows.Next() {
+		var i WeakTopicsRow
+		if err := rows.Scan(
+			&i.TopicID,
+			&i.TopicName,
+			&i.SubjectID,
+			&i.SubjectName,
+			&i.ClassLevelID,
+			&i.AvgPct,
+			&i.Tests,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

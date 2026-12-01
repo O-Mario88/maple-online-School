@@ -39,9 +39,18 @@ records the order of work.
      drivers, meaning the inputs and the points each one added.
    - When a learner rises to high or critical, their class teachers and the school's leaders are told.
      Staff can acknowledge or resolve a snapshot.
-2. **Module B, recommendations (deterministic):** match a flagged learner's weakest topics to vetted
-   library sets for teachers, and to tutors for parents. A person accepts or dismisses each one.
-   Phase 2 also adds the Redis event publisher.
+2. **Module B, recommendations from risk (done):** the same sweep turns every learner at watch or worse into
+   suggestions, each accepted or dismissed by a person and never offered twice (`/api/v1/ops/recommendations/`).
+   - Class teachers get a remedial set for each weak topic: topics averaging below 50% over 90 days, weakest
+     first, at most three. The set is made of vetted library items (published and approved by moderation),
+     the topic's own items first and then the subject at that level.
+   - Class teachers also get one intervention for the bigger of attendance and missing work, once it carries
+     at least half its weight.
+   - Confirmed parents get up to three verified tutors (the account is verified by Maple) for each weak
+     subject, best reviewed first.
+   - Not yet matched: a tutor's grade levels (free text today) and mobile-money bundles, which arrive with
+     the payment provider. The Redis event publisher, so recommendations follow a graded quiz at once,
+     comes once Redis is hosted.
 3. **The LLM gateway (Python):** PII scrubbing (names become Learner_01), per-tenant quotas, prompt
    caching and the usage ledger. Then **Module C**, the weekly school brief from verified metrics.
 4. **Module D, the lesson planner and quiz builder:** drafts go into the native lessons and assignments

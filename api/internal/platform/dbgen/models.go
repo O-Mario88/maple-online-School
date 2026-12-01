@@ -1005,6 +1005,9 @@ type OpsRecommendation struct {
 	PayloadJson  []byte
 	Status       string
 	CreatedAt    pgtype.Timestamptz
+	StudentID    pgtype.Int8
+	DedupeKey    string
+	DecidedAt    pgtype.Timestamptz
 }
 
 type OpsStudentRiskSnapshot struct {

@@ -1,7 +1,8 @@
 // Package ops is Maple's operational layer (docs/audits/maple-platform-quality/18-operational-ai.md):
 // what Maple works out for teachers, school leaders, counselors and parents. Students never reach it:
 // every /api/v1/ops/* request from a student answers 403, whatever the path. Phase 1 is Module A,
-// struggling-student detection, scored deterministically (risk.go) by a nightly sweep.
+// struggling-student detection, scored deterministically (risk.go) by a nightly sweep; Module B turns
+// that risk into recommendations a person accepts or dismisses (recommend.go).
 package ops
 
 import (
@@ -36,10 +37,12 @@ var (
 	ErrNotFound = errors.New("not found")
 )
 
-// Summary is what a sweep did: learners scored and learners newly raised to high or critical.
+// Summary is what a sweep did: learners scored, learners newly raised to high or critical, and new
+// recommendations for the teachers and parents of learners at watch or worse.
 type Summary struct {
-	Scored int `json:"scored"`
-	Raised int `json:"raised"`
+	Scored      int `json:"scored"`
+	Raised      int `json:"raised"`
+	Recommended int `json:"recommended"`
 }
 
 type Person struct {
@@ -62,6 +65,8 @@ type Snapshot struct {
 type Store interface {
 	Snapshots(ctx context.Context, viewer int64, minTier string) ([]Snapshot, error)
 	SetStatus(ctx context.Context, viewer, id int64, status string) error
+	Recommendations(ctx context.Context, viewer int64, status string) ([]Recommendation, error)
+	Decide(ctx context.Context, viewer, id int64, status string) error
 }
 
 type PostgresStore struct{ pool *pgxpool.Pool }
@@ -89,17 +94,20 @@ func (s *PostgresStore) Sweep(ctx context.Context, asOf time.Time) (Summary, err
 		}
 		total.Scored += sum.Scored
 		total.Raised += sum.Raised
+		total.Recommended += sum.Recommended
 	}
 	return total, nil
 }
 
-// SweepSchool scores a school's active learners and tells their teachers and leaders about each one who
-// rose to high or critical risk.
+// SweepSchool scores a school's active learners, tells their teachers and leaders about each one who
+// rose to high or critical risk, and turns the risk of every learner at watch or worse into
+// recommendations for their teachers and parents (recommend.go).
 func (s *PostgresStore) SweepSchool(ctx context.Context, school int64, asOf time.Time) (Summary, error) {
 	var sum Summary
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		rows, err := q.RiskMetrics(ctx, dbgen.RiskMetricsParams{School: school, AsOf: pgtype.Timestamptz{Time: asOf, Valid: true}})
+		at := pgtype.Timestamptz{Time: asOf, Valid: true}
+		rows, err := q.RiskMetrics(ctx, dbgen.RiskMetricsParams{School: school, AsOf: at})
 		if err != nil {
 			return fmt.Errorf("risk metrics: %w", err)
 		}
@@ -119,12 +127,18 @@ func (s *PostgresStore) SweepSchool(ctx context.Context, school int64, asOf time
 				return err
 			}
 			sum.Scored++
-			if !raised(up.PreviousTier, risk.Tier) {
-				continue
+			if raised(up.PreviousTier, risk.Tier) {
+				sum.Raised++
+				if err := alert(ctx, q, school, r.StudentID, r.StudentName, risk); err != nil {
+					return err
+				}
 			}
-			sum.Raised++
-			if err := alert(ctx, q, school, r.StudentID, r.StudentName, risk); err != nil {
-				return err
+			if rank(risk.Tier) >= rank("watch") {
+				n, err := recommend(ctx, q, school, r.StudentID, risk, at)
+				if err != nil {
+					return err
+				}
+				sum.Recommended += n
 			}
 		}
 		return nil
@@ -265,6 +279,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/risk/", h.risk)
 		r.Post("/risk/{id}/acknowledge/", h.setStatus("acknowledged"))
 		r.Post("/risk/{id}/resolve/", h.setStatus("resolved"))
+		r.Get("/recommendations/", h.recommendations)
+		r.Post("/recommendations/{id}/accept/", h.decide("accepted"))
+		r.Post("/recommendations/{id}/dismiss/", h.decide("dismissed"))
 		r.HandleFunc("/", notFound)
 		r.HandleFunc("/*", notFound)
 	})
@@ -305,6 +322,44 @@ func (h *Handler) setStatus(status string) http.HandlerFunc {
 			notFound(w, r)
 		case err != nil:
 			serverError(w, "set risk status", err)
+		default:
+			httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "status": status})
+		}
+	}
+}
+
+var recStatuses = []string{"pending", "accepted", "dismissed"}
+
+func (h *Handler) recommendations(w http.ResponseWriter, r *http.Request) {
+	status := r.URL.Query().Get("status")
+	if status == "" {
+		status = "pending"
+	}
+	if !slices.Contains(recStatuses, status) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Status must be pending, accepted or dismissed.")
+		return
+	}
+	list, err := h.store.Recommendations(r.Context(), identity.UserFrom(r.Context()).ID, status)
+	if err != nil {
+		serverError(w, "recommendations", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(list), "next": nil, "previous": nil, "results": list})
+}
+
+func (h *Handler) decide(status string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+		if err != nil || id <= 0 {
+			notFound(w, r)
+			return
+		}
+		err = h.store.Decide(r.Context(), identity.UserFrom(r.Context()).ID, id, status)
+		switch {
+		case errors.Is(err, ErrNotFound):
+			notFound(w, r)
+		case err != nil:
+			serverError(w, "decide recommendation", err)
 		default:
 			httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "status": status})
 		}

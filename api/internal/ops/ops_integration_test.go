@@ -12,7 +12,10 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
-const riskURL = "/api/v1/ops/risk/"
+const (
+	riskURL = "/api/v1/ops/risk/"
+	recURL  = "/api/v1/ops/recommendations/"
+)
 
 type school struct {
 	w                                *testkit.World
@@ -92,6 +95,9 @@ func TestStudentsNeverReachTheOperationalLayer(t *testing.T) {
 		{http.MethodGet, riskURL},
 		{http.MethodPost, riskURL + "1/acknowledge/"},
 		{http.MethodPost, riskURL + "1/resolve/"},
+		{http.MethodGet, recURL},
+		{http.MethodPost, recURL + "1/accept/"},
+		{http.MethodPost, recURL + "1/dismiss/"},
 		{http.MethodGet, "/api/v1/ops/anything-else/"},
 		{http.MethodDelete, "/api/v1/ops/"},
 	} {
@@ -189,5 +195,167 @@ func TestStrugglingLearnersAreFlaggedForTheirTeachersAndLeaders(t *testing.T) {
 	}
 	if n := s.w.Notes(s.teacher, "risk_alert"); n != 2 {
 		t.Errorf("told again: %d", n)
+	}
+}
+
+// weakTopic gives the struggling learner two marked tests on one topic (30% and 40%), a vetted library set
+// on that topic, and two tutors in its subject, only one of them verified by Maple.
+func (s school) weakTopic(t *testing.T, now time.Time) (topic, verified, unverified int64) {
+	ctx := context.Background()
+	var subject int64
+	name := fmt.Sprintf("Ops Maths %d", s.id)
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, name).Scan(&subject); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		VALUES ('Fractions', 1, (SELECT id FROM curriculum_classlevel ORDER BY id LIMIT 1), $1) RETURNING id`, subject).Scan(&topic); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = s.w.Pool.Exec(ctx, `UPDATE assessments_assessment SET topic_id = NULL WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM tutor_profiles WHERE user_id IN ($1, $2)`, verified, unverified)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = $1`, subject)
+	})
+	for i, mark := range []int{30, 40} {
+		var test, sub int64
+		if err := s.w.Pool.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, topic_id, created_by_id)
+			VALUES ('quiz', 'teacher', 100, $1, '', true, 'Fractions check', $2, $3) RETURNING id`, now.AddDate(0, 0, -6+i), topic, s.teacher).Scan(&test); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.w.Pool.QueryRow(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
+			VALUES ('graded', $1, '{}', $2, $3, $4) RETURNING id`, now.AddDate(0, 0, -6+i), mark, test, s.struggling).Scan(&sub); err != nil {
+			t.Fatal(err)
+		}
+		s.exec(t, `INSERT INTO grading_graderecord (score, teacher_feedback, graded_at, submission_id) VALUES ($1, '', $2, $3)`, mark, now.AddDate(0, 0, -5+i), sub)
+	}
+	s.exec(t, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope, publication_status,
+		moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version, is_featured,
+		created_at, updated_at, uploaded_by_id, topic_id, subject_id, published_at)
+		VALUES (gen_random_uuid(), 'Fractions practice set', '', 'worksheet', 'platform', 'primary', 'global', 'published', 'approved', '', '', '', '', 'none',
+		        'en', 1, false, now(), now(), $1, $2, $3, now())`, s.teacher, topic, subject)
+	s.exec(t, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope, publication_status,
+		moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version, is_featured,
+		created_at, updated_at, uploaded_by_id, topic_id, subject_id, published_at)
+		VALUES (gen_random_uuid(), 'Unvetted fractions notes', '', 'notes', 'platform', 'primary', 'global', 'published', 'pending', '', '', '', '', 'none',
+		        'en', 1, true, now(), now(), $1, $2, $3, now())`, s.teacher, topic, subject)
+	verified = s.w.Person("teacher", "", 0)
+	unverified = s.w.Person("teacher", "", 0)
+	s.exec(t, `UPDATE accounts_user SET verified_at = NULL WHERE id = $1`, unverified)
+	for _, tutor := range []int64{verified, unverified} {
+		s.exec(t, `INSERT INTO tutor_profiles (user_id, subject, price_minor, currency, session_minutes, meeting_link, available)
+			VALUES ($1, $2, 20000, 'UGX', 30, 'https://meet.google.com/abc-defg-hij', true)`, tutor, name)
+	}
+	return topic, verified, unverified
+}
+
+func (s school) recs(t *testing.T, who int64, status string) []map[string]any {
+	t.Helper()
+	code, body := s.w.Call(who, http.MethodGet, recURL+"?status="+status, nil)
+	if code != http.StatusOK {
+		t.Fatalf("recommendations as %d: %d %v", who, code, body)
+	}
+	out := []map[string]any{}
+	for _, r := range body["results"].([]any) {
+		out = append(out, r.(map[string]any))
+	}
+	return out
+}
+
+func byType(list []map[string]any, kind string) []map[string]any {
+	var out []map[string]any
+	for _, r := range list {
+		if r["type"] == kind {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func TestRiskTurnsIntoRecommendationsForTeachersAndParents(t *testing.T) {
+	s := newSchool(t)
+	now := time.Now()
+	s.recentWork(t, now)
+	_, verified, unverified := s.weakTopic(t, now)
+	ctx := context.Background()
+
+	sum, err := s.store.SweepSchool(ctx, s.id, now)
+	if err != nil || sum.Recommended == 0 {
+		t.Fatalf("an at-risk learner gets recommendations: %+v %v", sum, err)
+	}
+
+	teacher := s.recs(t, s.teacher, "pending")
+	remedial := byType(teacher, "remedial_set")
+	if len(remedial) != 1 {
+		t.Fatalf("one remedial set for the weak topic: %v", teacher)
+	}
+	r := remedial[0]
+	p := r["payload"].(map[string]any)
+	if r["student"].(map[string]any)["id"] != float64(s.struggling) || p["topic"] != "Fractions" || p["average"] != float64(35) {
+		t.Errorf("which learner, which topic, how weak: %v", r)
+	}
+	items := p["items"].([]any)
+	if len(items) != 1 || items[0].(map[string]any)["title"] != "Fractions practice set" {
+		t.Errorf("only vetted library items: %v", items)
+	}
+	if r["risk"].(map[string]any)["tier"] != "high" {
+		t.Errorf("the learner's current risk comes with it: %v", r["risk"])
+	}
+	intervention := byType(teacher, "intervention")
+	if len(intervention) != 1 || intervention[0]["payload"].(map[string]any)["reason"] != "attendance" {
+		t.Errorf("absent every day: an attendance check-in: %v", intervention)
+	}
+	for _, x := range teacher {
+		if x["student"].(map[string]any)["id"] == float64(s.steady) {
+			t.Errorf("nothing for a learner at low risk: %v", x)
+		}
+	}
+
+	parent := s.recs(t, s.parent, "pending")
+	tutors := byType(parent, "marketplace_tutor")
+	if len(tutors) != 1 {
+		t.Fatalf("one tutor suggestion for the weak subject: %v", parent)
+	}
+	list := tutors[0]["payload"].(map[string]any)["tutors"].([]any)
+	if len(list) != 1 || list[0].(map[string]any)["id"] != float64(verified) {
+		t.Errorf("only tutors Maple has verified (not %d): %v", unverified, list)
+	}
+	if got := s.recs(t, s.head, "pending"); len(got) != 0 {
+		t.Errorf("the head isn't sent class suggestions: %v", got)
+	}
+
+	// Nobody is offered the same thing twice.
+	if sum, err := s.store.SweepSchool(ctx, s.id, now); err != nil || sum.Recommended != 0 {
+		t.Fatalf("a repeat sweep adds nothing: %+v %v", sum, err)
+	}
+	decide := func(who int64, id any, action string) int {
+		code, _ := s.w.Call(who, http.MethodPost, fmt.Sprintf("%s%d/%s/", recURL, int64(id.(float64)), action), nil)
+		return code
+	}
+	if code := decide(s.parent, r["id"], "accept"); code != http.StatusNotFound {
+		t.Errorf("someone else's suggestion: want 404, got %d", code)
+	}
+	if code := decide(s.teacher, r["id"], "dismiss"); code != http.StatusOK {
+		t.Errorf("the teacher dismisses it: %d", code)
+	}
+	if code := decide(s.teacher, r["id"], "accept"); code != http.StatusNotFound {
+		t.Errorf("a decided suggestion stays decided: %d", code)
+	}
+	if code := decide(s.parent, tutors[0]["id"], "accept"); code != http.StatusOK {
+		t.Errorf("the parent accepts the tutors: %d", code)
+	}
+	if sum, err := s.store.SweepSchool(ctx, s.id, now); err != nil || sum.Recommended != 0 {
+		t.Fatalf("a dismissed suggestion doesn't come back: %+v %v", sum, err)
+	}
+	if got := byType(s.recs(t, s.teacher, "pending"), "remedial_set"); len(got) != 0 {
+		t.Errorf("no longer pending: %v", got)
+	}
+	if got := s.recs(t, s.teacher, "dismissed"); len(got) != 1 {
+		t.Errorf("listed as dismissed: %v", got)
+	}
+	if got := s.recs(t, s.parent, "accepted"); len(got) != 1 {
+		t.Errorf("listed as accepted: %v", got)
 	}
 }

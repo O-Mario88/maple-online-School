@@ -1,5 +1,6 @@
 // Command ops-sweep scores every active learner's struggling-student risk (internal/ops, Module A) and
-// tells teachers and school leaders about learners who rose to high or critical risk. Run it nightly;
+// tells teachers and school leaders about learners who rose to high or critical risk, and turns the risk of
+// learners at watch or worse into recommendations for their teachers and parents. Run it nightly;
 // the same day's data always gives the same scores, and nobody is told twice about the same rise.
 //
 // Usage: DATABASE_URL=postgres://… go run ./cmd/ops-sweep
@@ -44,6 +45,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Scored %d learners; %d rose to high or critical risk and their teachers and leaders were told.\n", sum.Scored, sum.Raised)
+	fmt.Printf("Scored %d learners; %d rose to high or critical risk and their teachers and leaders were told; %d new recommendations.\n",
+		sum.Scored, sum.Raised, sum.Recommended)
 	return nil
 }

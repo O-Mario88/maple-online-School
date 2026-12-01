@@ -2316,6 +2316,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your recommendations from learners' risk (operational layer, Module B): remedial library sets and interventions for class teachers, verified tutors for parents; each waits for you to accept or dismiss it. Students get 403 */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default pending */
+                    status?: "pending" | "accepted" | "dismissed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Your recommendations, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["Recommendation"][];
+                        };
+                    };
+                };
+                /** @description Not a status */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description A student account */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/recommendations/{id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept one of your pending recommendations */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description A student account */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/recommendations/{id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss one of your pending recommendations; the same one is never offered again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dismissed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description A student account */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inbox/": {
         parameters: {
             query?: never;
@@ -8571,6 +8741,34 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             read_at: string | null;
+        };
+        Recommendation: {
+            /** Format: int64 */
+            id: number;
+            school: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            };
+            student: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            };
+            /** @enum {string} */
+            type: "remedial_set" | "intervention" | "marketplace_tutor";
+            /** @description remedial_set: topic, subject, average, tests, items [{id, title, type}], reason. intervention: reason (attendance or submissions), detail, action. marketplace_tutor: subject, topics, tutors [{id, name, price_minor, currency, minutes, rating, reviews}], reason */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "pending" | "accepted" | "dismissed";
+            risk: {
+                score: number;
+                tier: string;
+            };
+            /** Format: date-time */
+            created_at: string;
         };
         /** @description A deterministic 0-100 score with the drivers it came from: assessment trend 40%, attendance 30%, submissions 20%, topic failure streak 10% */
         RiskSnapshot: {

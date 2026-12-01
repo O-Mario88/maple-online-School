@@ -118,3 +118,88 @@ WHERE r.id = sqlc.arg(id)
                   JOIN classes_class c ON c.id = e.enrolled_class_id
                   WHERE e.student_id = r.student_id AND e.status = 'active'
                     AND c.teacher_id = sqlc.arg(viewer) AND c.institution_id = r.tenant_id));
+
+-- ---- Module B: recommendations from risk ----------------------------------------
+
+-- name: WeakTopics :many
+-- A learner's weakest topics at a school over the last 90 days: topics whose marked tests average below
+-- the pass mark, weakest first.
+SELECT t.id AS topic_id, t.name AS topic_name, t.subject_id, sj.name AS subject_name, t.class_level_id,
+       avg(gr.score / a.max_score * 100)::float8 AS avg_pct, count(*)::bigint AS tests
+FROM grading_graderecord gr
+JOIN assessments_submission s ON s.id = gr.submission_id AND s.student_id = sqlc.arg(student)
+JOIN assessments_assessment a ON a.id = s.assessment_id AND a.max_score > 0
+JOIN institutions_institutionmembership cm ON cm.user_id = a.created_by_id AND cm.institution_id = sqlc.arg(school) AND cm.status = 'active'
+JOIN curriculum_topic t ON t.id = a.topic_id
+JOIN curriculum_subject sj ON sj.id = t.subject_id
+WHERE gr.graded_at > sqlc.arg(as_of)::timestamptz - interval '90 days' AND gr.graded_at <= sqlc.arg(as_of)::timestamptz
+GROUP BY t.id, t.name, t.subject_id, sj.name, t.class_level_id
+HAVING avg(gr.score / a.max_score * 100) < sqlc.arg(pass_mark)::float8
+ORDER BY avg(gr.score / a.max_score * 100), t.id
+LIMIT 3;
+
+-- name: RemedialItems :many
+-- Vetted library items for a topic, visible to the school: published, approved by moderation, not archived,
+-- for everyone or for this school. Items on the topic itself come first, then the subject at that level.
+SELECT i.id, i.title, i.content_type
+FROM resources_contentitem i
+WHERE i.publication_status = 'published' AND i.moderation_status = 'approved' AND i.archived_at IS NULL
+  AND (i.visibility_scope = 'global' OR (i.visibility_scope = 'institution' AND i.owner_institution_id = sqlc.arg(school)))
+  AND (i.topic_id = sqlc.arg(topic) OR (i.subject_id = sqlc.arg(subject) AND i.class_level_id = sqlc.arg(class_level)))
+ORDER BY (i.topic_id = sqlc.arg(topic)) DESC, i.is_featured DESC, i.published_at DESC NULLS LAST, i.id
+LIMIT 3;
+
+-- name: SubjectTutors :many
+-- Verified tutors taking bookings in a subject, best reviewed first, then most reviewed, then cheapest.
+SELECT p.user_id, u.full_name, p.subject, p.price_minor, p.currency, p.session_minutes,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating, count(r.booking_id)::bigint AS reviews
+FROM tutor_profiles p
+JOIN accounts_user u ON u.id = p.user_id AND u.is_active AND u.verified_at IS NOT NULL
+LEFT JOIN tutor_bookings b ON b.tutor_id = p.user_id
+LEFT JOIN tutor_reviews r ON r.booking_id = b.id
+WHERE p.available AND lower(p.subject) = lower(sqlc.arg(subject)::text)
+GROUP BY p.user_id, u.full_name, p.subject, p.price_minor, p.currency, p.session_minutes
+ORDER BY COALESCE(avg(r.rating), 0) DESC, count(r.booking_id) DESC, p.price_minor, p.user_id
+LIMIT 3;
+
+-- name: ApprovedParents :many
+-- The parents a school has confirmed for a learner.
+SELECT DISTINCT pp.user_id
+FROM parent_portal_parentstudentlink l
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+WHERE sp.user_id = $1 AND l.consent_status = 'approved'
+ORDER BY pp.user_id;
+
+-- name: ClassTeachers :many
+-- A learner's class teachers at a school.
+SELECT DISTINCT c.teacher_id
+FROM classes_classenrollment e
+JOIN classes_class c ON c.id = e.enrolled_class_id AND c.institution_id = sqlc.arg(school)
+WHERE e.student_id = sqlc.arg(student) AND e.status = 'active'
+ORDER BY c.teacher_id;
+
+-- name: AddRecommendation :execrows
+-- A suggestion for a person, unless they have already been offered the same one.
+INSERT INTO ops.recommendations (tenant_id, target_role, target_user_id, rec_type, payload_json, student_id, dedupe_key)
+VALUES (sqlc.arg(tenant_id), sqlc.arg(target_role), sqlc.arg(target_user_id), sqlc.arg(rec_type), sqlc.arg(payload_json),
+        sqlc.arg(student_id), sqlc.arg(dedupe_key))
+ON CONFLICT (target_user_id, dedupe_key) DO NOTHING;
+
+-- name: RecommendationsFor :many
+-- A person's own suggestions with the learner's current risk, newest first.
+SELECT r.id, r.tenant_id, i.name AS school_name, r.rec_type, r.payload_json, r.status, r.created_at,
+       COALESCE(r.student_id, 0)::bigint AS student_id, COALESCE(u.full_name, '')::text AS student_name,
+       COALESCE(k.risk_score, 0)::smallint AS risk_score, COALESCE(k.risk_tier, '')::text AS risk_tier
+FROM ops.recommendations r
+JOIN institutions_institution i ON i.id = r.tenant_id
+LEFT JOIN accounts_user u ON u.id = r.student_id
+LEFT JOIN ops.student_risk_snapshots k ON k.tenant_id = r.tenant_id AND k.student_id = r.student_id
+WHERE r.target_user_id = sqlc.arg(viewer) AND r.status = sqlc.arg(status)
+ORDER BY r.created_at DESC, r.id DESC
+LIMIT 100;
+
+-- name: DecideRecommendation :execrows
+-- Accept or dismiss one of the person's own pending suggestions.
+UPDATE ops.recommendations SET status = sqlc.arg(status), decided_at = now()
+WHERE id = sqlc.arg(id) AND target_user_id = sqlc.arg(viewer) AND status = 'pending';
