@@ -1,0 +1,111 @@
+/**
+ * Explore from the API (GET /api/v1/catalogue/): Maple's catalogue drawn with the design's cards and
+ * sidebar. The sidebar's words are the design's; its figures are counted from the catalogue itself.
+ * The design database seeds the catalogue from the sample page, so a local real build looks like it.
+ */
+import { useQuery } from '@tanstack/react-query';
+
+import { api, API_URL } from '@/lib/api/client';
+import type { components } from '@/lib/api/schema';
+import { type CatalogueKind, facetCounts } from '@/lib/catalogue';
+import type { CatalogueEntry } from '@/mock/public';
+
+type Item = components['schemas']['CatalogueItem'];
+
+/** The design's sidebar words; real builds count each option from the catalogue. */
+const KIND_LABELS: readonly { value: CatalogueKind; label: string }[] = [
+  { value: 'course', label: 'Subjects' },
+  { value: 'live', label: 'Live Classes' },
+  { value: 'paper', label: 'Past Papers' },
+  { value: 'bootcamp', label: 'Exam Bootcamps' },
+  { value: 'short', label: 'Short Lessons' },
+];
+const BOARD_LABELS: Readonly<Record<string, string>> = {
+  UNEB: 'UNEB (Uganda)',
+  KCSE: 'KCSE (Kenya)',
+  WAEC: 'WAEC (West Africa)',
+  IGCSE: 'IGCSE (Cambridge)',
+  IB: 'IB (International)',
+  'Common Core': 'Common Core (USA)',
+  Cambridge: 'Cambridge A Level',
+  Any: 'All curricula',
+};
+const LEVEL_LABELS: Readonly<Record<string, string>> = {
+  Primary: 'Primary (P1–P7)',
+  'Lower secondary': 'Lower Secondary (S1–S3)',
+  'Upper secondary': 'Upper Secondary (S4–S6)',
+  'A level': 'A Level / High School',
+};
+const PER_PAGE = 24;
+
+export interface FacetOption {
+  value: string;
+  label: string;
+  count?: number;
+}
+
+export interface CatalogueFacets {
+  total: number;
+  perPage: number;
+  kinds: readonly FacetOption[];
+  boards: readonly FacetOption[];
+  levels: readonly FacetOption[];
+}
+
+/** The API's catalogue as the design's cards. */
+export function entriesFromApi(items: readonly Item[], base: string = API_URL): CatalogueEntry[] {
+  const image = (url: string | null) => (url ? { uri: `${base}${url}` } : undefined);
+  return items.map((i) => {
+    const photo = image(i.photo_url);
+    const face = image(i.teacher_photo_url);
+    const entry: CatalogueEntry = {
+      id: i.slug,
+      kind: i.kind,
+      title: i.title,
+      board: i.board,
+      country: i.country,
+      level: i.level,
+      subject: i.subject,
+      teacher: i.teacher,
+      rating: i.rating,
+      reviews: i.reviews,
+      priceUGX: i.price_ugx,
+      popularity: i.popularity,
+      meta: i.meta,
+      tint: i.tint,
+      badge: '',
+      hours: '',
+      icon: 'book',
+    };
+    return { ...entry, ...(photo ? { photo } : {}), ...(face ? { face } : {}), ...(i.was_ugx != null ? { wasUGX: i.was_ugx } : {}) };
+  });
+}
+
+/** The sidebar for a catalogue: the design's words, with each figure counted from the items. */
+export function facetsFor(items: readonly CatalogueEntry[]): CatalogueFacets {
+  const kinds = facetCounts(items, 'kind');
+  return {
+    total: items.length,
+    perPage: PER_PAGE,
+    kinds: KIND_LABELS.map((k) => ({ ...k, count: kinds[k.value] ?? 0 })),
+    boards: Object.keys(facetCounts(items, 'board')).map((b) => ({ value: b, label: BOARD_LABELS[b] ?? b })),
+    levels: Object.keys(facetCounts(items, 'level')).map((l) => ({ value: l, label: LEVEL_LABELS[l] ?? l })),
+  };
+}
+
+/** The catalogue; undefined while it loads, empty if it can't be read. */
+export function useCatalogue(enabled = true): readonly CatalogueEntry[] | undefined {
+  const query = useQuery({
+    enabled,
+    queryKey: ['catalogue'],
+    queryFn: async (): Promise<CatalogueEntry[]> => {
+      const { data, error } = await api.GET('/api/v1/catalogue/');
+      if (error || !data) throw new Error('Could not load the catalogue.');
+      return entriesFromApi(data.results);
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
+  if (query.isError) return [];
+  return query.data;
+}

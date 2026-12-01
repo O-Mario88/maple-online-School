@@ -1,5 +1,6 @@
 /** Public web fixtures (design builds only; never bundled in deployment). */
 
+import type { Picture } from '@/components/picture';
 import type { CatalogueItem } from '@/lib/catalogue';
 import type { ShortClip } from '@/lib/shorts';
 
@@ -264,8 +265,8 @@ export const coursePage = {
 const c = (item: CatalogueEntry): CatalogueEntry => item;
 
 export type CatalogueEntry = CatalogueItem & {
-  photo?: number;
-  face?: number;
+  photo?: Picture;
+  face?: Picture;
   meta: string;
   badge: string;
   hours: string;

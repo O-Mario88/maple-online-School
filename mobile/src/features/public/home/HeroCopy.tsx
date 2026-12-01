@@ -35,6 +35,9 @@ export function HeroActions({ landing, phone = false }: { landing: Landing; phon
   // Visitors start free, without an account; they sign up later, once they trust Maple.
   const startFree = useStartFree();
   const [board, setBoard] = useState(landing.curricula[0].code);
+  const [query, setQuery] = useState('');
+  // Explore with what was typed (and nothing when the box is empty).
+  const explore = () => router.push({ pathname: '/explore', params: query.trim() ? { q: query.trim() } : {} });
   const chips = landing.curricula.map((c, i) => {
     // Real builds have no curriculum filter yet, so each chip opens the Curriculums page instead.
     const on = MOCK_DATA && c.code === board;
@@ -76,11 +79,11 @@ export function HeroActions({ landing, phone = false }: { landing: Landing; phon
         {isServed('/explore') ? (
           <View style={[styles.search, phone && styles.searchPhone]}>
             <Icon name="search" size={18} color={Brand.ink} />
-            <TextInput style={styles.searchInput} placeholder="Search for subjects, topics, or skills..." placeholderTextColor={Brand.muted} accessibilityLabel="Search subjects" />
+            <TextInput style={styles.searchInput} value={query} onChangeText={setQuery} onSubmitEditing={explore} returnKeyType="search" placeholder="Search for subjects, topics, or skills..." placeholderTextColor={Brand.muted} accessibilityLabel="Search subjects" />
           </View>
         ) : null}
         {startFree || isServed('/explore') ? (
-          <Pressable style={[styles.explore, phone && styles.explorePhone]} accessibilityRole="button" onPress={() => (startFree ? startFree() : router.push('/explore'))}>
+          <Pressable style={[styles.explore, phone && styles.explorePhone]} accessibilityRole="button" onPress={() => (startFree ? startFree() : explore())}>
             <Text style={styles.exploreText}>Explore Subjects</Text>
             <Icon name="arrowRight" size={16} color={Brand.surface} />
           </Pressable>

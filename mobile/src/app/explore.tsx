@@ -4,16 +4,16 @@ import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { EmptyState } from '@/components/ui';
+import { EmptyState, Loading } from '@/components/ui';
 import { CatalogueCard } from '@/features/public/explore/CatalogueCard';
 import { type ExploreGroup, ExploreFilters, SearchBox } from '@/features/public/explore/ExploreFilters';
 import { RefScale } from '@/features/public/home/RefScale';
 import { EXPLORE_LINKS, HomeNav } from '@/features/public/HomeNav';
 import { Brand } from '@/features/public/palette';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { type CatalogueFacets, facetsFor, useCatalogue } from '@/features/public/explore/catalogue-api';
 import { type CatalogueFilters, type CatalogueSort, facetCounts, filterCatalogue, filtersFromLink, sortCatalogue } from '@/lib/catalogue';
 import { mockData } from '@/lib/mock';
-import type { CatalogueEntry, catalogueFacets } from '@/mock/public';
+import type { CatalogueEntry } from '@/mock/public';
 import { LightOnly } from '@/hooks/use-theme';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -33,7 +33,7 @@ const DESK_COLUMNS = 4;
 const DESK_CARD = 262.5;
 const NO_ITEMS: readonly CatalogueEntry[] = [];
 
-type Facets = typeof catalogueFacets;
+type Facets = CatalogueFacets;
 
 function groupsFor(facets: Facets, items: readonly CatalogueEntry[]): ExploreGroup[] {
   const subjects = facetCounts(items, 'subject');
@@ -51,7 +51,7 @@ function isUnfiltered(f: CatalogueFilters): boolean {
 
 function countLine(facets: Facets, filters: CatalogueFilters, found: number): string {
   // With no filters, the reference's whole-catalogue line; once filtered, what is actually shown.
-  if (isUnfiltered(filters)) return `Showing 1–${facets.perPage} of ${facets.total.toLocaleString('en-US')} results`;
+  if (isUnfiltered(filters)) return `Showing 1–${Math.min(facets.perPage, facets.total)} of ${facets.total.toLocaleString('en-US')} results`;
   return `Showing ${found} ${found === 1 ? 'result' : 'results'}`;
 }
 
@@ -97,15 +97,25 @@ export default function ExploreScreen() {
   const [sort, setSort] = useState<CatalogueSort>('popular');
   const [list, setList] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const items = mock?.publicPages.catalogue ?? NO_ITEMS;
+  // One page for both builds (D17): the design's sample catalogue, or the API's (seeded from it locally).
+  const fromApi = useCatalogue(!mock);
+  const items = mock ? mock.publicPages.catalogue : (fromApi ?? NO_ITEMS);
   const results = useMemo(() => sortCatalogue(filterCatalogue(items, filters), sort), [items, filters, sort]);
 
-  if (!mock) {
-    return <PreviewScreen title="Explore">{() => null}</PreviewScreen>;
+  if (!mock && fromApi === undefined) {
+    return (
+      <LightOnly>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+          <HomeNav wide={desktop} fullWidth={desktop} links={EXPLORE_LINKS} active="Explore" />
+          <Loading label="Loading the catalogue" />
+        </SafeAreaView>
+      </LightOnly>
+    );
   }
-  const facets = mock.publicPages.catalogueFacets;
+  const facets: Facets = mock ? mock.publicPages.catalogueFacets : facetsFor(items);
   const groups = groupsFor(facets, items);
-  const coursePage = mock.publicPages.catalogueCoursePage;
+  // The design opens one sample course page from every card; real cards open their own.
+  const coursePageFor = (i: CatalogueEntry) => (mock ? mock.publicPages.catalogueCoursePage : i.id);
   const count = countLine(facets, filters, results.length);
   const empty = <EmptyState icon="search" title="Nothing matches those filters" body="Try fewer filters or a shorter search." />;
 
@@ -140,7 +150,7 @@ export default function ExploreScreen() {
                   ) : (
                     <View style={[styles.grid, list && styles.gridList]}>
                       {results.map((i) => (
-                        <CatalogueCard key={i.id} item={i} coursePage={coursePage} width={list ? undefined : DESK_CARD} list={list} />
+                        <CatalogueCard key={i.id} item={i} coursePage={coursePageFor(i)} width={list ? undefined : DESK_CARD} list={list} />
                       ))}
                     </View>
                   )}
@@ -187,7 +197,7 @@ export default function ExploreScreen() {
           ) : (
             <View style={styles.gridPhone}>
               {results.map((i) => (
-                <CatalogueCard key={i.id} item={i} coursePage={coursePage} width={cardWidth} compact={compact} />
+                <CatalogueCard key={i.id} item={i} coursePage={coursePageFor(i)} width={cardWidth} compact={compact} />
               ))}
             </View>
           )}

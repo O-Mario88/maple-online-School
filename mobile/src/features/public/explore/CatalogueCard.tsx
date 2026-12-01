@@ -1,5 +1,5 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -8,6 +8,7 @@ import type { CatalogueEntry } from '@/mock/public';
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { isServed } from '@/lib/served';
 
 /** The thumbnail's height on a 263px-wide card in the reference. */
 export const THUMB_HEIGHT = 139;
@@ -32,11 +33,15 @@ interface CardProps {
 
 export function CatalogueCard({ item, coursePage, width, list = false, compact = false }: CardProps) {
   const c = compact;
+  // A card opens its course page once real builds serve it (T-06).
+  const page = `/courses/${coursePage}` as Href;
+  const opens = isServed(page);
   return (
     <Pressable
       style={[styles.card, width === undefined ? styles.cardFull : { width }, list && styles.cardList]}
-      onPress={() => router.push(`/courses/${coursePage}`)}
-      accessibilityRole="link"
+      onPress={opens ? () => router.push(page) : undefined}
+      disabled={!opens}
+      accessibilityRole={opens ? 'link' : undefined}
       accessibilityLabel={`${item.title}, ${item.meta}, included in every study pass`}>
       <View style={[styles.thumb, (width === undefined || c) && !list ? styles.thumbFluid : null, list && styles.thumbList, { backgroundColor: item.tint }]}>
         {item.photo ? <Image source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`${item.teacher}, ${item.title}`} /> : null}
@@ -54,12 +59,15 @@ export function CatalogueCard({ item, coursePage, width, list = false, compact =
             {item.teacher}
           </Text>
         </View>
-        <View style={[styles.rating, c && styles.rowC]}>
-          <Text style={[styles.stars, c && styles.smallC]}>
-            ★ <Text style={styles.starSoft}>★</Text>
-          </Text>
-          <Text style={[styles.ratingText, c && styles.smallC]}>{`${item.rating} (${reviewCount(item.reviews)})`}</Text>
-        </View>
+        {/* Ratings are counted from learners' reviews; an item without any shows none. */}
+        {item.reviews > 0 ? (
+          <View style={[styles.rating, c && styles.rowC]}>
+            <Text style={[styles.stars, c && styles.smallC]}>
+              ★ <Text style={styles.starSoft}>★</Text>
+            </Text>
+            <Text style={[styles.ratingText, c && styles.smallC]}>{`${item.rating} (${reviewCount(item.reviews)})`}</Text>
+          </View>
+        ) : null}
         <View style={[styles.footer, c && styles.footerC]}>
           <Text style={[styles.included, c && styles.includedC]}>Included in every study pass</Text>
           <Icon name="chevronRight" size={16} color={Brand.blue} />

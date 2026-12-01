@@ -6717,6 +6717,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The public catalogue Explore lists (no sign-in), most popular first; ratings and review counts are counted from learners' reviews */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["CatalogueItem"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/home/": {
         parameters: {
             query?: never;
@@ -7635,6 +7676,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CatalogueItem: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            /** @enum {string} */
+            kind: "course" | "live" | "paper" | "bootcamp" | "short";
+            title: string;
+            board: string;
+            country: string;
+            level: string;
+            subject: string;
+            teacher: string;
+            teacher_photo_url: string | null;
+            photo_url: string | null;
+            meta: string;
+            tint: string;
+            /** Format: int64 */
+            price_ugx: number;
+            /** Format: int64 */
+            was_ugx: number | null;
+            popularity: number;
+            /** @description Mean of learners' ratings to one decimal; 0 with none */
+            rating: number;
+            /** Format: int64 */
+            reviews: number;
+        };
         SitePoint: {
             label: string;
             icon: string;

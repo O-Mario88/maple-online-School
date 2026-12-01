@@ -2226,6 +2226,23 @@ paths:
         "204": { description: Removed }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/catalogue/:
+    get:
+      summary: The public catalogue Explore lists (no sign-in), most popular first; ratings and review counts are counted from learners' reviews
+      security: []
+      responses:
+        "200":
+          description: The catalogue
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  results: { type: array, items: { $ref: "#/components/schemas/CatalogueItem" } }
   /api/v1/site/home/:
     get:
       summary: The homepage's content (no sign-in); its figures are counted from the database now
@@ -2524,6 +2541,28 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    CatalogueItem:
+      type: object
+      required: [id, slug, kind, title, board, country, level, subject, teacher, teacher_photo_url, photo_url, meta, tint, price_ugx, was_ugx, popularity, rating, reviews]
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        kind: { type: string, enum: [course, live, paper, bootcamp, short] }
+        title: { type: string }
+        board: { type: string }
+        country: { type: string }
+        level: { type: string }
+        subject: { type: string }
+        teacher: { type: string }
+        teacher_photo_url: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true }
+        meta: { type: string }
+        tint: { type: string }
+        price_ugx: { type: integer, format: int64 }
+        was_ugx: { type: integer, format: int64, nullable: true }
+        popularity: { type: integer }
+        rating: { type: number, description: "Mean of learners' ratings to one decimal; 0 with none" }
+        reviews: { type: integer, format: int64 }
     SitePoint:
       type: object
       required: [label, icon, color]
