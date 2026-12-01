@@ -61,6 +61,9 @@ func TestLearnersSeeSaveAndJoinOpenClasses(t *testing.T) {
 	w, q := newWorld(t)
 	host := w.Person("teacher", "", 0)
 	learner := w.Person("student", "", 0)
+	// Open classes are for learners at a Maple school (LP-008): this one is enrolled in a class.
+	school := w.School("Open Class School")
+	w.Enrol(w.Class(school, w.Person("teacher", "class_teacher", school)), learner)
 	live := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Fractions in Real Life", Subject: "Mathematics", Kind: "class",
 		HostID: pgtype.Int8{Int64: host, Valid: true}, Domain: pgtype.Text{String: "skills", Valid: true}, StartsAt: after(-5 * time.Minute)})
 	help := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Q&A: Ask a Teacher", Subject: "General", Kind: "help",
@@ -104,6 +107,16 @@ func TestLearnersSeeSaveAndJoinOpenClasses(t *testing.T) {
 	}
 	if code, res := join(live); code != http.StatusOK || res["meeting_link"] != room {
 		t.Errorf("join the class under way: %d %v", code, res)
+	}
+	for role, who := range map[string]int64{
+		"self-registered learner with no school": w.Person("student", "", 0),
+		"teacher":                                host,
+		"parent":                                 w.Person("parent", "", 0),
+		"institution":                            w.Person("institution", "", 0),
+	} {
+		if code, res := w.Call(who, http.MethodPost, fmt.Sprintf("/api/v1/open-classes/%d/join/", live), nil); code != http.StatusForbidden {
+			t.Errorf("%s joining open class must be 403, got %d %v", role, code, res)
+		}
 	}
 	if code, _ := join(help); code != http.StatusConflict {
 		t.Errorf("a class two days away isn't open yet: %d", code)

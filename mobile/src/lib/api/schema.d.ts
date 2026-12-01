@@ -1547,6 +1547,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/institutions/{id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a school (Maple administrators)
+         * @description A school a founder creates starts unverified and can't invite until verified (D4). Records who verified it and when.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["Verified"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a self-registered teacher or school founder (Maple administrators)
+         * @description Self-registered teachers and founders start unverified: no posting in the teacher network, no school creation (D4). Records who verified them and when.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["Verified"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/institution-memberships/": {
         parameters: {
             query?: never;
@@ -3530,6 +3604,60 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/live-sessions/live-session/{id}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The session's room link, for an enrolled learner or the school's teaching staff (logged)
+         * @description Open from 15 minutes before the start until the end. Parents see the schedule without the room link (D1).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The room link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            meeting_link: string;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The room isn't open (not_open): no start time yet, more than 15 minutes early, ended, cancelled or no link */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live-sessions/live-session/provision-webinar/": {
         parameters: {
             query?: never;
@@ -3789,6 +3917,13 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description A student under 18 (under_18_invite_required): learners under 18 join through their school or a parent */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 429: components["responses"]["TooManyRequests"];
             };
         };
@@ -3834,6 +3969,13 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description A student under 18 (under_18_invite_required): learners under 18 join through their school or a parent */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 429: components["responses"]["TooManyRequests"];
             };
         };
@@ -4948,6 +5090,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/payments/{id}/reverse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a settled payment with a balancing journal (the school's finance staff)
+         * @description The invoice's balance is restored and the learner's family is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The reversed payment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The payment was already reversed (already_reversed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/webhooks/{provider}/": {
         parameters: {
             query?: never;
@@ -4988,7 +5189,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Amount or currency doesn't match */
+                /** @description The amount or currency doesn't match (mismatch), or the invoice no longer owes it (over_settled): the payment is failed and the school's finance staff and the family are told to expect a refund */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6527,7 +6728,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open the class's room (from 10 minutes before it starts until it ends) */
+        /**
+         * Open the class's room (from 10 minutes before it starts until it ends)
+         * @description Only learners enrolled at a Maple school may join (LP-008).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6548,6 +6752,15 @@ export interface paths {
                         "application/json": {
                             meeting_link: string;
                         };
+                    };
+                };
+                /** @description Not a learner, or a learner with no school enrolment (school_learners_only) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 404: components["responses"]["NotFound"];
@@ -8104,6 +8317,7 @@ export interface components {
         LiveSession: {
             /** Format: int64 */
             id: number;
+            /** @description Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03) */
             meeting_link: string;
             replay_url: string | null;
             /** @enum {string} */
@@ -8163,6 +8377,11 @@ export interface components {
             password: string;
             /** @enum {string} */
             role: "student" | "teacher" | "institution";
+            /**
+             * Format: date
+             * @description YYYY-MM-DD. Required for a student; a student under 18 is refused (403 under_18_invite_required) and joins through their school or a parent. Teachers and schools start unverified until Maple verifies them.
+             */
+            date_of_birth?: string;
         };
         SignUpResult: {
             /** Format: int64 */
@@ -8180,6 +8399,11 @@ export interface components {
                 full_name: string;
                 country_code: string;
                 password: string;
+                /**
+                 * Format: date
+                 * @description YYYY-MM-DD, required; under 18 is refused with 403 under_18_invite_required
+                 */
+                date_of_birth?: string;
             };
             parent: {
                 /** Format: email */
@@ -8850,7 +9074,7 @@ export interface components {
             currency: string;
             method: string;
             /** @enum {string} */
-            status: "pending" | "successful" | "failed";
+            status: "pending" | "successful" | "failed" | "reversed";
             payer_phone?: string;
             provider?: string;
             provider_reference?: string;
@@ -8923,6 +9147,19 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Verified */
+        Verified: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    id: number;
+                    verified: boolean;
+                };
             };
         };
         /** @description Doesn't exist, or isn't visible to this user */

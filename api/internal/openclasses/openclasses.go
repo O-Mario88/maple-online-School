@@ -65,6 +65,7 @@ type Store interface {
 	Classes(ctx context.Context, learner int64, from, to time.Time) ([]Class, error)
 	Save(ctx context.Context, learner, class int64, saved bool) error
 	Join(ctx context.Context, class int64, now time.Time) (string, error)
+	InSchool(ctx context.Context, learner int64) (bool, error)
 }
 
 type PostgresStore struct{ q *dbgen.Queries }
@@ -111,6 +112,15 @@ func (s *PostgresStore) Save(ctx context.Context, learner, class int64, saved bo
 		return fmt.Errorf("save open class: %w", err)
 	}
 	return nil
+}
+
+// InSchool reports whether the learner is enrolled at a Maple school; only they join open classes.
+func (s *PostgresStore) InSchool(ctx context.Context, learner int64) (bool, error) {
+	in, err := s.q.LearnerInSchool(ctx, learner)
+	if err != nil {
+		return false, fmt.Errorf("check school enrolment: %w", err)
+	}
+	return in, nil
 }
 
 // Join returns the class's room while it is open.
@@ -218,9 +228,23 @@ func (h *Handler) save(saved bool) http.HandlerFunc {
 }
 
 func (h *Handler) join(w http.ResponseWriter, r *http.Request) {
+	user := identity.UserFrom(r.Context())
 	id, ok := pathID(r)
 	if !ok {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class.")
+		return
+	}
+	if user.Role != learnerRole {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Joining open classes is for learners.")
+		return
+	}
+	inSchool, err := h.store.InSchool(r.Context(), user.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	if !inSchool {
+		httpx.WriteError(w, http.StatusForbidden, "school_learners_only", "Open classes are for learners at a Maple school.")
 		return
 	}
 	link, err := h.store.Join(r.Context(), id, time.Now())

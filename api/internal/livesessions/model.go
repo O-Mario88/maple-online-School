@@ -94,6 +94,7 @@ type Recovery struct {
 // Viewer is the signed-in person and the schools and learners they relate to.
 type Viewer struct {
 	UserID   int64
+	Role     string
 	Leaders  []int64
 	Teachers []int64
 	Learners []int64
@@ -103,6 +104,43 @@ type Viewer struct {
 // a leader of its school.
 func (v Viewer) runs(school, teacher int64) bool {
 	return slices.Contains(v.Leaders, school) || (teacher == v.UserID && slices.Contains(v.Teachers, school))
+}
+
+// canJoin reports whether the viewer may join a session's room: an enrolled learner (only they see the
+// session at all), the class's teacher, or staff at the school. Parents see the schedule without the
+// room link (D1).
+func (v Viewer) canJoin(school, teacher int64) bool {
+	return v.Role == "student" || v.runs(school, teacher) || slices.Contains(v.Teachers, school)
+}
+
+// linkFor keeps a session's room link only for the people who run it (who set it); everyone else gets
+// it by joining, inside the session's window (T-03).
+func linkFor(v Viewer, s Session) Session {
+	if !v.runs(s.school, s.teacher) {
+		s.MeetingLink = ""
+	}
+	return s
+}
+
+// joinEarly is how long before its start a session's room opens; the app's own window matches it.
+const joinEarly = 15 * time.Minute
+
+// joinProblem says why a session's room isn't open at now, or "" when it is: from joinEarly before
+// the start until the end.
+func joinProblem(s Session, now time.Time) string {
+	switch {
+	case s.Status == "cancelled":
+		return "This session was cancelled."
+	case s.Status == "completed":
+		return "This session has ended."
+	case s.ScheduledStart == nil:
+		return "This session has no start time yet."
+	case now.Before(s.ScheduledStart.Add(-joinEarly)):
+		return "The room opens 15 minutes before the start."
+	case !now.Before(s.ScheduledStart.Add(time.Duration(s.DurationMinutes) * time.Minute)):
+		return "This session has ended."
+	}
+	return ""
 }
 
 // SessionInput is a create or PATCH body.

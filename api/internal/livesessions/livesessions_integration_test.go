@@ -78,6 +78,54 @@ func (w world) session(t *testing.T, lesson int64) int64 {
 	return testkit.ID(body)
 }
 
+// startsIn moves a session's start to d from now, for an hour.
+func (w world) startsIn(t *testing.T, session int64, d time.Duration) {
+	t.Helper()
+	start := time.Now().Add(d).UTC().Format(time.RFC3339)
+	if code, body := w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(session)+"/", map[string]any{"scheduled_start": start, "duration_minutes": 60}); code != http.StatusOK {
+		t.Fatalf("reschedule session: %d %v", code, body)
+	}
+}
+
+// T-03 (LP-008, D1): a learner gets the room link only by joining, from 15 minutes before the start until
+// it ends; lists and the detail show it only to the people who run the session.
+func TestLearnersGetTheRoomLinkOnlyByJoiningInItsWindow(t *testing.T) {
+	w := newWorld(t)
+	id := w.session(t, w.lesson)
+	join := func() (int, map[string]any) {
+		return w.w.Call(w.student, http.MethodPost, sessionsURL+itoa(id)+"/join/", nil)
+	}
+	linkIn := func(body map[string]any) string { link, _ := body["meeting_link"].(string); return link }
+
+	if code, res := join(); code != http.StatusConflict {
+		t.Errorf("a session with no start time can't be joined yet: want 409, got %d %v", code, res)
+	}
+	w.startsIn(t, id, 2*time.Hour)
+	_, list := w.w.Call(w.student, http.MethodGet, sessionsURL, nil)
+	for _, row := range list["results"].([]any) {
+		if link := linkIn(row.(map[string]any)); link != "" {
+			t.Errorf("a learner's list carries no room link, got %q", link)
+		}
+	}
+	if _, one := w.w.Call(w.student, http.MethodGet, sessionsURL+itoa(id)+"/", nil); linkIn(one) != "" {
+		t.Errorf("a learner's session detail carries no room link, got %q", linkIn(one))
+	}
+	if _, one := w.w.Call(w.teacher, http.MethodGet, sessionsURL+itoa(id)+"/", nil); linkIn(one) != meet {
+		t.Errorf("the class's teacher still sees the link they set, got %q", linkIn(one))
+	}
+	if code, res := join(); code != http.StatusConflict {
+		t.Errorf("two hours early: want 409, got %d %v", code, res)
+	}
+	w.startsIn(t, id, 10*time.Minute)
+	if code, res := join(); code != http.StatusOK || linkIn(res) != meet {
+		t.Errorf("ten minutes before the start: want 200 with the link, got %d %v", code, res)
+	}
+	w.startsIn(t, id, -2*time.Hour)
+	if code, res := join(); code != http.StatusConflict {
+		t.Errorf("after it ended: want 409, got %d %v", code, res)
+	}
+}
+
 func TestWhoSeesAndRunsLiveSessions(t *testing.T) {
 	w := newWorld(t)
 	id := w.session(t, w.lesson)
@@ -88,6 +136,29 @@ func TestWhoSeesAndRunsLiveSessions(t *testing.T) {
 		if !testkit.Contains(testkit.IDs(page), id) {
 			t.Errorf("%s should see the session: %v", name, page)
 		}
+	}
+	// LP-008 / PC-012 (D1): Parents see their child's session on the schedule, but never receive its meeting_link
+	// and cannot join the live room. Enrolled learners and the class's teacher can join.
+	_, parentPage := w.w.Call(w.parent, http.MethodGet, sessionsURL, nil)
+	for _, raw := range parentPage["results"].([]any) {
+		row := raw.(map[string]any)
+		if link, _ := row["meeting_link"].(string); link != "" {
+			t.Errorf("parent list must not expose meeting_link, got %q", link)
+		}
+	}
+	_, parentDetail := w.w.Call(w.parent, http.MethodGet, sessionsURL+itoa(id)+"/", nil)
+	if link, _ := parentDetail["meeting_link"].(string); link != "" {
+		t.Errorf("parent detail must not expose meeting_link, got %q", link)
+	}
+	if code, _ := w.w.Call(w.parent, http.MethodPost, sessionsURL+itoa(id)+"/join/", nil); code != http.StatusForbidden {
+		t.Errorf("parent joining live session must be 403, got %d", code)
+	}
+	w.startsIn(t, id, 5*time.Minute)
+	if code, res := w.w.Call(w.student, http.MethodPost, sessionsURL+itoa(id)+"/join/", nil); code != http.StatusOK || res["meeting_link"] != meet {
+		t.Errorf("enrolled student joining live session: want 200 with link, got %d %v", code, res)
+	}
+	if code, res := w.w.Call(w.teacher, http.MethodPost, sessionsURL+itoa(id)+"/join/", nil); code != http.StatusOK || res["meeting_link"] != meet {
+		t.Errorf("class teacher joining live session: want 200 with link, got %d %v", code, res)
 	}
 	if _, page := w.w.Call(w.student, http.MethodGet, sessionsURL, nil); testkit.Contains(testkit.IDs(page), hidden) {
 		t.Errorf("a draft lesson's session stays with staff")

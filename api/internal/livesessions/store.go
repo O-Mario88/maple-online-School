@@ -32,7 +32,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (Viewer, error) {
-	v := Viewer{UserID: userID, Learners: []int64{}}
+	v := Viewer{UserID: userID, Role: role, Learners: []int64{}}
 	var err error
 	if v.Leaders, err = s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.Leaders}); err != nil {
 		return v, fmt.Errorf("load led schools: %w", err)
@@ -77,7 +77,9 @@ func (s *PostgresStore) ListSessions(ctx context.Context, v Viewer, status *stri
 	}
 	out := make([]Session, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, toSession(dbgen.GetVisibleLiveSessionRow(r)))
+		sess := toSession(dbgen.GetVisibleLiveSessionRow(r))
+		sess = linkFor(v, sess)
+		out = append(out, sess)
 	}
 	return out, count, nil
 }
@@ -92,7 +94,18 @@ func (s *PostgresStore) Session(ctx context.Context, v Viewer, sessionID int64) 
 	if err != nil {
 		return Session{}, fmt.Errorf("get session: %w", err)
 	}
-	return toSession(r), nil
+	sess := toSession(r)
+	sess = linkFor(v, sess)
+	return sess, nil
+}
+
+// MeetingLink is a session's room link, read only to issue it to someone joining.
+func (s *PostgresStore) MeetingLink(ctx context.Context, sessionID int64) (string, error) {
+	link, err := s.q.LiveSessionMeetingLink(ctx, sessionID)
+	if err != nil {
+		return "", fmt.Errorf("meeting link: %w", err)
+	}
+	return link, nil
 }
 
 func (s *PostgresStore) Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error) {

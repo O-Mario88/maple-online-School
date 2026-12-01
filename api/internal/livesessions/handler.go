@@ -27,6 +27,7 @@ type Store interface {
 	Viewer(ctx context.Context, userID int64, role string) (Viewer, error)
 	ListSessions(ctx context.Context, v Viewer, status *string, page httpx.Page) ([]Session, int64, error)
 	Session(ctx context.Context, v Viewer, id int64) (Session, error)
+	MeetingLink(ctx context.Context, sessionID int64) (string, error)
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
 	CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error)
 	UpdateSession(ctx context.Context, sess Session, d Draft) error
@@ -62,6 +63,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"provision-webinar/", h.provisionWebinar)
 		r.Get(sessionsPrefix+"{id}/", h.getSession)
 		r.Patch(sessionsPrefix+"{id}/", h.updateSession)
+		r.Post(sessionsPrefix+"{id}/join/", h.joinSession)
 		r.Get(remindersPrefix, h.listReminders)
 		r.Post(remindersPrefix, h.createReminder)
 		r.Delete(remindersPrefix+"{id}/", h.deleteReminder)
@@ -136,6 +138,36 @@ func (h *Handler) getSession(w http.ResponseWriter, r *http.Request) {
 	if s, ok := h.visibleSession(w, r, v, pathID(r)); ok {
 		httpx.WriteJSON(w, http.StatusOK, s)
 	}
+}
+
+func (h *Handler) joinSession(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	s, ok := h.visibleSession(w, r, v, pathID(r))
+	if !ok {
+		return
+	}
+	if !v.canJoin(s.school, s.teacher) {
+		forbidden(w, "Only enrolled learners and the class's teachers can join the live room.")
+		return
+	}
+	link, err := h.store.MeetingLink(r.Context(), s.ID)
+	if err != nil {
+		serverError(w, "load meeting link", err)
+		return
+	}
+	problem := joinProblem(s, time.Now())
+	if problem == "" && link == "" {
+		problem = "This session has no room link yet."
+	}
+	if problem != "" {
+		httpx.WriteError(w, http.StatusConflict, "not_open", problem)
+		return
+	}
+	slog.Info("livesessions: join", "session", s.ID, "user", v.UserID, "role", v.Role)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"meeting_link": link})
 }
 
 func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {

@@ -73,6 +73,18 @@ func (q *Queries) GetOpenClass(ctx context.Context, id int64) (GetOpenClassRow, 
 	return i, err
 }
 
+const learnerInSchool = `-- name: LearnerInSchool :one
+SELECT EXISTS (SELECT 1 FROM classes_classenrollment WHERE student_id = $1 AND status = 'active')::boolean
+`
+
+// Whether a learner is enrolled in an active class at a Maple school (LP-008: open classes are theirs).
+func (q *Queries) LearnerInSchool(ctx context.Context, studentID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, learnerInSchool, studentID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const openClasses = `-- name: OpenClasses :many
 SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
        o.starts_at, o.minutes,

@@ -647,6 +647,24 @@ paths:
                   role: { type: string }
                   detail: { type: string }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/institutions/{id}/verify/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Verify a school (Maple administrators)
+      description: "A school a founder creates starts unverified and can't invite until verified (D4). Records who verified it and when."
+      responses:
+        "200": { $ref: "#/components/responses/Verified" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/accounts/{id}/verify/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Verify a self-registered teacher or school founder (Maple administrators)
+      description: "Self-registered teachers and founders start unverified: no posting in the teacher network, no school creation (D4). Records who verified them and when."
+      responses:
+        "200": { $ref: "#/components/responses/Verified" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/institution-memberships/:
     get:
       summary: Memberships the user can see (their own, plus their schools' for leaders)
@@ -1202,6 +1220,24 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LiveSession" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/live-sessions/live-session/{id}/join/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: The session's room link, for an enrolled learner or the school's teaching staff (logged)
+      description: "Open from 15 minutes before the start until the end. Parents see the schedule without the room link (D1)."
+      responses:
+        "200":
+          description: The room link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [meeting_link]
+                properties:
+                  meeting_link: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The room isn't open (not_open): no start time yet, more than 15 minutes early, ended, cancelled or no link" }
   /api/v1/live-sessions/live-session/provision-webinar/:
     post:
       summary: Not available yet; paste a Meet or Zoom link instead
@@ -1249,6 +1285,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SignUpResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { description: "A student under 18 (under_18_invite_required): learners under 18 join through their school or a parent" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/auth/onboard-student/:
     post:
@@ -1267,6 +1304,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AuthMessage" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { description: "A student under 18 (under_18_invite_required): learners under 18 join through their school or a parent" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/auth/activate/:
     post:
@@ -1669,6 +1707,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Payment" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/payments/{id}/reverse/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Reverse a settled payment with a balancing journal (the school's finance staff)
+      description: The invoice's balance is restored and the learner's family is told.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: The reversed payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The payment was already reversed (already_reversed) }
   /api/v1/finance/webhooks/{provider}/:
     parameters: [{ name: provider, in: path, required: true, schema: { type: string } }]
     post:
@@ -1678,7 +1740,7 @@ paths:
       responses:
         "200": { description: Applied (or already applied) }
         "401": { description: Bad signature }
-        "409": { description: Amount or currency doesn't match }
+        "409": { description: "The amount or currency doesn't match (mismatch), or the invoice no longer owes it (over_settled): the payment is failed and the school's finance staff and the family are told to expect a refund" }
   /api/v1/finance/reminders/:
     post:
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
@@ -2168,12 +2230,14 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       summary: Open the class's room (from 10 minutes before it starts until it ends)
+      description: Only learners enrolled at a Maple school may join (LP-008).
       responses:
         "200":
           description: The room
           content:
             application/json:
               schema: { type: object, required: [meeting_link], properties: { meeting_link: { type: string } } }
+        "403": { description: "Not a learner, or a learner with no school enrolment (school_learners_only)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Not open yet, or ended, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/reminders/:
@@ -2402,6 +2466,16 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    Verified:
+      description: Verified
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id, verified]
+            properties:
+              id: { type: integer, format: int64 }
+              verified: { type: boolean }
     NotFound:
       description: Doesn't exist, or isn't visible to this user
       content:
@@ -3209,7 +3283,7 @@ components:
       required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject]
       properties:
         id: { type: integer, format: int64 }
-        meeting_link: { type: string }
+        meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
         replay_url: { type: [string, "null"] }
         provider: { type: string, enum: [google_meet, zoom] }
         provider_event_id: { type: [string, "null"] }
@@ -3257,6 +3331,10 @@ components:
         country_code: { type: string, minLength: 2, maxLength: 10 }
         password: { type: string, minLength: 8, maxLength: 128 }
         role: { type: string, enum: [student, teacher, institution] }
+        date_of_birth:
+          type: string
+          format: date
+          description: "YYYY-MM-DD. Required for a student; a student under 18 is refused (403 under_18_invite_required) and joins through their school or a parent. Teachers and schools start unverified until Maple verifies them."
     SignUpResult:
       type: object
       required: [id, email, full_name, role, country_code, email_verified]
@@ -3279,6 +3357,7 @@ components:
             full_name: { type: string }
             country_code: { type: string }
             password: { type: string }
+            date_of_birth: { type: string, format: date, description: "YYYY-MM-DD, required; under 18 is refused with 403 under_18_invite_required" }
         parent:
           type: object
           required: [email, full_name]
@@ -3846,7 +3925,7 @@ components:
         amount_minor: { type: integer, format: int64 }
         currency: { type: string }
         method: { type: string }
-        status: { type: string, enum: [pending, successful, failed] }
+        status: { type: string, enum: [pending, successful, failed, reversed] }
         payer_phone: { type: string }
         provider: { type: string }
         provider_reference: { type: string }

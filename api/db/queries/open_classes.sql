@@ -24,3 +24,7 @@ INSERT INTO open_class_saves (class_id, learner_id) VALUES ($1, $2) ON CONFLICT 
 
 -- name: UnsaveOpenClass :exec
 DELETE FROM open_class_saves WHERE class_id = $1 AND learner_id = $2;
+
+-- name: LearnerInSchool :one
+-- Whether a learner is enrolled in an active class at a Maple school (LP-008: open classes are theirs).
+SELECT EXISTS (SELECT 1 FROM classes_classenrollment WHERE student_id = $1 AND status = 'active')::boolean;
