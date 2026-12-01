@@ -124,7 +124,7 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
 | 2 | `/claim-child` | Public & shared | Not served (Page not found) | Wired (5b725fb) |
-| 3 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 3 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | Waiting: needs a video provider (Edwin, 2026-12-01: skip for now; classes open the meeting room) |
 | 4 | `/consent` | Public & shared | Not served (Page not found) | To wire |
 | 5 | `/copilot` | Public & shared | Generic screen on the API (not the design) | To wire |
 | 6 | `/counseling/[session]` | Public & shared | Not served (Page not found) | To wire |
