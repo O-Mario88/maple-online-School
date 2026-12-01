@@ -1,13 +1,16 @@
 import { useState } from 'react';
 
 import { Badge, Banner, Button, Card, Row } from '@/components/ui';
+import { LiveFamilyApprovals } from '@/features/parent/LiveParentScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { formatMoney } from '@/lib/finance/fees';
+import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 
 /** Inventory 56 (and 57's meeting booker): approve what your child asks to book; book a teacher's office hour. */
 export default function ApprovalsScreen() {
   const [done, setDone] = useState<Record<string, 'approved' | 'declined'>>({});
+  if (!mockData()) return <LiveFamilyApprovals />;
   return (
     <PreviewScreen title="Approvals" subtitle="Your child asks; you decide and pay in one tap">
       {(m) => (

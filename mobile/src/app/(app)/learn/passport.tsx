@@ -3,13 +3,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Badge, Button, Card, Grid, Row, Table } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
+import { LivePassport } from '@/features/learner/LiveLearnerScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { useStyles } from '@/hooks/use-styles';
+import { mockData } from '@/lib/mock';
 import { saveText, sharePage } from '@/lib/save-text';
 
 /** Inventory 33: the lifetime learning passport, verified records apart from self-study. */
 export default function PassportScreen() {
   const { theme, styles } = useStyles(makeStyles);
+  if (!mockData()) return <LivePassport />;
   return (
     <PreviewScreen title="Learning Passport" subtitle="Your record for life: verified by schools, plus what you learned on your own">
       {(m) => {

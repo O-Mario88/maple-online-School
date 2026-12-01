@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { RefScale } from '@/features/public/home/RefScale';
 import {
   ASSIGNMENT_REF_WIDTH,
@@ -10,6 +9,7 @@ import {
   AssignmentPhone,
 } from '@/features/teacher/assignments/AssignmentViews';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { LiveTeacherNewAssignment } from '@/features/teacher/LiveTeacherScreens';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -18,15 +18,7 @@ export default function NewAssignmentScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen
-        title="Create Assignment"
-        subtitle="Create any of the 8 assessment types, generate or customize grading rubrics, toggle the 60-Second Student Viva, and assign to classes">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveTeacherNewAssignment />;
   const me = mock.teacher.teacherHome.me;
   const a = mock.teacher.assignmentBuilder;
   if (!wide) return <AssignmentPhone a={a} me={me} />;

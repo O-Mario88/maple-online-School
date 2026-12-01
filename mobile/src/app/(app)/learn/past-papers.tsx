@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Badge, Chip, ChipRow, Table } from '@/components/ui';
+import { LivePastPapers } from '@/features/learner/LiveLearnerScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { ContentStats } from '@/features/shared/ContentStats';
 import { useTheme } from '@/hooks/use-theme';
+import { mockData } from '@/lib/mock';
 
 const EXAMS = ['All', 'PLE', 'UCE', 'UACE'];
 
@@ -12,6 +14,7 @@ const EXAMS = ['All', 'PLE', 'UCE', 'UACE'];
 export default function PastPapersScreen() {
   const [exam, setExam] = useState('All');
   const theme = useTheme();
+  if (!mockData()) return <LivePastPapers />;
   return (
     <PreviewScreen title="Past papers" subtitle="Real UNEB papers, marked as you go, with teacher walkthroughs">
       {(m) => {

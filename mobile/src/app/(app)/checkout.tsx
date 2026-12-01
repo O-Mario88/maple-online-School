@@ -1,15 +1,51 @@
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
-import { Banner, Button, Card, Chip, ChipRow, Field, KeyValue } from '@/components/ui';
+import { Badge, Banner, Body, Button, Card, Chip, ChipRow, Field, KeyValue, Loading, Row, Screen } from '@/components/ui';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { formatMoney } from '@/lib/finance/fees';
-import { router } from 'expo-router';
+import { useInvoices } from '@/lib/finance/queries';
+import { mockData } from '@/lib/mock';
 import { SAMPLE_CHECKOUT } from '@/lib/navigation';
+import { useWallet } from '@/lib/tutoring/queries';
+
+function LiveCheckout() {
+  const invoices = useInvoices();
+  const wallet = useWallet();
+  const unpaid = (invoices.data ?? []).filter((i) => i.balance_minor > 0 && i.status !== 'void');
+  return (
+    <Screen back title="Checkout" subtitle="Your Maple wallet and pending school fee invoices" width="narrow">
+      {invoices.isPending || wallet.isPending ? <Loading label="Loading payment details" /> : null}
+      <Card title="Maple wallet" icon="wallet">
+        <Row
+          icon="wallet"
+          title="Available balance"
+          detail={wallet.data ? formatMoney(wallet.data.balance_minor, wallet.data.currency) : 'UGX 0'}
+        />
+      </Card>
+      <Card title="Invoices due" icon="clipboard">
+        {unpaid.length === 0 ? <Body muted>No unpaid invoices right now.</Body> : null}
+        {unpaid.map((inv) => (
+          <Row
+            key={inv.id}
+            icon="wallet"
+            title={`${inv.student_name} · ${inv.number}`}
+            detail={formatMoney(inv.balance_minor, inv.currency)}
+            badge={<Badge label={inv.status} />}
+            onPress={() => router.push('/fees' as Href)}
+          />
+        ))}
+        <Button label="Go to Fees & Checkout" icon="lock" onPress={() => router.push('/fees' as Href)} />
+      </Card>
+    </Screen>
+  );
+}
 
 /** Inventory 17: one checkout for courses, lessons and events, with mobile money first. */
 export default function CheckoutScreen() {
   const [method, setMethod] = useState('MTN MoMo');
   const [useWallet, setUseWallet] = useState(true);
+  if (!mockData()) return <LiveCheckout />;
   return (
     <PreviewScreen back title="Checkout" width="narrow">
       {(m) => {

@@ -3,8 +3,8 @@ import { StyleSheet } from 'react-native';
 
 import { useShell } from '@/components/ui';
 import { EXPLORE_REF_WIDTH, ExploreDesk, ExplorePhone } from '@/features/learner/explore/ExploreViews';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
+import { LiveExplore } from '@/features/learner/LiveLearnerScreens';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -13,8 +13,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 export default function ExploreScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
-  // Real builds show the preview placeholder until the catalogue API lands.
-  if (!mock) return <PreviewScreen title="Explore">{() => null}</PreviewScreen>;
+  if (!mock) return <LiveExplore />;
   const d = mock.learner.explore;
   const h = mock.learner.learnerHome;
   if (!wide) return <ExplorePhone d={d} h={h} />;

@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { RefScale } from '@/features/public/home/RefScale';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { LiveTeacherStorefront } from '@/features/teacher/LiveTeacherScreens';
 import {
   STOREFRONT_REF_WIDTH,
   StorefrontDesk,
@@ -18,13 +18,7 @@ export default function StorefrontScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen title="Storefront" subtitle="Your public page, prices and promotions">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveTeacherStorefront />;
   const me = mock.teacher.teacherHome.me;
   const s = mock.teacher.storefrontEditor;
   if (!wide) return <StorefrontPhone sf={s} me={me} />;

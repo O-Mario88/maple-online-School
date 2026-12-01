@@ -8,7 +8,7 @@ import type { ReaderData } from '@/features/learner/reader/catalog';
 import { readerFor } from '@/features/learner/reader/readerFor';
 import { READER_REF_WIDTH, ReaderDesk, ReaderPhone } from '@/features/learner/reader/ReaderViews';
 import { useBookReader } from '@/features/learner/reader/useBookReader';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { LiveLibraryItem } from '@/features/learner/LiveLearnerScreens';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -18,13 +18,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 export default function LibraryReaderScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
-  if (!mock) {
-    return (
-      <PreviewScreen title="Book reader" subtitle="Chapters, notes, read aloud and quizzes">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveLibraryItem id={typeof id === 'string' ? id : undefined} />;
   const r = typeof id === 'string' ? readerFor(mock, id) : null;
   if (!r)
     return (

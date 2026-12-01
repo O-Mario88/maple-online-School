@@ -12,7 +12,7 @@ import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
 import { ProjectList, StatCards } from '@/features/learner/projects/ProjectList';
 import { type Page, type ProjectsState, useProjects } from '@/features/learner/projects/useProjects';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { LiveProjects } from '@/features/learner/LiveLearnerScreens';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -184,7 +184,7 @@ function Phone({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; o
 /** Inventory: the learner's NCDC projects: list, detail, RACE assessment and competency identifiers. */
 export default function ProjectsScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <PreviewScreen title="Projects">{() => null}</PreviewScreen>;
+  if (!mock) return <LiveProjects />;
   return <ProjectsView page={mock.learner.projectsPage} h={mock.learner.learnerHome} />;
 }
 

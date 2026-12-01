@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { RefScale } from '@/features/public/home/RefScale';
 import {
   CLASS_SPACES_REF_WIDTH,
@@ -10,6 +9,7 @@ import {
   ClassSpacesPhone,
 } from '@/features/teacher/class-spaces/ClassSpacesViews';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { LiveTeacherClassSpaces } from '@/features/teacher/LiveTeacherScreens';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -18,15 +18,7 @@ export default function ClassSpacesScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen
-        title="Class Spaces"
-        subtitle="Create a class roster in 2 minutes via a 6-digit join code or WhatsApp invite link, and invite your principal to upgrade the school">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveTeacherClassSpaces />;
   const me = mock.teacher.teacherHome.me;
   const c = mock.teacher.classSpacesManager;
   if (!wide) return <ClassSpacesPhone c={c} me={me} />;

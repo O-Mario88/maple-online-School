@@ -11,8 +11,8 @@ import { AnswerBox, BLUE, BODY, Crumbs, INK, leaveExam, ORANGE, QuestionBody, Qu
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, useExam } from '@/features/learner/exam/useExam';
 import { walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
+import { LivePastPapers } from '@/features/learner/LiveLearnerScreens';
 import { RefScale } from '@/features/public/home/RefScale';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { useAccess } from '@/lib/access/access-context';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -210,7 +210,7 @@ function Phone({ exam, s, avatar, onWatch }: { exam: Exam; s: ExamState; avatar:
 /** Inventory 22: the living past-paper exam simulator with a countdown, navigator, instant marking, the official scheme and teacher walkthroughs. */
 export default function PaperScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <PreviewScreen back title="Past paper">{() => null}</PreviewScreen>;
+  if (!mock) return <LivePastPapers />;
   return <ExamView exam={mock.learner.examSimulator} avatar={mock.learner.dashboard.avatar} />;
 }
 

@@ -3,14 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Button, Grid } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
+import { LiveShorts } from '@/features/learner/LiveLearnerScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { useStyles } from '@/hooks/use-styles';
+import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 import { router } from 'expo-router';
 
 /** Inventory 23: 60-second revision clips from verified teachers. */
 export default function ShortsScreen() {
   const { theme, styles } = useStyles(makeStyles);
+  if (!mockData()) return <LiveShorts />;
   return (
     <PreviewScreen title="Maple Shorts" subtitle="One idea in 60 seconds, from verified teachers">
       {(m) => (

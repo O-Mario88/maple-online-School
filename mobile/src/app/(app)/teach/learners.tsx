@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { RefScale } from '@/features/public/home/RefScale';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import {
@@ -10,6 +9,7 @@ import {
   MasteryHeatmapDesk,
   MasteryHeatmapPhone,
 } from '@/features/teacher/learners/MasteryHeatmapViews';
+import { LiveTeacherLearners } from '@/features/teacher/LiveTeacherScreens';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -18,15 +18,7 @@ export default function TeacherLearnersScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen
-        title="Class Mastery Heatmap"
-        subtitle="Matrix of students vs. curriculum competencies; flags learning gaps and lets the teacher send an auto-assembled Intervention Pack or parent voice update in 1 tap">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveTeacherLearners />;
   const me = mock.teacher.teacherHome.me;
   const m = mock.teacher.masteryHeatmap;
   if (!wide) return <MasteryHeatmapPhone m={m} me={me} />;

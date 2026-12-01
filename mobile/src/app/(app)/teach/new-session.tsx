@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { RefScale } from '@/features/public/home/RefScale';
 import { CALENDAR_REF_WIDTH, CalendarDesk, CalendarPhone } from '@/features/teacher/calendar/CalendarViews';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { LiveTeacherCalendar } from '@/features/teacher/LiveTeacherScreens';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -14,15 +14,7 @@ export default function NewSessionScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen
-        title="Schedule a Live Class"
-        subtitle="Create a one-time class or a recurring series for your students.">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveTeacherCalendar initialAdding />;
   const me = mock.teacher.teacherHome.me;
   const c = mock.teacher.teacherCalendar;
   if (!wide) return <CalendarPhone c={c} me={me} initialAdding />;

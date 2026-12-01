@@ -9,7 +9,9 @@ import {
   SECTION_LABELS,
   SettingsSection,
 } from '@/features/learner/account/AccountSections';
+import { LiveLearnerAccount } from '@/features/learner/LiveLearnerScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { mockData } from '@/lib/mock';
 
 const isSection = (v: unknown): v is AccountSection => ACCOUNT_SECTIONS.some((s) => s === v);
 
@@ -17,6 +19,7 @@ const isSection = (v: unknown): v is AccountSection => ACCOUNT_SECTIONS.some((s)
 export default function AccountScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>();
   const current: AccountSection = isSection(section) ? section : 'profile';
+  if (!mockData()) return <LiveLearnerAccount />;
   return (
     <PreviewScreen back title={SECTION_LABELS[current]} subtitle="Your Maple account">
       {(m) => {

@@ -6,9 +6,11 @@ import { Icon } from '@/components/icon';
 import { Banner, Button, Card, Chip, ChipRow, Field, Grid, Row } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
+import { LiveLessonDetail } from '@/features/learner/LiveLearnerScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { lengthSeconds } from '@/features/shared/VideoSheet';
 import { useStyles } from '@/hooks/use-styles';
+import { mockData } from '@/lib/mock';
 
 const QUALITIES = ['144p', '360p', '720p', '1080p'];
 const TRANSCRIPT = [
@@ -58,6 +60,7 @@ export default function LessonScreen() {
   const [buddyOpen, setBuddyOpen] = useState(true);
   const [question, setQuestion] = useState('');
   const [jump, setJump] = useState<Jump | null>(null);
+  if (!mockData()) return <LiveLessonDetail id={typeof id === 'string' ? id : undefined} />;
   return (
     <PreviewScreen back title="Lesson">
       {(m) => {

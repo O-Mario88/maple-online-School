@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { RefScale } from '@/features/public/home/RefScale';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import {
@@ -10,6 +9,7 @@ import {
   TeacherLibraryDesk,
   TeacherLibraryPhone,
 } from '@/features/teacher/library/TeacherLibraryViews';
+import { LiveTeacherLibrary } from '@/features/teacher/LiveTeacherScreens';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -18,13 +18,7 @@ export default function TeacherLibraryScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen title="Resource Library" subtitle="Manage your teaching resources, organize files, and collaborate with colleagues">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveTeacherLibrary />;
   const me = mock.teacher.teacherHome.me;
   const l = mock.teacher.teacherLibrary;
   if (!wide) return <TeacherLibraryPhone lib={l} me={me} />;

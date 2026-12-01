@@ -10,8 +10,8 @@ import { useContentWidth, useShell } from '@/components/ui';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
+import { LiveCourse } from '@/features/learner/LiveLearnerScreens';
 import { RefScale } from '@/features/public/home/RefScale';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { domainOf } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -218,7 +218,7 @@ function Phone({ c, s }: { c: Course; s: State }) {
 /** Inventory 12: a course overview with the 3-tap module map, offline downloads, progress and the study squad. */
 export default function CourseScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <PreviewScreen title="Subject">{() => null}</PreviewScreen>;
+  if (!mock) return <LiveCourse />;
   return <CourseView c={mock.learner.courseOverview} />;
 }
 

@@ -1,5 +1,7 @@
 import { Badge, Button, Card, ProgressBar, Row } from '@/components/ui';
+import { LiveOffline } from '@/features/learner/LiveLearnerScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { mockData } from '@/lib/mock';
 import type { SyncState } from '@/mock/learner';
 import { toast } from '@/lib/toast';
 
@@ -11,6 +13,7 @@ const STATE = {
 
 /** Inventory 30: encrypted downloads and work waiting to sync. */
 export default function OfflineScreen() {
+  if (!mockData()) return <LiveOffline />;
   return (
     <PreviewScreen title="Offline" subtitle="Lessons and papers saved encrypted on this phone, and work waiting to sync">
       {(m) => {

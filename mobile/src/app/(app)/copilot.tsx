@@ -5,6 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Body, Button, Card, Chip, ChipRow, Field } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { LivePlan } from '@/features/learner/LiveLearnerScreens';
+import { mockData } from '@/lib/mock';
 import { useStyles } from '@/hooks/use-styles';
 import type { MockData } from '@/mock';
 
@@ -45,6 +47,7 @@ function Conversation({ c }: { c: Copilot }) {
 
 /** Inventory 15: the AI study helper, which coaches towards the answer and knows what you're working on. */
 export default function CopilotScreen() {
+  if (!mockData()) return <LivePlan />;
   return (
     <PreviewScreen back title="Ask Maple" subtitle="Your study helper">
       {(m) => {

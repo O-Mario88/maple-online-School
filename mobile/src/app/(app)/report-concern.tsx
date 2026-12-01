@@ -1,12 +1,31 @@
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
-import { Banner, Button, Card, Chip, ChipRow, Field, ToggleRow } from '@/components/ui';
+import { Banner, Body, Button, Card, Chip, ChipRow, Field, Screen, ToggleRow } from '@/components/ui';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { mockData } from '@/lib/mock';
+
+function LiveReportConcern() {
+  return (
+    <Screen back title="Safeguarding & Support" subtitle="How to report a concern or get immediate help" width="narrow">
+      <Banner tone="info" title="In danger right now?" body="Call the Uganda child helpline on 116 (free, 24 hours)." />
+      <Card title="Report content on School Network" icon="flag">
+        <Body muted>You can report any post directly from its menu on the School Network, which sends it straight to Maple’s moderation queue.</Body>
+        <Button label="Open School Network" icon="globe" variant="secondary" onPress={() => router.push('/network' as Href)} />
+      </Card>
+      <Card title="Message your school" icon="chat">
+        <Body muted>Parents and staff can message school leaders directly through Messages.</Body>
+        <Button label="Open Messages" icon="chat" onPress={() => router.push('/messages' as Href)} />
+      </Card>
+    </Screen>
+  );
+}
 
 /** Inventory 16: anyone can report a safety, content or payment concern from any screen. */
 export default function ReportConcernScreen() {
   const [kind, setKind] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  if (!mockData()) return <LiveReportConcern />;
   return (
     <PreviewScreen back title="Report a concern" subtitle="Tell us what happened. You can stay anonymous to other users." width="narrow">
       {(m) => {
