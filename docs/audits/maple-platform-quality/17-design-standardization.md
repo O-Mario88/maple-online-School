@@ -124,7 +124,7 @@ Things with no real source (a film, a lesson video, invented counts) show only w
 | 10 | `/design-system` | Public & shared | Not served (Page not found) | To wire |
 | 11 | `/digest` | Public & shared | Not served (Page not found) | To wire |
 | 12 | `/event` | Public & shared | Not served (Page not found) | To wire |
-| 13 | `/explore` | Public & shared | Not served (Page not found) | To wire |
+| 13 | `/explore` | Public & shared | Not served (Page not found) | **Wired** (08ecba7, fe9ccd1, this commit) |
 | 14 | `/get-started` | Public & shared | Not served (Page not found) | To wire |
 | 15 | `/guardian-consent` | Public & shared | Not served (Page not found) | To wire |
 | 16 | `/help` | Public & shared | Not served (Page not found) | To wire |
