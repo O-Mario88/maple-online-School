@@ -1,7 +1,9 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Linking } from 'react-native';
 
 import { api } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
+import { toast } from '@/lib/toast';
 import type { components } from '@/lib/api/schema';
 
 import type { Lesson } from './lessons';
@@ -64,6 +66,35 @@ export function useLiveSessions() {
       return data.results;
     },
   });
+}
+
+/**
+ * Joins a live session: the API gives the room link to an enrolled learner or the class's staff from
+ * 15 minutes before the start until it ends, and logs it (T-03). Lists never carry the link.
+ */
+export function useJoinLiveSession() {
+  return useMutation({
+    mutationFn: async (id: number): Promise<string> => {
+      const { data, error } = await api.POST('/api/v1/live-sessions/live-session/{id}/join/', { params: { path: { id } } });
+      if (error || !data) fail(error, 'Could not open the class.');
+      return data.meeting_link;
+    },
+  });
+}
+
+/** Joins a live session and opens its room; says why when it can't (not open yet, ended, no link). */
+export function useOpenLiveRoom() {
+  const join = useJoinLiveSession();
+  return {
+    busy: join.isPending,
+    open: async (id: number) => {
+      try {
+        await Linking.openURL(await join.mutateAsync(id));
+      } catch (e) {
+        toast(e instanceof Error ? e.message : 'Could not open the class.');
+      }
+    },
+  };
 }
 
 /** Staff attach a Meet or Zoom link to a lesson. */

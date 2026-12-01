@@ -12,7 +12,7 @@ import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/querie
 import { studentWork } from '@/lib/learning/work';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions } from '@/lib/lessons/live';
-import { useLessons, useLiveSessions } from '@/lib/lessons/queries';
+import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { itemHref, MEDIA_URL } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 import { dueLabel, isOverdue, longDate } from '@/lib/format/dates';
@@ -92,6 +92,7 @@ export function LiveHome({ firstName }: { firstName: string }) {
   const marked = work.filter((w) => w.state === 'graded');
   const groups = groupSessions(sessions.data ?? [], now);
   const next = groups.live[0] ?? groups.upcoming[0];
+  const room = useOpenLiveRoom();
   const planned = upcomingLessons(lessons.data ?? [], now).filter((l) => l.access_mode !== 'draft');
   const nextWork = todo[0];
   const books = reading.data ?? [];
@@ -174,7 +175,7 @@ export function LiveHome({ firstName }: { firstName: string }) {
                 <Text style={styles.liveTitle}>{next.title}</Text>
                 <Text style={styles.liveMeta}>{[next.scheduled_start ? lessonWhen(next.scheduled_start) : null, next.hostName].filter(Boolean).join(' · ')}</Text>
                 {groups.live.length > 0 ? (
-                  <Pressable style={styles.join} onPress={() => open(next.meeting_link)} accessibilityRole="button" accessibilityLabel={`Join ${next.title}`}>
+                  <Pressable style={styles.join} onPress={() => void room.open(next.id)} accessibilityRole="button" accessibilityLabel={`Join ${next.title}`}>
                     <Text style={styles.joinText}>Join Class</Text>
                   </Pressable>
                 ) : (

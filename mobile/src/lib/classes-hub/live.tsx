@@ -15,6 +15,7 @@ import { useBootcamps, useBootcampSessions, useJoinBootcampSession } from '@/lib
 import { schoolDay } from '@/lib/format/dates';
 import { addDays, clock12, dayParts, sessionAction } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
+import { useJoinLiveSession } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
 import { useBookRescue, useRescueBookings, useTutors, useWallet } from '@/lib/tutoring/queries';
 
@@ -56,13 +57,21 @@ async function open(href: string) {
 function useHubOps(hub: ClassesHub | null): HubOps {
   const joinCampSession = useJoinBootcampSession();
   const joinOpenClass = useJoinOpenClass();
+  const joinLive = useJoinLiveSession();
   const saveOpenClass = useSaveOpenClass();
   const setReminder = useSetReminder();
   const bookRescue = useBookRescue();
   // One key per tutor until that booking goes through, so a second tap can't book twice.
   const keys = useRef(new Map<string, string>());
   const joinSession = async (x: HubSession | HubLiveClass) => {
-    const through = 'sessionId' in x && x.sessionId != null ? () => joinCampSession.mutateAsync(x.sessionId as number) : x.openId != null ? () => joinOpenClass.mutateAsync(x.openId as number) : null;
+    const through =
+      'sessionId' in x && x.sessionId != null
+        ? () => joinCampSession.mutateAsync(x.sessionId as number)
+        : x.openId != null
+          ? () => joinOpenClass.mutateAsync(x.openId as number)
+          : x.liveId != null
+            ? () => joinLive.mutateAsync(x.liveId as number)
+            : null;
     if (through) {
       try {
         await open(await through());

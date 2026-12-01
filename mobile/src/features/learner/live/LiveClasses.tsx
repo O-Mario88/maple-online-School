@@ -6,7 +6,7 @@ import { useShell } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
-import { useLessons, useLiveSessions } from '@/lib/lessons/queries';
+import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
@@ -43,6 +43,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function LiveNow({ s }: { s: LiveSession }) {
+  const room = useOpenLiveRoom();
   return (
     <View style={styles.liveCard}>
       <View style={styles.liveTop}>
@@ -51,7 +52,7 @@ function LiveNow({ s }: { s: LiveSession }) {
       </View>
       <Text style={styles.liveTitle}>{s.title}</Text>
       <Text style={styles.liveMeta}>{[s.hostName, `${s.duration_minutes} min`].filter(Boolean).join(' · ')}</Text>
-      <Pressable style={styles.join} onPress={() => openLink(s.meeting_link)} accessibilityRole="button" accessibilityLabel={`Join ${s.title}`}>
+      <Pressable style={styles.join} onPress={() => void room.open(s.id)} disabled={room.busy} accessibilityRole="button" accessibilityLabel={`Join ${s.title}`} accessibilityState={{ busy: room.busy }}>
         <Icon name="live" size={16} color={BLUE} />
         <Text style={styles.joinText}>Join Class</Text>
       </Pressable>

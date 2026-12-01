@@ -34,6 +34,8 @@ export interface HubSession {
   campId?: string;
   /** An open class's id, for joining and adding to the calendar. */
   openId?: number;
+  /** A school live session's id: joining asks the API for its room link at the time. */
+  liveId?: number;
   /** What a reminder is for ("live:12"), when one can be set. */
   remindItem?: string;
 }
@@ -52,6 +54,7 @@ export interface HubLiveClass {
   domain?: Domain;
   link?: string;
   openId?: number;
+  liveId?: number;
   remindItem?: string;
 }
 

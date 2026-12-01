@@ -63,7 +63,7 @@ function schoolSession(s: Scheduled): HubSession {
     icon: subjectIcon(s.subject),
     recording: s.replay_url != null,
     replayUrl: s.replay_url,
-    link: s.meeting_link,
+    liveId: s.id,
     remindItem: `live:${s.id}`,
   };
 }
@@ -84,7 +84,7 @@ function liveCard(s: Scheduled, thumbs: HubThumbs): HubLiveClass {
     teacher: s.hostName,
     face: TEACHER_ART,
     thumb: thumbFor(s.subject, thumbs),
-    link: s.meeting_link,
+    liveId: s.id,
     remindItem: `live:${s.id}`,
   };
 }

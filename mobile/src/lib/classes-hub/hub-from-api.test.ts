@@ -71,9 +71,11 @@ describe('the classes hub from the API', () => {
       icon: 'math',
       recording: false,
       replayUrl: null,
-      link: 'https://meet.google.com/aaa-bbbb-1',
+      liveId: 1,
       remindItem: 'live:1',
     });
+    // The room link comes from joining at the time (T-03), never from the schedule.
+    expect(hub.sessions[0]).not.toHaveProperty('link');
     expect(hub.sessions[0]).toMatchObject({ recording: true, replayUrl: 'https://videos.example/2', icon: 'english' });
   });
 
