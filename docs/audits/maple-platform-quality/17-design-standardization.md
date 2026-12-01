@@ -124,39 +124,39 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
 | 2 | `/claim-child` | Public & shared | Not served (Page not found) | Wired (5b725fb) |
-| 3 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | Waiting: needs a video provider (Edwin, 2026-12-01: skip for now; classes open the meeting room) |
+| 3 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | Waiting: video on Jitsi/BBB (Edwin, 2026-12-01), once hosted; classes open the meeting room until then |
 | 4 | `/consent` | Public & shared | Not served (Page not found) | Waiting: consent policy and legal text, T-44/D5 (Edwin, 2026-12-01: hold; under-18s join by school or a parent's claim code) |
-| 5 | `/copilot` | Public & shared | Generic screen on the API (not the design) | To wire |
-| 6 | `/counseling/[session]` | Public & shared | Not served (Page not found) | To wire |
+| 5 | `/copilot` | Public & shared | Generic screen on the API (not the design) | Not built: students never use AI (Edwin, 2026-12-01); page and links removed |
+| 6 | `/counseling/[session]` | Public & shared | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
 | 7 | `/courses/[slug]` | Public & shared | Not served (Page not found) | To wire |
-| 8 | `/design-system` | Public & shared | Not served (Page not found) | To wire |
-| 9 | `/digest` | Public & shared | Not served (Page not found) | To wire |
+| 8 | `/design-system` | Public & shared | Not served (Page not found) | Not for real builds: a developer page |
+| 9 | `/digest` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
 | 10 | `/event` | Public & shared | Not served (Page not found) | To wire |
 | 11 | `/get-started` | Public & shared | Not served (Page not found) | To wire |
 | 12 | `/guardian-consent` | Public & shared | Not served (Page not found) | Waiting: as `/consent`, plus an SMS/WhatsApp sender |
 | 13 | `/help` | Public & shared | Not served (Page not found) | To wire |
 | 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | To wire |
-| 15 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | To wire |
+| 15 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
 | 16 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Not served (Page not found) | To wire |
-| 17 | `/pay` | Public & shared | Not served (Page not found) | To wire |
-| 18 | `/pay/[token]` | Public & shared | Not served (Page not found) | To wire |
-| 19 | `/qr-login` | Public & shared | Not served (Page not found) | To wire |
-| 20 | `/qr-sign-in` | Public & shared | Not served (Page not found) | To wire |
+| 17 | `/pay` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
+| 18 | `/pay/[token]` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
+| 19 | `/qr-login` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
+| 20 | `/qr-sign-in` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
 | 21 | `/schools` | Public & shared | Not served (Page not found) | To wire |
-| 22 | `/schools/pricing` | Public & shared | Not served (Page not found) | To wire |
-| 23 | `/shorts` | Public & shared | Not served (Page not found) | To wire |
-| 24 | `/universities` | Public & shared | Not served (Page not found) | To wire |
-| 25 | `/universities/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 22 | `/schools/pricing` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
+| 23 | `/shorts` | Public & shared | Not served (Page not found) | Waiting: short-video hosting |
+| 24 | `/universities` | Public & shared | Not served (Page not found) | Waiting: the higher-education directory (D3) |
+| 25 | `/universities/[slug]` | Public & shared | Not served (Page not found) | Waiting: the higher-education directory (D3) |
 | 26 | `/verify` | Public & shared | Not served (Page not found) | To wire |
 | 27 | `/learn/account` | Learner | Generic screen on the API (not the design) | To wire |
-| 28 | `/learn/billing` | Learner | Not served (Page not found) | To wire |
+| 28 | `/learn/billing` | Learner | Not served (Page not found) | Waiting: a mobile-money provider |
 | 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | To wire |
 | 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | To wire |
 | 31 | `/learn/explore` | Learner | Generic screen on the API (not the design) | To wire |
 | 32 | `/learn/lesson` | Learner | Generic screen on the API (not the design) | To wire |
 | 33 | `/learn/lessons` | Learner | Generic screen on the API (not the design) | To wire |
 | 34 | `/learn/library/[id]` | Learner | Generic screen on the API (not the design) | To wire |
-| 35 | `/learn/live-room` | Learner | Not served (Page not found) | To wire |
+| 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
 | 36 | `/learn/offline` | Learner | Generic screen on the API (not the design) | To wire |
 | 37 | `/learn/paper` | Learner | Generic screen on the API (not the design) | To wire |
 | 38 | `/learn/passport` | Learner | Generic screen on the API (not the design) | To wire |
@@ -164,7 +164,7 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 | 40 | `/learn/plan` | Learner | Generic screen on the API (not the design) | To wire |
 | 41 | `/learn/progress` | Learner | Generic screen on the API (not the design) | To wire |
 | 42 | `/learn/projects` | Learner | Generic screen on the API (not the design) | To wire |
-| 43 | `/learn/shorts` | Learner | Generic screen on the API (not the design) | To wire |
+| 43 | `/learn/shorts` | Learner | Generic screen on the API (not the design) | Waiting: short-video hosting |
 | 44 | `/learn/squads` | Learner | Generic screen on the API (not the design) | To wire |
 | 45 | `/learn/squads/[id]` | Learner | Generic screen on the API (not the design) | To wire |
 | 46 | `/family/academics` | Parent | Generic screen on the API (not the design) | To wire |
@@ -174,14 +174,14 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 | 50 | `/teach/calendar` | Teacher | Generic screen on the API (not the design) | To wire |
 | 51 | `/teach/class-spaces` | Teacher | Generic screen on the API (not the design) | To wire |
 | 52 | `/teach/course-editor` | Teacher | Generic screen on the API (not the design) | To wire |
-| 53 | `/teach/earnings` | Teacher | Generic screen on the API (not the design) | To wire |
-| 54 | `/teach/host` | Teacher | Generic screen on the API (not the design) | To wire |
+| 53 | `/teach/earnings` | Teacher | Generic screen on the API (not the design) | Waiting: a mobile-money provider (payouts) |
+| 54 | `/teach/host` | Teacher | Generic screen on the API (not the design) | Waiting: video on Jitsi/BBB, once hosted |
 | 55 | `/teach/learners` | Teacher | Generic screen on the API (not the design) | To wire |
 | 56 | `/teach/library` | Teacher | Generic screen on the API (not the design) | To wire |
 | 57 | `/teach/new-session` | Teacher | Generic screen on the API (not the design) | To wire |
-| 58 | `/teach/shorts` | Teacher | Generic screen on the API (not the design) | To wire |
+| 58 | `/teach/shorts` | Teacher | Generic screen on the API (not the design) | Waiting: short-video hosting |
 | 59 | `/teach/storefront` | Teacher | Generic screen on the API (not the design) | To wire |
-| 60 | `/teach/studio` | Teacher | Generic screen on the API (not the design) | To wire |
+| 60 | `/teach/studio` | Teacher | Generic screen on the API (not the design) | Waiting: short-video hosting |
 | 61 | `/teach/verification` | Teacher | Generic screen on the API (not the design) | To wire |
 | 62 | `/admin/admissions` | School | Generic screen on the API (not the design) | To wire |
 | 63 | `/admin/finance/accounting` | School | Generic screen on the API (not the design) | To wire |
@@ -191,29 +191,29 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 | 67 | `/admin/scan` | School | Generic screen on the API (not the design) | To wire |
 | 68 | `/admin/school-profile` | School | Generic screen on the API (not the design) | To wire |
 | 69 | `/admin/settings` | School | Generic screen on the API (not the design) | To wire |
-| 70 | `/admin/subscription` | School | Generic screen on the API (not the design) | To wire |
+| 70 | `/admin/subscription` | School | Generic screen on the API (not the design) | Waiting: a mobile-money provider |
 | 71 | `/command/communications` | Staff | Generic screen on the API (not the design) | To wire |
 | 72 | `/command/communications/announcements` | Staff | Generic screen on the API (not the design) | To wire |
 | 73 | `/command/communications/broadcasts` | Staff | Generic screen on the API (not the design) | To wire |
 | 74 | `/command/curricula` | Staff | Generic screen on the API (not the design) | To wire |
-| 75 | `/command/finance/accounting` | Staff | Not served (Page not found) | To wire |
-| 76 | `/command/finance/contracts` | Staff | Not served (Page not found) | To wire |
-| 77 | `/command/finance/expenses` | Staff | Not served (Page not found) | To wire |
-| 78 | `/command/finance/forecast` | Staff | Not served (Page not found) | To wire |
-| 79 | `/command/finance/integrations` | Staff | Not served (Page not found) | To wire |
-| 80 | `/command/finance/invoices` | Staff | Not served (Page not found) | To wire |
-| 81 | `/command/finance/payouts` | Staff | Not served (Page not found) | To wire |
-| 82 | `/command/finance/payroll` | Staff | Not served (Page not found) | To wire |
-| 83 | `/command/finance/profitability` | Staff | Not served (Page not found) | To wire |
-| 84 | `/command/finance/receivables` | Staff | Not served (Page not found) | To wire |
-| 85 | `/command/finance/reports` | Staff | Not served (Page not found) | To wire |
-| 86 | `/command/finance/revenue` | Staff | Not served (Page not found) | To wire |
-| 87 | `/command/finance/revenue-recognition` | Staff | Not served (Page not found) | To wire |
-| 88 | `/command/finance/settlements` | Staff | Not served (Page not found) | To wire |
-| 89 | `/command/finance/subscriptions` | Staff | Not served (Page not found) | To wire |
-| 90 | `/command/finance/tax` | Staff | Not served (Page not found) | To wire |
-| 91 | `/command/finance/teacher-payables` | Staff | Not served (Page not found) | To wire |
-| 92 | `/command/finance/transactions` | Staff | Not served (Page not found) | To wire |
+| 75 | `/command/finance/accounting` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 76 | `/command/finance/contracts` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 77 | `/command/finance/expenses` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 78 | `/command/finance/forecast` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 79 | `/command/finance/integrations` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 80 | `/command/finance/invoices` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 81 | `/command/finance/payouts` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 82 | `/command/finance/payroll` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 83 | `/command/finance/profitability` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 84 | `/command/finance/receivables` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 85 | `/command/finance/reports` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 86 | `/command/finance/revenue` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 87 | `/command/finance/revenue-recognition` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 88 | `/command/finance/settlements` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 89 | `/command/finance/subscriptions` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 90 | `/command/finance/tax` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 91 | `/command/finance/teacher-payables` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
+| 92 | `/command/finance/transactions` | Staff | Not served (Page not found) | Waiting: a mobile-money provider |
 | 93 | `/command/institutions` | Staff | Generic screen on the API (not the design) | To wire |
 | 94 | `/command/ops` | Staff | Generic screen on the API (not the design) | To wire |
 | 95 | `/command/overview` | Staff | Generic screen on the API (not the design) | To wire |
