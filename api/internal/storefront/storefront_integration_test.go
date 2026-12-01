@@ -1,0 +1,128 @@
+package storefront
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+func newWorld(t *testing.T) *testkit.World {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(NewPostgresStore(w.Pool)).Mount(r)
+	w.Router = r
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM catalogue_items WHERE slug LIKE 'teststore-%'`)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_storefronts WHERE handle LIKE 'teststore-%'`)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM site_assets WHERE key LIKE 'teststore/%'`)
+	})
+	return w
+}
+
+func exec(t *testing.T, w *testkit.World, sql string, args ...any) {
+	t.Helper()
+	if _, err := w.Pool.Exec(context.Background(), sql, args...); err != nil {
+		t.Fatalf("%s: %v", sql, err)
+	}
+}
+
+// tutored books a finished session with the teacher for a new learner, reviewed when stars > 0.
+func tutored(t *testing.T, w *testkit.World, teacher int64, daysAgo, stars int) {
+	t.Helper()
+	learner := w.Person("student", "", 0)
+	var booking int64
+	if err := w.Pool.QueryRow(context.Background(), `INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key)
+		VALUES ($1, $2, 'Mathematics', $3, 50, 25000, 'UGX', 'done', 'teststore') RETURNING id`,
+		learner, teacher, time.Now().Add(-time.Duration(daysAgo)*24*time.Hour)).Scan(&booking); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM tutor_reviews WHERE booking_id = $1`, booking)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM tutor_bookings WHERE id = $1`, booking)
+	})
+	if stars > 0 {
+		exec(t, w, `INSERT INTO tutor_reviews (booking_id, rating, comment) VALUES ($1, $2, 'Her explanations are so clear.')`, booking, stars)
+	}
+}
+
+func TestVisitorsSeeATeachersStorefront(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	handle := fmt.Sprintf("teststore-%d", teacher)
+	exec(t, w, `INSERT INTO site_assets (key, content_type, bytes) VALUES ('teststore/banner.jpg', 'image/jpeg', '\x01')
+		ON CONFLICT (key) DO NOTHING`)
+	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title, banner_asset, quotes, tags, about, highlights, badges, credentials)
+		VALUES ($1, $2, 'Mathematics Teacher', 'teststore/banner.jpg', '{"Better students."}', '{Mathematics,STEM}', '{"Hi, I teach maths."}',
+		        '{"Clear explanations"}', '[{"label": "MSc Education", "icon": "school"}]', '[{"title": "MSc", "detail": "University of Nairobi", "icon": "school"}]')`, teacher, handle)
+	exec(t, w, `INSERT INTO tutor_profiles (user_id, subject, short, levels, price_minor, currency, session_minutes, meeting_link, available)
+		VALUES ($1, 'Mathematics', 'Maths', 'Primary', 25000, 'UGX', 50, 'https://meet.google.com/abc-defg-hij', true)`, teacher)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM tutor_profiles WHERE user_id = $1`, teacher)
+	})
+	// Two learners tutored, one of them reviewing: two students taught, rating 4.0 from one review.
+	tutored(t, w, teacher, 1, 4)
+	tutored(t, w, teacher, 2, 0)
+	exec(t, w, `INSERT INTO catalogue_items (slug, kind, title, meta, teacher_id, popularity) VALUES ($1, 'course', 'Fractions', 'UNEB · P7', $2, 5)`, handle+"-course", teacher)
+
+	code, s := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+handle+"/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("a visitor opens the storefront: %d %v", code, s)
+	}
+	if s["handle"] != handle || s["title"] != "Mathematics Teacher" || s["banner_url"] != "/api/v1/site/assets/teststore/banner.jpg" || s["name"] == "" {
+		t.Errorf("who the teacher is: %v", s)
+	}
+	if s["avatar_url"] != nil || s["intro_video_url"] != nil {
+		t.Errorf("no avatar or intro video until one is stored: %v %v", s["avatar_url"], s["intro_video_url"])
+	}
+	if b := s["badges"].([]any); len(b) != 1 || b[0].(map[string]any)["label"] != "MSc Education" {
+		t.Errorf("badges as written: %v", b)
+	}
+	if fig := s["figures"].(map[string]any); fig["students"] != float64(2) || fig["rating"] != float64(4) || fig["reviews"] != float64(1) {
+		t.Errorf("counted figures: %v", fig)
+	}
+	if r := s["reviews"].([]any); len(r) != 1 || r[0].(map[string]any)["text"] != "Her explanations are so clear." {
+		t.Errorf("reviews with words: %v", r)
+	}
+	if b := s["tutoring"].(map[string]any); b["price_minor"] != float64(25000) || b["minutes"] != float64(50) || b["available"] != true {
+		t.Errorf("the tutoring offer: %v", b)
+	}
+	if c := s["courses"].([]any); len(c) != 1 || c[0].(map[string]any)["title"] != "Fractions" {
+		t.Errorf("the teacher's courses: %v", c)
+	}
+
+	exec(t, w, `UPDATE teacher_storefronts SET published = false WHERE handle = $1`, handle)
+	for _, h := range []string{handle, "teststore-nobody", "Not_A_Handle"} {
+		if code, _ := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+h+"/", nil); code != http.StatusNotFound {
+			t.Errorf("%s: want 404, got %d", h, code)
+		}
+	}
+}
+
+func TestAStorefrontWithoutTutoringHasNoOffer(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	handle := fmt.Sprintf("teststore-%d", teacher)
+	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, $2, 'Teacher')`, teacher, handle)
+
+	code, s := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+handle+"/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("%d %v", code, s)
+	}
+	if s["tutoring"] != nil {
+		t.Errorf("no tutoring offer for a teacher who doesn't tutor: %v", s["tutoring"])
+	}
+	if fig := s["figures"].(map[string]any); fig["students"] != float64(0) || fig["reviews"] != float64(0) {
+		t.Errorf("nothing counted yet: %v", fig)
+	}
+	if len(s["reviews"].([]any)) != 0 || len(s["courses"].([]any)) != 0 || len(s["badges"].([]any)) != 0 {
+		t.Errorf("empty lists, not null: %v", s)
+	}
+}

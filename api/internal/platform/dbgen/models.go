@@ -227,6 +227,7 @@ type CatalogueItem struct {
 	Popularity        int32
 	Published         bool
 	CreatedAt         pgtype.Timestamptz
+	TeacherID         pgtype.Int8
 }
 
 type CatalogueReview struct {
@@ -1203,6 +1204,23 @@ type SiteContent struct {
 	Key       string
 	Body      []byte
 	UpdatedAt pgtype.Timestamptz
+}
+
+type TeacherStorefront struct {
+	UserID        int64
+	Handle        string
+	Title         string
+	BannerAsset   pgtype.Text
+	AvatarAsset   pgtype.Text
+	IntroVideoUrl pgtype.Text
+	Quotes        []string
+	Tags          []string
+	About         []string
+	Highlights    []string
+	Badges        []byte
+	Credentials   []byte
+	Published     bool
+	UpdatedAt     pgtype.Timestamptz
 }
 
 type TutorBooking struct {

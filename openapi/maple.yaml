@@ -2243,6 +2243,18 @@ paths:
                   next: { type: string, nullable: true }
                   previous: { type: string, nullable: true }
                   results: { type: array, items: { $ref: "#/components/schemas/CatalogueItem" } }
+  /api/v1/storefronts/{handle}/:
+    parameters: [{ name: handle, in: path, required: true, schema: { type: string }, description: "e.g. sarah-kimani" }]
+    get:
+      summary: A teacher's public storefront (no sign-in); its figures, rating and reviews are counted from the database
+      security: []
+      responses:
+        "200":
+          description: The storefront
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Storefront" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/home/:
     get:
       summary: The homepage's content (no sign-in); its figures are counted from the database now
@@ -2563,6 +2575,69 @@ components:
         popularity: { type: integer }
         rating: { type: number, description: "Mean of learners' ratings to one decimal; 0 with none" }
         reviews: { type: integer, format: int64 }
+    Storefront:
+      type: object
+      required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses]
+      properties:
+        handle: { type: string }
+        name: { type: string }
+        title: { type: string }
+        banner_url: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+        intro_video_url: { type: string, nullable: true }
+        quotes: { type: array, items: { type: string } }
+        tags: { type: array, items: { type: string } }
+        about: { type: array, items: { type: string } }
+        highlights: { type: array, items: { type: string } }
+        badges:
+          type: array
+          items: { type: object, required: [label, icon], properties: { label: { type: string }, icon: { type: string } } }
+        credentials:
+          type: array
+          items: { type: object, required: [title, detail, icon], properties: { title: { type: string }, detail: { type: string }, icon: { type: string } } }
+        tutoring:
+          type: object
+          nullable: true
+          description: The teacher's one-to-one tutoring offer; null when they don't tutor on Maple
+          required: [subject, price_minor, currency, minutes, available]
+          properties:
+            subject: { type: string }
+            price_minor: { type: integer, format: int64 }
+            currency: { type: string }
+            minutes: { type: integer }
+            available: { type: boolean }
+        figures:
+          type: object
+          description: Counted, never stored
+          required: [students, rating, reviews]
+          properties:
+            students: { type: integer, format: int64, description: Learners taught in the teacher's classes or tutoring }
+            rating: { type: number, description: "Mean tutoring rating to one decimal; 0 with none" }
+            reviews: { type: integer, format: int64 }
+        reviews:
+          type: array
+          description: The latest six tutoring reviews with words
+          items:
+            type: object
+            required: [learner, rating, text, at]
+            properties:
+              learner: { type: string, description: "First name and initial, e.g. Amina N." }
+              rating: { type: integer }
+              text: { type: string }
+              at: { type: string, format: date-time }
+        courses:
+          type: array
+          items:
+            type: object
+            required: [slug, kind, title, meta, photo_url, price_ugx, was_ugx]
+            properties:
+              slug: { type: string }
+              kind: { type: string, enum: [course, live, paper, bootcamp, short] }
+              title: { type: string }
+              meta: { type: string }
+              photo_url: { type: string, nullable: true }
+              price_ugx: { type: integer, format: int64 }
+              was_ugx: { type: integer, format: int64, nullable: true }
     SitePoint:
       type: object
       required: [label, icon, color]
