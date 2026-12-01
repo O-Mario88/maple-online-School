@@ -2226,6 +2226,24 @@ paths:
         "204": { description: Removed }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/open-classes/public/:
+    get:
+      summary: Open classes under way or starting within a week, for the public homepage (no sign-in)
+      description: "Soonest first, at most 12. What, when and who hosts each class; never its room link, its host's account or photo, or anyone's calendar."
+      security: []
+      responses:
+        "200":
+          description: The classes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  results: { type: array, items: { $ref: "#/components/schemas/PublicOpenClass" } }
   /api/v1/open-classes/{id}/join/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -2487,6 +2505,18 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    PublicOpenClass:
+      type: object
+      required: [id, title, subject, kind, host_name, domain, starts_at, ends_at]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        subject: { type: string }
+        kind: { type: string, description: "class or help" }
+        host_name: { type: string }
+        domain: { type: string, nullable: true }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
     NetworkSchool:
       type: object
       required: [id, slug, name, town, district, curricula, levels, stay, mode, programs, facilities, blurb, pass_rate, learners, established, scholarships, admissions, exam_centre, vacancies, apply, views, listed_at]

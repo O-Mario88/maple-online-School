@@ -6717,6 +6717,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/open-classes/public/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open classes under way or starting within a week, for the public homepage (no sign-in)
+         * @description Soonest first, at most 12. What, when and who hosts each class; never its room link, its host's account or photo, or anyone's calendar.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The classes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["PublicOpenClass"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/open-classes/{id}/join/": {
         parameters: {
             query?: never;
@@ -7513,6 +7557,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PublicOpenClass: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            subject: string;
+            /** @description class or help */
+            kind: string;
+            host_name: string;
+            domain: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
         NetworkSchool: {
             /** Format: int64 */
             id: number;

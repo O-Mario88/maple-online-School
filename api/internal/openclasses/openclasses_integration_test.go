@@ -125,3 +125,41 @@ func TestLearnersSeeSaveAndJoinOpenClasses(t *testing.T) {
 		t.Errorf("an unreadable range is refused: %d", code)
 	}
 }
+
+// The public homepage lists open classes for visitors who haven't signed in: what, when and who
+// hosts it, never the room link, the host's account or photo, or anyone's calendar.
+func TestVisitorsSeeUpcomingOpenClasses(t *testing.T) {
+	w, q := newWorld(t)
+	host := w.Person("teacher", "", 0)
+	live := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Public Algebra", Subject: "Mathematics", Kind: "class",
+		HostID: pgtype.Int8{Int64: host, Valid: true}, StartsAt: after(-5 * time.Minute)})
+	soon := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Public Q&A", Subject: "General", Kind: "help",
+		HostLabel: "Multiple Teachers", StartsAt: after(2 * time.Hour)})
+	ended := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Public Ended", Subject: "History", Kind: "class",
+		HostLabel: "Ms. Past", StartsAt: after(-5 * time.Hour)})
+
+	code, list := w.Call(0, http.MethodGet, "/api/v1/open-classes/public/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("visitors list open classes: %d %v", code, list)
+	}
+	a, b := row(list, live), row(list, soon)
+	if a == nil || b == nil {
+		t.Fatalf("the class under way and the one coming up are listed: %v", list)
+	}
+	if row(list, ended) != nil {
+		t.Errorf("a class that has ended isn't listed")
+	}
+	for _, r := range []map[string]any{a, b} {
+		for _, hidden := range []string{"meeting_link", "host", "photo_url", "saved"} {
+			if _, ok := r[hidden]; ok {
+				t.Errorf("a visitor's list has no %q: %v", hidden, r)
+			}
+		}
+	}
+	if a["title"] != "Test open Public Algebra" || a["subject"] != "Mathematics" || a["starts_at"] == nil || a["ends_at"] == nil {
+		t.Errorf("what, when: %v", a)
+	}
+	if b["host_name"] != "Multiple Teachers" {
+		t.Errorf("who hosts it: %v", b)
+	}
+}

@@ -30,6 +30,9 @@ const (
 	joinEarly = 10 * time.Minute
 	// The longest range of days listed at once.
 	maxRangeDays = 62
+	// The public homepage lists classes under way or starting within this long, at most publicLimit of them.
+	publicAhead = 7 * 24 * time.Hour
+	publicLimit = 12
 )
 
 var kampala = schoolday.Zone
@@ -161,6 +164,38 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(prefix+"{id}/save/", h.save(false))
 		r.Post(prefix+"{id}/join/", h.join)
 	})
+	r.Get(prefix+"public/", h.public)
+}
+
+// PublicClass is an open class as a visitor who hasn't signed in sees it: what, when and who hosts
+// it, never its room link, its host's account or photo, or anyone's calendar.
+type PublicClass struct {
+	ID       int64     `json:"id"`
+	Title    string    `json:"title"`
+	Subject  string    `json:"subject"`
+	Kind     string    `json:"kind"`
+	HostName string    `json:"host_name"`
+	Domain   *string   `json:"domain"`
+	StartsAt time.Time `json:"starts_at"`
+	EndsAt   time.Time `json:"ends_at"`
+}
+
+// public lists the open classes under way or starting within a week, soonest first, for the homepage.
+func (h *Handler) public(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	list, err := h.store.Classes(r.Context(), 0, now.Add(-24*time.Hour), now.Add(publicAhead))
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	out := make([]PublicClass, 0, publicLimit)
+	for _, c := range list {
+		if !c.EndsAt.After(now) || len(out) == publicLimit {
+			continue
+		}
+		out = append(out, PublicClass{ID: c.ID, Title: c.Title, Subject: c.Subject, Kind: c.Kind, HostName: c.HostName, Domain: c.Domain, StartsAt: c.StartsAt, EndsAt: c.EndsAt})
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(out), "next": nil, "previous": nil, "results": out})
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
