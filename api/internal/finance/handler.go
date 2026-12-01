@@ -43,6 +43,7 @@ type Store interface {
 	SetProviderReference(ctx context.Context, paymentID int64, ref string) error
 	FailPayment(ctx context.Context, paymentID int64, reason string) error
 	Confirm(ctx context.Context, provider, ref string, succeeded bool, amount int64, currency, reason string) error
+	ReversePayment(ctx context.Context, paymentID int64, reason string, by int64) error
 	Payment(ctx context.Context, id int64) (Payment, error)
 	SchoolPayments(ctx context.Context, school int64, page httpx.Page) ([]Payment, int64, error)
 	RemindArrears(ctx context.Context, school int64) (Reminders, error)
@@ -84,6 +85,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"payments/", h.recordPayment)
 		r.Post(prefix+"payments/checkout/", h.checkout)
 		r.Get(prefix+"payments/{id}/", h.getPayment)
+		r.Post(prefix+"payments/{id}/reverse/", h.reversePayment)
 		r.Post(prefix+"reminders/", h.remind)
 		r.Get(prefix+"installments/", h.listInstallments)
 		r.Put(prefix+"installments/", h.setInstallments)
@@ -410,6 +412,10 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "That invoice was cancelled.")
 		return
 	}
+	if inv.Status == "paid" || in.AmountMinor > inv.BalanceMinor {
+		badRequest(w, "Pay up to the invoice's balance.")
+		return
+	}
 	at, problem := receivedAt(strings.TrimSpace(in.ReceivedOn), inv.CreatedAt, time.Now())
 	if problem != "" {
 		badRequest(w, problem)
@@ -422,6 +428,10 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	var dup *DuplicateError
 	if errors.As(err, &dup) {
 		possibleDuplicate(w, dup, money(in.AmountMinor, inv.Currency))
+		return
+	}
+	if errors.Is(err, ErrExceedsBalance) {
+		badRequest(w, "Pay up to the invoice's balance.")
 		return
 	}
 	if err != nil {
@@ -473,6 +483,10 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 		Invoice: inv, AmountMinor: in.AmountMinor, Method: in.Method, Status: statusPending, Phone: in.Phone,
 		Provider: provider.Name(), IdempotencyKey: key, By: v.UserID,
 	})
+	if errors.Is(err, ErrExceedsBalance) {
+		badRequest(w, "Pay up to the invoice's balance.")
+		return
+	}
 	if err != nil {
 		serverError(w, "start payment", err)
 		return
@@ -517,6 +531,8 @@ func (h *Handler) webhook(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrMismatch):
 		slog.Warn("finance: webhook amount mismatch", "reference", in.Reference)
 		httpx.WriteError(w, http.StatusConflict, "mismatch", "The amount or currency doesn't match the payment.")
+	case errors.Is(err, ErrExceedsBalance):
+		httpx.WriteError(w, http.StatusConflict, "over_settled", "The invoice no longer owes this amount.")
 	case err != nil:
 		serverError(w, "confirm payment", err)
 	default:
@@ -540,6 +556,49 @@ func (h *Handler) getPayment(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "get payment", err)
 	default:
 		httpx.WriteJSON(w, http.StatusOK, p)
+	}
+}
+
+func (h *Handler) reversePayment(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	p, err := h.store.Payment(r.Context(), pathID(r))
+	if errors.Is(err, ErrNotFound) {
+		notFound(w)
+		return
+	}
+	if err != nil {
+		serverError(w, "load payment", err)
+		return
+	}
+	if !v.runs(p.School) {
+		forbidden(w, "Only the school's headteacher, deputy or registrar reverse payments.")
+		return
+	}
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		badRequest(w, "Give the reason for reversing this payment.")
+		return
+	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" || len(reason) > maxName {
+		badRequest(w, "Give the reason for reversing this payment.")
+		return
+	}
+	err = h.store.ReversePayment(r.Context(), p.ID, reason, v.UserID)
+	switch {
+	case errors.Is(err, ErrAlreadyReversed):
+		httpx.WriteError(w, http.StatusConflict, "already_reversed", "This payment was already reversed.")
+	case errors.Is(err, ErrCannotReverse):
+		badRequest(w, "Only a settled payment can be reversed.")
+	case err != nil:
+		serverError(w, "reverse payment", err)
+	default:
+		h.respondPayment(w, r, p.ID, http.StatusOK)
 	}
 }
 

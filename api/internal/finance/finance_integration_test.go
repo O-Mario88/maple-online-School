@@ -529,3 +529,250 @@ func TestBursariesWaiveFeesThroughTheLedger(t *testing.T) {
 		t.Errorf("each bursary lists its learners and what it has awarded: %v", list)
 	}
 }
+
+func TestOverpaymentAndDoubleSettlementAreRefused(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t) // 650,000 UGX
+
+	// LP-001: Cash payment above the invoice balance is refused with 400.
+	code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		"invoice": invoice, "amount_minor": 650001, "method": "cash",
+	}, map[string]string{"Idempotency-Key": "overpay-1"})
+	if code != http.StatusBadRequest {
+		t.Fatalf("cash above balance must be 400, got %d %v", code, res)
+	}
+	if got := s.balance(t, s.head, s.student); got != 650000 {
+		t.Fatalf("balance unchanged after refused overpayment: %v", got)
+	}
+
+	// Partial cash payment of 250,000 leaves 400,000 remaining.
+	code, res = s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		"invoice": invoice, "amount_minor": 250000, "method": "cash",
+	}, map[string]string{"Idempotency-Key": "part-1"})
+	if code != http.StatusCreated {
+		t.Fatalf("partial cash payment: %d %v", code, res)
+	}
+	// Paying 400,001 when 400,000 is left is refused.
+	code, res = s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		"invoice": invoice, "amount_minor": 400001, "method": "bank",
+	}, map[string]string{"Idempotency-Key": "overpay-2"})
+	if code != http.StatusBadRequest {
+		t.Fatalf("bank payment above remaining balance must be 400, got %d %v", code, res)
+	}
+
+	// LP-002: Starting a checkout for the full 400,000 remaining reserves that balance;
+	// a second checkout (or cash payment) that would exceed the uncommitted balance is refused.
+	code, first := s.w.CallWithHeaders(s.parent, http.MethodPost, "/api/v1/finance/payments/checkout/", map[string]any{
+		"invoice": invoice, "amount_minor": 400000, "method": "mtn_momo", "phone": "+256772000111",
+	}, map[string]string{"Idempotency-Key": "chk-full-1"})
+	if code != http.StatusAccepted {
+		t.Fatalf("first checkout: %d %v", code, first)
+	}
+	code, second := s.w.CallWithHeaders(s.parent, http.MethodPost, "/api/v1/finance/payments/checkout/", map[string]any{
+		"invoice": invoice, "amount_minor": 400000, "method": "mtn_momo", "phone": "+256772000111",
+	}, map[string]string{"Idempotency-Key": "chk-full-2"})
+	if code != http.StatusBadRequest {
+		t.Fatalf("second checkout exceeding uncommitted balance must be 400, got %d %v", code, second)
+	}
+	code, cashWhilePending := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		"invoice": invoice, "amount_minor": 1000, "method": "cash",
+	}, map[string]string{"Idempotency-Key": "cash-while-pending"})
+	if code != http.StatusBadRequest {
+		t.Fatalf("cash exceeding uncommitted balance while checkout pending must be 400, got %d %v", code, cashWhilePending)
+	}
+
+	// Settle re-check defense-in-depth: if an award reduces the remaining balance before the
+	// pending checkout webhook arrives, webhook settlement refuses to over-settle and fails the payment.
+	code, b := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{
+		"school": s.id, "name": "Emergency Relief", "percent": 50, "applies_to": "tuition", "budget_minor": 1000000,
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create bursary: %d %v", code, b)
+	}
+	code, aw := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice})
+	if code != http.StatusCreated {
+		t.Fatalf("award bursary: %d %v", code, aw)
+	}
+	ref := first["provider_reference"].(string)
+	if code := s.webhook(map[string]any{"reference": ref, "status": "successful", "amount_minor": 400000, "currency": "UGX"}, true); code != http.StatusConflict {
+		t.Fatalf("webhook that would over-settle must be refused with 409, got %d", code)
+	}
+	_, failedPay := s.w.Call(s.parent, http.MethodGet, "/api/v1/finance/payments/"+itoa(testkit.ID(first))+"/", nil)
+	if failedPay["status"] != "failed" {
+		t.Errorf("over-settling payment must be marked failed, got %v", failedPay)
+	}
+	// The money was taken, so the school must refund it: its finance staff and the family are told.
+	if n := s.w.Notes(s.head, "payment_refund_due"); n != 1 {
+		t.Errorf("the school's finance staff get one refund-due notice, got %d", n)
+	}
+	if n := s.w.Notes(s.parent, "payment_refund_due"); n != 1 {
+		t.Errorf("the family gets one refund-due notice, got %d", n)
+	}
+	if code := s.webhook(map[string]any{"reference": ref, "status": "successful", "amount_minor": 400000, "currency": "UGX"}, true); code != http.StatusOK {
+		t.Errorf("a repeat delivery changes nothing: got %d", code)
+	}
+	if n := s.w.Notes(s.head, "payment_refund_due"); n != 1 {
+		t.Errorf("a repeat delivery sends no second notice, got %d", n)
+	}
+	if got := s.balance(t, s.parent, s.student); got != 150000 {
+		t.Errorf("balance after 250k cash + 250k bursary on 650k invoice must be 150000, got %v", got)
+	}
+}
+
+// A mobile-money prompt nobody answers stops holding the invoice's balance once it's stale, so the
+// school can still record the family's cash for it.
+func TestAStalePromptStopsHoldingTheBalance(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t) // 650,000 UGX
+	code, prompt := s.w.CallWithHeaders(s.parent, http.MethodPost, "/api/v1/finance/payments/checkout/", map[string]any{
+		"invoice": invoice, "amount_minor": 650000, "method": "mtn_momo", "phone": "+256772000111",
+	}, map[string]string{"Idempotency-Key": "stale-prompt"})
+	if code != http.StatusAccepted {
+		t.Fatalf("checkout: %d %v", code, prompt)
+	}
+	cash := func(key string) int {
+		code, _ := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+			"invoice": invoice, "amount_minor": 650000, "method": "cash",
+		}, map[string]string{"Idempotency-Key": key})
+		return code
+	}
+	if code := cash("cash-while-fresh"); code != http.StatusBadRequest {
+		t.Fatalf("a fresh prompt holds the balance: want 400, got %d", code)
+	}
+	if _, err := s.w.Pool.Exec(t.Context(), `UPDATE fin_payments SET created_at = now() - interval '31 minutes' WHERE id = $1`, testkit.ID(prompt)); err != nil {
+		t.Fatalf("age the prompt: %v", err)
+	}
+	if code := cash("cash-after-stale"); code != http.StatusCreated {
+		t.Errorf("a prompt over 30 minutes old no longer holds the balance: want 201, got %d", code)
+	}
+}
+
+// An invoice paid three times over before the balance guard existed (PV-001) keeps its real total, and
+// the guard doesn't stand in the way of fixing it: each duplicate can be reversed.
+func TestAnOverpaidInvoiceFromBeforeTheGuardCanBeReversedDown(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t) // 650,000 UGX
+	code, pay := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		"invoice": invoice, "amount_minor": 650000, "method": "cash",
+	}, map[string]string{"Idempotency-Key": "history-1"})
+	if code != http.StatusCreated {
+		t.Fatalf("record cash: %d %v", code, pay)
+	}
+	// Two duplicates as the old double-click left them, written with triggers off (this session only).
+	var dupes []int64
+	err := pgx.BeginFunc(t.Context(), s.w.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(t.Context(), `SET LOCAL session_replication_role = replica`); err != nil {
+			return err
+		}
+		rows, err := tx.Query(t.Context(), `
+			INSERT INTO fin_payments (school_id, student_id, invoice_id, amount_minor, currency, method, status, payer_phone,
+			  provider, failure_reason, initiated_by, created_at, completed_at, recorded_at)
+			SELECT school_id, student_id, invoice_id, amount_minor, currency, method, status, payer_phone,
+			  provider, failure_reason, initiated_by, created_at, completed_at, recorded_at
+			FROM fin_payments, generate_series(1, 2) WHERE id = $1
+			RETURNING id`, testkit.ID(pay))
+		if err != nil {
+			return err
+		}
+		dupes, err = pgx.CollectRows(rows, pgx.RowTo[int64])
+		return err
+	})
+	if err != nil || len(dupes) != 2 {
+		t.Fatalf("write historical duplicates: %v %v", dupes, err)
+	}
+	t.Cleanup(func() {
+		_, _ = s.w.Pool.Exec(context.Background(), `DELETE FROM fin_payments WHERE id = ANY($1)`, dupes)
+	})
+
+	for i, id := range dupes {
+		code, rev := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(id)+"/reverse/", map[string]any{"reason": "Duplicate from a double-click"})
+		if code != http.StatusOK || rev["status"] != "reversed" {
+			t.Fatalf("reverse duplicate %d of 2: %d %v", i+1, code, rev)
+		}
+	}
+	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	if inv["total_minor"] != float64(650000) || inv["paid_minor"] != float64(650000) || inv["status"] != "paid" {
+		t.Errorf("the invoice keeps its total and ends paid once: %v", inv)
+	}
+}
+
+func TestPaymentReversalAndVoidWithBursary(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t) // 650,000 UGX
+
+	// Record a 200,000 cash payment, then reverse it (PV-002).
+	code, pay := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		"invoice": invoice, "amount_minor": 200000, "method": "cash",
+	}, map[string]string{"Idempotency-Key": "rev-cash-1"})
+	if code != http.StatusCreated {
+		t.Fatalf("record cash: %d %v", code, pay)
+	}
+	payID := testkit.ID(pay)
+
+	// Teachers and parents cannot reverse payments; reason is required.
+	if code, _ := s.w.Call(s.teacher, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Duplicate entry"}); code != http.StatusForbidden {
+		t.Errorf("teacher cannot reverse payment: %d", code)
+	}
+	if code, _ := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "   "}); code != http.StatusBadRequest {
+		t.Errorf("reversal requires a reason: %d", code)
+	}
+
+	code, rev := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Mistyped receipt amount"})
+	if code != http.StatusOK || rev["status"] != "reversed" {
+		t.Fatalf("reverse payment: %d %v", code, rev)
+	}
+	// A second reversal is refused with 409.
+	if code, _ := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Again"}); code != http.StatusConflict {
+		t.Errorf("second reversal must be 409, got %d", code)
+	}
+	// Invoice balance and student statement return to 650,000, and statement shows the reversal line.
+	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	if inv["paid_minor"] != float64(0) || inv["balance_minor"] != float64(650000) || inv["status"] != "issued" {
+		t.Errorf("invoice restored after reversal: %v", inv)
+	}
+	if got := s.balance(t, s.parent, s.student); got != 650000 {
+		t.Errorf("statement balance restored to 650000, got %v", got)
+	}
+
+	// LP-003: Award a bursary (250,000) to the unpaid invoice, then void the invoice.
+	// Both the learner's net receivable (1100) and the school's bursary expense (5100) must return to 0.
+	code, b := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{
+		"school": s.id, "name": "Void Test Bursary", "percent": 50, "applies_to": "tuition", "budget_minor": 1000000,
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create bursary: %d %v", code, b)
+	}
+	if code, aw := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice}); code != http.StatusCreated {
+		t.Fatalf("award bursary: %d %v", code, aw)
+	}
+	code, voided := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/"+itoa(invoice)+"/void/", nil)
+	if code != http.StatusOK || voided["status"] != "void" || voided["balance_minor"] != float64(0) {
+		t.Fatalf("void invoice with bursary: %d %v", code, voided)
+	}
+	if got := s.balance(t, s.head, s.student); got != 0 {
+		t.Errorf("net receivable after void-with-bursary must be 0, got %v", got)
+	}
+	var bursaryNet int64
+	err := s.w.Pool.QueryRow(t.Context(), `
+		SELECT COALESCE(sum(e.debit_minor - e.credit_minor), 0)
+		FROM fin_entries e
+		JOIN fin_accounts a ON a.id = e.account_id
+		WHERE a.school_id = $1 AND a.code = '5100' AND e.student_id = $2`, s.id, s.student).Scan(&bursaryNet)
+	if err != nil || bursaryNet != 0 {
+		t.Errorf("net bursary expense (5100) after void-with-bursary must be 0, got %d (err=%v)", bursaryNet, err)
+	}
+	// The award is kept, marked reversed with its reversing journal, and frees the bursary's budget.
+	var kept, reversed bool
+	err = s.w.Pool.QueryRow(t.Context(), `
+		SELECT true, reversed_at IS NOT NULL AND reversal_journal_id IS NOT NULL
+		FROM fin_bursary_awards WHERE invoice_id = $1`, invoice).Scan(&kept, &reversed)
+	if err != nil || !kept || !reversed {
+		t.Errorf("the voided invoice's award is kept and marked reversed: kept=%v reversed=%v err=%v", kept, reversed, err)
+	}
+	_, list := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/bursaries/?school="+itoa(s.id), nil)
+	for _, row := range list["results"].([]any) {
+		if r := row.(map[string]any); r["name"] == "Void Test Bursary" && r["awarded_minor"] != float64(0) {
+			t.Errorf("a reversed award no longer uses the bursary's budget: %v", r)
+		}
+	}
+}

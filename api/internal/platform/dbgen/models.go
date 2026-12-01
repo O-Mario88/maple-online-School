@@ -324,14 +324,16 @@ type FinBursary struct {
 }
 
 type FinBursaryAward struct {
-	ID          int64
-	BursaryID   int64
-	InvoiceID   int64
-	StudentID   int64
-	AmountMinor int64
-	JournalID   int64
-	AwardedBy   pgtype.Int8
-	CreatedAt   pgtype.Timestamptz
+	ID                int64
+	BursaryID         int64
+	InvoiceID         int64
+	StudentID         int64
+	AmountMinor       int64
+	JournalID         int64
+	AwardedBy         pgtype.Int8
+	CreatedAt         pgtype.Timestamptz
+	ReversedAt        pgtype.Timestamptz
+	ReversalJournalID pgtype.Int8
 }
 
 type FinEntry struct {
@@ -421,6 +423,9 @@ type FinPayment struct {
 	CreatedAt         pgtype.Timestamptz
 	CompletedAt       pgtype.Timestamptz
 	RecordedAt        pgtype.Timestamptz
+	ReversalReason    string
+	ReversedAt        pgtype.Timestamptz
+	ReversalJournalID pgtype.Int8
 }
 
 type GradingGraderecord struct {

@@ -11,9 +11,12 @@ import (
 )
 
 var (
-	ErrNotFound    = errors.New("not found")
-	ErrHasPayments = errors.New("invoice has payments")
-	ErrMismatch    = errors.New("confirmation doesn't match the payment")
+	ErrNotFound        = errors.New("not found")
+	ErrHasPayments     = errors.New("invoice has payments")
+	ErrMismatch        = errors.New("confirmation doesn't match the payment")
+	ErrExceedsBalance  = errors.New("amount exceeds the invoice balance")
+	ErrAlreadyReversed = errors.New("payment already reversed")
+	ErrCannotReverse   = errors.New("only settled payments can be reversed")
 )
 
 // Ledger account codes (see EnsureSchoolAccounts).
@@ -34,6 +37,7 @@ const (
 	statusPending   = "pending"
 	statusSucceeded = "successful"
 	statusFailed    = "failed"
+	statusReversed  = "reversed"
 )
 
 var (

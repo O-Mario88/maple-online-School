@@ -74,7 +74,7 @@ INSERT INTO fin_invoice_lines (invoice_id, fee_item_id, description, amount_mino
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
        COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id), 0)::bigint AS credited_minor
+       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE (i.school_id = ANY(sqlc.arg(finance_schools)::bigint[]) OR i.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
@@ -93,7 +93,7 @@ WHERE (i.school_id = ANY(sqlc.arg(finance_schools)::bigint[]) OR i.student_id = 
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
        COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id), 0)::bigint AS credited_minor
+       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE i.id = $1;
@@ -128,6 +128,16 @@ LIMIT 1;
 -- name: PaymentByIdempotencyKey :one
 SELECT id FROM fin_payments WHERE school_id = $1 AND idempotency_key = $2;
 
+-- name: SchoolStaffInRoles :many
+-- The active staff of a school in one of these roles, e.g. who runs its fees.
+SELECT DISTINCT user_id FROM institutions_institutionmembership
+WHERE institution_id = $1 AND status = 'active' AND role = ANY(sqlc.arg(roles)::text[]);
+
+-- name: InvoicePendingMinor :one
+-- What the invoice's open payment prompts hold back: only prompts started since `since` count.
+SELECT COALESCE(sum(amount_minor), 0)::bigint FROM fin_payments
+WHERE invoice_id = sqlc.arg(invoice_id) AND status = 'pending' AND created_at > sqlc.arg(since);
+
 -- name: SetPaymentProviderReference :exec
 UPDATE fin_payments SET provider_reference = $2 WHERE id = $1;
 
@@ -137,9 +147,21 @@ FROM fin_payments WHERE provider = $1 AND provider_reference = $2
 FOR UPDATE;
 
 -- name: LockPayment :one
-SELECT id, school_id, student_id, invoice_id, amount_minor, currency, method, status
+SELECT id, school_id, student_id, invoice_id, amount_minor, currency, method, status,
+       COALESCE(receipt_number, '')::text AS receipt_number
 FROM fin_payments WHERE id = $1
 FOR UPDATE;
+
+-- name: ReversePayment :exec
+UPDATE fin_payments
+SET status = 'reversed', reversal_reason = sqlc.arg(reversal_reason),
+    reversed_at = now(), reversal_journal_id = sqlc.narg(reversal_journal_id)
+WHERE id = sqlc.arg(id);
+
+-- name: ReverseInvoiceBursaryAwards :exec
+-- Voiding an invoice keeps its awards, marked reversed by the void's journal.
+UPDATE fin_bursary_awards SET reversed_at = now(), reversal_journal_id = sqlc.arg(journal_id)
+WHERE invoice_id = sqlc.arg(invoice_id) AND reversed_at IS NULL;
 
 -- name: CountSchoolReceipts :one
 SELECT count(*) FROM fin_payments WHERE school_id = $1 AND receipt_number IS NOT NULL;
@@ -189,7 +211,7 @@ WITH today AS (SELECT (now() AT TIME ZONE 'Africa/Kampala')::date AS d),
 inv AS (
     SELECT i.id, i.student_id, i.currency, i.total_minor, i.due_date, i.term_id, i.school_id,
            (COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)
-            + COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id), 0))::bigint AS settled,
+            + COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0))::bigint AS settled,
            EXISTS (SELECT 1 FROM fin_installments f WHERE f.school_id = i.school_id AND f.term_id = i.term_id) AS planned
     FROM fin_invoices i
     WHERE i.school_id = $1 AND i.status <> 'void'
@@ -252,14 +274,14 @@ RETURNING id;
 SELECT b.id, b.school_id, b.name, b.percent, b.applies_to, b.budget_minor, b.currency, b.created_at,
        COALESCE(sum(a.amount_minor), 0)::bigint AS awarded_minor, count(DISTINCT a.student_id)::int AS learners
 FROM fin_bursaries b
-LEFT JOIN fin_bursary_awards a ON a.bursary_id = b.id
+LEFT JOIN fin_bursary_awards a ON a.bursary_id = b.id AND a.reversed_at IS NULL
 WHERE b.school_id = $1
 GROUP BY b.id
 ORDER BY b.created_at, b.id;
 
 -- name: LockBursary :one
 SELECT b.id, b.school_id, b.name, b.percent, b.applies_to, b.budget_minor, b.currency,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.bursary_id = b.id), 0)::bigint AS awarded_minor
+       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.bursary_id = b.id AND a.reversed_at IS NULL), 0)::bigint AS awarded_minor
 FROM fin_bursaries b WHERE b.id = $1
 FOR UPDATE;
 
@@ -277,7 +299,7 @@ VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, created_at;
 
 -- name: CountSchoolBursaryAwards :one
-SELECT count(*) FROM fin_bursary_awards a JOIN fin_bursaries b ON b.id = a.bursary_id WHERE b.school_id = $1;
+SELECT count(*) FROM fin_bursary_awards a JOIN fin_bursaries b ON b.id = a.bursary_id WHERE b.school_id = $1 AND a.reversed_at IS NULL;
 
 -- ---- statements and reports ------------------------------------------------------------
 

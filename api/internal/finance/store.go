@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -66,6 +67,11 @@ type PostgresStore struct {
 // duplicateWindow is how long after a manual payment the same amount on the same invoice is
 // held for confirmation (audit PV-001).
 const duplicateWindow = 2 * time.Minute
+
+// pendingHold is how long an unanswered mobile-money prompt holds back its amount of an invoice's
+// balance. After it, cash or a new prompt may take that balance; if the old prompt is confirmed later
+// and would over-settle, settle fails it and tells the school to refund it.
+const pendingHold = 30 * time.Minute
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool, q: dbgen.New(pool), now: time.Now}
@@ -278,10 +284,13 @@ func (s *PostgresStore) Invoice(ctx context.Context, invoiceID int64) (Invoice, 
 	return out[0], nil
 }
 
-// VoidInvoice cancels an unpaid invoice with a reversing journal.
+// VoidInvoice cancels an unpaid invoice with a reversing journal; its bursary awards are kept, marked reversed.
 func (s *PostgresStore) VoidInvoice(ctx context.Context, inv Invoice, by int64) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
+		if err := q.LockSchoolLedger(ctx, inv.School); err != nil {
+			return fmt.Errorf("lock ledger: %w", err)
+		}
 		accts, err := ledgerAccounts(ctx, q, inv.School)
 		if err != nil {
 			return err
@@ -302,11 +311,23 @@ func (s *PostgresStore) VoidInvoice(ctx context.Context, inv Invoice, by int64) 
 		if err != nil {
 			return fmt.Errorf("open journal: %w", err)
 		}
-		if err := post(ctx, q, journal, accts[acctFeeIncome], inv.Student, inv.Currency, inv.TotalMinor, 0); err != nil {
+		if err := post(ctx, q, journal, accts[acctFeeIncome], inv.Student, inv.Currency, current.TotalMinor, 0); err != nil {
 			return err
 		}
-		if err := post(ctx, q, journal, accts[acctReceivable], inv.Student, inv.Currency, 0, inv.TotalMinor); err != nil {
-			return err
+		if current.CreditedMinor > 0 {
+			if err := post(ctx, q, journal, accts[acctBursary], inv.Student, inv.Currency, 0, current.CreditedMinor); err != nil {
+				return err
+			}
+			if err := q.ReverseInvoiceBursaryAwards(ctx, dbgen.ReverseInvoiceBursaryAwardsParams{
+				InvoiceID: inv.ID, JournalID: pgtype.Int8{Int64: journal, Valid: true},
+			}); err != nil {
+				return fmt.Errorf("reverse bursary awards on void: %w", err)
+			}
+		}
+		if receivable := current.TotalMinor - current.CreditedMinor; receivable > 0 {
+			if err := post(ctx, q, journal, accts[acctReceivable], inv.Student, inv.Currency, 0, receivable); err != nil {
+				return err
+			}
 		}
 		return q.SetInvoiceStatus(ctx, dbgen.SetInvoiceStatusParams{ID: inv.ID, Status: "void"})
 	})
@@ -334,6 +355,24 @@ func (s *PostgresStore) RecordPayment(ctx context.Context, p NewPayment) (int64,
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("check idempotency key: %w", err)
+		}
+		current, err := q.GetInvoice(ctx, p.Invoice.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("reload invoice: %w", err)
+		}
+		pending, err := q.InvoicePendingMinor(ctx, dbgen.InvoicePendingMinorParams{
+			InvoiceID: pgtype.Int8{Int64: p.Invoice.ID, Valid: true},
+			Since:     pgtype.Timestamptz{Time: s.now().Add(-pendingHold), Valid: true},
+		})
+		if err != nil {
+			return fmt.Errorf("check pending payments: %w", err)
+		}
+		remaining := current.TotalMinor - current.PaidMinor - current.CreditedMinor - pending
+		if current.Status == "void" || current.Status == "paid" || p.AmountMinor > remaining {
+			return ErrExceedsBalance
 		}
 		now := s.now()
 		if p.Status == statusSucceeded && !p.ConfirmDuplicate {
@@ -394,7 +433,8 @@ func (s *PostgresStore) FailPayment(ctx context.Context, paymentID int64, reason
 // Confirm applies a provider's verdict on a payment, once. A repeat delivery
 // changes nothing; an amount or currency that doesn't match is refused.
 func (s *PostgresStore) Confirm(ctx context.Context, provider, ref string, succeeded bool, amount int64, currency, reason string) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	overSettled := false
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		p, err := q.LockPaymentByProviderReference(ctx, dbgen.LockPaymentByProviderReferenceParams{
 			Provider: provider, ProviderReference: pgtype.Text{String: ref, Valid: true},
@@ -414,8 +454,20 @@ func (s *PostgresStore) Confirm(ctx context.Context, provider, ref string, succe
 		if p.AmountMinor != amount || p.Currency != currency {
 			return ErrMismatch
 		}
-		return settle(ctx, q, p.ID, 0, nil)
+		if err := settle(ctx, q, p.ID, 0, nil); errors.Is(err, ErrExceedsBalance) {
+			overSettled = true
+			return nil // commit the FailPayment status update recorded inside settle
+		} else {
+			return err
+		}
 	})
+	if err != nil {
+		return err
+	}
+	if overSettled {
+		return ErrExceedsBalance
+	}
+	return nil
 }
 
 // settle posts a pending payment to the ledger, numbers its receipt and
@@ -428,6 +480,23 @@ func settle(ctx context.Context, q *dbgen.Queries, paymentID, by int64, at *time
 	}
 	if err := q.LockSchoolLedger(ctx, p.SchoolID); err != nil {
 		return fmt.Errorf("lock ledger: %w", err)
+	}
+	if p.InvoiceID.Valid {
+		inv, err := q.GetInvoice(ctx, p.InvoiceID.Int64)
+		if err != nil {
+			return fmt.Errorf("reload invoice: %w", err)
+		}
+		remaining := inv.TotalMinor - inv.PaidMinor - inv.CreditedMinor
+		if inv.Status == "void" || p.AmountMinor > remaining {
+			slog.Error("finance: over-settlement refused", "payment", p.ID, "invoice", inv.ID, "amount_minor", p.AmountMinor, "remaining_minor", remaining)
+			if failErr := q.FailPayment(ctx, dbgen.FailPaymentParams{ID: p.ID, FailureReason: refundDueReason}); failErr != nil {
+				return fmt.Errorf("fail over-settled payment: %w", failErr)
+			}
+			if err := noticeRefundDue(ctx, q, p, inv); err != nil {
+				return err
+			}
+			return ErrExceedsBalance
+		}
 	}
 	accts, err := ledgerAccounts(ctx, q, p.SchoolID)
 	if err != nil {
@@ -474,13 +543,113 @@ func settle(ctx context.Context, q *dbgen.Queries, paymentID, by int64, at *time
 	return settleStatus(ctx, q, inv)
 }
 
-// settleStatus marks an invoice part paid or paid from its payments and bursary awards together.
+// refundDueReason is why a payment that arrived after its invoice was settled is failed.
+const refundDueReason = "The invoice no longer owed this amount when the payment arrived, so it wasn't applied. The school refunds it."
+
+// noticeRefundDue tells the school's finance staff and the learner's family that money arrived for an
+// invoice that no longer owed it, so the school must refund it (LP-002: fail the payment "with an alert").
+func noticeRefundDue(ctx context.Context, q *dbgen.Queries, p dbgen.LockPaymentRow, inv dbgen.GetInvoiceRow) error {
+	amount := money(p.AmountMinor, p.Currency)
+	ref := fmt.Sprintf("PAY-%06d", p.ID)
+	staff, err := q.SchoolStaffInRoles(ctx, dbgen.SchoolStaffInRolesParams{InstitutionID: p.SchoolID, Roles: roles.Finance})
+	if err != nil {
+		return fmt.Errorf("find finance staff: %w", err)
+	}
+	school := inbox.Note{
+		Kind:  "payment_refund_due",
+		Title: "Payment to refund · " + ref,
+		Body:  fmt.Sprintf("%s (%s) for %s's %s arrived after the invoice no longer owed it, so it wasn't applied. Refund it to the payer.", amount, ref, inv.StudentName, inv.Number),
+		Link:  "/admin/finance/fees",
+	}
+	for _, user := range staff {
+		if err := inbox.Notify(ctx, q, user, school); err != nil {
+			return fmt.Errorf("notify finance staff: %w", err)
+		}
+	}
+	return inbox.NotifyFamily(ctx, q, p.StudentID, inbox.Note{
+		Kind:  "payment_refund_due",
+		Title: "Payment not applied · " + ref,
+		Body:  fmt.Sprintf("Your %s payment (%s) arrived after %s no longer owed it. The school will refund it.", amount, ref, inv.Number),
+		Link:  "/fees",
+	})
+}
+
+// settleStatus marks an invoice issued, part paid or paid from its payments and bursary awards together.
 func settleStatus(ctx context.Context, q *dbgen.Queries, inv dbgen.GetInvoiceRow) error {
+	settled := inv.PaidMinor + inv.CreditedMinor
 	status := "partially_paid"
-	if inv.PaidMinor+inv.CreditedMinor >= inv.TotalMinor {
+	switch {
+	case settled <= 0:
+		status = "issued"
+	case settled >= inv.TotalMinor:
 		status = "paid"
 	}
 	return q.SetInvoiceStatus(ctx, dbgen.SetInvoiceStatusParams{ID: inv.ID, Status: status})
+}
+
+// ReversePayment posts a reversing journal for a settled payment, restores the invoice balance,
+// and notifies the learner's family (audit PV-002).
+func (s *PostgresStore) ReversePayment(ctx context.Context, paymentID int64, reason string, by int64) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		p, err := q.LockPayment(ctx, paymentID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock payment: %w", err)
+		}
+		if err := q.LockSchoolLedger(ctx, p.SchoolID); err != nil {
+			return fmt.Errorf("lock ledger: %w", err)
+		}
+		if p.Status == statusReversed {
+			return ErrAlreadyReversed
+		}
+		if p.Status != statusSucceeded {
+			return ErrCannotReverse
+		}
+		accts, err := ledgerAccounts(ctx, q, p.SchoolID)
+		if err != nil {
+			return err
+		}
+		ref := p.ReceiptNumber
+		if ref == "" {
+			ref = fmt.Sprintf("PAY-%06d", p.ID)
+		}
+		journal, err := q.CreateJournal(ctx, dbgen.CreateJournalParams{
+			SchoolID: p.SchoolID, Kind: "reversal", Reference: ref,
+			Memo: "Payment reversed: " + reason, CreatedBy: person(by),
+		})
+		if err != nil {
+			return fmt.Errorf("open reversal journal: %w", err)
+		}
+		if err := post(ctx, q, journal, accts[acctReceivable], p.StudentID, p.Currency, p.AmountMinor, 0); err != nil {
+			return err
+		}
+		if err := post(ctx, q, journal, accts[accountFor(p.Method)], p.StudentID, p.Currency, 0, p.AmountMinor); err != nil {
+			return err
+		}
+		if err := q.ReversePayment(ctx, dbgen.ReversePaymentParams{
+			ID: p.ID, ReversalReason: reason, ReversalJournalID: pgtype.Int8{Int64: journal, Valid: true},
+		}); err != nil {
+			return fmt.Errorf("mark payment reversed: %w", err)
+		}
+		if p.InvoiceID.Valid {
+			inv, err := q.GetInvoice(ctx, p.InvoiceID.Int64)
+			if err != nil {
+				return fmt.Errorf("reload invoice: %w", err)
+			}
+			if err := settleStatus(ctx, q, inv); err != nil {
+				return err
+			}
+		}
+		return inbox.NotifyFamily(ctx, q, p.StudentID, inbox.Note{
+			Kind:  "payment_reversal",
+			Title: "Payment reversed · " + ref,
+			Body:  money(p.AmountMinor, p.Currency) + " (" + ref + ") was reversed: " + reason + ".",
+			Link:  "/fees",
+		})
+	})
 }
 
 func (s *PostgresStore) Payment(ctx context.Context, paymentID int64) (Payment, error) {
