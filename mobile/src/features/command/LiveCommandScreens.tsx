@@ -6,8 +6,6 @@ import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading,
 import { API_URL, api } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useProgramme } from '@/lib/curriculum/queries';
-import { formatMoney } from '@/lib/finance/fees';
-import { useInvoices, useSchoolPayments, useSummary } from '@/lib/finance/queries';
 import { useInbox } from '@/lib/inbox/queries';
 import { useLiveSessions } from '@/lib/lessons/queries';
 import { useThreads } from '@/lib/messages/queries';
@@ -274,50 +272,6 @@ export function LiveCommandOps() {
         {(sessions.data ?? []).length === 0 ? <Body muted>No live sessions currently scheduled.</Body> : null}
         {(sessions.data ?? []).map((s) => (
           <Row key={s.id} icon="live" title={s.title} detail={`${s.subject} · ${s.duration_minutes} min`} badge={<Badge label={s.status} tone={s.status === 'scheduled' ? 'good' : 'info'} />} />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveCommandFinance({ title = 'Platform Finance' }: { title?: string }) {
-  const schools = useSchools();
-  const school = (schools.data ?? [])[0] ?? null;
-  const summary = useSummary(school?.id ?? null);
-  const invoices = useInvoices();
-  const payments = useSchoolPayments(school?.id ?? null);
-  const currency = summary.data?.currency ?? 'UGX';
-
-  return (
-    <Screen title={title} subtitle="Read-only finance ledger, school collections and issued invoices (D14)">
-      {invoices.isPending ? <Loading label="Loading finance records" /> : null}
-      <Grid min={180}>
-        <Stat label="Billed" value={summary.data ? formatMoney(summary.data.billed_minor, currency) : '—'} />
-        <Stat label="Collected" value={summary.data ? formatMoney(summary.data.collected_minor, currency) : '—'} />
-        <Stat label="Outstanding" value={summary.data ? formatMoney(summary.data.outstanding_minor, currency) : '—'} />
-        <Stat label="Visible invoices" value={String((invoices.data ?? []).length)} />
-      </Grid>
-      <Card title="Recent payments" icon="wallet">
-        {(payments.data ?? []).length === 0 ? <Body muted>No payments recorded in visible schools yet.</Body> : null}
-        {(payments.data ?? []).slice(0, 15).map((p) => (
-          <Row
-            key={p.id}
-            icon="wallet"
-            title={`${p.student_name} · ${p.receipt_number || `#${p.id}`}`}
-            detail={`${p.method} · ${formatMoney(p.amount_minor, p.currency)}`}
-            badge={<Badge label={p.status} tone={p.status === 'successful' ? 'good' : 'neutral'} />}
-          />
-        ))}
-      </Card>
-      <Card title="Invoices" icon="clipboard">
-        {(invoices.data ?? []).slice(0, 15).map((inv) => (
-          <Row
-            key={inv.id}
-            icon="clipboard"
-            title={`${inv.student_name} · ${inv.number}`}
-            detail={`Balance: ${formatMoney(inv.balance_minor, inv.currency)}`}
-            badge={<Badge label={inv.status} />}
-          />
         ))}
       </Card>
     </Screen>
