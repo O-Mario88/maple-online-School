@@ -117,11 +117,13 @@ from `features/*/Live*Screens.tsx` and pages a real build doesn't serve are.
 Done: the homepage `/welcome` (c43038a), `/explore` (d72aac1) and the teacher storefront `/[handle]` (68dec8f API,
 efc5c77 seed, 38590c9 app; the banner photo still has a printed "Watch my introduction" button until a clean
 photo replaces it, and the 1:1 offer is booked in Live Classes since Maple has no open time slots yet).
+`/claim-child` is wired too (7bab0a5 API, b78ab9f seed, 5b725fb app): schools issue claim codes through the
+API, but no staff screen issues or prints them yet, so the school side is the follow-up.
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
-| 2 | `/claim-child` | Public & shared | Not served (Page not found) | To wire |
+| 2 | `/claim-child` | Public & shared | Not served (Page not found) | Wired (5b725fb) |
 | 3 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | To wire |
 | 4 | `/consent` | Public & shared | Not served (Page not found) | To wire |
 | 5 | `/copilot` | Public & shared | Generic screen on the API (not the design) | To wire |
