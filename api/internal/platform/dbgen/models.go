@@ -974,6 +974,52 @@ type OpenClassSafe struct {
 	SavedAt   pgtype.Timestamptz
 }
 
+type OpsAiUsageLedger struct {
+	ID           int64
+	TenantID     int64
+	ActorID      pgtype.Int8
+	WorkflowType string
+	ModelUsed    string
+	InputTokens  int32
+	OutputTokens int32
+	CreatedAt    pgtype.Timestamptz
+}
+
+type OpsIntelligenceReport struct {
+	ID          int64
+	TenantID    int64
+	ReportType  string
+	SubjectID   pgtype.Int8
+	MetricsJson []byte
+	NarrativeMd string
+	ReviewedBy  pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
+type OpsRecommendation struct {
+	ID           int64
+	TenantID     int64
+	TargetRole   string
+	TargetUserID int64
+	RecType      string
+	PayloadJson  []byte
+	Status       string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type OpsStudentRiskSnapshot struct {
+	ID          int64
+	TenantID    int64
+	StudentID   int64
+	RiskScore   int16
+	RiskTier    string
+	DriversJson []byte
+	Status      string
+	StatusBy    pgtype.Int8
+	StatusAt    pgtype.Timestamptz
+	ComputedAt  pgtype.Timestamptz
+}
+
 type ParentClaimCode struct {
 	ID        int64
 	CodeHash  []byte

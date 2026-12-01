@@ -1,0 +1,120 @@
+-- The operational layer (internal/ops, migration 00031). Students never reach any of this.
+
+-- name: OpsSchools :many
+-- The schools to sweep: every school with an active learner.
+SELECT DISTINCT m.institution_id
+FROM institutions_institutionmembership m
+WHERE m.role = 'student' AND m.status = 'active'
+ORDER BY m.institution_id;
+
+-- name: RiskMetrics :many
+-- What each active learner at a school has done recently, as of sqlc.arg(as_of): graded work set by the
+-- school's staff in the last 14 days and in the four weeks before, the daily register over 14 days, work
+-- from their class teachers due in the last 28 days (missing or late), and their latest topic-tagged marks,
+-- newest first. Marks are percentages.
+WITH learners AS (
+    SELECT m.user_id AS student_id, u.full_name
+    FROM institutions_institutionmembership m
+    JOIN accounts_user u ON u.id = m.user_id AND u.is_active
+    WHERE m.institution_id = sqlc.arg(school) AND m.role = 'student' AND m.status = 'active'
+), graded AS (
+    SELECT s.student_id, gr.graded_at, a.topic_id, (gr.score / a.max_score * 100)::float8 AS pct
+    FROM grading_graderecord gr
+    JOIN assessments_submission s ON s.id = gr.submission_id
+    JOIN assessments_assessment a ON a.id = s.assessment_id AND a.max_score > 0
+    JOIN institutions_institutionmembership cm ON cm.user_id = a.created_by_id AND cm.institution_id = sqlc.arg(school) AND cm.status = 'active'
+    WHERE gr.graded_at > sqlc.arg(as_of)::timestamptz - interval '42 days' AND gr.graded_at <= sqlc.arg(as_of)::timestamptz
+), due AS (
+    -- Work set by the learner's own class teachers at the school.
+    SELECT DISTINCT l.student_id, a.id AS assessment_id, a.due_at,
+           (SELECT min(s.submitted_at) FROM assessments_submission s
+            WHERE s.assessment_id = a.id AND s.student_id = l.student_id AND s.status IN ('submitted', 'graded')) AS submitted_at,
+           EXISTS (SELECT 1 FROM assessments_submission s
+                   WHERE s.assessment_id = a.id AND s.student_id = l.student_id AND s.status IN ('submitted', 'graded')) AS done
+    FROM learners l
+    JOIN classes_classenrollment e ON e.student_id = l.student_id AND e.status = 'active'
+    JOIN classes_class c ON c.id = e.enrolled_class_id AND c.institution_id = sqlc.arg(school)
+    JOIN assessments_assessment a ON a.created_by_id = c.teacher_id
+    WHERE a.is_published AND a.due_at > sqlc.arg(as_of)::timestamptz - interval '28 days' AND a.due_at <= sqlc.arg(as_of)::timestamptz
+), register AS (
+    SELECT r.student_id, r.status
+    FROM attendance_dailyregister r
+    WHERE r.institution_id = sqlc.arg(school)
+      AND r.record_date > (sqlc.arg(as_of)::timestamptz - interval '14 days')::date AND r.record_date <= sqlc.arg(as_of)::timestamptz::date
+)
+SELECT l.student_id, l.full_name AS student_name,
+       COALESCE((SELECT avg(pct) FROM graded x WHERE x.student_id = l.student_id AND x.graded_at > sqlc.arg(as_of)::timestamptz - interval '14 days'), 0)::float8 AS recent_avg,
+       (SELECT count(*) FROM graded x WHERE x.student_id = l.student_id AND x.graded_at > sqlc.arg(as_of)::timestamptz - interval '14 days')::bigint AS recent_n,
+       COALESCE((SELECT avg(pct) FROM graded x WHERE x.student_id = l.student_id AND x.graded_at <= sqlc.arg(as_of)::timestamptz - interval '14 days'), 0)::float8 AS baseline_avg,
+       (SELECT count(*) FROM graded x WHERE x.student_id = l.student_id AND x.graded_at <= sqlc.arg(as_of)::timestamptz - interval '14 days')::bigint AS baseline_n,
+       (SELECT count(*) FROM register r WHERE r.student_id = l.student_id)::bigint AS register_days,
+       (SELECT count(*) FROM register r WHERE r.student_id = l.student_id AND r.status = 'absent')::bigint AS absent_days,
+       (SELECT count(*) FROM register r WHERE r.student_id = l.student_id AND r.status = 'late')::bigint AS late_days,
+       (SELECT count(*) FROM due d WHERE d.student_id = l.student_id)::bigint AS due_count,
+       (SELECT count(*) FROM due d WHERE d.student_id = l.student_id AND NOT d.done)::bigint AS missing_count,
+       (SELECT count(*) FROM due d WHERE d.student_id = l.student_id AND d.done AND d.submitted_at > d.due_at)::bigint AS late_count,
+       COALESCE((SELECT array_agg(t.pct ORDER BY t.graded_at DESC) FROM (
+           SELECT x.pct, x.graded_at FROM graded x WHERE x.student_id = l.student_id AND x.topic_id IS NOT NULL
+           ORDER BY x.graded_at DESC LIMIT 10) t), '{}')::float8[] AS topic_pcts
+FROM learners l
+ORDER BY l.student_id;
+
+-- name: UpsertRiskSnapshot :one
+-- Stores a learner's latest score. A rise to a worse tier reopens the snapshot; the previous tier comes
+-- back so the caller can tell people about a rise to high or critical.
+WITH prev AS (
+    SELECT risk_tier FROM ops.student_risk_snapshots WHERE tenant_id = sqlc.arg(tenant_id) AND student_id = sqlc.arg(student_id)
+)
+INSERT INTO ops.student_risk_snapshots AS r (tenant_id, student_id, risk_score, risk_tier, drivers_json, computed_at)
+VALUES (sqlc.arg(tenant_id), sqlc.arg(student_id), sqlc.arg(risk_score), sqlc.arg(risk_tier), sqlc.arg(drivers_json), sqlc.arg(computed_at))
+ON CONFLICT (tenant_id, student_id) DO UPDATE SET
+    risk_score = EXCLUDED.risk_score, risk_tier = EXCLUDED.risk_tier, drivers_json = EXCLUDED.drivers_json,
+    computed_at = EXCLUDED.computed_at,
+    status = CASE WHEN array_position(ARRAY['low', 'watch', 'high', 'critical'], EXCLUDED.risk_tier)
+                     > array_position(ARRAY['low', 'watch', 'high', 'critical'], r.risk_tier) THEN 'open' ELSE r.status END,
+    status_by = CASE WHEN array_position(ARRAY['low', 'watch', 'high', 'critical'], EXCLUDED.risk_tier)
+                        > array_position(ARRAY['low', 'watch', 'high', 'critical'], r.risk_tier) THEN NULL ELSE r.status_by END
+RETURNING r.id, COALESCE((SELECT risk_tier FROM prev), '')::text AS previous_tier;
+
+-- name: RiskAlertRecipients :many
+-- Who hears that a learner rose to high or critical risk: their class teachers at the school and its leaders.
+SELECT DISTINCT c.teacher_id AS user_id
+FROM classes_classenrollment e
+JOIN classes_class c ON c.id = e.enrolled_class_id AND c.institution_id = sqlc.arg(school)
+WHERE e.student_id = sqlc.arg(student) AND e.status = 'active'
+UNION
+SELECT m.user_id
+FROM institutions_institutionmembership m
+WHERE m.institution_id = sqlc.arg(school) AND m.status = 'active' AND m.role = ANY(sqlc.arg(leader_roles)::text[]);
+
+-- name: RiskSnapshotsFor :many
+-- The snapshots a person may see, worst first: every learner at the schools they lead, and the learners
+-- in their own classes, while still learners there. Resolved ones and those below sqlc.arg(min_tier) are left out.
+SELECT r.id, r.tenant_id, i.name AS school_name, r.student_id, u.full_name AS student_name,
+       r.risk_score, r.risk_tier, r.drivers_json, r.status, r.computed_at
+FROM ops.student_risk_snapshots r
+JOIN accounts_user u ON u.id = r.student_id
+JOIN institutions_institution i ON i.id = r.tenant_id
+WHERE (r.tenant_id = ANY(sqlc.arg(led_schools)::bigint[])
+       OR EXISTS (SELECT 1 FROM classes_classenrollment e
+                  JOIN classes_class c ON c.id = e.enrolled_class_id
+                  WHERE e.student_id = r.student_id AND e.status = 'active'
+                    AND c.teacher_id = sqlc.arg(viewer) AND c.institution_id = r.tenant_id))
+  AND r.status <> 'resolved'
+  AND EXISTS (SELECT 1 FROM institutions_institutionmembership m
+              WHERE m.user_id = r.student_id AND m.institution_id = r.tenant_id AND m.role = 'student' AND m.status = 'active')
+  AND array_position(ARRAY['low', 'watch', 'high', 'critical'], r.risk_tier)
+      >= array_position(ARRAY['low', 'watch', 'high', 'critical'], sqlc.arg(min_tier)::text)
+ORDER BY r.risk_score DESC, r.id
+LIMIT 200;
+
+-- name: SetRiskStatus :execrows
+-- Acknowledge or resolve a snapshot the person may see.
+UPDATE ops.student_risk_snapshots r
+SET status = sqlc.arg(status), status_by = sqlc.arg(viewer), status_at = now()
+WHERE r.id = sqlc.arg(id)
+  AND (r.tenant_id = ANY(sqlc.arg(led_schools)::bigint[])
+       OR EXISTS (SELECT 1 FROM classes_classenrollment e
+                  JOIN classes_class c ON c.id = e.enrolled_class_id
+                  WHERE e.student_id = r.student_id AND e.status = 'active'
+                    AND c.teacher_id = sqlc.arg(viewer) AND c.institution_id = r.tenant_id));

@@ -2146,6 +2146,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/risk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Struggling-student risk (operational layer, Module A): learners at the schools you lead and in your classes, worst first. Students get 403 on everything under /api/v1/ops/ */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The lowest tier to include (default watch) */
+                    tier?: "low" | "watch" | "high" | "critical";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The snapshots, open and acknowledged (resolved ones are left out) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["RiskSnapshot"][];
+                        };
+                    };
+                };
+                /** @description Not a tier */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description A student account */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/risk/{id}/acknowledge/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge a learner's risk snapshot (their class teacher or the school's leaders) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Acknowledged */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description A student account */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/risk/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a learner's risk snapshot; it reopens if their risk rises to a worse tier */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Resolved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description A student account */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inbox/": {
         parameters: {
             query?: never;
@@ -8401,6 +8571,32 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             read_at: string | null;
+        };
+        /** @description A deterministic 0-100 score with the drivers it came from: assessment trend 40%, attendance 30%, submissions 20%, topic failure streak 10% */
+        RiskSnapshot: {
+            /** Format: int64 */
+            id: number;
+            school: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            };
+            student: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            };
+            score: number;
+            /** @enum {string} */
+            tier: "low" | "watch" | "high" | "critical";
+            /** @description assessment, attendance, submissions and topics: each with evidence, points and the inputs */
+            drivers: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "open" | "acknowledged" | "resolved";
+            /** Format: date-time */
+            computed_at: string;
         };
         ClaimCodeInput: {
             /**
