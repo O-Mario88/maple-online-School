@@ -108,6 +108,11 @@ func run() error {
 		return fmt.Errorf("teacher storefront: %w", err)
 	}
 	fmt.Printf("Stored the teacher storefront /@%s.\n", handle)
+	claim, err := seedClaim(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("parent claim code: %w", err)
+	}
+	fmt.Printf("Stored an open parent claim code, %s.\n", claim)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
