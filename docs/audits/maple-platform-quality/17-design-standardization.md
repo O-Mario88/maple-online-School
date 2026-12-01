@@ -78,6 +78,171 @@ One item at a time, each with its tests, proven on web, iOS and Android:
 7. T-23 and T-24: no page scaling, three breakpoints.
 8. Visual regression baseline and the completion report the spec asks for.
 
+## 8. Wiring every sample page to the Go backend (Edwin, 1 December)
+
+Edwin's direction after the homepage: **keep each designed page's components as they are, feed them from
+the Go backend, and seed the local design database with the page's sample data, so a local real build
+looks exactly like the design.** Done for the homepage (`c43038a`); the same for every page below, one at
+a time, in this order (public first, then learner, parent, teacher, school, staff).
+
+**Method, per page (the homepage's):**
+1. Read what the design's components draw from the sample data (`mock/…`), field by field.
+2. Give each field a real home: an existing table and endpoint, or a new one (migration, sqlc query,
+   handler, tests first). Figures are counted, not stored; images are stored in the backend
+   (`site_assets` for public pages); nothing invented is stored outside the design database.
+3. Add the route and its fields to `openapi/maple.yaml` and regenerate the app's types.
+4. Point the page's existing design components at the API (a mapper from the API's shape to the
+   components' props, unit-tested); the sample data stays only for design builds.
+5. Seed the page's sample data into the design database in `api/cmd/seed-design` (tested), so
+   `npm run db:design` makes the local real build match the design.
+6. Remove the page from `lib/served.ts` (if it was unbuilt) or its generic `Live*` screen.
+7. Verify on a real export at 1536 and 375 px against the design; commit.
+
+Things with no real source (a film, a lesson video, invented counts) show only when the data exists.
+
+| Portal | Not served yet | Generic screen, not the design |
+|---|---|---|
+| Public and shared | 26 | 11 |
+| Learner | 2 | 24 |
+| Parent | 0 | 4 |
+| Teacher | 0 | 15 |
+| School | 0 | 17 |
+| Staff | 18 | 13 |
+| **All** | **46** | **84** |
+
+| # | Route | Portal | Today | Status |
+|---|---|---|---|---|
+| 1 | `/` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 2 | `/[handle]` | Public & shared | Not served (Page not found) | To wire |
+| 3 | `/checkout` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 4 | `/claim-child` | Public & shared | Not served (Page not found) | To wire |
+| 5 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 6 | `/consent` | Public & shared | Not served (Page not found) | To wire |
+| 7 | `/copilot` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 8 | `/counseling/[session]` | Public & shared | Not served (Page not found) | To wire |
+| 9 | `/courses/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 10 | `/design-system` | Public & shared | Not served (Page not found) | To wire |
+| 11 | `/digest` | Public & shared | Not served (Page not found) | To wire |
+| 12 | `/event` | Public & shared | Not served (Page not found) | To wire |
+| 13 | `/explore` | Public & shared | Not served (Page not found) | To wire |
+| 14 | `/get-started` | Public & shared | Not served (Page not found) | To wire |
+| 15 | `/guardian-consent` | Public & shared | Not served (Page not found) | To wire |
+| 16 | `/help` | Public & shared | Not served (Page not found) | To wire |
+| 17 | `/live/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 18 | `/network` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 19 | `/network/learning` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 20 | `/network/questions/[id]` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 21 | `/network/school` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 22 | `/network/schools/[slug]` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 23 | `/network/teaching` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 24 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | To wire |
+| 25 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Not served (Page not found) | To wire |
+| 26 | `/pay` | Public & shared | Not served (Page not found) | To wire |
+| 27 | `/pay/[token]` | Public & shared | Not served (Page not found) | To wire |
+| 28 | `/qr-login` | Public & shared | Not served (Page not found) | To wire |
+| 29 | `/qr-sign-in` | Public & shared | Not served (Page not found) | To wire |
+| 30 | `/report-concern` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 31 | `/schools` | Public & shared | Not served (Page not found) | To wire |
+| 32 | `/schools/pricing` | Public & shared | Not served (Page not found) | To wire |
+| 33 | `/shorts` | Public & shared | Not served (Page not found) | To wire |
+| 34 | `/universities` | Public & shared | Not served (Page not found) | To wire |
+| 35 | `/universities/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 36 | `/verify` | Public & shared | Not served (Page not found) | To wire |
+| 37 | `/welcome` | Public & shared | Generic screen on the API (not the design) | To wire |
+| 38 | `/learn/account` | Learner | Generic screen on the API (not the design) | To wire |
+| 39 | `/learn/apply` | Learner | Generic screen on the API (not the design) | To wire |
+| 40 | `/learn/assignments` | Learner | Generic screen on the API (not the design) | To wire |
+| 41 | `/learn/assignments/[id]` | Learner | Generic screen on the API (not the design) | To wire |
+| 42 | `/learn/assignments/[id]/feedback` | Learner | Generic screen on the API (not the design) | To wire |
+| 43 | `/learn/billing` | Learner | Not served (Page not found) | To wire |
+| 44 | `/learn/careers` | Learner | Generic screen on the API (not the design) | To wire |
+| 45 | `/learn/course` | Learner | Generic screen on the API (not the design) | To wire |
+| 46 | `/learn/explore` | Learner | Generic screen on the API (not the design) | To wire |
+| 47 | `/learn/lesson` | Learner | Generic screen on the API (not the design) | To wire |
+| 48 | `/learn/lessons` | Learner | Generic screen on the API (not the design) | To wire |
+| 49 | `/learn/library` | Learner | Generic screen on the API (not the design) | To wire |
+| 50 | `/learn/library/[id]` | Learner | Generic screen on the API (not the design) | To wire |
+| 51 | `/learn/live` | Learner | Generic screen on the API (not the design) | To wire |
+| 52 | `/learn/live-room` | Learner | Not served (Page not found) | To wire |
+| 53 | `/learn/offline` | Learner | Generic screen on the API (not the design) | To wire |
+| 54 | `/learn/paper` | Learner | Generic screen on the API (not the design) | To wire |
+| 55 | `/learn/passport` | Learner | Generic screen on the API (not the design) | To wire |
+| 56 | `/learn/past-papers` | Learner | Generic screen on the API (not the design) | To wire |
+| 57 | `/learn/plan` | Learner | Generic screen on the API (not the design) | To wire |
+| 58 | `/learn/progress` | Learner | Generic screen on the API (not the design) | To wire |
+| 59 | `/learn/projects` | Learner | Generic screen on the API (not the design) | To wire |
+| 60 | `/learn/schools` | Learner | Generic screen on the API (not the design) | To wire |
+| 61 | `/learn/shorts` | Learner | Generic screen on the API (not the design) | To wire |
+| 62 | `/learn/squads` | Learner | Generic screen on the API (not the design) | To wire |
+| 63 | `/learn/squads/[id]` | Learner | Generic screen on the API (not the design) | To wire |
+| 64 | `/family/academics` | Parent | Generic screen on the API (not the design) | To wire |
+| 65 | `/family/approvals` | Parent | Generic screen on the API (not the design) | To wire |
+| 66 | `/family/attendance` | Parent | Generic screen on the API (not the design) | To wire |
+| 67 | `/family/settings` | Parent | Generic screen on the API (not the design) | To wire |
+| 68 | `/teach/assignments/new` | Teacher | Generic screen on the API (not the design) | To wire |
+| 69 | `/teach/attendance` | Teacher | Generic screen on the API (not the design) | To wire |
+| 70 | `/teach/calendar` | Teacher | Generic screen on the API (not the design) | To wire |
+| 71 | `/teach/class-spaces` | Teacher | Generic screen on the API (not the design) | To wire |
+| 72 | `/teach/course-editor` | Teacher | Generic screen on the API (not the design) | To wire |
+| 73 | `/teach/earnings` | Teacher | Generic screen on the API (not the design) | To wire |
+| 74 | `/teach/grading` | Teacher | Generic screen on the API (not the design) | To wire |
+| 75 | `/teach/host` | Teacher | Generic screen on the API (not the design) | To wire |
+| 76 | `/teach/learners` | Teacher | Generic screen on the API (not the design) | To wire |
+| 77 | `/teach/library` | Teacher | Generic screen on the API (not the design) | To wire |
+| 78 | `/teach/new-session` | Teacher | Generic screen on the API (not the design) | To wire |
+| 79 | `/teach/shorts` | Teacher | Generic screen on the API (not the design) | To wire |
+| 80 | `/teach/storefront` | Teacher | Generic screen on the API (not the design) | To wire |
+| 81 | `/teach/studio` | Teacher | Generic screen on the API (not the design) | To wire |
+| 82 | `/teach/verification` | Teacher | Generic screen on the API (not the design) | To wire |
+| 83 | `/admin/admissions` | School | Generic screen on the API (not the design) | To wire |
+| 84 | `/admin/attendance` | School | Generic screen on the API (not the design) | To wire |
+| 85 | `/admin/finance/accounting` | School | Generic screen on the API (not the design) | To wire |
+| 86 | `/admin/finance/chart-of-accounts` | School | Generic screen on the API (not the design) | To wire |
+| 87 | `/admin/finance/fees` | School | Generic screen on the API (not the design) | To wire |
+| 88 | `/admin/finance/journal-entries` | School | Generic screen on the API (not the design) | To wire |
+| 89 | `/admin/finance/ledger` | School | Generic screen on the API (not the design) | To wire |
+| 90 | `/admin/growth` | School | Generic screen on the API (not the design) | To wire |
+| 91 | `/admin/library` | School | Generic screen on the API (not the design) | To wire |
+| 92 | `/admin/onboarding` | School | Generic screen on the API (not the design) | To wire |
+| 93 | `/admin/report-cards` | School | Generic screen on the API (not the design) | To wire |
+| 94 | `/admin/rosters` | School | Generic screen on the API (not the design) | To wire |
+| 95 | `/admin/scan` | School | Generic screen on the API (not the design) | To wire |
+| 96 | `/admin/school-profile` | School | Generic screen on the API (not the design) | To wire |
+| 97 | `/admin/settings` | School | Generic screen on the API (not the design) | To wire |
+| 98 | `/admin/subscription` | School | Generic screen on the API (not the design) | To wire |
+| 99 | `/admin/timetable` | School | Generic screen on the API (not the design) | To wire |
+| 100 | `/command/communications` | Staff | Generic screen on the API (not the design) | To wire |
+| 101 | `/command/communications/announcements` | Staff | Generic screen on the API (not the design) | To wire |
+| 102 | `/command/communications/broadcasts` | Staff | Generic screen on the API (not the design) | To wire |
+| 103 | `/command/curricula` | Staff | Generic screen on the API (not the design) | To wire |
+| 104 | `/command/finance/accounting` | Staff | Not served (Page not found) | To wire |
+| 105 | `/command/finance/contracts` | Staff | Not served (Page not found) | To wire |
+| 106 | `/command/finance/expenses` | Staff | Not served (Page not found) | To wire |
+| 107 | `/command/finance/forecast` | Staff | Not served (Page not found) | To wire |
+| 108 | `/command/finance/integrations` | Staff | Not served (Page not found) | To wire |
+| 109 | `/command/finance/invoices` | Staff | Not served (Page not found) | To wire |
+| 110 | `/command/finance/payouts` | Staff | Not served (Page not found) | To wire |
+| 111 | `/command/finance/payroll` | Staff | Not served (Page not found) | To wire |
+| 112 | `/command/finance/profitability` | Staff | Not served (Page not found) | To wire |
+| 113 | `/command/finance/receivables` | Staff | Not served (Page not found) | To wire |
+| 114 | `/command/finance/reports` | Staff | Not served (Page not found) | To wire |
+| 115 | `/command/finance/revenue` | Staff | Not served (Page not found) | To wire |
+| 116 | `/command/finance/revenue-recognition` | Staff | Not served (Page not found) | To wire |
+| 117 | `/command/finance/settlements` | Staff | Not served (Page not found) | To wire |
+| 118 | `/command/finance/subscriptions` | Staff | Not served (Page not found) | To wire |
+| 119 | `/command/finance/tax` | Staff | Not served (Page not found) | To wire |
+| 120 | `/command/finance/teacher-payables` | Staff | Not served (Page not found) | To wire |
+| 121 | `/command/finance/transactions` | Staff | Not served (Page not found) | To wire |
+| 122 | `/command/institutions` | Staff | Generic screen on the API (not the design) | To wire |
+| 123 | `/command/ops` | Staff | Generic screen on the API (not the design) | To wire |
+| 124 | `/command/overview` | Staff | Generic screen on the API (not the design) | To wire |
+| 125 | `/command/security` | Staff | Generic screen on the API (not the design) | To wire |
+| 126 | `/command/security/audit-logs` | Staff | Generic screen on the API (not the design) | To wire |
+| 127 | `/command/security/data-requests` | Staff | Generic screen on the API (not the design) | To wire |
+| 128 | `/command/security/support` | Staff | Generic screen on the API (not the design) | To wire |
+| 129 | `/command/trust` | Staff | Generic screen on the API (not the design) | To wire |
+| 130 | `/command/trust-queue` | Staff | Generic screen on the API (not the design) | To wire |
+
 ## 7. Route inventory
 
 162 routes as the real-build crawl opens them (`mobile/e2e/real/routes.json`), whether a real build serves each today, and the layout it moves to. The audit's per-route scores are in [`03-page-scorecard.md`](03-page-scorecard.md).
