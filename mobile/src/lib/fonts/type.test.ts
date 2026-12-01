@@ -126,4 +126,12 @@ describe('every platform loads Inter', () => {
       }
     }
   });
+
+  // T-12 (FP-007): the web loads small WOFF2 Latin files that swap in, not 1.7 MB of TTF.
+  test('the web loads Inter as WOFF2 with font-display: swap and no TTF', () => {
+    const source = fs.readFileSync(path.join(__dirname, 'inter.web.ts'), 'utf8');
+    expect(source).not.toMatch(/\.ttf|@expo-google-fonts/);
+    expect(source.match(/\.woff2'/g)?.length).toBe(5);
+    expect(source).toMatch(/FontDisplay\.SWAP/);
+  });
 });
