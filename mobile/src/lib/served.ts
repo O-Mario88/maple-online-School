@@ -9,7 +9,6 @@ import { MOCK_DATA } from './mock';
 
 /** Path patterns as the route files name them; `[x]` stands for one segment. */
 export const UNBUILT: readonly string[] = [
-  '/claim-child',
   '/classroom/[slug]',
   '/command/finance/accounting',
   '/command/finance/contracts',

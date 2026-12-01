@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
@@ -7,18 +7,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
 import { FlowSteps, type StepState } from '@/features/auth/FlowSteps';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { type Claimer, type ClaimPreview, claimArtFrom, previewFromSample, useApiClaimer } from '@/features/public/claim/claim-api';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import type { IconName } from '@/lib/icons';
+import { useAuth } from '@/lib/auth/auth-context';
 import { mockData } from '@/lib/mock';
-import type { MockData } from '@/mock';
-import { Maple } from '@/constants/maple';
+import { toast } from '@/lib/toast';
+import { Maple, Radii, TypeScale } from '@/constants/maple';
+import { Button } from '@/components/ui';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
-type Claim = MockData['publicPages']['claimChild'];
+/** What the page draws: its pictures (the scanner only where a scan can be shown), and the code's length. */
+interface Claim {
+  art: { panel: Picture; card: Picture; scanner?: Picture };
+  codeLength: number;
+  /** The sample card's code, which the sample's "scan" reads. */
+  code?: string;
+}
 type Stage = 'enter' | 'verify';
+const CODE_LENGTH = 8;
 
 const DESKTOP_MIN = 900;
 // The reference's desktop frame: 1160 × 990 (bar at (16, 14), photo panel x 26–393, claim card x 403–866, help column x 872–1128).
@@ -28,21 +37,27 @@ const REF_H = 990;
 const PROMISES: readonly { icon: IconName; title: string; body: string }[] = [
   { icon: 'people', title: 'View progress', body: 'See attendance, grades\nand learning activities' },
   { icon: 'cap', title: 'Get updates', body: 'Receive announcements\nand teacher messages' },
-  { icon: 'shield', title: 'Secure & private', body: 'Cryptographic verification\nkeeps your child’s data safe' },
+  { icon: 'shield', title: 'Secure & private', body: 'Only parents with the school’s\ncode can link to your child' },
   { icon: 'phone', title: 'Stay connected', body: 'Support your child’s growth\nanytime, anywhere' },
 ];
+const ENTER_CODE = { title: 'Enter the claim code', body: 'Type the 8-character code from your child’s Parent Claim card.' };
 const NEXT = [
   { title: 'Scan or enter the claim code', body: 'Use your child’s school-provided QR code or 8-character code.' },
-  { title: 'Verify child details', body: 'Confirm your child’s date of birth and admission number.' },
+  { title: 'Verify child details', body: 'Check the code shows your child’s name, class and school.' },
   { title: 'Confirm and link', body: 'Once verified, your child will be linked to your account.' },
   { title: 'Access your child’s profile', body: 'View progress, attend updates and stay connected.' },
 ] as const;
 
-function steps(stage: Stage): { label: string; short: string; state: StepState }[] {
+/** Where the page can show a scan, it offers one; otherwise it asks for the code typed (real builds have no camera here). */
+function canScan(c: Claim): boolean {
+  return c.art.scanner != null && c.code != null;
+}
+
+function steps(stage: Stage, scanning: boolean): { label: string; short: string; state: StepState }[] {
   const at = stage === 'enter' ? 0 : 1;
-  return ['Scan or Enter Code', 'Verify Child Details', 'Confirm & Link', 'Complete'].map((label, i) => ({
+  return [scanning ? 'Scan or Enter Code' : 'Enter Claim Code', 'Verify Child Details', 'Confirm & Link', 'Complete'].map((label, i) => ({
     label,
-    short: ['Scan Code', 'Verify Details', 'Confirm', 'Complete'][i],
+    short: [scanning ? 'Scan Code' : 'Enter Code', 'Verify Details', 'Confirm', 'Complete'][i],
     state: i < at ? 'done' : i === at ? 'current' : 'todo',
   }));
 }
@@ -51,11 +66,69 @@ function cleanCode(v: string, length: number): string {
   return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, length);
 }
 
-function useClaim(c: Claim) {
-  const [tab, setTab] = useState<'scan' | 'code'>('scan');
+function useClaim(c: Claim, claimer: Claimer, signedOut: boolean) {
+  const [tab, setTab] = useState<'scan' | 'code'>(canScan(c) ? 'scan' : 'code');
   const [code, setCode] = useState('');
   const [stage, setStage] = useState<Stage>('enter');
-  return { tab, setTab, code, setCode: (v: string) => setCode(cleanCode(v, c.codeLength)), ready: code.length === c.codeLength, stage, setStage };
+  const [preview, setPreview] = useState<ClaimPreview | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [askSignIn, setAskSignIn] = useState(false);
+  const failed = (e: unknown) => setProblem(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+
+  const check = async (typed: string) => {
+    setProblem(null);
+    if (signedOut) {
+      setAskSignIn(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      setPreview(await claimer.check(typed));
+      setStage('verify');
+    } catch (e) {
+      failed(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const confirm = async () => {
+    setProblem(null);
+    setBusy(true);
+    try {
+      await claimer.link(code);
+      toast('Your child is linked to your account.');
+      router.replace('/');
+    } catch (e) {
+      failed(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const back = () => {
+    setStage('enter');
+    setPreview(null);
+    setProblem(null);
+  };
+  return {
+    tab,
+    setTab,
+    code,
+    setCode: (v: string) => setCode(cleanCode(v, c.codeLength)),
+    ready: code.length === c.codeLength && !busy,
+    stage,
+    preview,
+    problem,
+    busy,
+    askSignIn,
+    next: () => void check(code),
+    scan: (sample: string) => {
+      setCode(cleanCode(sample, c.codeLength));
+      void check(sample);
+    },
+    confirm: () => void confirm(),
+    back,
+  };
 }
 type Form = ReturnType<typeof useClaim>;
 
@@ -82,8 +155,8 @@ function Tabs({ f, phone = false }: { f: Form; phone?: boolean }) {
 function EnterBlock({ c, f, phone = false }: { c: Claim; f: Form; phone?: boolean }) {
   return (
     <>
-      <Tabs f={f} phone={phone} />
-      {f.tab === 'scan' ? (
+      {canScan(c) ? <Tabs f={f} phone={phone} /> : null}
+      {canScan(c) && f.tab === 'scan' ? (
         <>
           <Image source={c.art.scanner} style={phone ? styles.scannerP : styles.scanner} contentFit="cover" accessibilityLabel="Hold the Parent Claim card inside the frame" />
           <Pressable
@@ -91,8 +164,7 @@ function EnterBlock({ c, f, phone = false }: { c: Claim; f: Form; phone?: boolea
             accessibilityRole="button"
             onPress={() => {
               // Sample data has no camera: reading the sample card's code stands in for a scan.
-              f.setCode(c.code);
-              f.setStage('verify');
+              if (c.code) f.scan(c.code);
             }}>
             <Icon name="camera" size={18} color={Brand.surface} />
             <Text style={styles.primaryText}>Open Camera and Scan QR Code</Text>
@@ -107,39 +179,58 @@ function EnterBlock({ c, f, phone = false }: { c: Claim; f: Form; phone?: boolea
       <Text style={styles.label}>{`Enter the ${c.codeLength}-character claim code`}</Text>
       <View style={[styles.codeRow, phone && styles.codeRowP]}>
         <TextInput style={[styles.input, phone && styles.inputP]} value={f.code} onChangeText={f.setCode} placeholder="e.g. A7K9M3D2" placeholderTextColor={Maple.faint} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Claim code" />
-        <Pressable style={[styles.cont, phone && styles.contP, f.ready && styles.contOn]} disabled={!f.ready} onPress={() => f.setStage('verify')} accessibilityRole="button" accessibilityState={{ disabled: !f.ready }}>
-          <Text style={styles.contText}>Continue</Text>
+        <Pressable style={[styles.cont, phone && styles.contP, f.ready && styles.contOn]} disabled={!f.ready} onPress={f.next} accessibilityRole="button" accessibilityState={{ disabled: !f.ready, busy: f.busy }}>
+          <Text style={styles.contText}>{f.busy ? 'Checking…' : 'Continue'}</Text>
           <Icon name="arrowRight" size={16} color={Brand.surface} />
         </Pressable>
       </View>
+      <Problem f={f} />
+      {f.askSignIn ? <SignInFirst /> : null}
     </>
   );
 }
 
-function VerifyBlock({ c, f }: { c: Claim; f: Form }) {
-  const m = c.match;
+function Problem({ f }: { f: Form }) {
+  if (!f.problem) return null;
+  return (
+    <Text style={styles.problem} accessibilityRole="alert">
+      {f.problem}
+    </Text>
+  );
+}
+
+/** A visitor who isn't signed in links a child from their parent account. */
+function SignInFirst() {
+  return (
+    <View style={styles.signIn} accessibilityLiveRegion="polite">
+      <Text style={styles.signInText}>Sign in with your parent account to claim your child. New to Maple? Create a parent account first.</Text>
+      <View style={styles.signInRow}>
+        <Button label="Sign in" compact onPress={() => router.push('/sign-in')} />
+        <Button label="Create a parent account" variant="secondary" compact onPress={() => router.push('/sign-up')} />
+      </View>
+    </View>
+  );
+}
+
+function VerifyBlock({ f }: { f: Form }) {
   return (
     <View style={styles.verify}>
       <Text style={styles.h}>2. Is this your child?</Text>
       <Text style={styles.sub}>{`Code ${f.code} matches this learner. Check the details before you link.`}</Text>
       <View style={styles.match}>
-        {[
-          ['Name', m.name],
-          ['Class', m.cls],
-          ['School', m.school],
-          ['Admission No.', m.adm],
-        ].map(([k, v]) => (
+        {(f.preview?.rows ?? []).map(([k, v]) => (
           <View key={k} style={styles.matchRow}>
             <Text style={styles.matchKey}>{k}</Text>
             <Text style={styles.matchVal}>{v}</Text>
           </View>
         ))}
       </View>
-      <Pressable style={styles.primary} onPress={() => router.push('/')} accessibilityRole="button">
+      <Pressable style={[styles.primary, f.busy && styles.dim]} disabled={f.busy} onPress={f.confirm} accessibilityRole="button" accessibilityState={{ busy: f.busy }}>
         <Icon name="check" size={18} color={Brand.surface} />
-        <Text style={styles.primaryText}>Yes, link my child</Text>
+        <Text style={styles.primaryText}>{f.busy ? 'Linking…' : 'Yes, link my child'}</Text>
       </Pressable>
-      <Pressable style={styles.notMine} onPress={() => f.setStage('enter')} accessibilityRole="button">
+      <Problem f={f} />
+      <Pressable style={styles.notMine} onPress={f.back} accessibilityRole="button">
         <Text style={styles.notMineText}>Not my child — enter another code</Text>
       </Pressable>
     </View>
@@ -155,7 +246,7 @@ function SecureBox({ phone = false }: { phone?: boolean }) {
       <View style={styles.flex}>
         <Text style={styles.secureTitle}>Secure & Verified</Text>
         <Text style={styles.secureText}>
-          {phone ? 'Each claim code is cryptographically signed by the school and expires after 30 days.' : 'Each claim code is cryptographically signed by the school and expires after 30 days. This ensures only authorized parents or guardians can link to a child’s profile.'}
+          {phone ? 'Each claim code is issued by your child’s school, works once and expires after 30 days.' : 'Each claim code is issued by your child’s school, works once and expires after 30 days. This ensures only the parents or guardians the school gives it to can link to a child’s profile.'}
         </Text>
       </View>
     </View>
@@ -170,7 +261,7 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
       </View>
       <View style={styles.page} />
       <View style={styles.steps}>
-        <FlowSteps steps={steps(f.stage)} lineWidth={48} />
+        <FlowSteps steps={steps(f.stage, canScan(c))} lineWidth={48} />
       </View>
       <View style={styles.panel}>
         <Image source={c.art.panel} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A parent and child smiling at a phone" />
@@ -178,7 +269,7 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
           {'Connect\nwith '}
           <Text style={styles.heroAccent}>Your Child</Text>
         </Text>
-        <Text style={styles.heroSub}>Stay involved in your child’s learning journey. Claim your child’s profile using the school-issued QR code or claim code.</Text>
+        <Text style={styles.heroSub}>{`Stay involved in your child’s learning journey. Claim your child’s profile using the school-issued ${canScan(c) ? 'QR code or claim code' : 'claim code'}.`}</Text>
         <View style={styles.promises}>
           {PROMISES.map((p) => (
             <View key={p.title} style={styles.promise}>
@@ -194,12 +285,12 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
       <View style={styles.mid}>
         {f.stage === 'enter' ? (
           <>
-            <Text style={styles.h}>1. Scan Your Parent Claim QR Code</Text>
-            <Text style={styles.sub}>Use the QR code provided by your child’s school, or enter the claim code manually.</Text>
+            <Text style={styles.h}>{canScan(c) ? '1. Scan Your Parent Claim QR Code' : '1. Enter Your Parent Claim Code'}</Text>
+            <Text style={styles.sub}>{canScan(c) ? 'Use the QR code provided by your child’s school, or enter the claim code manually.' : 'Type the code from the Parent Claim card your child’s school gave you.'}</Text>
             <EnterBlock c={c} f={f} />
           </>
         ) : (
-          <VerifyBlock c={c} f={f} />
+          <VerifyBlock f={f} />
         )}
         <View style={styles.secureWrap}>
           <SecureBox />
@@ -207,12 +298,12 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
       </View>
       <View style={[styles.side, styles.whereCard]}>
         <Text style={styles.sideTitle}>Where to find the claim code?</Text>
-        <Text style={styles.sideBody}>You can find the Parent Claim QR Code on the card provided by your child’s school or in the school welcome letter.</Text>
+        <Text style={styles.sideBody}>{`You can find the Parent Claim ${canScan(c) ? 'QR Code' : 'code'} on the card provided by your child’s school or in the school welcome letter.`}</Text>
         <Image source={c.art.card} style={styles.claimCard} contentFit="contain" accessibilityLabel="An example Parent Claim card" />
       </View>
       <View style={[styles.side, styles.nextCard]}>
         <Text style={styles.sideTitle}>Next Steps</Text>
-        {NEXT.map((n, i) => (
+        {(canScan(c) ? NEXT : [ENTER_CODE, ...NEXT.slice(1)]).map((n, i) => (
           <View key={n.title} style={styles.next}>
             <View style={styles.nextNum}>
               <Text style={styles.nextNumText}>{String(i + 1)}</Text>
@@ -233,17 +324,17 @@ function Phone({ c, f }: { c: Claim; f: Form }) {
     <>
       <AuthPhoneTop />
       <PageScroll contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
-        <FlowSteps steps={steps(f.stage)} phone />
+        <FlowSteps steps={steps(f.stage, canScan(c))} phone />
         {f.stage === 'enter' ? (
           <>
             <Text style={styles.titleP} {...PAGE_TITLE}>
               Claim Your Child
             </Text>
-            <Text style={styles.subP}>Scan the school-issued Parent Claim QR Code or enter the claim code manually.</Text>
+            <Text style={styles.subP}>{canScan(c) ? 'Scan the school-issued Parent Claim QR Code or enter the claim code manually.' : 'Enter the claim code from the Parent Claim card your child’s school gave you.'}</Text>
             <EnterBlock c={c} f={f} phone />
           </>
         ) : (
-          <VerifyBlock c={c} f={f} />
+          <VerifyBlock f={f} />
         )}
         <SecureBox phone />
       </PageScroll>
@@ -251,16 +342,29 @@ function Phone({ c, f }: { c: Claim; f: Form }) {
   );
 }
 
-/** Inventory 6: a parent links their child with the school's Parent Claim QR code or 8-character code, built to its reference. */
+/** The sample build's claim: the sample card's code checks out as the sample learner. */
+function sampleClaimer(match: Parameters<typeof previewFromSample>[0]): Claimer {
+  return { check: async () => previewFromSample(match), link: async () => undefined };
+}
+
+/**
+ * Inventory 6: a parent links their child with the school's Parent Claim code, built to its reference.
+ * Sample builds draw the sample card and learner; real builds check the code with the API and link
+ * the signed-in parent (useApiClaimer), with the photo and example card from the API's site images.
+ */
 export default function ClaimChildScreen() {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
-  if (!mock) return <PreviewScreen title="Claim your child">{() => null}</PreviewScreen>;
-  return <ClaimScreen c={mock.publicPages.claimChild} desktop={width >= DESKTOP_MIN} />;
+  const { status } = useAuth();
+  const apiClaimer = useApiClaimer();
+  const sample = mock?.publicPages.claimChild;
+  const c: Claim = useMemo(() => sample ?? { art: claimArtFrom(), codeLength: CODE_LENGTH }, [sample]);
+  const claimer = sample ? sampleClaimer(sample.match) : apiClaimer;
+  const f = useClaim(c, claimer, !sample && status !== 'signedIn');
+  return <ClaimScreen c={c} f={f} desktop={width >= DESKTOP_MIN} />;
 }
 
-function ClaimScreen({ c, desktop }: { c: Claim; desktop: boolean }) {
-  const f = useClaim(c);
+function ClaimScreen({ c, f, desktop }: { c: Claim; f: Form; desktop: boolean }) {
   return (
     <LightOnly>
       <SafeAreaView style={desktop ? styles.sky : styles.phoneSafe} edges={['top', 'left', 'right']}>
@@ -324,6 +428,11 @@ const styles = StyleSheet.create({
   matchVal: { fontSize: 13, fontWeight: '600', color: Brand.ink },
   notMine: { alignSelf: 'center', paddingVertical: 6 },
   notMineText: { fontSize: 13, color: Brand.blue },
+  dim: { opacity: 0.6 },
+  problem: { ...TypeScale.meta, color: Maple.error, marginTop: 8 },
+  signIn: { gap: 10, marginTop: 12, padding: 14, borderRadius: Radii.card, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  signInText: { ...TypeScale.meta, color: Maple.body },
+  signInRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   side: { position: 'absolute', left: 872, width: 256, borderRadius: 10, backgroundColor: Brand.surface, paddingHorizontal: 17 },
   whereCard: { top: 153, height: 314, paddingTop: 16, backgroundColor: Maple.blueSoft },
   nextCard: { top: 484, height: 366, paddingTop: 14 },

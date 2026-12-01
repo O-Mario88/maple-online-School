@@ -172,7 +172,12 @@ export function ChildPills({ list, compact = false }: { list: readonly PortalChi
           </Pressable>
         );
       })}
-      {/* "Add child" returns with the claim flow (/claim-child isn't built yet: T-06). */}
+      {isServed('/claim-child') ? (
+        <Pressable style={styles.addChild} onPress={() => router.push('/claim-child')} accessibilityRole="button" accessibilityLabel="Add Child">
+          <Icon name="plus" size={20} color={BLUE} />
+          <Text style={styles.addChildText}>Add Child</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
