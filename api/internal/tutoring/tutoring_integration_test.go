@@ -25,19 +25,8 @@ func newWorld(t *testing.T) (*testkit.World, *dbgen.Queries) {
 	r := chi.NewRouter()
 	NewHandler(NewPostgresStore(w.Pool), media.NewPhotoLinks(w.Pool, signer), w.Auth.RequireUser).Mount(r)
 	w.Router = r
-	// Runs before testkit removes the people (cleanups run last-first).
-	t.Cleanup(func() {
-		ctx := context.Background()
-		people := `(SELECT id FROM accounts_user WHERE email LIKE '%@testkit.test')`
-		for _, q := range []string{
-			`DELETE FROM tutor_reviews WHERE booking_id IN (SELECT id FROM tutor_bookings WHERE learner_id IN ` + people + `)`,
-			`DELETE FROM tutor_bookings WHERE learner_id IN ` + people,
-			`DELETE FROM tutor_profiles WHERE user_id IN ` + people,
-			`DELETE FROM wallet_entries WHERE user_id IN ` + people,
-		} {
-			_, _ = w.Pool.Exec(ctx, q)
-		}
-	})
+	// testkit removes this world's bookings, tutor profiles and wallet entries with its people; a broader
+	// cleanup here would remove other packages' test data while their tests run.
 	return w, dbgen.New(w.Pool)
 }
 
