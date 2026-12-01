@@ -128,11 +128,16 @@ function openSession(c: ApiOpenClass): HubSession {
 
 const byStart = (a: { day: string; start: string }, b: { day: string; start: string }) => (a.day + a.start).localeCompare(b.day + b.start);
 
-/** The learner's ongoing bootcamps, furthest along first, then ones starting soon that they aren't in. */
+/**
+ * The learner's furthest ongoing bootcamp, then the ones they booked that haven't started, then ones
+ * starting soon that they aren't in.
+ */
 function campRows(camps: readonly ApiBootcamp[]): ApiBootcamp[] {
+  const soonest = (a: ApiBootcamp, b: ApiBootcamp) => a.starts_on.localeCompare(b.starts_on);
   const ongoing = camps.filter((b) => b.enrolled && b.status === 'ongoing').sort((a, b) => b.done - a.done);
-  const next = camps.filter((b) => !b.enrolled && b.status === 'upcoming').sort((a, b) => a.starts_on.localeCompare(b.starts_on));
-  return [...ongoing.slice(0, 1), ...next].slice(0, CAMP_ROWS);
+  const booked = camps.filter((b) => b.enrolled && b.status === 'upcoming').sort(soonest);
+  const next = camps.filter((b) => !b.enrolled && b.status === 'upcoming').sort(soonest);
+  return [...ongoing.slice(0, 1), ...booked, ...next].slice(0, CAMP_ROWS);
 }
 
 /** Open classes first (soonest first), topped up with the learner's school live classes. */

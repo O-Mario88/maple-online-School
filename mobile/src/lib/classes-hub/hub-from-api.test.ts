@@ -123,6 +123,17 @@ describe('the classes hub from the API', () => {
     ];
     expect(hubFromApi({ ...input, camps }).bootcamps.map((b) => b.title)).toEqual(['Maths', 'Practical']);
   });
+
+  it('lists a bootcamp the learner booked that has not started yet before ones they could join', () => {
+    const camp = { slug: 's', subject: 'Mathematics', host_name: 'H', certificate: true, price_minor: 40000, currency: 'UGX', ends_on: '2026-12-05', total: 1, done: 0 };
+    const camps = [
+      { ...camp, id: 1, title: 'Maths', starts_on: '2026-09-01', done: 8, total: 12, status: 'ongoing' as const, enrolled: true },
+      { ...camp, id: 2, title: 'English', starts_on: '2026-12-12', status: 'upcoming' as const, enrolled: false },
+      { ...camp, id: 3, title: 'P7 Revision', starts_on: '2026-12-05', status: 'upcoming' as const, enrolled: true },
+    ];
+    expect(hubFromApi({ ...input, camps }).bootcamps.map((b) => b.title)).toEqual(['Maths', 'P7 Revision']);
+    expect(hubFromApi({ ...input, camps: camps.slice(1) }).bootcamps.map((b) => b.title)).toEqual(['P7 Revision', 'English']);
+  });
 });
 
 describe('open classes on the hub', () => {
