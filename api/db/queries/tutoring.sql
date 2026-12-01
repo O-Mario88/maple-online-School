@@ -49,7 +49,7 @@ RETURNING id;
 
 -- name: GetBooking :one
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link
+       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
@@ -57,17 +57,34 @@ JOIN tutor_profiles p ON p.user_id = b.tutor_id
 WHERE b.id = $1;
 
 -- name: MyBookings :many
--- A learner's bookings, or a tutor's: newest first.
+-- A learner's bookings, a tutor's, or the ones a parent paid for: requests waiting for a time first, then newest.
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link
+       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
 JOIN tutor_profiles p ON p.user_id = b.tutor_id
-WHERE b.learner_id = $1 OR b.tutor_id = $1
-ORDER BY b.starts_at DESC, b.id DESC
+WHERE b.learner_id = $1 OR b.tutor_id = $1 OR b.payer_id = $1
+ORDER BY b.starts_at DESC NULLS FIRST, b.id DESC
 LIMIT 50;
 
 -- name: AddReview :exec
 INSERT INTO tutor_reviews (booking_id, rating, comment) VALUES ($1, $2, $3)
 ON CONFLICT (booking_id) DO NOTHING;
+
+-- name: CreateSessionRequest :one
+-- A session someone else pays for (a parent for their child), waiting for the tutor to set a time.
+INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id)
+VALUES (sqlc.arg(learner_id), sqlc.arg(tutor_id), sqlc.arg(subject), NULL, sqlc.arg(minutes), sqlc.arg(price_minor), sqlc.arg(currency),
+        'requested', sqlc.arg(idempotency_key), sqlc.arg(payer_id))
+RETURNING id;
+
+-- name: LockBooking :one
+SELECT id, learner_id, tutor_id, COALESCE(payer_id, 0)::bigint AS payer_id, subject, status, price_minor, currency
+FROM tutor_bookings WHERE id = $1 FOR UPDATE;
+
+-- name: ScheduleBooking :exec
+UPDATE tutor_bookings SET status = 'booked', starts_at = sqlc.arg(starts_at) WHERE id = sqlc.arg(id) AND status = 'requested';
+
+-- name: CancelBooking :exec
+UPDATE tutor_bookings SET status = 'cancelled' WHERE id = $1;

@@ -819,6 +819,26 @@ paths:
                           type: array
                           items: { type: object, required: [id, title, type], properties: { id: { type: string, format: uuid }, title: { type: string }, type: { type: string } } }
         "403": { description: "Not a learner account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/tutoring/bookings/{id}/schedule/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: The tutor sets the time of a requested session (a parent booked it for their child); the child and parent are told
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [starts_at], properties: { starts_at: { type: string, format: date-time } } } } }
+      responses:
+        "200": { description: The session, now booked, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "400": { description: "No time, or one that has passed", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Already scheduled or cancelled", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/tutoring/bookings/{id}/decline/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: The tutor declines a requested session; it is cancelled and whoever paid is refunded in full
+      responses:
+        "200": { description: The session, cancelled, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Already scheduled or cancelled", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/ops/risk/:
     get:
       summary: "Struggling-student risk (operational layer, Module A): learners at the schools you lead, in your classes, and a parent's own confirmed children, worst first. Only staff acknowledge or resolve. Students get 403 on everything under /api/v1/ops/"
@@ -878,11 +898,27 @@ paths:
   /api/v1/ops/recommendations/{id}/accept/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: Accept one of your pending recommendations
+      summary: "Accept one of your pending recommendations, which acts on it: a remedial set becomes the learner's assigned reading (and they are told), a check-in is marked done, and tutors book the chosen one for your child, paid from your wallet, for the tutor to schedule"
+      requestBody:
+        required: false
+        content: { application/json: { schema: { type: object, properties: { tutor: { type: integer, format: int64, description: "For tutors: which of the suggested tutors to book" } } } } }
       responses:
-        "200": { description: Accepted, content: { application/json: { schema: { type: object, required: [id, status], properties: { id: { type: integer, format: int64 }, status: { type: string } } } } } }
+        "200":
+          description: Accepted, with what it did
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, outcome]
+                properties:
+                  id: { type: integer, format: int64 }
+                  status: { type: string }
+                  outcome: { type: object, additionalProperties: true, description: "remedial_set: assigned, class. intervention: done. marketplace_tutor: booking, tutor" }
+        "400": { description: "Tutors: none chosen, or one not suggested", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "402": { description: "Tutors: your wallet can't pay", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { description: "A student account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The learner left your class, or the tutor isn't taking sessions", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/ops/recommendations/{id}/dismiss/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -4173,7 +4209,7 @@ components:
         photo_url: { type: [string, "null"], description: Signed path to the tutor's photo; it expires }
     TutorBooking:
       type: object
-      required: [id, learner, learner_name, tutor, tutor_name, subject, starts_at, ends_at, minutes, price_minor, currency, status, meeting_link]
+      required: [id, learner, learner_name, tutor, tutor_name, subject, starts_at, ends_at, minutes, price_minor, currency, status, meeting_link, payer]
       properties:
         id: { type: integer, format: int64 }
         learner: { type: integer, format: int64 }
@@ -4181,13 +4217,14 @@ components:
         tutor: { type: integer, format: int64 }
         tutor_name: { type: string }
         subject: { type: string }
-        starts_at: { type: string, format: date-time }
-        ends_at: { type: string, format: date-time }
+        starts_at: { type: string, format: date-time, nullable: true, description: "None while a request waits for the tutor to set a time" }
+        ends_at: { type: string, format: date-time, nullable: true }
         minutes: { type: integer }
         price_minor: { type: integer, format: int64 }
         currency: { type: string }
-        status: { type: string, enum: [booked, done, cancelled] }
+        status: { type: string, enum: [requested, booked, done, cancelled] }
         meeting_link: { type: string }
+        payer: { type: integer, format: int64, description: "Who paid when it wasn't the learner (a parent booking for their child), else 0" }
     WalletEntry:
       type: object
       required: [id, amount_minor, currency, kind, reference, created_at]

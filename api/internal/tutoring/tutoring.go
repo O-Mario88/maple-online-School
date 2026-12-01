@@ -49,19 +49,22 @@ type Tutor struct {
 
 // Booking is one rescue session.
 type Booking struct {
-	ID          int64     `json:"id"`
-	Learner     int64     `json:"learner"`
-	LearnerName string    `json:"learner_name"`
-	Tutor       int64     `json:"tutor"`
-	TutorName   string    `json:"tutor_name"`
-	Subject     string    `json:"subject"`
-	StartsAt    time.Time `json:"starts_at"`
-	EndsAt      time.Time `json:"ends_at"`
-	Minutes     int       `json:"minutes"`
-	PriceMinor  int64     `json:"price_minor"`
-	Currency    string    `json:"currency"`
-	Status      string    `json:"status"`
-	MeetingLink string    `json:"meeting_link"`
+	ID          int64  `json:"id"`
+	Learner     int64  `json:"learner"`
+	LearnerName string `json:"learner_name"`
+	Tutor       int64  `json:"tutor"`
+	TutorName   string `json:"tutor_name"`
+	Subject     string `json:"subject"`
+	// No time yet while a request waits for the tutor to schedule it.
+	StartsAt    *time.Time `json:"starts_at"`
+	EndsAt      *time.Time `json:"ends_at"`
+	Minutes     int        `json:"minutes"`
+	PriceMinor  int64      `json:"price_minor"`
+	Currency    string     `json:"currency"`
+	Status      string     `json:"status"`
+	MeetingLink string     `json:"meeting_link"`
+	// Payer is who paid when it wasn't the learner (a parent booking for their child), else 0.
+	Payer int64 `json:"payer"`
 }
 
 // Entry is one wallet movement.
@@ -87,10 +90,11 @@ var (
 	errShort = errors.New("wallet short")
 )
 
-type shortfall struct{ balance, price int64 }
+// Shortfall is a wallet that can't pay: its balance and the price.
+type Shortfall struct{ Balance, Price int64 }
 
-func (s shortfall) Error() string   { return errShort.Error() }
-func (s shortfall) Is(t error) bool { return t == errShort }
+func (s Shortfall) Error() string   { return errShort.Error() }
+func (s Shortfall) Is(t error) bool { return t == errShort }
 
 // Photos gives people's photo links (media.PhotoLinks).
 type Photos interface {
@@ -103,6 +107,8 @@ type Store interface {
 	Book(ctx context.Context, learner, tutor int64, key string, now time.Time) (Booking, bool, error)
 	Bookings(ctx context.Context, user int64) ([]Booking, error)
 	Wallet(ctx context.Context, user int64) (Wallet, error)
+	Schedule(ctx context.Context, tutor, id int64, at time.Time) (Booking, error)
+	Decline(ctx context.Context, tutor, id int64) (Booking, error)
 }
 
 type PostgresStore struct {
@@ -127,10 +133,14 @@ func (s *PostgresStore) Tutors(ctx context.Context, subject string) ([]Tutor, er
 	return out, nil
 }
 
-func toBooking(id, learner int64, learnerName string, tutor int64, tutorName, subject string, starts pgtype.Timestamptz, minutes int32, price int64, cur, status, link string) Booking {
-	return Booking{ID: id, Learner: learner, LearnerName: learnerName, Tutor: tutor, TutorName: tutorName, Subject: subject,
-		StartsAt: starts.Time, EndsAt: starts.Time.Add(time.Duration(minutes) * time.Minute), Minutes: int(minutes),
-		PriceMinor: price, Currency: cur, Status: status, MeetingLink: link}
+func toBooking(id, learner int64, learnerName string, tutor int64, tutorName, subject string, starts pgtype.Timestamptz, minutes int32, price int64, cur, status, link string, payer int64) Booking {
+	b := Booking{ID: id, Learner: learner, LearnerName: learnerName, Tutor: tutor, TutorName: tutorName, Subject: subject,
+		Minutes: int(minutes), PriceMinor: price, Currency: cur, Status: status, MeetingLink: link, Payer: payer}
+	if starts.Valid {
+		at, end := starts.Time, starts.Time.Add(time.Duration(minutes)*time.Minute)
+		b.StartsAt, b.EndsAt = &at, &end
+	}
+	return b
 }
 
 func (s *PostgresStore) booking(ctx context.Context, q *dbgen.Queries, id int64) (Booking, error) {
@@ -138,7 +148,7 @@ func (s *PostgresStore) booking(ctx context.Context, q *dbgen.Queries, id int64)
 	if err != nil {
 		return Booking{}, fmt.Errorf("get booking: %w", err)
 	}
-	return toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.MeetingLink), nil
+	return toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.MeetingLink, r.PayerID), nil
 }
 
 // Book books a session with the tutor starting now, paid from the learner's wallet. created is false
@@ -169,7 +179,7 @@ func (s *PostgresStore) Book(ctx context.Context, learner, tutor int64, key stri
 			return fmt.Errorf("wallet balance: %w", err)
 		}
 		if balance < t.PriceMinor {
-			return shortfall{balance: balance, price: t.PriceMinor}
+			return Shortfall{Balance: balance, Price: t.PriceMinor}
 		}
 		id, err := q.CreateBooking(ctx, dbgen.CreateBookingParams{LearnerID: learner, TutorID: tutor, Subject: t.Subject,
 			StartsAt: pgtype.Timestamptz{Time: now, Valid: true}, Minutes: t.SessionMinutes, PriceMinor: t.PriceMinor, Currency: t.Currency, IdempotencyKey: key})
@@ -197,7 +207,7 @@ func (s *PostgresStore) Bookings(ctx context.Context, user int64) ([]Booking, er
 	}
 	out := make([]Booking, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.MeetingLink))
+		out = append(out, toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.MeetingLink, r.PayerID))
 	}
 	return out, nil
 }
@@ -235,6 +245,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"tutors/", h.tutors)
 		r.Get(prefix+"bookings/", h.bookings)
 		r.Post(prefix+"bookings/", h.book)
+		r.Post(prefix+"bookings/{id}/schedule/", h.schedule)
+		r.Post(prefix+"bookings/{id}/decline/", h.decline)
 		r.Get(walletPath, h.wallet)
 	})
 }
@@ -281,13 +293,13 @@ func (h *Handler) book(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, created, err := h.store.Book(r.Context(), user.ID, in.Tutor, key, time.Now())
-	var short shortfall
+	var short Shortfall
 	switch {
 	case errors.Is(err, errNoTutor):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That tutor isn't taking sessions right now.")
 	case errors.As(err, &short):
 		httpx.WriteError(w, http.StatusPaymentRequired, "wallet_short",
-			fmt.Sprintf("Your wallet has UGX %d and this session costs UGX %d. Top up your wallet to book.", short.balance, short.price))
+			fmt.Sprintf("Your wallet has UGX %d and this session costs UGX %d. Top up your wallet to book.", short.Balance, short.Price))
 	case err != nil:
 		serverError(w, err)
 	case created:

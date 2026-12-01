@@ -2,6 +2,8 @@ package tutoring
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"testing"
@@ -137,4 +139,86 @@ func TestATutorsRatingComesFromReviews(t *testing.T) {
 		}
 	}
 	t.Errorf("the tutor is listed for Science: %v", list)
+}
+
+func TestAParentBooksATutorForTheirChildAndTheTutorSchedulesIt(t *testing.T) {
+	w, q := newWorld(t)
+	ctx := context.Background()
+	tutor := tutorFor(t, w, q, "Mathematics")
+	child := w.Person("student", "", 0)
+	parent := w.Person("parent", "", 0)
+	request := func(key string) (int64, error) {
+		return RequestSession(ctx, q, SessionRequest{Payer: parent, Learner: child, Tutor: tutor, Key: key})
+	}
+	balance := func() float64 {
+		_, wallet := w.Call(parent, http.MethodGet, "/api/v1/wallet/", nil)
+		return wallet["balance_minor"].(float64)
+	}
+
+	var short Shortfall
+	if _, err := request("r1"); !errors.As(err, &short) || short.Balance != 0 || short.Price != 8000 {
+		t.Fatalf("an empty wallet can't pay: %v", err)
+	}
+	if err := q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{UserID: parent, AmountMinor: 20000, Currency: "UGX", Kind: "topup", Reference: "TEST"}); err != nil {
+		t.Fatal(err)
+	}
+	first, err := request("r2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, err := request("r2"); err != nil || again != first {
+		t.Errorf("the same request twice books once: %d %v", again, err)
+	}
+	if balance() != 12000 {
+		t.Errorf("the parent's wallet pays, once: %v", balance())
+	}
+	if n := w.Notes(tutor, "tutoring_request"); n != 1 {
+		t.Errorf("the tutor is asked to set a time: %d", n)
+	}
+	for _, who := range []int64{parent, child, tutor} {
+		_, list := w.Call(who, http.MethodGet, "/api/v1/tutoring/bookings/", nil)
+		found := false
+		for _, x := range list["results"].([]any) {
+			if b := x.(map[string]any); b["id"] == float64(first) {
+				found = b["status"] == "requested" && b["starts_at"] == nil
+			}
+		}
+		if !found {
+			t.Errorf("%d sees the request, waiting for a time: %v", who, list)
+		}
+	}
+
+	path := "/api/v1/tutoring/bookings/" + strconv.FormatInt(first, 10)
+	when := time.Now().Add(48 * time.Hour).UTC().Truncate(time.Minute)
+	if code, _ := w.Call(parent, http.MethodPost, path+"/schedule/", map[string]any{"starts_at": when}); code != http.StatusNotFound {
+		t.Errorf("only the tutor schedules: %d", code)
+	}
+	if code, _ := w.Call(tutor, http.MethodPost, path+"/schedule/", map[string]any{"starts_at": time.Now().Add(-time.Hour)}); code != http.StatusBadRequest {
+		t.Errorf("not in the past: %d", code)
+	}
+	code, b := w.Call(tutor, http.MethodPost, path+"/schedule/", map[string]any{"starts_at": when})
+	got, _ := time.Parse(time.RFC3339, fmt.Sprint(b["starts_at"]))
+	if code != http.StatusOK || b["status"] != "booked" || !got.Equal(when) {
+		t.Fatalf("the tutor sets the time: %d %v", code, b)
+	}
+	if code, _ := w.Call(tutor, http.MethodPost, path+"/schedule/", map[string]any{"starts_at": when}); code != http.StatusConflict {
+		t.Errorf("a scheduled session isn't scheduled again: %d", code)
+	}
+	for _, who := range []int64{parent, child} {
+		if n := w.Notes(who, "tutoring"); n != 1 {
+			t.Errorf("%d is told the time: %d", who, n)
+		}
+	}
+
+	// A declined request is cancelled and the parent refunded in full.
+	second, err := request("r3")
+	if err != nil || balance() != 4000 {
+		t.Fatalf("a second request: %v %v", err, balance())
+	}
+	if code, b := w.Call(tutor, http.MethodPost, "/api/v1/tutoring/bookings/"+strconv.FormatInt(second, 10)+"/decline/", nil); code != http.StatusOK || b["status"] != "cancelled" {
+		t.Fatalf("the tutor declines: %d %v", code, b)
+	}
+	if balance() != 12000 {
+		t.Errorf("refunded in full: %v", balance())
+	}
 }

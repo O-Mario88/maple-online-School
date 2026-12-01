@@ -75,6 +75,37 @@ func (q *Queries) ApprovedParents(ctx context.Context, userID int64) ([]int64, e
 	return items, nil
 }
 
+const assignStudyItem = `-- name: AssignStudyItem :exec
+INSERT INTO resources_contentassignment (
+    id, assigned_by_type, assignment_type, priority, note, due_date, is_active, created_at, updated_at,
+    assigned_by_id, content_item_id, student_id, target_class_id)
+VALUES (gen_random_uuid(), 'teacher', 'recommended', 'medium', $1, NULL, true, now(), now(),
+        $2, $3, $4, $5)
+ON CONFLICT (content_item_id, student_id, assigned_by_type) DO UPDATE SET
+    note = EXCLUDED.note, is_active = true, target_class_id = EXCLUDED.target_class_id,
+    assigned_by_id = EXCLUDED.assigned_by_id, updated_at = now()
+`
+
+type AssignStudyItemParams struct {
+	Note    string
+	Teacher pgtype.Int8
+	ItemID  pgtype.UUID
+	Student int64
+	ClassID pgtype.Int8
+}
+
+// A teacher assigns one library item to one learner (their assigned reading), recommended, with a note.
+func (q *Queries) AssignStudyItem(ctx context.Context, arg AssignStudyItemParams) error {
+	_, err := q.db.Exec(ctx, assignStudyItem,
+		arg.Note,
+		arg.Teacher,
+		arg.ItemID,
+		arg.Student,
+		arg.ClassID,
+	)
+	return err
+}
+
 const classTeachers = `-- name: ClassTeachers :many
 SELECT DISTINCT c.teacher_id
 FROM classes_classenrollment e
@@ -110,19 +141,25 @@ func (q *Queries) ClassTeachers(ctx context.Context, arg ClassTeachersParams) ([
 }
 
 const decideRecommendation = `-- name: DecideRecommendation :execrows
-UPDATE ops.recommendations SET status = $1, decided_at = now()
-WHERE id = $2 AND target_user_id = $3 AND status = 'pending'
+UPDATE ops.recommendations SET status = $1, decided_at = now(), outcome_json = $2
+WHERE id = $3 AND target_user_id = $4 AND status = 'pending'
 `
 
 type DecideRecommendationParams struct {
-	Status string
-	ID     int64
-	Viewer int64
+	Status  string
+	Outcome []byte
+	ID      int64
+	Viewer  int64
 }
 
-// Accept or dismiss one of the person's own pending suggestions.
+// Accept or dismiss one of the person's own pending suggestions, with what accepting did.
 func (q *Queries) DecideRecommendation(ctx context.Context, arg DecideRecommendationParams) (int64, error) {
-	result, err := q.db.Exec(ctx, decideRecommendation, arg.Status, arg.ID, arg.Viewer)
+	result, err := q.db.Exec(ctx, decideRecommendation,
+		arg.Status,
+		arg.Outcome,
+		arg.ID,
+		arg.Viewer,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -157,6 +194,40 @@ func (q *Queries) OpsSchools(ctx context.Context) ([]int64, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const pendingRecommendation = `-- name: PendingRecommendation :one
+SELECT id, tenant_id, rec_type, payload_json, COALESCE(student_id, 0)::bigint AS student_id
+FROM ops.recommendations
+WHERE id = $1 AND target_user_id = $2 AND status = 'pending'
+FOR UPDATE
+`
+
+type PendingRecommendationParams struct {
+	ID     int64
+	Viewer int64
+}
+
+type PendingRecommendationRow struct {
+	ID          int64
+	TenantID    int64
+	RecType     string
+	PayloadJson []byte
+	StudentID   int64
+}
+
+// One of the person's own pending suggestions, locked while they act on it.
+func (q *Queries) PendingRecommendation(ctx context.Context, arg PendingRecommendationParams) (PendingRecommendationRow, error) {
+	row := q.db.QueryRow(ctx, pendingRecommendation, arg.ID, arg.Viewer)
+	var i PendingRecommendationRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.RecType,
+		&i.PayloadJson,
+		&i.StudentID,
+	)
+	return i, err
 }
 
 const recommendationsFor = `-- name: RecommendationsFor :many
@@ -581,6 +652,29 @@ func (q *Queries) SubjectTutors(ctx context.Context, subject string) ([]SubjectT
 		return nil, err
 	}
 	return items, nil
+}
+
+const teacherClassWith = `-- name: TeacherClassWith :one
+SELECT c.id
+FROM classes_class c
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = $1 AND e.status = 'active'
+WHERE c.teacher_id = $2 AND c.institution_id = $3
+ORDER BY c.id
+LIMIT 1
+`
+
+type TeacherClassWithParams struct {
+	Student int64
+	Teacher int64
+	School  int64
+}
+
+// A class the teacher teaches the learner in at the school (the class a remedial set is assigned through).
+func (q *Queries) TeacherClassWith(ctx context.Context, arg TeacherClassWithParams) (int64, error) {
+	row := q.db.QueryRow(ctx, teacherClassWith, arg.Student, arg.Teacher, arg.School)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const upsertRiskSnapshot = `-- name: UpsertRiskSnapshot :one

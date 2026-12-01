@@ -1008,6 +1008,7 @@ type OpsRecommendation struct {
 	StudentID    pgtype.Int8
 	DedupeKey    string
 	DecidedAt    pgtype.Timestamptz
+	OutcomeJson  []byte
 }
 
 type OpsStudentRiskSnapshot struct {
@@ -1297,6 +1298,7 @@ type TutorBooking struct {
 	Status         string
 	IdempotencyKey string
 	CreatedAt      pgtype.Timestamptz
+	PayerID        pgtype.Int8
 }
 
 type TutorProfile struct {

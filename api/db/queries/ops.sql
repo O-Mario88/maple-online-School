@@ -205,6 +205,33 @@ ORDER BY r.created_at DESC, r.id DESC
 LIMIT 100;
 
 -- name: DecideRecommendation :execrows
--- Accept or dismiss one of the person's own pending suggestions.
-UPDATE ops.recommendations SET status = sqlc.arg(status), decided_at = now()
+-- Accept or dismiss one of the person's own pending suggestions, with what accepting did.
+UPDATE ops.recommendations SET status = sqlc.arg(status), decided_at = now(), outcome_json = sqlc.narg(outcome)
 WHERE id = sqlc.arg(id) AND target_user_id = sqlc.arg(viewer) AND status = 'pending';
+
+-- name: PendingRecommendation :one
+-- One of the person's own pending suggestions, locked while they act on it.
+SELECT id, tenant_id, rec_type, payload_json, COALESCE(student_id, 0)::bigint AS student_id
+FROM ops.recommendations
+WHERE id = sqlc.arg(id) AND target_user_id = sqlc.arg(viewer) AND status = 'pending'
+FOR UPDATE;
+
+-- name: TeacherClassWith :one
+-- A class the teacher teaches the learner in at the school (the class a remedial set is assigned through).
+SELECT c.id
+FROM classes_class c
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = sqlc.arg(student) AND e.status = 'active'
+WHERE c.teacher_id = sqlc.arg(teacher) AND c.institution_id = sqlc.arg(school)
+ORDER BY c.id
+LIMIT 1;
+
+-- name: AssignStudyItem :exec
+-- A teacher assigns one library item to one learner (their assigned reading), recommended, with a note.
+INSERT INTO resources_contentassignment (
+    id, assigned_by_type, assignment_type, priority, note, due_date, is_active, created_at, updated_at,
+    assigned_by_id, content_item_id, student_id, target_class_id)
+VALUES (gen_random_uuid(), 'teacher', 'recommended', 'medium', sqlc.arg(note), NULL, true, now(), now(),
+        sqlc.arg(teacher), sqlc.arg(item_id), sqlc.arg(student), sqlc.arg(class_id))
+ON CONFLICT (content_item_id, student_id, assigned_by_type) DO UPDATE SET
+    note = EXCLUDED.note, is_active = true, target_class_id = EXCLUDED.target_class_id,
+    assigned_by_id = EXCLUDED.assigned_by_id, updated_at = now();

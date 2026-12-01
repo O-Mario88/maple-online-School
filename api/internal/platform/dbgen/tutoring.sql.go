@@ -126,6 +126,15 @@ func (q *Queries) BookingByKey(ctx context.Context, arg BookingByKeyParams) (int
 	return id, err
 }
 
+const cancelBooking = `-- name: CancelBooking :exec
+UPDATE tutor_bookings SET status = 'cancelled' WHERE id = $1
+`
+
+func (q *Queries) CancelBooking(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, cancelBooking, id)
+	return err
+}
+
 const createBooking = `-- name: CreateBooking :one
 INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, idempotency_key)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -159,9 +168,44 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (i
 	return id, err
 }
 
+const createSessionRequest = `-- name: CreateSessionRequest :one
+INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id)
+VALUES ($1, $2, $3, NULL, $4, $5, $6,
+        'requested', $7, $8)
+RETURNING id
+`
+
+type CreateSessionRequestParams struct {
+	LearnerID      int64
+	TutorID        int64
+	Subject        string
+	Minutes        int32
+	PriceMinor     int64
+	Currency       string
+	IdempotencyKey string
+	PayerID        pgtype.Int8
+}
+
+// A session someone else pays for (a parent for their child), waiting for the tutor to set a time.
+func (q *Queries) CreateSessionRequest(ctx context.Context, arg CreateSessionRequestParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createSessionRequest,
+		arg.LearnerID,
+		arg.TutorID,
+		arg.Subject,
+		arg.Minutes,
+		arg.PriceMinor,
+		arg.Currency,
+		arg.IdempotencyKey,
+		arg.PayerID,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getBooking = `-- name: GetBooking :one
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link
+       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
@@ -182,6 +226,7 @@ type GetBookingRow struct {
 	Currency    string
 	Status      string
 	MeetingLink string
+	PayerID     int64
 }
 
 func (q *Queries) GetBooking(ctx context.Context, id int64) (GetBookingRow, error) {
@@ -200,6 +245,7 @@ func (q *Queries) GetBooking(ctx context.Context, id int64) (GetBookingRow, erro
 		&i.Currency,
 		&i.Status,
 		&i.MeetingLink,
+		&i.PayerID,
 	)
 	return i, err
 }
@@ -237,6 +283,38 @@ func (q *Queries) GetTutor(ctx context.Context, userID int64) (GetTutorRow, erro
 	return i, err
 }
 
+const lockBooking = `-- name: LockBooking :one
+SELECT id, learner_id, tutor_id, COALESCE(payer_id, 0)::bigint AS payer_id, subject, status, price_minor, currency
+FROM tutor_bookings WHERE id = $1 FOR UPDATE
+`
+
+type LockBookingRow struct {
+	ID         int64
+	LearnerID  int64
+	TutorID    int64
+	PayerID    int64
+	Subject    string
+	Status     string
+	PriceMinor int64
+	Currency   string
+}
+
+func (q *Queries) LockBooking(ctx context.Context, id int64) (LockBookingRow, error) {
+	row := q.db.QueryRow(ctx, lockBooking, id)
+	var i LockBookingRow
+	err := row.Scan(
+		&i.ID,
+		&i.LearnerID,
+		&i.TutorID,
+		&i.PayerID,
+		&i.Subject,
+		&i.Status,
+		&i.PriceMinor,
+		&i.Currency,
+	)
+	return i, err
+}
+
 const lockWalletOwner = `-- name: LockWalletOwner :exec
 SELECT id FROM accounts_user WHERE id = $1 FOR UPDATE
 `
@@ -249,13 +327,13 @@ func (q *Queries) LockWalletOwner(ctx context.Context, id int64) error {
 
 const myBookings = `-- name: MyBookings :many
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link
+       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
 JOIN tutor_profiles p ON p.user_id = b.tutor_id
-WHERE b.learner_id = $1 OR b.tutor_id = $1
-ORDER BY b.starts_at DESC, b.id DESC
+WHERE b.learner_id = $1 OR b.tutor_id = $1 OR b.payer_id = $1
+ORDER BY b.starts_at DESC NULLS FIRST, b.id DESC
 LIMIT 50
 `
 
@@ -272,9 +350,10 @@ type MyBookingsRow struct {
 	Currency    string
 	Status      string
 	MeetingLink string
+	PayerID     int64
 }
 
-// A learner's bookings, or a tutor's: newest first.
+// A learner's bookings, a tutor's, or the ones a parent paid for: requests waiting for a time first, then newest.
 func (q *Queries) MyBookings(ctx context.Context, learnerID int64) ([]MyBookingsRow, error) {
 	rows, err := q.db.Query(ctx, myBookings, learnerID)
 	if err != nil {
@@ -297,6 +376,7 @@ func (q *Queries) MyBookings(ctx context.Context, learnerID int64) ([]MyBookings
 			&i.Currency,
 			&i.Status,
 			&i.MeetingLink,
+			&i.PayerID,
 		); err != nil {
 			return nil, err
 		}
@@ -306,6 +386,20 @@ func (q *Queries) MyBookings(ctx context.Context, learnerID int64) ([]MyBookings
 		return nil, err
 	}
 	return items, nil
+}
+
+const scheduleBooking = `-- name: ScheduleBooking :exec
+UPDATE tutor_bookings SET status = 'booked', starts_at = $1 WHERE id = $2 AND status = 'requested'
+`
+
+type ScheduleBookingParams struct {
+	StartsAt pgtype.Timestamptz
+	ID       int64
+}
+
+func (q *Queries) ScheduleBooking(ctx context.Context, arg ScheduleBookingParams) error {
+	_, err := q.db.Exec(ctx, scheduleBooking, arg.StartsAt, arg.ID)
+	return err
 }
 
 const upsertTutorProfile = `-- name: UpsertTutorProfile :exec
