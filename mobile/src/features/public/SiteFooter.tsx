@@ -25,7 +25,7 @@ const LG = 900;
 /** Below this everything stacks; below LG the columns go two to a row. */
 const MD = 600;
 const MAX_WIDTH = 1440;
-const PROMISE = 'A world-class online school empowering learners everywhere with flexible, personalized, and high-quality education.';
+const PROMISE = 'An online school empowering learners everywhere with flexible, personalized, and high-quality education.';
 const BADGES: readonly { icon: IconName; label: string }[] = [
   { icon: 'shield', label: 'Secure' },
   { icon: 'globe', label: 'Global' },
@@ -37,9 +37,24 @@ type Size = 'xl' | 'desk' | 'lg' | 'md' | 'sm';
  * The website's footer, on every page in a browser. The iOS and Android apps have their own
  * navigation and show no footer.
  */
-export function SiteFooter() {
+export function SiteFooter({ compact = false }: { compact?: boolean }) {
   if (Platform.OS !== 'web') return null;
+  if (compact) return <CompactFooter />;
   return <Footer />;
+}
+
+function CompactFooter() {
+  const year = new Date().getFullYear();
+  return (
+    <View style={styles.compactBar} accessibilityRole="contentinfo">
+      <Text style={styles.compactText}>© {year} Maple Global Online School</Text>
+      {LEGAL_LINKS.map((l) => (
+        <Pressable key={l.label} onPress={() => router.push(l.href)} accessibilityRole="link" hitSlop={4}>
+          {({ hovered }: { hovered?: boolean }) => <Text style={[styles.compactLink, hovered && styles.underline]}>{l.label}</Text>}
+        </Pressable>
+      ))}
+    </View>
+  );
 }
 
 function sizeFor(width: number): Size {
@@ -292,4 +307,7 @@ const styles = StyleSheet.create({
   barEnd: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   lang: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   langText: { ...TypeScale.meta, color: Maple.white },
+  compactBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 24, paddingVertical: 14, borderTopWidth: 1, borderTopColor: Maple.border },
+  compactText: { ...TypeScale.meta, color: Maple.secondary },
+  compactLink: { ...TypeScale.meta, color: Maple.body },
 });

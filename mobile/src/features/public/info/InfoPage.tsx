@@ -13,6 +13,7 @@ import { HomeNav } from '../HomeNav';
 import { Brand } from '../palette';
 import { PhoneBar } from '../PhoneBar';
 import { InfoSection } from './InfoBlocks';
+import { LIVE_INFO_PAGES } from './legalContent';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -29,8 +30,10 @@ export function InfoPage({ page }: { page: PageKey }) {
   const { width } = useWindowDimensions();
   const wide = width >= DESKTOP_MIN;
 
-  if (!mock) return <PreviewScreen title="Maple Online School">{() => null}</PreviewScreen>;
-  const p = mock.publicPages.infoPages[page];
+  const p = (page === 'terms' || page === 'privacy')
+    ? LIVE_INFO_PAGES[page]
+    : (mock?.publicPages.infoPages[page] ?? LIVE_INFO_PAGES[page]);
+  if (!p) return <PreviewScreen title="Maple Online School">{() => null}</PreviewScreen>;
 
   return (
     <LightOnly>
@@ -63,7 +66,7 @@ export function InfoPage({ page }: { page: PageKey }) {
               ) : null}
             </View>
             {p.blocks.map((b, i) => (
-              <InfoSection key={`${b.kind}-${i}`} block={b} wide={wide} plans={mock.publicPages.pricingPlans} />
+              <InfoSection key={`${b.kind}-${i}`} block={b} wide={wide} plans={mock?.publicPages.pricingPlans ?? []} />
             ))}
           </View>
         </PageScroll>

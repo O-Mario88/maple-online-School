@@ -186,10 +186,6 @@ function CommandSide({ active, sub, nav, home, platform, footer }: { active: str
             <Text style={styles.itemText}>System Health</Text>
             <View style={styles.healthDot} />
           </Pressable>
-          <Pressable style={({ hovered }) => [styles.item, hovered && styles.itemHover]} onPress={() => toast('Platform settings: plans, regions, feature flags and admin roles.')} accessibilityRole="menuitem" accessibilityLabel="Settings">
-            <Icon name="settings" size={19} color={WHITE} />
-            <Text style={styles.itemText}>Settings</Text>
-          </Pressable>
         </>
       ) : null}
       {footer ?? (
@@ -235,9 +231,6 @@ function CmdMeChip({ me }: { me: CmdMe }) {
 function CommandTopBar({ search, me }: { search: string; me: CmdMe }) {
   return (
     <View style={styles.top}>
-      <Pressable onPress={() => toast('Command settings: alert routing, dashboards and admin roles.')} accessibilityRole="button" accessibilityLabel="Command settings" hitSlop={8}>
-        <Icon name="settings" size={22} color={BLUE} />
-      </Pressable>
       <View style={styles.search}>
         <Icon name="search" size={18} color={BODY} />
         <TextInput style={styles.searchInput} placeholder={search} placeholderTextColor={MUTED} accessibilityLabel="Search Maple Command" />

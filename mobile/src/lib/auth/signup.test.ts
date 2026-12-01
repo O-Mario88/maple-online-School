@@ -34,9 +34,10 @@ describe('apiRole', () => {
 });
 
 describe('newAccountProblem', () => {
-  const ok = { role: 'learner' as const, first: 'Amina', last: 'Okello', grade: 'Senior 2', dob: '14/03/2012', email: 'amina@school.test', password: 'Kampala-Rains-2026' };
-  it('accepts a complete learner form', () => {
+  const ok = { role: 'learner' as const, first: 'Amina', last: 'Okello', grade: 'Senior 6', dob: '14/03/2006', email: 'amina@school.test', password: 'Kampala-Rains-2026' };
+  it('accepts a complete adult learner form and refuses under-18 self-sign-up', () => {
     expect(newAccountProblem(ok, TODAY)).toBeNull();
+    expect(newAccountProblem({ ...ok, dob: '14/03/2012' }, TODAY)).toMatch(/under 18/i);
   });
 
   it('points at the first thing to fix', () => {

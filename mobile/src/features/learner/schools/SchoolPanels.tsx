@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { L } from '@/features/learner/frame/LightFrame';
-import { toast } from '@/lib/toast';
 
 import { BRAND_SOFT, BRAND_BLUE, Crest, examNote, Tag, ugx } from './SchoolParts';
 import type { Net, SN } from './useSchoolNetwork';
@@ -147,8 +146,8 @@ export function ExamsTab({ x }: { x: SN }) {
             {c.exam ? <Text style={s.small}>{examNote(c.exam)}</Text> : null}
           </View>
           {c.exam?.external ? (
-            <Pressable style={s.outline} onPress={() => toast(`Inquiry sent to ${c.name}. They see only what you sent.`)} accessibilityRole="button" accessibilityLabel={`Ask ${c.name} about sitting exams`}>
-              <Text style={s.outlineText}>Send Inquiry</Text>
+            <Pressable style={s.outline} onPress={() => x.setProfile(c.id)} accessibilityRole="button" accessibilityLabel={`View ${c.name} profile`}>
+              <Text style={s.outlineText}>View Profile</Text>
             </Pressable>
           ) : null}
         </View>
@@ -179,9 +178,11 @@ export function VacanciesTab({ x }: { x: SN }) {
                 ))}
               </View>
             </View>
-            <Pressable style={s.outline} onPress={() => toast(`Application started for ${v.title}. Nothing is shared until you send it.`)} accessibilityRole="button" accessibilityLabel={`Apply for ${v.title}`}>
-              <Text style={s.outlineText}>Apply</Text>
-            </Pressable>
+            {c ? (
+              <Pressable style={s.outline} onPress={() => x.setProfile(c.id)} accessibilityRole="button" accessibilityLabel={`View ${c.name} profile`}>
+                <Text style={s.outlineText}>View School</Text>
+              </Pressable>
+            ) : null}
           </View>
         );
       })}

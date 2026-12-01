@@ -5,6 +5,7 @@
  * turned into a normal test.
  */
 import { render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { libraryHubFrom } from '@/lib/library/hub-from-api';
 
@@ -29,8 +30,13 @@ jest.mock('expo-router', () => ({
 import LibraryHubScreen from '@/app/(app)/learn/library';
 
 describe('Library on a phone for a new learner', () => {
-  it.failing('shows the library instead of crashing (RT-001: fails until fixed)', async () => {
-    await render(<LibraryHubScreen />);
-    expect(screen.getByText(/library/i)).toBeTruthy();
+  it('shows the library instead of crashing (RT-001)', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <LibraryHubScreen />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getAllByText(/library/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/nothing in progress yet/i)).toBeTruthy();
   });
 });

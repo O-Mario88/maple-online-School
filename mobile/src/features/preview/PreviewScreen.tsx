@@ -44,8 +44,8 @@ function PreviewBody({ title, subtitle, eyebrow, back = false, width = 'wide', a
   const mock = useMemo(() => mockData(), []);
   if (!mock) {
     return (
-      <Screen back title={title}>
-        <EmptyState icon="clock" title="Coming soon" body="This part of Maple is on its way." />
+      <Screen back title="Page not found">
+        <EmptyState icon="alert" title="Page not found" body="This page isn’t available." />
       </Screen>
     );
   }

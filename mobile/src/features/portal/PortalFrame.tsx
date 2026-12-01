@@ -9,7 +9,6 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { useCanOpen } from '@/lib/access/use-role';
 import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
-import { toast } from '@/lib/toast';
 import type { NavItem, PortalChild } from '@/mock/portal';
 import { openMenuPage } from '@/lib/menu-nav';
 import { isSchoolRefPath } from '@/lib/portal-frame';
@@ -172,11 +171,7 @@ export function ChildPills({ list, compact = false }: { list: readonly PortalChi
           </Pressable>
         );
       })}
-      <Pressable style={styles.addChild} onPress={() => router.push('/claim-child')} accessibilityRole="button" accessibilityLabel="Add Child">
-        <Icon name="plus" size={20} color={BLUE} />
-        <Text style={styles.addChildText}>Add Child</Text>
-        <Icon name="chevronDown" size={14} color={BLUE} />
-      </Pressable>
+      {/* "Add child" returns with the claim flow (/claim-child isn't built yet: T-06). */}
     </View>
   );
 }
@@ -372,9 +367,6 @@ export function ChildCards({ list }: { list: readonly PortalChild[] }) {
           </Pressable>
         );
       })}
-      <Pressable style={styles.cardMore} onPress={() => toast('Swipe to see all your children, or add one from Settings.')} accessibilityRole="button" accessibilityLabel="More children">
-        <Icon name="chevronRight" size={18} color={BODY} />
-      </Pressable>
     </ScrollView>
   );
 }
@@ -389,7 +381,7 @@ export interface PortalTab {
 const PARENT_TABS: readonly PortalTab[] = [
   { label: 'Home', icon: 'home', href: '/' },
   { label: 'Academics', icon: 'book', href: '/family/academics' },
-  { label: 'Messages', icon: 'chat', href: '/messages', badge: 3 },
+  { label: 'Messages', icon: 'chat', href: '/messages' },
   { label: 'Calendar', icon: 'calendar', href: '/family/attendance' },
   { label: 'More', icon: 'more', href: '/more' },
 ];

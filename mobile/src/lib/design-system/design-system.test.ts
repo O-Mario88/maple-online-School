@@ -144,13 +144,7 @@ describe('pages stay on the Maple palette', () => {
   const toastOnlyIn = (rel: string) => (fs.readFileSync(path.join(SRC, rel), 'utf8').match(TOAST_ONLY) ?? []).length;
 
   it('never answers a control with only a toast on a page a deployment build shows', () => {
-    // Known offenders, each to be fixed by its task; remove a file here once it has none.
-    // All are toast stand-ins that task T-07 removes (16-implementation-plan.md, phase 0b).
-    const KNOWN: Record<string, number> = {
-      'features/command/kit/CommandFrame.tsx': 2, // "Platform settings" and "Command settings" (admin console)
-      'features/learner/schools/SchoolPanels.tsx': 2, // "Inquiry sent …" and "Application started …" (LC-001)
-      'features/portal/PortalFrame.tsx': 1, // parent child switcher's "More children" chevron
-    };
+    const KNOWN: Record<string, number> = {};
     const found = Object.fromEntries(shippedFiles().map((rel) => [rel, toastOnlyIn(rel)] as const).filter(([, n]) => n > 0));
     expect(found).toEqual(KNOWN);
   });
@@ -158,7 +152,7 @@ describe('pages stay on the Maple palette', () => {
   it('never adds a toast-only control anywhere, sample screens included', () => {
     // Sample screens hold most of these; the count falls as real pages replace them (D17). When it
     // falls, lower the ceiling to lock the gain in.
-    const CEILING = 278;
+    const CEILING = 273;
     const total = sourceFiles().reduce((n, file) => n + toastOnlyIn(path.relative(SRC, file)), 0);
     expect(total).toBe(CEILING);
   });

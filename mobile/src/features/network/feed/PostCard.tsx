@@ -22,7 +22,8 @@ export interface PostActions {
   onFollow: () => void;
   onComment: () => void;
   onShare: () => void;
-  onReport: () => void;
+  /** Opens the report sheet; without it the post has no "more" button. */
+  onReport?: () => void;
   onAnswer: () => void;
   onOpen: (r: Resource) => void;
   /** A post's own button: "View & Give Feedback", "Apply Now". */
@@ -58,7 +59,7 @@ function Author({ p, a }: { p: FeedPost; a: PostActions }) {
       {p.follow ? (
         <Button label={a.following ? 'Following' : 'Follow'} icon={a.following ? 'check' : 'plus'} variant="secondary" compact onPress={a.onFollow} />
       ) : null}
-      <IconButton icon="more" label={`More for this post by ${author.name}`} onPress={a.onReport} />
+      {a.onReport ? <IconButton icon="more" label={`More for this post by ${author.name}`} onPress={a.onReport} /> : null}
     </View>
   );
 }

@@ -90,7 +90,7 @@ export function HomeSidebar({
         <View style={styles.libraryPromo}>
           <Image decorative source={h.sidebarBooks} style={styles.sidebarBooksImg} contentFit="contain" />
           <Text style={styles.promoTitle}>{'Explore the\nDigital Library'}</Text>
-          <Text style={styles.promoSub}>Thousands of books, notes and study resources.</Text>
+          <Text style={styles.promoSub}>Books, notes and study resources for your classes.</Text>
           <Pressable
             style={styles.promoBtn}
             onPress={() => router.push('/learn/library')}

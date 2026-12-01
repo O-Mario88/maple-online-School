@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router';
 import { type ComponentRef, createContext, lazy, type Ref, Suspense, useContext } from 'react';
 import { Platform, ScrollView, type ScrollViewProps, StyleSheet, View } from 'react-native';
 
-import { hasSiteFooter } from '@/lib/public-footer';
+import { hasSiteFooter, isPublicFooterPath } from '@/lib/public-footer';
 
 /**
  * The footer loads after the page (its own script), so its code and store/social art stay off the
@@ -16,9 +16,9 @@ const InPage = createContext(false);
 type PageScrollProps = ScrollViewProps & { ref?: Ref<ComponentRef<typeof ScrollView>> };
 
 /**
- * A page's main scroll. In a web browser it ends with the site footer; in the iOS and Android
- * apps it is a plain ScrollView. A scroll inside it, a sideways one, and full-screen rooms get
- * no footer.
+ * A page's main scroll. In a web browser it ends with the site footer (full on public pages, compact
+ * legal bar on signed-in tools); in the iOS and Android apps it is a plain ScrollView. A scroll inside
+ * it, a sideways one, and full-screen rooms get no footer.
  */
 export function PageScroll({ children, contentContainerStyle, ...props }: PageScrollProps) {
   const nested = useContext(InPage);
@@ -30,13 +30,14 @@ export function PageScroll({ children, contentContainerStyle, ...props }: PageSc
       </ScrollView>
     );
   }
+  const compact = !isPublicFooterPath(path);
   // The page's own content style moves onto an inner box, so the footer runs the full width beneath it.
   return (
     <InPage.Provider value>
       <ScrollView {...props} contentContainerStyle={styles.grow}>
         <View style={[styles.grow, contentContainerStyle]}>{children}</View>
         <Suspense fallback={null}>
-          <SiteFooter />
+          <SiteFooter compact={compact} />
         </Suspense>
       </ScrollView>
     </InPage.Provider>

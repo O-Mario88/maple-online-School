@@ -15,7 +15,7 @@ describe('the Curriculums page copy', () => {
   });
 
   it('explains alignment in three steps, each with a title and a line', () => {
-    expect(STEPS.map((s) => s.title)).toEqual(['Mapped topic by topic', 'Checked every year', 'Practised the exam way']);
+    expect(STEPS.map((s) => s.title)).toEqual(['Mapped topic by topic', 'Updated with the syllabus', 'Practised the exam way']);
     for (const s of STEPS) expect(s.body.length).toBeGreaterThan(20);
   });
 });

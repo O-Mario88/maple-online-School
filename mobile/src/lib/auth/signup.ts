@@ -90,6 +90,7 @@ export function newAccountProblem(f: NewAccountForm, today: Date): string | null
     if (!f.grade) return 'Choose your class or grade.';
     const dob = parseDob(f.dob, today);
     if ('problem' in dob) return dob.problem;
+    if (needsGuardian(dob.age)) return 'Learners under 18 join through an invitation from their school or a parent account.';
   }
   return signUpProblem({ email: f.email, fullName: `${f.first.trim()} ${f.last.trim()}`, password: f.password, confirm: f.password });
 }

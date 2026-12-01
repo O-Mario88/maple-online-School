@@ -45,14 +45,13 @@ export function CurriculumsPage() {
   const { width } = useWindowDimensions();
   const wide = width >= DESKTOP_MIN;
   const [watching, setWatching] = useState(false);
-  const column = { width: Math.min(width, COLUMN) };
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         {wide ? <HomeNav wide active="Curriculums" /> : <PhoneBar />}
         <PageScroll style={styles.scroll} contentContainerStyle={styles.content}>
-          <Hero wide={wide} column={column} onWatch={() => setWatching(true)} />
-          <View style={[styles.column, column, !wide && styles.columnPhone]}>
+          <Hero wide={wide} onWatch={() => setWatching(true)} />
+          <View style={[styles.column, !wide && styles.columnPhone]}>
             <Boards wide={wide} />
             <Aligned wide={wide} />
           </View>
@@ -63,7 +62,7 @@ export function CurriculumsPage() {
   );
 }
 
-function Hero({ wide, column, onWatch }: { wide: boolean; column: { width: number }; onWatch: () => void }) {
+function Hero({ wide, onWatch }: { wide: boolean; onWatch: () => void }) {
   return (
     <View style={[styles.hero, wide ? styles.heroWide : styles.heroPhone]}>
       {wide ? (
@@ -77,7 +76,7 @@ function Hero({ wide, column, onWatch }: { wide: boolean; column: { width: numbe
           <LinearGradient colors={PHONE_FADE} locations={PHONE_FADE_STOPS} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
         </View>
       )}
-      <View style={[styles.heroInner, column, !wide && styles.heroInnerPhone]}>
+      <View style={[styles.heroInner, !wide && styles.heroInnerPhone]}>
         <View style={styles.heroCopy}>
           <View style={styles.eyebrow}>
             <Icon name="book" size={20} color={Maple.surface} />
@@ -194,7 +193,7 @@ const styles = StyleSheet.create({
   hero: { overflow: 'hidden', backgroundColor: Maple.blueHover },
   heroWide: { minHeight: 356 },
   heroPhone: { minHeight: 0 },
-  heroInner: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 48, paddingHorizontal: 64, paddingVertical: 44 },
+  heroInner: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 48, paddingHorizontal: 64, paddingVertical: 44 },
   heroInnerPhone: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
   phonePhoto: { height: 200 },
   heroCopy: { flexShrink: 1, maxWidth: 640, gap: 16 },
@@ -210,7 +209,7 @@ const styles = StyleSheet.create({
   promiseBar: { width: 3, borderRadius: Radii.pill, backgroundColor: Maple.goldSoft },
   promiseBody: { flex: 1, gap: 12 },
   promiseText: { ...TypeScale.body, color: Maple.surface },
-  column: { alignSelf: 'center', gap: 32, paddingHorizontal: 24, paddingTop: 40 },
+  column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', gap: 32, paddingHorizontal: 24, paddingTop: 40 },
   columnPhone: { gap: 28, paddingHorizontal: 16, paddingTop: 28 },
   section: { gap: 24 },
   sectionHead: { gap: 12 },

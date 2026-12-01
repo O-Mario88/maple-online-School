@@ -157,9 +157,9 @@ function LevelPicker({ hub, s }: { hub: Hub; s: ShelfState }) {
 
 function Phone({ hub, avatar, s, onFilters }: { hub: Hub; avatar?: number; s: ShelfState; onFilters: () => void }) {
   const first = hub.continue[0];
-  const firstBook = s.byId(first.id);
+  const firstBook = first ? s.byId(first.id) : undefined;
   const done = hub.completed[0];
-  const doneBook = s.byId(done.id);
+  const doneBook = done ? s.byId(done.id) : undefined;
   return (
     <View style={styles.phoneRoot}>
       <LearnerPhoneTop avatar={avatar} />
@@ -185,14 +185,14 @@ function Phone({ hub, avatar, s, onFilters }: { hub: Hub; avatar?: number; s: Sh
         <Shelf small leaf title="Popular This Month" books={s.pick(hub.popular)} />
         <View>
           <Head leaf icon="book" color={NAVY} title="Continue Reading" link="See All" />
-          {firstBook ? <ContinueItem b={firstBook} progress={first.progress} thumb={first.thumb} /> : null}
+          {first && firstBook ? <ContinueItem b={firstBook} progress={first.progress} thumb={first.thumb} /> : <Text style={styles.sideEmpty}>Nothing in progress yet. Open a book to start.</Text>}
         </View>
         <View>
           <View style={styles.doneHeadP}>
             <DoneMark />
             <Text style={styles.doneTitleP}>Completed</Text>
           </View>
-          {doneBook ? <CompletedItem b={doneBook} on={done.on} thumb={done.thumb} /> : null}
+          {done && doneBook ? <CompletedItem b={doneBook} on={done.on} thumb={done.thumb} /> : <Text style={styles.sideEmpty}>Finished reading shows here.</Text>}
         </View>
         <View style={styles.gapP}>
           <Head leaf icon="library" color={NAVY} title="My Subjects" link="See All" onLink={() => s.setSubject(undefined)} />

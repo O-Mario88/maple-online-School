@@ -109,7 +109,7 @@ export function Hero({ hub, s }: { hub: Hub; s: ShelfState }) {
           Digital Library
         </Text>
         <Text style={styles.heroTag}>Read. Explore. Learn. Grow.</Text>
-        <Text style={styles.heroText}>Thousands of e-books, articles, videos and resources organized by subject and level to support your learning journey.</Text>
+        <Text style={styles.heroText}>E-books, articles, videos and resources organized by subject and level to support your learning journey.</Text>
         <View style={styles.heroSearch}>
           <Icon name="search" size={15} color={BODY} />
           <TextInput style={styles.heroInput} value={s.query} onChangeText={s.setQuery} placeholder="Search books, topics, or authors..." placeholderTextColor={Maple.secondary} accessibilityLabel="Search the library" />

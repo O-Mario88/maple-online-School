@@ -12,16 +12,16 @@ import { Overlay, Palette } from '@/constants/palette';
 type Art = MockData['publicPages']['signUpArt'];
 
 const PROMISES: readonly { icon: IconName; tint: string; title: string; body: string }[] = [
-  { icon: 'book', tint: Maple.blue, title: 'Access thousands\nof books and resources', body: 'Learn anytime, anywhere' },
+  { icon: 'book', tint: Maple.blue, title: 'Access books\nand study resources', body: 'Learn anytime, anywhere' },
   { icon: 'people', tint: Maple.successText, title: 'Join live classes\nand tutoring', body: 'Learn with expert teachers' },
   { icon: 'chart', tint: Maple.blue, title: 'Track your progress', body: 'See your growth and achievements' },
   { icon: 'sparkle', tint: Maple.warning, title: 'Built for everyone', body: 'Learners, parents, teachers\nand schools' },
 ];
 const STATS: readonly { icon: IconName; value?: string; label: string }[] = [
-  { icon: 'people', value: '50,000+', label: 'Learners' },
-  { icon: 'school', value: '500+', label: 'Schools' },
-  { icon: 'book', value: '10,000+', label: 'Books & Resources' },
-  { icon: 'globe', label: 'Across\nUganda & Beyond' },
+  { icon: 'people', label: 'Learners' },
+  { icon: 'school', label: 'Schools' },
+  { icon: 'book', label: 'Books & Resources' },
+  { icon: 'globe', label: 'Made for\nEast Africa' },
 ];
 const NAVY = [Palette.blue950h, Maple.blueHover] as const;
 const DARK = Maple.navy;
@@ -57,8 +57,8 @@ export function SignUpPanel({ art, width, height }: { art?: Art; width: number; 
         {art ? <Image decorative source={art.face} style={styles.face} contentFit="cover" /> : <View style={styles.face} />}
         <Text style={styles.mark}>“</Text>
         <View style={styles.quoteBody}>
-          <Text style={styles.quoteText}>“Maple has made learning so easy for my daughter. The live classes and resources really help.”</Text>
-          <Text style={styles.quoteBy}>— Parent, Kampala</Text>
+          <Text style={styles.quoteText}>“Maple brings live classes, structured lessons and resources together in one place.”</Text>
+          <Text style={styles.quoteBy}>— Maple Learning Platform</Text>
         </View>
       </View>
       <View style={styles.stats}>

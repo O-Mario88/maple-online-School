@@ -33,14 +33,14 @@ export const BOARDS: readonly Board[] = [
   { icon: 'layers', title: 'UNEB (Uganda)', body: 'PLE, UCE and UACE, including the new lower secondary competency-based curriculum.', href: '/explore?q=UNEB', link: 'UNEB subjects' },
   { icon: 'cap', title: 'KCSE and CBC (Kenya)', body: 'Form 1 to Form 4 for KCSE, and junior school learning areas for CBC.', href: '/explore?q=KCSE', link: 'KCSE subjects' },
   { icon: 'book', title: 'WAEC (West Africa)', body: 'WASSCE revision for SS1 to SS3 with past papers and marking schemes.', href: '/explore?q=WAEC', link: 'WAEC subjects' },
-  { icon: 'globe', title: 'Cambridge IGCSE and A Level', body: 'International syllabuses taught by examiners, with practical support for sciences.', href: '/explore?q=Cambridge', link: 'Cambridge subjects' },
+  { icon: 'globe', title: 'Cambridge IGCSE and A Level', body: 'International syllabuses with past-paper practice and practical support for sciences.', href: '/explore?q=Cambridge', link: 'Cambridge subjects' },
 ];
 
 export const STEPS_TITLE = 'How we keep lessons aligned';
 
 export const STEPS: readonly { icon: IconName; title: string; body: string }[] = [
   { icon: 'target', title: 'Mapped topic by topic', body: 'Each lesson is linked to a syllabus outcome, so progress shows real coverage of the syllabus.' },
-  { icon: 'calendar', title: 'Checked every year', body: 'Teachers review lessons when a board updates its syllabus or publishes a new paper.' },
+  { icon: 'calendar', title: 'Updated with the syllabus', body: 'Teachers review lessons when a board updates its syllabus or publishes a new paper.' },
   { icon: 'chart', title: 'Practised the exam way', body: 'Quizzes use the question styles and marking of the real exam.' },
 ];
 

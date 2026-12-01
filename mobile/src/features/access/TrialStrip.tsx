@@ -12,9 +12,11 @@ import { Radii } from '@/constants/maple';
 /** A slim strip over every page: browsing free, days left of the free month, or that it has ended, with the next step. */
 export function TrialStrip() {
   const { styles, theme } = useStyles(makeStyles);
-  const { access, guest } = useAccess();
+  const { access, guest, pending } = useAccess();
   const phone = useWindowDimensions().width < Breakpoints.wide;
-  if (!guest && (!access || access.phase === 'paid')) return null;
+  if (!guest && (!access || access.phase === 'paid')) {
+    return pending ? <View style={styles.reserved} /> : null;
+  }
   const ended = !guest && access?.phase === 'locked';
   const state: StripState = guest ? { kind: 'guest' } : ended ? { kind: 'ended' } : { kind: 'trial', daysLeft: access?.daysLeft ?? 0, ends: dayLabel(access?.trialEnds ?? '') };
   const { text, action } = stripMessage(state, phone);
@@ -35,6 +37,7 @@ export function TrialStrip() {
 function makeStyles(t: Theme) {
   return StyleSheet.create({
     strip: {
+      minHeight: 34,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -42,6 +45,9 @@ function makeStyles(t: Theme) {
       paddingHorizontal: Spacing.three,
       paddingVertical: 6,
       backgroundColor: t.accentSoft,
+    },
+    reserved: {
+      minHeight: 34,
     },
     stripEnded: { backgroundColor: t.dangerSoft },
     text: { ...Type.caption, color: t.accentText, fontWeight: '600', flexShrink: 1 },

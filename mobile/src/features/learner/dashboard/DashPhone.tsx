@@ -31,7 +31,6 @@ export function LearnerPhoneTop({ avatar, globe = false }: { avatar?: number; gl
         ) : null}
         <Pressable onPress={() => router.push('/inbox')} accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={8}>
           <Icon name="bell" size={22} color={INK} />
-          <View style={styles.redDot} />
         </Pressable>
         <Pressable onPress={switcher?.open} accessibilityRole="button" accessibilityLabel="Switch mode">
           {avatar ? (

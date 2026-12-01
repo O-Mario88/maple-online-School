@@ -11,7 +11,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, IconButton, Tap } from '@/components/ui';
+import { Button, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import type { FeedHome, FeedPost } from '@/lib/network/feed';
@@ -62,7 +62,6 @@ function useProfile(sp: SchoolProfile, ops?: ProfileOps) {
     onFollow: toggleFollow,
     onComment: () => router.push('/network' as Href),
     onShare: () => router.push('/network' as Href),
-    onReport: () => router.push('/report-concern' as Href),
     onAnswer: () => router.push('/network' as Href),
     onOpen: () => router.push('/learn/library' as Href),
     onAction: apply,
@@ -104,7 +103,6 @@ function Header({ sp, x, phone }: { sp: SchoolProfile; x: P; phone: boolean }) {
         <View style={s.headActions}>
           <Button label="Apply Now" icon="edit" variant="accent" onPress={x.apply} />
           <Button label={x.following ? 'Following' : 'Follow'} icon={x.following ? 'check' : undefined} variant="secondary" onPress={x.toggleFollow} />
-          <IconButton icon="more" label="Report this school" onPress={() => router.push('/report-concern' as Href)} />
         </View>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs} accessibilityRole="tablist">

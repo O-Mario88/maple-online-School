@@ -26,6 +26,8 @@ interface AccessValue {
   payer: Payer | null;
   /** Null when nothing is gated: a mode with no plan, or a build without the sample plans (until the API serves them). */
   access: Access | null;
+  /** True while the signed-in user's plan standing is still loading from /api/v1/access/. */
+  pending?: boolean;
   plans: readonly PayPlan[];
   payWith: string;
   /** Pay for a plan: everything Maple's opens again for a month. */
@@ -73,13 +75,13 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
   const access = useMemo(() => {
     // A real account stands where the API says: its free month, plan and tier.
-    if (!sample) return live?.access ?? null;
+    if (!sample) return live.data?.access ?? null;
     if (!payer) return null;
     // Signing up after browsing free starts the free month today.
     const plan = samplePlan(sample.trialDaysUsed[payer], today, preview ?? (joinedFromGuest ? 'active' : null), previewTier ?? 'pro');
     const bought = paid[payer];
     return accessOn(bought ? { ...plan, paidUntil: bought.until, tier: bought.tier } : plan, today);
-  }, [payer, sample, today, preview, previewTier, paid, joinedFromGuest, live]);
+  }, [payer, sample, today, preview, previewTier, paid, joinedFromGuest, live.data]);
 
   const pay = useCallback(
     (planId: string) => {
@@ -128,8 +130,8 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AccessValue>(
-    () => ({ guest, payer, access, plans: payer && sample ? sample.plans[payer] : (live?.plans ?? []), payWith: sample?.payWith ?? '', pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen }),
-    [guest, payer, access, sample, live, pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen],
+    () => ({ guest, payer, access, pending: live.pending, plans: payer && sample ? sample.plans[payer] : (live.data?.plans ?? []), payWith: sample?.payWith ?? '', pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen }),
+    [guest, payer, access, live.pending, live.data, sample, pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen],
   );
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 }
@@ -152,14 +154,15 @@ const NOT_STAFF: ReadonlySet<string> = new Set(['student', 'parent']);
 function useLiveAccess(payer: Payer | null) {
   const me = useMe();
   const school = payer === 'school' ? (me.data?.memberships.find((m) => m.status === 'active' && !NOT_STAFF.has(m.role))?.institution_id ?? null) : null;
+  const enabled = payer !== null && (payer !== 'school' || school !== null);
   const res = useQuery({
     queryKey: ['access', payer, school],
-    enabled: payer !== null && (payer !== 'school' || school !== null),
+    enabled,
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/access/', { params: { query: { payer: payer as Payer, ...(school !== null ? { school } : {}) } } });
       if (error || !data) throw new Error('Could not load your plan.');
       return accessFromApi(data);
     },
   });
-  return res.data ?? null;
+  return { data: res.data ?? null, pending: payer !== null && (me.isPending || (enabled && res.isPending)) };
 }

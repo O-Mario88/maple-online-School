@@ -100,6 +100,18 @@ export function hasSiteFooter(path: string): boolean {
   return !NO_FOOTER_PATHS.includes(path) && !NO_FOOTER_PREFIXES.some((p) => path.startsWith(p));
 }
 
+const PUBLIC_FOOTER_PATHS: readonly string[] = [
+  '/welcome', '/explore', '/schools', '/shorts', '/pricing', '/curriculums',
+  '/teachers', '/about', '/terms', '/privacy', '/help', '/verify', '/get-started',
+  '/event', '/digest', '/pay',
+];
+const PUBLIC_FOOTER_PREFIXES: readonly string[] = ['/@', '/live/', '/past-papers/', '/courses/', '/p/', '/pay/'];
+
+/** True on public marketing/catalog pages, which show the full 4-column footer with "Stay in the Loop"; tools show a compact legal footer. */
+export function isPublicFooterPath(path: string): boolean {
+  return PUBLIC_FOOTER_PATHS.includes(path) || PUBLIC_FOOTER_PREFIXES.some((p) => path.startsWith(p));
+}
+
 export function validEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }

@@ -8,7 +8,7 @@ import { Brand } from '@/features/public/palette';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
-import { apiRole, needsGuardian, newAccountProblem, parseDob, type SignUpRole } from '@/lib/auth/signup';
+import { apiRole, newAccountProblem, parseDob, type SignUpRole } from '@/lib/auth/signup';
 import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
@@ -36,7 +36,7 @@ const SOCIAL = [
 const TRUST: readonly { key: string; title: string; body: string; icon: IconName; tint: string }[] = [
   { key: 'shield', title: 'Safe & Secure', body: 'Your data is protected', icon: 'shield', tint: Maple.blue },
   { key: 'people', title: 'Child Friendly', body: 'A safe learning space', icon: 'people', tint: Maple.blue },
-  { key: 'heart', title: 'Trusted by Schools', body: 'Used by schools across Uganda and beyond', icon: 'heart', tint: Palette.pink500c },
+  { key: 'heart', title: 'Built for Schools', body: 'Made for schools and families in East Africa', icon: 'heart', tint: Palette.pink500c },
 ];
 /** Accounts are created for Uganda until the form asks for a country. */
 const COUNTRY = 'UG';
@@ -91,7 +91,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     return data;
   });
   const busy = register.busy;
-  const [done, setDone] = useState<{ email: string; guardian: boolean } | null>(null);
+  const [done, setDone] = useState<{ email: string; pendingVerification: boolean } | null>(null);
   const learner = role === 'learner';
 
   async function submit() {
@@ -100,12 +100,19 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     setProblem(message);
     const accountRole = apiRole(role);
     if (message || !accountRole) return;
-    const made = await register.submit({ email: email.trim(), full_name: `${first.trim()} ${last.trim()}`, country_code: COUNTRY, password, role: accountRole });
+    const born = learner ? parseDob(dob, today) : null;
+    const made = await register.submit({
+      email: email.trim(),
+      full_name: `${first.trim()} ${last.trim()}`,
+      country_code: COUNTRY,
+      password,
+      role: accountRole,
+      ...(born && 'iso' in born ? { date_of_birth: born.iso } : {}),
+    });
     if (made.status === 'failed') return setProblem(made.error.message);
     if (made.status !== 'done') return;
     const data = made.value;
-    const born = learner ? parseDob(dob, today) : null;
-    setDone({ email: data.email, guardian: born != null && 'age' in born && needsGuardian(born.age) });
+    setDone({ email: data.email, pendingVerification: accountRole === 'teacher' || accountRole === 'institution' });
   }
 
   if (done) {
@@ -114,16 +121,11 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
         <Icon name="mail" size={40} color={BLUE} />
         <Text style={[styles.title, p && styles.titleP]}>Check your email</Text>
         <Text style={[styles.sub, p && styles.subP]}>{`We sent an activation link to ${done.email}. Open it to finish, then sign in.`}</Text>
-        {done.guardian ? (
-          <>
-            <Text style={[styles.sub, p && styles.subP]}>Because you’re under 18, a parent or guardian also needs to confirm your account.</Text>
-            <Pressable style={styles.primary} onPress={() => router.push('/guardian-consent')} accessibilityRole="button">
-              <Text style={styles.primaryText}>Ask a parent to confirm</Text>
-            </Pressable>
-          </>
+        {done.pendingVerification ? (
+          <Text style={[styles.sub, p && styles.subP]}>Your account is pending Maple verification before you can post, create a school or invite members.</Text>
         ) : null}
-        <Pressable style={done.guardian ? styles.secondary : styles.primary} onPress={() => router.replace('/sign-in')} accessibilityRole="button">
-          <Text style={done.guardian ? styles.secondaryText : styles.primaryText}>Go to sign in</Text>
+        <Pressable style={styles.primary} onPress={() => router.replace('/sign-in')} accessibilityRole="button">
+          <Text style={styles.primaryText}>Go to sign in</Text>
         </Pressable>
       </View>
     );
@@ -134,7 +136,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
       <Text style={[styles.title, p && styles.titleP]} accessibilityRole="header">
         Create Your Account
       </Text>
-      <Text style={[styles.sub, p && styles.subP]}>Join thousands of learners and start your learning journey today.</Text>
+      <Text style={[styles.sub, p && styles.subP]}>Start your learning journey on Maple today.</Text>
 
       <View style={[styles.roles, p && styles.rolesP]} accessibilityRole="radiogroup">
         {ROLES.map((r) => {

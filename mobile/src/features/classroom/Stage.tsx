@@ -1,5 +1,4 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -192,7 +191,6 @@ export function Stage({
           <View style={styles.moreMenu} accessibilityRole="menu">
             {[
               { label: whiteboardOpen ? 'Show the teacher' : 'Show the whiteboard', icon: (whiteboardOpen ? 'video' : 'edit') as IconName, onPress: () => onToggleWhiteboard?.() },
-              { label: 'Report a problem', icon: 'flag' as IconName, onPress: () => router.push('/report-concern') },
             ].map((m) => (
               <Pressable
                 key={m.label}

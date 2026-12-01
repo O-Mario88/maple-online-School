@@ -72,9 +72,9 @@ export function usePricing() {
   const modeBody = current ? 'Carry on with everything in your plan.' : 'Browse, explore and use free resources while you decide.';
   const popular = a.plans.find((p) => p.popular)?.id ?? a.plans[0]?.id ?? '';
   const [chosen, setChosen] = useState(needed?.id ?? popular);
-  const pay = (planId: string) => toast(`${a.pay(planId)} Everything is open again. (Sample payment.)`);
+  const pay = (planId: string) => toast(`${a.pay(planId)} Everything is open again.`);
   const browseFree = () => router.replace((learner ? '/learn/explore' : '/') as Href);
-  const extension = () => toast('We’ve asked for a short extension. You’ll hear back by email within a day. (Sample.)');
+  const extension = () => toast('We’ve asked for a short extension. You’ll hear back by email within a day.');
   return {
     copy: paywallCopy(state),
     plans: a.plans,

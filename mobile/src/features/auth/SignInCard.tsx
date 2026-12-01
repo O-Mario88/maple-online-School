@@ -26,8 +26,8 @@ interface MethodInfo {
 
 // The reference's sign-in methods. Only email works today; the rest say "coming soon" until their server side exists.
 const PRIMARY: readonly MethodInfo[] = [
-  { key: 'whatsapp', title: 'Continue with WhatsApp', detail: 'Get a magic link on WhatsApp', icon: 'chat', tint: Maple.success },
-  { key: 'email', title: 'Continue with Email', detail: 'Get a magic link in your email', icon: 'mail', tint: Maple.blue },
+  { key: 'whatsapp', title: 'Continue with WhatsApp', detail: 'Sign in with your WhatsApp number', icon: 'chat', tint: Maple.success },
+  { key: 'email', title: 'Continue with Email', detail: 'Sign in with your email and password', icon: 'mail', tint: Maple.blue },
   { key: 'phonePin', title: 'Continue with Phone + PIN', detail: 'Enter your phone number and receive a PIN', icon: 'phone', tint: Maple.blue },
 ];
 const OTHERS: readonly MethodInfo[] = [
@@ -138,7 +138,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         Let’s get you in
       </Text>
       <Text style={[styles.sub, p && styles.subP]}>
-        {mode === 'email' ? 'Sign in with your email and password. Magic links are coming soon.' : 'Choose the easiest and most secure way to access your Maple account.'}
+        {mode === 'email' ? 'Sign in with your email and password.' : 'Choose the easiest and most secure way to access your Maple account.'}
       </Text>
 
       {mode === 'email' ? (
