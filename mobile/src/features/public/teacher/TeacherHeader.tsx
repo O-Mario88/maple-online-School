@@ -6,23 +6,24 @@ import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native
 
 import { Icon } from '@/components/icon';
 import { lengthSeconds, VideoSheet } from '@/features/shared/VideoSheet';
-import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
 import { MessageSheet } from './MessageSheet';
+import type { TeacherPage } from './types';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
-
-type Storefront = MockData['publicPages']['teacherStorefront'];
 
 const SCRIPT_FONT = Platform.select({ web: '"Segoe Print", "Bradley Hand", cursive', default: undefined });
 
 /** Intro-video banner, then the profile card: photo, name, badges, tags, stats and Follow, Share, Message. */
-export function TeacherHeader({ t, wide }: { t: Storefront; wide: boolean }) {
+export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
   const [following, setFollowing] = useState(false);
   const [shared, setShared] = useState(false);
   const [watching, setWatching] = useState(false);
   const [writing, setWriting] = useState(false);
+  const intro = t.introLength;
+  const canFollow = t.canFollow !== false;
+  const canMessage = t.canMessage !== false;
 
   // Sharing always sends the direct link, so bookings through it are commission-free.
   const share = async () => {
@@ -37,26 +38,32 @@ export function TeacherHeader({ t, wide }: { t: Storefront; wide: boolean }) {
 
   return (
     <View>
-      <VideoSheet visible={watching} poster={t.bannerPhoto} title={`${t.name}: introduction`} seconds={lengthSeconds(t.introLength)} onClose={() => setWatching(false)} />
-      <MessageSheet teacher={t.name} visible={writing} onClose={() => setWriting(false)} />
-      {t.bannerPhoto ? (
+      {intro ? <VideoSheet visible={watching} poster={t.bannerPhoto} title={`${t.name}: introduction`} seconds={lengthSeconds(intro)} onClose={() => setWatching(false)} /> : null}
+      {canMessage ? <MessageSheet teacher={t.name} visible={writing} onClose={() => setWriting(false)} /> : null}
+      {t.bannerPhoto && intro ? (
         // The reference banner already shows her quotes and the "Watch my introduction" button.
-        <Pressable style={[styles.banner, wide && styles.bannerPhotoWide]} accessibilityRole="button" accessibilityLabel={`Watch ${t.name}'s introduction, ${t.introLength}`} onPress={() => setWatching(true)}>
+        <Pressable style={[styles.banner, wide && styles.bannerPhotoWide]} accessibilityRole="button" accessibilityLabel={`Watch ${t.name}'s introduction, ${intro}`} onPress={() => setWatching(true)}>
           <Image decorative source={t.bannerPhoto} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={wide ? 'center' : 'left'} />
         </Pressable>
+      ) : t.bannerPhoto ? (
+        <View style={[styles.banner, wide && styles.bannerPhotoWide]}>
+          <Image decorative source={t.bannerPhoto} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={wide ? 'center' : 'left'} />
+        </View>
       ) : (
       <LinearGradient colors={[Palette.amber400, Maple.secondary, Maple.body]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.banner, wide && styles.bannerWide]}>
-        {wide ? <Text style={[styles.quote, styles.quoteLeft, { fontFamily: SCRIPT_FONT }]}>{`“ ${t.quotes[0]} ♡`}</Text> : null}
+        {wide && t.quotes[0] ? <Text style={[styles.quote, styles.quoteLeft, { fontFamily: SCRIPT_FONT }]}>{`“ ${t.quotes[0]} ♡`}</Text> : null}
         <Text style={styles.bannerFace} accessibilityElementsHidden>
           👩🏾‍🏫
         </Text>
-        <Pressable style={styles.intro} accessibilityRole="button" accessibilityLabel={`Watch ${t.name}'s introduction, ${t.introLength}`} onPress={() => setWatching(true)}>
-          <View style={styles.introPlay}>
-            <Icon name="play" size={18} color={Brand.surface} />
-          </View>
-          <Text style={styles.introText}>{`Watch my introduction (${t.introLength})`}</Text>
-        </Pressable>
-        {wide ? <Text style={[styles.quote, styles.quoteRight, { fontFamily: SCRIPT_FONT }]}>{`“ ${t.quotes[1]} ♡`}</Text> : null}
+        {intro ? (
+          <Pressable style={styles.intro} accessibilityRole="button" accessibilityLabel={`Watch ${t.name}'s introduction, ${intro}`} onPress={() => setWatching(true)}>
+            <View style={styles.introPlay}>
+              <Icon name="play" size={18} color={Brand.surface} />
+            </View>
+            <Text style={styles.introText}>{`Watch my introduction (${intro})`}</Text>
+          </Pressable>
+        ) : null}
+        {wide && t.quotes[1] ? <Text style={[styles.quote, styles.quoteRight, { fontFamily: SCRIPT_FONT }]}>{`“ ${t.quotes[1]} ♡`}</Text> : null}
       </LinearGradient>
       )}
 
@@ -107,16 +114,20 @@ export function TeacherHeader({ t, wide }: { t: Storefront; wide: boolean }) {
             ))}
           </View>
           <View style={styles.actions}>
-            <Pressable style={styles.ghost} onPress={() => setFollowing((f) => !f)} accessibilityRole="button">
-              <Text style={styles.ghostText}>{following ? '♥ Following' : '♡ Follow'}</Text>
-            </Pressable>
+            {canFollow ? (
+              <Pressable style={styles.ghost} onPress={() => setFollowing((f) => !f)} accessibilityRole="button">
+                <Text style={styles.ghostText}>{following ? '♥ Following' : '♡ Follow'}</Text>
+              </Pressable>
+            ) : null}
             <Pressable style={styles.ghost} onPress={share} accessibilityRole="button" accessibilityLabel="Share this page">
               <Text style={styles.ghostTextDark}>{shared ? 'Link shared' : '↗ Share'}</Text>
             </Pressable>
-            <Pressable style={styles.primary} accessibilityRole="button" onPress={() => setWriting(true)}>
-              <Icon name="chat" size={16} color={Brand.surface} />
-              <Text style={styles.primaryText}>Message</Text>
-            </Pressable>
+            {canMessage ? (
+              <Pressable style={styles.primary} accessibilityRole="button" onPress={() => setWriting(true)}>
+                <Icon name="chat" size={16} color={Brand.surface} />
+                <Text style={styles.primaryText}>Message</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </View>

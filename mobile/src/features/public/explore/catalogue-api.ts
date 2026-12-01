@@ -81,6 +81,9 @@ export function entriesFromApi(items: readonly Item[], base: string = API_URL): 
   });
 }
 
+/** The values items have, leaving out blanks (an item with no level, say). */
+const present = (counts: Record<string, number>): string[] => Object.keys(counts).filter((v) => v !== '');
+
 /** The sidebar for a catalogue: the design's words, with each figure counted from the items. */
 export function facetsFor(items: readonly CatalogueEntry[]): CatalogueFacets {
   const kinds = facetCounts(items, 'kind');
@@ -88,8 +91,8 @@ export function facetsFor(items: readonly CatalogueEntry[]): CatalogueFacets {
     total: items.length,
     perPage: PER_PAGE,
     kinds: KIND_LABELS.map((k) => ({ ...k, count: kinds[k.value] ?? 0 })),
-    boards: Object.keys(facetCounts(items, 'board')).map((b) => ({ value: b, label: BOARD_LABELS[b] ?? b })),
-    levels: Object.keys(facetCounts(items, 'level')).map((l) => ({ value: l, label: LEVEL_LABELS[l] ?? l })),
+    boards: present(facetCounts(items, 'board')).map((b) => ({ value: b, label: BOARD_LABELS[b] ?? b })),
+    levels: present(facetCounts(items, 'level')).map((l) => ({ value: l, label: LEVEL_LABELS[l] ?? l })),
   };
 }
 

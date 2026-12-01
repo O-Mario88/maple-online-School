@@ -6758,6 +6758,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/{handle}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description e.g. sarah-kimani */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** A teacher's public storefront (no sign-in); its figures, rating and reviews are counted from the database */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description e.g. sarah-kimani */
+                    handle: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The storefront */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Storefront"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/home/": {
         parameters: {
             query?: never;
@@ -7701,6 +7744,69 @@ export interface components {
             rating: number;
             /** Format: int64 */
             reviews: number;
+        };
+        Storefront: {
+            handle: string;
+            name: string;
+            title: string;
+            banner_url: string | null;
+            avatar_url: string | null;
+            intro_video_url: string | null;
+            quotes: string[];
+            tags: string[];
+            about: string[];
+            highlights: string[];
+            badges: {
+                label: string;
+                icon: string;
+            }[];
+            credentials: {
+                title: string;
+                detail: string;
+                icon: string;
+            }[];
+            /** @description The teacher's one-to-one tutoring offer; null when they don't tutor on Maple */
+            tutoring: {
+                subject: string;
+                /** Format: int64 */
+                price_minor: number;
+                currency: string;
+                minutes: number;
+                available: boolean;
+            } | null;
+            /** @description Counted, never stored */
+            figures: {
+                /**
+                 * Format: int64
+                 * @description Learners taught in the teacher's classes or tutoring
+                 */
+                students: number;
+                /** @description Mean tutoring rating to one decimal; 0 with none */
+                rating: number;
+                /** Format: int64 */
+                reviews: number;
+            };
+            /** @description The latest six tutoring reviews with words */
+            reviews: {
+                /** @description First name and initial, e.g. Amina N. */
+                learner: string;
+                rating: number;
+                text: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            courses: {
+                slug: string;
+                /** @enum {string} */
+                kind: "course" | "live" | "paper" | "bootcamp" | "short";
+                title: string;
+                meta: string;
+                photo_url: string | null;
+                /** Format: int64 */
+                price_ugx: number;
+                /** Format: int64 */
+                was_ugx: number | null;
+            }[];
         };
         SitePoint: {
             label: string;

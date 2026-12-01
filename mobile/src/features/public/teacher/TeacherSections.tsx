@@ -1,18 +1,20 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { formatMoney } from '@/lib/finance/fees';
-import type { MockData } from '@/mock';
+import { isServed } from '@/lib/served';
 
 import { Brand } from '../palette';
+import type { TeacherCourse, TeacherPage } from './types';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
-type Storefront = MockData['publicPages']['teacherStorefront'];
+type Storefront = TeacherPage;
 
 const HIGHLIGHT = Maple.warning;
+const MAX_STARS = 5;
 
 function SectionHead({ title, link, onPress }: { title: string; link?: string; onPress?: () => void }) {
   return (
@@ -20,7 +22,7 @@ function SectionHead({ title, link, onPress }: { title: string; link?: string; o
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      {link ? (
+      {link && onPress ? (
         <Pressable onPress={onPress} accessibilityRole="link">
           <Text style={styles.link}>{`${link} →`}</Text>
         </Pressable>
@@ -55,7 +57,7 @@ export function AboutCard({ t, wide }: { t: Storefront; wide: boolean }) {
 export function CredentialsCard({ t }: { t: Storefront }) {
   return (
     <View style={styles.card}>
-      <SectionHead title="Verified Credentials" link="View all" />
+      <SectionHead title="Verified Credentials" />
       {t.credentials.map((c) => (
         <View key={c.title} style={styles.row}>
           <View style={styles.rowIcon}>
@@ -71,6 +73,58 @@ export function CredentialsCard({ t }: { t: Storefront }) {
   );
 }
 
+/** Where a course card opens: its own page when a build serves it (the sample opens its one course page). */
+function courseHref(t: Storefront, c: TeacherCourse) {
+  const href = c.href ?? (t.courseSlug ? (`/courses/${t.courseSlug}` as const) : undefined);
+  return href && isServed(href) ? href : undefined;
+}
+
+function CourseInfo({ c }: { c: TeacherCourse }) {
+  return (
+    <>
+      <View style={[styles.courseThumb, { backgroundColor: c.tint ?? Brand.blue }]}>
+        {c.photo ? (
+          <Image decorative source={c.photo} style={styles.fill} contentFit="cover" />
+        ) : (
+          <>
+            <Icon name="chart" size={30} color={Overlay.whiteA85} />
+            {c.badge ? <Text style={styles.courseBadge}>{c.badge}</Text> : null}
+          </>
+        )}
+      </View>
+      <View style={styles.courseInfo}>
+        <Text style={styles.strong} numberOfLines={2}>
+          {c.title}
+        </Text>
+        <Text style={styles.muted}>{c.meta}</Text>
+        {c.rating != null && c.reviews ? <Text style={styles.body}>{`★ ${c.rating} (${c.reviews})`}</Text> : null}
+        {c.lessons != null && c.hours != null ? (
+          <Text style={styles.muted}>{`${c.lessons} lessons · ${c.hours} hours`}</Text>
+        ) : (
+          <Text style={styles.strong}>{formatMoney(c.priceUGX, 'UGX')}</Text>
+        )}
+      </View>
+    </>
+  );
+}
+
+/** A course card; it opens the course's page only where a build serves one. */
+function CourseCard({ c, href }: { c: TeacherCourse; href: Href | undefined }) {
+  const label = `${c.title}, ${formatMoney(c.priceUGX, 'UGX')}`;
+  if (!href) {
+    return (
+      <View style={styles.course} accessible accessibilityLabel={label}>
+        <CourseInfo c={c} />
+      </View>
+    );
+  }
+  return (
+    <Pressable style={styles.course} onPress={() => router.push(href)} accessibilityRole="link" accessibilityLabel={label}>
+      <CourseInfo c={c} />
+    </Pressable>
+  );
+}
+
 /** The teacher's published courses. */
 export function CoursesRow({ t }: { t: Storefront }) {
   return (
@@ -78,26 +132,7 @@ export function CoursesRow({ t }: { t: Storefront }) {
       <SectionHead title="Popular Subjects" link="View all subjects" onPress={() => router.push('/explore')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
         {t.courses.map((c) => (
-          <Pressable key={c.title} style={styles.course} onPress={() => router.push(`/courses/${t.courseSlug}`)} accessibilityRole="link" accessibilityLabel={`${c.title}, ${formatMoney(c.priceUGX, 'UGX')}`}>
-            <View style={[styles.courseThumb, { backgroundColor: c.tint }]}>
-              {c.photo ? (
-                <Image decorative source={c.photo} style={styles.fill} contentFit="cover" />
-              ) : (
-                <>
-                  <Icon name="chart" size={30} color={Overlay.whiteA85} />
-                  {c.badge ? <Text style={styles.courseBadge}>{c.badge}</Text> : null}
-                </>
-              )}
-            </View>
-            <View style={styles.courseInfo}>
-              <Text style={styles.strong} numberOfLines={2}>
-                {c.title}
-              </Text>
-              <Text style={styles.muted}>{c.meta}</Text>
-              <Text style={styles.body}>{`★ ${c.rating} (${c.reviews})`}</Text>
-              <Text style={styles.muted}>{`${c.lessons} lessons · ${c.hours} hours`}</Text>
-            </View>
-          </Pressable>
+          <CourseCard key={c.title} c={c} href={courseHref(t, c)} />
         ))}
       </ScrollView>
     </View>
@@ -135,15 +170,15 @@ export function ReviewsRow({ t }: { t: Storefront }) {
     <View style={styles.section}>
       <Text style={styles.title} accessibilityRole="header">
         {'★ What Students Say  '}
-        <Text style={styles.muted}>{`${t.rating} out of 5 · based on ${t.reviewCount.toLocaleString('en-US')} reviews`}</Text>
+        <Text style={styles.muted}>{`${t.rating.toFixed(1)} out of 5 · based on ${t.reviewCount.toLocaleString('en-US')} ${t.reviewCount === 1 ? 'review' : 'reviews'}`}</Text>
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
-        {t.reviews.map((r) => (
-          <View key={r.name} style={styles.review}>
+        {t.reviews.map((r, i) => (
+          <View key={`${r.name}-${i}`} style={styles.review}>
             <Text style={styles.strong}>{r.name}</Text>
-            <Text style={styles.muted}>{r.where}</Text>
+            {r.where ? <Text style={styles.muted}>{r.where}</Text> : null}
             <Text style={styles.body}>
-              <Text style={styles.stars}>★★★★★ </Text>
+              <Text style={styles.stars} accessibilityLabel={`${r.stars ?? MAX_STARS} out of ${MAX_STARS} stars`}>{`${'★'.repeat(r.stars ?? MAX_STARS)} `}</Text>
               {r.text}
             </Text>
           </View>

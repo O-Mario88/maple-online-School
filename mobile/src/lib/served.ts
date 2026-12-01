@@ -7,9 +7,8 @@ import type { Href } from 'expo-router';
 
 import { MOCK_DATA } from './mock';
 
-/** Path patterns as the route files name them; `[x]` stands for one segment, `/[handle]` for "/@name". */
+/** Path patterns as the route files name them; `[x]` stands for one segment. */
 export const UNBUILT: readonly string[] = [
-  '/[handle]',
   '/claim-child',
   '/classroom/[slug]',
   '/command/finance/accounting',
@@ -63,7 +62,6 @@ function pathOf(href: Href): string {
 }
 
 function matches(pattern: string, path: string): boolean {
-  if (pattern === '/[handle]') return /^\/@[^/]+$/.test(path);
   const want = pattern.split('/');
   const got = path.split('/');
   return want.length === got.length && want.every((seg, i) => (seg.startsWith('[') ? got[i] !== '' : seg === got[i]));

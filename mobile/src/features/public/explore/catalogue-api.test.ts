@@ -64,4 +64,10 @@ describe('Explore from the API', () => {
     expect(f.kinds.find((k) => k.value === 'paper')?.count).toBe(0);
     expect(f.boards.map((b) => b.value)).toContain('UNEB');
   });
+
+  it('offers no blank board or level in the sidebar', () => {
+    const f = facetsFor(entriesFromApi([item(1), item(2, { board: '', level: '' })], 'http://api.test'));
+    expect(f.boards.map((b) => b.value)).toEqual(['UNEB']);
+    expect(f.levels.map((l) => l.value)).toEqual(['Primary']);
+  });
 });
