@@ -12,12 +12,18 @@ package ops
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
+	"slices"
+	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 )
 
 const (
@@ -211,11 +217,115 @@ func (s *PostgresStore) Recommendations(ctx context.Context, viewer int64, statu
 	return out, nil
 }
 
-// Decide accepts or dismisses one of the viewer's own pending suggestions.
-func (s *PostgresStore) Decide(ctx context.Context, viewer, id int64, status string) error {
-	n, err := dbgen.New(s.pool).DecideRecommendation(ctx, dbgen.DecideRecommendationParams{Status: status, ID: id, Viewer: viewer})
+var (
+	// errChooseTutor is accepting tutors without choosing one of those suggested.
+	errChooseTutor = errors.New("choose a suggested tutor")
+	// errNotInClass is a remedial set for a learner no longer in one of the teacher's classes.
+	errNotInClass = errors.New("learner not in your class")
+)
+
+// Accept acts on one of the viewer's own pending suggestions and records what it did: a remedial set
+// becomes the learner's assigned reading, a check-in is marked done, and tutors book the chosen one
+// (tutor) for the learner, paid from the viewer's wallet. If acting fails, nothing changes.
+func (s *PostgresStore) Accept(ctx context.Context, viewer, id, chosenTutor int64) (map[string]any, error) {
+	var outcome map[string]any
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		rec, err := q.PendingRecommendation(ctx, dbgen.PendingRecommendationParams{ID: id, Viewer: viewer})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("load recommendation: %w", err)
+		}
+		switch rec.RecType {
+		case "remedial_set":
+			outcome, err = assignSet(ctx, q, viewer, rec)
+		case "marketplace_tutor":
+			outcome, err = bookTutor(ctx, q, viewer, rec, chosenTutor)
+		default:
+			outcome = map[string]any{"done": true}
+		}
+		if err != nil {
+			return err
+		}
+		body, err := json.Marshal(outcome)
+		if err != nil {
+			return fmt.Errorf("outcome: %w", err)
+		}
+		if _, err := q.DecideRecommendation(ctx, dbgen.DecideRecommendationParams{Status: "accepted", Outcome: body, ID: id, Viewer: viewer}); err != nil {
+			return fmt.Errorf("accept recommendation: %w", err)
+		}
+		return nil
+	})
+	return outcome, err
+}
+
+// assignSet makes a remedial set the learner's assigned reading from their teacher, and tells the learner
+// what to practise (only that: never their marks or risk).
+func assignSet(ctx context.Context, q *dbgen.Queries, teacher int64, rec dbgen.PendingRecommendationRow) (map[string]any, error) {
+	var p struct {
+		Topic string        `json:"topic"`
+		Items []libraryItem `json:"items"`
+	}
+	if err := json.Unmarshal(rec.PayloadJson, &p); err != nil {
+		return nil, fmt.Errorf("remedial set: %w", err)
+	}
+	class, err := q.TeacherClassWith(ctx, dbgen.TeacherClassWithParams{Student: rec.StudentID, Teacher: teacher, School: rec.TenantID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errNotInClass
+	}
 	if err != nil {
-		return fmt.Errorf("decide recommendation: %w", err)
+		return nil, fmt.Errorf("teacher's class: %w", err)
+	}
+	titles := make([]string, 0, len(p.Items))
+	for _, it := range p.Items {
+		var item pgtype.UUID
+		if err := item.Scan(it.ID); err != nil {
+			return nil, fmt.Errorf("library item %q: %w", it.ID, err)
+		}
+		if err := q.AssignStudyItem(ctx, dbgen.AssignStudyItemParams{
+			Note: "Practice for " + p.Topic, Teacher: pgtype.Int8{Int64: teacher, Valid: true}, ItemID: item,
+			Student: rec.StudentID, ClassID: pgtype.Int8{Int64: class, Valid: true},
+		}); err != nil {
+			return nil, fmt.Errorf("assign %s: %w", it.Title, err)
+		}
+		titles = append(titles, it.Title)
+	}
+	if err := inbox.Notify(ctx, q, rec.StudentID, inbox.Note{
+		Kind: "reading", Title: "Practice set: " + p.Topic, Link: "/learn/library",
+		Body: fmt.Sprintf("Your teacher set you practice for %s: %s. It's in your library.", p.Topic, strings.Join(titles, ", ")),
+	}); err != nil {
+		return nil, err
+	}
+	return map[string]any{"assigned": len(titles), "class": class}, nil
+}
+
+// bookTutor books the chosen tutor (one the suggestion lists) for the learner, paid by the viewer.
+func bookTutor(ctx context.Context, q *dbgen.Queries, payer int64, rec dbgen.PendingRecommendationRow, chosen int64) (map[string]any, error) {
+	var p struct {
+		Tutors []tutor `json:"tutors"`
+	}
+	if err := json.Unmarshal(rec.PayloadJson, &p); err != nil {
+		return nil, fmt.Errorf("tutors: %w", err)
+	}
+	if !slices.ContainsFunc(p.Tutors, func(t tutor) bool { return t.ID == chosen }) {
+		return nil, errChooseTutor
+	}
+	booking, err := tutoring.RequestSession(ctx, q, tutoring.SessionRequest{
+		Payer: payer, Learner: rec.StudentID, Tutor: chosen, Key: fmt.Sprintf("rec-%d", rec.ID),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"booking": booking, "tutor": chosen}, nil
+}
+
+// Dismiss declines one of the viewer's own pending suggestions; it is never offered again.
+func (s *PostgresStore) Dismiss(ctx context.Context, viewer, id int64) error {
+	n, err := dbgen.New(s.pool).DecideRecommendation(ctx, dbgen.DecideRecommendationParams{Status: "dismissed", ID: id, Viewer: viewer})
+	if err != nil {
+		return fmt.Errorf("dismiss recommendation: %w", err)
 	}
 	if n == 0 {
 		return ErrNotFound

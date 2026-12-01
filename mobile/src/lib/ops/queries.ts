@@ -45,16 +45,30 @@ export function useSuggestions(enabled = true) {
   });
 }
 
-/** Accept or dismiss one of the person's suggestions. */
+/**
+ * Accept or dismiss one of the person's suggestions. Accepting acts on it: a remedial set is assigned to the
+ * learner, a check-in is marked done, and tutors book the chosen `tutor` for the child.
+ */
 export function useDecideSuggestion() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, action }: { id: number; action: 'accept' | 'dismiss' }): Promise<void> => {
-      const path = action === 'accept' ? '/api/v1/ops/recommendations/{id}/accept/' : '/api/v1/ops/recommendations/{id}/dismiss/';
-      const { error } = await api.POST(path, { params: { path: { id } } });
-      if (error) fail(error, 'Could not save that. Please try again.');
+    mutationFn: async ({ id, action, tutor }: { id: number; action: 'accept' | 'dismiss'; tutor?: number }): Promise<void> => {
+      if (action === 'dismiss') {
+        const { error } = await api.POST('/api/v1/ops/recommendations/{id}/dismiss/', { params: { path: { id } } });
+        if (error) fail(error, 'Could not save that. Please try again.');
+        return;
+      }
+      const { error } = await api.POST('/api/v1/ops/recommendations/{id}/accept/', {
+        params: { path: { id } },
+        body: tutor ? { tutor } : {},
+      });
+      if (error) fail(error, 'Could not do that. Please try again.');
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['ops', 'suggestions'] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['ops', 'suggestions'] });
+      void client.invalidateQueries({ queryKey: ['tutoring'] });
+      void client.invalidateQueries({ queryKey: ['wallet'] });
+    },
   });
 }
 

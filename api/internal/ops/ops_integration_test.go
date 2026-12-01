@@ -217,7 +217,10 @@ func (s school) weakTopic(t *testing.T, now time.Time) (topic, verified, unverif
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_, _ = s.w.Pool.Exec(ctx, `UPDATE assessments_assessment SET topic_id = NULL WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentassignment WHERE content_item_id IN (SELECT id FROM resources_contentitem WHERE topic_id = $1)`, topic)
 		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM tutor_bookings WHERE tutor_id IN ($1, $2)`, verified, unverified)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM wallet_entries WHERE user_id = $1`, s.parent)
 		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM tutor_profiles WHERE user_id IN ($1, $2)`, verified, unverified)
 		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = $1`, topic)
 		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = $1`, subject)
@@ -346,8 +349,9 @@ func TestRiskTurnsIntoRecommendationsForTeachersAndParents(t *testing.T) {
 	if code := decide(s.teacher, r["id"], "accept"); code != http.StatusNotFound {
 		t.Errorf("a decided suggestion stays decided: %d", code)
 	}
-	if code := decide(s.parent, tutors[0]["id"], "accept"); code != http.StatusOK {
-		t.Errorf("the parent accepts the tutors: %d", code)
+	s.fund(t, 50000)
+	if code, _ := s.accept(s.parent, tutors[0]["id"], map[string]any{"tutor": verified}); code != http.StatusOK {
+		t.Errorf("the parent books one of the tutors: %d", code)
 	}
 	if sum, err := s.store.SweepSchool(ctx, s.id, now); err != nil || sum.Recommended != 0 {
 		t.Fatalf("a dismissed suggestion doesn't come back: %+v %v", sum, err)
@@ -357,6 +361,90 @@ func TestRiskTurnsIntoRecommendationsForTeachersAndParents(t *testing.T) {
 	}
 	if got := s.recs(t, s.teacher, "dismissed"); len(got) != 1 {
 		t.Errorf("listed as dismissed: %v", got)
+	}
+	if got := s.recs(t, s.parent, "accepted"); len(got) != 1 {
+		t.Errorf("listed as accepted: %v", got)
+	}
+}
+
+func (s school) fund(t *testing.T, amount int64) {
+	t.Helper()
+	s.exec(t, `INSERT INTO wallet_entries (user_id, amount_minor, currency, kind, reference) VALUES ($1, $2, 'UGX', 'topup', 'TEST')`, s.parent, amount)
+}
+
+func (s school) accept(who int64, id any, body any) (int, map[string]any) {
+	return s.w.Call(who, http.MethodPost, fmt.Sprintf("%s%d/accept/", recURL, int64(id.(float64))), body)
+}
+
+func TestAcceptingAssignsTheSetAndBooksTheTutor(t *testing.T) {
+	s := newSchool(t)
+	now := time.Now()
+	s.recentWork(t, now)
+	_, verified, unverified := s.weakTopic(t, now)
+	ctx := context.Background()
+	if _, err := s.store.SweepSchool(ctx, s.id, now); err != nil {
+		t.Fatal(err)
+	}
+	teacher := s.recs(t, s.teacher, "pending")
+
+	// The teacher accepts the remedial set: its items become the learner's assigned reading.
+	set := byType(teacher, "remedial_set")[0]
+	code, res := s.accept(s.teacher, set["id"], nil)
+	if code != http.StatusOK || res["outcome"].(map[string]any)["assigned"] != float64(1) {
+		t.Fatalf("accepting assigns the set: %d %v", code, res)
+	}
+	var title, by, kind string
+	if err := s.w.Pool.QueryRow(ctx, `SELECT i.title, a.assigned_by_id::text, a.assignment_type FROM resources_contentassignment a
+		JOIN resources_contentitem i ON i.id = a.content_item_id WHERE a.student_id = $1 AND a.is_active`, s.struggling).Scan(&title, &by, &kind); err != nil {
+		t.Fatalf("the learner's assigned reading: %v", err)
+	}
+	if title != "Fractions practice set" || by != fmt.Sprint(s.teacher) || kind != "recommended" {
+		t.Errorf("assigned by their teacher: %s %s %s", title, by, kind)
+	}
+	if n := s.w.Notes(s.struggling, "reading"); n != 1 {
+		t.Errorf("the learner is told what to practise: %d", n)
+	}
+
+	// A check-in is simply marked done.
+	check := byType(teacher, "intervention")[0]
+	if code, res := s.accept(s.teacher, check["id"], nil); code != http.StatusOK || res["outcome"].(map[string]any)["done"] != true {
+		t.Errorf("a check-in is marked done: %d %v", code, res)
+	}
+
+	// The parent books one of the suggested tutors, paid from their wallet; the tutor sets the time.
+	tutors := byType(s.recs(t, s.parent, "pending"), "marketplace_tutor")[0]
+	if code, _ := s.accept(s.parent, tutors["id"], nil); code != http.StatusBadRequest {
+		t.Errorf("which tutor: want 400, got %d", code)
+	}
+	if code, _ := s.accept(s.parent, tutors["id"], map[string]any{"tutor": unverified}); code != http.StatusBadRequest {
+		t.Errorf("only a tutor the suggestion lists: want 400, got %d", code)
+	}
+	if code, res := s.accept(s.parent, tutors["id"], map[string]any{"tutor": verified}); code != http.StatusPaymentRequired {
+		t.Errorf("an empty wallet: want 402, got %d %v", code, res)
+	}
+	if got := byType(s.recs(t, s.parent, "pending"), "marketplace_tutor"); len(got) != 1 {
+		t.Errorf("still waiting after a failed booking: %v", got)
+	}
+	s.fund(t, 30000)
+	code, res = s.accept(s.parent, tutors["id"], map[string]any{"tutor": verified})
+	if code != http.StatusOK {
+		t.Fatalf("the parent books the tutor: %d %v", code, res)
+	}
+	booking := int64(res["outcome"].(map[string]any)["booking"].(float64))
+	var status string
+	var learner, payer int64
+	if err := s.w.Pool.QueryRow(ctx, `SELECT status, learner_id, payer_id FROM tutor_bookings WHERE id = $1`, booking).Scan(&status, &learner, &payer); err != nil {
+		t.Fatal(err)
+	}
+	if status != "requested" || learner != s.struggling || payer != s.parent {
+		t.Errorf("a session for the child, paid by the parent, waiting for a time: %s %d %d", status, learner, payer)
+	}
+	var balance int64
+	if err := s.w.Pool.QueryRow(ctx, `SELECT COALESCE(sum(amount_minor), 0) FROM wallet_entries WHERE user_id = $1`, s.parent).Scan(&balance); err != nil || balance != 10000 {
+		t.Errorf("the tutor's price (20,000) came out of the parent's wallet: %d %v", balance, err)
+	}
+	if n := s.w.Notes(verified, "tutoring_request"); n != 1 {
+		t.Errorf("the tutor is asked to set a time: %d", n)
 	}
 	if got := s.recs(t, s.parent, "accepted"); len(got) != 1 {
 		t.Errorf("listed as accepted: %v", got)

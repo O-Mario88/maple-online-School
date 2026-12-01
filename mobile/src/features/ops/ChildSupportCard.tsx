@@ -1,6 +1,9 @@
 import { Badge, Body, Card, ErrorText, Loading, Row } from '@/components/ui';
+import { useMe } from '@/lib/auth/auth-context';
 import { tierView, whyLine, worstPerLearner } from '@/lib/ops/present';
 import { useRisk } from '@/lib/ops/queries';
+import { paidSessionStatus } from '@/lib/tutoring/from-api';
+import { useRescueBookings } from '@/lib/tutoring/queries';
 
 const ON_TRACK = 'Doing well with attendance, work and marks.';
 
@@ -10,6 +13,10 @@ const ON_TRACK = 'Doing well with attendance, work and marks.';
  */
 export function ChildSupportCard() {
   const risk = useRisk('low');
+  const me = useMe();
+  const bookings = useRescueBookings();
+  // Tutoring the parent booked for their children, newest first (the API lists requests first).
+  const paid = (bookings.data ?? []).filter((b) => me.data && b.payer === me.data.id).slice(0, 4);
   return (
     <Card title="How your children are doing" subtitle="Checked each night from attendance, work and marks" icon="people">
       {risk.isPending ? <Loading label="Checking how your children are doing" /> : null}
@@ -29,6 +36,9 @@ export function ChildSupportCard() {
           />
         );
       })}
+      {paid.map((b) => (
+        <Row key={`session-${b.id}`} icon="calendar" title={`${b.learner_name} · ${b.subject} with ${b.tutor_name}`} detail={paidSessionStatus(b)} />
+      ))}
     </Card>
   );
 }

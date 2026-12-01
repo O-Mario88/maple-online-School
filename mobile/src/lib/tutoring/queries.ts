@@ -63,3 +63,18 @@ export function useBookRescue() {
   });
 }
 
+
+/** A tutor sets the time of a session a parent booked (`startsAt` is an ISO time), or declines it (refunded in full). */
+export function useAnswerRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, startsAt }: { id: number; startsAt?: string }): Promise<ApiBooking> => {
+      const { data, error } = startsAt
+        ? await api.POST('/api/v1/tutoring/bookings/{id}/schedule/', { params: { path: { id } }, body: { starts_at: startsAt } })
+        : await api.POST('/api/v1/tutoring/bookings/{id}/decline/', { params: { path: { id } } });
+      if (error || !data) fail(error, 'Could not save that. Please try again.');
+      return data;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] }),
+  });
+}

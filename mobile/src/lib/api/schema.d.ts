@@ -2205,6 +2205,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutoring/bookings/{id}/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The tutor sets the time of a requested session (a parent booked it for their child); the child and parent are told */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        starts_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The session */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutorBooking"];
+                    };
+                };
+                /** @description No time, or one that has passed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already scheduled or cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tutoring/bookings/{id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The tutor declines a requested session; it is cancelled and whoever paid is refunded in full */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The session */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutorBooking"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already scheduled or cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/risk/": {
         parameters: {
             query?: never;
@@ -2448,7 +2564,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept one of your pending recommendations */
+        /** Accept one of your pending recommendations, which acts on it: a remedial set becomes the learner's assigned reading (and they are told), a check-in is marked done, and tutors book the chosen one for your child, paid from your wallet, for the tutor to schedule */
         post: {
             parameters: {
                 query?: never;
@@ -2458,9 +2574,19 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description For tutors: which of the suggested tutors to book
+                         */
+                        tutor?: number;
+                    };
+                };
+            };
             responses: {
-                /** @description Accepted */
+                /** @description Accepted, with what it did */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2470,7 +2596,29 @@ export interface paths {
                             /** Format: int64 */
                             id: number;
                             status: string;
+                            /** @description remedial_set: assigned, class. intervention: done. marketplace_tutor: booking, tutor */
+                            outcome: {
+                                [key: string]: unknown;
+                            };
                         };
+                    };
+                };
+                /** @description Tutors: none chosen, or one not suggested */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tutors: your wallet can't pay */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description A student account */
@@ -2483,6 +2631,15 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["NotFound"];
+                /** @description The learner left your class, or the tutor isn't taking sessions */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -9956,17 +10113,25 @@ export interface components {
             tutor: number;
             tutor_name: string;
             subject: string;
+            /**
+             * Format: date-time
+             * @description None while a request waits for the tutor to set a time
+             */
+            starts_at: string | null;
             /** Format: date-time */
-            starts_at: string;
-            /** Format: date-time */
-            ends_at: string;
+            ends_at: string | null;
             minutes: number;
             /** Format: int64 */
             price_minor: number;
             currency: string;
             /** @enum {string} */
-            status: "booked" | "done" | "cancelled";
+            status: "requested" | "booked" | "done" | "cancelled";
             meeting_link: string;
+            /**
+             * Format: int64
+             * @description Who paid when it wasn't the learner (a parent booking for their child), else 0
+             */
+            payer: number;
         };
         WalletEntry: {
             /** Format: int64 */

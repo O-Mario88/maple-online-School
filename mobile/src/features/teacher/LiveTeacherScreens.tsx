@@ -312,7 +312,7 @@ export function LiveTeacherEarnings() {
             key={b.id}
             icon="live"
             title={`${b.learner_name} · ${b.subject || 'Tutoring session'}`}
-            detail={b.starts_at}
+            detail={b.starts_at ?? 'Waiting for you to set a time'}
             badge={<Badge label={b.status} tone={b.status === 'done' ? 'good' : 'info'} />}
           />
         ))}

@@ -27,6 +27,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 )
 
 const prefix = "/api/v1/ops"
@@ -66,7 +67,8 @@ type Store interface {
 	Snapshots(ctx context.Context, viewer int64, minTier string) ([]Snapshot, error)
 	SetStatus(ctx context.Context, viewer, id int64, status string) error
 	Recommendations(ctx context.Context, viewer int64, status string) ([]Recommendation, error)
-	Decide(ctx context.Context, viewer, id int64, status string) error
+	Accept(ctx context.Context, viewer, id, chosenTutor int64) (map[string]any, error)
+	Dismiss(ctx context.Context, viewer, id int64) error
 }
 
 type PostgresStore struct{ pool *pgxpool.Pool }
@@ -280,8 +282,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post("/risk/{id}/acknowledge/", h.setStatus("acknowledged"))
 		r.Post("/risk/{id}/resolve/", h.setStatus("resolved"))
 		r.Get("/recommendations/", h.recommendations)
-		r.Post("/recommendations/{id}/accept/", h.decide("accepted"))
-		r.Post("/recommendations/{id}/dismiss/", h.decide("dismissed"))
+		r.Post("/recommendations/{id}/accept/", h.accept)
+		r.Post("/recommendations/{id}/dismiss/", h.dismiss)
 		r.HandleFunc("/", notFound)
 		r.HandleFunc("/*", notFound)
 	})
@@ -347,21 +349,50 @@ func (h *Handler) recommendations(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(list), "next": nil, "previous": nil, "results": list})
 }
 
-func (h *Handler) decide(status string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-		if err != nil || id <= 0 {
-			notFound(w, r)
+func recID(r *http.Request) int64 {
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	return id
+}
+
+func (h *Handler) accept(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Tutor int64 `json:"tutor"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the tutor to book, or nothing.")
 			return
 		}
-		err = h.store.Decide(r.Context(), identity.UserFrom(r.Context()).ID, id, status)
-		switch {
-		case errors.Is(err, ErrNotFound):
-			notFound(w, r)
-		case err != nil:
-			serverError(w, "decide recommendation", err)
-		default:
-			httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "status": status})
-		}
+	}
+	outcome, err := h.store.Accept(r.Context(), identity.UserFrom(r.Context()).ID, recID(r), in.Tutor)
+	var short tutoring.Shortfall
+	switch {
+	case errors.Is(err, ErrNotFound):
+		notFound(w, r)
+	case errors.Is(err, errChooseTutor):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose one of the suggested tutors.")
+	case errors.Is(err, errNotInClass):
+		httpx.WriteError(w, http.StatusConflict, "not_in_class", "This learner isn't in one of your classes any more.")
+	case errors.Is(err, tutoring.ErrNoTutor):
+		httpx.WriteError(w, http.StatusConflict, "tutor_unavailable", "That tutor isn't taking sessions right now. Choose another.")
+	case errors.As(err, &short):
+		httpx.WriteError(w, http.StatusPaymentRequired, "wallet_short",
+			fmt.Sprintf("Your wallet has UGX %d and this session costs UGX %d. Top up your wallet to book.", short.Balance, short.Price))
+	case err != nil:
+		serverError(w, "accept recommendation", err)
+	default:
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": recID(r), "status": "accepted", "outcome": outcome})
+	}
+}
+
+func (h *Handler) dismiss(w http.ResponseWriter, r *http.Request) {
+	err := h.store.Dismiss(r.Context(), identity.UserFrom(r.Context()).ID, recID(r))
+	switch {
+	case errors.Is(err, ErrNotFound):
+		notFound(w, r)
+	case err != nil:
+		serverError(w, "dismiss recommendation", err)
+	default:
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": recID(r), "status": "dismissed"})
 	}
 }

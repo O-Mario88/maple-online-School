@@ -32,7 +32,7 @@ describe('how a suggestion reads', () => {
         reason: 'Averaging 35% on Fractions over 2 marked tests.',
         items: [{ id: 'a', title: 'Fractions practice set', type: 'worksheet' }],
       }),
-    ).toEqual({ title: 'Remedial set: Fractions', detail: 'Averaging 35% on Fractions over 2 marked tests.', lines: ['Fractions practice set'] });
+    ).toEqual({ title: 'Remedial set: Fractions', detail: 'Averaging 35% on Fractions over 2 marked tests.', lines: ['Fractions practice set'], choices: [] });
   });
 
   it('an intervention: what is happening and what to do', () => {
@@ -40,6 +40,7 @@ describe('how a suggestion reads', () => {
       title: 'Attendance check-in',
       detail: 'Absent 10 and late 0 of 10 school days. Talk with the learner and their family about attendance.',
       lines: [],
+      choices: [],
     });
     expect(suggestionView('intervention', { reason: 'submissions', detail: '2 of 3 pieces of work missing and 0 late.', action: 'Check in.' }).title).toBe('Missing work check-in');
   });
@@ -57,7 +58,11 @@ describe('how a suggestion reads', () => {
     ).toEqual({
       title: 'Tutors for Mathematics',
       detail: 'Your child is finding Mathematics hard at the moment.',
-      lines: ['Ms. Kimani · UGX 25,000 for 50 min · ★ 4.8 (12)', 'Mr. Okello · UGX 20,000 for 30 min · No reviews yet'],
+      lines: [],
+      choices: [
+        { id: 1, label: 'Ms. Kimani · UGX 25,000 for 50 min · ★ 4.8 (12)' },
+        { id: 2, label: 'Mr. Okello · UGX 20,000 for 30 min · No reviews yet' },
+      ],
     });
   });
 });

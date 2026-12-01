@@ -101,8 +101,8 @@ describe('the classes hub from the API', () => {
         { id: 7, bootcamp: 3, bootcamp_title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', position: 8, title: 'Session 8', short: 'Maths Exam Prep', host_name: 'Ms. Achieng', starts_at: '2026-10-19T13:00:00Z', ends_at: '2026-10-19T14:00:00Z', attended: true, replay_url: null },
       ],
       bookings: [
-        { id: 4, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:10:00Z', ends_at: '2026-10-21T06:25:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'cancelled', meeting_link: 'x' },
-        { id: 6, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:15:00Z', ends_at: '2026-10-21T06:30:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'booked', meeting_link: 'https://meet.google.com/x' },
+        { id: 4, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:10:00Z', ends_at: '2026-10-21T06:25:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'cancelled', meeting_link: 'x', payer: 0 },
+        { id: 6, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:15:00Z', ends_at: '2026-10-21T06:30:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'booked', meeting_link: 'https://meet.google.com/x', payer: 0 },
       ],
       camps: [{ id: 3, slug: 'uce', title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', host_name: 'Ms. Achieng', certificate: true, price_minor: 0, currency: 'UGX', starts_on: '2026-09-28', ends_on: '2026-11-08', total: 12, done: 8, status: 'ongoing', enrolled: true }],
     });

@@ -41,6 +41,8 @@ export interface SuggestionView {
   title: string;
   detail: string;
   lines: string[];
+  /** For tutors: each one the parent can book. */
+  choices: { id: number; label: string }[];
 }
 
 type Payload = Record<string, unknown>;
@@ -57,17 +59,18 @@ export function suggestionView(type: string, raw: unknown): SuggestionView {
   const p = (raw ?? {}) as Payload;
   switch (type) {
     case 'remedial_set':
-      return { title: `Remedial set: ${text(p.topic)}`, detail: text(p.reason), lines: list(p.items).map((i) => text(i.title)) };
+      return { title: `Remedial set: ${text(p.topic)}`, detail: text(p.reason), lines: list(p.items).map((i) => text(i.title)), choices: [] };
     case 'intervention':
       return {
         title: p.reason === 'attendance' ? 'Attendance check-in' : 'Missing work check-in',
         detail: [text(p.detail), text(p.action)].filter(Boolean).join(' '),
         lines: [],
+        choices: [],
       };
     case 'marketplace_tutor':
-      return { title: `Tutors for ${text(p.subject)}`, detail: text(p.reason), lines: list(p.tutors).map(tutorLine) };
+      return { title: `Tutors for ${text(p.subject)}`, detail: text(p.reason), lines: [], choices: list(p.tutors).map((t) => ({ id: num(t.id), label: tutorLine(t) })) };
     default:
-      return { title: 'Suggestion', detail: text(p.reason), lines: [] };
+      return { title: 'Suggestion', detail: text(p.reason), lines: [], choices: [] };
   }
 }
 

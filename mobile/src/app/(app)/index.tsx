@@ -6,6 +6,7 @@ import { HomeStats } from '@/features/home/HomeStats';
 import { LearnersEntryCard } from '@/features/insights/LearnersEntryCard';
 import { ChildSupportCard } from '@/features/ops/ChildSupportCard';
 import { SuggestionsCard } from '@/features/ops/SuggestionsCard';
+import { TutoringRequestsCard } from '@/features/ops/TutoringRequestsCard';
 import { AttendanceSection } from '@/features/learner/AttendanceSection';
 import { ChildrenCard } from '@/features/parent/ChildrenCard';
 import {
@@ -222,6 +223,7 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
           <TodaySection />
           <LearnersEntryCard />
           <SuggestionsCard title="Suggested next steps" subtitle="From last night’s check: remedial sets and check-ins for your learners" />
+          <TutoringRequestsCard />
           <ClassesSection />
           <TeacherWorkSection />
           <ReportsSection staff />

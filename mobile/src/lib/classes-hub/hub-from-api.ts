@@ -5,7 +5,7 @@ import { schoolDay, timeOfDay } from '@/lib/format/dates';
 import type { components } from '@/lib/api/schema';
 import { addDays } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
-import { type ApiBooking, type ApiTutor, type ApiWallet, hubTutor, rescueSession, subjectIcon } from '@/lib/tutoring/from-api';
+import { type ApiBooking, type ApiTutor, type ApiWallet, hubTutor, onSchedule, rescueSession, subjectIcon } from '@/lib/tutoring/from-api';
 
 import { type ClassesHub, HUB_COPY, type HubLiveClass, type HubSession, NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
 
@@ -160,7 +160,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
   const sessions: HubSession[] = [
     ...scheduled.map(schoolSession),
     ...input.campSessions.map(campSession).map((x) => ({ ...x, remindItem: `camp:${x.sessionId}` })),
-    ...input.bookings.filter((b) => b.status !== 'cancelled').map(rescueSession),
+    ...onSchedule(input.bookings).map(rescueSession),
     ...input.openClasses.filter((c) => c.saved).map(openSession).filter((x) => !offered.has(x.id)),
   ].sort(byStart);
   const reminded = new Set(input.reminders);
