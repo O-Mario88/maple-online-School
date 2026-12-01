@@ -125,7 +125,7 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
 | 2 | `/claim-child` | Public & shared | Not served (Page not found) | Wired (5b725fb) |
 | 3 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | Waiting: needs a video provider (Edwin, 2026-12-01: skip for now; classes open the meeting room) |
-| 4 | `/consent` | Public & shared | Not served (Page not found) | To wire |
+| 4 | `/consent` | Public & shared | Not served (Page not found) | Waiting: consent policy and legal text, T-44/D5 (Edwin, 2026-12-01: hold; under-18s join by school or a parent's claim code) |
 | 5 | `/copilot` | Public & shared | Generic screen on the API (not the design) | To wire |
 | 6 | `/counseling/[session]` | Public & shared | Not served (Page not found) | To wire |
 | 7 | `/courses/[slug]` | Public & shared | Not served (Page not found) | To wire |
@@ -133,7 +133,7 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 | 9 | `/digest` | Public & shared | Not served (Page not found) | To wire |
 | 10 | `/event` | Public & shared | Not served (Page not found) | To wire |
 | 11 | `/get-started` | Public & shared | Not served (Page not found) | To wire |
-| 12 | `/guardian-consent` | Public & shared | Not served (Page not found) | To wire |
+| 12 | `/guardian-consent` | Public & shared | Not served (Page not found) | Waiting: as `/consent`, plus an SMS/WhatsApp sender |
 | 13 | `/help` | Public & shared | Not served (Page not found) | To wire |
 | 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | To wire |
 | 15 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | To wire |
