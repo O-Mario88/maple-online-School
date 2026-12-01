@@ -11,10 +11,15 @@ import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Button } from '@/components/ui/primitives';
 import { Maple, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
-import { FOOTER_COLUMNS, type FooterLink, LEGAL_LINKS, validEmail } from '@/lib/public-footer';
+import { FOOTER_COLUMNS, type FooterLink, LEGAL_LINKS as ALL_LEGAL_LINKS, validEmail } from '@/lib/public-footer';
+import { isServed } from '@/lib/served';
 
 import { HAS_SOCIAL, SocialLinks } from './SocialLinks';
 import { StoreButtons } from './StoreButtons';
+
+// Only links to pages a real build serves (T-06); a column left with none is dropped.
+const LEGAL_LINKS = ALL_LEGAL_LINKS.filter((l) => isServed(l.href));
+const COLUMNS = FOOTER_COLUMNS.map((c) => ({ ...c, links: c.links.filter((l) => isServed(l.href)) })).filter((c) => c.links.length > 0);
 
 /** One row, as the design: brand, the four columns, a rule and Stay in the Loop. */
 const XL = 1600;
@@ -71,7 +76,7 @@ function Footer() {
   const year = new Date().getFullYear();
   const columns = (
     <View style={[styles.columns, narrow && styles.columnsWrap]}>
-      {FOOTER_COLUMNS.map((c) => (
+      {COLUMNS.map((c) => (
         <View key={c.title} style={[styles.column, narrow && styles.columnHalf]}>
           <Text style={styles.heading} accessibilityRole="header">
             {c.title}

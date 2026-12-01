@@ -12,6 +12,7 @@ import type { NavItem } from '@/mock/portal';
 import { openMenuPage } from '@/lib/menu-nav';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { isServed } from '@/lib/served';
 
 const AVATAR = Maple.blue;
 
@@ -76,9 +77,11 @@ function Top({ school, name, notifications }: { school: string; name: string; no
         <Icon name="bell" size={25} color={NAVY} />
         {notifications > 0 ? <View style={styles.dot} /> : null}
       </Pressable>
-      <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
-        <Icon name="help" size={25} color={NAVY} />
-      </Pressable>
+      {isServed('/help') ? (
+        <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
+          <Icon name="help" size={25} color={NAVY} />
+        </Pressable>
+      ) : null}
       <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${name}. Switch mode`}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials(name)}</Text>

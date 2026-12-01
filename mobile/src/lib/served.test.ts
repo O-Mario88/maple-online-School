@@ -1,0 +1,45 @@
+import fs from 'fs';
+import path from 'path';
+
+import { isServed, UNBUILT } from './served';
+
+const APP = path.join(__dirname, '..', 'app');
+
+/** Every route file's path pattern, with (group) folders dropped: "learn/library/[id]". */
+function routePatterns(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.tsx') && !e.name.startsWith('_') && !e.name.startsWith('+')) {
+        out.push(path.relative(APP, p).replace(/\([^)]*\)\//g, '').replace(/\.tsx$/, '').replace(/\/index$/, ''));
+      }
+    }
+  };
+  walk(APP);
+  return out;
+}
+
+describe('the routes a real build does not serve (T-06, D2)', () => {
+  it('names only route files that exist', () => {
+    const routes = routePatterns();
+    expect(UNBUILT.filter((r) => !routes.includes(r.slice(1)))).toEqual([]);
+  });
+
+  it('matches paths, dynamic segments, query strings and @handles', () => {
+    expect(isServed('/help')).toBe(false);
+    expect(isServed('/universities/kampala-lakes-university')).toBe(false);
+    expect(isServed({ pathname: '/explore', params: { kind: 'live' } })).toBe(false);
+    expect(isServed('/explore?q=maths')).toBe(false);
+    expect(isServed('/@sarah-kimani')).toBe(false);
+    expect(isServed('/curriculums')).toBe(true);
+    expect(isServed('/terms')).toBe(true);
+    expect(isServed('/learn/library/12')).toBe(true);
+    expect(isServed('/schools-network')).toBe(true);
+  });
+
+  it('serves everything in sample builds', () => {
+    expect(isServed('/help', true)).toBe(true);
+  });
+});

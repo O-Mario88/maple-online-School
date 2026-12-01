@@ -12,6 +12,7 @@ import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { isServed } from '@/lib/served';
 
 import { HomeNav } from '../HomeNav';
 import { CARD_SHADOW } from '../palette';
@@ -89,7 +90,7 @@ function Hero({ wide, onWatch }: { wide: boolean; onWatch: () => void }) {
           </Text>
           <Text style={styles.lead}>{HERO_COPY.sub}</Text>
           <View style={styles.ctas}>
-            <Button variant="accent" size="large" icon="book" label={HERO_COPY.find.label} onPress={() => go(HERO_COPY.find.href)} />
+            {isServed(HERO_COPY.find.href) ? <Button variant="accent" size="large" icon="book" label={HERO_COPY.find.label} onPress={() => go(HERO_COPY.find.href)} /> : null}
             <Button variant="inverse" size="large" icon="play" label={HERO_COPY.watch} onPress={onWatch} />
           </View>
         </View>
@@ -144,9 +145,11 @@ function BoardCard({ board: b, wide }: { board: Board; wide: boolean }) {
       </Text>
       <Text style={styles.cardBody}>{b.body}</Text>
       {/* A real link (an <a> on the web), so it can be opened in a new tab and followed by search engines. */}
-      <Link href={b.href as Href} style={styles.cardLink} accessibilityLabel={`${b.link}: ${b.title}`}>
-        {`${b.link} →`}
-      </Link>
+      {isServed(b.href as Href) ? (
+        <Link href={b.href as Href} style={styles.cardLink} accessibilityLabel={`${b.link}: ${b.title}`}>
+          {`${b.link} →`}
+        </Link>
+      ) : null}
     </View>
   );
 }

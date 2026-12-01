@@ -20,6 +20,7 @@ import { isNarrowPhone } from '@/lib/layout';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
+import { isServed } from '@/lib/served';
 
 
 /** The parent and school-admin desktop top bar's height at the designs' scale. */
@@ -252,7 +253,7 @@ export function SchoolTopBar({
       </View>
       <SearchField placeholder={search} style={styles.schoolSearch} />
       <View style={styles.flex} />
-      {help ? (
+      {help && isServed('/help') ? (
         <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
           <Icon name="help" size={28} color={NAVY} />
         </Pressable>
@@ -328,7 +329,7 @@ export function SchoolPhoneTop({ initial, notifications, help = false }: { initi
     <PhoneTop
       right={
         <>
-          {help ? (
+          {help && isServed('/help') ? (
             <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
               <Icon name="help" size={30} color={NAVY} />
             </Pressable>

@@ -9,13 +9,14 @@ import { Brand } from '@/features/public/palette';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { useUiScaleRef } from '@/lib/ui-scale';
+import { isServed } from '@/lib/served';
 
 /** The light blue page behind the sign-in, onboarding and consent references. */
 export const AUTH_SKY = Maple.blueSelected;
 
 function Logo({ small = false }: { small?: boolean }) {
   return (
-    <Pressable style={styles.logo} onPress={() => router.push('/welcome')} accessibilityRole="link" accessibilityLabel="Maple home">
+    <Pressable style={styles.logo} onPress={() => router.push(isServed('/welcome') ? '/welcome' : '/')} accessibilityRole="link" accessibilityLabel="Maple home">
       <MapleLogo markStyle={small ? styles.leafSmall : styles.leaf} />
     </Pressable>
   );
@@ -38,12 +39,13 @@ export function AuthTopBar({ width, trailing }: { width: number; trailing?: Reac
       <Logo />
       <View style={styles.actions}>
         <Language />
-        {trailing ?? (
-          <Pressable style={styles.action} onPress={() => router.push('/help')} accessibilityRole="link">
-            <Icon name="help" size={21} color={Brand.ink} />
-            <Text style={styles.actionText}>Help</Text>
-          </Pressable>
-        )}
+        {trailing ??
+          (isServed('/help') ? (
+            <Pressable style={styles.action} onPress={() => router.push('/help')} accessibilityRole="link">
+              <Icon name="help" size={21} color={Brand.ink} />
+              <Text style={styles.actionText}>Help</Text>
+            </Pressable>
+          ) : null)}
       </View>
     </View>
   );

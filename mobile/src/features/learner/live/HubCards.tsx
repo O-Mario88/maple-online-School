@@ -13,6 +13,7 @@ import { BLUE, BODY, GREEN, INK, LiveBadge } from './HubSchedule';
 import type { Hub, HubState, Tutor } from './useLiveHub';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
+import { isServed } from '@/lib/served';
 
 const ugx = (n: number) => formatMoney(n, 'UGX');
 const STAR = Maple.warning;
@@ -246,11 +247,11 @@ export function BootcampRow({ b, s }: { b: Camp; s: HubState }) {
         <Pressable style={[styles.campBtn, styles.classJoin]} onPress={() => s.joinCamp(b)} accessibilityRole="button" accessibilityLabel={`Join ${b.title}`}>
           <Text style={[styles.classBtnText, styles.white]}>Join Now</Text>
         </Pressable>
-      ) : (
+      ) : isServed(`/live/${b.slug}`) ? (
         <Pressable style={[styles.campBtn, styles.soft]} onPress={() => router.push(`/live/${b.slug}`)} accessibilityRole="link" accessibilityLabel={`View details for ${b.title}`}>
           <Text style={styles.classBtnText}>View Details</Text>
         </Pressable>
-      )}
+      ) : null}
     </View>
   );
 }

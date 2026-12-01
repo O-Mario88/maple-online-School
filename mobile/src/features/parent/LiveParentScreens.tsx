@@ -9,6 +9,7 @@ import { dueLabel } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
 import { useReports } from '@/lib/reports/queries';
+import { isServed } from '@/lib/served';
 
 export function LiveFamilyAcademics() {
   const now = new Date();
@@ -34,8 +35,14 @@ export function LiveFamilyAcademics() {
       <Card title="Your linked children" icon="people">
         {children.length === 0 ? (
           <>
-            <Body muted>No children linked yet. Claim your child with the code or QR card from their school.</Body>
-            <Button label="Claim a child" icon="qr" onPress={() => router.push('/claim-child')} />
+            {isServed('/claim-child') ? (
+              <>
+                <Body muted>No children linked yet. Claim your child with the code or QR card from their school.</Body>
+                <Button label="Claim a child" icon="qr" onPress={() => router.push('/claim-child')} />
+              </>
+            ) : (
+              <Body muted>No children linked yet. Ask your child’s school to link your account.</Body>
+            )}
           </>
         ) : null}
         {children.map((c) => (

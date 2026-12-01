@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Sheet } from '@/components/ui/Sheet';
 import { useStartFree } from '@/lib/auth/auth-context';
+import { isServed } from '@/lib/served';
 
 import { Brand } from './palette';
 import { Maple } from '@/constants/maple';
@@ -41,7 +42,13 @@ const LINK_ROUTES: Readonly<Record<NavLink, Href>> = {
   About: '/about',
 };
 /** Every section of the public site with where it goes: the phone menu lists these. */
-export const PUBLIC_MENU: readonly { label: NavLink; href: Href }[] = (['Home', 'Explore', 'Live Classes', 'Past Papers', 'Shorts', 'Curriculums', 'For Schools', 'For Teachers', 'Pricing', 'About'] as const).map((label) => ({ label, href: LINK_ROUTES[label] }));
+export const PUBLIC_MENU: readonly { label: NavLink; href: Href }[] = (['Home', 'Explore', 'Live Classes', 'Past Papers', 'Shorts', 'Curriculums', 'For Schools', 'For Teachers', 'Pricing', 'About'] as const)
+  .map((label) => ({ label, href: LINK_ROUTES[label] }))
+  .filter((x) => isServed(x.href));
+/** Where the logo goes: the homepage, or the start page while a real build has no homepage. */
+const HOME: Href = isServed('/welcome') ? '/welcome' : '/';
+/** The catalogue search needs the Explore page. */
+const SEARCH = isServed('/explore');
 /** Where a breadcrumb goes: a section of the site by name, otherwise a catalogue search for its first word. */
 export function crumbHref(label: string): Href {
   const section = (LINK_ROUTES as Readonly<Record<string, Href>>)[label];
@@ -68,7 +75,8 @@ export function HomeNav({ wide, active = 'Home', fullWidth = false, links: own, 
   const { width } = useWindowDimensions();
   // Visitors start free, without an account; they sign up later, once they trust Maple.
   const startFree = useStartFree();
-  const all = own ?? LINKS;
+  // Only sections a real build serves (T-06).
+  const all = (own ?? LINKS).filter((l) => isServed(LINK_ROUTES[l]));
   const links = fullWidth || width >= ALL_LINKS_WIDTH ? all : all.slice(0, SHORT_LINKS);
   const t = tall && wide;
   // Eight links and a search box need the tighter spacing the past paper reference uses.
@@ -82,7 +90,7 @@ export function HomeNav({ wide, active = 'Home', fullWidth = false, links: own, 
   };
   return (
     <View style={[styles.bar, t && styles.barTall, !wide && styles.barNarrow]} role="banner">
-      <Pressable style={[styles.brand, t && styles.brandTall]} accessibilityRole="link" accessibilityLabel="Maple Online School Learning Without Borders, home" onPress={() => router.push('/welcome')}>
+      <Pressable style={[styles.brand, t && styles.brandTall]} accessibilityRole="link" accessibilityLabel="Maple Online School Learning Without Borders, home" onPress={() => router.push(HOME)}>
         <MapleLogo markStyle={[styles.leaf, t && styles.leafTall, !wide && styles.leafNarrow]} markOnly={!wide && width < NAME_MIN} />
       </Pressable>
       {wide ? (
@@ -103,7 +111,7 @@ export function HomeNav({ wide, active = 'Home', fullWidth = false, links: own, 
       <View style={[styles.actions, !wide && styles.actionsNarrow]}>
         {wide ? (
           <>
-            {searchPlaceholder ? (
+            {!SEARCH ? null : searchPlaceholder ? (
               <View style={[styles.searchBox, dense && styles.searchBoxDense]}>
                 <Icon name="search" size={17} color={Brand.body} />
                 <TextInput
