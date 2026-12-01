@@ -122,6 +122,10 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 The course page `/courses/[slug]` is wired (6099fd3 API, 4093168 seed, 032be1a app): totals, rating bars and
 the teacher's figures are counted; a learner count, writing a review and the trailer video are hidden until
 Maple records enrolments, takes reviews on the page and hosts video (the trailer photo still has a printed play button).
+The live class page `/live/[slug]` is wired onto bootcamps (780db26 and c422788 API, 6b7f5a7 seed, f542319 app): the
+countdown runs from the first session, seats are counted from enrolments and enrolment stops at the page's
+capacity, and Register enrols a signed-in learner from their wallet (topping up waits for mobile money). The
+hero photo still has a printed save circle; saving and the introduction video are hidden.
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
@@ -134,11 +138,11 @@ Maple records enrolments, takes reviews on the page and hosts video (the trailer
 | 7 | `/courses/[slug]` | Public & shared | Not served (Page not found) | Wired (032be1a) |
 | 8 | `/design-system` | Public & shared | Not served (Page not found) | Not for real builds: a developer page |
 | 9 | `/digest` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
-| 10 | `/event` | Public & shared | Not served (Page not found) | To wire |
+| 10 | `/event` | Public & shared | Not served (Page not found) | Covered by `/live/[slug]`: an older draft of the same live event page with no slug, so it can't show one event; only sample builds and the held Shorts player link to it |
 | 11 | `/get-started` | Public & shared | Not served (Page not found) | To wire |
 | 12 | `/guardian-consent` | Public & shared | Not served (Page not found) | Waiting: as `/consent`, plus an SMS/WhatsApp sender |
 | 13 | `/help` | Public & shared | Not served (Page not found) | To wire |
-| 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | Wired (f542319) |
 | 15 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
 | 16 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Not served (Page not found) | To wire |
 | 17 | `/pay` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
