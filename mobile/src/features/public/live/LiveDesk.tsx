@@ -55,9 +55,11 @@ function Hero({ s }: { s: Session }) {
         <Icon name="share" size={12} color={Brand.ink} />
         <Text style={styles.shareText}>Share</Text>
       </Pressable>
-      <Pressable style={styles.heart} onPress={() => setSaved((v) => !v)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
-        <Icon name="heart" size={13} color={saved ? Palette.red400c : Brand.surface} />
-      </Pressable>
+      {s.canSave === false ? null : (
+        <Pressable style={styles.heart} onPress={() => setSaved((v) => !v)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
+          <Icon name="heart" size={13} color={saved ? Palette.red400c : Brand.surface} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -81,7 +83,7 @@ function Features({ s }: { s: Session }) {
 }
 
 /** The live class page on desktop, positioned in the reference's pixels. */
-export function LiveDesk({ s }: { s: Session }) {
+export function LiveDesk({ s, onRegister }: { s: Session; onRegister?: () => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Overview');
   return (
     <View style={styles.canvas}>
@@ -121,7 +123,7 @@ export function LiveDesk({ s }: { s: Session }) {
         <TeacherCard s={s} />
       </View>
       <View style={[styles.box, styles.booking]}>
-        <LiveBooking s={s} />
+        <LiveBooking s={s} onRegister={onRegister} />
       </View>
       <View style={styles.more}>
         <MoreLive s={s} />

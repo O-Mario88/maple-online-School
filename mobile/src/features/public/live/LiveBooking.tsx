@@ -6,13 +6,14 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { formatMoney } from '@/lib/finance/fees';
 import { calendarLink, seatsLeft, timeLeft } from '@/lib/live-event';
-import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-export type Session = MockData['publicPages']['liveSession'];
+import type { LivePage } from './types';
+
+export type Session = LivePage;
 
 const TICK_MS = 1000;
 const SEAT_BAR = [Maple.error, Palette.orange400b] as const;
@@ -31,18 +32,26 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+/** Sample builds register through the sample checkout; real pages pass their own. */
 export function register(): void {
   router.push('/checkout');
+}
+
+/** The seat counter's heading: fully booked, a warning when few are left, or how many are left. */
+function seatsTitle(left: number, low: boolean, full: boolean): string {
+  if (full) return 'Fully booked';
+  return low ? `Only ${left} seats left!` : `${left} seats left`;
 }
 
 /**
  * Countdown, seat counter, price, one-tap register and add-to-calendar, as the
  * live class reference draws them. Desktop sizes are the reference's pixels.
  */
-export function LiveBooking({ s, phone = false }: { s: Session; phone?: boolean }) {
+export function LiveBooking({ s, phone = false, onRegister = register }: { s: Session; phone?: boolean; onRegister?: () => void }) {
   const now = useNow();
   const t = timeLeft(s.startUTC, now);
-  const seats = seatsLeft(s.booked, s.capacity);
+  // Without a seat limit there is nothing to count down, so the counter is left out.
+  const seats = s.capacity ? seatsLeft(s.booked, s.capacity) : null;
   const off = s.wasUGX > s.priceUGX ? Math.round(((s.wasUGX - s.priceUGX) / s.wasUGX) * 100) : 0;
   const units = [
     { value: t.days, label: 'Days' },
@@ -66,19 +75,21 @@ export function LiveBooking({ s, phone = false }: { s: Session; phone?: boolean 
         ))}
       </View>
 
-      <View style={[styles.seats, p && styles.seatsP]}>
-        <View style={styles.seatsHead}>
-          <Text style={styles.fire}>🔥</Text>
-          <Text style={[styles.seatsTitle, p && styles.seatsTitleP]}>{seats.full ? 'Fully booked' : `Only ${seats.left} seats left!`}</Text>
+      {seats ? (
+        <View style={[styles.seats, p && styles.seatsP]}>
+          <View style={styles.seatsHead}>
+            <Text style={styles.fire}>🔥</Text>
+            <Text style={[styles.seatsTitle, p && styles.seatsTitleP]}>{seatsTitle(seats.left, seats.low, seats.full)}</Text>
+          </View>
+          <View style={styles.track}>
+            <LinearGradient colors={SEAT_BAR} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${seats.booked * 100}%` }]} />
+          </View>
+          <View style={styles.seatsFoot}>
+            <Text style={[styles.small, p && styles.smallP]}>{`${s.booked} booked of ${s.capacity} seats`}</Text>
+            <Text style={[styles.small, p && styles.smallP]}>{String(s.capacity)}</Text>
+          </View>
         </View>
-        <View style={styles.track}>
-          <LinearGradient colors={SEAT_BAR} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${seats.booked * 100}%` }]} />
-        </View>
-        <View style={styles.seatsFoot}>
-          <Text style={[styles.small, p && styles.smallP]}>{`${s.booked} booked of ${s.capacity} seats`}</Text>
-          <Text style={[styles.small, p && styles.smallP]}>{String(s.capacity)}</Text>
-        </View>
-      </View>
+      ) : null}
 
       <View style={[styles.priceRow, p && styles.priceRowP]}>
         <Text style={[styles.price, p && styles.priceP]}>{formatMoney(s.priceUGX, 'UGX')}</Text>
@@ -92,7 +103,7 @@ export function LiveBooking({ s, phone = false }: { s: Session; phone?: boolean 
       </View>
       <Text style={[styles.access, p && styles.accessP]}>{s.access.replace(/ · /g, ' • ')}</Text>
 
-      <Pressable style={[styles.primary, p && styles.primaryP]} onPress={register} accessibilityRole="button">
+      <Pressable style={[styles.primary, p && styles.primaryP]} onPress={onRegister} accessibilityRole="button">
         <Icon name="calendar" size={p ? 17 : 15} color={Brand.surface} />
         <Text style={[styles.primaryText, p && styles.btnTextP]}>Register for This Live Class</Text>
       </Pressable>

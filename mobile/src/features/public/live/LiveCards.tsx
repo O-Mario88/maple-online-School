@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { formatMoney } from '@/lib/finance/fees';
+import { initials } from '@/lib/layout';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import type { Session } from './LiveBooking';
@@ -89,7 +90,13 @@ export function TeacherCard({ s, phone = false }: { s: Session; phone?: boolean 
       </Text>
       <View style={styles.tHead}>
         <View>
-          <Image source={t.photo} style={styles.tPhoto} contentFit="cover" accessibilityLabel={t.name} />
+          {t.photo ? (
+            <Image source={t.photo} style={styles.tPhoto} contentFit="cover" accessibilityLabel={t.name} />
+          ) : (
+            <View style={[styles.tPhoto, styles.noPhoto]}>
+              <Text style={styles.noPhotoText}>{initials(t.name)}</Text>
+            </View>
+          )}
           <View style={styles.tPhotoBadge}>
             <Tick size={13} color={Brand.blue} />
           </View>
@@ -122,9 +129,11 @@ export function TeacherCard({ s, phone = false }: { s: Session; phone?: boolean 
         ))}
       </View>
       <Text style={[styles.tBio, p && styles.bodyP]}>{t.bio}</Text>
-      <Pressable style={[styles.profile, p && styles.profileP]} onPress={() => router.push(`/@${t.handle}`)} accessibilityRole="link">
-        <Text style={[styles.profileText, p && styles.profileTextP]}>View Full Profile →</Text>
-      </Pressable>
+      {t.handle ? (
+        <Pressable style={[styles.profile, p && styles.profileP]} onPress={() => router.push(`/@${t.handle}`)} accessibilityRole="link">
+          <Text style={[styles.profileText, p && styles.profileTextP]}>View Full Profile →</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -133,8 +142,14 @@ export function MoreLive({ s, phone = false }: { s: Session; phone?: boolean }) 
   const cards = s.more.map((m) => {
     const live = m.status === 'live';
     return (
-      <Pressable key={m.title} style={[styles.more, phone && styles.moreP]} onPress={() => router.push(`/live/${s.slug}`)} accessibilityRole="link" accessibilityLabel={`${m.title}, ${m.when}`}>
-        <Image decorative source={m.photo} style={styles.moreThumb} contentFit="cover" />
+      <Pressable key={m.title} style={[styles.more, phone && styles.moreP]} onPress={() => router.push(m.slug ? `/live/${m.slug}` : '/explore')} accessibilityRole="link" accessibilityLabel={`${m.title}, ${m.when}`}>
+        {m.photo ? (
+          <Image decorative source={m.photo} style={styles.moreThumb} contentFit="cover" />
+        ) : (
+          <View style={[styles.moreThumb, styles.noPhoto]}>
+            <Icon name="video" size={26} color={Brand.surface} />
+          </View>
+        )}
         <View style={styles.flex}>
           <View style={[styles.morePill, { backgroundColor: live ? Brand.live : Maple.blue }]}>
             <Text style={styles.morePillText}>{live ? '(•) LIVE' : '(•) UPCOMING'}</Text>
@@ -145,10 +160,12 @@ export function MoreLive({ s, phone = false }: { s: Session; phone?: boolean }) 
           <Text style={styles.moreWhen}>{m.when}</Text>
           <View style={styles.moreFoot}>
             <Text style={styles.morePrice}>{formatMoney(m.priceUGX, 'UGX')}</Text>
-            <View style={styles.moreSeats}>
-              <Icon name="people" size={13} color={Maple.body} />
-              <Text style={styles.moreWhen}>{String(m.seats)}</Text>
-            </View>
+            {m.seats === undefined ? null : (
+              <View style={styles.moreSeats} accessibilityLabel={`${m.seats} seats left`}>
+                <Icon name="people" size={13} color={Maple.body} />
+                <Text style={styles.moreWhen}>{String(m.seats)}</Text>
+              </View>
+            )}
           </View>
         </View>
       </Pressable>
@@ -209,6 +226,8 @@ const styles = StyleSheet.create({
 
   tHead: { flexDirection: 'row', gap: 12, marginTop: 12 },
   tPhoto: { width: 74, height: 74, borderRadius: 37 },
+  noPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.blue },
+  noPhotoText: { fontSize: 22, fontWeight: '700', color: Brand.surface },
   tPhotoBadge: { position: 'absolute', right: 2, bottom: 4, borderRadius: 8, borderWidth: 1.5, borderColor: Brand.surface },
   tNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   tName: { fontSize: 13, fontWeight: '700', color: Brand.ink },

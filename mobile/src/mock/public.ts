@@ -485,6 +485,7 @@ export const liveSession = {
       { value: '4.9', label: '(1,240 reviews)', icon: 'star' as const, color: Maple.warning },
     ],
     bio: 'Ms. Sarah is a passionate Mathematics teacher with over 10 years of experience helping learners excel in UNEB examinations. Her teaching is practical, engaging and focused on real exam success.',
+    rating: { value: '4.9', reviews: '1,240' },
   },
   more: [
     { title: 'English P7 Revision Bootcamp', when: 'Sat, Nov 14 • 10:00 AM', priceUGX: 40000, seats: 88, status: 'live' as LiveStatus, photo: photos.liveMore[0] },

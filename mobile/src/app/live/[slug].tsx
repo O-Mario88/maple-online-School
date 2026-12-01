@@ -1,45 +1,104 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState } from '@/components/ui';
+import { Button, EmptyState, Loading } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { EXPLORE_LINKS, HomeNav } from '@/features/public/HomeNav';
+import { useLiveClass } from '@/features/public/live/live-api';
+import { register } from '@/features/public/live/LiveBooking';
 import { LIVE_REF_WIDTH, LiveDesk } from '@/features/public/live/LiveDesk';
 import { LivePhone } from '@/features/public/live/LivePhone';
+import type { LivePage } from '@/features/public/live/types';
 import { Brand } from '@/features/public/palette';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { LightOnly } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth/auth-context';
+import { useEnrolBootcamp } from '@/lib/bootcamps/queries';
 import { mockData } from '@/lib/mock';
+import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 
 /** From this width the page is the reference itself, scaled to fit. */
 const DESKTOP_MIN = 1200;
+// For useSyncExternalStore: false while the static page renders and hydrates, true once the browser draws.
+const NEVER_CHANGES = () => () => undefined;
+const IN_BROWSER = () => true;
+const ON_SERVER = () => false;
 
-/** Inventory 9: a public live class or bootcamp page anyone can open from a shared link. */
+function Message({ wide, title, body, action }: { wide: boolean; title: string; body: string; action?: ReactNode }) {
+  return (
+    <LightOnly>
+      <SafeAreaView style={styles.safe}>
+        <HomeNav wide={wide} active="Live Classes" />
+        <EmptyState icon="search" title={title} body={body} action={action} />
+      </SafeAreaView>
+    </LightOnly>
+  );
+}
+
+/**
+ * Registering: sample builds go to the sample checkout; real pages send visitors to sign in, and enrol a
+ * signed-in learner in the bootcamp (paid from their wallet), then open their live classes.
+ */
+function useRegister(page: LivePage | null): () => void {
+  const { status } = useAuth();
+  const enrol = useEnrolBootcamp();
+  const id = page?.bootcampId;
+  if (id === undefined) return register;
+  return () => {
+    if (status !== 'signedIn') {
+      router.push('/sign-in');
+      return;
+    }
+    if (enrol.isPending) return;
+    enrol.mutate(id, {
+      onSuccess: () => {
+        toast(`You're booked for ${page?.title.lead ?? ''} ${page?.title.accent ?? ''}`.trim());
+        router.push('/learn/live');
+      },
+      onError: (e) => toast(e.message),
+    });
+  };
+}
+
+/**
+ * Inventory 9: a public live class or bootcamp page anyone can open from a shared link. Sample builds draw
+ * the design's sample class; real builds draw the bootcamp from the API (useLiveClass).
+ */
 export default function LiveSessionScreen() {
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
   const desktop = width >= DESKTOP_MIN;
+  const live = useLiveClass(slug, !mock);
+  // The static page is rendered without the slug; draw the loading page until the browser takes over.
+  const mounted = useSyncExternalStore(NEVER_CHANGES, IN_BROWSER, ON_SERVER);
+  const page: LivePage | null = mock ? mock.publicPages.liveSession : live.status === 'ready' ? live.page : null;
+  const onRegister = useRegister(page);
 
-  if (!mock) return <PreviewScreen title="Live class">{() => null}</PreviewScreen>;
-  const s = mock.publicPages.liveSession;
-  if (slug !== s.slug) {
+  if (!mounted || (!mock && live.status === 'loading')) {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe}>
           <HomeNav wide={desktop} active="Live Classes" />
-          <EmptyState
-            icon="search"
-            title="Live class not found"
-            body="It may have finished or the link may be old."
-            action={<Button label="See live classes" variant="secondary" compact onPress={() => router.push('/explore')} />}
-          />
+          <Loading label="Loading this live class" />
         </SafeAreaView>
       </LightOnly>
+    );
+  }
+  if (!mock && live.status === 'failed') {
+    return <Message wide={desktop} title="We couldn't load this live class" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" compact onPress={live.retry} />} />;
+  }
+  if (!page || slug !== page.slug) {
+    return (
+      <Message
+        wide={desktop}
+        title="Live class not found"
+        body="It may have finished or the link may be old."
+        action={<Button label="See live classes" variant="secondary" compact onPress={() => router.push('/explore')} />}
+      />
     );
   }
 
@@ -47,7 +106,7 @@ export default function LiveSessionScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-          <LivePhone s={s} />
+          <LivePhone s={page} onRegister={onRegister} />
         </SafeAreaView>
       </LightOnly>
     );
@@ -61,7 +120,7 @@ export default function LiveSessionScreen() {
         </RefScale>
         <PageScroll style={styles.page}>
           <RefScale width={width} refWidth={LIVE_REF_WIDTH}>
-            <LiveDesk s={s} />
+            <LiveDesk s={page} onRegister={onRegister} />
           </RefScale>
         </PageScroll>
       </SafeAreaView>
