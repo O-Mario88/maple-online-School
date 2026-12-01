@@ -746,6 +746,52 @@ paths:
         "200": { description: The link, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyLink" } } } }
         "403": { description: Not admissions staff at the learner's school }
         "404": { description: No such link, or not yours to see }
+  /api/v1/family/claim-codes/:
+    post:
+      summary: Issue a parent claim code for a learner at your school (leaders and the registrar); it works once and lasts 30 days
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [student], properties: { student: { type: integer, format: int64 } } } } }
+      responses:
+        "201":
+          description: The code, shown this once (only its hash is kept)
+          content:
+            application/json:
+              schema: { type: object, required: [code, expires_at], properties: { code: { type: string, example: A7K9-M3D2 }, expires_at: { type: string, format: date-time } } }
+        "400": { description: "No learner chosen", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Staff at the learner's school, but not its leaders or registrar", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "Not a learner at your school", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/claim-codes/check/:
+    post:
+      summary: Who a claim code is for, before a parent links (parents only; at most 10 tries in 15 minutes)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ClaimCodeInput" } } }
+      responses:
+        "200":
+          description: The learner the code is for
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [learner, class_level, school]
+                properties: { learner: { type: string }, class_level: { type: string, description: "Empty when the learner has no class yet" }, school: { type: string } }
+        "400": { description: "Not a claim code (8 letters and numbers)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Not a parent account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "No open code like that (unknown, used or expired)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: "Too many tries", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/claim-codes/claim/:
+    post:
+      summary: Link the signed-in parent to the code's learner, approved (the school decided when it issued the code); the code is used up
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ClaimCodeInput" } } }
+      responses:
+        "200": { description: "The link", content: { application/json: { schema: { $ref: "#/components/schemas/FamilyLink" } } } }
+        "400": { description: "Not a claim code (8 letters and numbers)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Not a parent account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "No open code like that (unknown, used or expired)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: "Too many tries", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/inbox/:
     get:
       summary: Your notifications, newest first
@@ -2984,6 +3030,10 @@ components:
         link: { type: string, description: App path to act on it, such as /fees }
         created_at: { type: string, format: date-time }
         read_at: { type: string, format: date-time, nullable: true }
+    ClaimCodeInput:
+      type: object
+      required: [code]
+      properties: { code: { type: string, description: "As typed: case, spaces and dashes don't matter", example: a7k9 m3d2 } }
     FamilyLink:
       type: object
       required: [id, relationship, status, linked_at, parent, student, school_id, school_name]

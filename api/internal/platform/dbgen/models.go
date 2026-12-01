@@ -974,6 +974,19 @@ type OpenClassSafe struct {
 	SavedAt   pgtype.Timestamptz
 }
 
+type ParentClaimCode struct {
+	ID        int64
+	CodeHash  []byte
+	StudentID int64
+	SchoolID  int64
+	IssuedBy  int64
+	IssuedAt  pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	ClaimedBy pgtype.Int8
+	ClaimedAt pgtype.Timestamptz
+	LinkID    pgtype.Int8
+}
+
 type ParentPortalParentstudentlink struct {
 	ID               int64
 	RelationshipType string
