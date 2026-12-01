@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -87,13 +88,18 @@ func (s *PostgresStore) MySchools(ctx context.Context, userID int64) ([]School, 
 	return out, nil
 }
 
-// CreateSchool adds a school with its founder as the active head teacher.
-func (s *PostgresStore) CreateSchool(ctx context.Context, founder int64, name, country, level string) (int64, error) {
+// CreateSchool adds a school with its founder as the active head teacher. byMaple is true when
+// Maple's own team creates it: only then does the school start verified (D4).
+func (s *PostgresStore) CreateSchool(ctx context.Context, founder int64, name, country, level string, byMaple bool) (int64, error) {
 	var id int64
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		var err error
-		id, err = q.CreateSchool(ctx, dbgen.CreateSchoolParams{Name: name, CountryCode: country, CurriculumTrack: curriculumFor(country), SchoolLevel: level})
+		params := dbgen.CreateSchoolParams{Name: name, CountryCode: country, CurriculumTrack: curriculumFor(country), SchoolLevel: level}
+		if byMaple {
+			params.Verified, params.VerifiedBy = true, pgtype.Int8{Int64: founder, Valid: true}
+		}
+		id, err = q.CreateSchool(ctx, params)
 		if err != nil {
 			return fmt.Errorf("create school: %w", err)
 		}
@@ -141,6 +147,14 @@ func (s *PostgresStore) Invite(ctx context.Context, school int64, emails []strin
 			}
 			if _, err := q.AddMembership(ctx, dbgen.AddMembershipParams{UserID: user, InstitutionID: school, Role: role, Status: "pending"}); err != nil {
 				return fmt.Errorf("invite: %w", err)
+			}
+			if err := inbox.Notify(ctx, q, user, inbox.Note{
+				Kind:  "school_invite",
+				Title: "Invitation from " + name,
+				Body:  name + " invited you to join as a " + strings.ReplaceAll(role, "_", " ") + ".",
+				Link:  "/",
+			}); err != nil {
+				return err
 			}
 			acct, err := q.UserByID(ctx, user)
 			if err != nil {
@@ -210,6 +224,50 @@ func (s *PostgresStore) UpdateMembership(ctx context.Context, m MembershipRef, r
 		}
 		return nil
 	})
+}
+
+func (s *PostgresStore) UserVerified(ctx context.Context, userID int64) (bool, error) {
+	ok, err := s.q.UserAccountVerified(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return ok, err
+}
+
+func (s *PostgresStore) SchoolVerified(ctx context.Context, schoolID int64) (bool, error) {
+	ok, err := s.q.SchoolAccountVerified(ctx, schoolID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return ok, err
+}
+
+// VerifyUser marks an account verified by a Maple administrator; ErrNotFound when there's no such account.
+func (s *PostgresStore) VerifyUser(ctx context.Context, userID, adminID int64) error {
+	n, err := s.q.VerifyUserAccount(ctx, dbgen.VerifyUserAccountParams{
+		ID:         userID,
+		VerifiedBy: pgtype.Int8{Int64: adminID, Valid: true},
+	})
+	return verified(n, err, "verify account")
+}
+
+// VerifySchool marks a school verified by a Maple administrator; ErrNotFound when there's no such school.
+func (s *PostgresStore) VerifySchool(ctx context.Context, schoolID, adminID int64) error {
+	n, err := s.q.VerifySchoolAccount(ctx, dbgen.VerifySchoolAccountParams{
+		ID:         schoolID,
+		VerifiedBy: pgtype.Int8{Int64: adminID, Valid: true},
+	})
+	return verified(n, err, "verify school")
+}
+
+func verified(rows int64, err error, action string) error {
+	if err != nil {
+		return fmt.Errorf("%s: %w", action, err)
+	}
+	if rows == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // platformRole is the account role for someone invited with a school role.

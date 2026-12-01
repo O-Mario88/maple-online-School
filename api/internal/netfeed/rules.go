@@ -19,6 +19,7 @@ type Place struct {
 type Viewer struct {
 	ID       int64
 	Role     string
+	Verified bool
 	Learns   []Place
 	Teaches  []Place
 	Staff    []int64
@@ -70,8 +71,10 @@ var (
 
 func isLearner(v Viewer) bool { return v.Role == "student" }
 
-// IsTeacher: teachers, school staff and Maple's own team join the teacher network.
-func IsTeacher(v Viewer) bool { return v.Role == "teacher" || v.Role == "admin" || len(v.Staff) > 0 }
+// IsTeacher: verified teachers, school staff and Maple's own team join the teacher network.
+func IsTeacher(v Viewer) bool {
+	return (v.Role == "teacher" && v.Verified) || v.Role == "admin" || len(v.Staff) > 0
+}
 
 func hasPlace(places []Place, match func(Place) bool) bool { return slices.ContainsFunc(places, match) }
 

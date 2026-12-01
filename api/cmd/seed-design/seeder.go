@@ -123,8 +123,8 @@ func (s *seeder) person(name, role, email string) (int64, error) {
 	}
 	id, err := s.scalar(`
 		INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
-		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified)
-		VALUES ($1, false, $2, $3, 'UG', $4, false, true, $5, now(), true)
+		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+		VALUES ($1, false, $2, $3, 'UG', $4, false, true, $5, now(), true, now())
 		RETURNING id`, s.password, email, name, role, role == "admin")
 	if err != nil {
 		return 0, fmt.Errorf("create %s: %w", name, err)

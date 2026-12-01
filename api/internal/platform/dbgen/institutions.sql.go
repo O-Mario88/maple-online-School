@@ -56,9 +56,9 @@ func (q *Queries) CountActiveLeaders(ctx context.Context, arg CountActiveLeaders
 
 const createInvitedUser = `-- name: CreateInvitedUser :one
 INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role, whatsapp_opt_in,
-  is_active, is_staff, date_joined, email_verified)
+  is_active, is_staff, date_joined, email_verified, verified_at)
 VALUES ('!', false, lower($1), $2, $3, $4, false,
-  true, false, now(), false)
+  true, false, now(), false, now())
 RETURNING id
 `
 
@@ -69,7 +69,8 @@ type CreateInvitedUserParams struct {
 	Role        string
 }
 
-// '!' is Django's unusable password: the person sets one through password reset.
+// '!' is Django's unusable password: the person sets one through password reset. Only a verified
+// school invites, so the person it vouches for starts verified (D4).
 func (q *Queries) CreateInvitedUser(ctx context.Context, arg CreateInvitedUserParams) (int64, error) {
 	row := q.db.QueryRow(ctx, createInvitedUser,
 		arg.Email,
@@ -84,8 +85,9 @@ func (q *Queries) CreateInvitedUser(ctx context.Context, arg CreateInvitedUserPa
 
 const createSchool = `-- name: CreateSchool :one
 INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
-  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-VALUES ($1, '#B4402A', '#ffffff', $2, $3, 'trial', true, now(), '[]', $4, false)
+  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at, verified_by)
+VALUES ($1, '#B4402A', '#ffffff', $2, $3, 'trial', true, now(), '[]',
+  $4, false, CASE WHEN $5::boolean THEN now() END, $6)
 RETURNING id
 `
 
@@ -94,14 +96,19 @@ type CreateSchoolParams struct {
 	CountryCode     string
 	CurriculumTrack string
 	SchoolLevel     string
+	Verified        bool
+	VerifiedBy      pgtype.Int8
 }
 
+// A school starts verified only when Maple's own team creates it (D4).
 func (q *Queries) CreateSchool(ctx context.Context, arg CreateSchoolParams) (int64, error) {
 	row := q.db.QueryRow(ctx, createSchool,
 		arg.Name,
 		arg.CountryCode,
 		arg.CurriculumTrack,
 		arg.SchoolLevel,
+		arg.Verified,
+		arg.VerifiedBy,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -249,6 +256,17 @@ func (q *Queries) MySchools(ctx context.Context, userID int64) ([]MySchoolsRow, 
 	return items, nil
 }
 
+const schoolAccountVerified = `-- name: SchoolAccountVerified :one
+SELECT (verified_at IS NOT NULL)::boolean FROM institutions_institution WHERE id = $1
+`
+
+func (q *Queries) SchoolAccountVerified(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRow(ctx, schoolAccountVerified, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const schoolCountry = `-- name: SchoolCountry :one
 SELECT country_code FROM institutions_institution WHERE id = $1
 `
@@ -306,6 +324,17 @@ func (q *Queries) UpdateSchool(ctx context.Context, arg UpdateSchoolParams) erro
 	return err
 }
 
+const userAccountVerified = `-- name: UserAccountVerified :one
+SELECT (verified_at IS NOT NULL)::boolean FROM accounts_user WHERE id = $1
+`
+
+func (q *Queries) UserAccountVerified(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRow(ctx, userAccountVerified, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const userIDByEmail = `-- name: UserIDByEmail :one
 SELECT id FROM accounts_user WHERE lower(email) = lower($1)
 `
@@ -315,4 +344,40 @@ func (q *Queries) UserIDByEmail(ctx context.Context, email string) (int64, error
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const verifySchoolAccount = `-- name: VerifySchoolAccount :execrows
+UPDATE institutions_institution SET verified_at = COALESCE(verified_at, now()), verified_by = $1
+WHERE id = $2
+`
+
+type VerifySchoolAccountParams struct {
+	VerifiedBy pgtype.Int8
+	ID         int64
+}
+
+func (q *Queries) VerifySchoolAccount(ctx context.Context, arg VerifySchoolAccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, verifySchoolAccount, arg.VerifiedBy, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const verifyUserAccount = `-- name: VerifyUserAccount :execrows
+UPDATE accounts_user SET verified_at = COALESCE(verified_at, now()), verified_by = $1
+WHERE id = $2
+`
+
+type VerifyUserAccountParams struct {
+	VerifiedBy pgtype.Int8
+	ID         int64
+}
+
+func (q *Queries) VerifyUserAccount(ctx context.Context, arg VerifyUserAccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, verifyUserAccount, arg.VerifiedBy, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

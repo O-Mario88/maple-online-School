@@ -30,8 +30,8 @@ func (s *seeder) seedSchools() error {
 	for fakeID, name := range schoolNames {
 		id, err := s.scalar(`
 			INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
-			  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-			VALUES ($1, '#2D4A6E', '#FFFFFF', 'UG', 'uganda', 'growth', true, now(), '[]', 'mixed', false)
+			  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+			VALUES ($1, '#2D4A6E', '#FFFFFF', 'UG', 'uganda', 'growth', true, now(), '[]', 'mixed', false, now())
 			RETURNING id`, name)
 		if err != nil {
 			return fmt.Errorf("create %s: %w", name, err)

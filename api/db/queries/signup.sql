@@ -5,9 +5,11 @@ SELECT EXISTS (SELECT 1 FROM accounts_user WHERE lower(email) = lower(sqlc.arg(e
 
 -- name: CreateAccount :one
 INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role, whatsapp_opt_in,
-  is_active, is_staff, date_joined, email_verified)
+  is_active, is_staff, date_joined, email_verified, verified_at, date_of_birth)
 VALUES (sqlc.arg(password), false, lower(sqlc.arg(email)), sqlc.arg(full_name), sqlc.arg(country_code),
-  sqlc.arg(role), false, true, false, now(), false)
+  sqlc.arg(role), false, true, false, now(), false,
+  CASE WHEN sqlc.arg(verified)::boolean THEN now() ELSE NULL END,
+  sqlc.narg(date_of_birth)::date)
 RETURNING id;
 
 -- name: CreateStudentProfile :one

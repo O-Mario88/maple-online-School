@@ -75,8 +75,8 @@ func (w *World) scalar(query string, args ...any) int64 {
 func (w *World) School(name string) int64 {
 	id := w.scalar(`
 		INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
-		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false)
+		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false, now())
 		RETURNING id`, name+" "+suffix())
 	w.schools = append(w.schools, id)
 	return id
@@ -86,8 +86,8 @@ func (w *World) School(name string) int64 {
 func (w *World) Person(role, schoolRole string, school int64) int64 {
 	id := w.scalar(`
 		INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
-		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified)
-		VALUES ('!', false, $1, $2, 'UG', $3, false, true, false, now(), true)
+		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+		VALUES ('!', false, $1, $2, 'UG', $3, false, true, false, now(), true, now())
 		RETURNING id`, role+"."+suffix()+"@testkit.test", "Test "+role+" "+suffix(), role)
 	w.users = append(w.users, id)
 	if school != 0 {

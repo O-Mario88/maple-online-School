@@ -15,9 +15,13 @@ FROM classes_class c
 WHERE c.teacher_id = $1;
 
 -- name: MemberSchools :many
--- The schools where the person is active staff in one of these roles.
-SELECT DISTINCT institution_id FROM institutions_institutionmembership
-WHERE user_id = $1 AND status = 'active' AND role = ANY(sqlc.arg(roles)::text[]);
+-- The verified schools where the person is active staff in one of these roles.
+SELECT DISTINCT m.institution_id FROM institutions_institutionmembership m
+JOIN institutions_institution i ON i.id = m.institution_id
+WHERE m.user_id = $1 AND m.status = 'active' AND i.verified_at IS NOT NULL AND m.role = ANY(sqlc.arg(roles)::text[]);
+
+-- name: UserVerified :one
+SELECT (verified_at IS NOT NULL)::boolean FROM accounts_user WHERE id = $1;
 
 -- name: FollowedSchools :many
 SELECT school_id FROM net_follows WHERE user_id = $1;

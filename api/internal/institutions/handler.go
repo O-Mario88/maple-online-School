@@ -38,12 +38,16 @@ var (
 type Store interface {
 	LeaderSchools(ctx context.Context, userID int64) ([]int64, error)
 	MySchools(ctx context.Context, userID int64) ([]School, error)
-	CreateSchool(ctx context.Context, founder int64, name, country, level string) (int64, error)
+	CreateSchool(ctx context.Context, founder int64, name, country, level string, byMaple bool) (int64, error)
 	UpdateSchool(ctx context.Context, id int64, name, color *string) error
 	Invite(ctx context.Context, school int64, emails []string, role string) ([]Invitee, string, error)
 	Memberships(ctx context.Context, leader []int64, viewer int64, school *int64) ([]Membership, error)
 	Membership(ctx context.Context, id int64) (MembershipRef, error)
 	UpdateMembership(ctx context.Context, m MembershipRef, role, status *string) error
+	UserVerified(ctx context.Context, userID int64) (bool, error)
+	SchoolVerified(ctx context.Context, schoolID int64) (bool, error)
+	VerifyUser(ctx context.Context, userID, adminID int64) error
+	VerifySchool(ctx context.Context, schoolID, adminID int64) error
 }
 
 // Invitee is someone a school just invited, with what an invitation link
@@ -94,6 +98,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post("/api/v1/institutions/", h.createSchool)
 		r.Patch("/api/v1/institutions/{id}/", h.updateSchool)
 		r.Post("/api/v1/institutions/{id}/bulk_invite/", h.invite)
+		r.Post("/api/v1/institutions/{id}/verify/", h.verifySchool)
+		r.Post("/api/v1/accounts/{id}/verify/", h.verifyAccount)
 		r.Get("/api/v1/institution-memberships/", h.listMemberships)
 		r.Patch("/api/v1/institution-memberships/{id}/", h.updateMembership)
 		r.Post("/api/v1/institution-memberships/{id}/accept/", h.accept)
@@ -101,6 +107,54 @@ func (h *Handler) Mount(r chi.Router) {
 	r.HandleFunc("/api/v1/institution-memberships/*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
 	})
+}
+
+func (h *Handler) verifyAccount(w http.ResponseWriter, r *http.Request) {
+	user := identity.UserFrom(r.Context())
+	if user.Role != "admin" {
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only Maple administrators can verify accounts.")
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return
+	}
+	err = h.store.VerifyUser(r.Context(), id, user.ID)
+	if errors.Is(err, ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return
+	}
+	if err != nil {
+		serverError(w, "verify account", err)
+		return
+	}
+	slog.Info("institutions: account verified", "account", id, "by", user.ID)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "verified": true})
+}
+
+func (h *Handler) verifySchool(w http.ResponseWriter, r *http.Request) {
+	user := identity.UserFrom(r.Context())
+	if user.Role != "admin" {
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only Maple administrators can verify schools.")
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return
+	}
+	err = h.store.VerifySchool(r.Context(), id, user.ID)
+	if errors.Is(err, ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return
+	}
+	if err != nil {
+		serverError(w, "verify school", err)
+		return
+	}
+	slog.Info("institutions: school verified", "school", id, "by", user.ID)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "verified": true})
 }
 
 func (h *Handler) listSchools(w http.ResponseWriter, r *http.Request) {
@@ -126,6 +180,17 @@ func (h *Handler) createSchool(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only school or Maple administrator accounts can create a school.")
 		return
 	}
+	if user.Role != "admin" {
+		verified, err := h.store.UserVerified(r.Context(), user.ID)
+		if err != nil {
+			serverError(w, "check user verification", err)
+			return
+		}
+		if !verified {
+			httpx.WriteError(w, http.StatusForbidden, "verification_required", "Your account must be verified by Maple before you can create a school.")
+			return
+		}
+	}
 	var req schoolRequest
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
@@ -143,7 +208,7 @@ func (h *Handler) createSchool(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "A school name, a country (UG, KE or RW) and a level (primary or secondary) are required.")
 		return
 	}
-	id, err := h.store.CreateSchool(r.Context(), user.ID, name, req.CountryCode, level)
+	id, err := h.store.CreateSchool(r.Context(), user.ID, name, req.CountryCode, level, user.Role == "admin")
 	if err != nil {
 		serverError(w, "create school", err)
 		return
@@ -189,6 +254,23 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 	id, ok := h.ledSchool(w, r)
 	if !ok {
 		return
+	}
+	user := identity.UserFrom(r.Context())
+	if user.Role != "admin" {
+		uOK, err := h.store.UserVerified(r.Context(), user.ID)
+		if err != nil {
+			serverError(w, "check user verification", err)
+			return
+		}
+		sOK, err := h.store.SchoolVerified(r.Context(), id)
+		if err != nil {
+			serverError(w, "check school verification", err)
+			return
+		}
+		if !uOK || !sOK {
+			httpx.WriteError(w, http.StatusForbidden, "verification_required", "Only verified schools and leaders can send invitations.")
+			return
+		}
 	}
 	var req inviteRequest
 	if err := httpx.DecodeJSON(r, &req); err != nil {
@@ -268,6 +350,10 @@ func (h *Handler) updateMembership(w http.ResponseWriter, r *http.Request) {
 	}
 	if (req.Role != nil && !slices.Contains(SchoolRoles, *req.Role)) || (req.Status != nil && *req.Status != "active" && *req.Status != "suspended") {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Role must be a school role and status active or suspended.")
+		return
+	}
+	if m.Status == "pending" && req.Status != nil && *req.Status == "active" {
+		httpx.WriteError(w, http.StatusForbidden, "consent_required", "The invited person must accept the invitation themselves.")
 		return
 	}
 	h.saveMembership(w, r, m, req.Role, req.Status)

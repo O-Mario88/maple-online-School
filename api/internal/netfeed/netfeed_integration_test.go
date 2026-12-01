@@ -159,6 +159,12 @@ func TestLearnersAnswerInTheirOwnWordsFirst(t *testing.T) {
 			t.Errorf("the learner sees the teacher's feedback: %v", row)
 		}
 	}
+	_, farRes := x.Call(x.far, http.MethodGet, answers, nil)
+	for _, a := range farRes["results"].([]any) {
+		if row := a.(map[string]any); row["id"] == float64(testkit.ID(mine)) && (row["feedback"] != "" || row["helpful"] != false || row["feedback_at"] != nil) {
+			t.Errorf("another learner must not see private teacher feedback on a peer's answer: %v", row)
+		}
+	}
 }
 
 func TestALearnersPostWaitsForAModerator(t *testing.T) {
@@ -276,5 +282,16 @@ func TestLearnersJoinAProjectButNotOtherPosts(t *testing.T) {
 	_, q := x.post(x.teacher, map[string]any{"kind": "question", "scope": "maple_level", "level": x.p5, "body": "Why do plants need sunlight?"})
 	if code, _ := x.Call(x.learner, http.MethodPut, fmt.Sprintf("/api/v1/network/posts/%d/reactions/join/", testkit.ID(q)), nil); code != http.StatusBadRequest {
 		t.Errorf("only projects can be joined: %d", code)
+	}
+}
+
+func TestUnverifiedSelfRegisteredTeacherCannotPost(t *testing.T) {
+	x := newWorld(t)
+	selfTeacher := x.Person("teacher", "", 0)
+	if _, err := x.Pool.Exec(t.Context(), `UPDATE accounts_user SET verified_at = NULL WHERE id = $1`, selfTeacher); err != nil {
+		t.Fatalf("unverify selfTeacher: %v", err)
+	}
+	if code, _ := x.post(selfTeacher, map[string]any{"kind": "idea", "scope": "teachers", "title": "Unverified", "body": "Should be blocked"}); code != http.StatusForbidden {
+		t.Fatalf("unverified self-registered teacher must not post to teacher network: got %d", code)
 	}
 }

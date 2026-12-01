@@ -74,6 +74,7 @@ type signupInput struct {
 	CountryCode string `json:"country_code"`
 	Password    string `json:"password"`
 	Role        string `json:"role"`
+	DateOfBirth string `json:"date_of_birth"`
 }
 
 // account checks the fields and hashes the password. It returns a message for a 400.
@@ -89,6 +90,18 @@ func (in signupInput) account(role string) (NewAccount, string) {
 	case len(country) < 2 || len(country) > 10:
 		return NewAccount{}, "Choose your country."
 	}
+	var dob *time.Time
+	rawDob := strings.TrimSpace(in.DateOfBirth)
+	if role == "student" && rawDob == "" {
+		return NewAccount{}, "Enter your date of birth."
+	}
+	if rawDob != "" {
+		parsed, err := time.Parse("2006-01-02", rawDob)
+		if err != nil || parsed.After(time.Now().UTC()) || parsed.Year() <= 1900 {
+			return NewAccount{}, "Enter a valid date of birth (YYYY-MM-DD)."
+		}
+		dob = &parsed
+	}
 	if msg := passwordProblem(in.Password, email); msg != "" {
 		return NewAccount{}, msg
 	}
@@ -96,7 +109,21 @@ func (in signupInput) account(role string) (NewAccount, string) {
 	if err != nil {
 		return NewAccount{}, "Something went wrong. Please try again."
 	}
-	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash}, ""
+	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob}, ""
+}
+
+// adultAge is the age from which a learner may sign up alone (D5).
+const adultAge = 18
+
+// under18 reports whether a learner's account is for someone under adultAge on now's date.
+func (a NewAccount) under18(now time.Time) bool {
+	return a.Role == "student" && a.DateOfBirth != nil && a.DateOfBirth.After(now.UTC().AddDate(-adultAge, 0, 0))
+}
+
+// under18 refuses a learner's own sign-up: until guardian consent exists (T-44), under-18s join
+// through their school or a parent (D5).
+func under18(w http.ResponseWriter) {
+	httpx.WriteError(w, http.StatusForbidden, "under_18_invite_required", "Learners under 18 join through an invitation from their school or a parent account.")
 }
 
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
@@ -112,6 +139,10 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	a, msg := in.account(in.Role)
 	if msg != "" {
 		badRequest(w, msg)
+		return
+	}
+	if a.under18(h.now()) {
+		under18(w)
 		return
 	}
 	acct, err := h.store.CreateAccount(r.Context(), a)
@@ -147,6 +178,10 @@ func (h *Handler) onboardStudent(w http.ResponseWriter, r *http.Request) {
 	student, msg := in.Student.account("student")
 	if msg != "" {
 		badRequest(w, msg)
+		return
+	}
+	if student.under18(h.now()) {
+		under18(w)
 		return
 	}
 	parent := ParentInput{

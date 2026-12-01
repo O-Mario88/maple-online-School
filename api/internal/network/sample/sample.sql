@@ -43,8 +43,8 @@ INSERT INTO sample_schools VALUES
 
 -- The schools themselves, found again by slug on later runs.
 INSERT INTO institutions_institution (name, slug, primary_color, secondary_color, country_code, curriculum_track,
-  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-SELECT s.name, 'network-' || s.slug, '#1463F3', '#FFFFFF', 'UG', 'uganda', 'growth', true, now(), '[]', 'secondary', false
+  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+SELECT s.name, 'network-' || s.slug, '#1463F3', '#FFFFFF', 'UG', 'uganda', 'growth', true, now(), '[]', 'secondary', false, now()
 FROM sample_schools s
 WHERE NOT EXISTS (SELECT 1 FROM institutions_institution i WHERE i.slug = 'network-' || s.slug);
 

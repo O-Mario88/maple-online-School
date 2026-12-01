@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -19,6 +21,7 @@ var (
 // NewAccount is a person signing up.
 type NewAccount struct {
 	Email, FullName, CountryCode, Role, PasswordHash string
+	DateOfBirth                                      *time.Time
 }
 
 // ParentInput is the parent named during student onboarding.
@@ -63,8 +66,14 @@ func createIn(ctx context.Context, q *dbgen.Queries, a NewAccount) (Account, int
 	if taken {
 		return Account{}, 0, ErrEmailTaken
 	}
+	var dob pgtype.Date
+	if a.DateOfBirth != nil {
+		dob = pgtype.Date{Time: *a.DateOfBirth, Valid: true}
+	}
 	id, err := q.CreateAccount(ctx, dbgen.CreateAccountParams{
 		Password: a.PasswordHash, Email: a.Email, FullName: a.FullName, CountryCode: a.CountryCode, Role: a.Role,
+		Verified:    a.Role != "teacher" && a.Role != "institution",
+		DateOfBirth: dob,
 	})
 	if err != nil {
 		return Account{}, 0, fmt.Errorf("create account: %w", err)

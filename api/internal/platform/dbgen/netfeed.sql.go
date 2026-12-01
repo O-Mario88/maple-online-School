@@ -342,8 +342,9 @@ func (q *Queries) LearnerPlaces(ctx context.Context, studentID int64) ([]Learner
 }
 
 const memberSchools = `-- name: MemberSchools :many
-SELECT DISTINCT institution_id FROM institutions_institutionmembership
-WHERE user_id = $1 AND status = 'active' AND role = ANY($2::text[])
+SELECT DISTINCT m.institution_id FROM institutions_institutionmembership m
+JOIN institutions_institution i ON i.id = m.institution_id
+WHERE m.user_id = $1 AND m.status = 'active' AND i.verified_at IS NOT NULL AND m.role = ANY($2::text[])
 `
 
 type MemberSchoolsParams struct {
@@ -351,7 +352,7 @@ type MemberSchoolsParams struct {
 	Roles  []string
 }
 
-// The schools where the person is active staff in one of these roles.
+// The verified schools where the person is active staff in one of these roles.
 func (q *Queries) MemberSchools(ctx context.Context, arg MemberSchoolsParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, memberSchools, arg.UserID, arg.Roles)
 	if err != nil {
@@ -567,6 +568,17 @@ type UnfollowParams struct {
 func (q *Queries) Unfollow(ctx context.Context, arg UnfollowParams) error {
 	_, err := q.db.Exec(ctx, unfollow, arg.UserID, arg.SchoolID)
 	return err
+}
+
+const userVerified = `-- name: UserVerified :one
+SELECT (verified_at IS NOT NULL)::boolean FROM accounts_user WHERE id = $1
+`
+
+func (q *Queries) UserVerified(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRow(ctx, userVerified, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const visiblePosts = `-- name: VisiblePosts :many

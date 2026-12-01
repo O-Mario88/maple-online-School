@@ -76,8 +76,12 @@ func (s *PostgresStore) Viewer(ctx context.Context, id int64, role string) (View
 	if err != nil {
 		return Viewer{}, fmt.Errorf("followed schools: %w", err)
 	}
+	verified, err := s.q.UserVerified(ctx, id)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return Viewer{}, fmt.Errorf("user verified: %w", err)
+	}
 	return Viewer{
-		ID: id, Role: role, Staff: staff, Leads: leads, Followed: followed,
+		ID: id, Role: role, Verified: verified, Staff: staff, Leads: leads, Followed: followed,
 		Learns:  places(learns, func(r dbgen.LearnerPlacesRow) Place { return Place{r.ClassID, r.SchoolID, r.LevelID} }),
 		Teaches: places(teaches, func(r dbgen.TaughtPlacesRow) Place { return Place{r.ClassID, r.SchoolID, r.LevelID} }),
 	}, nil
@@ -201,6 +205,15 @@ func (s *PostgresStore) Answers(ctx context.Context, v Viewer, post int64) (Show
 	}
 	if show == ShowOwn {
 		rows = slices.DeleteFunc(rows, func(a dbgen.AnswersForRow) bool { return a.LearnerID != v.ID })
+	}
+	if v.ID != r.AuthorID {
+		for i := range rows {
+			if rows[i].LearnerID != v.ID {
+				rows[i].Feedback = ""
+				rows[i].Helpful = false
+				rows[i].FeedbackAt = pgtype.Timestamptz{}
+			}
+		}
 	}
 	return show, rows, nil
 }

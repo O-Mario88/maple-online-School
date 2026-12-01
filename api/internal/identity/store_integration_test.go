@@ -63,12 +63,12 @@ func newFamily(t *testing.T, pool *pgxpool.Pool) family {
 	}
 	user := func(email, role, hash string) int64 {
 		return one(`INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
-			whatsapp_opt_in, is_active, is_staff, date_joined, email_verified)
-			VALUES ($1, false, $2, $3, 'UG', $4, false, true, false, now(), true) RETURNING id`, hash, email, role+" "+tag, role)
+			whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+			VALUES ($1, false, $2, $3, 'UG', $4, false, true, false, now(), true, now()) RETURNING id`, hash, email, role+" "+tag, role)
 	}
 	f.school = one(`INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
-		subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false) RETURNING id`, "Identity School "+tag)
+		subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false, now()) RETURNING id`, "Identity School "+tag)
 	f.student = user(f.studentEmail, "student", djangoHash)
 	f.parent = user("parent."+tag+"@identity.test", "parent", "!")
 	one(`INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)

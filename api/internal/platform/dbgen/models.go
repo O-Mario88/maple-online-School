@@ -80,6 +80,10 @@ type AccountsUser struct {
 	DateJoined      pgtype.Timestamptz
 	EmailVerified   bool
 	EmailVerifiedAt pgtype.Timestamptz
+	VerifiedAt      pgtype.Timestamptz
+	VerifiedBy      pgtype.Int8
+	DateOfBirth     pgtype.Date
+	GuardianStatus  string
 }
 
 type AssessmentsAssessment struct {
@@ -530,6 +534,8 @@ type InstitutionsInstitution struct {
 	SchoolLevel        string
 	InGracePeriod      bool
 	TierExpirationDate pgtype.Timestamptz
+	VerifiedAt         pgtype.Timestamptz
+	VerifiedBy         pgtype.Int8
 }
 
 type InstitutionsInstitutionmembership struct {

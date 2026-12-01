@@ -102,10 +102,13 @@ func (e env) passwordOf(t *testing.T, email string) (string, bool) {
 	return hash, verified
 }
 
+// adultDOB is a learner's date of birth well over 18, for tests about something else.
+const adultDOB = "2000-01-15"
+
 func TestRegisterAndActivate(t *testing.T) {
 	e := newEnv(t)
 	addr := e.email(t, "new.student")
-	body := map[string]any{"email": addr, "full_name": "New Student", "country_code": "UG", "password": strong, "role": "student"}
+	body := map[string]any{"email": addr, "full_name": "New Student", "country_code": "UG", "password": strong, "role": "student", "date_of_birth": adultDOB}
 
 	code, created := e.post("/api/v1/auth/register/", body)
 	if code != http.StatusCreated || created["email_verified"] != false || created["role"] != "student" {
@@ -118,7 +121,7 @@ func TestRegisterAndActivate(t *testing.T) {
 	}
 
 	refused := []map[string]any{
-		{"email": strings.ToUpper(addr), "full_name": "Again", "country_code": "UG", "password": strong, "role": "student"},
+		{"email": strings.ToUpper(addr), "full_name": "Again", "country_code": "UG", "password": strong, "role": "student", "date_of_birth": adultDOB},
 		{"email": e.email(t, "admin"), "full_name": "Admin", "country_code": "UG", "password": strong, "role": "admin"},
 		{"email": e.email(t, "parent"), "full_name": "Parent", "country_code": "UG", "password": strong, "role": "parent"},
 		{"email": e.email(t, "weak"), "full_name": "Weak", "country_code": "UG", "password": "12345678", "role": "teacher"},
@@ -187,7 +190,7 @@ func TestStudentOnboardingWithAParent(t *testing.T) {
 	e := newEnv(t)
 	student, parent := e.email(t, "kid"), e.email(t, "mum")
 	body := map[string]any{
-		"student": map[string]any{"email": student, "full_name": "Kid Okello", "country_code": "UG", "password": strong},
+		"student": map[string]any{"email": student, "full_name": "Kid Okello", "country_code": "UG", "password": strong, "date_of_birth": adultDOB},
 		"parent":  map[string]any{"email": parent, "full_name": "Mum Okello", "phone": "+256700000001", "relationship": "mother"},
 	}
 	if code, res := e.post("/api/v1/auth/onboard-student/", body); code != http.StatusCreated {
@@ -208,7 +211,7 @@ func TestStudentOnboardingWithAParent(t *testing.T) {
 	}
 
 	sibling := e.email(t, "sibling")
-	body["student"] = map[string]any{"email": sibling, "full_name": "Sibling Okello", "country_code": "UG", "password": strong}
+	body["student"] = map[string]any{"email": sibling, "full_name": "Sibling Okello", "country_code": "UG", "password": strong, "date_of_birth": adultDOB}
 	body["parent"] = map[string]any{"email": strings.ToUpper(parent), "full_name": "Someone Else", "relationship": "mother"}
 	if code, res := e.post("/api/v1/auth/onboard-student/", body); code != http.StatusCreated {
 		t.Fatalf("onboard sibling: %d %v", code, res)
@@ -217,7 +220,7 @@ func TestStudentOnboardingWithAParent(t *testing.T) {
 		t.Errorf("linking to an existing parent waits for that parent to approve, got %q", consent(sibling))
 	}
 
-	body["student"] = map[string]any{"email": e.email(t, "orphan"), "full_name": "No Parent Email", "country_code": "UG", "password": strong}
+	body["student"] = map[string]any{"email": e.email(t, "orphan"), "full_name": "No Parent Email", "country_code": "UG", "password": strong, "date_of_birth": adultDOB}
 	body["parent"] = map[string]any{"full_name": "Phone Only", "phone": "+256700000002"}
 	if code, _ := e.post("/api/v1/auth/onboard-student/", body); code != http.StatusBadRequest {
 		t.Errorf("a parent needs an email address to sign in: %d", code)
@@ -257,5 +260,76 @@ func TestInvitationSetsAPasswordAndVerifiesTheEmail(t *testing.T) {
 	inviter.SendInvite(context.Background(), Account{ID: id, Email: email, FullName: "Invited Teacher", Password: "x", IsActive: true}, "Invite School", "class teacher", false)
 	if msgs := e.mail.to(email); len(msgs) != 2 || strings.Contains(msgs[1].Body, "token=") {
 		t.Errorf("existing accounts get an accept message, not a link: %v", msgs)
+	}
+}
+
+func TestUnder18AndVerificationState(t *testing.T) {
+	e := newEnv(t)
+
+	// Under-18 self-sign-up is refused (D5 / SP-003).
+	childEmail := e.email(t, "child14")
+	code, res := e.post("/api/v1/auth/register/", map[string]any{
+		"email": childEmail, "full_name": "Child Learner", "country_code": "UG",
+		"password": strong, "role": "student", "date_of_birth": "2012-05-14",
+	})
+	if code != http.StatusForbidden {
+		t.Fatalf("under-18 learner self-sign-up must be refused 403, got %d %v", code, res)
+	}
+
+	// A learner must give a date of birth, or the under-18 hold could be skipped by leaving it out.
+	code, res = e.post("/api/v1/auth/register/", map[string]any{
+		"email": e.email(t, "nodob"), "full_name": "No Birthday", "country_code": "UG",
+		"password": strong, "role": "student",
+	})
+	if code != http.StatusBadRequest {
+		t.Errorf("learner sign-up without a date of birth must be refused 400, got %d %v", code, res)
+	}
+
+	// Student onboarding (the student names a parent) follows the same rule.
+	onboard := func(dob string) (int, map[string]any) {
+		student := map[string]any{"email": e.email(t, "onboard"+dob), "full_name": "Onboarded Learner", "country_code": "UG", "password": strong}
+		if dob != "" {
+			student["date_of_birth"] = dob
+		}
+		return e.post("/api/v1/auth/onboard-student/", map[string]any{
+			"student": student,
+			"parent":  map[string]any{"email": e.email(t, "parent"+dob), "full_name": "A Parent", "relationship": "mother"},
+		})
+	}
+	if code, res := onboard("2012-05-14"); code != http.StatusForbidden {
+		t.Errorf("onboarding an under-18 learner must be refused 403, got %d %v", code, res)
+	}
+	if code, res := onboard(""); code != http.StatusBadRequest {
+		t.Errorf("onboarding without a date of birth must be refused 400, got %d %v", code, res)
+	}
+
+	// Adult learner self-sign-up stores date_of_birth.
+	adultEmail := e.email(t, "adult22")
+	code, res = e.post("/api/v1/auth/register/", map[string]any{
+		"email": adultEmail, "full_name": "Adult Learner", "country_code": "UG",
+		"password": strong, "role": "student", "date_of_birth": "2004-05-14",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("adult learner register: %d %v", code, res)
+	}
+	var dob string
+	if err := e.w.Pool.QueryRow(t.Context(), `SELECT COALESCE(to_char(date_of_birth, 'YYYY-MM-DD'), '') FROM accounts_user WHERE lower(email) = lower($1)`, adultEmail).Scan(&dob); err != nil || dob != "2004-05-14" {
+		t.Errorf("want stored date_of_birth 2004-05-14, got %q (err=%v)", dob, err)
+	}
+
+	// Self-registered teachers and schools start unverified (verified_at IS NULL, SP-004).
+	for _, role := range []string{"teacher", "institution"} {
+		addr := e.email(t, "unver-"+role)
+		code, res := e.post("/api/v1/auth/register/", map[string]any{
+			"email": addr, "full_name": "Unverified " + role, "country_code": "UG",
+			"password": strong, "role": role,
+		})
+		if code != http.StatusCreated {
+			t.Fatalf("register %s: %d %v", role, code, res)
+		}
+		var verified bool
+		if err := e.w.Pool.QueryRow(t.Context(), `SELECT verified_at IS NOT NULL FROM accounts_user WHERE lower(email) = lower($1)`, addr).Scan(&verified); err != nil || verified {
+			t.Errorf("self-registered %s must start unverified, got verified=%v err=%v", role, verified, err)
+		}
 	}
 }
