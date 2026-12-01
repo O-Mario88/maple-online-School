@@ -4,6 +4,8 @@ import { Badge, Body, Button, Card, ErrorText, Grid, Loading, ProgressBar, Row, 
 import { InboxBell } from '@/components/shell/InboxBell';
 import { HomeStats } from '@/features/home/HomeStats';
 import { LearnersEntryCard } from '@/features/insights/LearnersEntryCard';
+import { ChildSupportCard } from '@/features/ops/ChildSupportCard';
+import { SuggestionsCard } from '@/features/ops/SuggestionsCard';
 import { AttendanceSection } from '@/features/learner/AttendanceSection';
 import { ChildrenCard } from '@/features/parent/ChildrenCard';
 import {
@@ -179,6 +181,7 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
           ) : null}
           <Grid min={380}>
             <TodaySection />
+            <LearnersEntryCard />
             <QuickActions
               actions={[
                 { title: 'School fees', detail: 'Bill classes, record payments, export the ledger', href: '/fees', icon: 'wallet' },
@@ -200,7 +203,6 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
               </Card>
             ) : null}
             <ClassesSection />
-            <LearnersEntryCard />
             <ReportsSection staff />
             <SchoolsCard user={user} />
             {audit ? (
@@ -219,6 +221,7 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
         <Grid min={380}>
           <TodaySection />
           <LearnersEntryCard />
+          <SuggestionsCard title="Suggested next steps" subtitle="From last night’s check: remedial sets and check-ins for your learners" />
           <ClassesSection />
           <TeacherWorkSection />
           <ReportsSection staff />
@@ -228,6 +231,8 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
       return (
         <Grid min={380}>
           <ChildrenCard user={user} />
+          <ChildSupportCard />
+          <SuggestionsCard title="Help for your child" subtitle="Verified tutors for the subjects your child finds hard" />
           <ParentResultsSection />
           <AttendanceSection />
           <ReportsSection staff={false} />

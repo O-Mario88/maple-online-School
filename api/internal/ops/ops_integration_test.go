@@ -147,8 +147,8 @@ func TestStrugglingLearnersAreFlaggedForTheirTeachersAndLeaders(t *testing.T) {
 	if got := s.list(t, s.otherHead, "low"); len(got) != 0 {
 		t.Errorf("another school's head sees nothing: %v", got)
 	}
-	if got := s.list(t, s.parent, "low"); len(got) != 0 {
-		t.Errorf("parents don't see risk scores in phase 1: %v", got)
+	if got := s.list(t, s.parent, "low"); len(got) != 1 || got[0]["student"].(map[string]any)["id"] != float64(s.struggling) {
+		t.Errorf("a parent sees their own child, and only them: %v", got)
 	}
 	for _, who := range []int64{s.teacher, s.head} {
 		if n := s.w.Notes(who, "risk_alert"); n != 1 {
@@ -174,6 +174,9 @@ func TestStrugglingLearnersAreFlaggedForTheirTeachersAndLeaders(t *testing.T) {
 	}
 	if code := act(s.otherHead, "acknowledge"); code != http.StatusNotFound {
 		t.Errorf("another school's head can't touch it: %d", code)
+	}
+	if code := act(s.parent, "resolve"); code != http.StatusNotFound {
+		t.Errorf("a parent sees it but only staff act on it: %d", code)
 	}
 	if code := act(s.teacher, "acknowledge"); code != http.StatusOK {
 		t.Errorf("the teacher acknowledges: %d", code)

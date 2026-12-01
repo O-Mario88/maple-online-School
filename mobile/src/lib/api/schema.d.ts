@@ -2146,6 +2146,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/study-next/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A learner's own study suggestions: vetted library items (published and approved) for their weakest topics, weakest first. Learners only; no marks or risk are shown */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Topics to practise and the items for each */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: {
+                                topic: string;
+                                subject: string;
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    type: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not a learner account */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/risk/": {
         parameters: {
             query?: never;
@@ -2153,7 +2212,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Struggling-student risk (operational layer, Module A): learners at the schools you lead and in your classes, worst first. Students get 403 on everything under /api/v1/ops/ */
+        /** Struggling-student risk (operational layer, Module A): learners at the schools you lead, in your classes, and a parent's own confirmed children, worst first. Only staff acknowledge or resolve. Students get 403 on everything under /api/v1/ops/ */
         get: {
             parameters: {
                 query?: {

@@ -430,7 +430,11 @@ WHERE (r.tenant_id = ANY($1::bigint[])
        OR EXISTS (SELECT 1 FROM classes_classenrollment e
                   JOIN classes_class c ON c.id = e.enrolled_class_id
                   WHERE e.student_id = r.student_id AND e.status = 'active'
-                    AND c.teacher_id = $2 AND c.institution_id = r.tenant_id))
+                    AND c.teacher_id = $2 AND c.institution_id = r.tenant_id)
+       OR EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
+                  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id AND pp.user_id = $2
+                  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id AND sp.user_id = r.student_id
+                  WHERE l.consent_status = 'approved'))
   AND r.status <> 'resolved'
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership m
               WHERE m.user_id = r.student_id AND m.institution_id = r.tenant_id AND m.role = 'student' AND m.status = 'active')
@@ -459,8 +463,9 @@ type RiskSnapshotsForRow struct {
 	ComputedAt  pgtype.Timestamptz
 }
 
-// The snapshots a person may see, worst first: every learner at the schools they lead, and the learners
-// in their own classes, while still learners there. Resolved ones and those below sqlc.arg(min_tier) are left out.
+// The snapshots a person may see, worst first: every learner at the schools they lead, the learners in
+// their own classes, and a parent's own children the school has confirmed, while still learners there.
+// Resolved ones and those below sqlc.arg(min_tier) are left out.
 func (q *Queries) RiskSnapshotsFor(ctx context.Context, arg RiskSnapshotsForParams) ([]RiskSnapshotsForRow, error) {
 	rows, err := q.db.Query(ctx, riskSnapshotsFor, arg.LedSchools, arg.Viewer, arg.MinTier)
 	if err != nil {

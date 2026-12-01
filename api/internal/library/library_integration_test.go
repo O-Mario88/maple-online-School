@@ -287,3 +287,80 @@ func TestItemsNameTheirClassLevel(t *testing.T) {
 		t.Errorf("an item for every level has an empty class level name: %v", general["class_level_name"])
 	}
 }
+
+const studyNextURL = "/api/v1/library/study-next/"
+
+// weakTopic gives the shelf's learner two marked tests on one topic (30% and 40%) and puts a vetted and an
+// unvetted library item on that topic.
+func (s shelf) weakTopic(t *testing.T) {
+	ctx := context.Background()
+	var subject, topic int64
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, "Study Maths "+strconv.FormatInt(s.school, 10)).Scan(&subject); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		VALUES ('Fractions', 1, (SELECT id FROM curriculum_classlevel ORDER BY id LIMIT 1), $1) RETURNING id`, subject).Scan(&topic); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = s.w.Pool.Exec(ctx, `UPDATE assessments_assessment SET topic_id = NULL WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = $1`, subject)
+	})
+	for _, mark := range []int{30, 40} {
+		var test, sub int64
+		if err := s.w.Pool.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, topic_id, created_by_id)
+			VALUES ('quiz', 'teacher', 100, now() - interval '5 days', '', true, 'Fractions check', $1, $2) RETURNING id`, topic, s.teacher).Scan(&test); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.w.Pool.QueryRow(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
+			VALUES ('graded', now() - interval '5 days', '{}', $1, $2, $3) RETURNING id`, mark, test, s.student).Scan(&sub); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.w.Pool.Exec(ctx, `INSERT INTO grading_graderecord (score, teacher_feedback, graded_at, submission_id) VALUES ($1, '', now() - interval '4 days', $2)`, mark, sub); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, it := range []struct{ title, moderation string }{{"Fractions practice set", "approved"}, {"Unvetted fractions notes", "pending"}} {
+		if _, err := s.w.Pool.Exec(ctx, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope,
+			publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version,
+			is_featured, created_at, updated_at, uploaded_by_id, topic_id, subject_id, published_at)
+			VALUES (gen_random_uuid(), $1, '', 'worksheet', 'platform', 'primary', 'global', 'published', $2, '', '', '', '', 'none', 'en', 1, false,
+			        now(), now(), $3, $4, $5, now())`, it.title, it.moderation, s.teacher, topic, subject); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLearnersSeeStudyMaterialForTheirWeakestTopics(t *testing.T) {
+	s := newShelf(t)
+	code, body := s.w.Call(s.student, http.MethodGet, studyNextURL, nil)
+	if code != http.StatusOK || len(body["results"].([]any)) != 0 {
+		t.Fatalf("nothing marked yet, nothing suggested: %d %v", code, body)
+	}
+
+	s.weakTopic(t)
+	code, body = s.w.Call(s.student, http.MethodGet, studyNextURL, nil)
+	if code != http.StatusOK {
+		t.Fatalf("%d %v", code, body)
+	}
+	results := body["results"].([]any)
+	if len(results) != 1 {
+		t.Fatalf("one weak topic: %v", results)
+	}
+	topic := results[0].(map[string]any)
+	items := topic["items"].([]any)
+	if topic["topic"] != "Fractions" || len(items) != 1 || items[0].(map[string]any)["title"] != "Fractions practice set" {
+		t.Errorf("the vetted item for the weak topic, nothing unvetted: %v", topic)
+	}
+	for _, key := range []string{"average", "risk", "score", "tier"} {
+		if _, shown := topic[key]; shown {
+			t.Errorf("a learner is shown what to study, not marks or risk (%s): %v", key, topic)
+		}
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodGet, studyNextURL, nil); code != http.StatusForbidden {
+		t.Errorf("study suggestions are a learner's own: want 403, got %d", code)
+	}
+}

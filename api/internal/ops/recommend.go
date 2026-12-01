@@ -5,7 +5,8 @@ package ops
 // person to accept or dismiss it; nobody is offered the same one twice.
 //
 //   - Their class teachers get a remedial set for each weak topic (vetted library items: published and
-//     approved by moderation) and one intervention for the biggest non-marks driver (attendance or work).
+//     approved by moderation) and, at most once a month at each school, one check-in for that school's
+//     biggest non-marks driver (attendance or missing work).
 //   - Their confirmed parents get verified tutors for each weak subject, best reviewed first.
 
 import (
@@ -118,8 +119,9 @@ func suggestions(ctx context.Context, q *dbgen.Queries, school, student int64, r
 			"reason": fmt.Sprintf("Averaging %.0f%% on %s over %d marked tests.", avg, w.TopicName, w.Tests),
 		})
 	}
+	// One check-in per learner per school a month, about that school's biggest driver.
 	if why, ok := intervention(risk.Drivers); ok {
-		forAll(teachers, roleTeacher, "intervention", fmt.Sprintf("intervention:%d:%s", student, why["reason"]), why)
+		forAll(teachers, roleTeacher, "intervention", fmt.Sprintf("intervention:%d:%d:%s", student, school, asOf.Time.Format("2006-01")), why)
 	}
 	for _, sid := range subjectOrder {
 		topics := subjects[sid]

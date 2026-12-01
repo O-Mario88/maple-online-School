@@ -792,9 +792,36 @@ paths:
         "403": { description: "Not a parent account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: "No open code like that (unknown, used or expired)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: "Too many tries", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/library/study-next/:
+    get:
+      summary: "A learner's own study suggestions: vetted library items (published and approved) for their weakest topics, weakest first. Learners only; no marks or risk are shown"
+      responses:
+        "200":
+          description: Topics to practise and the items for each
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [topic, subject, items]
+                      properties:
+                        topic: { type: string }
+                        subject: { type: string }
+                        items:
+                          type: array
+                          items: { type: object, required: [id, title, type], properties: { id: { type: string, format: uuid }, title: { type: string }, type: { type: string } } }
+        "403": { description: "Not a learner account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/ops/risk/:
     get:
-      summary: "Struggling-student risk (operational layer, Module A): learners at the schools you lead and in your classes, worst first. Students get 403 on everything under /api/v1/ops/"
+      summary: "Struggling-student risk (operational layer, Module A): learners at the schools you lead, in your classes, and a parent's own confirmed children, worst first. Only staff acknowledge or resolve. Students get 403 on everything under /api/v1/ops/"
       parameters:
         - { name: tier, in: query, description: "The lowest tier to include (default watch)", schema: { type: string, enum: [low, watch, high, critical] } }
       responses:

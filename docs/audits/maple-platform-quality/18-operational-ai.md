@@ -51,6 +51,18 @@ records the order of work.
    - Not yet matched: a tutor's grade levels (free text today) and mobile-money bundles, which arrive with
      the payment provider. The Redis event publisher, so recommendations follow a graded quiz at once,
      comes once Redis is hosted.
+   - **On the dashboards (Edwin, 1 December 2026: inside the existing dashboards, not separate screens):**
+     - **Teachers:** "Learners who need you" leads with the learners flagged in their classes, each shown
+       once at their worst, with the reason in words and a badge (On track, Keep an eye on, Needs
+       support, Needs support now). "Suggested next steps" holds their remedial sets and check-ins, to
+       accept or dismiss.
+     - **School leaders:** the same card, second on the dashboard, covers the whole school.
+     - **Parents:** "How your children are doing" shows each confirmed child, and "Help for your child"
+       holds the tutor suggestions. Parents see their children's risk but can't acknowledge or resolve it.
+     - **Learners:** "Study Next" on their home lists vetted library items for their weakest topics. It
+       comes from `GET /api/v1/library/study-next/` in the learning plane, never `/api/v1/ops`, and shows
+       no marks, risk or AI cues, keeping the boundary.
+     - Check-ins come at most once a month per learner at each school, about that school's biggest driver.
 3. **The LLM gateway (Python):** PII scrubbing (names become Learner_01), per-tenant quotas, prompt
    caching and the usage ledger. Then **Module C**, the weekly school brief from verified metrics.
 4. **Module D, the lesson planner and quiz builder:** drafts go into the native lessons and assignments
@@ -69,5 +81,4 @@ records the order of work.
 
 - Hosting (T-13) decides when Redis and the Python service can run.
 - Which LLM provider to use, with zero-training terms, is decided at phase 3.
-- Parents don't see risk scores in phase 1, only their children's teachers and school leaders do.
-  Module B's tutor suggestions are what reach parents.
+- Settled: parents see their own confirmed children's risk and tutor suggestions on their dashboard.

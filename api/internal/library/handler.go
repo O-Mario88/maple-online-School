@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -38,6 +39,7 @@ type Store interface {
 	UnshareFromClass(ctx context.Context, item Item, classID, by int64) error
 	ReadingList(ctx context.Context, classID int64) ([]ReadingRow, error)
 	AssignedReading(ctx context.Context, learners []int64) ([]Assigned, error)
+	StudyNext(ctx context.Context, student int64, asOf time.Time) ([]StudyTopic, error)
 }
 
 // Handler serves the library.
@@ -66,6 +68,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(itemsPrefix+"{id}/share/{class}/", h.unshare)
 		r.Get(prefix+"classes/{class}/reading-list/", h.readingList)
 		r.Get(prefix+"assigned/", h.assigned)
+		r.Get(prefix+"study-next/", h.studyNext)
 	})
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")

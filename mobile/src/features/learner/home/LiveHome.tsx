@@ -15,6 +15,7 @@ import { groupSessions } from '@/lib/lessons/live';
 import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { itemHref, MEDIA_URL } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
+import { useStudyNext } from '@/lib/ops/queries';
 import { dueLabel, isOverdue, longDate } from '@/lib/format/dates';
 import { mySubjects, termAverage } from '@/lib/reports/marks';
 import { useMySubjectMarks, useReports } from '@/lib/reports/queries';
@@ -86,6 +87,7 @@ export function LiveHome({ firstName }: { firstName: string }) {
   const reading = useContinue(true);
   const marks = useMySubjectMarks();
   const reports = useReports();
+  const studyNext = useStudyNext();
 
   const work = studentWork(assignments.data ?? [], submissions.data ?? [], grades.data ?? []);
   const todo = work.filter((w) => w.state === 'todo');
@@ -96,6 +98,8 @@ export function LiveHome({ firstName }: { firstName: string }) {
   const planned = upcomingLessons(lessons.data ?? [], now).filter((l) => l.access_mode !== 'draft');
   const nextWork = todo[0];
   const books = reading.data ?? [];
+  // What to practise next: vetted library items for the learner's weakest topics (no marks or risk shown).
+  const study = (studyNext.data ?? []).flatMap((t) => t.items.map((i) => ({ ...i, topic: t.topic, subject: t.subject }))).slice(0, MAX_ROWS);
   const subjects = mySubjects(marks.data ?? []);
   const average = termAverage(marks.data ?? []);
   // The learner's newest published card, which the subjects card links to.
@@ -167,6 +171,26 @@ export function LiveHome({ firstName }: { firstName: string }) {
               </Pressable>
             ))}
           </Card>
+          {study.length > 0 ? (
+            <Card title="Study Next" link={{ label: 'Library', href: '/learn/library' }}>
+              {study.map((item) => (
+                <Pressable
+                  key={item.id}
+                  style={styles.row}
+                  onPress={() => router.push({ pathname: '/learn/library/[id]', params: { id: item.id } })}
+                  accessibilityRole="link"
+                  accessibilityLabel={`${item.title}, practice for ${item.topic}`}>
+                  <Icon name="notes" size={18} color={BLUE} />
+                  <View style={styles.flex}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.muted}>{`${item.subject} · ${item.topic}`}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </Card>
+          ) : null}
         </View>
         <View style={[styles.col, wide && styles.colSide]}>
           <Card title={groups.live.length > 0 ? 'Live Now' : 'Next Live Class'} link={{ label: 'Classes', href: '/learn/live' }}>

@@ -88,8 +88,9 @@ FROM institutions_institutionmembership m
 WHERE m.institution_id = sqlc.arg(school) AND m.status = 'active' AND m.role = ANY(sqlc.arg(leader_roles)::text[]);
 
 -- name: RiskSnapshotsFor :many
--- The snapshots a person may see, worst first: every learner at the schools they lead, and the learners
--- in their own classes, while still learners there. Resolved ones and those below sqlc.arg(min_tier) are left out.
+-- The snapshots a person may see, worst first: every learner at the schools they lead, the learners in
+-- their own classes, and a parent's own children the school has confirmed, while still learners there.
+-- Resolved ones and those below sqlc.arg(min_tier) are left out.
 SELECT r.id, r.tenant_id, i.name AS school_name, r.student_id, u.full_name AS student_name,
        r.risk_score, r.risk_tier, r.drivers_json, r.status, r.computed_at
 FROM ops.student_risk_snapshots r
@@ -99,7 +100,11 @@ WHERE (r.tenant_id = ANY(sqlc.arg(led_schools)::bigint[])
        OR EXISTS (SELECT 1 FROM classes_classenrollment e
                   JOIN classes_class c ON c.id = e.enrolled_class_id
                   WHERE e.student_id = r.student_id AND e.status = 'active'
-                    AND c.teacher_id = sqlc.arg(viewer) AND c.institution_id = r.tenant_id))
+                    AND c.teacher_id = sqlc.arg(viewer) AND c.institution_id = r.tenant_id)
+       OR EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
+                  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id AND pp.user_id = sqlc.arg(viewer)
+                  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id AND sp.user_id = r.student_id
+                  WHERE l.consent_status = 'approved'))
   AND r.status <> 'resolved'
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership m
               WHERE m.user_id = r.student_id AND m.institution_id = r.tenant_id AND m.role = 'student' AND m.status = 'active')
