@@ -98,6 +98,11 @@ func run() error {
 		return fmt.Errorf("homepage: %w", err)
 	}
 	fmt.Printf("Stored the homepage as site content, with %d live classes.\n", homeClasses)
+	catalogueItems, err := seedCatalogue(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("catalogue: %w", err)
+	}
+	fmt.Printf("Stored the Explore catalogue: %d items.\n", catalogueItems)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
