@@ -33,6 +33,7 @@ Start with [`01-executive-verdict.md`](01-executive-verdict.md).
 | [`14-quality-verification-matrix.md`](14-quality-verification-matrix.md) | Release gates, verification rules and the quality dashboard with today's values |
 | [`15-final-recommendation.md`](15-final-recommendation.md) | Fix now, refactor, redesign, release blockers, and the decisions Edwin must make |
 | [`16-implementation-plan.md`](16-implementation-plan.md) | The implementer's proposed plan from 39 to 10/10: decisions needed, working rules, phases with exit gates, projected scores (written after the audit by the implementation agent; awaiting Edwin's approval) |
+| [`17-design-standardization.md`](17-design-standardization.md) | Phase 1 plan from Edwin's 1 December design specs: decisions, reference values, today versus target, order of work, and every route's target layout |
 | `specialist/` | The twelve specialist reports (see below) |
 | `approvals/` | The lead's verification note for each report |
 | `evidence/` | Screenshots, JSON, logs and scripts |
