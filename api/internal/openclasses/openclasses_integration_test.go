@@ -166,13 +166,13 @@ func TestVisitorsSeeUpcomingOpenClasses(t *testing.T) {
 	// The homepage card's details: curriculum, level and the class's and host's photos (site images),
 	// and how many learners added the class to their calendar, counted.
 	ctx := context.Background()
-	for _, key := range []string{"test/class.png", "test/face.png"} {
+	for _, key := range []string{"testopen/class.png", "testopen/face.png"} {
 		if _, err := w.Pool.Exec(ctx, `INSERT INTO site_assets (key, content_type, bytes) VALUES ($1, 'image/png', '\x89')`, key); err != nil {
 			t.Fatal(err)
 		}
 	}
-	t.Cleanup(func() { _, _ = w.Pool.Exec(context.Background(), `DELETE FROM site_assets WHERE key LIKE 'test/%'`) })
-	if _, err := w.Pool.Exec(ctx, `UPDATE open_classes SET board = 'IGCSE', level = 'Year 10', photo_asset = 'test/class.png', host_photo_asset = 'test/face.png' WHERE id = $1`, live); err != nil {
+	t.Cleanup(func() { _, _ = w.Pool.Exec(context.Background(), `DELETE FROM site_assets WHERE key LIKE 'testopen/%'`) })
+	if _, err := w.Pool.Exec(ctx, `UPDATE open_classes SET board = 'IGCSE', level = 'Year 10', photo_asset = 'testopen/class.png', host_photo_asset = 'testopen/face.png' WHERE id = $1`, live); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
@@ -182,7 +182,7 @@ func TestVisitorsSeeUpcomingOpenClasses(t *testing.T) {
 	}
 	_, list = w.Call(0, http.MethodGet, "/api/v1/open-classes/public/", nil)
 	a = row(list, live)
-	if a["board"] != "IGCSE" || a["level"] != "Year 10" || a["class_photo_url"] != "/api/v1/site/assets/test/class.png" || a["host_photo_url"] != "/api/v1/site/assets/test/face.png" || a["learners"] != float64(2) {
+	if a["board"] != "IGCSE" || a["level"] != "Year 10" || a["class_photo_url"] != "/api/v1/site/assets/testopen/class.png" || a["host_photo_url"] != "/api/v1/site/assets/testopen/face.png" || a["learners"] != float64(2) {
 		t.Errorf("the card's curriculum, level, photos and learners: %v", a)
 	}
 	if b = row(list, soon); b["class_photo_url"] != nil || b["host_photo_url"] != nil || b["learners"] != float64(0) {

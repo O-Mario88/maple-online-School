@@ -1,0 +1,99 @@
+// Package catalogue serves the public catalogue Explore lists: what Maple offers (subjects, live
+// classes, past papers, bootcamps and short lessons) with the pictures, prices and ranking Maple sets,
+// and ratings and review counts counted from learners' reviews.
+package catalogue
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
+)
+
+// Item is a catalogue entry as a visitor sees it.
+type Item struct {
+	ID              int64   `json:"id"`
+	Slug            string  `json:"slug"`
+	Kind            string  `json:"kind"`
+	Title           string  `json:"title"`
+	Board           string  `json:"board"`
+	Country         string  `json:"country"`
+	Level           string  `json:"level"`
+	Subject         string  `json:"subject"`
+	Teacher         string  `json:"teacher"`
+	TeacherPhotoURL *string `json:"teacher_photo_url"`
+	PhotoURL        *string `json:"photo_url"`
+	Meta            string  `json:"meta"`
+	Tint            string  `json:"tint"`
+	PriceUGX        int64   `json:"price_ugx"`
+	WasUGX          *int64  `json:"was_ugx"`
+	Popularity      int32   `json:"popularity"`
+	// Counted from reviews: the mean to one decimal (0 with none) and how many there are.
+	Rating  float64 `json:"rating"`
+	Reviews int64   `json:"reviews"`
+}
+
+type Store interface {
+	Items(ctx context.Context) ([]Item, error)
+}
+
+type PostgresStore struct{ q *dbgen.Queries }
+
+func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{q: dbgen.New(pool)} }
+
+func assetURL(key pgtype.Text) *string {
+	if !key.Valid || key.String == "" {
+		return nil
+	}
+	u := site.AssetURL(key.String)
+	return &u
+}
+
+// Items are the published catalogue, most popular first.
+func (s *PostgresStore) Items(ctx context.Context) ([]Item, error) {
+	rows, err := s.q.CatalogueItems(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("catalogue: %w", err)
+	}
+	out := make([]Item, 0, len(rows))
+	for _, r := range rows {
+		it := Item{
+			ID: r.ID, Slug: r.Slug, Kind: r.Kind, Title: r.Title, Board: r.Board, Country: r.Country, Level: r.Level,
+			Subject: r.Subject, Teacher: r.TeacherName, TeacherPhotoURL: assetURL(r.TeacherPhotoAsset), PhotoURL: assetURL(r.PhotoAsset),
+			Meta: r.Meta, Tint: r.Tint, PriceUGX: r.PriceUgx, Popularity: r.Popularity, Rating: r.Rating, Reviews: r.Reviews,
+		}
+		if r.WasUgx.Valid {
+			was := r.WasUgx.Int64
+			it.WasUGX = &was
+		}
+		out = append(out, it)
+	}
+	return out, nil
+}
+
+// Handler serves the catalogue; browsing it needs no sign-in.
+type Handler struct{ store Store }
+
+func NewHandler(store Store) *Handler { return &Handler{store: store} }
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Get("/api/v1/catalogue/", h.list)
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	items, err := h.store.Items(r.Context())
+	if err != nil {
+		slog.Error("catalogue: list", "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(items), "next": nil, "previous": nil, "results": items})
+}
