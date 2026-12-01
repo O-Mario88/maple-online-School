@@ -186,6 +186,26 @@ type BootcampEnrolment struct {
 	EnrolledAt pgtype.Timestamptz
 }
 
+type BootcampPage struct {
+	BootcampID  int64
+	Badge       string
+	TitleAccent string
+	Sub         string
+	PhotoAsset  pgtype.Text
+	LevelTitle  string
+	LevelDetail string
+	WasMinor    pgtype.Int8
+	Capacity    pgtype.Int4
+	Access      string
+	Perks       []byte
+	Features    []byte
+	About       string
+	AboutPoints []string
+	ForWho      string
+	Syllabus    []byte
+	UpdatedAt   pgtype.Timestamptz
+}
+
 type BootcampSession struct {
 	ID          int64
 	BootcampID  int64

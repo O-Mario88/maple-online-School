@@ -73,6 +73,7 @@ var (
 	errNotFound = errors.New("not found")
 	errNotOpen  = errors.New("not open yet")
 	errEnded    = errors.New("ended")
+	errFull     = errors.New("fully booked")
 )
 
 type shortfall struct{ balance, price int64 }
@@ -85,6 +86,7 @@ type Store interface {
 	Enrol(ctx context.Context, learner, bootcamp int64) (bool, error)
 	Sessions(ctx context.Context, learner int64, from, to time.Time) ([]Session, error)
 	Join(ctx context.Context, learner, session int64, now time.Time) (string, error)
+	Page(ctx context.Context, slug string, now time.Time) (BootcampPage, error)
 }
 
 type PostgresStore struct {
@@ -146,6 +148,13 @@ func (s *PostgresStore) Enrol(ctx context.Context, learner, bootcamp int64) (boo
 		}
 		if already {
 			return nil
+		}
+		seats, err := q.LockBootcampSeats(ctx, bootcamp)
+		if err != nil {
+			return fmt.Errorf("lock seats: %w", err)
+		}
+		if seats.Capacity > 0 && seats.Booked >= seats.Capacity {
+			return errFull
 		}
 		if b.PriceMinor > 0 {
 			if err := charge(ctx, q, learner, b); err != nil {
@@ -230,6 +239,7 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handl
 }
 
 func (h *Handler) Mount(r chi.Router) {
+	r.Get(prefix+"{slug}/", h.page)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix, h.list)
@@ -274,6 +284,8 @@ func (h *Handler) enrol(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, errNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such bootcamp.")
+	case errors.Is(err, errFull):
+		httpx.WriteError(w, http.StatusConflict, "full", "This live class is fully booked.")
 	case errors.As(err, &short):
 		httpx.WriteError(w, http.StatusPaymentRequired, "wallet_short",
 			fmt.Sprintf("Your wallet has UGX %d and this bootcamp costs UGX %d. Top up your wallet to enrol.", short.balance, short.price))

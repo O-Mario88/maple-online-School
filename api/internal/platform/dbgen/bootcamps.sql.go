@@ -44,6 +44,142 @@ func (q *Queries) AddBootcampSession(ctx context.Context, arg AddBootcampSession
 	return id, err
 }
 
+const bootcampBySlug = `-- name: BootcampBySlug :one
+SELECT b.id, b.slug, b.title, b.subject, b.host_id, u.full_name AS host_name, b.certificate, b.price_minor, b.currency,
+       (SELECT s.starts_at FROM bootcamp_sessions s WHERE s.bootcamp_id = b.id ORDER BY s.starts_at, s.id LIMIT 1)::timestamptz AS first_start,
+       (SELECT s.minutes FROM bootcamp_sessions s WHERE s.bootcamp_id = b.id ORDER BY s.starts_at, s.id LIMIT 1)::int AS first_minutes,
+       (SELECT max(s.starts_at + make_interval(mins => s.minutes)) FROM bootcamp_sessions s WHERE s.bootcamp_id = b.id)::timestamptz AS last_end,
+       (SELECT count(*) FROM bootcamp_sessions s WHERE s.bootcamp_id = b.id)::int AS sessions,
+       (SELECT count(*) FROM bootcamp_enrolments e WHERE e.bootcamp_id = b.id)::int AS booked
+FROM bootcamps b
+JOIN accounts_user u ON u.id = b.host_id
+WHERE b.slug = $1 AND b.published
+  AND EXISTS (SELECT 1 FROM bootcamp_sessions s WHERE s.bootcamp_id = b.id)
+`
+
+type BootcampBySlugRow struct {
+	ID           int64
+	Slug         string
+	Title        string
+	Subject      string
+	HostID       int64
+	HostName     string
+	Certificate  bool
+	PriceMinor   int64
+	Currency     string
+	FirstStart   pgtype.Timestamptz
+	FirstMinutes int32
+	LastEnd      pgtype.Timestamptz
+	Sessions     int32
+	Booked       int32
+}
+
+// A published bootcamp with its schedule (first start, its minutes, last end, sessions) and seats booked.
+func (q *Queries) BootcampBySlug(ctx context.Context, slug string) (BootcampBySlugRow, error) {
+	row := q.db.QueryRow(ctx, bootcampBySlug, slug)
+	var i BootcampBySlugRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Title,
+		&i.Subject,
+		&i.HostID,
+		&i.HostName,
+		&i.Certificate,
+		&i.PriceMinor,
+		&i.Currency,
+		&i.FirstStart,
+		&i.FirstMinutes,
+		&i.LastEnd,
+		&i.Sessions,
+		&i.Booked,
+	)
+	return i, err
+}
+
+const bootcampHost = `-- name: BootcampHost :one
+SELECT u.full_name, (u.verified_at IS NOT NULL)::boolean AS verified,
+       COALESCE(s.handle, '')::text AS handle, COALESCE(s.title, '')::text AS title, s.avatar_asset,
+       COALESCE(s.about[1], '')::text AS bio,
+       COALESCE((SELECT array_agg(x->>'label') FROM jsonb_array_elements(s.badges) x WHERE x->>'label' <> ''), '{}')::text[] AS badges
+FROM accounts_user u
+LEFT JOIN teacher_storefronts s ON s.user_id = u.id AND s.published
+WHERE u.id = $1
+`
+
+type BootcampHostRow struct {
+	FullName    string
+	Verified    bool
+	Handle      string
+	Title       string
+	AvatarAsset pgtype.Text
+	Bio         string
+	Badges      []string
+}
+
+// A bootcamp's teacher from their account and, when they have one, their storefront.
+func (q *Queries) BootcampHost(ctx context.Context, id int64) (BootcampHostRow, error) {
+	row := q.db.QueryRow(ctx, bootcampHost, id)
+	var i BootcampHostRow
+	err := row.Scan(
+		&i.FullName,
+		&i.Verified,
+		&i.Handle,
+		&i.Title,
+		&i.AvatarAsset,
+		&i.Bio,
+		&i.Badges,
+	)
+	return i, err
+}
+
+const bootcampPage = `-- name: BootcampPage :one
+SELECT badge, title_accent, sub, photo_asset, level_title, level_detail, was_minor, capacity, access,
+       perks, features, about, about_points, for_who, syllabus
+FROM bootcamp_pages WHERE bootcamp_id = $1
+`
+
+type BootcampPageRow struct {
+	Badge       string
+	TitleAccent string
+	Sub         string
+	PhotoAsset  pgtype.Text
+	LevelTitle  string
+	LevelDetail string
+	WasMinor    pgtype.Int8
+	Capacity    pgtype.Int4
+	Access      string
+	Perks       []byte
+	Features    []byte
+	About       string
+	AboutPoints []string
+	ForWho      string
+	Syllabus    []byte
+}
+
+func (q *Queries) BootcampPage(ctx context.Context, bootcampID int64) (BootcampPageRow, error) {
+	row := q.db.QueryRow(ctx, bootcampPage, bootcampID)
+	var i BootcampPageRow
+	err := row.Scan(
+		&i.Badge,
+		&i.TitleAccent,
+		&i.Sub,
+		&i.PhotoAsset,
+		&i.LevelTitle,
+		&i.LevelDetail,
+		&i.WasMinor,
+		&i.Capacity,
+		&i.Access,
+		&i.Perks,
+		&i.Features,
+		&i.About,
+		&i.AboutPoints,
+		&i.ForWho,
+		&i.Syllabus,
+	)
+	return i, err
+}
+
 const bootcamps = `-- name: Bootcamps :many
 SELECT b.id, b.slug, b.title, b.subject, u.full_name AS host_name, b.certificate, b.price_minor, b.currency,
        min(s.starts_at)::timestamptz AS first_start,
@@ -207,6 +343,28 @@ func (q *Queries) IsEnrolled(ctx context.Context, arg IsEnrolledParams) (bool, e
 	return exists, err
 }
 
+const lockBootcampSeats = `-- name: LockBootcampSeats :one
+SELECT COALESCE(p.capacity, 0)::int AS capacity,
+       (SELECT count(*) FROM bootcamp_enrolments e WHERE e.bootcamp_id = b.id)::int AS booked
+FROM bootcamps b
+LEFT JOIN bootcamp_pages p ON p.bootcamp_id = b.id
+WHERE b.id = $1
+FOR UPDATE OF b
+`
+
+type LockBootcampSeatsRow struct {
+	Capacity int32
+	Booked   int32
+}
+
+// Locks the bootcamp for an enrolment and says how many seats it has (0: no limit) and how many are taken.
+func (q *Queries) LockBootcampSeats(ctx context.Context, id int64) (LockBootcampSeatsRow, error) {
+	row := q.db.QueryRow(ctx, lockBootcampSeats, id)
+	var i LockBootcampSeatsRow
+	err := row.Scan(&i.Capacity, &i.Booked)
+	return i, err
+}
+
 const markAttended = `-- name: MarkAttended :exec
 INSERT INTO bootcamp_attendance (session_id, learner_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
 `
@@ -219,6 +377,72 @@ type MarkAttendedParams struct {
 func (q *Queries) MarkAttended(ctx context.Context, arg MarkAttendedParams) error {
 	_, err := q.db.Exec(ctx, markAttended, arg.SessionID, arg.LearnerID)
 	return err
+}
+
+const moreBootcamps = `-- name: MoreBootcamps :many
+SELECT b.id, b.slug, b.title, b.price_minor, b.currency, p.photo_asset,
+       min(s.starts_at)::timestamptz AS first_start,
+       max(s.starts_at + make_interval(mins => s.minutes))::timestamptz AS last_end,
+       COALESCE(p.capacity - (SELECT count(*) FROM bootcamp_enrolments e WHERE e.bootcamp_id = b.id), 0)::int AS seats_left,
+       (p.capacity IS NOT NULL)::boolean AS has_capacity
+FROM bootcamps b
+JOIN bootcamp_sessions s ON s.bootcamp_id = b.id
+LEFT JOIN bootcamp_pages p ON p.bootcamp_id = b.id
+WHERE b.published AND b.id <> $1
+GROUP BY b.id, p.bootcamp_id
+HAVING max(s.starts_at + make_interval(mins => s.minutes)) > $2::timestamptz
+ORDER BY first_start, b.id
+LIMIT 4
+`
+
+type MoreBootcampsParams struct {
+	Bootcamp int64
+	Now      pgtype.Timestamptz
+}
+
+type MoreBootcampsRow struct {
+	ID          int64
+	Slug        string
+	Title       string
+	PriceMinor  int64
+	Currency    string
+	PhotoAsset  pgtype.Text
+	FirstStart  pgtype.Timestamptz
+	LastEnd     pgtype.Timestamptz
+	SeatsLeft   int32
+	HasCapacity bool
+}
+
+// Other published bootcamps still to come or under way, soonest first, with seats left where there is a capacity.
+func (q *Queries) MoreBootcamps(ctx context.Context, arg MoreBootcampsParams) ([]MoreBootcampsRow, error) {
+	rows, err := q.db.Query(ctx, moreBootcamps, arg.Bootcamp, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MoreBootcampsRow{}
+	for rows.Next() {
+		var i MoreBootcampsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.PriceMinor,
+			&i.Currency,
+			&i.PhotoAsset,
+			&i.FirstStart,
+			&i.LastEnd,
+			&i.SeatsLeft,
+			&i.HasCapacity,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const myBootcampSessions = `-- name: MyBootcampSessions :many

@@ -2333,6 +2333,19 @@ paths:
         "402": { description: The wallet can't pay for this bootcamp, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The live class is fully booked (code full)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/bootcamps/{slug}/:
+    parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: "A bootcamp's public page (no sign-in): its time from its first session, seats booked counted from enrolments, what Maple wrote about it, its teacher with counted figures, and other bootcamps still to come"
+      security: []
+      responses:
+        "200":
+          description: The live class page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BootcampPage" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/bootcamps/sessions/:
     get:
       summary: The sessions of your bootcamps on these Kampala days (to included, at most 62 days)
@@ -4258,6 +4271,98 @@ components:
         done: { type: integer, description: Sessions held so far }
         status: { type: string, enum: [upcoming, ongoing, completed] }
         enrolled: { type: boolean }
+    BootcampPage:
+      type: object
+      required: [bootcamp, page, teacher, more]
+      properties:
+        bootcamp:
+          type: object
+          required: [id, slug, title, subject, host_name, certificate, price_minor, currency, starts_at, minutes, sessions, booked, status]
+          properties:
+            id: { type: integer, format: int64 }
+            slug: { type: string }
+            title: { type: string }
+            subject: { type: string }
+            host_name: { type: string }
+            certificate: { type: boolean }
+            price_minor: { type: integer, format: int64 }
+            currency: { type: string }
+            starts_at: { type: string, format: date-time, description: The first session's start }
+            minutes: { type: integer, description: The first session's length }
+            sessions: { type: integer }
+            booked: { type: integer, description: Learners enrolled }
+            status: { type: string, enum: [upcoming, ongoing, completed] }
+        page:
+          description: What Maple wrote about it; null when it has no page yet
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [badge, title_accent, sub, photo_url, level_title, level_detail, was_minor, capacity, access, perks, features, about, about_points, for_who, syllabus]
+              properties:
+                badge: { type: string }
+                title_accent: { type: string, description: The end of the title drawn in the accent colour }
+                sub: { type: string }
+                photo_url: { type: [string, "null"] }
+                level_title: { type: string }
+                level_detail: { type: string }
+                was_minor: { type: [integer, "null"], format: int64 }
+                capacity: { type: [integer, "null"], description: Seats in all; null for no limit }
+                access: { type: string }
+                perks:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, short, icon]
+                    properties: { label: { type: string }, short: { type: string }, icon: { type: string } }
+                features:
+                  type: array
+                  items:
+                    type: object
+                    required: [title, detail, icon, tone]
+                    properties: { title: { type: string }, detail: { type: string }, icon: { type: string }, tone: { type: string, enum: [blue, green, red, orange] } }
+                about: { type: string }
+                about_points: { type: array, items: { type: string } }
+                for_who: { type: string }
+                syllabus:
+                  type: array
+                  items:
+                    type: object
+                    required: [title, detail, icon, tone, minutes]
+                    properties:
+                      title: { type: string }
+                      detail: { type: string }
+                      icon: { type: string }
+                      tone: { type: string, enum: [blue, green, red, orange] }
+                      minutes: { type: integer }
+        teacher:
+          type: object
+          required: [name, handle, title, photo_url, verified, bio, badges, students, rating, reviews]
+          properties:
+            name: { type: string }
+            handle: { type: string, description: Their storefront handle; empty when they have none }
+            title: { type: string }
+            photo_url: { type: [string, "null"] }
+            verified: { type: boolean }
+            bio: { type: string }
+            badges: { type: array, items: { type: string } }
+            students: { type: integer, format: int64, description: Learners taught, counted }
+            rating: { type: number, description: Tutoring rating, counted; 0 with no reviews }
+            reviews: { type: integer, format: int64 }
+        more:
+          type: array
+          items:
+            type: object
+            required: [id, slug, title, price_minor, currency, photo_url, starts_at, status, seats_left]
+            properties:
+              id: { type: integer, format: int64 }
+              slug: { type: string }
+              title: { type: string }
+              price_minor: { type: integer, format: int64 }
+              currency: { type: string }
+              photo_url: { type: [string, "null"] }
+              starts_at: { type: string, format: date-time }
+              status: { type: string, enum: [upcoming, ongoing, completed] }
+              seats_left: { type: [integer, "null"] }
     BootcampEnrolment:
       type: object
       required: [bootcamp, enrolled]
