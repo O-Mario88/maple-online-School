@@ -7,16 +7,25 @@ import { Icon } from '@/components/icon';
 import { VideoSheet } from '@/features/shared/VideoSheet';
 import { scoreQuiz } from '@/lib/quiz';
 
-import type { SampleLesson } from './home/types';
+import type { LessonCopy, SampleLesson } from './home/types';
 import { Brand, CARD_SHADOW } from './palette';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { isServed } from '@/lib/served';
 
-const POINTS = [
-  { label: 'Real lesson content', icon: 'play' as const, color: Palette.sky700 },
-  { label: 'Instant feedback', icon: 'check' as const, color: Palette.sky700 },
-  { label: 'Personalized next steps', icon: 'check' as const, color: Maple.successText },
-];
+/** The design's wording; a real lesson brings its own (lesson.copy) where the design promises more. */
+const DESIGN_COPY: LessonCopy = {
+  heading: 'Experience a real lesson\nin just 3 questions.',
+  intro: 'See how Maple works. Watch a short lesson and answer 3 questions to get instant feedback and personalized recommendations.',
+  points: [
+    { label: 'Real lesson content', icon: 'play', color: Palette.sky700 },
+    { label: 'Instant feedback', icon: 'check', color: Palette.sky700 },
+    { label: 'Personalized next steps', icon: 'check', color: Maple.successText },
+  ],
+  perfect: 'Perfect. You are ready for the next topic.',
+  partial: 'Good start. Maple will plan what to practise next.',
+  finish: 'Save my results',
+};
 
 function Stepper({ step, total }: { step: number; total: number }) {
   return (
@@ -43,7 +52,8 @@ function Stepper({ step, total }: { step: number; total: number }) {
 function Quiz({ lesson, phone }: { lesson: SampleLesson; phone: boolean }) {
   const [step, setStep] = useState(0);
   // The reference shows the first answer already picked.
-  const [picks, setPicks] = useState<(number | null)[]>(() => lesson.questions.map((_, i) => (i === 0 ? 0 : null)));
+  const [picks, setPicks] = useState<(number | null)[]>(() => lesson.questions.map((_, i) => (i === 0 && lesson.firstPicked ? 0 : null)));
+  const copy = lesson.copy ?? DESIGN_COPY;
   const total = lesson.questions.length;
   const done = step >= total;
   const q = lesson.questions[Math.min(step, total - 1)];
@@ -57,9 +67,9 @@ function Quiz({ lesson, phone }: { lesson: SampleLesson; phone: boolean }) {
         {done ? (
           <View style={styles.scoreBox}>
             <Text style={styles.score}>{`${score.correct} of ${score.total}`}</Text>
-            <Text style={[styles.small, phone && styles.smallPhone]}>{score.correct === score.total ? 'Perfect. You are ready for the next topic.' : 'Good start. Maple will plan what to practise next.'}</Text>
+            <Text style={[styles.small, phone && styles.smallPhone]}>{score.correct === score.total ? copy.perfect : copy.partial}</Text>
             <Pressable style={styles.next} accessibilityRole="button" onPress={() => router.push('/sign-up')}>
-              <Text style={styles.nextText}>Save my results</Text>
+              <Text style={styles.nextText}>{copy.finish}</Text>
             </Pressable>
           </View>
         ) : (
@@ -94,16 +104,18 @@ function Quiz({ lesson, phone }: { lesson: SampleLesson; phone: boolean }) {
 /** "Try before you sign up": a short lesson and three questions with instant results. */
 export function TryLesson({ lesson, phone = false }: { lesson: SampleLesson; phone?: boolean }) {
   const [playing, setPlaying] = useState(false);
+  const copy = lesson.copy ?? DESIGN_COPY;
+  const video = lesson.photo;
   return (
     <View style={[styles.wrap, phone && styles.wrapPhone]}>
       <View style={[styles.copy, phone && styles.copyPhone]}>
         <Text style={styles.eyebrow}>TRY BEFORE YOU SIGN UP</Text>
         <Text style={[styles.title, phone && styles.titlePhone]} accessibilityRole="header">
-          {'Experience a real lesson\nin just 3 questions.'}
+          {copy.heading}
         </Text>
-        <Text style={[styles.body, phone && styles.bodyPhone]}>See how Maple works. Watch a short lesson and answer 3 questions to get instant feedback and personalized recommendations.</Text>
+        <Text style={[styles.body, phone && styles.bodyPhone]}>{copy.intro}</Text>
         <View style={styles.points}>
-          {POINTS.map((p) => (
+          {copy.points.map((p) => (
             <View key={p.label} style={styles.point}>
               <View style={[styles.pointIcon, { backgroundColor: p.color }]}>
                 <Icon name={p.icon} size={8} color={Brand.surface} />
@@ -113,21 +125,30 @@ export function TryLesson({ lesson, phone = false }: { lesson: SampleLesson; pho
           ))}
         </View>
         <View style={styles.ctas}>
-          <Pressable style={[styles.primary, phone && styles.ctaPhone]} onPress={() => setPlaying(true)} accessibilityRole="button">
-            <Text style={[styles.primaryText, phone && styles.ctaTextPhone]}>Start 3-Question Lesson</Text>
-            <Icon name="arrowRight" size={14} color={Brand.surface} />
-          </Pressable>
-          <Pressable style={[styles.secondary, phone && styles.ctaPhone]} onPress={() => router.push('/explore')} accessibilityRole="button">
-            <Icon name="book" size={15} color={Brand.ink} />
-            <Text style={styles.secondaryText}>Browse Sample Lessons</Text>
-          </Pressable>
+          {/* Starting the lesson plays its video; a lesson without one starts at the questions beside it. */}
+          {video ? (
+            <Pressable style={[styles.primary, phone && styles.ctaPhone]} onPress={() => setPlaying(true)} accessibilityRole="button">
+              <Text style={[styles.primaryText, phone && styles.ctaTextPhone]}>Start 3-Question Lesson</Text>
+              <Icon name="arrowRight" size={14} color={Brand.surface} />
+            </Pressable>
+          ) : null}
+          {isServed('/explore') ? (
+            <Pressable style={[styles.secondary, phone && styles.ctaPhone]} onPress={() => router.push('/explore')} accessibilityRole="button">
+              <Icon name="book" size={15} color={Brand.ink} />
+              <Text style={styles.secondaryText}>Browse Sample Lessons</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
-      <Pressable style={[styles.video, phone && styles.videoPhone]} onPress={() => setPlaying(true)} accessibilityRole="button" accessibilityLabel={`Play the sample lesson: ${lesson.title}`}>
-        <Image decorative source={lesson.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
-      </Pressable>
-      <VideoSheet visible={playing} poster={lesson.photo} title={lesson.title} seconds={180} onClose={() => setPlaying(false)} />
+      {video ? (
+        <>
+          <Pressable style={[styles.video, phone && styles.videoPhone]} onPress={() => setPlaying(true)} accessibilityRole="button" accessibilityLabel={`Play the sample lesson: ${lesson.title}`}>
+            <Image decorative source={video} style={StyleSheet.absoluteFill} contentFit="cover" />
+          </Pressable>
+          <VideoSheet visible={playing} poster={video} title={lesson.title} seconds={180} onClose={() => setPlaying(false)} />
+        </>
+      ) : null}
 
       <Quiz lesson={lesson} phone={phone} />
 

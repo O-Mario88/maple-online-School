@@ -11,6 +11,8 @@ export type LiveStatus = 'live' | 'soon';
 export const landing = {
   eyebrow: 'Learning without borders',
   heroPhoto: photos.homeHero,
+  // The design's photo also carries printed cards (stats, story button, sticky note) that our own cards cover.
+  heroFrame: { w: 916, h: 513, left: 620, phoneX: 150, phoneW: 528 },
   headline: { lead: 'A global online school', pre: 'for a ', accent: 'brighter future.' },
   sub: 'World-class education. Live classes, self-paced subjects, certified teachers and recognized curriculums — anytime, anywhere in the world.',
   curricula: [
@@ -34,6 +36,7 @@ export const landing = {
     { value: '150+', label: 'Countries', icon: 'globe' as const, color: Maple.blue },
   ],
   stickyNote: photos.homeSticky,
+  story: true,
   liveClasses: [
     { id: 'lc1', photo: photos.homeLive[0], face: photos.homeTeachers[0], subject: 'Mathematics Revision', board: 'IGCSE', level: 'Year 10', teacher: 'Mr. Daniel Okello', learners: 128, status: 'live' as LiveStatus, startsIn: '' },
     { id: 'lc2', photo: photos.homeLive[1], face: photos.homeTeachers[1], subject: 'English Literature', board: 'A Level', level: 'Cambridge', teacher: 'Ms. Sarah Kim', learners: 94, status: 'live' as LiveStatus, startsIn: '' },
@@ -52,6 +55,7 @@ export const landing = {
       { text: 'Which set of sides makes a right triangle?', options: ['2, 3, 4', '5, 12, 13', '4, 5, 6', '6, 7, 8'], answer: 1 },
     ],
     trophy: photos.homeTrophy,
+    firstPicked: true,
     results: ['See your score', 'Identify your strengths', 'Get recommended subjects', 'Continue learning with a free account'],
   },
 };

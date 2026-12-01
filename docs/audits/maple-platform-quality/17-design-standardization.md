@@ -61,13 +61,14 @@ Most of the specs are phase 1 of `16` as planned; three things are new.
 
 ## 5. Decisions still needed
 
-1. **The homepage in real builds.** The master reference isn't served to real visitors. Serving it means building it on real data: the hero, the curriculum chooser and search (they need the Explore page), live classes happening now (open classes), and the trial lesson. It also means dropping its invented statistics (S6). Recommendation: build it as the first public page of phase 1, with Explore.
+1. ~~**The homepage in real builds.**~~ **Decided (Edwin, 1 Dec): build the homepage on real data first**, before the tokens and shells. It is the master reference, so it is built to its design's look on API data; what can't work yet is hidden, and its invented statistics are dropped (S6).
 2. **Learner pages that are full screen** (the reader, a lesson, a past paper): the spec allows hiding the top bar; recommendation: hide it, with a visible exit.
 
 ## 6. Order of work
 
 One item at a time, each with its tests, proven on web, iOS and Android:
 
+0. The homepage (`/welcome`) on real data (Edwin's choice, §5).
 1. T-22 tokens: one module, page padding, `Space` 64; typography components; the raw `fontSize` ratchet.
 2. T-15 route manifest with `layout`, replacing `lib/served.ts`.
 3. T-16 shells: `SidebarShell` first (79 routes), then `LearnerShell`, `PublicShell`, `FocusShell`.

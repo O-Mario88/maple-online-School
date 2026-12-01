@@ -8,7 +8,9 @@ import { HomeNav } from '@/features/public/HomeNav';
 import { LiveStrip } from '@/features/public/LiveStrip';
 import { RefScale } from '@/features/public/home/RefScale';
 import { TryLesson } from '@/features/public/TryLesson';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { HOME_CONTENT } from '@/features/public/home/content';
+import { usePublicLiveClasses } from '@/features/public/home/live-classes';
+import type { Landing } from '@/features/public/home/types';
 import { mockData } from '@/lib/mock';
 import { PUBLIC_PREVIEWS } from '@/lib/navigation';
 import { LightOnly } from '@/hooks/use-theme';
@@ -41,12 +43,10 @@ export default function WelcomeScreen() {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
   const desktop = width >= DESKTOP_MIN;
-
-  if (!mock) {
-    // Deployment builds have no sample data yet; PreviewScreen says "Coming soon".
-    return <PreviewScreen title="Maple Online School">{() => null}</PreviewScreen>;
-  }
-  const landing = mock.publicPages.landing;
+  // One page for both builds (D17): the design's sample data, or the real content and the API's live classes.
+  const live = usePublicLiveClasses(!mock);
+  const landing: Landing = mock ? mock.publicPages.landing : { ...HOME_CONTENT, liveClasses: live };
+  const hasLive = landing.liveClasses.length > 0;
   const column = Math.min(width, COLUMN_MAX);
 
   return (
@@ -63,19 +63,19 @@ export default function WelcomeScreen() {
           {desktop ? (
             <RefScale width={width}>
               <HomeHeroDesktop landing={landing} />
-              <LiveStrip classes={landing.liveClasses} />
+              {hasLive ? <LiveStrip classes={landing.liveClasses} /> : null}
               <View style={styles.deskGap} />
               <TryLesson lesson={landing.sampleLesson} />
             </RefScale>
           ) : (
             <View style={[styles.column, { width: column }]}>
               <HomeHeroPhone landing={landing} width={column} />
-              <LiveStrip classes={landing.liveClasses} phone />
+              {hasLive ? <LiveStrip classes={landing.liveClasses} phone /> : null}
               <View style={styles.phoneGap} />
               <TryLesson lesson={landing.sampleLesson} phone />
             </View>
           )}
-          <DesignFooter />
+          {mock ? <DesignFooter /> : null}
         </PageScroll>
       </SafeAreaView>
     </LightOnly>

@@ -55,7 +55,6 @@ export const UNBUILT: readonly string[] = [
   '/universities',
   '/universities/[slug]',
   '/verify',
-  '/welcome',
 ];
 
 function pathOf(href: Href): string {

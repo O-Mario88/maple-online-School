@@ -9,6 +9,7 @@ import type { LiveClass } from './home/types';
 import { Brand, CARD_SHADOW } from './palette';
 import { Maple } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
+import { isServed } from '@/lib/served';
 
 const CARD_WIDTH = 270;
 const CARD_GAP = 14;
@@ -21,7 +22,13 @@ function ClassCard({ c }: { c: LiveClass }) {
       accessibilityRole="button"
       accessibilityLabel={`${c.subject} with ${c.teacher}, ${live ? 'live now' : `starts in ${c.startsIn}`}`}
       onPress={() => router.push('/sign-up')}>
-      <Image source={c.photo} style={styles.thumb} contentFit="cover" accessibilityLabel={`${c.teacher} teaching`} />
+      {c.photo ? (
+        <Image source={c.photo} style={styles.thumb} contentFit="cover" accessibilityLabel={`${c.teacher} teaching`} />
+      ) : (
+        <View style={[styles.thumb, styles.thumbTile]}>
+          <Icon name={live ? 'live' : 'calendar'} size={26} color={Brand.blue} />
+        </View>
+      )}
       <View style={styles.info}>
         <View style={[styles.titleRow, !live && styles.titleRowSoon]}>
           {live ? (
@@ -37,14 +44,26 @@ function ClassCard({ c }: { c: LiveClass }) {
             {c.subject}
           </Text>
         </View>
-        <Text style={styles.meta}>{`${c.board} · ${c.level}`}</Text>
+        <Text style={styles.meta} numberOfLines={1}>
+          {[c.board, c.level].filter(Boolean).join(' · ')}
+        </Text>
         <View style={styles.footer}>
-          <Image decorative source={c.face} style={styles.face} />
+          {c.face ? (
+            <Image decorative source={c.face} style={styles.face} />
+          ) : (
+            <View style={[styles.face, styles.faceTile]}>
+              <Icon name="person" size={12} color={Brand.blue} />
+            </View>
+          )}
           <Text style={styles.teacher} numberOfLines={1}>
             {c.teacher}
           </Text>
-          <Icon name="people" size={13} color={Brand.body} />
-          <Text style={styles.count}>{String(c.learners)}</Text>
+          {c.learners !== undefined ? (
+            <>
+              <Icon name="people" size={13} color={Brand.body} />
+              <Text style={styles.count}>{String(c.learners)}</Text>
+            </>
+          ) : null}
         </View>
       </View>
     </Pressable>
@@ -52,7 +71,8 @@ function ClassCard({ c }: { c: LiveClass }) {
 }
 
 /** "Live Classes Happening Now": a scrolling row of open and upcoming classes. */
-const openLive = () => router.push({ pathname: '/explore', params: { kind: 'live' } });
+const LIVE_ALL = { pathname: '/explore', params: { kind: 'live' } } as const;
+const openLive = () => router.push(LIVE_ALL);
 
 export function LiveStrip({ classes, phone = false }: { classes: readonly LiveClass[]; phone?: boolean }) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -70,7 +90,7 @@ export function LiveStrip({ classes, phone = false }: { classes: readonly LiveCl
             <Text style={styles.subtitle}>Join a live class or explore upcoming lessons</Text>
           </View>
         </View>
-        {phone ? null : (
+        {phone || !isServed(LIVE_ALL) ? null : (
           <Pressable accessibilityRole="link" style={styles.viewAll} onPress={openLive}>
             <Text style={styles.viewAllText}>View all live classes</Text>
             <Icon name="arrowRight" size={14} color={Brand.blue} />
@@ -83,10 +103,12 @@ export function LiveStrip({ classes, phone = false }: { classes: readonly LiveCl
         ))}
       </ScrollView>
       {phone ? (
-        <Pressable accessibilityRole="link" style={styles.viewAllPhone} onPress={openLive}>
-          <Text style={styles.viewAllText}>View all live classes</Text>
-          <Icon name="arrowRight" size={14} color={Brand.blue} />
-        </Pressable>
+        isServed(LIVE_ALL) ? (
+          <Pressable accessibilityRole="link" style={styles.viewAllPhone} onPress={openLive}>
+            <Text style={styles.viewAllText}>View all live classes</Text>
+            <Icon name="arrowRight" size={14} color={Brand.blue} />
+          </Pressable>
+        ) : null
       ) : (
         <Pressable
           style={styles.next}
@@ -117,6 +139,7 @@ const styles = StyleSheet.create({
   rowScrollPhone: { marginTop: 2 },
   card: { width: CARD_WIDTH, height: 87, flexDirection: 'row', gap: 12, padding: 8, borderRadius: 8, backgroundColor: Brand.surface, ...CARD_SHADOW },
   thumb: { width: 73, height: 71, borderRadius: 6 },
+  thumbTile: { alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.blueSoft },
   info: { flex: 1, justifyContent: 'space-between', paddingVertical: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleRowSoon: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
@@ -128,6 +151,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: 11, color: Brand.body },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   face: { width: 20, height: 20, borderRadius: 10 },
+  faceTile: { alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.blueSoft },
   teacher: { flex: 1, fontSize: 11, color: Brand.body },
   count: { fontSize: 11, color: Brand.body },
   next: { position: 'absolute', right: -16, top: 86, width: 30, height: 30, borderRadius: 15, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center', ...CARD_SHADOW },

@@ -10,6 +10,8 @@ import { Brand, CARD_SHADOW } from '../palette';
 import type { Landing } from './types';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { MOCK_DATA } from '@/lib/mock';
+import { isServed } from '@/lib/served';
 
 /** Each curriculum chip's width in the reference, in order. */
 const CHIP_WIDTHS = [117, 87, 100, 100, 103, 122] as const;
@@ -34,14 +36,15 @@ export function HeroActions({ landing, phone = false }: { landing: Landing; phon
   const startFree = useStartFree();
   const [board, setBoard] = useState(landing.curricula[0].code);
   const chips = landing.curricula.map((c, i) => {
-    const on = c.code === board;
+    // Real builds have no curriculum filter yet, so each chip opens the Curriculums page instead.
+    const on = MOCK_DATA && c.code === board;
     return (
       <Pressable
         key={c.code}
-        onPress={() => setBoard(c.code)}
+        onPress={() => (MOCK_DATA ? setBoard(c.code) : router.push('/curriculums'))}
         style={[styles.chip, !phone && { width: CHIP_WIDTHS[i] }, on && styles.chipOn]}
-        accessibilityRole="radio"
-        accessibilityState={{ selected: on }}
+        accessibilityRole={MOCK_DATA ? 'radio' : 'link'}
+        accessibilityState={MOCK_DATA ? { selected: on } : undefined}
         accessibilityLabel={`${c.code}, ${c.region}`}>
         <Image decorative source={c.badge} style={styles.badge} />
         <View>
@@ -69,14 +72,19 @@ export function HeroActions({ landing, phone = false }: { landing: Landing; phon
       )}
 
       <View style={[styles.searchRow, phone && styles.searchRowPhone]}>
-        <View style={[styles.search, phone && styles.searchPhone]}>
-          <Icon name="search" size={18} color={Brand.ink} />
-          <TextInput style={styles.searchInput} placeholder="Search for subjects, topics, or skills..." placeholderTextColor={Brand.muted} accessibilityLabel="Search subjects" />
-        </View>
-        <Pressable style={[styles.explore, phone && styles.explorePhone]} accessibilityRole="button" onPress={() => (startFree ? startFree() : router.push('/explore'))}>
-          <Text style={styles.exploreText}>Explore Subjects</Text>
-          <Icon name="arrowRight" size={16} color={Brand.surface} />
-        </Pressable>
+        {/* The search box needs the Explore page; a real build shows it once Explore is served. */}
+        {isServed('/explore') ? (
+          <View style={[styles.search, phone && styles.searchPhone]}>
+            <Icon name="search" size={18} color={Brand.ink} />
+            <TextInput style={styles.searchInput} placeholder="Search for subjects, topics, or skills..." placeholderTextColor={Brand.muted} accessibilityLabel="Search subjects" />
+          </View>
+        ) : null}
+        {startFree || isServed('/explore') ? (
+          <Pressable style={[styles.explore, phone && styles.explorePhone]} accessibilityRole="button" onPress={() => (startFree ? startFree() : router.push('/explore'))}>
+            <Text style={styles.exploreText}>Explore Subjects</Text>
+            <Icon name="arrowRight" size={16} color={Brand.surface} />
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={[styles.trust, phone && styles.trustPhone]}>
