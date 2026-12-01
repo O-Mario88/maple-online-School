@@ -7287,8 +7287,58 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The live class is fully booked (code full) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        /** A bootcamp's public page (no sign-in): its time from its first session, seats booked counted from enrolments, what Maple wrote about it, its teacher with counted figures, and other bootcamps with a public page still to come */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The live class page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BootcampPage"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10201,6 +10251,104 @@ export interface components {
             /** @enum {string} */
             status: "upcoming" | "ongoing" | "completed";
             enrolled: boolean;
+        };
+        BootcampPage: {
+            bootcamp: {
+                /** Format: int64 */
+                id: number;
+                slug: string;
+                title: string;
+                subject: string;
+                host_name: string;
+                certificate: boolean;
+                /** Format: int64 */
+                price_minor: number;
+                currency: string;
+                /**
+                 * Format: date-time
+                 * @description The first session's start
+                 */
+                starts_at: string;
+                /** @description The first session's length */
+                minutes: number;
+                sessions: number;
+                /** @description Learners enrolled */
+                booked: number;
+                /** @enum {string} */
+                status: "upcoming" | "ongoing" | "completed";
+            };
+            /** @description What Maple wrote about it; null when it has no page yet */
+            page: null | {
+                badge: string;
+                /** @description The end of the title drawn in the accent colour */
+                title_accent: string;
+                sub: string;
+                photo_url: string | null;
+                level_title: string;
+                level_detail: string;
+                /** Format: int64 */
+                was_minor: number | null;
+                /** @description Seats in all; null for no limit */
+                capacity: number | null;
+                access: string;
+                perks: {
+                    label: string;
+                    short: string;
+                    icon: string;
+                }[];
+                features: {
+                    title: string;
+                    detail: string;
+                    icon: string;
+                    /** @enum {string} */
+                    tone: "blue" | "green" | "red" | "orange";
+                }[];
+                about: string;
+                about_points: string[];
+                for_who: string;
+                syllabus: {
+                    title: string;
+                    detail: string;
+                    icon: string;
+                    /** @enum {string} */
+                    tone: "blue" | "green" | "red" | "orange";
+                    minutes: number;
+                }[];
+            };
+            teacher: {
+                name: string;
+                /** @description Their storefront handle; empty when they have none */
+                handle: string;
+                title: string;
+                photo_url: string | null;
+                verified: boolean;
+                bio: string;
+                badges: string[];
+                /**
+                 * Format: int64
+                 * @description Learners taught
+                 */
+                students: number;
+                /** @description Tutoring rating */
+                rating: number;
+                /** Format: int64 */
+                reviews: number;
+            };
+            more: {
+                /** Format: int64 */
+                id: number;
+                slug: string;
+                title: string;
+                /** Format: int64 */
+                price_minor: number;
+                currency: string;
+                photo_url: string | null;
+                /** Format: date-time */
+                starts_at: string;
+                /** @enum {string} */
+                status: "upcoming" | "ongoing" | "completed";
+                seats_left: number | null;
+            }[];
         };
         BootcampEnrolment: {
             /** Format: int64 */

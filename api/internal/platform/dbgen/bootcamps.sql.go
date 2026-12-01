@@ -387,7 +387,7 @@ SELECT b.id, b.slug, b.title, b.price_minor, b.currency, p.photo_asset,
        (p.capacity IS NOT NULL)::boolean AS has_capacity
 FROM bootcamps b
 JOIN bootcamp_sessions s ON s.bootcamp_id = b.id
-LEFT JOIN bootcamp_pages p ON p.bootcamp_id = b.id
+JOIN bootcamp_pages p ON p.bootcamp_id = b.id
 WHERE b.published AND b.id <> $1
 GROUP BY b.id, p.bootcamp_id
 HAVING max(s.starts_at + make_interval(mins => s.minutes)) > $2::timestamptz
@@ -413,7 +413,8 @@ type MoreBootcampsRow struct {
 	HasCapacity bool
 }
 
-// Other published bootcamps still to come or under way, soonest first, with seats left where there is a capacity.
+// Other published bootcamps with a public page, still to come or under way, soonest first, with seats left
+// where there is a capacity.
 func (q *Queries) MoreBootcamps(ctx context.Context, arg MoreBootcampsParams) ([]MoreBootcampsRow, error) {
 	rows, err := q.db.Query(ctx, moreBootcamps, arg.Bootcamp, arg.Now)
 	if err != nil {

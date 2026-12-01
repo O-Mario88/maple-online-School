@@ -2337,7 +2337,7 @@ paths:
   /api/v1/bootcamps/{slug}/:
     parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
     get:
-      summary: "A bootcamp's public page (no sign-in): its time from its first session, seats booked counted from enrolments, what Maple wrote about it, its teacher with counted figures, and other bootcamps still to come"
+      summary: "A bootcamp's public page (no sign-in): its time from its first session, seats booked counted from enrolments, what Maple wrote about it, its teacher with counted figures, and other bootcamps with a public page still to come"
       security: []
       responses:
         "200":

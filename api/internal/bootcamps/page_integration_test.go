@@ -37,7 +37,10 @@ func TestVisitorsOpenABootcampPage(t *testing.T) {
 		}
 	}
 	other, _ := camp(t, q, host, fmt.Sprintf("english-%d", stamp), 30000, 96*time.Hour)
-	camp(t, q, host, fmt.Sprintf("held-%d", stamp), 30000, -72*time.Hour)
+	exec(`INSERT INTO bootcamp_pages (bootcamp_id) VALUES ($1)`, other)
+	camp(t, q, host, fmt.Sprintf("no-page-%d", stamp), 30000, 100*time.Hour)
+	held, _ := camp(t, q, host, fmt.Sprintf("held-%d", stamp), 30000, -72*time.Hour)
+	exec(`INSERT INTO bootcamp_pages (bootcamp_id) VALUES ($1)`, held)
 	hidden, _ := camp(t, q, host, fmt.Sprintf("hidden-%d", stamp), 30000, 120*time.Hour)
 	exec(`UPDATE bootcamps SET published = false WHERE id = $1`, hidden)
 
@@ -74,7 +77,7 @@ func TestVisitorsOpenABootcampPage(t *testing.T) {
 	}
 	more := b["more"].([]any)
 	if len(more) != 1 || more[0].(map[string]any)["id"] != float64(other) || more[0].(map[string]any)["seats_left"] != nil {
-		t.Errorf("more: other bootcamps still to come, seats only where there is a capacity: %v", more)
+		t.Errorf("more: other bootcamps with a page still to come, seats only where there is a capacity: %v", more)
 	}
 
 	if code, _ := w.Call(0, http.MethodGet, "/api/v1/bootcamps/no-such-camp/", nil); code != http.StatusNotFound {
@@ -83,7 +86,7 @@ func TestVisitorsOpenABootcampPage(t *testing.T) {
 	if code, _ := w.Call(0, http.MethodGet, fmt.Sprintf("/api/v1/bootcamps/hidden-%d/", stamp), nil); code != http.StatusNotFound {
 		t.Errorf("an unpublished bootcamp: %d", code)
 	}
-	if code, o := w.Call(0, http.MethodGet, fmt.Sprintf("/api/v1/bootcamps/english-%d/", stamp), nil); code != http.StatusOK || o["page"] != nil {
+	if code, o := w.Call(0, http.MethodGet, fmt.Sprintf("/api/v1/bootcamps/no-page-%d/", stamp), nil); code != http.StatusOK || o["page"] != nil {
 		t.Errorf("a bootcamp Maple hasn't written a page for: %d %v", code, o["page"])
 	}
 }
