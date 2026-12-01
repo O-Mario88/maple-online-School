@@ -119,6 +119,9 @@ efc5c77 seed, 38590c9 app; the banner photo still has a printed "Watch my introd
 photo replaces it, and the 1:1 offer is booked in Live Classes since Maple has no open time slots yet).
 `/claim-child` is wired too (7bab0a5 API, b78ab9f seed, 5b725fb app): schools issue claim codes through the
 API, but no staff screen issues or prints them yet, so the school side is the follow-up.
+The course page `/courses/[slug]` is wired (6099fd3 API, 4093168 seed, 032be1a app): totals, rating bars and
+the teacher's figures are counted; a learner count, writing a review and the trailer video are hidden until
+Maple records enrolments, takes reviews on the page and hosts video (the trailer photo still has a printed play button).
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
@@ -128,7 +131,7 @@ API, but no staff screen issues or prints them yet, so the school side is the fo
 | 4 | `/consent` | Public & shared | Not served (Page not found) | Waiting: consent policy and legal text, T-44/D5 (Edwin, 2026-12-01: hold; under-18s join by school or a parent's claim code) |
 | 5 | `/copilot` | Public & shared | Generic screen on the API (not the design) | Not built: students never use AI (Edwin, 2026-12-01); page and links removed |
 | 6 | `/counseling/[session]` | Public & shared | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
-| 7 | `/courses/[slug]` | Public & shared | Not served (Page not found) | To wire |
+| 7 | `/courses/[slug]` | Public & shared | Not served (Page not found) | Wired (032be1a) |
 | 8 | `/design-system` | Public & shared | Not served (Page not found) | Not for real builds: a developer page |
 | 9 | `/digest` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
 | 10 | `/event` | Public & shared | Not served (Page not found) | To wire |
