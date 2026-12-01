@@ -152,6 +152,20 @@ export function byRole<T extends { role: string }>(items: readonly T[]): [Role, 
   return roles.map((role) => [role, items.filter((i) => i.role === role)] as [Role, T[]]).filter(([, list]) => list.length > 0);
 }
 
+/**
+ * Keeps which page (or control) each count came from, beside the totals
+ * (test-results/real/<name>.pages.json), so a count that moves between runs can be traced to its page.
+ */
+export function keepWhere(name: string, where: Record<string, unknown>): void {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, `${name}.pages.json`), `${JSON.stringify(where, null, 2)}\n`);
+}
+
+/** The names of the states a page shows, e.g. ["crash", "errorMessage"]. */
+export function shown(state: PageState): string[] {
+  return Object.entries(state).flatMap(([key, on]) => (on ? [key] : []));
+}
+
 type Limits = Record<string, number>;
 
 /**

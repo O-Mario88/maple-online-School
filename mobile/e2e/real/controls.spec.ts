@@ -6,11 +6,12 @@
  *
  * Counts controls that did nothing visible, or led to "Coming soon", the wrong-role notice, a crash
  * or a not-found page. "Misleading" and "works but not kept" need a person's judgement and stay with
- * the audit re-check and the toast guard (design-system.test.ts).
+ * the audit re-check and the toast guard (design-system.test.ts). Which control led where is kept in
+ * test-results/real/controls.desktop.pages.json.
  */
 import { type Page, test } from '@playwright/test';
 
-import { byRole, DESKTOP, holdToLimits, inspect, settle, signIn } from './kit';
+import { byRole, DESKTOP, holdToLimits, inspect, keepWhere, settle, signIn } from './kit';
 import served from './served.json';
 
 const SKIP_LABEL = /^(Sign out|Log out|Switch account)$/i;
@@ -51,6 +52,8 @@ test('every control on the served pages responds (desktop)', async ({ browser })
   test.setTimeout(150 * 60_000);
   let pressed = 0;
   const totals = { nothing: 0, comingSoon: 0, roleNotice: 0, crash: 0, notFound: 0 };
+  // Each counted control, by what it led to, so a change between runs names its control.
+  const where: Record<string, string[]> = { nothing: [], comingSoon: [], roleNotice: [], crash: [], notFound: [] };
   for (const [role, pages] of byRole(served)) {
     const context = await browser.newContext(DESKTOP);
     const page = await context.newPage();
@@ -94,11 +97,18 @@ test('every control on the served pages responds (desktop)', async ({ browser })
         const after = await snapshot(page).catch(() => before);
         const state = await inspect(page).catch(() => null);
         const reacted = after.path !== before.path || after.text !== before.text || after.dialogs !== before.dialogs || live !== '' || writes > 0;
-        if (!reacted) totals.nothing += 1;
-        if (state?.comingSoon) totals.comingSoon += 1;
-        if (state?.roleNotice) totals.roleNotice += 1;
-        if (state?.crash) totals.crash += 1;
-        if (state?.notFound) totals.notFound += 1;
+        const found = {
+          nothing: !reacted,
+          comingSoon: Boolean(state?.comingSoon),
+          roleNotice: Boolean(state?.roleNotice),
+          crash: Boolean(state?.crash),
+          notFound: Boolean(state?.notFound),
+        };
+        for (const key of Object.keys(found) as (keyof typeof found)[]) {
+          if (!found[key]) continue;
+          totals[key] += 1;
+          where[key].push(`${role} ${p.url} | ${c.role} "${c.label}"`);
+        }
         await page.goto(p.url); // a clean page for the next control
         await settle(page);
       }
@@ -106,5 +116,6 @@ test('every control on the served pages responds (desktop)', async ({ browser })
     await context.close();
   }
   test.info().annotations.push({ type: 'controls pressed', description: String(pressed) });
+  keepWhere('controls.desktop', where);
   holdToLimits('controls.desktop', totals, { noisy: ['nothing'] });
 });

@@ -5,12 +5,9 @@
  * sideways, and collapsed text blocks. Each page is scanned until two scans in a row agree, and the
  * per-page counts are kept (test-results/real/axe.<width>.pages.json) to trace any change to its page.
  */
-import { mkdirSync, writeFileSync } from 'fs';
-import { join } from 'path';
-
 import { type Page, test } from '@playwright/test';
 
-import { byRole, DESKTOP, holdToLimits, layout, OUT, PHONE, settle, signIn } from './kit';
+import { byRole, DESKTOP, holdToLimits, keepWhere, layout, PHONE, settle, signIn } from './kit';
 import served from './served.json';
 
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -76,8 +73,7 @@ for (const [width, options] of [['desktop', DESKTOP], ['phone', PHONE]] as const
       }
       await context.close();
     }
-    mkdirSync(OUT, { recursive: true });
-    writeFileSync(join(OUT, `axe.${width}.pages.json`), `${JSON.stringify(byPage, null, 2)}\n`);
+    keepWhere(`axe.${width}`, byPage);
     holdToLimits(`axe.${width}`, totals);
   });
 }
