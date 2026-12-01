@@ -4,14 +4,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
 import { type NewReview, ReviewSheet, TeacherSheet } from './CourseSheets';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type Course = MockData['publicPages']['coursePage'];
+import type { CoursePage as Course } from './types';
 
 export const COURSE_TABS = ['Overview', 'Curriculum', 'Lessons', 'Live Classes', 'Assignments', 'Reviews', 'Teacher', 'FAQs'] as const;
 
@@ -112,7 +111,8 @@ export function TeacherCard({ course }: { course: Course }) {
         </View>
       </View>
       <Text style={styles.body}>{t.bio}</Text>
-      <Pressable style={styles.outline} accessibilityRole="button" onPress={() => setOpen(true)}>
+      {/* A teacher with a storefront opens it; otherwise the profile sheet lists their subjects. */}
+      <Pressable style={styles.outline} accessibilityRole="button" onPress={() => (t.handle ? router.push(`/@${t.handle}`) : setOpen(true))}>
         <Text style={styles.link}>View full profile →</Text>
       </Pressable>
     </View>
@@ -130,17 +130,19 @@ export function Reviews({ course }: { course: Course }) {
         <Text style={styles.cardTitle} accessibilityRole="header">
           Student reviews
         </Text>
-        <Pressable style={styles.outlineSmall} accessibilityRole="button" onPress={() => setWriting(true)}>
-          <Text style={styles.link}>Write a review</Text>
-        </Pressable>
+        {course.canReview !== false ? (
+          <Pressable style={styles.outlineSmall} accessibilityRole="button" onPress={() => setWriting(true)}>
+            <Text style={styles.link}>Write a review</Text>
+          </Pressable>
+        ) : null}
       </View>
       <Text style={styles.bigRating}>
         {String(course.rating)}
         <Text style={styles.muted}> out of 5</Text>
       </Text>
       <Text style={styles.stars}>★★★★★</Text>
-      <Text style={styles.muted}>{`Based on ${course.reviews.toLocaleString('en-US')} reviews`}</Text>
-      {course.ratingBars.map((share, i) => (
+      <Text style={styles.muted}>{course.reviews > 0 ? `Based on ${course.reviews.toLocaleString('en-US')} reviews` : 'No reviews yet'}</Text>
+      {(course.reviews > 0 ? course.ratingBars : []).map((share, i) => (
         <View key={i} style={styles.barRow}>
           <Text style={styles.barLabel}>{`${5 - i} stars`}</Text>
           <View style={styles.bar}>
@@ -173,14 +175,18 @@ export function Related({ course }: { course: Course }) {
         </Pressable>
       </View>
       {course.related.map((r) => (
-        <Pressable key={r.title} style={styles.related} accessibilityRole="link" onPress={() => router.push({ pathname: '/explore', params: { q: r.title.split(' ')[0] } })}>
+        <Pressable
+          key={r.title}
+          style={styles.related}
+          accessibilityRole="link"
+          onPress={() => (r.slug ? router.push({ pathname: '/courses/[slug]', params: { slug: r.slug } }) : router.push({ pathname: '/explore', params: { q: r.title.split(' ')[0] } }))}>
           <View style={styles.relatedThumb}>
-            {r.photo ? <Image decorative source={r.photo} style={styles.fill} contentFit="cover" /> : <Icon name={r.icon} size={26} color={Brand.surface} />}
+            {r.photo ? <Image decorative source={r.photo} style={styles.fill} contentFit="cover" /> : <Icon name={r.icon ?? 'book'} size={26} color={Brand.surface} />}
           </View>
           <View style={styles.flex}>
             <Text style={styles.strong}>{r.title}</Text>
             <Text style={styles.muted}>{r.meta}</Text>
-            <Text style={styles.body}>{`★ ${r.rating} (${r.reviews})`}</Text>
+            {r.reviews !== '0' ? <Text style={styles.body}>{`★ ${r.rating} (${r.reviews})`}</Text> : null}
           </View>
         </Pressable>
       ))}

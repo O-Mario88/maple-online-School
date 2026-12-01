@@ -3,12 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
-import type { MockData } from '@/mock';
 import type { OutlineItemKind } from '@/mock/public';
 
 import { Brand } from '../palette';
 
-type Course = MockData['publicPages']['coursePage'];
+import type { CoursePage as Course } from './types';
 
 const KIND_ICON: Readonly<Record<OutlineItemKind, IconName>> = { video: 'play', notes: 'book', quiz: 'check', live: 'live' };
 

@@ -7589,6 +7589,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogue/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        /** A catalogue item's public page (no sign-in): the item, what Maple wrote about it, its teacher, and rating bars, reviews and related items counted from learners' reviews and the catalogue */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The course page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CourseDetail"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/home/": {
         parameters: {
             query?: never;
@@ -8594,6 +8635,105 @@ export interface components {
                 price_ugx: number;
                 /** Format: int64 */
                 was_ugx: number | null;
+            }[];
+        };
+        CourseDetail: {
+            item: components["schemas"]["CatalogueItem"];
+            /** @description What Maple wrote about the course; null when it has no page yet */
+            page: {
+                badge: string;
+                sub: string;
+                tags: string[];
+                hours: number;
+                trailer_url: string | null;
+                video_url: string | null;
+                includes: string[];
+                features: {
+                    title: string;
+                    detail: string;
+                    icon: string;
+                }[];
+                outcomes: {
+                    title: string;
+                    detail: string;
+                    icon: string;
+                }[];
+                outline: {
+                    title: string;
+                    hours: number;
+                    lesson_count: number;
+                    lessons: {
+                        title: string;
+                        items: {
+                            title: string;
+                            kind: string;
+                            mins: number;
+                        }[];
+                    }[];
+                }[];
+                sample: {
+                    minutes: number;
+                    questions: {
+                        text: string;
+                        options: string[];
+                        answer: number;
+                        why: string;
+                    }[];
+                };
+                plans: {
+                    key: string;
+                    label: string;
+                    /** Format: int64 */
+                    price_ugx: number;
+                    /** Format: int64 */
+                    was_ugx: number | null;
+                }[];
+                totals: {
+                    modules: number;
+                    lessons: number;
+                    hours: number;
+                };
+            } | null;
+            teacher: {
+                name: string;
+                /** @description Their storefront (/@handle), or empty */
+                handle: string;
+                title: string;
+                photo_url: string | null;
+                verified: boolean;
+                bio: string;
+                /**
+                 * Format: int64
+                 * @description Counted
+                 */
+                students: number;
+                /** @description Counted from tutoring reviews; 0 with none */
+                rating: number;
+            } | null;
+            /** @description The share of 5, 4, 3, 2 and 1 star reviews */
+            rating_bars: number[];
+            review_list: {
+                learner: string;
+                stars: number;
+                text: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            related: {
+                /** Format: int64 */
+                id: number;
+                slug: string;
+                kind: string;
+                title: string;
+                meta: string;
+                photo_url: string | null;
+                /** Format: int64 */
+                price_ugx: number;
+                /** Format: int64 */
+                was_ugx: number | null;
+                rating: number;
+                /** Format: int64 */
+                reviews: number;
             }[];
         };
         SitePoint: {

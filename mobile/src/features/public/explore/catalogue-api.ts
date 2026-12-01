@@ -20,7 +20,7 @@ const KIND_LABELS: readonly { value: CatalogueKind; label: string }[] = [
   { value: 'bootcamp', label: 'Exam Bootcamps' },
   { value: 'short', label: 'Short Lessons' },
 ];
-const BOARD_LABELS: Readonly<Record<string, string>> = {
+export const BOARD_LABELS: Readonly<Record<string, string>> = {
   UNEB: 'UNEB (Uganda)',
   KCSE: 'KCSE (Kenya)',
   WAEC: 'WAEC (West Africa)',

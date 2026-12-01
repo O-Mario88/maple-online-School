@@ -4,11 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { formatMoney } from '@/lib/finance/fees';
 import { mockData } from '@/lib/mock';
-import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
 
-type Course = MockData['publicPages']['coursePage'];
+import type { CoursePage as Course } from './types';
 
 /** What a subject page offers instead of a price: it comes with every study pass, from the cheapest plan's monthly price. */
 export function PriceCard({ course }: { course: Course }) {
