@@ -21,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const (
@@ -50,6 +51,13 @@ type Class struct {
 	StartsAt time.Time `json:"starts_at"`
 	EndsAt   time.Time `json:"ends_at"`
 	Saved    bool      `json:"saved"`
+	// The homepage card's details: curriculum, level, the class's and host's site images, and how
+	// many learners added it to their calendar.
+	Board          string  `json:"board"`
+	Level          string  `json:"level"`
+	ClassPhotoURL  *string `json:"class_photo_url"`
+	HostPhotoAsset *string `json:"-"`
+	Learners       int64   `json:"learners"`
 }
 
 var (
@@ -85,7 +93,16 @@ func (s *PostgresStore) Classes(ctx context.Context, learner int64, from, to tim
 	out := make([]Class, 0, len(rows))
 	for _, r := range rows {
 		c := Class{ID: r.ID, Title: r.Title, Subject: r.Subject, Kind: r.Kind, HostName: r.HostName, StartsAt: r.StartsAt.Time,
-			EndsAt: r.StartsAt.Time.Add(time.Duration(r.Minutes) * time.Minute), Saved: r.Saved}
+			EndsAt: r.StartsAt.Time.Add(time.Duration(r.Minutes) * time.Minute), Saved: r.Saved,
+			Board: r.Board, Level: r.Level, Learners: r.Learners}
+		if r.PhotoAsset.Valid {
+			url := site.AssetURL(r.PhotoAsset.String)
+			c.ClassPhotoURL = &url
+		}
+		if r.HostPhotoAsset.Valid {
+			key := r.HostPhotoAsset.String
+			c.HostPhotoAsset = &key
+		}
 		if r.HostID.Valid {
 			host := r.HostID.Int64
 			c.Host = &host
@@ -178,6 +195,13 @@ type PublicClass struct {
 	Domain   *string   `json:"domain"`
 	StartsAt time.Time `json:"starts_at"`
 	EndsAt   time.Time `json:"ends_at"`
+	Board    string    `json:"board"`
+	Level    string    `json:"level"`
+	// The class's and host's pictures as Maple published them for the homepage (site images), never
+	// the host's own profile photo.
+	ClassPhotoURL *string `json:"class_photo_url"`
+	HostPhotoURL  *string `json:"host_photo_url"`
+	Learners      int64   `json:"learners"`
 }
 
 // public lists the open classes under way or starting within a week, soonest first, for the homepage.
@@ -193,7 +217,13 @@ func (h *Handler) public(w http.ResponseWriter, r *http.Request) {
 		if !c.EndsAt.After(now) || len(out) == publicLimit {
 			continue
 		}
-		out = append(out, PublicClass{ID: c.ID, Title: c.Title, Subject: c.Subject, Kind: c.Kind, HostName: c.HostName, Domain: c.Domain, StartsAt: c.StartsAt, EndsAt: c.EndsAt})
+		p := PublicClass{ID: c.ID, Title: c.Title, Subject: c.Subject, Kind: c.Kind, HostName: c.HostName, Domain: c.Domain, StartsAt: c.StartsAt, EndsAt: c.EndsAt,
+			Board: c.Board, Level: c.Level, ClassPhotoURL: c.ClassPhotoURL, Learners: c.Learners}
+		if c.HostPhotoAsset != nil {
+			url := site.AssetURL(*c.HostPhotoAsset)
+			p.HostPhotoURL = &url
+		}
+		out = append(out, p)
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(out), "next": nil, "previous": nil, "results": out})
 }

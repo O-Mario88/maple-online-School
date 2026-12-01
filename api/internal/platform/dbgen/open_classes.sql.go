@@ -87,8 +87,9 @@ func (q *Queries) LearnerInSchool(ctx context.Context, studentID int64) (bool, e
 
 const openClasses = `-- name: OpenClasses :many
 SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
-       o.starts_at, o.minutes,
-       EXISTS (SELECT 1 FROM open_class_saves v WHERE v.class_id = o.id AND v.learner_id = $1) AS saved
+       o.starts_at, o.minutes, o.board, o.level, o.photo_asset, o.host_photo_asset,
+       EXISTS (SELECT 1 FROM open_class_saves v WHERE v.class_id = o.id AND v.learner_id = $1) AS saved,
+       (SELECT count(*) FROM open_class_saves v WHERE v.class_id = o.id)::bigint AS learners
 FROM open_classes o
 LEFT JOIN accounts_user u ON u.id = o.host_id
 WHERE o.published AND o.starts_at >= $2::timestamptz AND o.starts_at < $3::timestamptz
@@ -103,16 +104,21 @@ type OpenClassesParams struct {
 }
 
 type OpenClassesRow struct {
-	ID       int64
-	Title    string
-	Subject  string
-	Kind     string
-	HostID   pgtype.Int8
-	HostName string
-	Domain   pgtype.Text
-	StartsAt pgtype.Timestamptz
-	Minutes  int32
-	Saved    bool
+	ID             int64
+	Title          string
+	Subject        string
+	Kind           string
+	HostID         pgtype.Int8
+	HostName       string
+	Domain         pgtype.Text
+	StartsAt       pgtype.Timestamptz
+	Minutes        int32
+	Board          string
+	Level          string
+	PhotoAsset     pgtype.Text
+	HostPhotoAsset pgtype.Text
+	Saved          bool
+	Learners       int64
 }
 
 // Published open classes starting between two instants, with whether the learner saved each.
@@ -135,7 +141,12 @@ func (q *Queries) OpenClasses(ctx context.Context, arg OpenClassesParams) ([]Ope
 			&i.Domain,
 			&i.StartsAt,
 			&i.Minutes,
+			&i.Board,
+			&i.Level,
+			&i.PhotoAsset,
+			&i.HostPhotoAsset,
 			&i.Saved,
+			&i.Learners,
 		); err != nil {
 			return nil, err
 		}

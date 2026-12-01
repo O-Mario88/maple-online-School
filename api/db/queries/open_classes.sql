@@ -8,8 +8,9 @@ RETURNING id;
 -- name: OpenClasses :many
 -- Published open classes starting between two instants, with whether the learner saved each.
 SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
-       o.starts_at, o.minutes,
-       EXISTS (SELECT 1 FROM open_class_saves v WHERE v.class_id = o.id AND v.learner_id = sqlc.arg(learner)) AS saved
+       o.starts_at, o.minutes, o.board, o.level, o.photo_asset, o.host_photo_asset,
+       EXISTS (SELECT 1 FROM open_class_saves v WHERE v.class_id = o.id AND v.learner_id = sqlc.arg(learner)) AS saved,
+       (SELECT count(*) FROM open_class_saves v WHERE v.class_id = o.id)::bigint AS learners
 FROM open_classes o
 LEFT JOIN accounts_user u ON u.id = o.host_id
 WHERE o.published AND o.starts_at >= sqlc.arg(from_at)::timestamptz AND o.starts_at < sqlc.arg(to_at)::timestamptz

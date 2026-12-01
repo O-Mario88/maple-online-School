@@ -921,18 +921,22 @@ type NetworkVacancy struct {
 }
 
 type OpenClass struct {
-	ID          int64
-	Title       string
-	Subject     string
-	Kind        string
-	HostID      pgtype.Int8
-	HostLabel   string
-	Domain      pgtype.Text
-	StartsAt    pgtype.Timestamptz
-	Minutes     int32
-	MeetingLink string
-	Published   bool
-	CreatedAt   pgtype.Timestamptz
+	ID             int64
+	Title          string
+	Subject        string
+	Kind           string
+	HostID         pgtype.Int8
+	HostLabel      string
+	Domain         pgtype.Text
+	StartsAt       pgtype.Timestamptz
+	Minutes        int32
+	MeetingLink    string
+	Published      bool
+	CreatedAt      pgtype.Timestamptz
+	PhotoAsset     pgtype.Text
+	HostPhotoAsset pgtype.Text
+	Board          string
+	Level          string
 }
 
 type OpenClassSafe struct {
@@ -1158,6 +1162,19 @@ type SeedRule struct {
 type SeedSubject struct {
 	Code pgtype.Text
 	Name pgtype.Text
+}
+
+type SiteAsset struct {
+	Key         string
+	ContentType string
+	Bytes       []byte
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type SiteContent struct {
+	Key       string
+	Body      []byte
+	UpdatedAt pgtype.Timestamptz
 }
 
 type TutorBooking struct {
