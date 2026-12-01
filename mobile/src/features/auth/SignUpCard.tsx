@@ -10,6 +10,7 @@ import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
 import { apiRole, newAccountProblem, parseDob, type SignUpRole } from '@/lib/auth/signup';
 import type { IconName } from '@/lib/icons';
+import { MOCK_DATA } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
@@ -230,23 +231,28 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
         </>
       )}
 
-      <View style={styles.or}>
-        <View style={styles.orLine} />
-        <Text style={[styles.orText, p && styles.orTextP]}>or sign up with</Text>
-        <View style={styles.orLine} />
-      </View>
-      <View style={[styles.socials, p && styles.socialsP]}>
-        {SOCIAL.map((x) => (
-          <Pressable key={x.key} style={[styles.social, p && styles.socialP]} onPress={() => setSoon(`Sign-up with ${x.label} is coming soon. Use your email for now.`)} accessibilityRole="button" accessibilityLabel={`Sign up with ${x.label}`}>
-            <Glyph art={art} k={x.key} size={p ? 18 : 24} icon={x.key === 'apple' ? 'person' : 'globe'} tint={INK} />
-            <Text style={[styles.socialText, p && styles.socialTextP]}>{x.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {soon ? (
-        <Text style={styles.soon} accessibilityLiveRegion="polite">
-          {soon}
-        </Text>
+      {/* Social sign-up exists only in the design; real builds show just the email form (T-07, SP-011). */}
+      {MOCK_DATA ? (
+        <>
+          <View style={styles.or}>
+            <View style={styles.orLine} />
+            <Text style={[styles.orText, p && styles.orTextP]}>or sign up with</Text>
+            <View style={styles.orLine} />
+          </View>
+          <View style={[styles.socials, p && styles.socialsP]}>
+            {SOCIAL.map((x) => (
+              <Pressable key={x.key} style={[styles.social, p && styles.socialP]} onPress={() => setSoon(`Sign-up with ${x.label} is coming soon. Use your email for now.`)} accessibilityRole="button" accessibilityLabel={`Sign up with ${x.label}`}>
+                <Glyph art={art} k={x.key} size={p ? 18 : 24} icon={x.key === 'apple' ? 'person' : 'globe'} tint={INK} />
+                <Text style={[styles.socialText, p && styles.socialTextP]}>{x.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {soon ? (
+            <Text style={styles.soon} accessibilityLiveRegion="polite">
+              {soon}
+            </Text>
+          ) : null}
+        </>
       ) : null}
       <Text style={[styles.terms, p && styles.termsP]}>
         {'By creating an account, you agree to our '}

@@ -24,7 +24,8 @@ interface MethodInfo {
   tint: string;
 }
 
-// The reference's sign-in methods. Only email works today; the rest say "coming soon" until their server side exists.
+// The reference's sign-in methods, shown only in sample builds. Email and password is the only one the API
+// has, so a real build opens straight on that form (T-07, SP-011); a method joins it once its server side exists.
 const PRIMARY: readonly MethodInfo[] = [
   { key: 'whatsapp', title: 'Continue with WhatsApp', detail: 'Sign in with your WhatsApp number', icon: 'chat', tint: Maple.success },
   { key: 'email', title: 'Continue with Email', detail: 'Sign in with your email and password', icon: 'mail', tint: Maple.blue },
@@ -62,7 +63,7 @@ function Row({ m, art, phone, tall, onPress }: { m: MethodInfo; art?: Art; phone
 }
 
 /** Email and password: the way to sign in that works today. */
-function EmailForm({ onBack, phone }: { onBack: () => void; phone: boolean }) {
+function EmailForm({ onBack, phone }: { onBack?: () => void; phone: boolean }) {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -89,9 +90,11 @@ function EmailForm({ onBack, phone }: { onBack: () => void; phone: boolean }) {
       <ErrorText message={error} />
       <Button label="Sign in" onPress={submit} disabled={!canSubmit} busy={busy} />
       <View style={styles.formLinks}>
-        <Pressable onPress={onBack} accessibilityRole="button">
-          <Text style={[styles.link, phone && styles.linkP]}>← Other ways to sign in</Text>
-        </Pressable>
+        {onBack ? (
+          <Pressable onPress={onBack} accessibilityRole="button">
+            <Text style={[styles.link, phone && styles.linkP]}>← Other ways to sign in</Text>
+          </Pressable>
+        ) : null}
         <Link href="/forgot-password" style={[styles.link, phone && styles.linkP]} accessibilityRole="link">
           Forgot password?
         </Link>
@@ -104,7 +107,7 @@ function EmailForm({ onBack, phone }: { onBack: () => void; phone: boolean }) {
 export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean }) {
   const { signIn } = useAuth();
   const startFree = useStartFree();
-  const [mode, setMode] = useState<'pick' | 'email'>('pick');
+  const [mode, setMode] = useState<'pick' | 'email'>(MOCK_DATA ? 'pick' : 'email');
   const [soon, setSoon] = useState<string | null>(null);
   const p = phone;
   const choose = (m: MethodInfo) => {
@@ -142,7 +145,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
       </Text>
 
       {mode === 'email' ? (
-        <EmailForm onBack={() => setMode('pick')} phone={p} />
+        <EmailForm onBack={MOCK_DATA ? () => setMode('pick') : undefined} phone={p} />
       ) : (
         <>
           <View style={[styles.list, p && styles.listP]}>
