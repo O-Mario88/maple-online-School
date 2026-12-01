@@ -114,11 +114,13 @@ Pages that draw the design with a real-data `Live*` port of their own (the learn
 classes and others built before 30 November) are already wired and not listed; only the generic screens
 from `features/*/Live*Screens.tsx` and pages a real build doesn't serve are.
 
-Done: the homepage `/welcome` (c43038a) and `/explore` (d72aac1).
+Done: the homepage `/welcome` (c43038a), `/explore` (d72aac1) and the teacher storefront `/[handle]` (68dec8f API,
+efc5c77 seed, 38590c9 app; the banner photo still has a printed "Watch my introduction" button until a clean
+photo replaces it, and the 1:1 offer is booked in Live Classes since Maple has no open time slots yet).
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
-| 1 | `/[handle]` | Public & shared | Not served (Page not found) | To wire |
+| 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
 | 2 | `/claim-child` | Public & shared | Not served (Page not found) | To wire |
 | 3 | `/classroom/[slug]` | Public & shared | Not served (Page not found) | To wire |
 | 4 | `/consent` | Public & shared | Not served (Page not found) | To wire |
