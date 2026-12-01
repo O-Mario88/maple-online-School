@@ -108,6 +108,11 @@ func run() error {
 		return fmt.Errorf("teacher storefront: %w", err)
 	}
 	fmt.Printf("Stored the teacher storefront /@%s.\n", handle)
+	course, err := seedCourse(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("course page: %w", err)
+	}
+	fmt.Printf("Stored the course page /courses/%s.\n", course)
 	claim, err := seedClaim(ctx, pool, exported, *appRoot, time.Now())
 	if err != nil {
 		return fmt.Errorf("parent claim code: %w", err)
