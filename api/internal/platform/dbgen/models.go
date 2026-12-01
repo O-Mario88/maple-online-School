@@ -208,6 +208,23 @@ type CareerRequest struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type CatalogueCoursePage struct {
+	ItemID          int64
+	Badge           string
+	Sub             string
+	Tags            []string
+	Hours           int32
+	TrailerAsset    pgtype.Text
+	TrailerVideoUrl pgtype.Text
+	Includes        []string
+	Features        []byte
+	Outcomes        []byte
+	Outline         []byte
+	Sample          []byte
+	Plans           []byte
+	UpdatedAt       pgtype.Timestamptz
+}
+
 type CatalogueItem struct {
 	ID                int64
 	Slug              string
@@ -235,6 +252,7 @@ type CatalogueReview struct {
 	LearnerID int64
 	Rating    int16
 	CreatedAt pgtype.Timestamptz
+	Comment   string
 }
 
 type ClassesClass struct {

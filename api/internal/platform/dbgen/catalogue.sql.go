@@ -11,6 +11,67 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const catalogueItemBySlug = `-- name: CatalogueItemBySlug :one
+SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.teacher_name, i.teacher_id,
+       i.teacher_photo_asset, i.photo_asset, i.meta, i.tint, i.price_ugx, i.was_ugx, i.popularity,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating,
+       count(r.rating)::bigint AS reviews
+FROM catalogue_items i
+LEFT JOIN catalogue_reviews r ON r.item_id = i.id
+WHERE i.slug = $1 AND i.published
+GROUP BY i.id
+`
+
+type CatalogueItemBySlugRow struct {
+	ID                int64
+	Slug              string
+	Kind              string
+	Title             string
+	Board             string
+	Country           string
+	Level             string
+	Subject           string
+	TeacherName       string
+	TeacherID         pgtype.Int8
+	TeacherPhotoAsset pgtype.Text
+	PhotoAsset        pgtype.Text
+	Meta              string
+	Tint              string
+	PriceUgx          int64
+	WasUgx            pgtype.Int8
+	Popularity        int32
+	Rating            float64
+	Reviews           int64
+}
+
+// One published item, with its rating and review count counted from reviews.
+func (q *Queries) CatalogueItemBySlug(ctx context.Context, slug string) (CatalogueItemBySlugRow, error) {
+	row := q.db.QueryRow(ctx, catalogueItemBySlug, slug)
+	var i CatalogueItemBySlugRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Kind,
+		&i.Title,
+		&i.Board,
+		&i.Country,
+		&i.Level,
+		&i.Subject,
+		&i.TeacherName,
+		&i.TeacherID,
+		&i.TeacherPhotoAsset,
+		&i.PhotoAsset,
+		&i.Meta,
+		&i.Tint,
+		&i.PriceUgx,
+		&i.WasUgx,
+		&i.Popularity,
+		&i.Rating,
+		&i.Reviews,
+	)
+	return i, err
+}
+
 const catalogueItems = `-- name: CatalogueItems :many
 
 SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.teacher_name,
@@ -74,6 +135,215 @@ func (q *Queries) CatalogueItems(ctx context.Context) ([]CatalogueItemsRow, erro
 			&i.PriceUgx,
 			&i.WasUgx,
 			&i.Popularity,
+			&i.Rating,
+			&i.Reviews,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const coursePage = `-- name: CoursePage :one
+SELECT badge, sub, tags, hours, trailer_asset, trailer_video_url, includes, features, outcomes, outline, sample, plans
+FROM catalogue_course_pages WHERE item_id = $1
+`
+
+type CoursePageRow struct {
+	Badge           string
+	Sub             string
+	Tags            []string
+	Hours           int32
+	TrailerAsset    pgtype.Text
+	TrailerVideoUrl pgtype.Text
+	Includes        []string
+	Features        []byte
+	Outcomes        []byte
+	Outline         []byte
+	Sample          []byte
+	Plans           []byte
+}
+
+func (q *Queries) CoursePage(ctx context.Context, itemID int64) (CoursePageRow, error) {
+	row := q.db.QueryRow(ctx, coursePage, itemID)
+	var i CoursePageRow
+	err := row.Scan(
+		&i.Badge,
+		&i.Sub,
+		&i.Tags,
+		&i.Hours,
+		&i.TrailerAsset,
+		&i.TrailerVideoUrl,
+		&i.Includes,
+		&i.Features,
+		&i.Outcomes,
+		&i.Outline,
+		&i.Sample,
+		&i.Plans,
+	)
+	return i, err
+}
+
+const courseRatingCounts = `-- name: CourseRatingCounts :many
+SELECT rating::int AS stars, count(*)::bigint AS learners FROM catalogue_reviews WHERE item_id = $1 GROUP BY rating
+`
+
+type CourseRatingCountsRow struct {
+	Stars    int32
+	Learners int64
+}
+
+// How many learners gave each number of stars.
+func (q *Queries) CourseRatingCounts(ctx context.Context, itemID int64) ([]CourseRatingCountsRow, error) {
+	rows, err := q.db.Query(ctx, courseRatingCounts, itemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CourseRatingCountsRow{}
+	for rows.Next() {
+		var i CourseRatingCountsRow
+		if err := rows.Scan(&i.Stars, &i.Learners); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const courseReviews = `-- name: CourseReviews :many
+SELECT r.rating::int AS stars, r.comment, r.created_at,
+       (split_part(u.full_name, ' ', 1) || CASE WHEN split_part(u.full_name, ' ', 2) <> ''
+          THEN ' ' || left(split_part(u.full_name, ' ', 2), 1) || '.' ELSE '' END)::text AS learner
+FROM catalogue_reviews r
+JOIN accounts_user u ON u.id = r.learner_id
+WHERE r.item_id = $1 AND r.comment <> ''
+ORDER BY r.created_at DESC
+LIMIT 6
+`
+
+type CourseReviewsRow struct {
+	Stars     int32
+	Comment   string
+	CreatedAt pgtype.Timestamptz
+	Learner   string
+}
+
+// The latest reviews with something written, the learner shown by first name and initial.
+func (q *Queries) CourseReviews(ctx context.Context, itemID int64) ([]CourseReviewsRow, error) {
+	rows, err := q.db.Query(ctx, courseReviews, itemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CourseReviewsRow{}
+	for rows.Next() {
+		var i CourseReviewsRow
+		if err := rows.Scan(
+			&i.Stars,
+			&i.Comment,
+			&i.CreatedAt,
+			&i.Learner,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const courseTeacher = `-- name: CourseTeacher :one
+SELECT u.full_name, (u.verified_at IS NOT NULL)::boolean AS verified,
+       COALESCE(s.handle, '')::text AS handle, COALESCE(s.title, '')::text AS title, s.avatar_asset,
+       COALESCE(s.about[1], '')::text AS bio
+FROM accounts_user u
+LEFT JOIN teacher_storefronts s ON s.user_id = u.id AND s.published
+WHERE u.id = $1 AND u.is_active
+`
+
+type CourseTeacherRow struct {
+	FullName    string
+	Verified    bool
+	Handle      string
+	Title       string
+	AvatarAsset pgtype.Text
+	Bio         string
+}
+
+// An item's teacher from their account and, when they have one, their storefront.
+func (q *Queries) CourseTeacher(ctx context.Context, id int64) (CourseTeacherRow, error) {
+	row := q.db.QueryRow(ctx, courseTeacher, id)
+	var i CourseTeacherRow
+	err := row.Scan(
+		&i.FullName,
+		&i.Verified,
+		&i.Handle,
+		&i.Title,
+		&i.AvatarAsset,
+		&i.Bio,
+	)
+	return i, err
+}
+
+const relatedItems = `-- name: RelatedItems :many
+SELECT i.id, i.slug, i.kind, i.title, i.meta, i.photo_asset, i.price_ugx, i.was_ugx,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating, count(r.rating)::bigint AS reviews
+FROM catalogue_items i
+LEFT JOIN catalogue_reviews r ON r.item_id = i.id
+WHERE i.published AND i.id <> $1 AND i.board = $2 AND i.level = $3
+GROUP BY i.id
+ORDER BY i.popularity DESC, i.id
+LIMIT 3
+`
+
+type RelatedItemsParams struct {
+	Item  int64
+	Board string
+	Level string
+}
+
+type RelatedItemsRow struct {
+	ID         int64
+	Slug       string
+	Kind       string
+	Title      string
+	Meta       string
+	PhotoAsset pgtype.Text
+	PriceUgx   int64
+	WasUgx     pgtype.Int8
+	Rating     float64
+	Reviews    int64
+}
+
+// Other published items for the same curriculum and level, most popular first.
+func (q *Queries) RelatedItems(ctx context.Context, arg RelatedItemsParams) ([]RelatedItemsRow, error) {
+	rows, err := q.db.Query(ctx, relatedItems, arg.Item, arg.Board, arg.Level)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RelatedItemsRow{}
+	for rows.Next() {
+		var i RelatedItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Kind,
+			&i.Title,
+			&i.Meta,
+			&i.PhotoAsset,
+			&i.PriceUgx,
+			&i.WasUgx,
 			&i.Rating,
 			&i.Reviews,
 		); err != nil {

@@ -12,3 +12,53 @@ WHERE i.published
 GROUP BY i.id
 ORDER BY i.popularity DESC, i.id
 LIMIT 500;
+
+-- name: CatalogueItemBySlug :one
+-- One published item, with its rating and review count counted from reviews.
+SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.teacher_name, i.teacher_id,
+       i.teacher_photo_asset, i.photo_asset, i.meta, i.tint, i.price_ugx, i.was_ugx, i.popularity,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating,
+       count(r.rating)::bigint AS reviews
+FROM catalogue_items i
+LEFT JOIN catalogue_reviews r ON r.item_id = i.id
+WHERE i.slug = $1 AND i.published
+GROUP BY i.id;
+
+-- name: CoursePage :one
+SELECT badge, sub, tags, hours, trailer_asset, trailer_video_url, includes, features, outcomes, outline, sample, plans
+FROM catalogue_course_pages WHERE item_id = $1;
+
+-- name: CourseTeacher :one
+-- An item's teacher from their account and, when they have one, their storefront.
+SELECT u.full_name, (u.verified_at IS NOT NULL)::boolean AS verified,
+       COALESCE(s.handle, '')::text AS handle, COALESCE(s.title, '')::text AS title, s.avatar_asset,
+       COALESCE(s.about[1], '')::text AS bio
+FROM accounts_user u
+LEFT JOIN teacher_storefronts s ON s.user_id = u.id AND s.published
+WHERE u.id = $1 AND u.is_active;
+
+-- name: CourseRatingCounts :many
+-- How many learners gave each number of stars.
+SELECT rating::int AS stars, count(*)::bigint AS learners FROM catalogue_reviews WHERE item_id = $1 GROUP BY rating;
+
+-- name: CourseReviews :many
+-- The latest reviews with something written, the learner shown by first name and initial.
+SELECT r.rating::int AS stars, r.comment, r.created_at,
+       (split_part(u.full_name, ' ', 1) || CASE WHEN split_part(u.full_name, ' ', 2) <> ''
+          THEN ' ' || left(split_part(u.full_name, ' ', 2), 1) || '.' ELSE '' END)::text AS learner
+FROM catalogue_reviews r
+JOIN accounts_user u ON u.id = r.learner_id
+WHERE r.item_id = $1 AND r.comment <> ''
+ORDER BY r.created_at DESC
+LIMIT 6;
+
+-- name: RelatedItems :many
+-- Other published items for the same curriculum and level, most popular first.
+SELECT i.id, i.slug, i.kind, i.title, i.meta, i.photo_asset, i.price_ugx, i.was_ugx,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating, count(r.rating)::bigint AS reviews
+FROM catalogue_items i
+LEFT JOIN catalogue_reviews r ON r.item_id = i.id
+WHERE i.published AND i.id <> sqlc.arg(item) AND i.board = sqlc.arg(board) AND i.level = sqlc.arg(level)
+GROUP BY i.id
+ORDER BY i.popularity DESC, i.id
+LIMIT 3;

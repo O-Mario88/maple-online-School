@@ -95,3 +95,76 @@ func TestVisitorsBrowseTheCatalogue(t *testing.T) {
 		t.Errorf("an item with no reviews, picture or old price: %v", b)
 	}
 }
+
+func TestVisitorsOpenACoursePage(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := w.Pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	course := item(t, w, "test-course", 50, true)
+	related := item(t, w, "test-related", 40, true)
+	item(t, w, "test-elsewhere", 30, true)
+	exec(`UPDATE catalogue_items SET level = 'Upper secondary' WHERE slug = 'test-elsewhere'`)
+	teacher := w.Person("teacher", "", 0)
+	exec(`UPDATE catalogue_items SET teacher_id = $1 WHERE id = $2`, teacher, course)
+	exec(`INSERT INTO catalogue_course_pages (item_id, badge, sub, tags, hours, includes, features, outcomes, outline, sample, plans)
+		VALUES ($1, 'Bestseller', 'Master Primary 7 maths.', '{UNEB,Mathematics}', 9, '{"40+ video lessons"}',
+		        '[{"title": "Curriculum aligned", "detail": "UNEB 2024", "icon": "map"}]',
+		        '[{"title": "Problem solving", "detail": "Apply ideas.", "icon": "sparkle"}]',
+		        '[{"title": "Numbers", "hours": 5, "lesson_count": 3, "lessons": [{"title": "Place value", "items": [{"title": "Video", "kind": "video", "mins": 12}]}]},
+		          {"title": "Fractions", "hours": 4, "lesson_count": 4, "lessons": []}]',
+		        '{"minutes": 5, "questions": [{"text": "3/4 + 2/3?", "options": ["5/7", "17/12"], "answer": 1, "why": "Use 12."}]}',
+		        '[{"key": "self", "label": "Self-paced", "price_ugx": 120000, "was_ugx": 160000}]')`, course)
+	for _, r := range []struct {
+		stars   int
+		comment string
+	}{{5, "The fractions videos are so clear."}, {4, ""}, {5, "Saturday revision helped."}} {
+		exec(`INSERT INTO catalogue_reviews (item_id, learner_id, rating, comment) VALUES ($1, $2, $3, $4)`, course, w.Person("student", "", 0), r.stars, r.comment)
+	}
+
+	code, c := w.Call(0, http.MethodGet, "/api/v1/catalogue/test-course/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("a visitor opens the course page: %d %v", code, c)
+	}
+	if it := c["item"].(map[string]any); it["slug"] != "test-course" || it["rating"] != 4.7 || it["reviews"] != float64(3) {
+		t.Errorf("the item with its counted rating: %v", it)
+	}
+	p := c["page"].(map[string]any)
+	if p["badge"] != "Bestseller" || p["sub"] != "Master Primary 7 maths." || len(p["outline"].([]any)) != 2 || len(p["plans"].([]any)) != 1 {
+		t.Errorf("what Maple wrote about it: %v", p)
+	}
+	if tot := p["totals"].(map[string]any); tot["modules"] != float64(2) || tot["lessons"] != float64(7) || tot["hours"] != float64(9) {
+		t.Errorf("totals counted from the outline: %v", tot)
+	}
+	if p["trailer_url"] != nil || p["video_url"] != nil {
+		t.Errorf("no trailer until one is stored: %v", p)
+	}
+	if tc := c["teacher"].(map[string]any); tc["name"] == "" || tc["verified"] != true {
+		t.Errorf("the teacher from their account: %v", tc)
+	}
+	bars := c["rating_bars"].([]any)
+	if len(bars) != 5 || bars[0].(float64) < 0.66 || bars[0].(float64) > 0.67 || bars[1].(float64) < 0.33 || bars[4] != float64(0) {
+		t.Errorf("the share of five, four … one stars: %v", bars)
+	}
+	if list := c["review_list"].([]any); len(list) != 2 {
+		t.Errorf("reviews with something written: %v", list)
+	}
+	rel := c["related"].([]any)
+	if len(rel) != 1 || rel[0].(map[string]any)["id"] != float64(related) {
+		t.Errorf("related: the same curriculum and level only: %v", rel)
+	}
+
+	if code, c := w.Call(0, http.MethodGet, "/api/v1/catalogue/test-related/", nil); code != http.StatusOK || c["page"] != nil || c["teacher"] != nil {
+		t.Errorf("an item without a page: %d %v", code, c)
+	}
+	exec(`UPDATE catalogue_items SET published = false WHERE id = $1`, course)
+	for _, slug := range []string{"test-course", "test-nothing"} {
+		if code, _ := w.Call(0, http.MethodGet, "/api/v1/catalogue/"+slug+"/", nil); code != http.StatusNotFound {
+			t.Errorf("%s: want 404, got %d", slug, code)
+		}
+	}
+}

@@ -2436,6 +2436,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Storefront" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/catalogue/{slug}/:
+    parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: "A catalogue item's public page (no sign-in): the item, what Maple wrote about it, its teacher, and rating bars, reviews and related items counted from learners' reviews and the catalogue"
+      security: []
+      responses:
+        "200":
+          description: The course page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CourseDetail" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/home/:
     get:
       summary: The homepage's content (no sign-in); its figures are counted from the database now
@@ -2819,6 +2831,82 @@ components:
               photo_url: { type: string, nullable: true }
               price_ugx: { type: integer, format: int64 }
               was_ugx: { type: integer, format: int64, nullable: true }
+    CourseDetail:
+      type: object
+      required: [item, page, teacher, rating_bars, review_list, related]
+      properties:
+        item: { $ref: "#/components/schemas/CatalogueItem" }
+        page:
+          type: object
+          nullable: true
+          description: What Maple wrote about the course; null when it has no page yet
+          required: [badge, sub, tags, hours, trailer_url, video_url, includes, features, outcomes, outline, sample, plans, totals]
+          properties:
+            badge: { type: string }
+            sub: { type: string }
+            tags: { type: array, items: { type: string } }
+            hours: { type: integer }
+            trailer_url: { type: string, nullable: true }
+            video_url: { type: string, nullable: true }
+            includes: { type: array, items: { type: string } }
+            features: { type: array, items: { type: object, required: [title, detail, icon], properties: { title: { type: string }, detail: { type: string }, icon: { type: string } } } }
+            outcomes: { type: array, items: { type: object, required: [title, detail, icon], properties: { title: { type: string }, detail: { type: string }, icon: { type: string } } } }
+            outline:
+              type: array
+              items:
+                type: object
+                required: [title, hours, lesson_count, lessons]
+                properties:
+                  title: { type: string }
+                  hours: { type: integer }
+                  lesson_count: { type: integer }
+                  lessons:
+                    type: array
+                    items:
+                      type: object
+                      required: [title, items]
+                      properties:
+                        title: { type: string }
+                        items: { type: array, items: { type: object, required: [title, kind, mins], properties: { title: { type: string }, kind: { type: string }, mins: { type: integer } } } }
+            sample:
+              type: object
+              required: [minutes, questions]
+              properties:
+                minutes: { type: integer }
+                questions: { type: array, items: { type: object, required: [text, options, answer, why], properties: { text: { type: string }, options: { type: array, items: { type: string } }, answer: { type: integer }, why: { type: string } } } }
+            plans: { type: array, items: { type: object, required: [key, label, price_ugx, was_ugx], properties: { key: { type: string }, label: { type: string }, price_ugx: { type: integer, format: int64 }, was_ugx: { type: integer, format: int64, nullable: true } } } }
+            totals: { type: object, required: [modules, lessons, hours], properties: { modules: { type: integer }, lessons: { type: integer }, hours: { type: integer } } }
+        teacher:
+          type: object
+          nullable: true
+          required: [name, handle, title, photo_url, verified, bio, students, rating]
+          properties:
+            name: { type: string }
+            handle: { type: string, description: "Their storefront (/@handle), or empty" }
+            title: { type: string }
+            photo_url: { type: string, nullable: true }
+            verified: { type: boolean }
+            bio: { type: string }
+            students: { type: integer, format: int64, description: Counted }
+            rating: { type: number, description: "Counted from tutoring reviews; 0 with none" }
+        rating_bars: { type: array, items: { type: number }, description: "The share of 5, 4, 3, 2 and 1 star reviews" }
+        review_list: { type: array, items: { type: object, required: [learner, stars, text, at], properties: { learner: { type: string }, stars: { type: integer }, text: { type: string }, at: { type: string, format: date-time } } } }
+        related:
+          type: array
+          items:
+            type: object
+            required: [id, slug, kind, title, meta, photo_url, price_ugx, was_ugx, rating, reviews]
+            properties:
+              id: { type: integer, format: int64 }
+              slug: { type: string }
+              kind: { type: string }
+              title: { type: string }
+              meta: { type: string }
+              photo_url: { type: string, nullable: true }
+              price_ugx: { type: integer, format: int64 }
+              was_ugx: { type: integer, format: int64, nullable: true }
+              rating: { type: number }
+              reviews: { type: integer, format: int64 }
     SitePoint:
       type: object
       required: [label, icon, color]

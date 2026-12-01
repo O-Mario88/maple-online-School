@@ -43,6 +43,7 @@ type Item struct {
 
 type Store interface {
 	Items(ctx context.Context) ([]Item, error)
+	Course(ctx context.Context, slug string) (Course, error)
 }
 
 type PostgresStore struct{ q *dbgen.Queries }
@@ -86,6 +87,7 @@ func NewHandler(store Store) *Handler { return &Handler{store: store} }
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Get("/api/v1/catalogue/", h.list)
+	r.Get("/api/v1/catalogue/{slug}/", h.course)
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
