@@ -133,6 +133,15 @@ offers, checked against the curriculum and saved before it goes on to its dashbo
 own and can't be changed there; visitors are asked to create an account or sign in. Nothing reads the set-up
 yet, and nothing sends a new account to the page: both are follow-ups.
 
+The help page `/help` is wired onto site content (795140a API, e2669d9 seed, d24fc57 app): the topics and answers
+Maple writes, searchable, an answer opening a Maple page only when the build serves it. The service status card
+and WhatsApp chat stay out until there is a real status source and a WhatsApp sender.
+
+**Edwin, 2 December:** the live application must show the designed sample pages, not the older generic screens.
+From here the role pages come first (rows 27 onwards, learner, parent, teacher, school, staff): each designed page
+replaces its generic `Live*` screen on database data, its sample data seeded into the design database, and the
+generic screen is **deleted** once nothing uses it.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -147,7 +156,7 @@ yet, and nothing sends a new account to the page: both are follow-ups.
 | 10 | `/event` | Public & shared | Not served (Page not found) | Covered by `/live/[slug]`: an older draft of the same live event page with no slug, so it can't show one event; only sample builds and the held Shorts player link to it |
 | 11 | `/get-started` | Public & shared | Not served (Page not found) | Wired (41b17a5) |
 | 12 | `/guardian-consent` | Public & shared | Not served (Page not found) | Waiting: as `/consent`, plus an SMS/WhatsApp sender |
-| 13 | `/help` | Public & shared | Not served (Page not found) | To wire |
+| 13 | `/help` | Public & shared | Not served (Page not found) | Wired (d24fc57) |
 | 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | Wired (f542319) |
 | 15 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
 | 16 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Not served (Page not found) | To wire |
