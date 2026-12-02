@@ -7792,6 +7792,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/help/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The help centre's topics and answers (no sign-in), as Maple wrote them
+         * @description An article's href is always a Maple page path; links anywhere else are dropped.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The help centre */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteHelp"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/assets/{key}": {
         parameters: {
             query?: never;
@@ -8865,6 +8905,17 @@ export interface components {
             label: string;
             icon: string;
             color: string;
+        };
+        SiteHelp: {
+            topics: {
+                topic: string;
+                articles: {
+                    title: string;
+                    answer: string;
+                    /** @description The Maple page the answer opens, e.g. /qr-login */
+                    href: string | null;
+                }[];
+            }[];
         };
         SiteHome: {
             eyebrow: string;

@@ -2496,6 +2496,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteHome" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/help/:
+    get:
+      summary: The help centre's topics and answers (no sign-in), as Maple wrote them
+      description: "An article's href is always a Maple page path; links anywhere else are dropped."
+      security: []
+      responses:
+        "200":
+          description: The help centre
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteHelp" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/assets/{key}:
     parameters: [{ name: key, in: path, required: true, schema: { type: string }, description: "e.g. home/hero.png" }]
     get:
@@ -2948,6 +2960,26 @@ components:
       type: object
       required: [label, icon, color]
       properties: { label: { type: string }, icon: { type: string }, color: { type: string } }
+    SiteHelp:
+      type: object
+      required: [topics]
+      properties:
+        topics:
+          type: array
+          items:
+            type: object
+            required: [topic, articles]
+            properties:
+              topic: { type: string }
+              articles:
+                type: array
+                items:
+                  type: object
+                  required: [title, answer, href]
+                  properties:
+                    title: { type: string }
+                    answer: { type: string }
+                    href: { type: string, nullable: true, description: "The Maple page the answer opens, e.g. /qr-login" }
     SiteHome:
       type: object
       required: [eyebrow, headline, sub, hero, sticky_note_url, story_video_url, curricula, trust, stats, lesson]
