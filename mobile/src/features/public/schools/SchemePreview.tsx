@@ -1,6 +1,7 @@
 /**
  * The For Schools curriculum preview (Dec 2026 reference): a tab for each curriculum, its levels down
- * the side, and the chosen level's sample scheme of work as a table of topics and their objectives.
+ * the side with their classes, and the chosen level's sample scheme of work: on wide screens its first
+ * four topics with each topic's first objective, as the reference's table; phones list every topic.
  */
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -10,12 +11,17 @@ import { Tap } from '@/components/ui';
 import { ControlHeight, IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
 import { CARD_SHADOW } from '../palette';
-import type { Scheme } from './schools';
+import type { Scheme, SchoolsPreview } from './schools';
 
-const LEVELS = 220;
-const NUMBER = 56;
-const TOPIC = '30%';
+/** The levels column's width, the number column's and the topic column's share (the reference at 1920 wide). */
+const LEVELS = 228;
+const NUMBER = 72;
+const TOPIC = '28%';
+/** The table shows a glimpse: this many topics, one objective each. */
+const TABLE_TOPICS = 4;
 const NONE = '—';
+
+const levelName = (sc: Scheme) => (sc.classes ? `${sc.level} (${sc.classes})` : sc.level);
 
 function TrackTabs({ tracks, track, onTrack }: { tracks: readonly string[]; track: string; onTrack: (t: string) => void }) {
   return (
@@ -35,9 +41,9 @@ function Levels({ schemes, level, onLevel, wide }: { schemes: readonly Scheme[];
       {schemes.map((sc) => {
         const on = sc === level;
         return (
-          <Tap key={`${sc.country}-${sc.level}`} role="tab" label={sc.level} selected={on} onPress={() => onLevel(sc)} style={[wide ? s.level : s.levelPhone, on && s.levelOn]} hoverStyle={on ? undefined : s.levelHover}>
+          <Tap key={`${sc.country}-${sc.level}`} role="tab" label={levelName(sc)} selected={on} onPress={() => onLevel(sc)} style={[wide ? s.level : s.levelPhone, on && s.levelOn]} hoverStyle={on ? undefined : s.levelHover}>
             <Icon name="book" size={IconSize.inline} color={on ? Maple.white : Maple.blueText} />
-            <Text style={[s.levelText, on && s.levelTextOn]}>{sc.level}</Text>
+            <Text style={[s.levelText, on && s.levelTextOn]}>{levelName(sc)}</Text>
           </Tap>
         );
       })}
@@ -58,27 +64,29 @@ function Objectives({ list }: { list: readonly string[] }) {
   );
 }
 
-function SchemeTable({ scheme, wide }: { scheme: Scheme; wide: boolean }) {
+function SchemeTable({ scheme, words, wide }: { scheme: Scheme; words: SchoolsPreview; wide: boolean }) {
   return (
     <View style={s.scheme}>
       <View style={s.schemeHead}>
         <Text style={s.schemeTitle}>{`${scheme.className} – ${scheme.subject}`}</Text>
-        <Text style={s.schemeSub}>{`Scheme of work (sample) · ${scheme.track}, ${scheme.country} · ${scheme.level}`}</Text>
+        <Text style={s.schemeSub}>{`${words.schemeLabel} · ${scheme.track}, ${scheme.country} · ${levelName(scheme)}`}</Text>
       </View>
       {wide ? (
         <View style={s.table}>
           <View style={[s.row, s.headRow]}>
-            <Text style={[s.head, s.number]}>No.</Text>
-            <Text style={[s.head, s.topic]}>Topic</Text>
-            <Text style={[s.head, s.flex]}>Learning Objectives</Text>
+            <Text style={[s.head, s.number]}>{words.number}</Text>
+            <Text style={[s.head, s.topic]}>{words.topic}</Text>
+            <Text style={[s.head, s.flex]}>{words.objectives}</Text>
           </View>
-          {scheme.topics.map((t) => (
+          {scheme.topics.slice(0, TABLE_TOPICS).map((t) => (
             <View key={t.position} style={s.row}>
-              <Text style={[s.cell, s.number]}>{t.position}</Text>
-              <Text style={[s.cellStrong, s.topic]}>{t.title}</Text>
-              <View style={s.flex}>
-                <Objectives list={t.objectives} />
-              </View>
+              <Text style={[s.cellStrong, s.number]}>{t.position}</Text>
+              <Text style={[s.cell, s.topic]} numberOfLines={1}>
+                {t.title}
+              </Text>
+              <Text style={[s.cell, s.flex]} numberOfLines={1}>
+                {t.objectives[0] ?? NONE}
+              </Text>
             </View>
           ))}
         </View>
@@ -96,7 +104,7 @@ function SchemeTable({ scheme, wide }: { scheme: Scheme; wide: boolean }) {
   );
 }
 
-export function SchemePreview({ title, sub, schemes, wide }: { title: string; sub: string; schemes: readonly Scheme[]; wide: boolean }) {
+export function SchemePreview({ words, schemes, wide }: { words: SchoolsPreview; schemes: readonly Scheme[]; wide: boolean }) {
   const tracks = [...new Set(schemes.map((sc) => sc.track))];
   const [track, setTrack] = useState(tracks[0] ?? '');
   const ofTrack = schemes.filter((sc) => sc.track === track);
@@ -108,22 +116,22 @@ export function SchemePreview({ title, sub, schemes, wide }: { title: string; su
       <View style={wide ? s.topWide : s.top}>
         <View style={s.heading}>
           <Text style={s.title} accessibilityRole="header">
-            {title}
+            {words.title}
           </Text>
-          <Text style={s.sub}>{sub}</Text>
+          <Text style={s.sub}>{words.sub}</Text>
         </View>
         <TrackTabs tracks={tracks} track={track} onTrack={setTrack} />
       </View>
       <View style={wide ? s.bodyWide : s.body}>
         <Levels schemes={ofTrack} level={level} onLevel={setPicked} wide={wide} />
-        <SchemeTable scheme={level} wide={wide} />
+        <SchemeTable scheme={level} words={words} wide={wide} />
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  panel: { gap: Space.lg, padding: Space.lg, borderRadius: Radii.panel, backgroundColor: Maple.surface },
+  panel: { flexGrow: 1, gap: Space.xs, paddingHorizontal: Space.xl, paddingTop: Space.md, paddingBottom: Space.xl, borderRadius: Radii.panel, backgroundColor: Maple.surface },
   top: { gap: Space.md },
   topWide: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: Space.lg },
   heading: { flexShrink: 1, gap: Space.xxs },
@@ -139,20 +147,20 @@ const s = StyleSheet.create({
   bodyWide: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.lg },
   levels: { width: LEVELS, gap: Space.xxs, padding: Space.xs, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border },
   levelsPhone: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
-  level: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: ControlHeight.touch, paddingHorizontal: Space.sm, borderRadius: Radii.control },
+  level: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: ControlHeight.standard, paddingHorizontal: Space.sm, borderRadius: Radii.control },
   levelPhone: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: ControlHeight.standard, paddingHorizontal: Space.sm, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border },
   levelOn: { backgroundColor: Maple.blue, borderColor: Maple.blue },
   levelHover: { backgroundColor: Maple.blueSoft },
   levelText: { ...TypeScale.label, color: Maple.navy, flexShrink: 1 },
   levelTextOn: { fontWeight: '600', color: Maple.white },
-  scheme: { flex: 1, minWidth: 0, gap: Space.md, padding: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border },
+  scheme: { flex: 1, minWidth: 0, gap: Space.xs, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border },
   schemeHead: { gap: Space.xxs },
   schemeTitle: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy },
   schemeSub: { ...TypeScale.meta, color: Maple.secondary },
   table: { borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, minHeight: ControlHeight.compact, paddingHorizontal: Space.md, borderTopWidth: 1, borderTopColor: Maple.border },
   headRow: { borderTopWidth: 0, backgroundColor: Maple.subtle },
-  head: { ...TypeScale.meta, fontWeight: '700', color: Maple.navy },
+  head: { ...TypeScale.label, fontWeight: '700', color: Maple.navy },
   number: { width: NUMBER },
   topic: { width: TOPIC },
   flex: { flex: 1, minWidth: 0 },

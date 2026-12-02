@@ -12,8 +12,6 @@ import { formatMoney } from '@/lib/finance/fees';
 
 import { monthlyCost, type SchoolPlan, type SchoolsCalculator, studentsFrom } from './schools';
 
-const RESULTS_TITLE = 'Cost a month';
-const NO_STUDENTS = 'Enter how many students your school has.';
 const TILE = 36;
 /** The plans' tiles take these looks in turn. */
 const TILE_LOOKS = [
@@ -21,7 +19,7 @@ const TILE_LOOKS = [
   { icon: 'star', color: Maple.successText, ground: Maple.successSoft },
 ] as const;
 
-function PlanCost({ plan, students, look }: { plan: SchoolPlan; students: number; look: (typeof TILE_LOOKS)[number] }) {
+function PlanCost({ plan, students, perLearner, look }: { plan: SchoolPlan; students: number; perLearner: string; look: (typeof TILE_LOOKS)[number] }) {
   return (
     <View style={s.plan}>
       <View style={[s.tile, { backgroundColor: look.ground }]}>
@@ -29,19 +27,20 @@ function PlanCost({ plan, students, look }: { plan: SchoolPlan; students: number
       </View>
       <View style={s.planText}>
         <Text style={[s.amount, { color: look.color }]}>{formatMoney(monthlyCost(students, plan), plan.currency)}</Text>
-        <Text style={s.planName}>{`${plan.name} · ${formatMoney(plan.monthly, plan.currency)} per learner`}</Text>
+        <Text style={s.planName}>{`${plan.name} · ${formatMoney(plan.monthly, plan.currency)} ${perLearner}`}</Text>
       </View>
     </View>
   );
 }
 
-export function CostCalculator({ calculator, plans }: { calculator: SchoolsCalculator; plans: readonly SchoolPlan[] }) {
+/** `fill` stretches the panel to its column's height, the costs at its foot, as beside the hero. */
+export function CostCalculator({ calculator, plans, fill = false }: { calculator: SchoolsCalculator; plans: readonly SchoolPlan[]; fill?: boolean }) {
   const [typed, setTyped] = useState(String(calculator.students));
   const [students, setStudents] = useState<number | null>(calculator.students);
   const calculate = () => setStudents(studentsFrom(typed));
   if (plans.length === 0) return null;
   return (
-    <View style={s.panel}>
+    <View style={[s.panel, fill && s.fill]}>
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">
           {calculator.title}
@@ -66,13 +65,13 @@ export function CostCalculator({ calculator, plans }: { calculator: SchoolsCalcu
           />
         </View>
       </View>
-      <Button label={calculator.button} variant="accent" size="large" icon="calculator" block onPress={calculate} />
-      <View style={s.results} accessibilityLiveRegion="polite">
-        <Text style={s.resultsTitle}>{RESULTS_TITLE}</Text>
+      <Button label={calculator.button} variant="accent" icon="calculator" block onPress={calculate} />
+      <View style={[s.results, fill && s.foot]} accessibilityLiveRegion="polite">
+        <Text style={s.resultsTitle}>{calculator.resultsTitle}</Text>
         {students === null ? (
-          <Text style={s.empty}>{NO_STUDENTS}</Text>
+          <Text style={s.empty}>{calculator.noStudents}</Text>
         ) : (
-          plans.map((p, i) => <PlanCost key={p.id} plan={p} students={students} look={TILE_LOOKS[i % TILE_LOOKS.length]} />)
+          plans.map((p, i) => <PlanCost key={p.id} plan={p} students={students} perLearner={calculator.perLearner} look={TILE_LOOKS[i % TILE_LOOKS.length]} />)
         )}
       </View>
       <Text style={s.note}>{calculator.note}</Text>
@@ -81,7 +80,9 @@ export function CostCalculator({ calculator, plans }: { calculator: SchoolsCalcu
 }
 
 const s = StyleSheet.create({
-  panel: { gap: Space.md, padding: Space.lg, borderRadius: Radii.panel, backgroundColor: Maple.blue },
+  panel: { gap: Space.sm, paddingHorizontal: Space.xl, paddingVertical: Space.md, borderRadius: Radii.panel, backgroundColor: Maple.blue },
+  fill: { flex: 1 },
+  foot: { marginTop: 'auto' },
   head: { gap: Space.xxs },
   title: { ...TypeScale.displayCard, color: Maple.white },
   sub: { ...TypeScale.bodySecondary, color: Maple.onBlueMuted },
@@ -97,7 +98,7 @@ const s = StyleSheet.create({
     backgroundColor: Maple.surface,
   },
   inputText: { ...TypeScale.body, flex: 1, minWidth: 0, paddingVertical: 0, color: Maple.navy },
-  results: { gap: Space.sm, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.surface },
+  results: { gap: Space.sm, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderRadius: Radii.card, backgroundColor: Maple.surface },
   resultsTitle: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
   empty: { ...TypeScale.bodySecondary, color: Maple.secondary },
   plan: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },

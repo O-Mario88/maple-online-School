@@ -1,13 +1,16 @@
 /**
- * The For Schools page's sample (Dec 2026 reference), without the reference's invented results,
- * customer logos and returns. The design database stores the same words as the site's schools content
- * (api cmd/seed-design/schools.go), and the schemes' topics and objectives as its sample curriculum;
- * real builds take the plans from the plans on sale and the schemes from the curriculum.
+ * The For Schools page's sample (Dec 2026 reference), without the reference's customer logos and returns.
+ * The design database stores the same words as the site's schools content (api cmd/seed-design/schools_page.go),
+ * the schemes' topics and objectives as its sample curriculum, and the results cohort's records
+ * (mock/school-results.ts); real builds take the plans from the plans on sale, the schemes from the
+ * curriculum, the results from open schools' records and the trusted strip from the curriculum and the
+ * School Network. The strip's items below are what the API lists from the design database.
  */
 import type { SchoolsPage } from '@/features/public/schools/schools';
 
 import { plans as payPlans } from './access';
 import { photos } from './photos';
+import { schoolResults } from './school-results';
 
 export const schoolsPage: SchoolsPage = {
   eyebrow: 'For schools & institutions',
@@ -15,8 +18,9 @@ export const schoolsPage: SchoolsPage = {
   highlight: 'Results.',
   sub: 'MAPLE helps schools deliver world-class academic support with live classes, structured curricula, past papers and real-time progress tracking.',
   promises: ['UNEB, KCSE, WAEC, IGCSE and more', 'Supports in-class and after-school learning', 'Set up in 15 minutes, no technical skills needed'],
-  photo: photos.schoolsHeroPhone,
-  note: null,
+  photo: photos.schoolsHero,
+  photoLabel: 'A teacher and three learners smiling at a laptop',
+  note: photos.schoolsNote,
   features: [
     { icon: 'live', tint: 'blue', title: 'Live Classes', detail: 'Expert teachers for every subject' },
     { icon: 'book', tint: 'red', title: 'Past Papers', detail: 'Interactive practice with solutions' },
@@ -32,14 +36,25 @@ export const schoolsPage: SchoolsPage = {
     students: 300,
     button: 'Calculate cost',
     note: 'Prices are per learner for a month, from the school plans on sale.',
+    resultsTitle: 'Cost a month',
+    noStudents: 'Enter how many students your school has.',
+    perLearner: 'per learner',
   },
   plans: payPlans.school.map((p) => ({ id: p.id, name: p.name, monthly: p.monthly, currency: 'UGX', blurb: p.blurb })),
-  preview: { title: 'Curriculum Template Preview', sub: 'Get a glimpse of the schemes of work Maple builds from your curriculum.' },
+  preview: {
+    title: 'Curriculum Template Preview',
+    sub: 'Get a glimpse of the schemes of work Maple builds from your curriculum.',
+    schemeLabel: 'Scheme of work (sample)',
+    number: 'No.',
+    topic: 'Topic',
+    objectives: 'Learning Objectives',
+  },
   schemes: [
     {
       track: 'NCDC',
       country: 'Uganda',
       level: 'Primary',
+      classes: 'P1–P7',
       className: 'P7',
       subject: 'Mathematics',
       topics: [
@@ -63,6 +78,7 @@ export const schoolsPage: SchoolsPage = {
       track: 'NCDC',
       country: 'Uganda',
       level: 'Lower Secondary',
+      classes: 'S1–S4',
       className: 'S1',
       subject: 'Mathematics',
       topics: [
@@ -85,4 +101,23 @@ export const schoolsPage: SchoolsPage = {
     cta: 'Start 15-Minute Setup',
   },
   demo: null,
+  results: schoolResults,
+  meta: {
+    title: 'Maple for Schools: Live Classes, Curricula and Progress Tracking',
+    description: 'Give your school live classes, schemes of work built from your curriculum, past papers and progress tracking. See what it costs and set up in 15 minutes.',
+  },
+  trusted: {
+    title: 'Trusted by Schools',
+    sub: 'The curricula Maple teaches and the verified schools on the Maple School Network.',
+    viewAll: { label: 'View all', href: '/network' },
+    items: [
+      { kind: 'curriculum', name: 'NCDC', detail: 'Uganda' },
+      { kind: 'school', name: 'Maple Online Academy', detail: 'Online' },
+      { kind: 'school', name: 'Kigezi Hills College', detail: 'Kabale' },
+      { kind: 'school', name: 'Lakeview International School', detail: 'Kampala' },
+      { kind: 'school', name: 'St. Mary’s Girls’ School', detail: 'Mbarara' },
+      { kind: 'school', name: 'Riverside High School', detail: 'Entebbe' },
+      { kind: 'school', name: 'Greenhill Academy', detail: 'Jinja' },
+    ],
+  },
 };

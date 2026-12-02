@@ -1,7 +1,8 @@
 /**
  * The public For Schools page, /schools (Dec 2026 reference): the hero beside the cost calculator, the
- * feature strip, the curriculum preview and the 15-minute setup. Real builds read the page from the
- * API; sample builds draw mock/schools-page.ts. Drawn at true sizes with Maple's tokens.
+ * feature strip, the trusted strip, the curriculum preview and the 15-minute setup. Real builds read the
+ * page from the API; sample builds draw mock/schools-page.ts. Drawn at the reference's sizes (measured
+ * at 1920 wide) with Maple's tokens.
  */
 import Head from 'expo-router/head';
 import { type ReactNode, useMemo } from 'react';
@@ -22,31 +23,35 @@ import { SchemePreview } from './SchemePreview';
 import type { SchoolsPage as Page } from './schools';
 import { useSchools } from './schools-api';
 import { SchoolsFeatures } from './SchoolsFeatures';
-import { SchoolsHero } from './SchoolsHero';
+import { HERO_HEIGHT, SchoolsHero } from './SchoolsHero';
 import { SetupCard } from './SetupCard';
+import { TrustedStrip } from './TrustedStrip';
 
-/** The reference's top bar for this page. */
+/** The reference's top bar for this page: the site's chrome, the same on every public page. */
 const NAV_LINKS = ['Home', 'Explore', 'Live Classes', 'Past Papers', 'Curriculums', 'For Schools', 'For Teachers'] as const;
 const SEARCH_PLACEHOLDER = 'Search subjects, teachers, or past papers';
-const TITLE = 'Maple for Schools: Live Classes, Curricula and Progress Tracking';
-const DESCRIPTION = 'Give your school live classes, schemes of work built from your curriculum, past papers and progress tracking. See what it costs and set up in 15 minutes.';
-/** The page's widest, and the side columns' widths beside the hero and the preview. */
-const COLUMN = 1480;
-const CALCULATOR = 380;
-const SETUP = 420;
+/** The page's widest (1738 inside its margins, as the reference at 1920), and the side columns' widths. */
+const COLUMN = 1834;
+const CALCULATOR = 391;
+const SETUP = 520;
+/** How far below the hero's top the calculator starts, and the calculator's height beside the hero. */
+const CALCULATOR_TOP = 17;
+const CALCULATOR_HEIGHT = 430;
 /** From this window width the calculator sits beside the hero and the setup card beside the preview. */
 const SIDE_COLUMN = 1280;
 
-function Frame({ wide, side, children }: { wide: boolean; side: boolean; children: ReactNode }) {
+function Frame({ wide, side, meta, children }: { wide: boolean; side: boolean; meta?: Page['meta']; children: ReactNode }) {
   return (
     <LightOnly>
-      <Head>
-        <title>{TITLE}</title>
-        <meta name="description" content={DESCRIPTION} />
-        <meta property="og:title" content={TITLE} />
-        <meta property="og:description" content={DESCRIPTION} />
-        <link rel="canonical" href="/schools" />
-      </Head>
+      {meta ? (
+        <Head>
+          <title>{meta.title}</title>
+          <meta name="description" content={meta.description} />
+          <meta property="og:title" content={meta.title} />
+          <meta property="og:description" content={meta.description} />
+          <link rel="canonical" href="/schools" />
+        </Head>
+      ) : null}
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
         {wide ? <HomeNav wide tall={side} links={NAV_LINKS} active="For Schools" searchPlaceholder={side ? SEARCH_PLACEHOLDER : undefined} /> : <PhoneBar />}
         {children}
@@ -61,20 +66,22 @@ function SchoolsView({ page }: { page: Page }) {
   const wide = width >= PUBLIC_WIDE;
   const side = width >= SIDE_COLUMN;
   const hero = <SchoolsHero page={page} wide={wide} />;
-  const calculator = <CostCalculator calculator={page.calculator} plans={page.plans} />;
+  const calculator = <CostCalculator calculator={page.calculator} plans={page.plans} fill={side} />;
   const features = <SchoolsFeatures features={page.features} wide={wide} side={side} />;
-  const preview = <SchemePreview title={page.preview.title} sub={page.preview.sub} schemes={page.schemes} wide={wide} />;
+  const trusted = page.trusted ? <TrustedStrip trusted={page.trusted} side={side} /> : null;
+  const preview = <SchemePreview words={page.preview} schemes={page.schemes} wide={wide} />;
   const setup = <SetupCard page={page} />;
   return (
-    <Frame wide={wide} side={side}>
-      <PageScroll style={s.scroll} contentContainerStyle={wide ? s.columnWide : s.column}>
+    <Frame wide={wide} side={side} meta={page.meta}>
+      <PageScroll style={s.scroll} contentContainerStyle={side ? s.columnSide : wide ? s.columnWide : s.column}>
         {side ? (
           <>
-            <View style={s.row}>
+            <View style={s.heroRow}>
               <View style={s.flex}>{hero}</View>
               <View style={s.calculator}>{calculator}</View>
             </View>
-            {features}
+            <View style={s.features}>{features}</View>
+            {trusted}
             <View style={s.row}>
               <View style={s.flex}>{preview}</View>
               <View style={s.setup}>{setup}</View>
@@ -84,6 +91,7 @@ function SchoolsView({ page }: { page: Page }) {
           <>
             {hero}
             {features}
+            {trusted}
             <View style={s.row}>
               <View style={s.flex}>{calculator}</View>
               <View style={s.flex}>{setup}</View>
@@ -95,6 +103,7 @@ function SchoolsView({ page }: { page: Page }) {
             {hero}
             {calculator}
             {features}
+            {trusted}
             {preview}
             {setup}
           </>
@@ -129,8 +138,11 @@ const s = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: Maple.canvas },
   column: { gap: Space.xl, padding: Space.md, paddingBottom: Space.huge },
   columnWide: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', gap: Space.xl, paddingHorizontal: Space.xxl, paddingTop: Space.xl, paddingBottom: Space.huge },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xl },
+  columnSide: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', gap: Space.md, paddingHorizontal: Space.huge, paddingBottom: Space.xxl },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, minHeight: HERO_HEIGHT },
+  features: { marginTop: -(Space.sm + Space.xxs) },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: Space.lg },
   flex: { flex: 1, minWidth: 0 },
-  calculator: { width: CALCULATOR },
+  calculator: { width: CALCULATOR, height: CALCULATOR_HEIGHT, marginTop: CALCULATOR_TOP },
   setup: { width: SETUP },
 });

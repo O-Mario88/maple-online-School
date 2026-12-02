@@ -42,6 +42,26 @@ type exportedCalculator struct {
 	Students      int    `json:"students"`
 	Button        string `json:"button"`
 	Note          string `json:"note"`
+	ResultsTitle  string `json:"resultsTitle"`
+	NoStudents    string `json:"noStudents"`
+	PerLearner    string `json:"perLearner"`
+}
+
+// exportedResultsWords is the sample's results card words (publicPages.schoolResultsWords): the API works
+// the figures out from the records (school_results.go seeds the cohort's).
+type exportedResultsWords struct {
+	site.StoredResults
+	BasisOne string `json:"basisOne"`
+}
+
+type exportedPreview struct {
+	site.SchoolsPreview
+	SchemeLabel string `json:"schemeLabel"`
+}
+
+type exportedTrusted struct {
+	site.StoredTrusted
+	ViewAll *site.SiteLink `json:"viewAll"`
 }
 
 type exportedSchools struct {
@@ -50,14 +70,22 @@ type exportedSchools struct {
 	Note       *assetRef          `json:"note"`
 	Calculator exportedCalculator `json:"calculator"`
 	Schemes    []exportedScheme   `json:"schemes"`
+	Preview    exportedPreview    `json:"preview"`
+	PhotoLabel string             `json:"photoLabel"`
+	Trusted    exportedTrusted    `json:"trusted"`
 }
 
-// schoolsFromExport reads the sample: the page's words, its schemes and its pictures' keys with the
-// app files they come from.
-func schoolsFromExport(raw json.RawMessage) (site.StoredSchools, []exportedScheme, map[string]string, error) {
+// schoolsFromExport reads the sample: the page's words with its results card's, its schemes and its
+// pictures' keys with the app files they come from. The trusted strip's and results card's figures and
+// items aren't stored: the API reads them from the curriculum, the network and schools' records.
+func schoolsFromExport(raw, resultsWords json.RawMessage) (site.StoredSchools, []exportedScheme, map[string]string, error) {
 	var s exportedSchools
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return site.StoredSchools{}, nil, nil, fmt.Errorf("read the sample schools page: %w", err)
+	}
+	var results exportedResultsWords
+	if err := json.Unmarshal(resultsWords, &results); err != nil || results.Title == "" {
+		return site.StoredSchools{}, nil, nil, fmt.Errorf("the sample results card has no words (publicPages.schoolResultsWords): %v", err)
 	}
 	if s.Title == "" {
 		return site.StoredSchools{}, nil, nil, errors.New("the sample schools page has no title")
@@ -72,7 +100,15 @@ func schoolsFromExport(raw json.RawMessage) (site.StoredSchools, []exportedSchem
 	}
 	out := s.StoredSchools
 	c := s.Calculator
-	out.Calculator = site.SchoolsCalculator{Title: c.Title, Sub: c.Sub, StudentsLabel: c.StudentsLabel, Students: c.Students, Button: c.Button, Note: c.Note}
+	out.Calculator = site.SchoolsCalculator{Title: c.Title, Sub: c.Sub, StudentsLabel: c.StudentsLabel, Students: c.Students, Button: c.Button,
+		Note: c.Note, ResultsTitle: c.ResultsTitle, NoStudents: c.NoStudents, PerLearner: c.PerLearner}
+	out.Results = results.StoredResults
+	out.Results.BasisOne = results.BasisOne
+	out.Preview = s.Preview.SchoolsPreview
+	out.Preview.SchemeLabel = s.Preview.SchemeLabel
+	out.PhotoLabel = s.PhotoLabel
+	out.Trusted = s.Trusted.StoredTrusted
+	out.Trusted.ViewAll = s.Trusted.ViewAll
 	assets := map[string]string{}
 	picture := func(ref *assetRef) *string {
 		if ref == nil || ref.Path == "" {
@@ -141,12 +177,13 @@ func storeSchemeTopic(ctx context.Context, tx pgx.Tx, level, subject, version in
 // schemes of work it stored.
 func seedSchools(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot string) (int, error) {
 	var public struct {
-		SchoolsPage json.RawMessage `json:"schoolsPage"`
+		SchoolsPage  json.RawMessage `json:"schoolsPage"`
+		ResultsWords json.RawMessage `json:"schoolResultsWords"`
 	}
 	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil || len(public.SchoolsPage) == 0 {
 		return 0, fmt.Errorf("the export has no sample schools page: %v", err)
 	}
-	s, schemes, assets, err := schoolsFromExport(public.SchoolsPage)
+	s, schemes, assets, err := schoolsFromExport(public.SchoolsPage, public.ResultsWords)
 	if err != nil {
 		return 0, err
 	}

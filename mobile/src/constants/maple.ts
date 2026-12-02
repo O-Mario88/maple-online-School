@@ -142,6 +142,8 @@ export const TypeScale = {
   heroTitle: { fontSize: 56, lineHeight: 62, fontWeight: '700', letterSpacing: -1.2 },
   heroTitlePhone: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
   displayTitle: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: -0.8 },
+  // A stacked headline set tight, its lines closer than its size (the For Schools hero).
+  displayStack: { fontSize: 44, lineHeight: 42, fontWeight: '800', letterSpacing: -1 },
   displayTitlePhone: { fontSize: 28, lineHeight: 35, fontWeight: '700', letterSpacing: -0.4 },
   displayCard: { fontSize: 21, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
   lead: { fontSize: 18, lineHeight: 27, fontWeight: '400' },

@@ -9614,6 +9614,13 @@ export interface components {
             photo_url: string | null;
             /** @description The handwritten note on the hero picture */
             note_url: string | null;
+            /** @description What the hero picture shows, for screen readers */
+            photo_label: string;
+            meta: {
+                title: string;
+                /** @description For search engines and link previews */
+                description: string;
+            };
             features: {
                 icon: string;
                 /** @description blue, red, green or orange */
@@ -9629,6 +9636,12 @@ export interface components {
                 students: number;
                 button: string;
                 note: string;
+                /** @description The heading over each plan's cost */
+                results_title: string;
+                /** @description Asked when the number of students can't be read */
+                no_students: string;
+                /** @description Follows each plan's price, e.g. per learner */
+                per_learner: string;
             };
             plans: {
                 id: string;
@@ -9644,6 +9657,12 @@ export interface components {
             preview: {
                 title: string;
                 sub: string;
+                /** @description Names a sample scheme, e.g. Scheme of work (sample) */
+                scheme_label: string;
+                /** @description The table's columns: the topic's number, the topic and its objectives */
+                number: string;
+                topic: string;
+                objectives: string;
             };
             schemes: {
                 /** @description The curriculum, e.g. NCDC */
@@ -9651,6 +9670,8 @@ export interface components {
                 country: string;
                 /** @description The education level, e.g. Primary */
                 level: string;
+                /** @description The level's first and last class, e.g. P1–P7 */
+                classes: string;
                 /** @description The class, e.g. P7 */
                 class: string;
                 subject: string;
@@ -9673,6 +9694,47 @@ export interface components {
                 label: string;
                 /** @description A Maple page path */
                 href: string;
+            } | null;
+            /** @description Results worked out from open schools' own records; null until at least 30 learners are behind them */
+            results: {
+                title: string;
+                /** @description Who is behind the figures, e.g. From 88 learners in 6 schools on Maple */
+                basis: string;
+                /**
+                 * Format: int64
+                 * @description Active learners at open schools on Maple
+                 */
+                learners: number;
+                /**
+                 * Format: int64
+                 * @description Open schools those learners belong to
+                 */
+                schools: number;
+                /** @description Only the figures at least 30 learners are behind */
+                figures: {
+                    /** @enum {string} */
+                    key: "rise" | "active" | "passed" | "attendance";
+                    /** @description rise: average percentage points from a learner's first mark to their latest this year; the rest: percent */
+                    value: number;
+                    label: string;
+                }[];
+            } | null;
+            /** @description The curriculum boards Maple teaches, then open schools verified and published on the School Network; null without an item */
+            trusted: {
+                title: string;
+                sub: string;
+                view_all: {
+                    label: string;
+                    /** @description A Maple page path */
+                    href: string;
+                } | null;
+                items: {
+                    /** @enum {string} */
+                    kind: "curriculum" | "school";
+                    name: string;
+                    /** @description A curriculum's country or a school's town */
+                    detail: string;
+                }[];
             } | null;
         };
         SitePricing: {

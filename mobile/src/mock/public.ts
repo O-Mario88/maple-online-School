@@ -620,6 +620,7 @@ export const signInArt = photos.signIn;
 export const signUpArt = photos.signUp;
 
 export { schoolsPage } from './schools-page';
+export { schoolResultsCohort, schoolResultsWords } from './school-results';
 
 /** A sample signed digest link (valid until Sun 16 Nov 2026, 11:59 PM EAT) and an expired one, for design builds. */
 export const SAMPLE_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -19,10 +20,14 @@ const schoolsBody = `{
   "photo": "test/schools.png",
   "note": "test/schools-note.png",
   "features": [{"icon": "live", "tint": "blue", "title": "Live Classes", "detail": "Expert teachers for every subject"}],
-  "calculator": {"title": "Cost Calculator", "sub": "See what Maple costs for your school", "students_label": "Number of students", "students": 300, "button": "Calculate cost", "note": "Prices per learner, billed by term."},
-  "preview": {"title": "Curriculum Template Preview", "sub": "A glimpse of the schemes of work on Maple."},
+  "calculator": {"title": "Cost Calculator", "sub": "See what Maple costs for your school", "students_label": "Number of students", "students": 300, "button": "Calculate cost", "note": "Prices per learner, billed by term.", "results_title": "Cost a month", "no_students": "Enter how many students your school has.", "per_learner": "per learner"},
+  "preview": {"title": "Curriculum Template Preview", "sub": "A glimpse of the schemes of work on Maple.", "scheme_label": "Scheme of work (sample)", "number": "No.", "topic": "Topic", "objectives": "Learning Objectives"},
   "setup": {"title": "Start 15-Minute School Setup", "sub": "Get your school running in 15 minutes.", "steps": [{"title": "Create school account", "detail": "Basic school details"}], "cta": "Start 15-Minute Setup"},
-  "demo": {"label": "Book a demo with our team", "href": "https://example.com/demo"}
+  "demo": {"label": "Book a demo with our team", "href": "https://example.com/demo"},
+  "meta": {"title": "Maple for Schools", "description": "Live classes and schemes of work for your school."},
+  "photo_label": "A teacher and learners at a laptop",
+  "results": {"title": "Real Results for Schools", "rise": "Rise in marks", "active": "Handed in work", "passed": "Marked work passed", "attendance": "Attendance", "basis": "From {learners} learners in {schools} schools on Maple", "basis_one": "From {learners} learners in one school on Maple"},
+  "trusted": {"title": "Trusted by Schools", "sub": "Curricula Maple teaches and schools on Maple.", "view_all": {"label": "View all", "href": "/network"}}
 }`
 
 // curriculumWorld is a curriculum of its own: a test country with a primary and a secondary level.
@@ -149,6 +154,15 @@ func TestTheSchoolsPageComesFromTheDatabase(t *testing.T) {
 	if page["demo"] != nil {
 		t.Errorf("a demo link only ever opens a Maple page: %v", page["demo"])
 	}
+	if m := page["meta"].(map[string]any); m["title"] != "Maple for Schools" || m["description"] == "" || page["photo_label"] != "A teacher and learners at a laptop" {
+		t.Errorf("the page's title, description and the photo's label come from its stored words: %v %v", m, page["photo_label"])
+	}
+	if c := page["calculator"].(map[string]any); c["results_title"] != "Cost a month" || c["no_students"] == "" || c["per_learner"] != "per learner" {
+		t.Errorf("the calculator's result words: %v", c)
+	}
+	if pv := page["preview"].(map[string]any); pv["scheme_label"] != "Scheme of work (sample)" || pv["number"] != "No." || pv["topic"] != "Topic" || pv["objectives"] != "Learning Objectives" {
+		t.Errorf("the preview's table words: %v", pv)
+	}
 
 	plans := page["plans"].([]any)
 	if len(plans) < 2 {
@@ -181,6 +195,9 @@ func TestTheSchoolsPageComesFromTheDatabase(t *testing.T) {
 		t.Fatalf("one sample scheme for each level with topics: %v", mine)
 	}
 	primary, secondary := mine[0], mine[1]
+	if primary["classes"] != "TTP6–TTP7" || secondary["classes"] != "TTS1" {
+		t.Errorf("each level names its first and last class: %v, %v", primary["classes"], secondary["classes"])
+	}
 	if primary["level"] != "Test Primary" || primary["country"] != "Testland" || primary["class"] != "TTP7" || primary["subject"] != "Test Subject Maths" {
 		t.Errorf("a level's sample is its class and subject with the most topics, levels in grade order: %v", primary)
 	}
@@ -221,5 +238,100 @@ func TestSchemesKeepCountriesApartWhenTracksAndLevelsShareNames(t *testing.T) {
 	}
 	if got[1].Topics[0].Objectives == nil {
 		t.Fatal("a topic with no objectives should list none, not null")
+	}
+}
+
+// networkSchool lists a school on the School Network: open or closed, verified or not, published or not.
+func networkSchool(t *testing.T, w *testkit.World, name, town string, learners int, open, verified, published bool) {
+	t.Helper()
+	ctx := context.Background()
+	slug := "test-trusted-" + strings.ToLower(town)
+	var id int64
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO institutions_institution (name, slug, logo, primary_color, secondary_color, country_code, curriculum_track,
+		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
+		VALUES ($1, $2, '', '', '', 'UG', '', 'basic', $3, now(), '[]', '', false) RETURNING id`, name, slug, open).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO network_profiles (school_id, slug, town, district, stay, mode, blurb, learners, verified_at, published_at)
+		VALUES ($1, $2, $3, '', 'Day', 'Physical', '', $4, CASE WHEN $5::bool THEN now() END, CASE WHEN $6::bool THEN now() END)`,
+		id, slug, town, learners, verified, published); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTheTrustedStripListsCurriculaThenListedNetworkSchools(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	cw := curriculumWorld{w: w, ids: map[string]int64{}}
+	clear := func() {
+		c := context.Background()
+		_, _ = w.Pool.Exec(c, `DELETE FROM network_profiles WHERE slug LIKE 'test-trusted-%'`)
+		_, _ = w.Pool.Exec(c, `DELETE FROM institutions_institution WHERE slug LIKE 'test-trusted-%'`)
+		cw.clear()
+	}
+	clear()
+	t.Cleanup(clear)
+	cw.seed(t)
+	networkSchool(t, w, "Test Trusted Listed", "Listedtown", 900000, true, true, true)
+	networkSchool(t, w, "Test Trusted Smaller", "Smalltown", 800000, true, true, true)
+	networkSchool(t, w, "Test Trusted Unverified", "Unverifiedtown", 950000, true, false, true)
+	networkSchool(t, w, "Test Trusted Unpublished", "Unpublishedtown", 950000, true, true, false)
+	networkSchool(t, w, "Test Trusted Closed", "Closedtown", 950000, false, true, true)
+
+	rows, err := dbgen.New(w.Pool).SiteTrusted(ctx, trustedItems)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	board, listed, smaller := -1, -1, -1
+	for i, r := range rows {
+		names = append(names, r.Name)
+		switch {
+		case r.Kind == "curriculum" && r.Name == "Test Board" && r.Detail == "Testland":
+			board = i
+		case r.Kind == "school" && r.Name == "Test Trusted Listed" && r.Detail == "Listedtown":
+			listed = i
+		case r.Kind == "school" && r.Name == "Test Trusted Smaller":
+			smaller = i
+		case r.Name == "Test Board Closed" || strings.HasPrefix(r.Name, "Test Trusted U") || r.Name == "Test Trusted Closed":
+			t.Errorf("%s is not open, verified and published: %v", r.Name, names)
+		}
+	}
+	if board < 0 || listed < 0 || smaller < 0 {
+		t.Fatalf("the open country's board and the listed schools: %v", names)
+	}
+	if board > listed || listed > smaller {
+		t.Errorf("curricula first, then schools with the most learners first: %v", names)
+	}
+	if len(rows) > trustedItems {
+		t.Errorf("at most %d items: %d", trustedItems, len(rows))
+	}
+}
+
+func TestTrustedStripNeedsItsWordsAndAnItem(t *testing.T) {
+	words := StoredTrusted{Title: "Trusted by Schools", Sub: "Schools on Maple.", ViewAll: &SiteLink{Label: "View all", Href: "/network"}}
+	rows := []dbgen.SiteTrustedRow{{Kind: "curriculum", Name: "NCDC", Detail: "Uganda"}, {Kind: "school", Name: "Greenhill Academy", Detail: "Jinja"}}
+	got := trusted(words, rows)
+	if got == nil || got.Title != "Trusted by Schools" || len(got.Items) != 2 || got.Items[1] != (TrustedItem{Kind: "school", Name: "Greenhill Academy", Detail: "Jinja"}) {
+		t.Fatalf("the strip with its items: %+v", got)
+	}
+	if got.ViewAll == nil || got.ViewAll.Href != "/network" {
+		t.Errorf("view all opens the network: %+v", got.ViewAll)
+	}
+	if away := trusted(StoredTrusted{Title: "T", ViewAll: &SiteLink{Label: "View all", Href: "https://example.com"}}, rows); away.ViewAll != nil {
+		t.Errorf("view all only ever opens a Maple page: %+v", away.ViewAll)
+	}
+	if trusted(StoredTrusted{}, rows) != nil || trusted(words, nil) != nil {
+		t.Error("no strip without its title or without an item")
+	}
+}
+
+func TestResultsBasisNamesTheLearnersAndSchoolsBehindTheFigures(t *testing.T) {
+	words := StoredResults{Title: "Real Results", Basis: "From {learners} learners in {schools} schools on Maple", BasisOne: "From {learners} learners in one school on Maple"}
+	if got := schoolResults(words, dbgen.SiteSchoolResultsRow{Learners: 1200, Schools: 6}); got == nil || got.Basis != "From 1,200 learners in 6 schools on Maple" {
+		t.Errorf("basis = %+v", got)
+	}
+	if got := schoolResults(words, dbgen.SiteSchoolResultsRow{Learners: 40, Schools: 1}); got == nil || got.Basis != "From 40 learners in one school on Maple" {
+		t.Errorf("one school's basis = %+v", got)
 	}
 }

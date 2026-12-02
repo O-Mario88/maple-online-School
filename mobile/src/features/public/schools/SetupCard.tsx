@@ -38,7 +38,7 @@ export function SetupCard({ page }: { page: SchoolsPage }) {
           </View>
         ))}
       </View>
-      <Button label={setup.cta} size="large" icon="arrowRight" block onPress={() => router.push(SCHOOL_SIGN_UP)} />
+      <Button label={setup.cta} icon="arrowRight" block onPress={() => router.push(SCHOOL_SIGN_UP)} />
       {demo ? (
         <Tap role="link" label={demo.label} onPress={() => router.push(demo.href)} style={s.demo}>
           <Text style={s.demoText}>{demo.label}</Text>
@@ -49,12 +49,12 @@ export function SetupCard({ page }: { page: SchoolsPage }) {
 }
 
 const s = StyleSheet.create({
-  card: { gap: Space.lg, padding: Space.lg, borderRadius: Radii.panel, backgroundColor: Maple.surface },
+  card: { flexGrow: 1, gap: Space.sm, paddingHorizontal: Space.xl, paddingTop: Space.md, paddingBottom: Space.lg, borderRadius: Radii.panel, backgroundColor: Maple.surface },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
   headText: { flex: 1, minWidth: 0, gap: Space.xxs },
   title: { ...TypeScale.displayCard, color: Maple.navy },
   sub: { ...TypeScale.bodySecondary, color: Maple.secondary },
-  steps: { gap: Space.md },
+  steps: { gap: Space.xxs, paddingLeft: Space.xxxl },
   step: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   number: { width: STEP, height: STEP, borderRadius: STEP / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blue },
   numberText: { ...TypeScale.meta, fontWeight: '700', color: Maple.white },

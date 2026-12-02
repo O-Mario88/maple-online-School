@@ -3422,7 +3422,7 @@ components:
                 hint: { type: string }
     SiteSchools:
       type: object
-      required: [eyebrow, title, highlight, sub, promises, photo_url, note_url, features, calculator, plans, preview, schemes, setup, demo]
+      required: [eyebrow, title, highlight, sub, promises, photo_url, note_url, features, calculator, plans, preview, schemes, setup, demo, results, meta, photo_label, trusted]
       properties:
         eyebrow: { type: string }
         title: { type: string, description: "The title's lines, separated by new lines" }
@@ -3431,6 +3431,11 @@ components:
         promises: { type: array, items: { type: string } }
         photo_url: { type: string, nullable: true, description: "The hero picture, e.g. /api/v1/site/assets/schools/hero.jpg" }
         note_url: { type: string, nullable: true, description: "The handwritten note on the hero picture" }
+        photo_label: { type: string, description: "What the hero picture shows, for screen readers" }
+        meta:
+          type: object
+          required: [title, description]
+          properties: { title: { type: string }, description: { type: string, description: "For search engines and link previews" } }
         features:
           type: array
           items:
@@ -3439,7 +3444,7 @@ components:
             properties: { icon: { type: string }, tint: { type: string, description: "blue, red, green or orange" }, title: { type: string }, detail: { type: string } }
         calculator:
           type: object
-          required: [title, sub, students_label, students, button, note]
+          required: [title, sub, students_label, students, button, note, results_title, no_students, per_learner]
           properties:
             title: { type: string }
             sub: { type: string }
@@ -3447,6 +3452,9 @@ components:
             students: { type: integer, description: "The number of students the calculator starts with" }
             button: { type: string }
             note: { type: string }
+            results_title: { type: string, description: "The heading over each plan's cost" }
+            no_students: { type: string, description: "Asked when the number of students can't be read" }
+            per_learner: { type: string, description: "Follows each plan's price, e.g. per learner" }
         plans:
           type: array
           items:
@@ -3460,17 +3468,24 @@ components:
               blurb: { type: string }
         preview:
           type: object
-          required: [title, sub]
-          properties: { title: { type: string }, sub: { type: string } }
+          required: [title, sub, scheme_label, number, topic, objectives]
+          properties:
+            title: { type: string }
+            sub: { type: string }
+            scheme_label: { type: string, description: "Names a sample scheme, e.g. Scheme of work (sample)" }
+            number: { type: string, description: "The table's columns: the topic's number, the topic and its objectives" }
+            topic: { type: string }
+            objectives: { type: string }
         schemes:
           type: array
           items:
             type: object
-            required: [track, country, level, class, subject, topics]
+            required: [track, country, level, classes, class, subject, topics]
             properties:
               track: { type: string, description: "The curriculum, e.g. NCDC" }
               country: { type: string }
               level: { type: string, description: "The education level, e.g. Primary" }
+              classes: { type: string, description: "The level's first and last class, e.g. P1–P7" }
               class: { type: string, description: "The class, e.g. P7" }
               subject: { type: string }
               topics:
@@ -3500,6 +3515,49 @@ components:
           nullable: true
           required: [label, href]
           properties: { label: { type: string }, href: { type: string, description: "A Maple page path" } }
+        results:
+          type: object
+          nullable: true
+          description: "Results worked out from open schools' own records; null until at least 30 learners are behind them"
+          required: [title, learners, schools, basis, figures]
+          properties:
+            title: { type: string }
+            basis: { type: string, description: "Who is behind the figures, e.g. From 88 learners in 6 schools on Maple" }
+            learners: { type: integer, format: int64, description: "Active learners at open schools on Maple" }
+            schools: { type: integer, format: int64, description: "Open schools those learners belong to" }
+            figures:
+              type: array
+              description: "Only the figures at least 30 learners are behind"
+              items:
+                type: object
+                required: [key, value, label]
+                properties:
+                  key: { type: string, enum: [rise, active, passed, attendance] }
+                  value: { type: integer, description: "rise: average percentage points from a learner's first mark to their latest this year; the rest: percent" }
+                  label: { type: string }
+        trusted:
+          type: object
+          nullable: true
+          description: "The curriculum boards Maple teaches, then open schools verified and published on the School Network; null without an item"
+          required: [title, sub, view_all, items]
+          properties:
+            title: { type: string }
+            sub: { type: string }
+            view_all:
+              type: object
+              nullable: true
+              required: [label, href]
+              properties: { label: { type: string }, href: { type: string, description: "A Maple page path" } }
+            items:
+              type: array
+              maxItems: 8
+              items:
+                type: object
+                required: [kind, name, detail]
+                properties:
+                  kind: { type: string, enum: [curriculum, school] }
+                  name: { type: string }
+                  detail: { type: string, description: "A curriculum's country or a school's town" }
     SitePricing:
       type: object
       required: [eyebrow, title, highlight, sub, photo_url, points, passes, plans, also, questions]

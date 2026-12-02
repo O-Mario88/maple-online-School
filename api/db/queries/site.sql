@@ -31,7 +31,10 @@ WITH pairs AS (
   SELECT DISTINCT ON (level_id) level_id, class_level_id, subject_id
   FROM pairs ORDER BY level_id, topics DESC, grade DESC, subject_id
 )
-SELECT tr.name AS track, co.name AS country, el.name AS level, cl.name AS class_name, s.name AS subject,
+SELECT tr.name AS track, co.name AS country, el.name AS level,
+  (SELECT g.name FROM curriculum_classlevel g WHERE g.level_id = el.id ORDER BY g.internal_canonical_grade, g.id LIMIT 1)::text AS first_class,
+  (SELECT g.name FROM curriculum_classlevel g WHERE g.level_id = el.id ORDER BY g.internal_canonical_grade DESC, g.id DESC LIMIT 1)::text AS last_class,
+  cl.name AS class_name, s.name AS subject,
   t.name AS topic, t."order" AS position,
   coalesce(array_agg(tc.description ORDER BY tc.id) FILTER (WHERE tc.id IS NOT NULL), '{}')::text[] AS objectives
 FROM chosen c
@@ -47,3 +50,58 @@ GROUP BY tr.id, tr.name, co.name, el.id, el.name, cl.name, s.name, t.id, t.name,
 ORDER BY tr.name, tr.id,
   (SELECT min(g.internal_canonical_grade) FROM curriculum_classlevel g WHERE g.level_id = el.id), el.id,
   t."order", t.id;
+
+-- name: SiteTrusted :many
+-- The schools page's trusted strip: the curriculum boards of open countries that have topics, then the
+-- open schools verified and published on the School Network, the most learners first.
+SELECT kind, name, detail FROM (
+  SELECT 'curriculum'::text AS kind, tr.name::text AS name, co.name::text AS detail, 0 AS learners, tr.id AS id
+  FROM curriculum_curriculumtrack tr JOIN curriculum_country co ON co.id = tr.country_id AND co.active
+  WHERE EXISTS (SELECT 1 FROM curriculum_topic t
+    JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
+    JOIN curriculum_educationlevel el ON el.id = cl.level_id WHERE el.track_id = tr.id)
+  UNION ALL
+  SELECT 'school', i.name::text, p.town, p.learners, i.id
+  FROM network_profiles p JOIN institutions_institution i ON i.id = p.school_id
+  WHERE i.is_active AND p.verified_at IS NOT NULL AND p.published_at IS NOT NULL
+) items
+ORDER BY kind = 'school', learners DESC, name, id
+LIMIT sqlc.arg(most);
+
+-- name: SiteSchoolResults :one
+-- The schools page's results, from every open school's own records: its learners (active student members),
+-- the work they handed in over the last 30 days, their marked work over the last year (each learner's rise
+-- is their latest mark less their first, in percentage points), and this term's school registers. The
+-- figures are counts and sums; the Go code turns them into shares and hides any too few learners are behind.
+WITH learners AS (
+  SELECT DISTINCT m.user_id, m.institution_id FROM institutions_institutionmembership m
+  JOIN institutions_institution i ON i.id = m.institution_id AND i.is_active
+  WHERE m.role = 'student' AND m.status = 'active'
+), marks AS (
+  SELECT s.student_id, s.submitted_at, s.id, g.score / a.max_score * 100 AS pct
+  FROM grading_graderecord g
+  JOIN assessments_submission s ON s.id = g.submission_id
+  JOIN assessments_assessment a ON a.id = s.assessment_id
+  WHERE a.max_score > 0 AND s.submitted_at >= now() - interval '365 days'
+    AND s.student_id IN (SELECT user_id FROM learners)
+), rises AS (
+  SELECT (array_agg(pct ORDER BY submitted_at DESC, id DESC))[1] - (array_agg(pct ORDER BY submitted_at, id))[1] AS rise
+  FROM marks GROUP BY student_id HAVING count(*) >= 2
+), register AS (
+  SELECT r.student_id, r.status FROM attendance_dailyregister r
+  JOIN scheduling_academicterm t ON t.id = r.term_id AND t.is_active
+  WHERE r.student_id IN (SELECT user_id FROM learners)
+)
+SELECT
+  (SELECT count(DISTINCT user_id) FROM learners)::bigint AS learners,
+  (SELECT count(DISTINCT institution_id) FROM learners)::bigint AS schools,
+  (SELECT count(DISTINCT s.student_id) FROM assessments_submission s
+   WHERE s.submitted_at >= now() - interval '30 days' AND s.student_id IN (SELECT user_id FROM learners))::bigint AS active_learners,
+  (SELECT count(*) FROM rises)::bigint AS rising_learners,
+  (SELECT coalesce(sum(rise), 0) FROM rises)::float8 AS rise_points,
+  (SELECT count(DISTINCT student_id) FROM marks)::bigint AS marked_learners,
+  (SELECT count(*) FROM marks)::bigint AS marks,
+  (SELECT count(*) FROM marks WHERE pct >= sqlc.arg(pass_mark)::float8)::bigint AS passed_marks,
+  (SELECT count(DISTINCT student_id) FROM register)::bigint AS registered_learners,
+  (SELECT count(*) FROM register)::bigint AS register_marks,
+  (SELECT count(*) FROM register WHERE status IN ('present', 'late'))::bigint AS attended_marks;

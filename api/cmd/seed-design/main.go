@@ -163,6 +163,11 @@ func run() error {
 		return fmt.Errorf("schools page: %w", err)
 	}
 	fmt.Printf("Stored the schools page: %d sample schemes of work.\n", schemes)
+	cohort, err := seedSchoolResults(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("schools results cohort: %w", err)
+	}
+	fmt.Printf("Stored the schools results cohort: %d learners with their marks and registers.\n", cohort)
 	streak, err := seedLearnerHome(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner home: %w", err)

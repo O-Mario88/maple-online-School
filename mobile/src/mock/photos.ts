@@ -97,8 +97,10 @@ export const photos = {
   paperCrest: require('./images/paper-crest.jpg') as Photo,
   paperHero: require('./images/paper-hero.jpg') as Photo,
   paperQ1Figure: require('./images/paper-q1-figure.jpg') as Photo,
-  /** For Schools hero: the reference's x 424–996, y 52–454, left edge faded. */
-  schoolsHero: require('./images/schools-hero-wide.png') as Photo,
+  /** For Schools hero (Dec 2026 reference x 950–1540, y 100–680): the teacher and learners, left of the results card the page draws itself. */
+  schoolsHero: require('./images/schools-hero.jpg') as Photo,
+  /** The hero's handwritten "Equipping Schools for Brighter Futures." note, lifted off the wall onto transparency. */
+  schoolsNote: require('./images/schools-note.png') as Photo,
   /**
    * The learner home redesign (Dec 2026): the hero's photo (desktop reference x 690–1404, y 166–430),
    * the next live class's DNA art, the book being read, the phone's books-and-globe picture and the
