@@ -14,7 +14,6 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, type TabItem, Tabs, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import { type FeedTab, feedFor, type LearnerNetworkHome, todayProgress } from '@/lib/network/learner-home';
@@ -243,7 +242,6 @@ export function LearnerNetworkPhone({ home, ops, avatar }: HomeProps & { avatar?
   const x = useLearnerNetwork(home, ops);
   return (
     <View style={s.phone}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={s.phonePage}>
         <Hero x={x} phone />
         <QuickActions x={x} phone />

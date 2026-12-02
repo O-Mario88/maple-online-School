@@ -10,7 +10,6 @@ import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { FeedHome } from '@/lib/network/feed';
 import { answeredLine, dueLine } from '@/lib/network/learner-home';
@@ -157,7 +156,6 @@ export function AnswersReviewPhone({ review, ops }: Props) {
   const r = useReview(review, ops);
   return (
     <View style={s.phone}>
-      <LearnerPhoneTop />
       <PageScroll contentContainerStyle={s.phonePage}>
         <Body review={review} r={r} />
       </PageScroll>

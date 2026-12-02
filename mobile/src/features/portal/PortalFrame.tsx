@@ -16,7 +16,6 @@ import { isSchoolRefPath } from '@/lib/portal-frame';
 import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { Maple } from '@/constants/maple';
-import { isNarrowPhone } from '@/lib/layout';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
@@ -297,59 +296,6 @@ export function SchoolDesk({
   );
 }
 
-/** The phone header: logo on the left; alerts or help and the account photo on the right. */
-export function PhoneTop({ right }: { right: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  return (
-    <View style={[styles.phoneTop, { paddingTop: insets.top + 10 }]}>
-      <Logo size="phone" markOnly={isNarrowPhone(width)} />
-      <View style={styles.flex} />
-      {right}
-    </View>
-  );
-}
-
-/** The parent phone header: bell and Mary's photo, which opens the mode switcher. */
-export function ParentPhoneTop({ me }: { me: { avatar: number; notifications: number; name: string } }) {
-  const switcher = useSwitcher();
-  return (
-    <PhoneTop
-      right={
-        <>
-          <Bell count={me.notifications} size={27} />
-          <Pressable onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}. Switch mode`}>
-            <Image decorative source={me.avatar} style={styles.phoneAvatar} contentFit="cover" />
-          </Pressable>
-        </>
-      }
-    />
-  );
-}
-
-/** The school-admin phone header: help or alerts, and the admin's initial. */
-export function SchoolPhoneTop({ initial, notifications, help = false }: { initial: string; notifications: number; help?: boolean }) {
-  const switcher = useSwitcher();
-  return (
-    <PhoneTop
-      right={
-        <>
-          {help && isServed('/help') ? (
-            <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
-              <Icon name="help" size={30} color={NAVY} />
-            </Pressable>
-          ) : (
-            <Bell count={notifications} size={27} />
-          )}
-          <Pressable onPress={switcher?.open} accessibilityRole="button" accessibilityLabel="Switch mode">
-            <Initial letter={initial} size={50} />
-          </Pressable>
-        </>
-      }
-    />
-  );
-}
-
 /** The parent phone pages' child switcher: a sideways row of child cards. */
 export function ChildCards({ list }: { list: readonly PortalChild[] }) {
   const [current, setCurrent] = useCurrentChild();
@@ -516,8 +462,6 @@ const styles = StyleSheet.create({
   addChild: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: 14, backgroundColor: Maple.blueSelected },
   addChildText: { fontSize: 15, fontWeight: '600', color: BLUE },
   // A 14px gap lets logo, bell and photo fit a 320px phone (20px pushed the photo 7px off screen).
-  phoneTop: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingBottom: 12, backgroundColor: WHITE },
-  phoneAvatar: { width: 54, height: 54, borderRadius: 27 },
   cards: { gap: 8, paddingHorizontal: 20, paddingVertical: 4, alignItems: 'center' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 8, width: 110, height: 60, paddingHorizontal: 7, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   cardOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },

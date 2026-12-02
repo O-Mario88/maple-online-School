@@ -4,7 +4,7 @@ import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Bell, DeskHost, PhoneTop } from '@/features/portal/PortalFrame';
+import { Bell, DeskHost } from '@/features/portal/PortalFrame';
 import type { PortalTab } from '@/features/portal/PortalFrame';
 import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
@@ -318,19 +318,8 @@ export function CmdHead({ icon, title, subtitle, section, right, root = 'Maple C
 
 /** A Maple Command phone page: header, scrolling body and an optional fixed footer. */
 export function CommandPhone({ me, children, footer }: { me: CmdMe; children: ReactNode; footer?: ReactNode }) {
-  const switcher = useSwitcher();
   return (
     <View style={styles.phoneRoot}>
-      <PhoneTop
-        right={
-          <>
-            <Bell count={me.notifications} size={26} />
-            <Pressable onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}. Switch mode`}>
-              <Image decorative source={me.avatar} style={styles.phoneAvatar} contentFit="cover" />
-            </Pressable>
-          </>
-        }
-      />
       <ScrollView contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
@@ -409,5 +398,4 @@ const styles = StyleSheet.create({
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { padding: 16, paddingBottom: 30, gap: 14 },
-  phoneAvatar: { width: 42, height: 42, borderRadius: 21 },
 });

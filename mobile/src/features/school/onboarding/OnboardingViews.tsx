@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { SchoolDesk, SchoolPhoneTop } from '@/features/portal/PortalFrame';
+import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
@@ -123,14 +123,12 @@ export function OnboardingPhone({ o, plan }: { o: Onboarding; plan?: string }) {
   if (open !== null) {
     return (
       <View style={styles.phoneRoot}>
-        <SchoolPhoneTop initial={o.me.initial} notifications={o.me.notifications} help />
         <PhoneStep o={o} w={w} index={open} plan={plan} onBack={() => setOpen(null)} onNext={(next) => setOpen(w.done.length >= 3 && open === 3 ? null : next)} />
       </View>
     );
   }
   return (
     <View style={styles.phoneRoot}>
-      <SchoolPhoneTop initial={o.me.initial} notifications={o.me.notifications} help />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         <View style={styles.phonePad}>
           <BackTitle title="School Onboarding" onBack={leave} size={27} />

@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ScannerCard, ScannerPanel, VivaCard, VivaPanel } from '@/features/learner/work/Capture';
 import { BLUE, BODY, INK } from '@/features/learner/work/MathText';
 import { WorkEditor } from '@/features/learner/work/WorkEditor';
@@ -112,7 +111,6 @@ function Phone({ w, s, avatar }: { w: Work; s: WorkState; avatar: number }) {
   const [on, setOn] = useState<Top>('My Work');
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} globe />
       <PageScroll contentContainerStyle={styles.phone}>
         <Crumbs items={w.phoneCrumbs} phone />
         <Text style={styles.titleP} {...PAGE_TITLE}>

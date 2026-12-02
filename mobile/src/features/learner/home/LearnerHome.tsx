@@ -11,7 +11,6 @@ import { Image } from '@/components/picture';
 import { Chip, ChipRow, ErrorText, Type, useShell } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { Maple, Radii, Space } from '@/constants/maple';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { API_URL } from '@/lib/api/client';
 import { useInbox } from '@/lib/inbox/queries';
 import { PAGE_MAX_WIDTH } from '@/lib/layout';
@@ -126,7 +125,6 @@ export function DashboardView({ d, onJoin, onSaveGoal, problem = null }: ViewPro
   const edit = () => setEditing(true);
   return (
     <PageScroll style={s.bg} contentContainerStyle={wide ? s.deskWrap : s.phoneWrap}>
-      {wide ? null : <LearnerPhoneTop />}
       {problem ? (
         <View style={wide ? s.problemWide : s.problem}>
           <ErrorText message={problem} />

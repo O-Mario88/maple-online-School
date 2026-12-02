@@ -12,7 +12,6 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, Tap } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { type FeedHome, type FeedPost, postsFor, type TabKey } from '@/lib/network/feed';
 import { reviewHref } from '@/lib/network/review';
 
@@ -257,7 +256,6 @@ export function FeedPhone({ home, avatar, ops }: { home: FeedHome; avatar?: numb
   const f = useFeed(home, ops);
   return (
     <View style={s.phone}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={s.phonePage}>
         <Body home={home} f={f} phone />
         <RailCards cards={home.right} a={f.rail} />

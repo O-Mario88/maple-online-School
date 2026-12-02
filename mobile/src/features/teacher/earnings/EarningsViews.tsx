@@ -6,7 +6,6 @@ import { Icon } from '@/components/icon';
 import {
   TeacherGrowSideNav,
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
@@ -638,7 +637,6 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
 export function EarningsPhone({ e, me }: { e: EarningsLedger; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <EarningsDesk e={e} me={me} phone />
     </ScrollView>
   );

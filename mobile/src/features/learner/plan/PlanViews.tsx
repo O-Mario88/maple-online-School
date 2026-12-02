@@ -5,7 +5,6 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { SupportsGoalsCard } from '@/features/learner/careers/CareerLinks';
 import { CareerPathPanel } from '@/features/learner/careers/CareerPath';
@@ -594,7 +593,6 @@ export function PlanPhone({ plan, lessons, avatar, tab }: PlanProps) {
   const p = usePlan(plan, lessons, tab);
   return (
     <View style={s.phoneRoot}>
-      {avatar ? <LearnerPhoneTop avatar={avatar} /> : null}
       <ScrollView contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>

@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { AnnotatedStrip, AnnotatedViewer, VideoFeedback } from '@/features/learner/feedback/FeedbackMedia';
 import { raceSummary } from '@/features/learner/cbc/CbcParts';
@@ -137,7 +136,6 @@ function Phone({ f, a, avatar }: { f: Feedback; a: Actions; avatar: number }) {
   const t = raceSummary(f.race);
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         <Crumbs items={f.phoneCrumbs} phone />
         <View style={styles.titleRowP}>

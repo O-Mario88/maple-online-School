@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { type Home } from '@/features/learner/home/HomeFrame';
 import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment';
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
@@ -143,7 +142,6 @@ function Phone({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; o
   const [detail, setDetail] = useState(false);
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={h.avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         {detail ? (
           <>

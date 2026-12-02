@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { type Home } from '@/features/learner/home/HomeFrame';
 import { frameBody } from '@/features/learner/home/frameBody';
 
@@ -72,7 +71,7 @@ export function ReaderPhone({ x, h }: { x: Reader; h: Home }) {
   const [contents, setContents] = useState(false);
   return (
     <View style={styles.phoneRoot}>
-      {x.focus ? <View style={{ height: insets.top }} /> : <LearnerPhoneTop avatar={x.r.learner.avatar ?? h.avatar} />}
+      {x.focus ? <View style={{ height: insets.top }} /> : null}
       <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
         {x.focus ? null : <BookTop x={x} phone />}
         <View style={styles.phoneBar}>

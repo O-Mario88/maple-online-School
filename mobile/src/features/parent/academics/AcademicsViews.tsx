@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ChildCards, DeskHost, ParentDesk, ParentPhoneTop, ParentTopBar } from '@/features/portal/PortalFrame';
+import { ChildCards, DeskHost, ParentDesk, ParentTopBar } from '@/features/portal/PortalFrame';
 import { Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, NAVY } from '@/features/portal/tokens';
 import type { ParentPortal } from '@/mock/portal';
@@ -183,7 +183,6 @@ export function AcademicsPhone({ p }: { p: ParentPortal }) {
   const show = (t: Tab) => tab === 'Overview' || tab === t;
   return (
     <View style={styles.phoneRoot}>
-      <ParentPhoneTop me={p.me} />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Academics

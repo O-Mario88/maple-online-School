@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
+import { SignedInPhoneTop } from '@/components/shell/PhoneTop';
 import { LearnerChrome } from '@/components/shell/LearnerChrome';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { RefScale } from '@/features/public/home/RefScale';
@@ -33,7 +33,7 @@ export function DirectoryFrame({ title, description, avatar, children }: { title
     return phone ? (
       <View style={s.phoneRoot}>
         {head}
-        {avatar ? <LearnerPhoneTop avatar={avatar} /> : null}
+        <SignedInPhoneTop />
         <ScrollView contentContainerStyle={s.phone}>{children(true)}</ScrollView>
       </View>
     ) : (

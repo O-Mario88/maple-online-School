@@ -7,7 +7,6 @@ import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
 import {
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
@@ -529,7 +528,6 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
 export function AttendancePhone({ r, me }: { r: AttendanceRegister; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <AttendanceDesk r={r} me={me} phone />
     </ScrollView>
   );

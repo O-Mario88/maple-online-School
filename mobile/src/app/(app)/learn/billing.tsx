@@ -5,7 +5,6 @@ import { useContentWidth, useShell } from '@/components/ui';
 import { AccountSide, CurrentPlan, PaymentMethods, PhoneOverview, Plans, Purchases, Wallet } from '@/features/learner/billing/BillingCards';
 import { BillingDialogs } from '@/features/learner/billing/BillingDialogs';
 import { type BillingState, type Hub, type PhoneTab, useBilling } from '@/features/learner/billing/useBilling';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { RefScale } from '@/features/public/home/RefScale';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { mockData } from '@/lib/mock';
@@ -62,7 +61,6 @@ const TABS: readonly { key: PhoneTab; label: string }[] = [
 function Phone({ s, avatar }: { s: BillingState; avatar: number }) {
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         <Text style={styles.titleP} {...PAGE_TITLE}>
           Billing & Subscriptions

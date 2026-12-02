@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { Icon } from '@/components/icon';
 import { LockMark } from '@/features/access/LockMark';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { BLUE, BODY, type Home, INK } from '@/features/learner/home/HomeFrame';
 import { frameBody } from '@/features/learner/home/frameBody';
 import { TONES } from '@/features/portal/tokens';
@@ -447,7 +446,6 @@ export function ExplorePhone({ d, h }: { d: ExploreData; h: Home }) {
   const u = useExplore(d);
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={h.avatar} />
       <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
         <Hero u={u} name={h.name.split(' ')[0]} />
         <Categories u={u} phone />

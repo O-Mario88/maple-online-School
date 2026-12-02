@@ -233,6 +233,23 @@ it and marks the page's section. Below 1280 the bar tightens its margins and sho
 so 1024 shows Home, Subjects and Live Classes beside More; from 1280 the references' spacing stays. `fullWidth` is
 gone: every page fits its links the same way. Checked in a real export at 1024, 1100, 1200, 1280 and 1536.
 
+c15e7b1 replaces that with one public bar, the homepage's, on every public page (Edwin, 2 Dec): logo, Home,
+Subjects, Live Classes, Curriculums, For Schools, For Teachers, Pricing and About, the search icon, English, Sign in
+and Get started, with the page's own section underlined. From 1200 wide it is drawn at the reference's sizes and
+scaled to the window as the homepage is; below that every page shows the phone bar (logo, Sign in, Get started and a
+tinted menu button holding the same links), with Sign in moving into the menu under 390 wide. Pages no longer pick
+their own links, a taller bar or a search box; `PhoneBar`, `NavMore` and the fitting code are deleted. Sign-in and
+sign-up keep their own simpler bar, and the learner's desktop top bar is unchanged.
+
+Every signed-in phone page, for every role, now has one top bar drawn by the app shell (Edwin's Dec 2026 phone
+reference): a tinted menu button that opens the full menu drawer, the logo (its name from 470 wide), tinted search,
+messages and notifications buttons with red unread counts (9+ past nine), the language globe, and the profile
+circle with a chevron that opens the account and mode menu. Search opens the learner catalogue for learners and
+Explore for other roles. The bottom tab bars stay. The live classroom, the host console and Focus Reading Mode stay
+full screen with no bar. The page under the bar gets no top inset of its own, so no page needs to handle the notch.
+The per-page phone bars (learner, teacher, parent, school and Command) are deleted. Checked in a real export at 390
+and 320 wide for a learner, teacher, parent and Maple staff.
+
 The weekly live-class rule (db485de API, 581485c app): after the free month, a learner whose own plan and whose
 schools' plans have no live classes (none, or Basic) joins two live classes a week, Monday to Sunday in Kampala,
 school class sessions and open classes counted together (`access_live_joins`, migration 00040). Joining the same

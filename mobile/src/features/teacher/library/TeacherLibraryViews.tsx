@@ -6,7 +6,6 @@ import { Icon } from '@/components/icon';
 import {
   TeacherGrowSideNav,
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
@@ -566,7 +565,6 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
 export function TeacherLibraryPhone({ lib, me }: { lib: TeacherLibrary; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <TeacherLibraryDesk lib={lib} me={me} phone />
     </ScrollView>
   );

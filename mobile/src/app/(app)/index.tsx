@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 
 import { Badge, Body, Button, Card, ErrorText, Grid, Loading, ProgressBar, Row, Screen, Segmented, Stat, useShell } from '@/components/ui';
-import { InboxBell } from '@/components/shell/InboxBell';
 import { HomeStats } from '@/features/home/HomeStats';
 import { LearnersEntryCard } from '@/features/insights/LearnersEntryCard';
 import { ChildSupportCard } from '@/features/ops/ChildSupportCard';
@@ -135,8 +134,7 @@ export default function HomeScreen() {
       width="wide"
       eyebrow={`${today} · ${home.title}`}
       title={`${greeting(now)}, ${firstName}`}
-      subtitle={home.subtitle}
-      actions={wide ? undefined : <InboxBell />}>
+      subtitle={home.subtitle}>
       {/* Design builds switch modes with the mode button in the header, so the chips would repeat it. */}
       {!wide && portals.length > 1 && !mockData() ? (
         <Segmented

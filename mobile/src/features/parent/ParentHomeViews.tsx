@@ -8,7 +8,6 @@ import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Bar } from '@/features/learner/dashboard/DashParts';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { distinctChildSchools } from '@/lib/family/links';
 import { useSwitcher } from '@/lib/switcher-context';
@@ -722,7 +721,6 @@ export function ParentHomePhone({ p }: { p: ParentHomeData }) {
   return (
     <ParentSheetContext.Provider value={phoneStyles}>
       <View style={styles.phoneRoot}>
-        <LearnerPhoneTop avatar={activeChild.avatar} globe />
         <ScrollView contentContainerStyle={styles.phoneScroll}>
           <ParentHeroBanner
             p={p}

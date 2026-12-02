@@ -2,6 +2,7 @@ import { type Href, router, useGlobalSearchParams, usePathname } from 'expo-rout
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, ShellContext } from '@/components/ui';
 import { Breakpoints, SidebarWidth, type Theme } from '@/constants/theme';
@@ -24,6 +25,7 @@ import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
 import { OfflineStrip } from './DesignOverlays';
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
+import { SignedInPhoneTop } from './PhoneTop';
 import { type FrameRule, FrameRuleContext } from './PortalScreen';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
@@ -80,13 +82,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   // The host console and the learner classroom are full-screen live rooms in any mode: no app bars, sidebar or overlays.
   // The book reader's Focus Reading Mode hides every bar too.
   const readerFocus = path.startsWith('/learn/library/') && focusOn;
-  const liveRoom =
-    design && !locked && (path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room' || readerFocus);
-  // The phone host console has a dark header: white status bar icons there, the theme's everywhere else.
-  // Set here from the route so leaving the console always puts them back.
-  // The Messages banner is dark too (every portal but the parent's, which keeps its own design).
-  const messagesBanner = path === '/messages' && !(design && portal === 'parent');
-  const darkHeader = !locked && !wide && ((design && (path === '/teach/host' || path.startsWith('/teach/live-host'))) || messagesBanner);
+  const hostConsole = path === '/teach/host' || path.startsWith('/teach/live-host');
+  const liveRoom = design && !locked && (hostConsole || path === '/learn/live-room' || readerFocus);
+  // Every signed-in phone page has the one top bar (Dec 2026), except the full-screen rooms: the live
+  // classroom, the host console and Focus Reading Mode, in any build.
+  const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus;
+  const phoneTop = !wide && !fullScreen;
+  // The phone host console has a dark header: white status bar icons there, the theme's (over the white
+  // top bar) everywhere else. Set here from the route so leaving the console always puts them back.
+  const darkHeader = !locked && !wide && design && hostConsole;
+  // The top bar owns the notch, so the page under it lays out with no top inset of its own.
+  const insets = useSafeAreaInsets();
+  const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
   const designed = (design || isLiveDesign(path)) && !locked;
   // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
@@ -129,6 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <FrameRuleContext.Provider value={frameRule}>
         <StatusBar style={darkHeader ? 'light' : 'dark'} />
         {learnerChrome ? <LearnerHeader mode={mode} /> : null}
+        {phoneTop ? <SignedInPhoneTop /> : null}
         <View style={[styles.frame, wide && !ownFrame && styles.frameWide]}>
           {learnerChrome ? sideWidth ? <LearnerSidebar /> : null : wide && !ownFrame ? <Sidebar /> : null}
           <View style={styles.content}>
@@ -142,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 style={styles.page}
                 importantForAccessibility={locked || forbidden ? 'no-hide-descendants' : 'auto'}
                 accessibilityElementsHidden={locked || forbidden}>
-                {children}
+                <SafeAreaInsetsContext.Provider value={phoneTop ? pageInsets : insets}>{children}</SafeAreaInsetsContext.Provider>
               </View>
               {locked ? <View style={styles.paywall} /> : null}
               {forbidden && !locked ? (

@@ -6,7 +6,6 @@ import { Icon } from '@/components/icon';
 import { useContentWidth, useShell } from '@/components/ui';
 import { strongestSubjects } from '@/features/learner/careers/careers';
 import { StrengthsToExplore } from '@/features/learner/careers/CareerLinks';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { Achievements, Activity, BySubject, Goals, GreatProgress, Milestone, NodeDialog, OverallCard, SideMenu, SideView, SubjectTabs } from '@/features/learner/progress/ProgressParts';
 import { Legend, PhoneTree, SkillTreeCard, TREE_CARD } from '@/features/learner/progress/SkillTree';
 import { type PhoneTab, type Progress, type ProgressState, useProgress } from '@/features/learner/progress/useProgress';
@@ -103,7 +102,6 @@ function SubjectPicker({ s }: { s: ProgressState }) {
 function Phone({ p, s, avatar }: { p: Progress; s: ProgressState; avatar: number }) {
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         <Text style={styles.titleP} {...PAGE_TITLE}>
           My Learning Progress

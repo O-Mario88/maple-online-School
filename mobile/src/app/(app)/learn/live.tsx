@@ -6,7 +6,6 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Icon } from '@/components/icon';
 import { ErrorText, Tap, useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { BookingSheet, BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
 import { LiveClasses } from '@/features/learner/live/LiveClasses';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
@@ -152,7 +151,6 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
 function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         <Text style={styles.titleP} {...PAGE_TITLE}>
           {hub.title}

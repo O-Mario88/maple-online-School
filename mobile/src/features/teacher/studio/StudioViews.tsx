@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { type SideItem, type TeacherMe, TeacherPhoneTop, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
+import { type SideItem, type TeacherMe, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, CANVAS, GREEN, INK, LINE, MUTED, Panel, TButton } from '@/features/teacher/frame/TeacherParts';
 import type { StudioNew } from '@/mock/teacher-studio';
 
@@ -175,7 +175,6 @@ export function StudioPhone({ s, me }: { s: StudioNew; me: TeacherMe }) {
   const [tab, setTab] = useState<PhoneTab>('Create');
   return (
     <View style={styles.phoneRoot}>
-      <TeacherPhoneTop me={me} />
       <ScrollView contentContainerStyle={styles.phone}>
         <View>
           <Text style={styles.titleP} {...PAGE_TITLE}>

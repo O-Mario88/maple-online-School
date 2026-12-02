@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { RefScale } from '@/features/public/home/RefScale';
 
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
@@ -121,7 +120,6 @@ export function SquadRoom({ room, squad, avatar }: { room: Room; squad: Squad; a
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
-        <LearnerPhoneTop avatar={avatar} />
         <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />

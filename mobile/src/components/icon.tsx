@@ -135,6 +135,7 @@ import TriangleAlertGlyph from 'lucide-react-native/icons/triangle-alert';
 import TrophyGlyph from 'lucide-react-native/icons/trophy';
 import UnderlineGlyph from 'lucide-react-native/icons/underline';
 import Undo2Glyph from 'lucide-react-native/icons/undo-2';
+import UserGlyph from 'lucide-react-native/icons/user';
 import UserPlusGlyph from 'lucide-react-native/icons/user-plus';
 import UsersGlyph from 'lucide-react-native/icons/users';
 import VideoGlyph from 'lucide-react-native/icons/video';
@@ -269,6 +270,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   pin: { glyph: MapPinGlyph },
   waveform: { glyph: AudioLinesGlyph },
   inPerson: { glyph: PresentationGlyph },
+  user: { glyph: UserGlyph },
   userPlus: { glyph: UserPlusGlyph },
   cloudUpload: { glyph: CloudUploadGlyph },
   database: { glyph: DatabaseGlyph },

@@ -118,6 +118,7 @@ export const ICON_NAMES = [
   'pin',
   'waveform',
   'inPerson',
+  'user',
   'userPlus',
   'cloudUpload',
   'database',

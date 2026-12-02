@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { useNavMode } from '@/components/shell/LearnerChrome';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 
 import { BRAND_BLUE } from './CareerParts';
@@ -159,7 +158,6 @@ export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
   const sec = sectionOf(x.tab);
   return (
     <View style={s.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <ScrollView contentContainerStyle={s.phone}>
         <SectionHead phone icon="map" title="Career Compass" sub={SUB.home} />
         <PhoneTabs x={x} />

@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { useContentWidth, useShell } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/learner/exam/ExamNav';
 import { AnswerBox, BLUE, BODY, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
@@ -171,7 +170,6 @@ function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: ()
 function Phone({ exam, s, avatar, onWatch }: { exam: Exam; s: ExamState; avatar: number; onWatch: () => void }) {
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} globe />
       <PageScroll contentContainerStyle={styles.phonePage}>
         <View style={styles.phonePad}>
           <Crumbs items={exam.phoneCrumbs} phone />

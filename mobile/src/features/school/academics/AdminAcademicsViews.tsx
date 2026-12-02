@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { SchoolPhoneTop } from '@/features/portal/PortalFrame';
 import { Btn, Card, IconTile, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, LINE, NAVY, SELECT, TEXT, type Tone, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
@@ -358,7 +357,6 @@ export function AdminAcademicsPhone({ a, act }: { a: Academics; act?: AcademicsA
   if (section && t) {
     return (
       <View style={styles.phoneRoot}>
-        <SchoolPhoneTop initial={a.me.initial} notifications={a.me.notifications} />
         <ScrollView contentContainerStyle={styles.phoneScroll}>
           <Pressable style={styles.back} onPress={() => setOpen(null)} accessibilityRole="button" accessibilityLabel="Back to Academics">
             <Icon name="arrowLeft" size={22} color={NAVY} />
@@ -383,7 +381,6 @@ export function AdminAcademicsPhone({ a, act }: { a: Academics; act?: AcademicsA
   }
   return (
     <View style={styles.phoneRoot}>
-      <SchoolPhoneTop initial={a.me.initial} notifications={a.me.notifications} />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         <View style={styles.phonePad}>
           <Text style={styles.phoneTitle} accessibilityRole="header">

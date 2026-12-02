@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { SchoolDesk, SchoolPhoneTop } from '@/features/portal/PortalFrame';
+import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Bar, Card, CardHead, IconTile, Pill } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
 import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, SOFT, TONES, type Tone, WHITE } from '@/features/portal/tokens';
@@ -63,11 +63,9 @@ export function AdminDesk({ me, search, active, children }: { me: AdminMe; searc
 }
 
 /** A school-admin phone page: header, scrolling body and an optional fixed footer. */
-export function AdminPhone({ me, children, footer }: { me: AdminMe; children: ReactNode; footer?: ReactNode }) {
-  const shown = useAdminMe(me);
+export function AdminPhone({ children, footer }: { me: AdminMe; children: ReactNode; footer?: ReactNode }) {
   return (
     <View style={styles.phoneRoot}>
-      <SchoolPhoneTop initial={shown.initial} notifications={shown.notifications} />
       <ScrollView contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>

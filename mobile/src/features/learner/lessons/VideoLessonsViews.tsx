@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { useAccess } from '@/lib/access/access-context';
@@ -370,7 +369,6 @@ export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?:
   const v = useVideoLessons(hub, subject);
   return (
     <View style={s.phoneRoot}>
-      {avatar ? <LearnerPhoneTop avatar={avatar} /> : null}
       <ScrollView contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>

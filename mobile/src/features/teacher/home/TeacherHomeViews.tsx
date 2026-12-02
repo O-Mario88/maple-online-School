@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { type SideItem, TeacherPhoneTop, TeacherSideNav, TeacherTopBar } from '@/features/teacher/frame/TeacherFrame';
+import { type SideItem, TeacherSideNav, TeacherTopBar } from '@/features/teacher/frame/TeacherFrame';
 import { BODY, CANVAS, INK, Panel } from '@/features/teacher/frame/TeacherParts';
 import { greeting } from '@/lib/home';
 import type { TeacherHome } from '@/mock/teacher-home';
@@ -78,10 +78,8 @@ export function TeacherHomeDesk({ h, now }: { h: TeacherHome; now: Date }) {
 export function TeacherHomePhone({ h, now }: { h: TeacherHome; now: Date }) {
   const cd = useNextClassCountdown(h.nextClass.startsInMinutes);
   const { sent, intervene } = useIntervene();
-  const me = h.me;
   return (
     <View style={styles.phoneRoot}>
-      <TeacherPhoneTop me={me} />
       <ScrollView contentContainerStyle={styles.phone}>
         <View>
           <Text style={styles.titleP} {...PAGE_TITLE}>{`${greeting(now)}, ${h.firstName}!`}</Text>

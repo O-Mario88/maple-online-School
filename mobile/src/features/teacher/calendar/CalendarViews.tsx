@@ -5,7 +5,6 @@ import { Icon } from '@/components/icon';
 import {
   type SideItem,
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherSideNav,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
@@ -209,7 +208,6 @@ export function CalendarPhone({
   const ctl = useTeacherCalendar(c, 'Day', initialAdding);
   return (
     <View style={styles.phoneRoot}>
-      <TeacherPhoneTop me={{ ...me, notifications: c.me.notifications }} />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         {/* Title + "+ Add" button */}
         <View style={styles.phoneHeadRow}>

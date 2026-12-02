@@ -13,7 +13,6 @@ import { Image } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import type { FeedHome, FeedPost } from '@/lib/network/feed';
 import { PROFILE_TABS, type ProfileTab, type SchoolProfile } from '@/lib/network/profile';
 
@@ -290,7 +289,6 @@ export function NetworkProfilePhone({ sp, ops }: ProfileProps) {
   const x = useProfile(sp, ops);
   return (
     <View style={s.phone}>
-      <LearnerPhoneTop />
       <PageScroll contentContainerStyle={s.phonePage}>
         <Header sp={sp} x={x} phone />
         <TabBody sp={sp} x={x} phone />

@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { BookCard, CompletedItem, ContinueItem, DoneMark, Filters, Head, Hero, Levels, MyLibrary, MySubjects, Shelf, SidePanel, Subjects } from '@/features/learner/library/ShelfParts';
 import { LiveLibrary } from '@/features/learner/library/LiveLibrary';
 import { type Hub, type ShelfState, useShelf } from '@/features/learner/library/useShelf';
@@ -162,7 +161,6 @@ function Phone({ hub, avatar, s, onFilters }: { hub: Hub; avatar?: number; s: Sh
   const doneBook = done ? s.byId(done.id) : undefined;
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={styles.titleP} {...PAGE_TITLE}>

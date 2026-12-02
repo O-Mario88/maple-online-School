@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { type SideItem, type TeacherMe, TeacherPhoneTop, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
+import { type SideItem, type TeacherMe, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import { PopMenu } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, CANVAS, INK, IconTile, LINE, MUTED, Panel, RED } from '@/features/teacher/frame/TeacherParts';
 import type { IconName } from '@/lib/icons';
@@ -205,7 +205,6 @@ export function CoursePhone({ c, me }: { c: CourseBuilder; me: TeacherMe }) {
   );
   return (
     <View style={styles.phoneRoot}>
-      <TeacherPhoneTop me={me} />
       <ScrollView contentContainerStyle={styles.phone}>
         <CourseHeaderPhone c={c} b={b} />
         <View style={styles.pTabs} accessibilityRole="tablist">

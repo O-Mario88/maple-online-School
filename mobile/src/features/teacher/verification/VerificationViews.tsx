@@ -6,7 +6,6 @@ import { Icon } from '@/components/icon';
 import {
   TeacherGrowSideNav,
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, Panel, StepBadge } from '@/features/teacher/frame/TeacherParts';
@@ -442,7 +441,6 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
 export function VerificationPhone({ v, me }: { v: VerificationKyc; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <VerificationDesk v={v} me={me} phone />
     </ScrollView>
   );

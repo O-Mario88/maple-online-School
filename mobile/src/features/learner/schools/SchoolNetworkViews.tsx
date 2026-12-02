@@ -3,7 +3,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
 import type { IconName } from '@/lib/icons';
@@ -323,7 +322,6 @@ export function SchoolNetworkPhone({ net, avatar, profile, actions }: Props) {
   const x = useSchoolNetwork(net, profile, actions);
   return (
     <View style={s.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <ScrollView contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>

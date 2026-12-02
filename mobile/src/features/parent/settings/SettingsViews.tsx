@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ParentDesk, ParentPhoneTop } from '@/features/portal/PortalFrame';
+import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Card, UnderTabs } from '@/features/portal/PortalParts';
 import { BODY, CANVAS, NAVY } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
@@ -57,7 +57,6 @@ export function SettingsPhone({ p }: { p: ParentPortal }) {
   const s = p.settings;
   return (
     <View style={styles.phoneRoot}>
-      <ParentPhoneTop me={p.me} />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Settings
