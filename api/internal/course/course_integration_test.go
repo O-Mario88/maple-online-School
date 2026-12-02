@@ -1,0 +1,181 @@
+package course
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+// courseWorld is a school with a class of a subject of its own: two curriculum topics (one with an
+// outcome in the active curriculum version and one in an old version), the class's lessons and a
+// learner enrolled in it.
+type courseWorld struct {
+	w                       *testkit.World
+	learner, teacher, class int64
+	subject                 string
+	topics                  [2]int64
+}
+
+func (c courseWorld) exec(q string, args ...any) {
+	c.w.T.Helper()
+	if _, err := c.w.Pool.Exec(context.Background(), q, args...); err != nil {
+		c.w.T.Fatalf("fixture: %v", err)
+	}
+}
+
+func (c courseWorld) scalar(q string, args ...any) int64 {
+	c.w.T.Helper()
+	var id int64
+	if err := c.w.Pool.QueryRow(context.Background(), q, args...).Scan(&id); err != nil {
+		c.w.T.Fatalf("fixture: %v", err)
+	}
+	return id
+}
+
+func newCourseWorld(t *testing.T) courseWorld {
+	t.Helper()
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	school := w.School("Course School")
+	c := courseWorld{w: w, teacher: w.Person("teacher", "teacher", school), learner: w.Person("student", "student", school)}
+	c.subject = fmt.Sprintf("Course Test %d", c.learner)
+	subject := c.scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, c.subject)
+	offered := c.scalar(`INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id) VALUES (true, $1, $2) RETURNING id`, school, subject)
+	level := w.ClassLevel()
+	track := c.scalar(`SELECT e.track_id FROM curriculum_classlevel l JOIN curriculum_educationlevel e ON e.id = l.level_id WHERE l.id = $1`, level)
+	active := c.scalar(`INSERT INTO curriculum_curriculumversion (version_label, is_active, release_date, track_id) VALUES ('test-active', true, current_date, $1) RETURNING id`, track)
+	old := c.scalar(`INSERT INTO curriculum_curriculumversion (version_label, is_active, release_date, track_id) VALUES ('test-old', false, current_date, $1) RETURNING id`, track)
+	// Order 2 is stored first, so the topics must come back by their order, not their id.
+	c.topics[1] = c.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Equivalent Fractions', 2, $1, $2) RETURNING id`, level, subject)
+	c.topics[0] = c.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Understanding Fractions', 1, $1, $2) RETURNING id`, level, subject)
+	c.exec(`INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id) VALUES
+		('Be able to find equivalent fractions', $1, $2), ('An outcome from an old version', $3, $2)`, active, c.topics[1], old)
+	c.class = w.Class(school, c.teacher)
+	c.exec(`UPDATE classes_class SET title = 'Fractions and Decimals', class_level_id = $1, institution_subject_id = $2 WHERE id = $3`, level, offered, c.class)
+	w.Enrol(c.class, c.learner)
+	// Runs before testkit's own clean-up (which deletes the lessons and classes), so it lets go of them first.
+	t.Cleanup(func() {
+		ctx, topics := context.Background(), c.topics[:]
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM site_content WHERE key = 'course-pictures'`)
+		_, _ = w.Pool.Exec(ctx, `UPDATE lessons_lesson SET topic_id = NULL WHERE topic_id = ANY($1)`, topics)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE topic_id = ANY($1)`, topics)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = ANY($1)`, topics)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_curriculumversion WHERE id = ANY($1)`, []int64{active, old})
+		_, _ = w.Pool.Exec(ctx, `UPDATE classes_class SET institution_subject_id = NULL WHERE institution_subject_id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM institutions_institutionsubject WHERE id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = $1`, subject)
+	})
+	return c
+}
+
+// lesson adds a lesson to the class (topic 0 = none) and returns its id.
+func (c courseWorld) lesson(title, mode string, topic int64, day int) int64 {
+	var t any
+	if topic != 0 {
+		t = topic
+	}
+	return c.scalar(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id, topic_id)
+		VALUES ($1, $2, now() + make_interval(days => $3), now(), now(), $4, $5) RETURNING id`, title, mode, day, c.class, t)
+}
+
+func (c courseWorld) attended(lesson int64, status string) {
+	c.exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) VALUES ($1, 30, now(), $2, $3)`, status, lesson, c.learner)
+}
+
+func (c courseWorld) get(user int64, query string) (int, map[string]any) {
+	return c.w.Call(user, http.MethodGet, "/api/v1/learner/course/"+query, nil)
+}
+
+func TestALearnersClassIsACourseOfItsCurriculumTopics(t *testing.T) {
+	c := newCourseWorld(t)
+	first := c.lesson("What are Equivalent Fractions?", "published", c.topics[1], 1)
+	second := c.lesson("Finding Equivalent Fractions", "published", c.topics[1], 2)
+	c.lesson("A draft the learner can't see", "draft", c.topics[1], 3)
+	intro := c.lesson("Halves and Quarters", "published", c.topics[0], 0)
+	extra := c.lesson("Revision", "premium", 0, 4)
+	c.exec(`INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ('https://example.com/a', 600, now(), $1), ('https://example.com/b', 120, now(), $1)`, first)
+	c.attended(intro, "present")
+	c.attended(first, "late")
+	c.attended(second, "absent")
+	c.exec(`INSERT INTO site_content (key, body) VALUES ('course-pictures', $1) ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body`,
+		fmt.Sprintf(`{"subjects": {%q: {"hero": "course/hero.png", "hero_phone": null}}, "lessons": ["course/l1.png"]}`, c.subject))
+
+	code, body := c.get(c.learner, fmt.Sprintf("?class=%d", c.class))
+	if code != http.StatusOK {
+		t.Fatalf("GET course = %d %v", code, body)
+	}
+	if body["title"] != "Fractions and Decimals" || body["subject"] != c.subject || body["level"] == "" || testkit.ID(body) != c.class {
+		t.Errorf("the class as a course: %v", body)
+	}
+	photos := body["photos"].(map[string]any)
+	if photos["hero"] != "/api/v1/site/assets/course/hero.png" || photos["hero_phone"] != nil || len(photos["lessons"].([]any)) != 1 {
+		t.Errorf("the subject's pictures: %v", photos)
+	}
+	modules := body["modules"].([]any)
+	if len(modules) != 3 {
+		t.Fatalf("two topics and the lessons without one: %v", modules)
+	}
+	one, two, more := modules[0].(map[string]any), modules[1].(map[string]any), modules[2].(map[string]any)
+	if one["name"] != "Understanding Fractions" || two["name"] != "Equivalent Fractions" || more["name"] != "More lessons" || more["topic"] != nil {
+		t.Errorf("the topics in their order, then the rest: %v / %v / %v", one["name"], two["name"], more["name"])
+	}
+	if out := two["outcomes"].([]any); len(out) != 1 || out[0] != "Be able to find equivalent fractions" {
+		t.Errorf("outcomes come from the active curriculum version: %v", out)
+	}
+	lessons := two["lessons"].([]any)
+	if len(lessons) != 2 {
+		t.Fatalf("drafts stay hidden: %v", lessons)
+	}
+	l1, l2 := lessons[0].(map[string]any), lessons[1].(map[string]any)
+	if l1["title"] != "What are Equivalent Fractions?" || l1["seconds"] != float64(720) || l1["done"] != true {
+		t.Errorf("a recorded lesson attended late is done, with its recordings' length: %v", l1)
+	}
+	if l2["seconds"] != float64(0) || l2["done"] != false {
+		t.Errorf("a lesson missed is not done: %v", l2)
+	}
+	if ls := more["lessons"].([]any); len(ls) != 1 || testkit.ID(ls[0].(map[string]any)) != extra {
+		t.Errorf("a premium lesson without a topic: %v", ls)
+	}
+}
+
+func TestWithoutAClassTheCourseIsTheOneStudiedLast(t *testing.T) {
+	c := newCourseWorld(t)
+	other := c.w.Class(c.w.School("Other School"), c.teacher)
+	c.w.Enrol(other, c.learner)
+	// Before any lesson is attended, the first class the learner is in.
+	if code, body := c.get(c.learner, ""); code != http.StatusOK || testkit.ID(body) != min(c.class, other) {
+		t.Fatalf("no lessons attended = %d %v", code, body["id"])
+	}
+	c.attended(c.lesson("Halves", "published", c.topics[0], 0), "present")
+	if code, body := c.get(c.learner, ""); code != http.StatusOK || testkit.ID(body) != c.class {
+		t.Errorf("the class with the latest lesson attended = %d %v", code, body["id"])
+	}
+}
+
+func TestOnlyAnEnrolledLearnerSeesACourse(t *testing.T) {
+	c := newCourseWorld(t)
+	stranger := c.w.Person("student", "", 0)
+	if code, _ := c.get(stranger, fmt.Sprintf("?class=%d", c.class)); code != http.StatusNotFound {
+		t.Errorf("a learner not in the class = %d", code)
+	}
+	if code, _ := c.get(stranger, ""); code != http.StatusNotFound {
+		t.Errorf("a learner in no class = %d", code)
+	}
+	if code, _ := c.get(c.teacher, fmt.Sprintf("?class=%d", c.class)); code != http.StatusForbidden {
+		t.Errorf("a teacher = %d", code)
+	}
+	if code, _ := c.get(c.learner, "?class=fractions"); code != http.StatusBadRequest {
+		t.Errorf("a class that isn't a number = %d", code)
+	}
+	c.exec(`UPDATE classes_classenrollment SET status = 'withdrawn' WHERE enrolled_class_id = $1`, c.class)
+	if code, _ := c.get(c.learner, fmt.Sprintf("?class=%d", c.class)); code != http.StatusNotFound {
+		t.Errorf("a learner who left the class = %d", code)
+	}
+}
