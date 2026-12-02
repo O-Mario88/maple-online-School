@@ -1,17 +1,19 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { DomainChip, SkillChip } from '@/features/learner/cbc/CbcParts';
-import { useContentWidth, useShell } from '@/components/ui';
+import { Button, EmptyState, Loading, Screen, useContentWidth, useShell } from '@/components/ui';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
-import { LiveCourse } from '@/features/learner/LiveLearnerScreens';
+import { useLearnerCourse } from '@/features/learner/course/course-api';
+import { courseFromApi } from '@/features/learner/course/course-data';
 import { RefScale } from '@/features/public/home/RefScale';
+import { API_URL } from '@/lib/api/client';
 import { domainOf } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -24,6 +26,20 @@ const BLUE = Maple.blue;
 const TABS = ['Modules', 'Overview', 'Resources', 'Discussion', 'Study Squad'] as const;
 /** The course reference's page width (x 18–1164 at 1536 wide); the desktop layout uses its pixels. */
 const COURSE_REF_WIDTH = 1146;
+const SAMPLE_HERO_LABEL = 'A smiling learner with fraction doodles';
+/** The sample's picture is described; a real course's picture is whatever Maple stored for its subject. */
+const heroLabel = (c: Course, live?: Live) => (live ? `A picture for ${c.subject}` : SAMPLE_HERO_LABEL);
+
+/**
+ * A real build's course: the module open and the lesson to continue come from the API, and the
+ * sample's offline downloads, other tabs, files, squad, badges and career links (they read the sample
+ * Career Compass) stay hidden until Maple has them.
+ */
+interface Live {
+  open: number;
+  next: number | null;
+  onOpen: (n: number) => void;
+}
 
 function back() {
   if (router.canGoBack()) router.back();
@@ -77,19 +93,23 @@ function Stats({ c, phone = false }: { c: Course; phone?: boolean }) {
   );
 }
 
-function ContinueButton({ style }: { style?: object }) {
+function ContinueButton({ style, live }: { style?: object; live?: Live }) {
+  if (live && live.next === null) return null;
+  const next = live?.next;
+  const open = () => router.push(next === undefined || next === null ? '/learn/lesson' : { pathname: '/learn/lesson', params: { id: String(next) } });
   return (
-    <Pressable style={[styles.continue, style]} accessibilityRole="button" onPress={() => router.push('/learn/lesson')}>
+    <Pressable style={[styles.continue, style]} accessibilityRole="button" onPress={open}>
       <Text style={styles.continueText}>Continue Lesson</Text>
       <Icon name="arrowRight" size={18} color={Maple.surface} />
     </Pressable>
   );
 }
 
-function Tabs({ s, phone = false }: { s: State; phone?: boolean }) {
+function Tabs({ s, phone = false, live }: { s: State; phone?: boolean; live?: Live }) {
+  const tabs = live ? TABS.slice(0, 1) : TABS.slice(0, phone ? 4 : 5);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]}>
-      {TABS.slice(0, phone ? 4 : 5).map((t) => {
+      {tabs.map((t) => {
         const on = t === s.tab;
         return (
           <Pressable key={t} style={styles.tab} onPress={() => s.setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
@@ -102,25 +122,34 @@ function Tabs({ s, phone = false }: { s: State; phone?: boolean }) {
   );
 }
 
-function ModuleList({ c, s, phone = false }: { c: Course; s: State; phone?: boolean }) {
+function ModuleList({ c, s, phone = false, live }: { c: Course; s: State; phone?: boolean; live?: Live }) {
+  const open = live ? live.open : s.open;
   return (
     <View style={styles.modules}>
       {c.modules.map((m) => (
-        <ModuleCard key={m.n} m={m} on={m.n === s.open} saved={s.saved.includes(m.n)} onPress={() => s.setOpen(m.n)} onSave={() => s.toggle(m.n)} phone={phone} />
+        <ModuleCard
+          key={m.n}
+          m={m}
+          on={m.n === open}
+          saved={s.saved.includes(m.n)}
+          onPress={() => (live ? live.onOpen(m.n) : s.setOpen(m.n))}
+          onSave={live ? undefined : () => s.toggle(m.n)}
+          phone={phone}
+        />
       ))}
     </View>
   );
 }
 
-function Desktop({ c, s }: { c: Course; s: State }) {
+function Desktop({ c, s, live }: { c: Course; s: State; live?: Live }) {
   const cur = c.current;
   return (
     <View style={styles.canvas}>
       <View style={styles.hero}>
-        <Image source={c.hero} style={styles.heroPhoto} contentFit="fill" accessibilityLabel="A smiling learner with fraction doodles" />
+        {c.hero ? <Image source={c.hero} style={styles.heroPhoto} contentFit="fill" accessibilityLabel={heroLabel(c, live)} /> : null}
         <View style={styles.heroCopy}>
           <Heading c={c} />
-          <Text style={styles.sub}>{c.sub}</Text>
+          {c.sub ? <Text style={styles.sub}>{c.sub}</Text> : null}
           <View style={styles.barRow}>
             <View style={styles.barWrap}>
               <Bar value={c.progress} color={BLUE} track={Maple.blueSelected} height={8} />
@@ -130,51 +159,58 @@ function Desktop({ c, s }: { c: Course; s: State }) {
           <Stats c={c} />
         </View>
         <View style={styles.contBox}>
-          <ContinueButton style={styles.contDesk} />
+          <ContinueButton style={styles.contDesk} live={live} />
         </View>
       </View>
       <View style={styles.tabsRow}>
-        <Tabs s={s} />
-        <Pressable style={styles.dlAll} onPress={s.saveAll} accessibilityRole="button">
-          <Icon name="download" size={18} color={BLUE} />
-          <Text style={styles.dlAllText}>Download All Modules</Text>
-        </Pressable>
+        <Tabs s={s} live={live} />
+        {live ? null : (
+          <Pressable style={styles.dlAll} onPress={s.saveAll} accessibilityRole="button">
+            <Icon name="download" size={18} color={BLUE} />
+            <Text style={styles.dlAllText}>Download All Modules</Text>
+          </Pressable>
+        )}
       </View>
       <View style={styles.colModules}>
-        <ModuleList c={c} s={s} />
+        <ModuleList c={c} s={s} live={live} />
       </View>
       <View style={styles.colMid}>
         <View style={styles.modCard}>
           <View style={styles.modHead}>
             <View style={styles.flex}>
               <Text style={styles.modTitle}>{cur.title}</Text>
-              <Text style={styles.modSub}>{cur.sub}</Text>
+              {cur.sub ? <Text style={styles.modSub}>{cur.sub}</Text> : null}
               <View style={styles.outcomes}>
-                <Text style={styles.outTitle}>NCDC learning outcomes</Text>
+                {cur.outcomes.length > 0 ? <Text style={styles.outTitle}>NCDC learning outcomes</Text> : null}
                 {cur.outcomes.map((o) => (
                   <View key={o} style={styles.outRow}>
                     <DomainChip domain={domainOf(o)} />
                     <Text style={styles.outText}>{o}</Text>
                   </View>
                 ))}
-                <View style={styles.outRow}>
-                  {cur.skills.map((k) => (
-                    <SkillChip key={k} skill={k} />
-                  ))}
+                {cur.skills.length > 0 ? (
+                  <View style={styles.outRow}>
+                    {cur.skills.map((k) => (
+                      <SkillChip key={k} skill={k} />
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            </View>
+            {live ? null : (
+              <View style={styles.offline}>
+                <Switch value={s.offline} onValueChange={s.setOffline} trackColor={{ true: BLUE, false: Maple.borderStrong }} thumbColor={Maple.surface} accessibilityLabel="Download for offline use" />
+                <View>
+                  <Text style={styles.offlineText}>Download for offline use</Text>
+                  <Text style={styles.offlineSize}>{cur.size}</Text>
                 </View>
               </View>
-            </View>
-            <View style={styles.offline}>
-              <Switch value={s.offline} onValueChange={s.setOffline} trackColor={{ true: BLUE, false: Maple.borderStrong }} thumbColor={Maple.surface} accessibilityLabel="Download for offline use" />
-              <View>
-                <Text style={styles.offlineText}>Download for offline use</Text>
-                <Text style={styles.offlineSize}>{cur.size}</Text>
-              </View>
-            </View>
+            )}
           </View>
           <View style={styles.lessons}>
+            {cur.lessons.length === 0 ? <Text style={styles.noLessons}>No lessons on this topic yet.</Text> : null}
             {cur.lessons.map((l) => (
-              <LessonRow key={l.title} l={l} />
+              <LessonRow key={l.id ?? l.title} l={l} />
             ))}
           </View>
         </View>
@@ -184,20 +220,22 @@ function Desktop({ c, s }: { c: Course; s: State }) {
         <ProgressCard c={c} />
         <SquadCard c={c} joined={s.joined} onJoin={() => s.setJoined((j) => !j)} />
         <BadgesCard c={c} />
-        <View style={styles.careers}>
-          <WhereSubjectLeads subject={c.subject} />
-        </View>
+        {live ? null : (
+          <View style={styles.careers}>
+            <WhereSubjectLeads subject={c.subject} />
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-function Phone({ c, s }: { c: Course; s: State }) {
+function Phone({ c, s, live }: { c: Course; s: State; live?: Live }) {
   const insets = useSafeAreaInsets();
   return (
     <PageScroll style={styles.phoneBg} contentContainerStyle={[styles.phone, { paddingTop: insets.top + 12 }]}>
       <Heading c={c} phone />
-      <Image source={c.heroPhone} style={styles.heroP} contentFit="cover" accessibilityLabel="A smiling learner with fraction doodles" />
+      {c.heroPhone ? <Image source={c.heroPhone} style={styles.heroP} contentFit="cover" accessibilityLabel={heroLabel(c, live)} /> : null}
       <View style={styles.barRow}>
         <View style={styles.flex}>
           <Bar value={c.progress} color={BLUE} track={Maple.blueSelected} height={8} />
@@ -205,32 +243,56 @@ function Phone({ c, s }: { c: Course; s: State }) {
         <Text style={styles.pctP}>{`${Math.round(c.progress * 100)}% complete`}</Text>
       </View>
       <Stats c={c} phone />
-      <ContinueButton style={styles.contP} />
-      <Tabs s={s} phone />
-      <ModuleList c={c} s={s} phone />
-      <View style={styles.careers}>
-        <WhereSubjectLeads subject={c.subject} />
-      </View>
+      <ContinueButton style={styles.contP} live={live} />
+      <Tabs s={s} phone live={live} />
+      <ModuleList c={c} s={s} phone live={live} />
+      {live ? null : (
+        <View style={styles.careers}>
+          <WhereSubjectLeads subject={c.subject} />
+        </View>
+      )}
     </PageScroll>
+  );
+}
+
+/** A real build: the class (?id=, else the one studied last) as a course of its curriculum topics. */
+function LiveCourse({ id }: { id?: string }) {
+  const classId = id && /^\d+$/.test(id) ? Number(id) : null;
+  const course = useLearnerCourse(classId);
+  const [open, setOpen] = useState<number | undefined>(undefined);
+  const c = useMemo(() => (course.data ? courseFromApi(course.data, API_URL, open) : null), [course.data, open]);
+  const live = useMemo<Live | undefined>(() => (c ? { open: c.open, next: c.next, onOpen: setOpen } : undefined), [c]);
+  if (c && live) return <CourseView c={c} live={live} />;
+  return (
+    <Screen back title="Course">
+      {course.isError ? (
+        <EmptyState icon="alert" title="Your course didn’t load" body={course.error.message} action={<Button label="Try again" variant="secondary" onPress={() => void course.refetch()} />} />
+      ) : (
+        <Loading label="Loading your course" />
+      )}
+    </Screen>
   );
 }
 
 /** Inventory 12: a course overview with the 3-tap module map, offline downloads, progress and the study squad. */
 export default function CourseScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LiveCourse />;
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const classId = typeof id === 'string' ? id : undefined;
+  // Keyed by the class, so another class opens on its own next lesson.
+  if (!mock) return <LiveCourse key={classId ?? ''} id={classId} />;
   return <CourseView c={mock.learner.courseOverview} />;
 }
 
-function CourseView({ c }: { c: Course }) {
+function CourseView({ c, live }: { c: Course; live?: Live }) {
   const s = useCourseState(c);
   const { wide } = useShell();
   const width = useContentWidth();
-  if (!wide) return <Phone c={c} s={s} />;
+  if (!wide) return <Phone c={c} s={s} live={live} />;
   return (
     <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
       <RefScale width={Math.min(width - 48, 1400)} refWidth={COURSE_REF_WIDTH}>
-        <Desktop c={c} s={s} />
+        <Desktop c={c} s={s} live={live} />
       </RefScale>
     </PageScroll>
   );
@@ -296,6 +358,7 @@ const styles = StyleSheet.create({
   offlineText: { fontSize: 12, color: INK },
   offlineSize: { marginTop: 3, fontSize: 10.5, color: BODY },
   lessons: { gap: 8, marginTop: 14 },
+  noLessons: { fontSize: 12, color: BODY },
   colSide: { position: 'absolute', left: 873, top: 367, width: 255, gap: 16 },
   phoneBg: { flex: 1, backgroundColor: Maple.blueSoft },
   phone: { gap: 12, padding: 16, paddingBottom: 110 },

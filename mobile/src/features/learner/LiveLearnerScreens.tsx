@@ -302,46 +302,6 @@ export function LiveExplore() {
   );
 }
 
-export function LiveCourse({ id }: { id?: string }) {
-  const classes = useClasses();
-  const lessons = useLessons();
-  const assignments = useAssignments();
-  const numId = id ? Number(id) : NaN;
-  const cls = (Number.isFinite(numId) ? (classes.data ?? []).find((c) => c.id === numId) : undefined) ?? (classes.data ?? [])[0];
-  const classLessons = (lessons.data ?? []).filter((l) => !cls || l.parent_class === cls.id);
-  const classAssignments = assignments.data ?? [];
-
-  return (
-    <Screen back title={cls?.title ?? 'Class'} subtitle={cls?.class_level_name ?? 'Lessons and assignments'}>
-      {classes.isPending ? <Loading label="Loading class" /> : null}
-      <Card title="Lessons" icon="play">
-        {classLessons.length === 0 ? <Body muted>No lessons published for this class yet.</Body> : null}
-        {classLessons.map((l) => (
-          <Row
-            key={l.id}
-            icon="play"
-            title={l.title}
-            detail={lessonWhen(l.scheduled_at) || l.class_title}
-            onPress={() => router.push({ pathname: '/learn/lesson', params: { id: String(l.id) } })}
-          />
-        ))}
-      </Card>
-      <Card title="Assignments" icon="clipboard">
-        {classAssignments.length === 0 ? <Body muted>No assignments yet.</Body> : null}
-        {classAssignments.map((a) => (
-          <Row
-            key={a.id}
-            icon="clipboard"
-            title={a.title}
-            detail={`${a.type} · ${a.max_score} marks`}
-            onPress={() => router.push({ pathname: '/learn/assignments/[id]', params: { id: String(a.id) } })}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
 export function LiveProjects() {
   const feed = useNetFeed('all');
   const react = useReact();

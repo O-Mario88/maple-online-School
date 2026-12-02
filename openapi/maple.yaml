@@ -1249,6 +1249,26 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/course/:
+    get:
+      summary: One of the signed-in learner's classes as a course
+      description: >-
+        The class (?class=, or without it the class whose lesson the learner attended last, then their
+        first), its subject's curriculum topics for the class level as modules in their order, each with
+        its outcomes in the active curriculum version and the class's lessons on it (not drafts), then
+        "More lessons" (topic null) for lessons on no topic of the list. A lesson's seconds are its
+        recordings' length; done means the learner attended it. Pictures come from what Maple stored for
+        the subject. Learners only; 404 when the learner isn't actively in the class.
+      parameters:
+        - { name: class, in: query, required: false, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The course
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerCourse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/setup/:
     get:
       summary: The account's set-up (/get-started)
@@ -3037,6 +3057,40 @@ components:
         full_name: { type: string, minLength: 2, maxLength: 255 }
         daily_goal_minutes: { type: integer, enum: [15, 30, 45, 60], nullable: true }
         study_time: { type: string, enum: [before_school, after_school, evening, weekends], nullable: true }
+    LearnerCourse:
+      type: object
+      required: [id, title, subject, level, photos, modules]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        subject: { type: string }
+        level: { type: string, description: The class level's curriculum name, e.g. P7. }
+        photos:
+          type: object
+          required: [hero, hero_phone, lessons]
+          properties:
+            hero: { type: string, nullable: true }
+            hero_phone: { type: string, nullable: true }
+            lessons: { type: array, items: { type: string } }
+        modules:
+          type: array
+          items:
+            type: object
+            required: [topic, name, outcomes, lessons]
+            properties:
+              topic: { type: integer, format: int64, nullable: true }
+              name: { type: string }
+              outcomes: { type: array, items: { type: string } }
+              lessons:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, seconds, done]
+                  properties:
+                    id: { type: integer, format: int64 }
+                    title: { type: string }
+                    seconds: { type: integer, format: int64 }
+                    done: { type: boolean }
     CareerCompass:
       type: object
       required: [compass, mine]

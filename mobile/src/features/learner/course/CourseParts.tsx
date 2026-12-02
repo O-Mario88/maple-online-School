@@ -6,13 +6,12 @@ import { Icon } from '@/components/icon';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { Bar, panel } from '@/features/learner/dashboard/DashParts';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-export type Course = MockData['learner']['courseOverview'];
-type Module = Course['modules'][number];
-type Lesson = Course['current']['lessons'][number];
+import type { Course, CourseLesson, CourseModule } from './course-data';
+
+export type { Course };
 
 const INK = Maple.navy;
 const BODY = Maple.body;
@@ -27,8 +26,8 @@ export function Tick({ size = 22 }: { size?: number }) {
   );
 }
 
-/** One module in the map: number, title, progress, offline download and open. */
-export function ModuleCard({ m, on, saved, onPress, onSave, phone = false }: { m: Module; on: boolean; saved: boolean; onPress: () => void; onSave: () => void; phone?: boolean }) {
+/** One module in the map: number, title, progress, offline download (when onSave is given) and open. */
+export function ModuleCard({ m, on, saved, onPress, onSave, phone = false }: { m: CourseModule; on: boolean; saved: boolean; onPress: () => void; onSave?: () => void; phone?: boolean }) {
   const done = m.progress >= 1;
   return (
     <View style={[styles.module, phone && styles.moduleP, on && styles.moduleOn]}>
@@ -49,7 +48,7 @@ export function ModuleCard({ m, on, saved, onPress, onSave, phone = false }: { m
       </Pressable>
       {done ? (
         <Tick size={20} />
-      ) : (
+      ) : !onSave ? null : (
         <Pressable style={[styles.dl, saved && styles.dlOn]} onPress={onSave} accessibilityRole="button" accessibilityLabel={saved ? `Module ${m.n} saved for offline` : `Download module ${m.n} for offline`} hitSlop={6}>
           <Icon name={saved ? 'check' : 'download'} size={16} color={saved ? Maple.surface : BLUE} />
         </Pressable>
@@ -61,7 +60,10 @@ export function ModuleCard({ m, on, saved, onPress, onSave, phone = false }: { m
   );
 }
 
-export function LessonRow({ l }: { l: Lesson }) {
+/** The lesson page: this lesson's when it has an id (a real build), the sample's otherwise. */
+const openLesson = (l: CourseLesson) => router.push(l.id === undefined ? '/learn/lesson' : { pathname: '/learn/lesson', params: { id: String(l.id) } });
+
+export function LessonRow({ l }: { l: CourseLesson }) {
   const current = l.status === 'current';
   return (
     <View style={[styles.lesson, current && styles.lessonOn]}>
@@ -70,13 +72,13 @@ export function LessonRow({ l }: { l: Lesson }) {
         <Text style={styles.lTitle}>{l.title}</Text>
         <View style={styles.lMeta}>
           <Icon name={l.kind === 'Practice' ? 'clipboard' : 'play'} size={13} color={BODY} />
-          <Text style={styles.lMetaText}>{`${l.kind} • ${l.length}`}</Text>
-          <DomainChip domain={l.domain} />
+          <Text style={styles.lMetaText}>{l.length ? `${l.kind} • ${l.length}` : l.kind}</Text>
+          {l.domain ? <DomainChip domain={l.domain} /> : null}
         </View>
       </View>
       {l.status === 'done' ? <Tick size={22} /> : null}
       {current ? (
-        <Pressable style={styles.cont} accessibilityRole="button" onPress={() => router.push('/learn/lesson')}>
+        <Pressable style={styles.cont} accessibilityRole="button" onPress={() => openLesson(l)}>
           <Text style={styles.contText}>Continue</Text>
           <Icon name="arrowRight" size={15} color={Maple.surface} />
         </Pressable>
@@ -102,7 +104,7 @@ export function ProgressCard({ c }: { c: Course }) {
   const b = c.progressBreakdown;
   const rows = [
     { dot: Palette.teal700, text: `${b.completed} lessons completed` },
-    { dot: BLUE, text: `${b.inProgress} in progress` },
+    ...(b.inProgress === null ? [] : [{ dot: BLUE, text: `${b.inProgress} in progress` }]),
     { dot: Maple.borderStrong, text: `${b.notStarted} not started` },
   ];
   return (
@@ -124,6 +126,7 @@ export function ProgressCard({ c }: { c: Course }) {
 }
 
 export function SquadCard({ c, joined, onJoin }: { c: Course; joined: boolean; onJoin: () => void }) {
+  if (!c.squad) return null;
   return (
     <View style={styles.side}>
       <View style={styles.squadHead}>
@@ -147,6 +150,7 @@ export function SquadCard({ c, joined, onJoin }: { c: Course; joined: boolean; o
 }
 
 export function BadgesCard({ c }: { c: Course }) {
+  if (c.badges.length === 0) return null;
   return (
     <View style={styles.side}>
       <View style={styles.squadHead}>
@@ -167,6 +171,7 @@ export function BadgesCard({ c }: { c: Course }) {
 }
 
 export function ResourcesCard({ c }: { c: Course }) {
+  if (c.resources.length === 0) return null;
   return (
     <View style={styles.resources}>
       <Text style={styles.sideTitle}>Module Resources</Text>

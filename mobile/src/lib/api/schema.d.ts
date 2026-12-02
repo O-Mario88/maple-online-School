@@ -3703,6 +3703,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/course/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of the signed-in learner's classes as a course
+         * @description The class (?class=, or without it the class whose lesson the learner attended last, then their first), its subject's curriculum topics for the class level as modules in their order, each with its outcomes in the active curriculum version and the class's lessons on it (not drafts), then "More lessons" (topic null) for lessons on no topic of the list. A lesson's seconds are its recordings' length; done means the learner attended it. Pictures come from what Maple stored for the subject. Learners only; 404 when the learner isn't actively in the class.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    class?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The course */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerCourse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/setup/": {
         parameters: {
             query?: never;
@@ -9083,6 +9128,33 @@ export interface components {
             daily_goal_minutes: 15 | 30 | 45 | 60 | null;
             /** @enum {string|null} */
             study_time: "before_school" | "after_school" | "evening" | "weekends" | null;
+        };
+        LearnerCourse: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            subject: string;
+            /** @description The class level's curriculum name */
+            level: string;
+            photos: {
+                hero: string | null;
+                hero_phone: string | null;
+                lessons: string[];
+            };
+            modules: {
+                /** Format: int64 */
+                topic: number | null;
+                name: string;
+                outcomes: string[];
+                lessons: {
+                    /** Format: int64 */
+                    id: number;
+                    title: string;
+                    /** Format: int64 */
+                    seconds: number;
+                    done: boolean;
+                }[];
+            }[];
         };
         CareerCompass: {
             compass: components["schemas"]["CompassDirectory"];
