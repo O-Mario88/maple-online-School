@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import { Button, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
 import { useLessonPage } from '@/features/learner/lesson/lesson-api';
 import { LessonBody } from '@/features/learner/lesson/LessonViews';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { mockData } from '@/lib/mock';
 import { sampleLessonPage } from '@/mock/learner-lesson';
 
@@ -20,7 +19,7 @@ function LiveLessonPage({ id }: { id: number | null }) {
   if (state.status === 'loading') return <Loading label="Loading lesson" />;
   if (state.status === 'ready') {
     return (
-      <Screen back title="Lesson">
+      <Screen width="wide">
         <LessonBody page={state.page} />
       </Screen>
     );
@@ -39,14 +38,14 @@ function LiveLessonPage({ id }: { id: number | null }) {
   );
 }
 
-/** The lesson player with its chapters, transcript and a quick check, where the lesson has them. */
+/** The lesson: its video, details and next lesson, with chapters, notes, progress and a quick check where it has them. */
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const mock = useMemo(() => mockData(), []);
   if (!mock) return <LiveLessonPage id={lessonId(id)} />;
   return (
-    <PreviewScreen back title="Lesson" width="narrow">
-      {(m) => <LessonBody page={sampleLessonPage(m.learner, typeof id === 'string' ? id : undefined)} />}
-    </PreviewScreen>
+    <Screen width="wide">
+      <LessonBody page={sampleLessonPage(mock.learner, typeof id === 'string' ? id : undefined)} />
+    </Screen>
   );
 }

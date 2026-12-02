@@ -4156,12 +4156,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description {count, results: Competency[]} */
+                /** @description The competencies */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["CompetencyList"];
+                    };
                 };
                 401: components["responses"]["Unauthorized"];
             };
@@ -4362,12 +4364,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description {count, results: [{id, content_blocks, created_at, updated_at, lesson}]} */
+                /** @description The lesson's notes */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["LessonNoteList"];
+                    };
                 };
                 404: components["responses"]["NotFound"];
             };
@@ -10744,6 +10748,37 @@ export interface components {
             scheduled_at?: string;
             /** Format: int64 */
             topic?: number | null;
+        };
+        Competency: {
+            /** Format: int64 */
+            id: number;
+            /** @description What a learner can do once they have the topic */
+            description: string;
+            code: string | null;
+            /** Format: int64 */
+            curriculum_version: number;
+            /** Format: int64 */
+            topic: number;
+        };
+        CompetencyList: {
+            count: number;
+            results: components["schemas"]["Competency"][];
+        };
+        LessonNote: {
+            /** Format: int64 */
+            id: number;
+            /** @description The teacher's notes: a JSON object or list, such as {"blocks": ["text", ...]} */
+            content_blocks: unknown;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            lesson: number;
+        };
+        LessonNoteList: {
+            count: number;
+            results: components["schemas"]["LessonNote"][];
         };
         LessonRecording: {
             /** Format: int64 */

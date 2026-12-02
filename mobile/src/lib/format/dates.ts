@@ -29,6 +29,12 @@ export function shortDate(d: DateLike, now: Date = new Date()): string {
   return [p.weekday, String(Number(p.day)), MONTH_SHORT[Number(p.month) - 1], sameYear ? null : p.year].filter(Boolean).join(' ');
 }
 
+/** "10 Dec 2026": a date with its year, such as when something was last updated. */
+export function dayMonthYear(d: DateLike): string {
+  const p = parts(d, { day: 'numeric', month: 'numeric', year: 'numeric' });
+  return `${Number(p.day)} ${MONTH_SHORT[Number(p.month) - 1]} ${p.year}`;
+}
+
 /** "Saturday 7 November": the date line above a page's greeting. */
 export function longDate(d: DateLike): string {
   const p = parts(d, { weekday: 'long', day: 'numeric', month: 'long' });

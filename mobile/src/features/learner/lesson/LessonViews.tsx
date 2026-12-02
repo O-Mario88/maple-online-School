@@ -1,30 +1,37 @@
 /**
- * The lesson page's design: the video, the title, the video quality, chapters, a transcript and a quick
- * check. Each part shows only when the page has it; a real build plays the lesson's recording or joins its
- * live class, and a sample build plays a simulated video.
+ * The lesson page's design: back link and breadcrumb, the title with its subject icon, what kind of lesson
+ * it is, its length, level and topic, Save and Share, the video, the Lesson Details / Chapters / Transcript
+ * / Notes tabs, and beside them (below on phones) Your Progress, Continue Learning and the Quick Check.
+ * Every part shows only when the page has it: a real build plays the lesson's recording or joins its live
+ * class, and a sample build plays a simulated video.
  */
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import type { IconName } from '@/lib/icons';
-import { Banner, Card, Chip, ChipRow, Grid, Row } from '@/components/ui';
-import { Maple } from '@/constants/maple';
-import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
+import { Button, Tabs, Tap, Type, useShell } from '@/components/ui';
+import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
 import { lengthSeconds } from '@/features/shared/VideoSheet';
-import { useStyles } from '@/hooks/use-styles';
+import type { IconName } from '@/lib/icons';
 import { lessonWhen } from '@/lib/lessons/lessons';
 import { useOpenLiveRoom } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
 
-import type { LessonCheck, LessonMoment, LessonPage, LessonPlay } from './lesson-data';
+import type { LessonPage, LessonPlay } from './lesson-data';
+import { About, Continue, Facts, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
 
 /** A request to move the player to a moment; n makes a second tap on the same line count. */
 type Jump = { to: number; n: number };
+type LessonTab = 'details' | 'chapters' | 'transcript' | 'notes';
 
-const SECONDS_PER_MINUTE = 60;
-const PLAY_ICON = 28;
+/** The page's widest, so the video and the side column keep the design's proportions. */
+const LESSON_MAX_WIDTH = 1240;
+const SIDE_WIDTH = 360;
+const TILE = 64;
+const PLAY_DISC = 72;
+const GOLD_RULE = { width: 120, height: 4 } as const;
 
 async function openRecording(url: string) {
   try {
@@ -34,9 +41,158 @@ async function openRecording(url: string) {
   }
 }
 
+/** Shares the lesson: the phone's share sheet, or on the web the browser's (else its link is copied). */
+async function shareLesson(title: string) {
+  const here = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href : '';
+  try {
+    await Share.share({ message: here ? `${title} on Maple: ${here}` : `${title} on Maple` });
+  } catch {
+    if (!here || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(here);
+      toast('Link copied.');
+    } catch {
+      toast('Could not share this lesson from this browser.');
+    }
+  }
+}
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/learn/lessons');
+}
+
+function Crumbs({ page, withTitle }: { page: LessonPage; withTitle: boolean }) {
+  const trail = [page.subject, page.strand, page.topic].filter((x): x is string => Boolean(x));
+  if (trail.length === 0) return null;
+  const parts = withTitle ? [...trail, page.title] : trail;
+  return (
+    <View style={styles.crumbs} accessible accessibilityLabel={`In ${parts.join(', ')}`}>
+      {parts.map((p, i) => (
+        <View key={`${i}-${p}`} style={styles.crumb}>
+          {i > 0 ? <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} /> : null}
+          <Type role="meta" tone={withTitle && i === parts.length - 1 ? 'default' : 'muted'}>
+            {p}
+          </Type>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Meta({ icon, children }: { icon: IconName; children: string }) {
+  return (
+    <View style={styles.meta}>
+      <Icon name={icon} size={IconSize.standard} color={Maple.secondary} />
+      <Type role="label">{children}</Type>
+    </View>
+  );
+}
+
+const KIND: Readonly<Record<LessonPlay['kind'], string | null>> = { recording: 'Video Lesson', sample: 'Video Lesson', live: 'Live class', none: null };
+
+function MetaRow({ page }: { page: LessonPage }) {
+  const kind = KIND[page.play.kind];
+  return (
+    <View style={styles.metaRow}>
+      {kind ? <Meta icon="play">{kind}</Meta> : null}
+      {page.length ? <Meta icon="clock">{`${page.length} min`}</Meta> : null}
+      {page.level ? (
+        <View style={styles.meta}>
+          <Icon name="chart" size={IconSize.standard} color={Maple.blue} />
+          <View style={styles.level}>
+            <Type role="label">{page.level}</Type>
+          </View>
+        </View>
+      ) : null}
+      {page.topic ? <Meta icon="layers">{`Part of: ${page.topic}`}</Meta> : null}
+    </View>
+  );
+}
+
+function Actions({ page }: { page: LessonPage }) {
+  const [saved, setSaved] = useState(false);
+  return (
+    <View style={styles.actions}>
+      {page.saveable ? <Button label={saved ? 'Saved' : 'Save'} icon={saved ? 'bookmarkOn' : 'bookmark'} variant="secondary" compact onPress={() => setSaved(!saved)} /> : null}
+      <Button label="Share" icon="share" variant="secondary" compact onPress={() => shareLesson(page.title)} />
+    </View>
+  );
+}
+
+/** Back, breadcrumb, the title, what kind of lesson it is, and Save and Share. */
+function LessonHead({ page, wide }: { page: LessonPage; wide: boolean }) {
+  return (
+    <View style={styles.head}>
+      <View style={styles.topLine}>
+        <Tap onPress={goBack} label="Back to Videos" role="link" style={styles.back} hoverStyle={styles.backHover}>
+          <Icon name="chevronLeft" size={IconSize.inline} color={Maple.navy} />
+          <Type role="label">Back to Videos</Type>
+        </Tap>
+        {wide ? <Crumbs page={page} withTitle /> : null}
+      </View>
+      {wide ? null : <Crumbs page={page} withTitle={false} />}
+      <View style={styles.titleRow}>
+        <View style={styles.tile}>
+          <Icon name={page.icon} size={IconSize.feature} color={Maple.navy} />
+        </View>
+        <View style={styles.flex}>
+          <Type role={wide ? 'displayTitle' : 'displayTitlePhone'}>{page.title}</Type>
+          {page.summary ? <Type role="bodySecondary">{page.summary}</Type> : null}
+        </View>
+        {wide ? <Actions page={page} /> : null}
+      </View>
+      <MetaRow page={page} />
+      {wide ? null : <Actions page={page} />}
+    </View>
+  );
+}
+
+interface Face {
+  icon: IconName;
+  caption?: string;
+  label: string;
+  onPress?: () => void;
+}
+
+/** What the video does in a real build: play the recording, join the live class, or nothing yet. */
+function realFace(page: LessonPage, play: Exclude<LessonPlay, { kind: 'sample' }>, join: (id: number) => void): Face {
+  if (play.kind === 'recording') {
+    return { icon: 'playFill', caption: `Play the recording · ${page.length ?? ''} · opens in your browser`, label: `Play the recording of ${page.title}`, onPress: () => void openRecording(play.url) };
+  }
+  if (play.kind === 'live') {
+    const when = lessonWhen(play.start);
+    return { icon: 'live', caption: `Join the live class · ${when}`, label: `Join the live class for ${page.title}, ${when}`, onPress: () => join(play.sessionId) };
+  }
+  return { icon: 'playFill', caption: 'No recording yet · it appears here once your teacher adds it', label: `${page.title} has no recording yet` };
+}
+
+/** The video's title card: the lesson's title and a gold rule on the left, the play button in the middle (on phones, beside the title). */
+function Poster({ title, face, wide, disabled = false }: { title: string; face: Face; wide: boolean; disabled?: boolean }) {
+  const live = Boolean(face.onPress);
+  return (
+    <Tap onPress={face.onPress ?? (() => undefined)} label={face.label} disabled={disabled || !live} style={styles.poster}>
+      <View style={styles.posterText}>
+        <Type role={wide ? 'displayTitle' : 'displayCard'} tone="onDark" lines={3}>
+          {title}
+        </Type>
+        <View style={styles.goldRule} />
+        {face.caption ? (
+          <Type role="meta" tone="onDark" lines={2}>
+            {face.caption}
+          </Type>
+        ) : null}
+      </View>
+      <View style={[styles.disc, !live && styles.discQuiet]}>
+        <Icon name={face.icon} size={IconSize.feature} color={live ? Maple.navy : Maple.onBlueMuted} />
+      </View>
+      {wide ? <View style={styles.posterSpace} /> : null}
+    </Tap>
+  );
+}
+
 /** The sample's video with working play, seek, speed and captions (simulated playback). */
-function SamplePlayer({ title, seconds, quality, at }: { title: string; seconds: number; quality: string; at: Jump | null }) {
-  const { styles } = useStyles(makeStyles);
+function SampleVideo({ title, seconds, at, wide }: { title: string; seconds: number; at: Jump | null; wide: boolean }) {
   const p = usePlayback(seconds);
   const [muted, setMuted] = useState(false);
   const [cc, setCc] = useState(true);
@@ -45,128 +201,128 @@ function SamplePlayer({ title, seconds, quality, at }: { title: string; seconds:
     setSeen(at);
     p.seek(at.to / seconds);
   }
+  const face: Face = { icon: p.running ? 'pause' : 'playFill', label: p.running ? 'Pause' : `Play ${title}`, onPress: p.toggle };
   return (
     <View style={styles.player}>
-      <VideoFace icon={p.running ? null : 'playFill'} caption={`${quality} · uses about 6 MB`} label={p.running ? 'Pause' : `Play ${title}`} onPress={p.toggle} />
+      <Poster title={title} face={face} wide={wide} />
       <PlayerControls total={seconds} p={p} muted={muted} onMute={() => setMuted(!muted)} cc={cc} onCc={() => setCc(!cc)} />
     </View>
   );
 }
 
-/** The video's face on the dark screen: a round button, what it does, and a line under it. */
-function VideoFace({ icon, heading, caption, label, onPress, disabled }: { icon: IconName | null; heading?: string; caption: string; label: string; onPress?: () => void; disabled?: boolean }) {
-  const { styles } = useStyles(makeStyles);
-  return (
-    <Pressable style={styles.video} onPress={onPress} disabled={disabled || !onPress} accessibilityRole="button" accessibilityLabel={label}>
-      {icon ? (
-        <View style={[styles.disc, !onPress && styles.discQuiet]}>
-          <Icon name={icon} size={PLAY_ICON} color={onPress ? Maple.navy : Maple.onBlueMuted} />
-        </View>
-      ) : null}
-      {heading ? <Text style={styles.videoHeading}>{heading}</Text> : null}
-      <Text style={styles.playerText}>{caption}</Text>
-    </Pressable>
-  );
-}
-
-/** A real lesson's video: its recording opens, or its live class is joined, or it says none is there yet. */
-function LessonVideo({ title, play }: { title: string; play: Exclude<LessonPlay, { kind: 'sample' }> }) {
-  const { styles } = useStyles(makeStyles);
+function LessonVideo({ page, at, wide }: { page: LessonPage; at: Jump | null; wide: boolean }) {
   const room = useOpenLiveRoom();
-  const minutes = play.kind === 'recording' ? Math.max(1, Math.round(play.seconds / SECONDS_PER_MINUTE)) : 0;
-  const face =
-    play.kind === 'recording'
-      ? { icon: 'playFill' as const, heading: 'Play the recording', caption: `${minutes} min · opens in your browser`, label: `Play the recording of ${title}, ${minutes} minutes`, onPress: () => void openRecording(play.url) }
-      : play.kind === 'live'
-        ? { icon: 'live' as const, heading: 'Join the live class', caption: lessonWhen(play.start), label: `Join the live class for ${title}, ${lessonWhen(play.start)}`, onPress: () => void room.open(play.sessionId) }
-        : { icon: 'playFill' as const, heading: 'No recording yet', caption: 'It appears here once your teacher adds it', label: `${title} has no recording yet` };
+  const { play } = page;
+  if (play.kind === 'sample') return <SampleVideo title={page.title} seconds={play.seconds} at={at} wide={wide} />;
   return (
     <View style={styles.player}>
-      <VideoFace {...face} disabled={room.busy} />
+      <Poster title={page.title} face={realFace(page, play, (id) => void room.open(id))} wide={wide} disabled={room.busy} />
     </View>
   );
 }
 
-function QuickCheck({ check }: { check: LessonCheck }) {
-  const [answer, setAnswer] = useState<number | null>(null);
-  return (
-    <Card title="Quick check" subtitle={check.question} icon="clipboard">
-      <ChipRow>
-        {check.options.map((opt, i) => (
-          <Chip key={opt} label={opt} selected={answer === i} onPress={() => setAnswer(i)} />
-        ))}
-      </ChipRow>
-      {answer == null ? null : answer === check.answer ? (
-        <Banner tone="good" title="Correct" body={check.right} />
-      ) : (
-        <Banner tone="warning" title="Not quite" body={check.wrong} />
-      )}
-    </Card>
-  );
+function tabsFor(page: LessonPage) {
+  return [
+    { key: 'details' as const, label: 'Lesson Details', icon: 'book' as const },
+    ...(page.chapters.length > 0 ? [{ key: 'chapters' as const, label: 'Chapters', icon: 'list' as const }] : []),
+    ...(page.transcript.length > 0 ? [{ key: 'transcript' as const, label: 'Transcript', icon: 'transcript' as const }] : []),
+    ...(page.notes.length > 0 ? [{ key: 'notes' as const, label: 'Notes', icon: 'notes' as const }] : []),
+  ];
 }
 
-function Moments({ chapters, transcript, onJump }: { chapters: readonly LessonMoment[]; transcript: readonly LessonMoment[]; onJump: (at: string) => void }) {
-  const { styles } = useStyles(makeStyles);
-  if (chapters.length === 0 && transcript.length === 0) return null;
-  return (
-    <Grid min={320}>
-      {chapters.length > 0 ? (
-        <Card title="Chapters" subtitle="Parts of the recording" icon="list">
-          {chapters.map((c, i) => (
-            <Row key={c.at} icon="play" title={c.text} detail={`Part ${i + 1} · ${c.at}`} onPress={() => onJump(c.at)} />
-          ))}
-        </Card>
-      ) : null}
-      {transcript.length > 0 ? (
-        <Card title="Transcript" subtitle="Tap a line to jump there" icon="book">
-          {transcript.map((t) => (
-            <Pressable key={t.at} style={styles.line} onPress={() => onJump(t.at)} accessibilityRole="button" accessibilityLabel={`Jump to ${t.at}`}>
-              <Text style={styles.at}>{t.at}</Text>
-              <Text style={styles.lineText}>{t.text}</Text>
-            </Pressable>
-          ))}
-        </Card>
-      ) : null}
-    </Grid>
-  );
-}
-
-/** The lesson page's body, under the screen's own header. */
-export function LessonBody({ page }: { page: LessonPage }) {
-  const { styles } = useStyles(makeStyles);
-  const [quality, setQuality] = useState(page.qualities[1] ?? page.qualities[0] ?? '');
-  const [jump, setJump] = useState<Jump | null>(null);
-  const { play } = page;
+/** About this lesson beside Lesson Details on desktop; one after the other on phones. */
+function Details({ page, wide }: { page: LessonPage; wide: boolean }) {
+  const hasAbout = Boolean(page.summary) || page.objectives.length > 0;
+  const about = <About summary={page.summary} objectives={page.objectives} />;
+  if (wide) {
+    return (
+      <Panel>
+        <View style={styles.detailsRow}>
+          {about}
+          <View style={hasAbout ? styles.factsSide : styles.flex}>
+            <Facts facts={page.facts} />
+          </View>
+        </View>
+      </Panel>
+    );
+  }
   return (
     <>
-      {play.kind === 'sample' ? <SamplePlayer title={page.title} seconds={play.seconds} quality={quality} at={jump} /> : <LessonVideo title={page.title} play={play} />}
-      <Text style={styles.title}>{page.title}</Text>
-      {page.detail ? <Text style={styles.detail}>{page.detail}</Text> : null}
-      {page.qualities.length > 0 ? (
-        <ChipRow>
-          {page.qualities.map((q) => (
-            <Chip key={q} label={q} selected={q === quality} onPress={() => setQuality(q)} />
-          ))}
-        </ChipRow>
-      ) : null}
-      <Moments chapters={page.chapters} transcript={page.transcript} onJump={(at) => setJump({ to: lengthSeconds(at), n: Date.now() })} />
-      {page.check ? <QuickCheck check={page.check} /> : null}
+      {hasAbout ? <Panel>{about}</Panel> : null}
+      <Facts facts={page.facts} />
     </>
   );
 }
 
-function makeStyles(t: Theme) {
-  return StyleSheet.create({
-    player: { borderRadius: Radius.lg, backgroundColor: Maple.navyDeep, overflow: 'hidden' },
-    video: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
-    disc: { width: Spacing.six, height: Spacing.six, borderRadius: Radius.pill, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },
-    discQuiet: { backgroundColor: Maple.onBlueTint },
-    videoHeading: { ...Type.bodyStrong, color: Maple.surface, textAlign: 'center' },
-    playerText: { ...Type.caption, color: Maple.onBlueMuted, textAlign: 'center' },
-    title: { ...Type.title, color: t.text },
-    detail: { ...Type.small, color: t.textSecondary },
-    line: { flexDirection: 'row', gap: Spacing.three, paddingVertical: Spacing.two },
-    at: { ...Type.caption, color: t.accentText, width: 44 },
-    lineText: { ...Type.small, color: t.text, flex: 1 },
-  });
+/** The whole lesson page under the app's top bar. */
+export function LessonBody({ page }: { page: LessonPage }) {
+  const { wide } = useShell();
+  const [tab, setTab] = useState<LessonTab>('details');
+  const [jump, setJump] = useState<Jump | null>(null);
+  const tabs = tabsFor(page);
+  const shown = tabs.some((t) => t.key === tab) ? tab : 'details';
+  const onJump = (at: string) => setJump({ to: lengthSeconds(at), n: Date.now() });
+
+  const main = (
+    <>
+      <LessonHead page={page} wide={wide} />
+      <LessonVideo page={page} at={jump} wide={wide} />
+      {tabs.length > 1 ? <Tabs items={tabs} active={shown} onChange={setTab} scroll={!wide} label="Lesson sections" /> : null}
+      {!wide && shown === 'details' && page.progress.length > 0 ? <Progress items={page.progress} compact /> : null}
+      {shown === 'details' ? <Details page={page} wide={wide} /> : null}
+      {shown === 'chapters' ? <Moments items={page.chapters} numbered onJump={onJump} /> : null}
+      {shown === 'transcript' ? <Moments items={page.transcript} numbered={false} onJump={onJump} /> : null}
+      {shown === 'notes' ? <Notes notes={page.notes} /> : null}
+    </>
+  );
+  const side = (
+    <>
+      {wide && page.progress.length > 0 ? <Progress items={page.progress} /> : null}
+      {page.next ? <Continue next={page.next} /> : null}
+      {page.check ? <QuickCheck check={page.check} /> : null}
+    </>
+  );
+  if (!wide) {
+    return (
+      <View style={styles.column}>
+        {main}
+        {side}
+      </View>
+    );
+  }
+  return (
+    <View style={styles.columns}>
+      <View style={styles.main}>{main}</View>
+      <View style={styles.side}>{side}</View>
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  column: { gap: Space.lg },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xxl, width: '100%', maxWidth: LESSON_MAX_WIDTH, alignSelf: 'center' },
+  main: { flex: 1, minWidth: 0, gap: Space.xl },
+  side: { width: SIDE_WIDTH, gap: Space.xl },
+  head: { gap: Space.md },
+  topLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xl },
+  back: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingVertical: Space.xxs, paddingHorizontal: Space.xxs, borderRadius: Radii.control },
+  backHover: { backgroundColor: Maple.blueSoft },
+  crumbs: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
+  crumb: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.lg },
+  tile: { width: TILE, height: TILE, borderRadius: Radii.panel, backgroundColor: Maple.blueSelected, alignItems: 'center', justifyContent: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: Space.xl, rowGap: Space.sm },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  level: { backgroundColor: Maple.blueSoft, borderRadius: Radii.pill, paddingHorizontal: Space.sm, paddingVertical: Space.xxs },
+  actions: { flexDirection: 'row', gap: Space.sm, flexWrap: 'wrap' },
+  player: { borderRadius: Radii.panel, backgroundColor: Maple.navyDeep, overflow: 'hidden' },
+  poster: { aspectRatio: 16 / 9, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Space.xl, gap: Space.md },
+  posterText: { flex: 1, minWidth: 0, gap: Space.sm },
+  posterSpace: { flex: 1 },
+  goldRule: { width: GOLD_RULE.width, height: GOLD_RULE.height, borderRadius: Radii.pill, backgroundColor: Maple.gold },
+  disc: { width: PLAY_DISC, height: PLAY_DISC, borderRadius: Radii.pill, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center' },
+  discQuiet: { backgroundColor: Maple.onBlueTint },
+  detailsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xl },
+  factsSide: { width: SIDE_WIDTH - Space.huge },
+});

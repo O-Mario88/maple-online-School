@@ -1,9 +1,8 @@
-/** The lesson page's sample: a quadratics lesson with chapters, a transcript and a quick check. */
+/** The lesson page's sample: "Completing the square", with its progress, chapters, notes and quick check. */
 import type { LessonPage } from '@/features/learner/lesson/lesson-data';
 
 import type { MockData } from './index';
 
-const QUALITIES = ['144p', '360p', '720p', '1080p'];
 const TRANSCRIPT = [
   { at: '00:12', text: 'Today we turn any quadratic into a perfect square.' },
   { at: '01:40', text: 'Take x² + 6x. Half of 6 is 3, and 3 squared is 9.' },
@@ -16,6 +15,19 @@ const CHAPTERS = [
   { text: 'Solving equations', at: '05:30' },
   { text: 'Market problem', at: '11:20' },
 ];
+const NOTES = [
+  'Halve the number in front of x, then square it.',
+  'Add and take away that square, so the expression keeps its value.',
+  'The first three terms are now a perfect square: x² + bx + (b/2)² = (x + b/2)².',
+];
+const OBJECTIVES = ['Understand what completing the square means.', 'Rewrite quadratic expressions in the form (x + a)² + b.', 'Use the method to solve quadratic equations.'];
+const PROGRESS = [
+  { label: 'Watch the lesson', done: true },
+  { label: 'Review key notes', done: true },
+  { label: 'Complete quick check', done: true },
+  { label: 'Try practice questions', done: false },
+  { label: 'Take lesson quiz', done: false },
+];
 const CHECK = {
   question: 'Complete the square: x² + 10x + ___',
   options: ['5', '10', '25', '100'],
@@ -23,20 +35,39 @@ const CHECK = {
   right: 'Half of 10 is 5, and 5² = 25.',
   wrong: 'Halve the 10 first, then square it.',
 };
-const FALLBACK_MINUTES = 18;
+const SECONDS = 18 * 60;
 
-/** The sample lesson with this id (a video or a course lesson), else the learner's next lesson. */
+/** The sample lesson; a video or course lesson's id gives that lesson's title and length. */
 export function sampleLessonPage(learner: MockData['learner'], id: string | undefined): LessonPage {
   const video = learner.videoHub.lessons.find((l) => l.id === id);
-  const lesson = (video && { title: video.title, minutes: video.seconds / 60 }) ??
-    learner.courses.flatMap((c) => c.modules.flatMap((m) => m.lessons)).find((l) => l.id === id) ?? { title: learner.nextUp.title, minutes: FALLBACK_MINUTES };
+  const course = learner.courses.flatMap((c) => c.modules.flatMap((m) => m.lessons)).find((l) => l.id === id);
+  const title = video?.title ?? course?.title ?? 'Completing the square';
+  const seconds = video?.seconds ?? (course ? course.minutes * 60 : SECONDS);
+  const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return {
-    title: lesson.title,
-    detail: '',
-    play: { kind: 'sample', seconds: lesson.minutes * 60 },
-    qualities: QUALITIES,
+    title,
+    summary: 'Learn how to complete the square, with step-by-step examples and practice questions.',
+    subject: 'Mathematics',
+    strand: 'Algebra',
+    topic: 'Quadratic Expressions',
+    icon: 'calculator',
+    level: 'Intermediate',
+    saveable: true,
+    play: { kind: 'sample', seconds },
+    length,
+    objectives: OBJECTIVES,
+    facts: [
+      { icon: 'book', label: 'Subject', value: 'Mathematics' },
+      { icon: 'layers', label: 'Topic', value: 'Quadratic Expressions' },
+      { icon: 'chart', label: 'Level', value: 'Intermediate' },
+      { icon: 'clock', label: 'Duration', value: `${length} min` },
+      { icon: 'calendar', label: 'Last updated', value: '10 Dec 2026' },
+    ],
+    progress: PROGRESS,
+    next: { title: 'Solving Quadratic Equations', detail: 'Next in: Quadratic Expressions', href: '/learn/lesson', length: '12:40' },
     chapters: CHAPTERS,
     transcript: TRANSCRIPT,
+    notes: NOTES,
     check: CHECK,
   };
 }

@@ -1384,7 +1384,13 @@ paths:
     get:
       summary: Competencies, optionally for one topic
       parameters: [{ name: topic, in: query, schema: { type: integer, format: int64 } }]
-      responses: { "200": { description: "{count, results: Competency[]}" }, "401": { $ref: "#/components/responses/Unauthorized" } }
+      responses:
+        "200":
+          description: The competencies
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompetencyList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/lessons/lesson/:
     get:
       summary: Lessons the user can see
@@ -1448,7 +1454,13 @@ paths:
     get:
       summary: Notes for a lesson the user can see
       parameters: [{ name: lesson, in: query, required: true, schema: { type: integer, format: int64 } }]
-      responses: { "200": { description: "{count, results: [{id, content_blocks, created_at, updated_at, lesson}]}" }, "404": { $ref: "#/components/responses/NotFound" } }
+      responses:
+        "200":
+          description: The lesson's notes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LessonNoteList" }
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       summary: Add notes (content_blocks is a JSON object or list)
       responses: { "201": { description: The note }, "403": { $ref: "#/components/responses/Forbidden" } }
@@ -4535,6 +4547,36 @@ components:
         access_mode: { type: string, enum: [draft, published, premium] }
         scheduled_at: { type: string, format: date-time }
         topic: { type: [integer, "null"], format: int64 }
+    Competency:
+      type: object
+      required: [id, description, code, curriculum_version, topic]
+      properties:
+        id: { type: integer, format: int64 }
+        description: { type: string, description: What a learner can do once they have the topic }
+        code: { type: [string, "null"] }
+        curriculum_version: { type: integer, format: int64 }
+        topic: { type: integer, format: int64 }
+    CompetencyList:
+      type: object
+      required: [count, results]
+      properties:
+        count: { type: integer }
+        results: { type: array, items: { $ref: "#/components/schemas/Competency" } }
+    LessonNote:
+      type: object
+      required: [id, content_blocks, created_at, updated_at, lesson]
+      properties:
+        id: { type: integer, format: int64 }
+        content_blocks: { description: "The teacher's notes: a JSON object or list, such as {\"blocks\": [\"text\", ...]}" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        lesson: { type: integer, format: int64 }
+    LessonNoteList:
+      type: object
+      required: [count, results]
+      properties:
+        count: { type: integer }
+        results: { type: array, items: { $ref: "#/components/schemas/LessonNote" } }
     LessonRecording:
       type: object
       required: [id, url, duration, created_at, lesson]
