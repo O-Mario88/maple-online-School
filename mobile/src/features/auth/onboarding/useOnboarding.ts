@@ -1,34 +1,57 @@
 import { useState } from 'react';
 
-import type { MockData } from '@/mock';
+import { chipPage, type Wizard, type WizardPick } from './wizard';
 
-export type Wizard = MockData['publicPages']['onboardingWizard'];
+export type { Wizard } from './wizard';
 
-/** The onboarding choices: role, country, curriculum, grade and subjects. Selects step to the next option on each tap. */
+const clamp = (i: number, length: number) => Math.min(i, Math.max(length - 1, 0));
+const next = (i: number, length: number) => (i + 1) % length;
+
+/**
+ * The wizard's choices: role, country, curriculum, class and subjects. Selects step to the next option on
+ * each tap; a select with one option can't be tapped. Changing the class keeps only the subjects it offers.
+ */
 export function useOnboarding(w: Wizard) {
-  const [role, setRole] = useState(w.roles[0].key);
-  const [countryIdx, setCountryIdx] = useState(0);
-  const [curriculumIdx, setCurriculumIdx] = useState(0);
-  const [grade, setGrade] = useState(w.defaultGrade);
-  const [subjects, setSubjects] = useState<readonly string[]>([w.subjects[0].name]);
+  const [role, setRole] = useState(w.fixedRole ?? w.roles[0].key);
+  const [pick, setPick] = useState<WizardPick>(w.start);
+  const [chips, setChips] = useState(0);
 
-  const country = w.countries[countryIdx];
-  const curriculum = country.curricula[Math.min(curriculumIdx, country.curricula.length - 1)];
+  const country = w.countries[clamp(pick.country, w.countries.length)];
+  const curriculum = country.curricula[clamp(pick.curriculum, country.curricula.length)];
+  const cls = curriculum.classes[clamp(pick.cls, curriculum.classes.length)];
+  const page = chipPage(cls.subjects, chips, w.chipColumns);
+
+  /** Moves to another country, curriculum or class, keeping the subjects the new class offers. */
+  const move = (to: Omit<WizardPick, 'subjects'>) => {
+    const c = w.countries[to.country].curricula[clamp(to.curriculum, w.countries[to.country].curricula.length)];
+    const offered = c.classes[clamp(to.cls, c.classes.length)].subjects.map((s) => s.name);
+    setPick((p) => ({ ...to, subjects: p.subjects.filter((s) => offered.includes(s)) }));
+    setChips(0);
+  };
+  const stepper = (length: number, go: () => void) => (length > 1 ? go : undefined);
 
   return {
     role,
-    setRole,
+    roleFixed: w.fixedRole !== undefined,
+    setRole: (key: string) => {
+      if (w.fixedRole === undefined) setRole(key);
+    },
     country,
     curriculum,
-    grade,
-    subjects,
-    nextCountry: () => {
-      setCountryIdx((i) => (i + 1) % w.countries.length);
-      setCurriculumIdx(0);
-    },
-    nextCurriculum: () => setCurriculumIdx((i) => (i + 1) % country.curricula.length),
-    nextGrade: () => setGrade((g) => w.grades[(w.grades.indexOf(g) + 1) % w.grades.length]),
-    toggleSubject: (name: string) => setSubjects((s) => (s.includes(name) ? s.filter((x) => x !== name) : [...s, name])),
+    grade: cls.name,
+    subjects: pick.subjects,
+    /** Every subject the class offers. */
+    offered: cls.subjects,
+    /** The subject chips on this page, and whether "Others" pages to more. */
+    chips: page.shown,
+    morePages: page.pages > 1,
+    wideChips: w.chipColumns === 3,
+    nextChips: () => setChips((p) => p + 1),
+    pick: { ...pick, cls: clamp(pick.cls, curriculum.classes.length) },
+    nextCountry: stepper(w.countries.length, () => move({ country: next(pick.country, w.countries.length), curriculum: 0, cls: pick.cls })),
+    nextCurriculum: stepper(country.curricula.length, () => move({ ...pick, curriculum: next(pick.curriculum, country.curricula.length) })),
+    nextGrade: stepper(curriculum.classes.length, () => move({ ...pick, cls: next(clamp(pick.cls, curriculum.classes.length), curriculum.classes.length) })),
+    toggleSubject: (name: string) => setPick((p) => ({ ...p, subjects: p.subjects.includes(name) ? p.subjects.filter((x) => x !== name) : [...p.subjects, name] })),
     roleTitle: w.roles.find((r) => r.key === role)?.title ?? '',
   };
 }

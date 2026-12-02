@@ -1,14 +1,19 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useMemo, useSyncExternalStore } from 'react';
+import { Pressable, type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
-import { CountryFlag, RoleCards, Select, Steps, SubjectChips, Summary } from '@/features/auth/onboarding/OnboardingParts';
+import { AuthPage } from '@/features/auth/AuthPage';
+import { CountryFlag, Crest, RoleCards, Select, Steps, SubjectChips, Summary } from '@/features/auth/onboarding/OnboardingParts';
+import { useSaveSetup, useSetupWizard } from '@/features/auth/onboarding/setup-api';
 import { type Onboarding, useOnboarding, type Wizard } from '@/features/auth/onboarding/useOnboarding';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { choiceOf, wizardFromSample } from '@/features/auth/onboarding/wizard';
+import { Button, Loading } from '@/components/ui';
+import { useAuth } from '@/lib/auth/auth-context';
+import { toast } from '@/lib/toast';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
@@ -21,27 +26,49 @@ const DESKTOP_MIN = 900;
 const REF_W = 1178;
 const REF_H = 1024;
 
-function finish() {
-  router.push('/');
+// For useSyncExternalStore: false while the static page renders and hydrates, true once the browser draws.
+const NEVER_CHANGES = () => () => undefined;
+const IN_BROWSER = () => true;
+const ON_SERVER = () => false;
+/** The design's phone frame shows the first four subjects. */
+const SAMPLE_PHONE_CHIPS = 4;
+
+const ROLE_HINT = 'Choose the option that best describes you. We’ll tailor the experience to your needs.';
+const FIXED_ROLE_HINT = 'This is the account you signed up with. Choose your curriculum, class and subjects below.';
+
+interface ScreenProps {
+  w: Wizard;
+  o: Onboarding;
+  onContinue: () => void;
+  busy: boolean;
+}
+
+function ContinueButton({ style, onContinue, busy }: { style: StyleProp<ViewStyle>; onContinue: () => void; busy: boolean }) {
+  return (
+    <Pressable style={[style, busy && styles.busy]} onPress={onContinue} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }}>
+      <Text style={styles.continueText}>{busy ? 'Saving…' : 'Continue to Your Dashboard'}</Text>
+      <Icon name="arrowRight" size={16} color={Brand.surface} />
+    </Pressable>
+  );
 }
 
 function Curriculum({ o }: { o: Onboarding }) {
   return (
     <Text style={styles.selectText} numberOfLines={1}>
       <Text style={styles.selectStrong}>{o.curriculum.code}</Text>
-      {` (${o.curriculum.name})`}
+      {o.curriculum.name ? ` (${o.curriculum.name})` : ''}
     </Text>
   );
 }
 
-function Desktop({ w, o }: { w: Wizard; o: Onboarding }) {
+function Desktop({ w, o, onContinue, busy }: ScreenProps) {
   return (
     <FitScale refWidth={REF_W} refHeight={REF_H}>
       <View style={styles.bar}>
         <AuthTopBar width={1142} />
       </View>
       <View style={styles.page}>
-        <Image source={w.note} style={styles.note} contentFit="contain" accessibilityLabel="Quality education for a brighter future" />
+        {w.note ? <Image source={w.note} style={styles.note} contentFit="contain" accessibilityLabel="Quality education for a brighter future" /> : null}
         <Text style={styles.eyebrow}>GET STARTED</Text>
         <Text style={styles.title} {...PAGE_TITLE}>
           Let’s set up your Maple experience
@@ -53,7 +80,7 @@ function Desktop({ w, o }: { w: Wizard; o: Onboarding }) {
 
         <View style={[styles.box, styles.roleBox]}>
           <Text style={styles.h}>1. I am a...</Text>
-          <Text style={styles.hSub}>Choose the option that best describes you. We’ll tailor the experience to your needs.</Text>
+          <Text style={styles.hSub}>{o.roleFixed ? FIXED_ROLE_HINT : ROLE_HINT}</Text>
           <View style={styles.rolesDesk}>
             <RoleCards w={w} o={o} />
           </View>
@@ -71,7 +98,7 @@ function Desktop({ w, o }: { w: Wizard; o: Onboarding }) {
             </View>
             <View style={styles.flex}>
               <Text style={styles.label}>Curriculum / Exam Board</Text>
-              <Select label={`Curriculum: ${o.curriculum.code}`} onPress={o.nextCurriculum} lead={<Image decorative source={o.curriculum.crest} style={styles.crest} />}>
+              <Select label={`Curriculum: ${o.curriculum.code}`} onPress={o.nextCurriculum} lead={<Crest curriculum={o.curriculum} />}>
                 <Curriculum o={o} />
               </Select>
             </View>
@@ -94,28 +121,25 @@ function Desktop({ w, o }: { w: Wizard; o: Onboarding }) {
               <Text style={styles.label}>
                 Target Subjects <Text style={styles.muted}>(Select all that apply)</Text>
               </Text>
-              <SubjectChips w={w} o={o} />
+              <SubjectChips o={o} />
             </View>
           </View>
         </View>
 
         <View style={styles.summaryBox}>
-          <Summary o={o} />
+          <Summary o={o} tip={o.roleFixed ? 'You can change these settings any time on this page.' : undefined} />
         </View>
 
         <Pressable style={styles.back} onPress={() => (router.canGoBack() ? router.back() : router.push('/welcome'))} accessibilityRole="button">
           <Text style={styles.backText}>Back</Text>
         </Pressable>
-        <Pressable style={styles.continue} onPress={finish} accessibilityRole="button">
-          <Text style={styles.continueText}>Continue to Your Dashboard</Text>
-          <Icon name="arrowRight" size={16} color={Brand.surface} />
-        </Pressable>
+        <ContinueButton style={styles.continue} onContinue={onContinue} busy={busy} />
       </View>
     </FitScale>
   );
 }
 
-function Phone({ w, o }: { w: Wizard; o: Onboarding }) {
+function Phone({ w, o, onContinue, busy, chipLimit }: ScreenProps & { chipLimit?: number }) {
   return (
     <>
       <AuthPhoneTop />
@@ -127,7 +151,7 @@ function Phone({ w, o }: { w: Wizard; o: Onboarding }) {
         <Text style={styles.subP}>A few quick steps to personalize your learning journey.</Text>
         <View style={styles.cardP}>
           <Text style={styles.hP}>1. I am a...</Text>
-          <Text style={styles.hSubP}>Choose the option that best describes you.</Text>
+          <Text style={styles.hSubP}>{o.roleFixed ? 'This is the account you signed up with.' : 'Choose the option that best describes you.'}</Text>
           <RoleCards w={w} o={o} phone />
         </View>
         <View style={styles.cardP}>
@@ -136,10 +160,10 @@ function Phone({ w, o }: { w: Wizard; o: Onboarding }) {
           <Select phone label={`Country: ${o.country.name}`} onPress={o.nextCountry} lead={<CountryFlag country={o.country} />}>
             <Text style={styles.selectText}>{o.country.name}</Text>
           </Select>
-          <Select phone label={`Curriculum: ${o.curriculum.code}`} onPress={o.nextCurriculum} lead={<Image decorative source={o.curriculum.crest} style={styles.crest} />}>
+          <Select phone label={`Curriculum: ${o.curriculum.code}`} onPress={o.nextCurriculum} lead={<Crest curriculum={o.curriculum} />}>
             <Text style={styles.selectSmall} numberOfLines={1}>
               <Text style={styles.selectStrong}>{o.curriculum.code}</Text>
-              {` (${o.curriculum.name})`}
+              {o.curriculum.name ? ` (${o.curriculum.name})` : ''}
             </Text>
           </Select>
         </View>
@@ -149,31 +173,86 @@ function Phone({ w, o }: { w: Wizard; o: Onboarding }) {
           <Select phone label={`Grade: ${o.grade}`} onPress={o.nextGrade}>
             <Text style={styles.selectText}>{o.grade}</Text>
           </Select>
-          <SubjectChips w={w} o={o} phone limit={4} />
+          <SubjectChips o={o} phone limit={chipLimit} />
         </View>
-        <Pressable style={styles.continueP} onPress={finish} accessibilityRole="button">
-          <Text style={styles.continueText}>Continue to Your Dashboard</Text>
-          <Icon name="arrowRight" size={16} color={Brand.surface} />
-        </Pressable>
+        <ContinueButton style={styles.continueP} onContinue={onContinue} busy={busy} />
       </PageScroll>
     </>
   );
 }
 
-/** Inventory 2: the 3-step onboarding wizard (role, country and curriculum, grade and subjects), built to its reference. */
+/**
+ * Inventory 2: the 3-step set-up wizard (role, country and curriculum, class and subjects), built to its
+ * reference. Sample builds draw the design's sample; real builds set up the signed-in account from its
+ * country's curriculum (GET/PUT /api/v1/curriculum/setup/), with its role fixed. Visitors sign up first.
+ */
 export default function GetStartedScreen() {
   const mock = useMemo(() => mockData(), []);
+  const sample = useMemo(() => (mock ? wizardFromSample(mock.publicPages.onboardingWizard) : null), [mock]);
   const { width } = useWindowDimensions();
-  if (!mock) return <PreviewScreen title="Let's set up Maple for you">{() => null}</PreviewScreen>;
-  return <WizardScreen w={mock.publicPages.onboardingWizard} desktop={width >= DESKTOP_MIN} />;
+  const desktop = width >= DESKTOP_MIN;
+  if (sample) return <WizardScreen w={sample} desktop={desktop} chipLimit={SAMPLE_PHONE_CHIPS} onContinue={() => router.push('/')} />;
+  return <AccountSetup desktop={desktop} />;
 }
 
-function WizardScreen({ w, desktop }: { w: Wizard; desktop: boolean }) {
+/** The signed-in account's set-up: saved, then on to its dashboard. */
+function AccountSetup({ desktop }: { desktop: boolean }) {
+  const { status } = useAuth();
+  // The static page is rendered before the session is known; draw the loading page until the browser takes over.
+  const mounted = useSyncExternalStore(NEVER_CHANGES, IN_BROWSER, ON_SERVER);
+  const setup = useSetupWizard(mounted && status === 'signedIn');
+  const save = useSaveSetup();
+
+  if (!mounted || status === 'restoring' || (status === 'signedIn' && setup.status === 'loading')) {
+    return (
+      <AuthPage title="Let’s set up your Maple experience">
+        <Loading label="Loading your set-up" />
+      </AuthPage>
+    );
+  }
+  if (status !== 'signedIn') {
+    return (
+      <AuthPage title="Let’s set up your Maple experience" sub="Create your account first. Set-up saves your curriculum, class and subjects to it.">
+        <View style={styles.actions}>
+          <Button label="Create an account" onPress={() => router.push('/sign-up')} />
+          <Button label="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
+        </View>
+      </AuthPage>
+    );
+  }
+  if (setup.status === 'failed') {
+    return (
+      <AuthPage title="We couldn’t load your set-up" sub="Check your connection and try again.">
+        <Button label="Try again" variant="secondary" onPress={setup.retry} />
+      </AuthPage>
+    );
+  }
+  if (setup.status !== 'ready') return null;
+  const w = setup.wizard;
+  if (w.countries.length === 0) {
+    return (
+      <AuthPage title="Nothing to set up yet" sub="Maple has no curriculum to choose from yet.">
+        <Button label="Go to your dashboard" onPress={() => router.replace('/')} />
+      </AuthPage>
+    );
+  }
+  const onContinue = async (o: Onboarding) => {
+    const choice = choiceOf(w, o.pick);
+    if (!choice) return;
+    const saved = await save.submit(choice);
+    if (saved.status === 'failed') return toast(saved.error.message);
+    if (saved.status === 'done') router.replace('/');
+  };
+  return <WizardScreen w={w} desktop={desktop} busy={save.busy} onContinue={onContinue} />;
+}
+
+function WizardScreen({ w, desktop, chipLimit, busy = false, onContinue }: { w: Wizard; desktop: boolean; chipLimit?: number; busy?: boolean; onContinue: (o: Onboarding) => void }) {
   const o = useOnboarding(w);
+  const go = () => onContinue(o);
   return (
     <LightOnly>
       <SafeAreaView style={desktop ? styles.sky : styles.phoneSafe} edges={['top', 'left', 'right']}>
-        {desktop ? <Desktop w={w} o={o} /> : <Phone w={w} o={o} />}
+        {desktop ? <Desktop w={w} o={o} onContinue={go} busy={busy} /> : <Phone w={w} o={o} onContinue={go} busy={busy} chipLimit={chipLimit} />}
       </SafeAreaView>
     </LightOnly>
   );
@@ -205,13 +284,14 @@ const styles = StyleSheet.create({
   selectText: { fontSize: 13.5, color: Brand.ink },
   selectSmall: { fontSize: 11.5, color: Brand.ink },
   selectStrong: { fontWeight: '600' },
-  crest: { width: 26, height: 26, borderRadius: 13 },
   gradeSelect: { height: 40 },
   gradeText: { fontSize: 14, fontWeight: '500', color: Brand.ink },
   summaryBox: { position: 'absolute', left: 867, top: 185, width: 251 },
   back: { position: 'absolute', left: 29, top: 881, width: 117, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.blueSoft },
   backText: { fontSize: 14.5, color: Brand.ink },
   continue: { position: 'absolute', left: 800, top: 881, width: 302, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 7, backgroundColor: Maple.blue },
+  busy: { opacity: 0.7 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 },
   continueText: { fontSize: 14.5, fontWeight: '500', color: Brand.surface },
   phoneSafe: { flex: 1, backgroundColor: Maple.blueSoft },
   phone: { gap: 14, padding: 16, paddingBottom: 32 },
