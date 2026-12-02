@@ -34,7 +34,6 @@ export const UNBUILT: readonly string[] = [
   '/digest',
   '/event',
   '/guardian-consent',
-  '/help',
   '/learn/billing',
   '/learn/live-room',
   '/p/digest/[token]',

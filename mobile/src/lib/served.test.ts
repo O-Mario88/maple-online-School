@@ -28,7 +28,8 @@ describe('the routes a real build does not serve (T-06, D2)', () => {
   });
 
   it('matches paths, dynamic segments and query strings', () => {
-    expect(isServed('/help')).toBe(false);
+    expect(isServed('/verify')).toBe(false);
+    expect(isServed('/help')).toBe(true);
     expect(isServed('/universities/kampala-lakes-university')).toBe(false);
     expect(isServed({ pathname: '/schools', params: { country: 'UG' } })).toBe(false);
     expect(isServed('/schools?q=kampala')).toBe(false);
@@ -40,6 +41,6 @@ describe('the routes a real build does not serve (T-06, D2)', () => {
   });
 
   it('serves everything in sample builds', () => {
-    expect(isServed('/help', true)).toBe(true);
+    expect(isServed('/verify', true)).toBe(true);
   });
 });

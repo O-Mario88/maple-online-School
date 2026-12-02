@@ -26,16 +26,25 @@ interface PreviewScreenProps {
  * deployment build (no mock data) it says "Coming soon" instead.
  */
 export function PreviewScreen({ publicNav = false, ...props }: PreviewScreenProps) {
-  const { width } = useWindowDimensions();
   if (!publicNav) return <PreviewBody {...props} />;
   return (
-    <LightOnly>
-    <View style={styles.public}>
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.nav}>
-        <HomeNav wide={width >= PUBLIC_WIDE} />
-      </SafeAreaView>
+    <PublicFrame>
       <PreviewBody {...props} />
-    </View>
+    </PublicFrame>
+  );
+}
+
+/** The public site's top bar above a page, in the light theme the public site uses. */
+export function PublicFrame({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  return (
+    <LightOnly>
+      <View style={styles.public}>
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.nav}>
+          <HomeNav wide={width >= PUBLIC_WIDE} />
+        </SafeAreaView>
+        {children}
+      </View>
     </LightOnly>
   );
 }
