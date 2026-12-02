@@ -164,6 +164,19 @@ Offline downloads, the Overview/Resources/Discussion/Study Squad tabs, module fi
 chips, the class average, the end date, "in progress" and the subject's career links stay hidden until Maple has
 them; `LiveCourse` is deleted.
 
+The learner home `/` follows, redrawn from Edwin's Dec 2026 desktop and phone designs (04a00ed API, dd51b19 seed,
+e9b6102 app). `GET /api/v1/learner/home/` gives what no other endpoint has: the term average the learner aims for
+(set from the goal card, 75% to 100%, `PUT /api/v1/learner/home/goal/`), their learning streak (days in a row,
+Kampala time, with a lesson attended, work handed in or the library opened), the book they are reading, the
+recorded lessons of their classes they haven't attended and the home's pictures. The rest comes from the
+endpoints the old home used: work to do and marked, live classes this week, the next live class (Join Class from
+15 minutes before), each marked subject and the school's three newest announcements. Phones get the design's
+tabs Home, Subjects, Classes, Library and More (Subjects is the course page, now shown in real builds), and the
+half-width card pairs stack below the design's 430 pt width. The weekly change in the average and achievements stay
+hidden until Maple has them; `LiveHome` and the old learner home views are deleted. Still to do on this page: the
+weekly allowance of two live classes for learners who haven't paid after their free month. The desktop top bar
+still shows the old learner menu, not the design's Home, Classes, Assignments, Library, Network, More.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
