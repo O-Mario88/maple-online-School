@@ -123,6 +123,11 @@ func run() error {
 		return fmt.Errorf("parent claim code: %w", err)
 	}
 	fmt.Printf("Stored an open parent claim code, %s.\n", claim)
+	class, err := seedSetup(ctx, pool, exported, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("set-up wizard: %w", err)
+	}
+	fmt.Printf("Stored the design learner's set-up (%s).\n", class)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
