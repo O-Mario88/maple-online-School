@@ -201,6 +201,21 @@ the paper's facts. From 1280 wide the side column and the bar's search box show;
 card and facts sit side by side under the paper; phones fold the tools and the hint. The hero, crest and figure
 pictures are crops of the reference.
 
+The public For Schools page `/schools` follows (ed6dc4f API, seed and app), built to Edwin's Dec 2026 reference.
+`GET /api/v1/site/schools/` needs no sign-in. Site content `schools` holds the page's words: the hero and its
+promises, the six features, the calculator's words, the preview heading and the 15-minute setup steps, with the hero
+photo as a site image. The calculator prices each school plan on sale (`access_plans`, payer `school`) per learner a
+month for the number of students typed. The curriculum preview reads each open country's curricula: per education
+level, the class and subject with the most topics, up to 8 topics in order, each with its objectives from the
+track's active version. The design database stores two NCDC samples (P7 and S1 Mathematics). The reference's
+invented "Real Results" figures, school logos and returns are left out; a demo link shows only when it opens a
+Maple page (none is stored yet). Start 15-Minute Setup opens sign-up with School chosen (`/sign-up?role=school`).
+From 1280 wide the calculator sits beside the hero, the six features share one row and the setup card sits beside
+the preview; from 1024 the features go three to a row and the calculator and setup pair up above the preview;
+phones stack everything. The old schools sections, ROI calculator and curriculum preview are deleted, and the
+pricing page's "See school plans" now shows. The hero still uses the earlier classroom photo until the
+reference's photo and handwritten note are cropped.
+
 The shared public top bar (`HomeNav`) no longer runs its links into its buttons. It measures its free room and
 each link and shows the links that fit, in order; the rest go under a "More" menu (`NavMore`) that lists them under
 it and marks the page's section. Below 1280 the bar tightens its margins and shows the language button as its globe,
@@ -236,7 +251,7 @@ school they're in a class at, opens every live class. Bootcamps and tutoring are
 | 18 | `/pay/[token]` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 19 | `/qr-login` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
 | 20 | `/qr-sign-in` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
-| 21 | `/schools` | Public & shared | Not served (Page not found) | To wire |
+| 21 | `/schools` | Public & shared | Wired to the API (ed6dc4f) | Done |
 | 22 | `/schools/pricing` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 23 | `/shorts` | Public & shared | Not served (Page not found) | Waiting: short-video hosting |
 | 24 | `/universities` | Public & shared | Not served (Page not found) | Waiting: the higher-education directory (D3) |
@@ -465,7 +480,7 @@ school they're in a class at, opens every live class. Bootcamps and tutoring are
 | `/report-concern` | learner | served | Learner top bar / role sidebar |
 | `/report/[id]` | learner, parent, teacher, school | served | Sidebar |
 | `/reset-password` | visitor | served | Auth |
-| `/schools` | visitor | not served | Public (top bar) |
+| `/schools` | visitor | served | Public (top bar) |
 | `/schools/pricing` | visitor | not served | Public (top bar) |
 | `/shorts` | visitor | not served | Public (top bar) |
 | `/sign-in` | visitor | served | Auth |
