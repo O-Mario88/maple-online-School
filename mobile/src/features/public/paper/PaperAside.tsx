@@ -5,16 +5,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
-import type { MockData } from '@/mock';
-import type { PastPaperEntry } from '@/mock/public';
 
 import { Brand, CARD_SHADOW } from '../palette';
+import type { Paper, PaperVideo } from './paper';
 import { Maple } from '@/constants/maple';
 
-type Pages = MockData['publicPages']['pastPaperPages'];
-
 /** "Complete this past paper": what an account unlocks, then sign up or sign in. */
-export function CompletePaper({ benefits }: { benefits: Pages['benefits'] }) {
+export function CompletePaper({ benefits }: { benefits: readonly string[] }) {
   return (
     <View style={styles.card}>
       <Text style={styles.title} accessibilityRole="header">
@@ -39,7 +36,7 @@ export function CompletePaper({ benefits }: { benefits: Pages['benefits'] }) {
 }
 
 /** The paper's facts: board, level, subject, year, marks, duration, files and language. */
-export function PaperInfo({ paper }: { paper: PastPaperEntry }) {
+export function PaperInfo({ paper }: { paper: Paper }) {
   const facts: { label: string; value: string; icon: IconName; tint: string }[] = [
     { label: 'Board', value: paper.boardName.split(' ').length > 3 ? paper.title.split(' ')[0] : paper.boardName, icon: 'school', tint: Maple.blue },
     { label: 'Level', value: paper.level, icon: 'chart', tint: Maple.blue },
@@ -81,7 +78,7 @@ export function PaperInfo({ paper }: { paper: PastPaperEntry }) {
 /** Video lessons and revision linked to the paper's topics. */
 const RELATED_TABS = ['Video Lessons', 'Topic Revision', 'Similar Papers'] as const;
 
-export function RelatedResources({ videos }: { videos: Pages['videos'] }) {
+export function RelatedResources({ videos }: { videos: readonly PaperVideo[] }) {
   const [tab, setTab] = useState<(typeof RELATED_TABS)[number]>('Video Lessons');
   return (
     <View style={styles.card}>

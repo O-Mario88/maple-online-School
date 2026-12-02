@@ -514,6 +514,8 @@ export interface PastPaperEntry {
     marks: number;
     parts: readonly { label: string; text: string }[];
     figure: number | null;
+    /** What the figure shows, for screen readers. */
+    figureLabel: string;
     expected: readonly { part: string; value: number; marks: number }[];
     solution: readonly string[];
     hint: string;
@@ -524,6 +526,7 @@ export interface PastPaperEntry {
 const paper = (p: PastPaperEntry): PastPaperEntry => p;
 
 export const pastPaperPages = {
+  sub: 'Real exam. Real experience. Real results.',
   boards: [
     { label: 'UNEB (Uganda)', href: '/past-papers/uneb-uce/mathematics/2025' },
     { label: 'KCSE (Kenya)', href: '/past-papers/kcse/mathematics/2024' },
@@ -550,6 +553,7 @@ export const pastPaperPages = {
           { label: '(b)', text: 'Use your answer in (a) to find the area of triangle ABC.' },
         ],
         figure: photos.paperQ1Figure,
+        figureLabel: 'Right-angled triangle ABC with AB = 6 cm, BC = 8 cm and the right angle at B',
         expected: [{ part: '(a)', value: 10, marks: 5 }, { part: '(b)', value: 24, marks: 5 }],
         solution: ['(a) AC² = AB² + BC² = 6² + 8² = 36 + 64 = 100, so AC = 10 cm.', '(b) Area = ½ × base × height = ½ × 8 × 6 = 24 cm².'],
         hint: 'Angle B is a right angle, so Pythagoras applies: AC² = AB² + BC².',
@@ -558,27 +562,27 @@ export const pastPaperPages = {
     }),
     paper({
       board: 'uneb-ple', subject: 'mathematics', year: '2025', title: 'UNEB PLE Mathematics 2025', boardName: 'Uganda National Examinations Board', exam: 'PLE (P7)', subjectName: 'Mathematics', crest: photos.paperCrest, flag: '🇺🇬', level: 'PLE (P7)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 32, files: 'Question paper, Marking guide',
-      q1: { marks: 2, parts: [{ label: '', text: 'Work out: 3/4 + 2/3. Give your answer as a mixed number.' }], figure: null, expected: [{ part: 'Answer', value: 1, marks: 1 }, { part: 'Fraction part', value: 5, marks: 1 }], solution: ['3/4 + 2/3 = 9/12 + 8/12 = 17/12 = 1 5/12.'], hint: 'Find a common denominator first: 12 works for 4 and 3.' },
+      q1: { marks: 2, parts: [{ label: '', text: 'Work out: 3/4 + 2/3. Give your answer as a mixed number.' }], figure: null, figureLabel: '', expected: [{ part: 'Answer', value: 1, marks: 1 }, { part: 'Fraction part', value: 5, marks: 1 }], solution: ['3/4 + 2/3 = 9/12 + 8/12 = 17/12 = 1 5/12.'], hint: 'Find a common denominator first: 12 works for 4 and 3.' },
       formulae: ['Area of a rectangle = length × width', 'Perimeter = sum of all sides', 'Simple interest = P × R × T ÷ 100'],
     }),
     paper({
       board: 'uneb-uace', subject: 'mathematics', year: '2024', title: 'UNEB UACE Mathematics 2024', boardName: 'Uganda National Examinations Board', exam: 'UACE (S6)', subjectName: 'Mathematics', crest: photos.paperCrest, flag: '🇺🇬', level: 'UACE (S6)', totalMarks: 120, duration: '3 hours', questions: 16, files: 'Paper 1, Paper 2, Marking Scheme',
-      q1: { marks: 5, parts: [{ label: '', text: 'Solve the equation 2x² − 7x + 3 = 0.' }], figure: null, expected: [{ part: 'x = 3', value: 3, marks: 3 }, { part: 'x = ½', value: 0.5, marks: 2 }], solution: ['(2x − 1)(x − 3) = 0, so x = ½ or x = 3.'], hint: 'Factorise: look for two numbers that multiply to 6 and add to −7.' },
+      q1: { marks: 5, parts: [{ label: '', text: 'Solve the equation 2x² − 7x + 3 = 0.' }], figure: null, figureLabel: '', expected: [{ part: 'x = 3', value: 3, marks: 3 }, { part: 'x = ½', value: 0.5, marks: 2 }], solution: ['(2x − 1)(x − 3) = 0, so x = ½ or x = 3.'], hint: 'Factorise: look for two numbers that multiply to 6 and add to −7.' },
       formulae: ['x = (−b ± √(b² − 4ac)) ÷ 2a', 'd/dx(xⁿ) = nxⁿ⁻¹', '∫xⁿ dx = xⁿ⁺¹ ÷ (n + 1) + C'],
     }),
     paper({
       board: 'kcse', subject: 'mathematics', year: '2024', title: 'KCSE Mathematics 2024', boardName: 'Kenya National Examinations Council', exam: 'KCSE (Form 4)', subjectName: 'Mathematics', crest: null, flag: '🇰🇪', level: 'KCSE (Form 4)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 24, files: 'Paper 1, Paper 2, Marking Scheme',
-      q1: { marks: 3, parts: [{ label: '', text: 'Evaluate (−12 ÷ 3 + 8 × 2) ÷ (6 − 2 × 5).' }], figure: null, expected: [{ part: 'Answer', value: -3, marks: 3 }], solution: ['Top: −4 + 16 = 12. Bottom: 6 − 10 = −4. So 12 ÷ −4 = −3.'], hint: 'Work out the top and the bottom separately, using BODMAS.' },
+      q1: { marks: 3, parts: [{ label: '', text: 'Evaluate (−12 ÷ 3 + 8 × 2) ÷ (6 − 2 × 5).' }], figure: null, figureLabel: '', expected: [{ part: 'Answer', value: -3, marks: 3 }], solution: ['Top: −4 + 16 = 12. Bottom: 6 − 10 = −4. So 12 ÷ −4 = −3.'], hint: 'Work out the top and the bottom separately, using BODMAS.' },
       formulae: ['Area of a trapezium = ½(a + b)h', 'Volume of a cylinder = πr²h', 'Compound interest: A = P(1 + r/100)ⁿ'],
     }),
     paper({
       board: 'waec', subject: 'mathematics', year: '2024', title: 'WAEC Mathematics 2024', boardName: 'West African Examinations Council', exam: 'WASSCE (SS3)', subjectName: 'Mathematics', crest: null, flag: '🌍', level: 'WASSCE (SS3)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 13, files: 'Objective, Theory, Marking Scheme',
-      q1: { marks: 4, parts: [{ label: '', text: 'Simplify 2⁵ × 2³ ÷ 2⁴.' }], figure: null, expected: [{ part: 'Answer', value: 16, marks: 4 }], solution: ['2⁵⁺³⁻⁴ = 2⁴ = 16.'], hint: 'When multiplying powers of the same base, add the indices; when dividing, subtract.' },
+      q1: { marks: 4, parts: [{ label: '', text: 'Simplify 2⁵ × 2³ ÷ 2⁴.' }], figure: null, figureLabel: '', expected: [{ part: 'Answer', value: 16, marks: 4 }], solution: ['2⁵⁺³⁻⁴ = 2⁴ = 16.'], hint: 'When multiplying powers of the same base, add the indices; when dividing, subtract.' },
       formulae: ['aᵐ × aⁿ = aᵐ⁺ⁿ', 'aᵐ ÷ aⁿ = aᵐ⁻ⁿ', 'Sum of angles in a triangle = 180°'],
     }),
     paper({
       board: 'igcse', subject: 'mathematics', year: '2024', title: 'Cambridge IGCSE Mathematics 2024', boardName: 'Cambridge Assessment International Education', exam: 'IGCSE (Extended)', subjectName: 'Mathematics', crest: null, flag: '🇬🇧', level: 'IGCSE (Extended)', totalMarks: 130, duration: '2 hours', questions: 22, files: 'Paper 2, Paper 4, Mark Scheme',
-      q1: { marks: 2, parts: [{ label: '', text: 'Write 0.000 4507 in standard form.' }], figure: null, expected: [{ part: 'Number', value: 4.507, marks: 1 }, { part: 'Power', value: -4, marks: 1 }], solution: ['0.000 4507 = 4.507 × 10⁻⁴.'], hint: 'Move the decimal point until there is one non-zero digit before it, and count the moves.' },
+      q1: { marks: 2, parts: [{ label: '', text: 'Write 0.000 4507 in standard form.' }], figure: null, figureLabel: '', expected: [{ part: 'Number', value: 4.507, marks: 1 }, { part: 'Power', value: -4, marks: 1 }], solution: ['0.000 4507 = 4.507 × 10⁻⁴.'], hint: 'Move the decimal point until there is one non-zero digit before it, and count the moves.' },
       formulae: ['Standard form: a × 10ⁿ, where 1 ≤ a < 10', 'Speed = distance ÷ time', 'sin θ = opposite ÷ hypotenuse'],
     }),
   ] as readonly PastPaperEntry[],

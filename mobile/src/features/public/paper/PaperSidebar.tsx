@@ -1,49 +1,59 @@
-import { type Href, router } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 
 import { Brand } from '../palette';
+import type { PaperLink } from './paper';
 import { Maple } from '@/constants/maple';
 
 const NAVY = Maple.navy;
 const NAVY_ON = Maple.blueHover;
 
 interface Props {
-  boards: readonly { label: string; href: string }[];
-  subjects: readonly string[];
-  activeBoardHref: string;
-  activeSubject: string;
+  boards: readonly PaperLink[];
+  subjects: readonly PaperLink[];
+}
+
+function Item({ link, icon }: { link: PaperLink; icon: 'school' | 'book' }) {
+  const glyph = icon === 'book' && link.active ? 'chart' : icon;
+  const body = (
+    <>
+      <Icon name={glyph} size={18} color={Brand.surface} />
+      <Text style={styles.label}>{link.label}</Text>
+    </>
+  );
+  const { href } = link;
+  if (!href) {
+    return (
+      <View style={[styles.item, link.active && styles.itemOn]} accessibilityState={{ selected: link.active }}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable style={[styles.item, link.active && styles.itemOn]} onPress={() => router.push(href)} accessibilityRole="link" accessibilityState={{ selected: link.active }}>
+      {body}
+    </Pressable>
+  );
 }
 
 /** The dark left sidebar: exam boards, then subjects. */
-export function PaperSidebar({ boards, subjects, activeBoardHref, activeSubject }: Props) {
+export function PaperSidebar({ boards, subjects }: Props) {
   return (
     <ScrollView style={styles.side} contentContainerStyle={styles.inner}>
       <Text style={styles.heading}>Past Papers</Text>
-      <Pressable style={styles.item} onPress={() => router.push('/explore')} accessibilityRole="link">
+      <Pressable style={styles.item} onPress={() => router.push({ pathname: '/explore', params: { kind: 'paper' } })} accessibilityRole="link">
         <Icon name="grid" size={18} color={Brand.surface} />
         <Text style={styles.label}>Overview</Text>
       </Pressable>
-      {boards.map((b) => {
-        const on = b.href === activeBoardHref;
-        return (
-          <Pressable key={b.href} style={[styles.item, on && styles.itemOn]} onPress={() => router.push(b.href as Href)} accessibilityRole="link" accessibilityState={{ selected: on }}>
-            <Icon name="school" size={18} color={Brand.surface} />
-            <Text style={styles.label}>{b.label}</Text>
-          </Pressable>
-        );
-      })}
+      {boards.map((b) => (
+        <Item key={b.label} link={b} icon="school" />
+      ))}
       <Text style={[styles.heading, styles.subjectsHeading]}>Subjects</Text>
-      {subjects.map((s) => {
-        const on = s === activeSubject;
-        return (
-          <View key={s} style={[styles.item, on && styles.itemOn]} accessibilityState={{ selected: on }}>
-            <Icon name={on ? 'chart' : 'book'} size={18} color={Brand.surface} />
-            <Text style={styles.label}>{s}</Text>
-          </View>
-        );
-      })}
+      {subjects.map((s) => (
+        <Item key={s.label} link={s} icon="book" />
+      ))}
     </ScrollView>
   );
 }

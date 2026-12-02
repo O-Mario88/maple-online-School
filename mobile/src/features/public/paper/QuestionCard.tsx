@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { type Mark, markAnswer } from '@/lib/past-paper';
-import type { PastPaperEntry } from '@/mock/public';
 
 import { Brand, CARD_SHADOW } from '../palette';
+import type { Paper } from './paper';
 import { Maple } from '@/constants/maple';
 
 /** Question 1, free: the question, its figure, an answer box, auto-marking and the worked solution. */
-export function QuestionCard({ paper }: { paper: PastPaperEntry }) {
+export function QuestionCard({ paper }: { paper: Paper }) {
   const q = paper.q1;
   const [answer, setAnswer] = useState('');
   const [mark, setMark] = useState<Mark | null>(null);
@@ -41,7 +41,7 @@ export function QuestionCard({ paper }: { paper: PastPaperEntry }) {
       {q.parts.map((p, i) => (
         <View key={p.label || i} style={styles.gap}>
           <Text style={styles.question}>{p.label ? `${p.label}  ${p.text}` : p.text}</Text>
-          {i === 0 && q.figure ? <Image source={q.figure} style={styles.figure} contentFit="contain" accessibilityLabel="Right-angled triangle ABC with AB = 6 cm, BC = 8 cm and the right angle at B" /> : null}
+          {i === 0 && q.figure ? <Image source={q.figure} style={styles.figure} contentFit="contain" accessibilityLabel={q.figureLabel || 'The figure for this question'} /> : null}
         </View>
       ))}
       <View style={styles.editor}>

@@ -50,14 +50,19 @@ function Calculator() {
   );
 }
 
-/** Tools, the paper's formula sheet, and a calculator. */
-export function ToolsCard({ formulae }: { formulae: readonly string[] }) {
-  const [tab, setTab] = useState<Tab>('tools');
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'tools', label: 'Tools' },
-    { key: 'formulae', label: 'Formulae' },
-    { key: 'calculator', label: 'Calculator' },
-  ];
+const ALL_TABS: readonly { key: Tab; label: string }[] = [
+  { key: 'tools', label: 'Tools' },
+  { key: 'formulae', label: 'Formulae' },
+  { key: 'calculator', label: 'Calculator' },
+];
+
+/**
+ * Tools, the paper's formula sheet, and a calculator. The design's tool grid (drawing, ruler,
+ * protractor…) is the sample's only: real builds show the formula sheet and calculator that work.
+ */
+export function ToolsCard({ formulae, withToolGrid }: { formulae: readonly string[]; withToolGrid: boolean }) {
+  const [tab, setTab] = useState<Tab>(withToolGrid ? 'tools' : 'formulae');
+  const tabs = withToolGrid ? ALL_TABS : ALL_TABS.filter((t) => t.key !== 'tools');
   return (
     <View style={styles.card}>
       <View style={styles.tabs} accessibilityRole="tablist">
@@ -82,6 +87,7 @@ export function ToolsCard({ formulae }: { formulae: readonly string[] }) {
       ) : null}
       {tab === 'formulae' ? (
         <View style={styles.formulae}>
+          {formulae.length === 0 ? <Text style={styles.toolText}>This paper has no formula sheet.</Text> : null}
           {formulae.map((f) => (
             <Text key={f} style={styles.formula}>
               {f}

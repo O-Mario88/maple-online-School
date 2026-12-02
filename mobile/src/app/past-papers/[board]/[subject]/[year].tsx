@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, Vi
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button, EmptyState } from '@/components/ui';
+import { Button, EmptyState, Loading } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { PhoneBar } from '@/features/public/PhoneBar';
 import { crumbHref, HomeNav, PAPER_LINKS } from '@/features/public/HomeNav';
@@ -15,11 +15,11 @@ import { CompletePaper, PaperInfo, RelatedResources } from '@/features/public/pa
 import { PaperSidebar } from '@/features/public/paper/PaperSidebar';
 import { HintCard, QuestionCard } from '@/features/public/paper/QuestionCard';
 import { ToolsCard } from '@/features/public/paper/ToolsCard';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { type PaperPage, samplePaperPage } from '@/features/public/paper/paper';
+import { usePastPaper } from '@/features/public/paper/paper-api';
 import { LightOnly } from '@/hooks/use-theme';
 import { clockOf } from '@/lib/classroom';
 import { mockData } from '@/lib/mock';
-import { findPaper } from '@/lib/past-paper';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -48,13 +48,61 @@ function longClock(seconds: number): string {
   return c.split(':').length === 2 ? `00:${c.padStart(5, '0')}` : c.padStart(8, '0');
 }
 
+type Params = { board?: string; subject?: string; year?: string };
+
+/** The bar and a message, for a paper that is loading, missing or didn't load. */
+function Notice({ wide, children }: { wide: boolean; children: React.ReactNode }) {
+  return (
+    <LightOnly>
+      <SafeAreaView style={styles.safe}>
+        <HomeNav wide={wide} active="Past Papers" />
+        {children}
+      </SafeAreaView>
+    </LightOnly>
+  );
+}
+
+function Missing({ wide }: { wide: boolean }) {
+  return (
+    <Notice wide={wide}>
+      <EmptyState icon="search" title="We don't have that paper yet" body="Try another year or board, or browse every past paper." action={<Button label="Browse past papers" variant="secondary" compact onPress={() => router.push({ pathname: '/explore', params: { kind: 'paper' } })} />} />
+    </Notice>
+  );
+}
+
+/** A real build: the published paper at this address, from the API. */
+function LivePastPaper({ board, subject, year, wide }: Params & { wide: boolean }) {
+  const state = usePastPaper(board, subject, year);
+  if (state.status === 'ready') return <PaperView page={state.page} sample={false} />;
+  if (state.status === 'missing') return <Missing wide={wide} />;
+  return (
+    <Notice wide={wide}>
+      {state.status === 'loading' ? <Loading label="Loading the past paper" /> : null}
+      {state.status === 'failed' ? (
+        <EmptyState icon="alert" title="The past paper didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={state.retry} />} />
+      ) : null}
+    </Notice>
+  );
+}
+
 /**
  * Inventory 6: a search-indexed page for one past exam. Question 1 is free
- * to answer and mark; the rest of the paper needs a free account.
+ * to answer and mark; the rest of the paper needs a free account. Sample
+ * builds draw mock/public.ts; real builds draw the published paper.
  */
 export default function PastPaperScreen() {
-  const { board, subject, year } = useLocalSearchParams<{ board?: string; subject?: string; year?: string }>();
-  const mock = useMemo(() => mockData(), []);
+  const { board, subject, year } = useLocalSearchParams<Params>();
+  const sample = useMemo(() => mockData()?.publicPages.pastPaperPages, []);
+  const { width } = useWindowDimensions();
+  const wide = width >= PUBLIC_WIDE;
+  if (!sample) return <LivePastPaper board={board} subject={subject} year={year} wide={wide} />;
+  const page = samplePaperPage(sample, board, subject, year);
+  return page ? <PaperView page={page} sample /> : <Missing wide={wide} />;
+}
+
+/** The page as the design draws it; the sample also shows the design's tool grid and video lessons. */
+function PaperView({ page, sample }: { page: PaperPage; sample: boolean }) {
+  const { paper } = page;
   const { width } = useWindowDimensions();
   const wide = width >= PUBLIC_WIDE;
   const [seconds, resetClock] = useStopwatch();
@@ -62,22 +110,8 @@ export default function PastPaperScreen() {
   const [tab, setTab] = useState<(typeof PAPER_TABS)[number]>('Paper 1');
   const [toolsOpen, setToolsOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
-
-  if (!mock) return <PreviewScreen title="Past paper">{() => null}</PreviewScreen>;
-  const pages = mock.publicPages.pastPaperPages;
-  const paper = findPaper(pages.papers, board, subject, year);
-  const here = `/past-papers/${board}/${subject}/${year}`;
-
-  if (!paper) {
-    return (
-      <LightOnly>
-        <SafeAreaView style={styles.safe}>
-          <HomeNav wide={wide} active="Past Papers" />
-          <EmptyState icon="search" title="We don't have that paper yet" body="Try another year or board, or browse every past paper." action={<Button label="Browse past papers" variant="secondary" compact onPress={() => router.push('/explore')} />} />
-        </SafeAreaView>
-      </LightOnly>
-    );
-  }
+  const here = `/past-papers/${paper.board}/${paper.subject}/${paper.year}`;
+  const shownQuestions = Math.min(paper.questions, wide ? SHOWN_QUESTIONS : PHONE_QUESTIONS);
 
   const description = `Practise ${paper.title} online: answer Question 1 free with instant marking and a worked solution, then unlock the full paper and marking scheme on Maple.`;
   const share = async () => {
@@ -116,9 +150,9 @@ export default function PastPaperScreen() {
         )}
       </Text>
       <View style={styles.hero}>
-        {wide ? (
+        {wide && page.hero ? (
           <>
-            <Image decorative source={pages.heroPhoto} style={styles.heroPhoto} contentFit="cover" />
+            <Image decorative source={page.hero} style={styles.heroPhoto} contentFit="cover" />
             <View style={styles.heroFade} />
           </>
         ) : null}
@@ -128,7 +162,7 @@ export default function PastPaperScreen() {
             <Text style={[styles.heroTitle, wide && styles.heroTitleWide]} {...PAGE_TITLE}>
               {paper.title}
             </Text>
-            <Text style={styles.heroSub}>Real exam. Real experience. Real results.</Text>
+            {page.sub ? <Text style={styles.heroSub}>{page.sub}</Text> : null}
             <View style={styles.facts}>
               {shownFacts.map((f) => (
                 <View key={f.text} style={styles.fact}>
@@ -175,14 +209,16 @@ export default function PastPaperScreen() {
 
       <View style={styles.numbersRow}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.numbers}>
-          {Array.from({ length: wide ? SHOWN_QUESTIONS : PHONE_QUESTIONS }, (_, i) => i + 1).map((n) => (
+          {Array.from({ length: shownQuestions }, (_, i) => i + 1).map((n) => (
             <Pressable key={n} style={[styles.num, n === 1 && styles.numOn]} onPress={() => setLocked(n === 1 ? null : n)} accessibilityRole="button" accessibilityLabel={n === 1 ? 'Question 1, free' : `Question ${n}, needs a free account`}>
               <Text style={[styles.numText, n === 1 && styles.numTextOn]}>{String(n)}</Text>
             </Pressable>
           ))}
-          <View style={styles.num}>
-            <Text style={styles.numText}>…</Text>
-          </View>
+          {paper.questions > shownQuestions ? (
+            <View style={styles.num}>
+              <Text style={styles.numText}>…</Text>
+            </View>
+          ) : null}
           <Pressable style={styles.num} onPress={() => setLocked(2)} accessibilityRole="button" accessibilityLabel="Next question">
             <Icon name="chevronRight" size={16} color={Brand.ink} />
           </Pressable>
@@ -202,7 +238,7 @@ export default function PastPaperScreen() {
       {locked ? (
         <View style={styles.lockedNote} accessibilityLiveRegion="polite">
           <Icon name="lock" size={16} color={Brand.blue} />
-          <Text style={styles.lockedText}>{`Question ${locked} is in the full paper. Create a free account to keep going; your answer to Question 1 is saved.`}</Text>
+          <Text style={styles.lockedText}>{`Question ${locked} is in the full paper. Create a free account to keep going.`}</Text>
           <Pressable onPress={() => router.push('/sign-up')} accessibilityRole="button">
             <Text style={styles.link}>Create account →</Text>
           </Pressable>
@@ -215,7 +251,7 @@ export default function PastPaperScreen() {
         </View>
         {wide ? (
           <View style={[styles.toolsCol, styles.toolsColWide]}>
-            <ToolsCard formulae={paper.formulae} />
+            <ToolsCard formulae={paper.formulae} withToolGrid={sample} />
             <HintCard hint={paper.q1.hint} />
           </View>
         ) : (
@@ -226,7 +262,7 @@ export default function PastPaperScreen() {
               <Text style={styles.foldText}>Tools</Text>
               <Icon name={toolsOpen ? 'chevronDown' : 'chevronRight'} size={16} color={Brand.ink} />
             </Pressable>
-            {toolsOpen ? <ToolsCard formulae={paper.formulae} /> : null}
+            {toolsOpen ? <ToolsCard formulae={paper.formulae} withToolGrid={sample} /> : null}
             <Pressable style={[styles.fold, styles.foldHint]} onPress={() => setHintOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: hintOpen }}>
               <Text style={styles.bulb}>💡</Text>
               <Text style={styles.foldText}>Need a hint?</Text>
@@ -259,9 +295,9 @@ export default function PastPaperScreen() {
 
   const aside = (
     <View style={[styles.aside, wide && styles.asideWide]}>
-      <CompletePaper benefits={pages.benefits} />
+      <CompletePaper benefits={page.benefits} />
       <PaperInfo paper={paper} />
-      <RelatedResources videos={pages.videos} />
+      {page.videos.length > 0 ? <RelatedResources videos={page.videos} /> : null}
     </View>
   );
 
@@ -283,7 +319,7 @@ export default function PastPaperScreen() {
             <PageScroll style={styles.body}>
               <RefScale width={width} refWidth={PAPER_REF_WIDTH}>
                 <View style={styles.deskRow}>
-                  <PaperSidebar boards={pages.boards} subjects={pages.subjects} activeBoardHref={here} activeSubject={paper.subjectName} />
+                  <PaperSidebar boards={page.boards} subjects={page.subjects} />
                   <View style={styles.deskPage}>
                     {main}
                     {aside}
