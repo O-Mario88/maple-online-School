@@ -267,6 +267,13 @@ item now says whether it has a course page (`has_page`); learner and public Expl
 leads to Subject not found. The generic `LiveExplore` screen is deleted. Checked in a real export at 375, 320 and
 1440 wide as a learner.
 
+The learner's lesson page (f3110d5) is the design drawn from a class lesson (its title, class and topic) and its
+recordings: the video opens the newest recording, or joins the lesson's booked live class, or says there is no
+recording yet; with no lesson named it opens the learner's most recent one. Recordings open in the browser, since
+Maple doesn't host video yet. Chapters, the transcript, video qualities and the quick check have no record and are
+hidden; the sample's chapters no longer say they were made by AI. The generic `LiveLessonDetail` screen is deleted.
+Checked in a real export at 390, 320 and 1440 wide as a learner.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -300,7 +307,7 @@ leads to Subject not found. The generic `LiveExplore` screen is deleted. Checked
 | 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | Wired (460241d) |
 | 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | Wired (b2b80b3) |
 | 31 | `/learn/explore` | Learner | Design on the API | Wired (e02a85d) |
-| 32 | `/learn/lesson` | Learner | Generic screen on the API (not the design) | To wire |
+| 32 | `/learn/lesson` | Learner | Design on the API | Wired (f3110d5) |
 | 33 | `/learn/lessons` | Learner | Generic screen on the API (not the design) | To wire |
 | 34 | `/learn/library/[id]` | Learner | Generic screen on the API (not the design) | To wire |
 | 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
