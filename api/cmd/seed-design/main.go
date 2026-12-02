@@ -128,6 +128,11 @@ func run() error {
 		return fmt.Errorf("set-up wizard: %w", err)
 	}
 	fmt.Printf("Stored the design learner's set-up (%s).\n", class)
+	answers, err := seedHelp(ctx, pool, exported)
+	if err != nil {
+		return fmt.Errorf("help centre: %w", err)
+	}
+	fmt.Printf("Stored the help centre: %d answers.\n", answers)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
