@@ -43,6 +43,13 @@ export function signUpProblem(form: SignUpForm): string | null {
 /** Who is signing up, as the sign-up page's role cards name them. */
 export type SignUpRole = 'learner' | 'parent' | 'teacher' | 'school';
 
+const SIGN_UP_ROLES: readonly SignUpRole[] = ['learner', 'parent', 'teacher', 'school'];
+
+/** The role a sign-up link asks for (/sign-up?role=school); a learner when it names none sign-up offers. */
+export function roleFromLink(role: string | string[] | undefined): SignUpRole {
+  return SIGN_UP_ROLES.find((r) => r === role) ?? 'learner';
+}
+
 /** The account role the API creates, or null for parents, who join by claiming their child. */
 export function apiRole(role: SignUpRole): 'student' | 'teacher' | 'institution' | null {
   return role === 'learner' ? 'student' : role === 'teacher' ? 'teacher' : role === 'school' ? 'institution' : null;

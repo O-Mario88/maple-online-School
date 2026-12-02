@@ -50,6 +50,7 @@
   "/register/[id]",
   "/report/[id]",
   "/reset-password",
+  "/schools",
   "/sign-in",
   "/sign-up",
   "/teach/grading",

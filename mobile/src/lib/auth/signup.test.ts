@@ -1,4 +1,4 @@
-import { apiRole, needsGuardian, newAccountProblem, parseDob, passwordProblem, signUpProblem } from './signup';
+import { apiRole, needsGuardian, newAccountProblem, parseDob, passwordProblem, roleFromLink, signUpProblem } from './signup';
 
 const TODAY = new Date(2026, 9, 31);
 
@@ -30,6 +30,19 @@ describe('apiRole', () => {
     expect(apiRole('teacher')).toBe('teacher');
     expect(apiRole('school')).toBe('institution');
     expect(apiRole('parent')).toBeNull();
+  });
+});
+
+describe('roleFromLink', () => {
+  it('opens sign-up on the role a link names, such as School from the For Schools page', () => {
+    expect(roleFromLink('school')).toBe('school');
+    expect(roleFromLink('teacher')).toBe('teacher');
+  });
+
+  it('starts as a learner when the link names no role, or one sign-up does not offer', () => {
+    expect(roleFromLink(undefined)).toBe('learner');
+    expect(roleFromLink('admin')).toBe('learner');
+    expect(roleFromLink(['school', 'teacher'])).toBe('learner');
   });
 });
 

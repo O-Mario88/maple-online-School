@@ -2630,6 +2630,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SitePricing" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/schools/:
+    get:
+      summary: The public For Schools page (no sign-in), as Maple wrote it, with today's school plans and sample schemes of work
+      description: "Each school plan on sale comes with its price per learner per month, so the cost calculator prices from the plans on sale. Each sample scheme is one education level's class and subject with the most topics, at most eight topics in the curriculum's order, each with its competencies as objectives. The demo link is only ever a Maple page path; any other link is dropped."
+      security: []
+      responses:
+        "200":
+          description: The For Schools page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteSchools" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/past-papers/{board}/{subject}/{year}/:
     parameters:
       - { name: board, in: path, required: true, schema: { type: string }, description: "The board's address, any letter case (uneb-uce)" }
@@ -3408,6 +3420,86 @@ components:
                   items: { type: object, required: [part, value, marks], properties: { part: { type: string }, value: { type: number }, marks: { type: integer } } }
                 solution: { type: array, items: { type: string } }
                 hint: { type: string }
+    SiteSchools:
+      type: object
+      required: [eyebrow, title, highlight, sub, promises, photo_url, note_url, features, calculator, plans, preview, schemes, setup, demo]
+      properties:
+        eyebrow: { type: string }
+        title: { type: string, description: "The title's lines, separated by new lines" }
+        highlight: { type: string, description: "The words of the title drawn in blue" }
+        sub: { type: string }
+        promises: { type: array, items: { type: string } }
+        photo_url: { type: string, nullable: true, description: "The hero picture, e.g. /api/v1/site/assets/schools/hero.jpg" }
+        note_url: { type: string, nullable: true, description: "The handwritten note on the hero picture" }
+        features:
+          type: array
+          items:
+            type: object
+            required: [icon, tint, title, detail]
+            properties: { icon: { type: string }, tint: { type: string, description: "blue, red, green or orange" }, title: { type: string }, detail: { type: string } }
+        calculator:
+          type: object
+          required: [title, sub, students_label, students, button, note]
+          properties:
+            title: { type: string }
+            sub: { type: string }
+            students_label: { type: string }
+            students: { type: integer, description: "The number of students the calculator starts with" }
+            button: { type: string }
+            note: { type: string }
+        plans:
+          type: array
+          items:
+            type: object
+            required: [id, name, monthly_minor, currency, blurb]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              monthly_minor: { type: integer, format: int64, description: "The price per learner for a month" }
+              currency: { type: string }
+              blurb: { type: string }
+        preview:
+          type: object
+          required: [title, sub]
+          properties: { title: { type: string }, sub: { type: string } }
+        schemes:
+          type: array
+          items:
+            type: object
+            required: [track, country, level, class, subject, topics]
+            properties:
+              track: { type: string, description: "The curriculum, e.g. NCDC" }
+              country: { type: string }
+              level: { type: string, description: "The education level, e.g. Primary" }
+              class: { type: string, description: "The class, e.g. P7" }
+              subject: { type: string }
+              topics:
+                type: array
+                items:
+                  type: object
+                  required: [position, title, objectives]
+                  properties:
+                    position: { type: integer }
+                    title: { type: string }
+                    objectives: { type: array, items: { type: string } }
+        setup:
+          type: object
+          required: [title, sub, steps, cta]
+          properties:
+            title: { type: string }
+            sub: { type: string }
+            steps:
+              type: array
+              items:
+                type: object
+                required: [title, detail]
+                properties: { title: { type: string }, detail: { type: string } }
+            cta: { type: string }
+        demo:
+          type: object
+          nullable: true
+          required: [label, href]
+          properties: { label: { type: string }, href: { type: string, description: "A Maple page path" } }
     SitePricing:
       type: object
       required: [eyebrow, title, highlight, sub, photo_url, points, passes, plans, also, questions]

@@ -163,7 +163,7 @@ describe('pages stay on the Maple palette', () => {
   // lower its ceiling here to lock the gain in.
   it('never adds hand-built font sizes, radii, buttons, rgba colours or scaled canvases', () => {
     // rgba: the one shadow left in features/public/palette.ts; every other see-through colour is an Overlay token.
-    const CEILING = { fontSize: 3909, borderRadius: 2494, pressable: 1512, rgba: 1, refScale: 41 } as const;
+    const CEILING = { fontSize: 3868, borderRadius: 2468, pressable: 1499, rgba: 1, refScale: 39 } as const;
     const counts = { fontSize: 0, borderRadius: 0, pressable: 0, rgba: 0, refScale: 0 };
     for (const file of sourceFiles()) {
       if (TOKEN_FILES.has(path.relative(SRC, file))) continue;

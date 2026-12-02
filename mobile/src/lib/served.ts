@@ -41,7 +41,6 @@ export const UNBUILT: readonly string[] = [
   '/pay/[token]',
   '/qr-login',
   '/qr-sign-in',
-  '/schools',
   '/schools/pricing',
   '/shorts',
   '/universities',

@@ -1,5 +1,5 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { Brand } from '@/features/public/palette';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
-import { apiRole, newAccountProblem, parseDob, type SignUpRole } from '@/lib/auth/signup';
+import { apiRole, newAccountProblem, parseDob, roleFromLink, type SignUpRole } from '@/lib/auth/signup';
 import type { IconName } from '@/lib/icons';
 import { MOCK_DATA } from '@/lib/mock';
 import type { MockData } from '@/mock';
@@ -74,7 +74,8 @@ function Field({ label, icon, children, phone, half = false }: { label: string; 
 /** The sign-up card: role, details, social sign-up, terms and the trust strip. Desktop sizes are the reference's pixels. */
 export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean }) {
   const p = phone;
-  const [role, setRole] = useState<SignUpRole>('learner');
+  const linked = useLocalSearchParams<{ role?: string }>().role;
+  const [role, setRole] = useState<SignUpRole>(() => roleFromLink(linked));
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [grade, setGrade] = useState('');

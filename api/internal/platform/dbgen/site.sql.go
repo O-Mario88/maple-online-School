@@ -72,3 +72,74 @@ func (q *Queries) SiteFigures(ctx context.Context) (SiteFiguresRow, error) {
 	)
 	return i, err
 }
+
+const siteSchemeTopics = `-- name: SiteSchemeTopics :many
+WITH pairs AS (
+  SELECT cl.level_id, t.class_level_id, t.subject_id, count(*) AS topics, max(cl.internal_canonical_grade) AS grade
+  FROM curriculum_topic t JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
+  GROUP BY cl.level_id, t.class_level_id, t.subject_id
+), chosen AS (
+  SELECT DISTINCT ON (level_id) level_id, class_level_id, subject_id
+  FROM pairs ORDER BY level_id, topics DESC, grade DESC, subject_id
+)
+SELECT tr.name AS track, co.name AS country, el.name AS level, cl.name AS class_name, s.name AS subject,
+  t.name AS topic, t."order" AS position,
+  coalesce(array_agg(tc.description ORDER BY tc.id) FILTER (WHERE tc.id IS NOT NULL), '{}')::text[] AS objectives
+FROM chosen c
+JOIN curriculum_educationlevel el ON el.id = c.level_id
+JOIN curriculum_curriculumtrack tr ON tr.id = el.track_id
+JOIN curriculum_country co ON co.id = tr.country_id AND co.active
+JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+JOIN curriculum_subject s ON s.id = c.subject_id
+JOIN curriculum_topic t ON t.class_level_id = c.class_level_id AND t.subject_id = c.subject_id
+LEFT JOIN curriculum_topiccompetency tc ON tc.topic_id = t.id AND tc.curriculum_version_id IN (
+  SELECT v.id FROM curriculum_curriculumversion v WHERE v.is_active AND v.track_id = tr.id)
+GROUP BY tr.id, tr.name, co.name, el.id, el.name, cl.name, s.name, t.id, t.name, t."order"
+ORDER BY tr.name, tr.id,
+  (SELECT min(g.internal_canonical_grade) FROM curriculum_classlevel g WHERE g.level_id = el.id), el.id,
+  t."order", t.id
+`
+
+type SiteSchemeTopicsRow struct {
+	Track      string
+	Country    string
+	Level      string
+	ClassName  string
+	Subject    string
+	Topic      string
+	Position   int32
+	Objectives []string
+}
+
+// The schools page's sample schemes of work: for each education level of an open country, the class
+// and subject with the most topics (then the higher class, then the subject's id), with that pair's
+// topics in the curriculum's order and each topic's objectives, its competencies in an active version
+// of the track. Levels come in their classes' grade order.
+func (q *Queries) SiteSchemeTopics(ctx context.Context) ([]SiteSchemeTopicsRow, error) {
+	rows, err := q.db.Query(ctx, siteSchemeTopics)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SiteSchemeTopicsRow{}
+	for rows.Next() {
+		var i SiteSchemeTopicsRow
+		if err := rows.Scan(
+			&i.Track,
+			&i.Country,
+			&i.Level,
+			&i.ClassName,
+			&i.Subject,
+			&i.Topic,
+			&i.Position,
+			&i.Objectives,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -1,0 +1,176 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
+)
+
+// The design's For Schools page (publicPages.schoolsPage, /schools), stored as site content "schools"
+// (internal/site/schools.go) with its hero and note as site images. The plans' prices stay with the
+// plans on sale; the sample schemes of work become the design curriculum's topics and objectives, which
+// is where the real page reads them from. Run after the learner course, whose P7 topics it shares.
+
+const schoolsPictureDir = "schools/"
+
+type exportedSchemeTopic struct {
+	Position   int32    `json:"position"`
+	Title      string   `json:"title"`
+	Objectives []string `json:"objectives"`
+}
+
+type exportedScheme struct {
+	Track     string                `json:"track"`
+	Level     string                `json:"level"`
+	ClassName string                `json:"className"`
+	Subject   string                `json:"subject"`
+	Topics    []exportedSchemeTopic `json:"topics"`
+}
+
+type exportedCalculator struct {
+	Title         string `json:"title"`
+	Sub           string `json:"sub"`
+	StudentsLabel string `json:"studentsLabel"`
+	Students      int    `json:"students"`
+	Button        string `json:"button"`
+	Note          string `json:"note"`
+}
+
+type exportedSchools struct {
+	site.StoredSchools
+	Photo      *assetRef          `json:"photo"`
+	Note       *assetRef          `json:"note"`
+	Calculator exportedCalculator `json:"calculator"`
+	Schemes    []exportedScheme   `json:"schemes"`
+}
+
+// schoolsFromExport reads the sample: the page's words, its schemes and its pictures' keys with the
+// app files they come from.
+func schoolsFromExport(raw json.RawMessage) (site.StoredSchools, []exportedScheme, map[string]string, error) {
+	var s exportedSchools
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return site.StoredSchools{}, nil, nil, fmt.Errorf("read the sample schools page: %w", err)
+	}
+	if s.Title == "" {
+		return site.StoredSchools{}, nil, nil, errors.New("the sample schools page has no title")
+	}
+	if len(s.Schemes) == 0 {
+		return site.StoredSchools{}, nil, nil, errors.New("the sample schools page has no schemes of work")
+	}
+	for _, sc := range s.Schemes {
+		if len(sc.Topics) == 0 {
+			return site.StoredSchools{}, nil, nil, fmt.Errorf("the sample scheme %s %s has no topics", sc.ClassName, sc.Subject)
+		}
+	}
+	out := s.StoredSchools
+	c := s.Calculator
+	out.Calculator = site.SchoolsCalculator{Title: c.Title, Sub: c.Sub, StudentsLabel: c.StudentsLabel, Students: c.Students, Button: c.Button, Note: c.Note}
+	assets := map[string]string{}
+	picture := func(ref *assetRef) *string {
+		if ref == nil || ref.Path == "" {
+			return nil
+		}
+		key := schoolsPictureDir + strings.ToLower(path.Base(ref.Path))
+		assets[key] = ref.Path
+		return &key
+	}
+	out.Photo, out.Note = picture(s.Photo), picture(s.Note)
+	return out, s.Schemes, assets, nil
+}
+
+// storeScheme adds a sample scheme to the design curriculum: each topic its class and subject don't
+// have yet, and the objectives of each topic that has none in the track's active version.
+func storeScheme(ctx context.Context, tx pgx.Tx, sc exportedScheme) error {
+	var level, subject, version int64
+	err := tx.QueryRow(ctx, `SELECT cl.id, v.id FROM curriculum_classlevel cl
+		JOIN curriculum_educationlevel el ON el.id = cl.level_id
+		JOIN curriculum_curriculumtrack tr ON tr.id = el.track_id
+		JOIN curriculum_curriculumversion v ON v.track_id = tr.id AND v.is_active
+		WHERE cl.name = $1 AND el.name = $2 AND tr.name = $3 ORDER BY cl.id, v.id LIMIT 1`, sc.ClassName, sc.Level, sc.Track).Scan(&level, &version)
+	if err != nil {
+		return fmt.Errorf("the class %s (%s, %s) with an active curriculum version: %w", sc.ClassName, sc.Level, sc.Track, err)
+	}
+	if err := tx.QueryRow(ctx, `SELECT id FROM curriculum_subject WHERE name = $1 ORDER BY id LIMIT 1`, sc.Subject).Scan(&subject); err != nil {
+		return fmt.Errorf("the subject %s: %w", sc.Subject, err)
+	}
+	for _, t := range sc.Topics {
+		if err := storeSchemeTopic(ctx, tx, level, subject, version, t); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func storeSchemeTopic(ctx context.Context, tx pgx.Tx, level, subject, version int64, t exportedSchemeTopic) error {
+	var topic int64
+	err := tx.QueryRow(ctx, `SELECT id FROM curriculum_topic WHERE class_level_id = $1 AND subject_id = $2 AND name = $3 ORDER BY id LIMIT 1`,
+		level, subject, t.Title).Scan(&topic)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = tx.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ($1, $2, $3, $4) RETURNING id`,
+			t.Title, t.Position, level, subject).Scan(&topic)
+	}
+	if err != nil {
+		return fmt.Errorf("the topic %s: %w", t.Title, err)
+	}
+	var has bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM curriculum_topiccompetency WHERE topic_id = $1 AND curriculum_version_id = $2)`,
+		topic, version).Scan(&has); err != nil {
+		return fmt.Errorf("the objectives of %s: %w", t.Title, err)
+	}
+	if has {
+		return nil
+	}
+	for _, o := range t.Objectives {
+		if _, err := tx.Exec(ctx, `INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id) VALUES ($1, $2, $3)`,
+			o, version, topic); err != nil {
+			return fmt.Errorf("an objective of %s: %w", t.Title, err)
+		}
+	}
+	return nil
+}
+
+// seedSchools stores the sample's For Schools page, its pictures and its schemes; it returns how many
+// schemes of work it stored.
+func seedSchools(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot string) (int, error) {
+	var public struct {
+		SchoolsPage json.RawMessage `json:"schoolsPage"`
+	}
+	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil || len(public.SchoolsPage) == 0 {
+		return 0, fmt.Errorf("the export has no sample schools page: %v", err)
+	}
+	s, schemes, assets, err := schoolsFromExport(public.SchoolsPage)
+	if err != nil {
+		return 0, err
+	}
+	body, err := json.Marshal(s)
+	if err != nil {
+		return 0, fmt.Errorf("schools content: %w", err)
+	}
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		if err := storeSiteAssets(ctx, tx, appRoot, assets); err != nil {
+			return err
+		}
+		for _, sc := range schemes {
+			if err := storeScheme(ctx, tx, sc); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO site_content (key, body) VALUES ('schools', $1)
+			ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, updated_at = now()`, body); err != nil {
+			return fmt.Errorf("schools content: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return len(schemes), nil
+}

@@ -8166,6 +8166,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/schools/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public For Schools page (no sign-in), as Maple wrote it, with today's school plans and sample schemes of work
+         * @description Each school plan on sale comes with its price per learner per month, so the cost calculator prices from the plans on sale. Each sample scheme is one education level's class and subject with the most topics, at most eight topics in the curriculum's order, each with its competencies as objectives. The demo link is only ever a Maple page path; any other link is dropped.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The For Schools page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteSchools"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/past-papers/{board}/{subject}/{year}/": {
         parameters: {
             query?: never;
@@ -9561,6 +9601,79 @@ export interface components {
                     hint: string;
                 };
             };
+        };
+        SiteSchools: {
+            eyebrow: string;
+            /** @description The title's lines, separated by new lines */
+            title: string;
+            /** @description The words of the title drawn in blue */
+            highlight: string;
+            sub: string;
+            promises: string[];
+            /** @description The hero picture, e.g. /api/v1/site/assets/schools/hero.jpg */
+            photo_url: string | null;
+            /** @description The handwritten note on the hero picture */
+            note_url: string | null;
+            features: {
+                icon: string;
+                /** @description blue, red, green or orange */
+                tint: string;
+                title: string;
+                detail: string;
+            }[];
+            calculator: {
+                title: string;
+                sub: string;
+                students_label: string;
+                /** @description The number of students the calculator starts with */
+                students: number;
+                button: string;
+                note: string;
+            };
+            plans: {
+                id: string;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description The price per learner for a month
+                 */
+                monthly_minor: number;
+                currency: string;
+                blurb: string;
+            }[];
+            preview: {
+                title: string;
+                sub: string;
+            };
+            schemes: {
+                /** @description The curriculum, e.g. NCDC */
+                track: string;
+                country: string;
+                /** @description The education level, e.g. Primary */
+                level: string;
+                /** @description The class, e.g. P7 */
+                class: string;
+                subject: string;
+                topics: {
+                    position: number;
+                    title: string;
+                    objectives: string[];
+                }[];
+            }[];
+            setup: {
+                title: string;
+                sub: string;
+                steps: {
+                    title: string;
+                    detail: string;
+                }[];
+                cta: string;
+            };
+            demo: {
+                label: string;
+                /** @description A Maple page path */
+                href: string;
+            } | null;
         };
         SitePricing: {
             eyebrow: string;
