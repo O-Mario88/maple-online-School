@@ -272,7 +272,8 @@ recordings: the video opens the newest recording, or joins the lesson's booked l
 recording yet; with no lesson named it opens the learner's most recent one. Recordings open in the browser, since
 Maple doesn't host video yet. Chapters, the transcript, video qualities and the quick check have no record and are
 hidden; the sample's chapters no longer say they were made by AI. The generic `LiveLessonDetail` screen is deleted.
-Checked in a real export at 390, 320 and 1440 wide as a learner.
+The player was then given a proper look (a7deb50): a dark navy screen with a round play button that says what it
+does, in the narrow page column on desktop. Checked in a real export at 390, 320 and 1440 wide as a learner.
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
