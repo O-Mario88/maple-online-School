@@ -258,6 +258,15 @@ class again in the week uses nothing more; a third is refused with `live_limit` 
 (choose a pass, or join again from Monday). The free month, or a Pro or Premium plan of the learner's own or of a
 school they're in a class at, opens every live class. Bootcamps and tutoring are paid for apart and are not counted.
 
+The learner's Explore & Learn page (ffc2b24 API, e02a85d app) is the design drawn from Maple's catalogue, the
+learner's set-up country (which picks their curriculum: UNEB, KCSE or WAEC), their marked subjects (the weakest
+fill Just for You) and their classes' booked live sessions (Upcoming, joining the real room). Ratings show only once
+someone has reviewed an offering. Learner counts, course sizes, progress and Resume, teachers' picks, new this week,
+daily goals, class reminders, watching counts, shorts and practice have no record yet and are hidden. Each catalogue
+item now says whether it has a course page (`has_page`); learner and public Explore cards open only those, so no card
+leads to Subject not found. The generic `LiveExplore` screen is deleted. Checked in a real export at 375, 320 and
+1440 wide as a learner.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -290,7 +299,7 @@ school they're in a class at, opens every live class. Bootcamps and tutoring are
 | 28 | `/learn/billing` | Learner | Not served (Page not found) | Waiting: a mobile-money provider |
 | 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | Wired (460241d) |
 | 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | Wired (b2b80b3) |
-| 31 | `/learn/explore` | Learner | Generic screen on the API (not the design) | To wire |
+| 31 | `/learn/explore` | Learner | Design on the API | Wired (e02a85d) |
 | 32 | `/learn/lesson` | Learner | Generic screen on the API (not the design) | To wire |
 | 33 | `/learn/lessons` | Learner | Generic screen on the API (not the design) | To wire |
 | 34 | `/learn/library/[id]` | Learner | Generic screen on the API (not the design) | To wire |
