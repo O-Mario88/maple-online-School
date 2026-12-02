@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { pageContentWidth } from '@/lib/layout';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -15,7 +16,6 @@ import { Overlay } from '@/constants/palette';
 
 /** The squad reference's desktop panel (x 16–1172 of 1536), laid out in its pixels. */
 const SQUAD_REF_WIDTH = 1156;
-const MAX_DESK_WIDTH = 1400;
 const BODY = Maple.body;
 
 function ChatCard({ room, s, phone = false }: { room: Room; s: SquadState; phone?: boolean }) {
@@ -136,7 +136,7 @@ export function SquadRoom({ room, squad, avatar }: { room: Room; squad: Squad; a
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.deskBg} contentContainerStyle={styles.deskWrap} keyboardShouldPersistTaps="handled">
-        <RefScale width={Math.min(width - 32, MAX_DESK_WIDTH)} refWidth={SQUAD_REF_WIDTH}>
+        <RefScale width={pageContentWidth(width)} refWidth={SQUAD_REF_WIDTH}>
           <View style={styles.canvas}>
             <View style={styles.left}>
               <SquadSide room={room} s={s} onDialog={setDialog} />

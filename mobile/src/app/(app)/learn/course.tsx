@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -291,7 +292,7 @@ function CourseView({ c, live }: { c: Course; live?: Live }) {
   if (!wide) return <Phone c={c} s={s} live={live} />;
   return (
     <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-      <RefScale width={Math.min(width - 48, 1400)} refWidth={COURSE_REF_WIDTH}>
+      <RefScale width={pageContentWidth(width)} refWidth={COURSE_REF_WIDTH}>
         <Desktop c={c} s={s} live={live} />
       </RefScale>
     </PageScroll>

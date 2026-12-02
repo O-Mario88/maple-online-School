@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { pageContentWidth } from '@/lib/layout';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -21,7 +22,8 @@ import { Overlay } from '@/constants/palette';
 
 /** The live hub reference's page (x 18–1168 at 1536 wide); the desktop layout uses its pixels. */
 const HUB_REF_WIDTH = 1150;
-const MAX_DESK_WIDTH = 1400;
+/** The reference's own side margins; trimmed so the page lines up with the top bar. */
+const HUB_TRIM = { left: 16, right: 2 } as const;
 const VISIBLE_TUTORS = 3;
 const NOTHING_THIS_WEEK = 'Nothing else on offer in the next seven days.';
 
@@ -253,7 +255,7 @@ function HubView({ hub, avatar, ops }: { hub: Hub; avatar?: number; ops?: HubOps
     );
   return (
     <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-      <RefScale width={Math.min(width - 48, MAX_DESK_WIDTH)} refWidth={HUB_REF_WIDTH}>
+      <RefScale width={pageContentWidth(width)} trim={HUB_TRIM} refWidth={HUB_REF_WIDTH}>
         <Desktop hub={hub} s={s} />
       </RefScale>
       {sheet}

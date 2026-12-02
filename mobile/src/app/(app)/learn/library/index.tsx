@@ -19,6 +19,8 @@ import { Overlay } from '@/constants/palette';
 
 /** The library reference's desktop (x 0–1276 of 1536, sidebar included), laid out in its pixels. */
 const LIB_REF_WIDTH = 1276;
+/** The body's own side margins beside the frame's sidebar strip; trimmed so it lines up with the top bar. */
+const LIB_TRIM = { left: 11, right: 11 } as const;
 /** Longest search a link into the library may carry. */
 const MAX_QUERY = 80;
 const INK = Maple.navy;
@@ -239,7 +241,7 @@ function LibraryView({ hub, avatar }: { hub: Hub; avatar?: number }) {
     );
   return (
     <PageScroll style={styles.deskBg}>
-      <HomeCanvas refWidth={LIB_REF_WIDTH}>
+      <HomeCanvas refWidth={LIB_REF_WIDTH} trim={LIB_TRIM}>
         <Desktop hub={hub} s={s} onFilters={() => setFilters(true)} />
       </HomeCanvas>
       {sheet}

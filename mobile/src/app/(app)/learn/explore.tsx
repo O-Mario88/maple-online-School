@@ -6,7 +6,7 @@ import { Button, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { useExplorePage } from '@/features/learner/explore/explore-api';
 import type { ExplorePage } from '@/features/learner/explore/explore-data';
-import { EXPLORE_REF_WIDTH, ExploreDesk, ExplorePhone } from '@/features/learner/explore/ExploreViews';
+import { EXPLORE_REF_WIDTH, EXPLORE_TRIM, ExploreDesk, ExplorePhone } from '@/features/learner/explore/ExploreViews';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { useMe } from '@/lib/auth/auth-context';
 import { addressName } from '@/lib/home';
@@ -18,7 +18,7 @@ function Explore({ d, name }: { d: ExplorePage; name: string }) {
   if (!wide) return <ExplorePhone d={d} name={name} />;
   return (
     <PageScroll style={styles.deskBg}>
-      <HomeCanvas refWidth={EXPLORE_REF_WIDTH}>
+      <HomeCanvas refWidth={EXPLORE_REF_WIDTH} trim={EXPLORE_TRIM}>
         <ExploreDesk d={d} name={name} />
       </HomeCanvas>
     </PageScroll>

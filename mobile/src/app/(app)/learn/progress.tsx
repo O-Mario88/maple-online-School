@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { pageContentWidth } from '@/lib/layout';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -19,7 +20,8 @@ import { Overlay } from '@/constants/palette';
 
 /** The progress reference's desktop panel (x 18–1168 of 1536), laid out in its pixels. */
 const PROGRESS_REF_WIDTH = 1150;
-const MAX_DESK_WIDTH = 1400;
+/** The reference's own side margins; trimmed so the page lines up with the top bar. */
+const PROGRESS_TRIM = { left: 12, right: 12 } as const;
 const NAVY = Maple.navy;
 const BODY = Maple.body;
 const BLUE = Maple.blue;
@@ -164,7 +166,7 @@ function ProgressView({ p, avatar }: { p: Progress; avatar: number }) {
   return (
     <>
       <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-        <RefScale width={Math.min(contentWidth - 32, MAX_DESK_WIDTH)} refWidth={PROGRESS_REF_WIDTH}>
+        <RefScale width={pageContentWidth(contentWidth)} trim={PROGRESS_TRIM} refWidth={PROGRESS_REF_WIDTH}>
           <Desktop p={p} s={s} onExpand={() => setExpanded(true)} />
         </RefScale>
       </PageScroll>

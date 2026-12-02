@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { pageContentWidth } from '@/lib/layout';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,8 +22,9 @@ import { Overlay, Palette } from '@/constants/palette';
 
 /** The exam reference's page (x 18–1166, y 78–1002 at 1536 wide); the desktop layout uses its pixels. */
 const EXAM_REF_WIDTH = 1148;
+/** The reference's own side margins; trimmed so the page lines up with the top bar. */
+const EXAM_TRIM = { left: 22, right: 14 } as const;
 const EXAM_REF_HEIGHT = 924;
-const MAX_DESK_WIDTH = 1400;
 
 function NavButtons({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const n = s.q.n;
@@ -227,7 +229,7 @@ function ExamView({ exam, avatar }: { exam: Exam; avatar: number }) {
     );
   return (
     <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-      <RefScale width={Math.min(width - 48, MAX_DESK_WIDTH)} refWidth={EXAM_REF_WIDTH}>
+      <RefScale width={pageContentWidth(width)} trim={EXAM_TRIM} refWidth={EXAM_REF_WIDTH}>
         <Desktop exam={exam} s={s} onExpand={() => setSheet(true)} />
       </RefScale>
       {sheetView}

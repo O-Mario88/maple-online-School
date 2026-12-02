@@ -24,6 +24,8 @@ type Live = ExploreLive;
 
 /** The explore page is laid out at the library reference's width (sidebar included) and scaled. */
 export const EXPLORE_REF_WIDTH = 1276;
+/** The body's own side margins (beside the frame's sidebar strip); trimmed so it lines up with the top bar. */
+export const EXPLORE_TRIM = { left: 11, right: 11 } as const;
 const NAVY = Maple.blueHover;
 const LINE = Maple.blueSelected;
 const POPULAR = 4;
@@ -491,7 +493,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   canvas: { width: EXPLORE_REF_WIDTH, minHeight: 1024, backgroundColor: Maple.blueSoft },
-  body: { flexDirection: 'row', gap: 15, ...frameBody({ top: 2, left: 11, right: 11, bottom: 20 }) },
+  body: { flexDirection: 'row', gap: 15, ...frameBody({ top: 2, ...EXPLORE_TRIM, bottom: 20 }) },
   main: { width: 827, gap: 10, paddingTop: 10 },
   sideCol: { flex: 1, gap: 10, paddingTop: 10 },
   twoCol: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },

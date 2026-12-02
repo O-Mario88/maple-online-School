@@ -20,6 +20,8 @@ import { Overlay } from '@/constants/palette';
 
 /** The Projects reference is a full 1536-wide page, sidebar included; the desktop layout uses its pixels. */
 const PROJ_REF_WIDTH = 1536;
+/** Where the reference's content starts and ends inside its margins; trimmed so it lines up with the top bar. */
+const PROJ_TRIM = { left: 30, right: 17 } as const;
 const INK = Maple.navy;
 const NAVY = Maple.blueHover;
 const BODY = Maple.body;
@@ -194,7 +196,7 @@ function ProjectsView({ page, h }: { page: Page; h: Home }) {
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg}>
-          <HomeCanvas refWidth={PROJ_REF_WIDTH}>
+          <HomeCanvas refWidth={PROJ_REF_WIDTH} trim={PROJ_TRIM}>
             <Desktop page={page} h={h} s={s} onNew={() => setNewOpen(true)} />
           </HomeCanvas>
         </PageScroll>

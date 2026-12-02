@@ -6,7 +6,7 @@ import { useShell } from '@/components/ui';
 import type { Home } from '@/features/learner/home/HomeFrame';
 import type { ReaderData } from '@/features/learner/reader/catalog';
 import { readerFor } from '@/features/learner/reader/readerFor';
-import { READER_REF_WIDTH, ReaderDesk, ReaderPhone } from '@/features/learner/reader/ReaderViews';
+import { READER_REF_WIDTH, READER_TRIM, ReaderDesk, ReaderPhone } from '@/features/learner/reader/ReaderViews';
 import { useBookReader } from '@/features/learner/reader/useBookReader';
 import { LiveLibraryItem } from '@/features/learner/LiveLearnerScreens';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
@@ -38,7 +38,7 @@ function ReaderView({ r, h }: { r: ReaderData; h: Home }) {
   if (!wide) return <ReaderPhone x={x} h={h} />;
   return (
     <PageScroll style={styles.bg}>
-      <HomeCanvas refWidth={READER_REF_WIDTH}>
+      <HomeCanvas refWidth={READER_REF_WIDTH} trim={READER_TRIM}>
         <ReaderDesk x={x} h={h} />
       </HomeCanvas>
     </PageScroll>

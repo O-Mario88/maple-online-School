@@ -26,8 +26,6 @@ import { About, Continue, Facts, Moments, Notes, Panel, Progress, QuickCheck } f
 type Jump = { to: number; n: number };
 type LessonTab = 'details' | 'chapters' | 'transcript' | 'notes';
 
-/** The page's widest, so the video and the side column keep the design's proportions. */
-const LESSON_MAX_WIDTH = 1240;
 const SIDE_WIDTH = 360;
 const TILE = 64;
 const PLAY_DISC = 72;
@@ -301,7 +299,7 @@ export function LessonBody({ page }: { page: LessonPage }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   column: { gap: Space.lg },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xxl, width: '100%', maxWidth: LESSON_MAX_WIDTH, alignSelf: 'center' },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xxl, width: '100%' },
   main: { flex: 1, minWidth: 0, gap: Space.xl },
   side: { width: SIDE_WIDTH, gap: Space.xl },
   head: { gap: Space.md },

@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -22,7 +23,6 @@ import { Overlay, Palette } from '@/constants/palette';
 
 /** The feedback reference's page (x 18–1170 at 1536 wide); the desktop layout uses its pixels. */
 const FB_REF_WIDTH = 1152;
-const MAX_DESK_WIDTH = 1400;
 const TOAST_MS = 2600;
 const DESK_TABS = ['Overview', 'Detailed Feedback', 'Annotated Work', 'Voice/Video Feedback', 'Remedial Practice'] as const;
 const PHONE_TABS = ['Overview', 'Feedback', 'Annotated Work'] as const;
@@ -226,7 +226,7 @@ function FeedbackView({ f, avatar }: { f: Feedback; avatar: number }) {
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-          <RefScale width={Math.min(width - 48, MAX_DESK_WIDTH)} refWidth={FB_REF_WIDTH}>
+          <RefScale width={pageContentWidth(width)} refWidth={FB_REF_WIDTH}>
             <Desktop f={f} a={a} />
           </RefScale>
         </PageScroll>

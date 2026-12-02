@@ -13,6 +13,8 @@ import { Maple } from '@/constants/maple';
 
 /** The reference is 1536 wide; the learner sidebar is 187 and the header 54. */
 export const READER_REF_WIDTH = 1536;
+/** The body's own side margins beside the frame's sidebar strip; trimmed so it lines up with the top bar. */
+export const READER_TRIM = { left: 18, right: 12 } as const;
 
 function useQuizzes(x: Reader) {
   const [quiz, setQuiz] = useState<'quick' | 'chapter' | null>(null);
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
   canvas: { width: READER_REF_WIDTH, minHeight: 1024, backgroundColor: Maple.blueSoft },
   focusCanvas: { alignItems: 'center', paddingVertical: 24, backgroundColor: Maple.warningSoft },
   focusCol: { width: 1040, gap: 14 },
-  body: { gap: 12, ...frameBody({ top: 10, left: 18, right: 12, bottom: 20 }) },
+  body: { gap: 12, ...frameBody({ top: 10, ...READER_TRIM, bottom: 20 }) },
   cols: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   card: { padding: 14, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   contents: { width: 238 },

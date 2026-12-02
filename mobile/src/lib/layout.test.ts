@@ -1,4 +1,4 @@
-import { gridColumns, initials, isNarrowPhone, PAGE_MAX_WIDTH, pageWidth } from './layout';
+import { gridColumns, initials, isNarrowPhone, PAGE_CONTENT_MAX_WIDTH, PAGE_MAX_WIDTH, pageContentWidth, pageWidth, refFit } from './layout';
 
 describe('gridColumns', () => {
   it('fits as many equal columns as the minimum width allows', () => {
@@ -29,6 +29,33 @@ describe('page width', () => {
     expect(pageWidth(1448)).toBe(1448);
     expect(pageWidth(1200)).toBe(1200);
     expect(pageWidth(0)).toBe(0);
+  });
+});
+
+describe('page content width', () => {
+  test("a page's content spans the top bar's row: the page width less the gutter on each side", () => {
+    expect(PAGE_CONTENT_MAX_WIDTH).toBe(1400);
+    expect(pageContentWidth(1920)).toBe(1400);
+    expect(pageContentWidth(1448)).toBe(1400);
+    expect(pageContentWidth(1280)).toBe(1232);
+    expect(pageContentWidth(1024)).toBe(976);
+  });
+
+  test('never below nothing', () => {
+    expect(pageContentWidth(30)).toBe(0);
+  });
+});
+
+describe('fitting a reference to the content width', () => {
+  test("its own side margins are trimmed, so what is inside them spans the width", () => {
+    // A 1150px reference with 12px margins, fitted to 1400px: its 1126px inside fill the 1400.
+    const fit = refFit(1400, 1150, { left: 12, right: 12 });
+    expect(fit.scale).toBeCloseTo(1400 / 1126);
+    expect(fit.shift).toBeCloseTo((-12 * 1400) / 1126);
+  });
+
+  test('with no margins it just scales', () => {
+    expect(refFit(1232, 1150)).toEqual({ scale: 1232 / 1150, shift: 0 });
   });
 });
 

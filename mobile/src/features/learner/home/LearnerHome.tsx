@@ -13,7 +13,7 @@ import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { Maple, Radii, Space } from '@/constants/maple';
 import { API_URL } from '@/lib/api/client';
 import { useInbox } from '@/lib/inbox/queries';
-import { PAGE_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
 import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
@@ -178,7 +178,7 @@ const s = StyleSheet.create({
   bg: { flex: 1, backgroundColor: Maple.blueSoft },
   deskWrap: { alignItems: 'center', padding: Space.xl },
   phoneWrap: { paddingBottom: 110 },
-  desk: { width: '100%', maxWidth: PAGE_MAX_WIDTH, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.xl },
+  desk: { width: '100%', maxWidth: PAGE_CONTENT_MAX_WIDTH, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.xl },
   main: { flex: 1, minWidth: 560, gap: Space.md },
   side: { width: SIDE_WIDTH, gap: Space.md },
   pair: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: Space.md },
@@ -187,5 +187,5 @@ const s = StyleSheet.create({
   phoneStack: { gap: Space.sm },
   workArt: { width: '34%', borderRadius: Radii.panel },
   problem: { paddingHorizontal: Space.md },
-  problemWide: { width: '100%', maxWidth: PAGE_MAX_WIDTH, marginBottom: Space.md },
+  problemWide: { width: '100%', maxWidth: PAGE_CONTENT_MAX_WIDTH, marginBottom: Space.md },
 });

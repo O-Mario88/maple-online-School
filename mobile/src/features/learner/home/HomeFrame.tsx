@@ -13,6 +13,8 @@ import { useSwitcher } from '@/lib/switcher-context';
 import type { MockData } from '@/mock';
 import { openMenuPage } from '@/lib/menu-nav';
 
+import { pageContentWidth, type RefTrim } from '@/lib/layout';
+
 import { FRAME_HEADER, FRAME_SIDE } from './frameBody';
 import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -29,10 +31,10 @@ export const BLUE = Maple.blue;
  * app's one header and sidebar. These references leave a 187px strip for their old sidebar and a
  * 54px strip for their old header; the app shell draws those now, so the strips are cropped off.
  */
-export function HomeCanvas({ refWidth, children }: { refWidth: number; children: ReactNode }) {
+export function HomeCanvas({ refWidth, trim, children }: { refWidth: number; trim?: RefTrim; children: ReactNode }) {
   const width = useContentWidth();
   return (
-    <RefScale width={width} refWidth={refWidth - FRAME_SIDE}>
+    <RefScale width={pageContentWidth(width)} refWidth={refWidth - FRAME_SIDE} trim={trim}>
       <View style={styles.crop}>
         <View style={styles.shift}>{children}</View>
       </View>

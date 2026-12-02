@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { pageContentWidth } from '@/lib/layout';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useContentWidth, useShell } from '@/components/ui';
@@ -15,7 +16,8 @@ import { Overlay } from '@/constants/palette';
 
 /** The billing reference's desktop panel (x 16–1170 of 1536), laid out in its pixels. */
 const BILLING_REF_WIDTH = 1154;
-const MAX_DESK_WIDTH = 1400;
+/** The reference's own side margins; trimmed so the page lines up with the top bar. */
+const BILLING_TRIM = { left: 12, right: 14 } as const;
 const NAVY = Maple.navy;
 const BODY = Maple.body;
 
@@ -103,7 +105,7 @@ function BillingView({ hub, avatar }: { hub: Hub; avatar: number }) {
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-          <RefScale width={Math.min(width - 32, MAX_DESK_WIDTH)} refWidth={BILLING_REF_WIDTH}>
+          <RefScale width={pageContentWidth(width)} trim={BILLING_TRIM} refWidth={BILLING_REF_WIDTH}>
             <Desktop s={s} />
           </RefScale>
         </PageScroll>
