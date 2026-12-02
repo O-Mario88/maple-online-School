@@ -155,6 +155,15 @@ saved as it happens (one save at a time, the newest following). Counselor & Sess
 the Application Planner and Communities, and every tile, link and progress step that leads to them, stay hidden
 until Maple has them; `LiveCareerCompass` is deleted (its request form lives on in the design's Events section).
 
+The learner course `/learn/course` follows (fb0c81d API, 3754952 seed, b2b80b3 app). A course is one of the
+learner's classes (`?id=`, else the one they studied last); its modules are the subject's NCDC curriculum topics
+for the class level, each with its outcomes in the active curriculum version and the class's lessons tagged to
+it (untagged lessons go last as "More lessons"). A lesson's length is its recordings' and "done" is attendance, so
+the progress, lesson count and total time are Maple's own counts. Continue Lesson opens the learner's next lesson.
+Offline downloads, the Overview/Resources/Discussion/Study Squad tabs, module files, the squad, badges, skills
+chips, the class average, the end date, "in progress" and the subject's career links stay hidden until Maple has
+them; `LiveCourse` is deleted.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -186,7 +195,7 @@ until Maple has them; `LiveCareerCompass` is deleted (its request form lives on 
 | 27 | `/learn/account` | Learner | Generic screen on the API (not the design) | Wired (36b9dd9) |
 | 28 | `/learn/billing` | Learner | Not served (Page not found) | Waiting: a mobile-money provider |
 | 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | Wired (460241d) |
-| 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | To wire |
+| 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | Wired (b2b80b3) |
 | 31 | `/learn/explore` | Learner | Generic screen on the API (not the design) | To wire |
 | 32 | `/learn/lesson` | Learner | Generic screen on the API (not the design) | To wire |
 | 33 | `/learn/lessons` | Learner | Generic screen on the API (not the design) | To wire |
