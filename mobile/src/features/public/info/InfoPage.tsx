@@ -24,7 +24,7 @@ const COLUMN = 1120;
 
 const go = (href: string) => router.push(href as Href);
 
-/** A public information page (Pricing, Curriculums, For Teachers, About, Terms, Privacy): hero, sections and the site footer. */
+/** A public information page (For Teachers, About, Terms, Privacy): hero, sections and the site footer. */
 export function InfoPage({ page }: { page: PageKey }) {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
@@ -66,7 +66,7 @@ export function InfoPage({ page }: { page: PageKey }) {
               ) : null}
             </View>
             {p.blocks.map((b, i) => (
-              <InfoSection key={`${b.kind}-${i}`} block={b} wide={wide} plans={mock?.publicPages.pricingPlans ?? []} />
+              <InfoSection key={`${b.kind}-${i}`} block={b} wide={wide} />
             ))}
           </View>
         </PageScroll>

@@ -631,6 +631,8 @@ export const photos = {
     googlePay: require('./images/pay-googlepay.jpg') as Photo,
     qr: require('./images/pay-qr.jpg') as Photo,
   },
+  /** The public pricing page's hero: the girl and the globe, cut from the Dec 2026 reference. */
+  pricingHero: require('./images/pricing-hero.jpg') as Photo,
   /** The Pricing design's "We Accept" logos, cut from its reference. */
   pricingAccepts: {
     mtn: require('./images/pricing-accept-mtn.png') as Photo,

@@ -1,18 +1,13 @@
 /**
  * Sample copy for the public information pages the top bar and footers link to:
- * Pricing, For Teachers, About, Terms of Service and Privacy Policy. (Curriculums ships its own copy:
+ * For Teachers, About, Terms of Service and Privacy Policy. (Curriculums ships its own copy:
  * features/public/curriculums/content.ts.)
- * Pricing shows the Free plan, then the same study pass plans as the learner's Billing page.
  */
 import type { IconName } from '@/lib/icons';
-
-import { freePlan } from './access';
-import { billingHub } from './billing-hub';
 
 export type InfoCard = { icon: IconName; title: string; body: string; href?: string; link?: string };
 export type InfoBlock =
   | { kind: 'cards'; title: string; sub?: string; cards: readonly InfoCard[] }
-  | { kind: 'plans'; title: string; sub: string }
   | { kind: 'steps'; title: string; steps: readonly { title: string; body: string }[] }
   | { kind: 'stats'; stats: readonly { value: string; label: string }[] }
   | { kind: 'faq'; title: string; items: readonly { q: string; a: string }[] }
@@ -28,37 +23,6 @@ export type InfoPageData = {
   cta?: InfoLink;
   second?: InfoLink;
   blocks: readonly InfoBlock[];
-};
-
-const pricing: InfoPageData = {
-  nav: 'Pricing',
-  icon: 'wallet',
-  eyebrow: 'Pricing',
-  title: 'Simple study passes for every learner',
-  sub: 'Start free with sample lessons, then pick a pass. Pay by MTN MoMo, Airtel Money, M-Pesa or card, and save when you pay for a term or a year.',
-  cta: { label: 'Start Free', href: '/sign-up' },
-  second: { label: 'Browse subjects', href: '/explore' },
-  blocks: [
-    { kind: 'plans', title: 'Study passes', sub: 'Every pass includes the full catalogue for your curriculum. Cancel any time.' },
-    {
-      kind: 'cards',
-      title: 'Also on Maple',
-      cards: [
-        { icon: 'school', title: 'For schools', body: 'Per-learner pricing for whole classes, with timetables, rosters and fee collection.', href: '/schools', link: 'See school plans' },
-        { icon: 'people', title: 'Family discount', body: 'A second child on the same family account gets 15% off any study pass.' },
-        { icon: 'live', title: 'Pay-as-you-go tutoring', body: 'Tutoring credits from UGX 25,000. One credit buys 15 minutes with a verified teacher.' },
-      ],
-    },
-    {
-      kind: 'faq',
-      title: 'Questions about paying',
-      items: [
-        { q: 'Can I try before I pay?', a: 'Yes. Every subject has free sample lessons and one free past paper question a day, with no card needed.' },
-        { q: 'How do I pay with mobile money?', a: 'Choose MTN MoMo or Airtel Money at checkout and approve the prompt on your phone. Your receipt arrives straight away.' },
-        { q: 'Can I switch passes?', a: 'Upgrade at any time and only pay the difference. Downgrades start at your next renewal.' },
-      ],
-    },
-  ],
 };
 
 const teachers: InfoPageData = {
@@ -153,9 +117,4 @@ const privacy: InfoPageData = {
   ],
 };
 
-export const infoPages = { pricing, teachers, about, terms, privacy };
-/** The Free plan first, then the study passes. */
-export const pricingPlans = [
-  { id: 'free', name: freePlan.name, monthly: 0, blurb: freePlan.blurb, popular: false, features: [...freePlan.features.map((label) => ({ label, on: true })), { label: 'Shows ads', on: true }] },
-  ...billingHub.plans,
-];
+export const infoPages = { teachers, about, terms, privacy };

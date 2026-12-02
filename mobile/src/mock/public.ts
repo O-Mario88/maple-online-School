@@ -786,4 +786,5 @@ export const invoicePage = {
     { title: 'Need Help?', detail: 'Chat on WhatsApp', icon: 'chat' as const },
   ],
 };
-export { infoPages, pricingPlans } from './public-info';
+export { infoPages } from './public-info';
+export { pricingPage } from './pricing';

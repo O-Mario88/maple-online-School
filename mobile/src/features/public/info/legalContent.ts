@@ -3,7 +3,6 @@ import type { IconName } from '@/lib/icons';
 export type InfoCard = { icon: IconName; title: string; body: string; href?: string; link?: string };
 export type InfoBlock =
   | { kind: 'cards'; title: string; sub?: string; cards: readonly InfoCard[] }
-  | { kind: 'plans'; title: string; sub: string }
   | { kind: 'steps'; title: string; steps: readonly { title: string; body: string }[] }
   | { kind: 'stats'; stats: readonly { value: string; label: string }[] }
   | { kind: 'faq'; title: string; items: readonly { q: string; a: string }[] }
@@ -20,7 +19,7 @@ export type InfoPageData = {
   blocks: readonly InfoBlock[];
 };
 
-export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'about' | 'teachers' | 'pricing', InfoPageData> = {
+export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'about' | 'teachers', InfoPageData> = {
   terms: {
     icon: 'clipboard',
     eyebrow: 'Legal · Draft for legal review',
@@ -94,25 +93,6 @@ export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'about' | 'teachers' 
           { icon: 'book', title: 'Lesson studio & assignments', body: 'Publish structured lesson plans, quizzes and assignments aligned to your curriculum.' },
           { icon: 'live', title: 'Live sessions', body: 'Schedule and host live classes for your enrolled learners.' },
           { icon: 'chart', title: 'Markbook & report cards', body: 'Grade submissions and compile term report cards with class insights.' },
-        ],
-      },
-    ],
-  },
-  pricing: {
-    nav: 'Pricing',
-    icon: 'wallet',
-    eyebrow: 'Pricing',
-    title: 'Plans for learners, families and schools',
-    sub: 'Explore free lessons and public resources, or connect your school to Maple.',
-    cta: { label: 'Start Free', href: '/sign-up' },
-    second: { label: 'Browse curriculums', href: '/curriculums' },
-    blocks: [
-      {
-        kind: 'cards',
-        title: 'How Maple works for you',
-        cards: [
-          { icon: 'cap', title: 'For learners & families', body: 'Join your school’s classes, submit assignments, read from the digital library and view report cards.' },
-          { icon: 'school', title: 'For schools', body: 'Manage timetables, rosters, attendance, report cards and double-entry school fee accounting in one place.' },
         ],
       },
     ],
