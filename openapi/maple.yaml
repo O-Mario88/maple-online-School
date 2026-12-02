@@ -2630,6 +2630,22 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SitePricing" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/past-papers/{board}/{subject}/{year}/:
+    parameters:
+      - { name: board, in: path, required: true, schema: { type: string }, description: "The board's address, any letter case (uneb-uce)" }
+      - { name: subject, in: path, required: true, schema: { type: string }, description: "The subject's address, any letter case (mathematics)" }
+      - { name: year, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: A published past paper's public page (no sign-in), with Question 1 free to answer and mark
+      description: "Question 1 carries the numbers that earn marks and its worked solution, so the page marks it; the rest of the paper needs an account and isn't served here. Boards come in the order Maple set, each opening its newest paper in this subject if it has one; subjects are those with a paper on this board, each at its newest year."
+      security: []
+      responses:
+        "200":
+          description: The past paper page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SitePastPaper" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/assets/{key}:
     parameters: [{ name: key, in: path, required: true, schema: { type: string }, description: "e.g. home/hero.png" }]
     get:
@@ -3350,6 +3366,57 @@ components:
                     title: { type: string }
                     answer: { type: string }
                     href: { type: string, nullable: true, description: "The Maple page the answer opens, e.g. /qr-login" }
+    PastPaperLink:
+      type: object
+      required: [label, href, active]
+      properties:
+        label: { type: string }
+        href: { type: string, description: "/past-papers/{board}/{subject}/{year}" }
+        active: { type: boolean }
+    SitePastPaper:
+      type: object
+      required: [paper, sub, hero_url, benefits, boards, subjects]
+      properties:
+        sub: { type: string }
+        hero_url: { type: [string, "null"] }
+        benefits: { type: array, items: { type: string } }
+        boards: { type: array, items: { $ref: "#/components/schemas/PastPaperLink" } }
+        subjects: { type: array, items: { $ref: "#/components/schemas/PastPaperLink" } }
+        paper:
+          type: object
+          required: [board, subject, year, title, board_name, exam, subject_name, level, crest_url, flag, total_marks, duration, questions, files, formulae, question]
+          properties:
+            board: { type: string }
+            subject: { type: string }
+            year: { type: integer }
+            title: { type: string }
+            board_name: { type: string }
+            exam: { type: string }
+            subject_name: { type: string }
+            level: { type: string }
+            crest_url: { type: [string, "null"] }
+            flag: { type: string }
+            total_marks: { type: integer }
+            duration: { type: string }
+            questions: { type: integer }
+            files: { type: string }
+            formulae: { type: array, items: { type: string } }
+            question:
+              type: object
+              required: [marks, parts, figure_url, figure_label, expected, solution, hint]
+              properties:
+                marks: { type: integer }
+                parts:
+                  type: array
+                  items: { type: object, required: [label, text], properties: { label: { type: string }, text: { type: string } } }
+                figure_url: { type: [string, "null"] }
+                figure_label: { type: string }
+                expected:
+                  type: array
+                  description: The numbers that earn marks when they appear in the answer
+                  items: { type: object, required: [part, value, marks], properties: { part: { type: string }, value: { type: number }, marks: { type: integer } } }
+                solution: { type: array, items: { type: string } }
+                hint: { type: string }
     SitePricing:
       type: object
       required: [eyebrow, title, highlight, sub, photo_url, points, passes, plans, also, questions]

@@ -8166,6 +8166,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/past-papers/{board}/{subject}/{year}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The board's address, any letter case (uneb-uce) */
+                board: string;
+                /** @description The subject's address, any letter case (mathematics) */
+                subject: string;
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A published past paper's public page (no sign-in), with Question 1 free to answer and mark
+         * @description Question 1 carries the numbers that earn marks and its worked solution, so the page marks it; the rest of the paper needs an account and isn't served here. Boards come in the order Maple set, each opening its newest paper in this subject if it has one; subjects are those with a paper on this board, each at its newest year.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The board's address, any letter case (uneb-uce) */
+                    board: string;
+                    /** @description The subject's address, any letter case (mathematics) */
+                    subject: string;
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The past paper page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SitePastPaper"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/assets/{key}": {
         parameters: {
             query?: never;
@@ -9470,6 +9522,53 @@ export interface components {
                     href: string | null;
                 }[];
             }[];
+        };
+        PastPaperLink: {
+            label: string;
+            /** @description /past-papers/{board}/{subject}/{year} */
+            href: string;
+            active: boolean;
+        };
+        SitePastPaper: {
+            sub: string;
+            hero_url: string | null;
+            benefits: string[];
+            boards: components["schemas"]["PastPaperLink"][];
+            subjects: components["schemas"]["PastPaperLink"][];
+            paper: {
+                board: string;
+                subject: string;
+                year: number;
+                title: string;
+                board_name: string;
+                exam: string;
+                subject_name: string;
+                level: string;
+                crest_url: string | null;
+                flag: string;
+                total_marks: number;
+                duration: string;
+                questions: number;
+                files: string;
+                formulae: string[];
+                question: {
+                    marks: number;
+                    parts: {
+                        label: string;
+                        text: string;
+                    }[];
+                    figure_url: string | null;
+                    figure_label: string;
+                    /** @description The numbers that earn marks when they appear in the answer */
+                    expected: {
+                        part: string;
+                        value: number;
+                        marks: number;
+                    }[];
+                    solution: string[];
+                    hint: string;
+                };
+            };
         };
         SitePricing: {
             eyebrow: string;

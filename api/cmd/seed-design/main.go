@@ -138,6 +138,11 @@ func run() error {
 		return fmt.Errorf("pricing page: %w", err)
 	}
 	fmt.Printf("Stored the pricing page: the free card and %d passes.\n", passes)
+	papers, err := seedPastPapers(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("past papers: %w", err)
+	}
+	fmt.Printf("Stored the past paper pages: %d papers.\n", papers)
 	studyTime, err := seedAccount(ctx, pool, exported, s.accountEmails["student"])
 	if err != nil {
 		return fmt.Errorf("learner account: %w", err)

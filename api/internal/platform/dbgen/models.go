@@ -1123,6 +1123,29 @@ type ParentPortalParentstudentlink struct {
 	StudentProfileID int64
 }
 
+type PastPaper struct {
+	ID           int64
+	Board        string
+	Subject      string
+	Year         int32
+	Title        string
+	BoardLabel   string
+	BoardName    string
+	Exam         string
+	SubjectName  string
+	Level        string
+	CrestAsset   pgtype.Text
+	Flag         string
+	TotalMarks   int32
+	Duration     string
+	Questions    int32
+	Files        string
+	Formulae     []string
+	FreeQuestion []byte
+	Published    bool
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type ProfilePhoto struct {
 	UserID    int64
 	MediaID   pgtype.UUID
