@@ -87,6 +87,15 @@ func TestALearnerChangesTheirNameGoalAndStudyTime(t *testing.T) {
 	}
 }
 
+func TestALearnerSavesTheirNameBeforePickingAGoal(t *testing.T) {
+	w := accountWorld(t)
+	learner := w.Person("student", "", 0)
+	code, a := w.Call(learner, http.MethodPut, "/api/v1/learner/account/", map[string]any{"full_name": "Amina Nakato", "daily_goal_minutes": nil, "study_time": nil})
+	if code != http.StatusOK || a["full_name"] != "Amina Nakato" || a["daily_goal_minutes"] != nil || a["study_time"] != nil {
+		t.Fatalf("only the name is saved: %d %v", code, a)
+	}
+}
+
 func TestAnAccountSaveIsChecked(t *testing.T) {
 	w := accountWorld(t)
 	learner := w.Person("student", "", 0)
@@ -94,6 +103,8 @@ func TestAnAccountSaveIsChecked(t *testing.T) {
 		{"full_name": "A", "daily_goal_minutes": 30, "study_time": "evening"},
 		{"full_name": "Amina", "daily_goal_minutes": 20, "study_time": "evening"},
 		{"full_name": "Amina", "daily_goal_minutes": 30, "study_time": "midnight"},
+		{"full_name": "Amina", "daily_goal_minutes": 30, "study_time": nil},
+		{"full_name": "Amina", "daily_goal_minutes": nil, "study_time": "evening"},
 	} {
 		if code, _ := w.Call(learner, http.MethodPut, "/api/v1/learner/account/", body); code != http.StatusBadRequest {
 			t.Errorf("%v: want 400, got %d", body, code)

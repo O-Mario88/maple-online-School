@@ -3001,11 +3001,12 @@ components:
         study_time: { type: string, enum: [before_school, after_school, evening, weekends], nullable: true }
     LearnerAccountChanges:
       type: object
+      description: The daily goal and study time come together, or both null to save only the name.
       required: [full_name, daily_goal_minutes, study_time]
       properties:
         full_name: { type: string, minLength: 2, maxLength: 255 }
-        daily_goal_minutes: { type: integer, enum: [15, 30, 45, 60] }
-        study_time: { type: string, enum: [before_school, after_school, evening, weekends] }
+        daily_goal_minutes: { type: integer, enum: [15, 30, 45, 60], nullable: true }
+        study_time: { type: string, enum: [before_school, after_school, evening, weekends], nullable: true }
     SiteHelp:
       type: object
       required: [topics]

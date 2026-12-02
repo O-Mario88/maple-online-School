@@ -8987,12 +8987,13 @@ export interface components {
             /** @enum {string|null} */
             study_time: "before_school" | "after_school" | "evening" | "weekends" | null;
         };
+        /** @description The daily goal and study time come together, or both null to save only the name. */
         LearnerAccountChanges: {
             full_name: string;
-            /** @enum {integer} */
-            daily_goal_minutes: 15 | 30 | 45 | 60;
-            /** @enum {string} */
-            study_time: "before_school" | "after_school" | "evening" | "weekends";
+            /** @enum {integer|null} */
+            daily_goal_minutes: 15 | 30 | 45 | 60 | null;
+            /** @enum {string|null} */
+            study_time: "before_school" | "after_school" | "evening" | "weekends" | null;
         };
         SiteHelp: {
             topics: {

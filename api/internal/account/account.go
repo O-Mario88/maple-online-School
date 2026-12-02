@@ -50,11 +50,12 @@ type Account struct {
 	StudyTime        *string `json:"study_time"`
 }
 
-// Changes is PUT /api/v1/learner/account/: what the learner sets themselves.
+// Changes is PUT /api/v1/learner/account/: what the learner sets themselves. The daily goal and study
+// time come together, or are both left null to save only the name.
 type Changes struct {
-	FullName         string `json:"full_name"`
-	DailyGoalMinutes int32  `json:"daily_goal_minutes"`
-	StudyTime        string `json:"study_time"`
+	FullName         string  `json:"full_name"`
+	DailyGoalMinutes *int32  `json:"daily_goal_minutes"`
+	StudyTime        *string `json:"study_time"`
 }
 
 type Handler struct {
@@ -142,9 +143,11 @@ func check(c Changes) string {
 	switch n := utf8.RuneCountInString(c.FullName); {
 	case n < minName || n > maxName:
 		return "Your name needs 2 to 255 letters."
-	case !slices.Contains(DailyGoals, c.DailyGoalMinutes):
+	case c.DailyGoalMinutes == nil && c.StudyTime == nil:
+		return ""
+	case c.DailyGoalMinutes == nil || !slices.Contains(DailyGoals, *c.DailyGoalMinutes):
 		return "Choose a daily goal of 15, 30, 45 or 60 minutes."
-	case !slices.Contains(StudyTimes, c.StudyTime):
+	case c.StudyTime == nil || !slices.Contains(StudyTimes, *c.StudyTime):
 		return "Choose when you like to study."
 	}
 	return ""
@@ -170,7 +173,10 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		if err := q.SaveAccountName(r.Context(), dbgen.SaveAccountNameParams{ID: user.ID, FullName: in.FullName}); err != nil {
 			return fmt.Errorf("name: %w", err)
 		}
-		return q.SaveLearnerPreferences(r.Context(), dbgen.SaveLearnerPreferencesParams{AccountID: user.ID, DailyGoalMinutes: in.DailyGoalMinutes, StudyTime: in.StudyTime})
+		if in.DailyGoalMinutes == nil {
+			return nil
+		}
+		return q.SaveLearnerPreferences(r.Context(), dbgen.SaveLearnerPreferencesParams{AccountID: user.ID, DailyGoalMinutes: *in.DailyGoalMinutes, StudyTime: *in.StudyTime})
 	})
 	if err != nil {
 		serverError(w, fmt.Errorf("save learner account: %w", err))
