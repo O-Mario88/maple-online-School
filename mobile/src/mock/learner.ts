@@ -365,6 +365,7 @@ export { riversideProfile } from './network-profile';
 export { assignmentWork } from './assignment-work';
 export { assignmentFeedback } from './assignment-feedback';
 export { learnerHome } from './learner-home';
+export { learnerDashboard } from './learner-dashboard';
 export { projectsPage } from './projects';
 export { libraryHub } from './library-hub';
 export { learnerPlan } from './learner-plan';

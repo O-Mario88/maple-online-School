@@ -30,6 +30,8 @@ const (
 	// Where the sample lessons' recordings would play; .test never resolves.
 	sampleRecordings = "https://recordings.design.maple.test/"
 	attendedMinutes  = 30
+	// How long ago the sample course's last lesson ran.
+	courseEndedDaysAgo = 10
 )
 
 var (
@@ -233,8 +235,9 @@ func storeLearnerCourse(ctx context.Context, tx pgx.Tx, c learnerCourseSeed, lea
 	for _, t := range c.topics {
 		total += len(t.lessons)
 	}
-	// The lessons ran one a day, in order, up to yesterday.
-	day := now.AddDate(0, 0, -total)
+	// The lessons ran one a day, in order, ending courseEndedDaysAgo days ago, so the learner home's
+	// sample week (its streak and recorded lessons, learnerhome.go) stands apart from them.
+	day := now.AddDate(0, 0, -total-courseEndedDaysAgo+1)
 	for i, t := range c.topics {
 		var topic int64
 		if err := tx.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ($1, $2, $3, $4) RETURNING id`,

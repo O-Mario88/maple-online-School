@@ -100,6 +100,20 @@ export const photos = {
   paperVideos: [require('./images/paper-video-1.jpg') as Photo, require('./images/paper-video-2.jpg') as Photo, require('./images/paper-video-3.jpg') as Photo],
   /** For Schools hero: the reference's x 424–996, y 52–454, left edge faded. */
   schoolsHero: require('./images/schools-hero-wide.png') as Photo,
+  /**
+   * The learner home redesign (Dec 2026): the hero's photo (desktop reference x 690–1404, y 166–430),
+   * the next live class's DNA art, the book being read, the phone's books-and-globe picture and the
+   * recorded lessons' thumbnails (their baked-in length badges covered; the page draws its own).
+   */
+  learnerDashboard: {
+    hero: require('./images/ldash-hero.png') as Photo,
+    live: require('./images/ldash-live.png') as Photo,
+    earth: require('./images/ldash-earth.png') as Photo,
+    books: require('./images/ldash-books.png') as Photo,
+    recMaths: require('./images/ldash-rec-maths.png') as Photo,
+    recBiology: require('./images/ldash-rec-biology.png') as Photo,
+    recChemistry: require('./images/ldash-rec-chemistry.png') as Photo,
+  },
   /** Course overview reference: hero, module/lesson icons, squad faces, badges and file icons. */
   courseOverview: {
     'hero': require('./images/course-hero.png') as Photo,
