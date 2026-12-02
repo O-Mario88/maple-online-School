@@ -3546,6 +3546,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/account/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's account page
+         * @description Their school's records (school, learner ID, an approved guardian, the phone's last digits), null when they have none, and the name and study preferences they set themselves. Curriculum, class and subjects are the set-up (/api/v1/curriculum/setup/). Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerAccount"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /** Save the learner's name, daily goal and study time */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LearnerAccountChanges"];
+                };
+            };
+            responses: {
+                /** @description The saved account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerAccount"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/setup/": {
         parameters: {
             query?: never;
@@ -8905,6 +8973,26 @@ export interface components {
             label: string;
             icon: string;
             color: string;
+        };
+        LearnerAccount: {
+            full_name: string;
+            school: string | null;
+            learner_id: string | null;
+            /** @description An approved guardian, e.g. Grace Nakato (mother) */
+            guardian: string | null;
+            /** @description Only the last digits, e.g. •••• 418 */
+            phone: string | null;
+            /** @enum {integer|null} */
+            daily_goal_minutes: 15 | 30 | 45 | 60 | null;
+            /** @enum {string|null} */
+            study_time: "before_school" | "after_school" | "evening" | "weekends" | null;
+        };
+        LearnerAccountChanges: {
+            full_name: string;
+            /** @enum {integer} */
+            daily_goal_minutes: 15 | 30 | 45 | 60;
+            /** @enum {string} */
+            study_time: "before_school" | "after_school" | "evening" | "weekends";
         };
         SiteHelp: {
             topics: {

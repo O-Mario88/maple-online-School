@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
+	"github.com/O-Mario88/maple-online-School/api/internal/account"
 	"github.com/O-Mario88/maple-online-School/api/internal/bootcamps"
 	"github.com/O-Mario88/maple-online-School/api/internal/careers"
 	"github.com/O-Mario88/maple-online-School/api/internal/catalogue"
@@ -114,7 +115,7 @@ func run() error {
 	directory := network.NewHandler(network.NewPostgresStore(pool), signedIn)
 	join := signup.NewHandler(signup.NewPostgresStore(pool), signup.Signer{Key: cfg.JWTSigningKey}, mailer(cfg.SMTP), cfg.AppURL)
 
-	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefront.NewHandler(storefront.NewPostgresStore(pool)).Mount, ops.NewHandler(ops.NewPostgresStore(pool), signedIn).Mount}
+	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefront.NewHandler(storefront.NewPostgresStore(pool)).Mount, ops.NewHandler(ops.NewPostgresStore(pool), signedIn).Mount}
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

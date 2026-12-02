@@ -1191,6 +1191,34 @@ paths:
           description: The programme
           content: { application/json: { schema: { $ref: "#/components/schemas/Programme" } } }
         "404": { description: No curriculum for that country }
+  /api/v1/learner/account/:
+    get:
+      summary: The signed-in learner's account page
+      description: "Their school's records (school, learner ID, an approved guardian, the phone's last digits), null when they have none, and the name and study preferences they set themselves. Curriculum, class and subjects are the set-up (/api/v1/curriculum/setup/). Learners only."
+      responses:
+        "200":
+          description: The learner's account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LearnerAccount" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Save the learner's name, daily goal and study time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LearnerAccountChanges" }
+      responses:
+        "200":
+          description: The saved account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LearnerAccount" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/curriculum/setup/:
     get:
       summary: The account's set-up (/get-started)
@@ -2960,6 +2988,24 @@ components:
       type: object
       required: [label, icon, color]
       properties: { label: { type: string }, icon: { type: string }, color: { type: string } }
+    LearnerAccount:
+      type: object
+      required: [full_name, school, learner_id, guardian, phone, daily_goal_minutes, study_time]
+      properties:
+        full_name: { type: string }
+        school: { type: string, nullable: true }
+        learner_id: { type: string, nullable: true }
+        guardian: { type: string, nullable: true, description: "An approved guardian, e.g. Grace Nakato (mother)" }
+        phone: { type: string, nullable: true, description: "Only the last digits, e.g. •••• 418" }
+        daily_goal_minutes: { type: integer, enum: [15, 30, 45, 60], nullable: true }
+        study_time: { type: string, enum: [before_school, after_school, evening, weekends], nullable: true }
+    LearnerAccountChanges:
+      type: object
+      required: [full_name, daily_goal_minutes, study_time]
+      properties:
+        full_name: { type: string, minLength: 2, maxLength: 255 }
+        daily_goal_minutes: { type: integer, enum: [15, 30, 45, 60] }
+        study_time: { type: string, enum: [before_school, after_school, evening, weekends] }
     SiteHelp:
       type: object
       required: [topics]
