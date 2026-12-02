@@ -13,7 +13,7 @@ import { type Page, type ProjectsState, useProjects } from '@/features/learner/p
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { LiveProjects } from '@/features/learner/LiveLearnerScreens';
 import { mockData } from '@/lib/mock';
-import { Maple } from '@/constants/maple';
+import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   showPanel: { position: 'absolute', left: 1160, top: 138, width: 370, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.surface },
   showPanelText: { fontSize: 12.5, fontWeight: '600', color: BLUE },
   phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
+  phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   phoneHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titleP: { fontSize: 22, fontWeight: '800', color: NAVY },
   subP: { marginTop: 2, fontSize: 12, color: BODY },

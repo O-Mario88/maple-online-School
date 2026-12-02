@@ -9,7 +9,7 @@ import { type BillingState, type Hub, type PhoneTab, useBilling } from '@/featur
 import { RefScale } from '@/features/public/home/RefScale';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { mockData } from '@/lib/mock';
-import { Maple } from '@/constants/maple';
+import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   colA: { width: 566 },
   phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
+  phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   titleP: { fontSize: 22, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
   tab: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: 'transparent' },

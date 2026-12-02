@@ -11,7 +11,7 @@ import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Se
 import { SquadChat } from './SquadChat';
 import { type Dialog, SquadDialogs, SquadSide } from './SquadSide';
 import { type Room, type Squad, type SquadState, useSquad } from './useSquad';
-import { Maple } from '@/constants/maple';
+import { Maple, Space } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
 /** The squad reference's desktop panel (x 16–1172 of 1536), laid out in its pixels. */
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   chatCard: { minHeight: 540, gap: 6, padding: 14 },
   chatCardP: { minHeight: 0 },
   phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
+  phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   otherSquads: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 },
   otherText: { fontSize: 12.5, fontWeight: '500', color: Maple.blue },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
