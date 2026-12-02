@@ -690,6 +690,12 @@ type LearnerCompass struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type LearnerGoal struct {
+	AccountID  int64
+	TermTarget int32
+	UpdatedAt  pgtype.Timestamptz
+}
+
 type LearnerPreference struct {
 	AccountID        int64
 	DailyGoalMinutes int32
