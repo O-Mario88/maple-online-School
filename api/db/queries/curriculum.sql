@@ -64,3 +64,44 @@ JOIN curriculum_curriculumtrack t ON t.id = r.track_id
 JOIN curriculum_country c ON c.id = t.country_id
 WHERE c.code = sqlc.arg(country)::text
 ORDER BY r.id;
+
+-- name: ProgrammeCountries :many
+-- The active countries Maple has a curriculum for.
+SELECT DISTINCT c.code, c.name
+FROM curriculum_country c
+JOIN curriculum_curriculumtrack t ON t.country_id = c.id
+WHERE c.active
+ORDER BY c.name;
+
+-- name: ClassInCurriculum :one
+-- Whether a class level belongs to a country's curriculum track.
+SELECT EXISTS (
+    SELECT 1 FROM curriculum_classlevel cl
+    JOIN curriculum_educationlevel el ON el.id = cl.level_id
+    JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+    JOIN curriculum_country c ON c.id = t.country_id
+    WHERE c.code = sqlc.arg(country)::text AND c.active AND t.id = sqlc.arg(track_id) AND cl.id = sqlc.arg(class_level_id)
+)::boolean;
+
+-- name: OfferedSubjectIDs :many
+SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $1;
+
+-- name: AccountSetup :one
+SELECT c.code AS country, s.track_id, s.class_level_id,
+       COALESCE((SELECT array_agg(x.subject_id ORDER BY x.subject_id) FROM account_setup_subjects x WHERE x.account_id = s.account_id), '{}')::bigint[] AS subject_ids
+FROM account_setups s
+JOIN curriculum_curriculumtrack t ON t.id = s.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+WHERE s.account_id = $1;
+
+-- name: SaveAccountSetup :exec
+INSERT INTO account_setups (account_id, track_id, class_level_id)
+VALUES ($1, $2, $3)
+ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id, updated_at = now();
+
+-- name: ClearAccountSetupSubjects :exec
+DELETE FROM account_setup_subjects WHERE account_id = $1;
+
+-- name: AddAccountSetupSubjects :exec
+INSERT INTO account_setup_subjects (account_id, subject_id)
+SELECT sqlc.arg(account_id), unnest(sqlc.arg(subject_ids)::bigint[]);

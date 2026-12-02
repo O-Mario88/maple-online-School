@@ -3546,6 +3546,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/setup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's set-up (/get-started)
+         * @description The signed-in account's role, the curriculum, class and subjects it chose (null until it saves them) and the countries Maple has a curriculum for. The curricula, classes and subjects to choose from come from /programmes/{country}/.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The set-up */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetupPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        /**
+         * Save the account's set-up
+         * @description The class must belong to the country's curriculum and the subjects to the class. The subjects replace the old ones.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            responses: {
+                /** @description The saved set-up */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetupPage"];
+                    };
+                };
+                /** @description A choice that isn't in the curriculum */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/countries/": {
         parameters: {
             query?: never;
@@ -9257,6 +9332,23 @@ export interface components {
                         }[];
                     }[];
                 }[];
+            }[];
+        };
+        Setup: {
+            /** @example UG */
+            country: string;
+            /** Format: int64 */
+            track_id: number;
+            /** Format: int64 */
+            class_level_id: number;
+            subject_ids: number[];
+        };
+        SetupPage: {
+            role: string;
+            setup: components["schemas"]["Setup"] | null;
+            countries: {
+                code: string;
+                name: string;
             }[];
         };
         ProgrammeRule: {

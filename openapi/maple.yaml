@@ -1191,6 +1191,30 @@ paths:
           description: The programme
           content: { application/json: { schema: { $ref: "#/components/schemas/Programme" } } }
         "404": { description: No curriculum for that country }
+  /api/v1/curriculum/setup/:
+    get:
+      summary: The account's set-up (/get-started)
+      description: >-
+        The signed-in account's role, the curriculum, class and subjects it chose (null until it
+        saves them) and the countries Maple has a curriculum for. The curricula, classes and subjects
+        to choose from come from /programmes/{country}/.
+      responses:
+        "200":
+          description: The set-up
+          content: { application/json: { schema: { $ref: "#/components/schemas/SetupPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      summary: Save the account's set-up
+      description: The class must belong to the country's curriculum and the subjects to the class. The subjects replace the old ones.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Setup" } } }
+      responses:
+        "200":
+          description: The saved set-up
+          content: { application/json: { schema: { $ref: "#/components/schemas/SetupPage" } } }
+        "400": { description: A choice that isn't in the curriculum }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/curriculum/countries/:
     get:
       summary: Countries
@@ -3357,6 +3381,30 @@ components:
                                 code: { type: string }
                                 name: { type: string }
                                 compulsory: { type: boolean }
+    Setup:
+      type: object
+      required: [country, track_id, class_level_id, subject_ids]
+      properties:
+        country: { type: string, example: UG }
+        track_id: { type: integer, format: int64 }
+        class_level_id: { type: integer, format: int64 }
+        subject_ids: { type: array, items: { type: integer, format: int64 } }
+    SetupPage:
+      type: object
+      required: [role, setup, countries]
+      properties:
+        role: { type: string }
+        setup:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/Setup" }]
+        countries:
+          type: array
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code: { type: string }
+              name: { type: string }
     ProgrammeRule:
       type: object
       required: [key, kind, classes]

@@ -37,6 +37,18 @@ type AccessSubscription struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type AccountSetup struct {
+	AccountID    int64
+	TrackID      int64
+	ClassLevelID int64
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type AccountSetupSubject struct {
+	AccountID int64
+	SubjectID int64
+}
+
 type AccountsInstitutionadminprofile struct {
 	ID     int64
 	UserID int64

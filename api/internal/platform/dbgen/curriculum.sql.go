@@ -11,6 +11,82 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountSetup = `-- name: AccountSetup :one
+SELECT c.code AS country, s.track_id, s.class_level_id,
+       COALESCE((SELECT array_agg(x.subject_id ORDER BY x.subject_id) FROM account_setup_subjects x WHERE x.account_id = s.account_id), '{}')::bigint[] AS subject_ids
+FROM account_setups s
+JOIN curriculum_curriculumtrack t ON t.id = s.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+WHERE s.account_id = $1
+`
+
+type AccountSetupRow struct {
+	Country      string
+	TrackID      int64
+	ClassLevelID int64
+	SubjectIds   []int64
+}
+
+func (q *Queries) AccountSetup(ctx context.Context, accountID int64) (AccountSetupRow, error) {
+	row := q.db.QueryRow(ctx, accountSetup, accountID)
+	var i AccountSetupRow
+	err := row.Scan(
+		&i.Country,
+		&i.TrackID,
+		&i.ClassLevelID,
+		&i.SubjectIds,
+	)
+	return i, err
+}
+
+const addAccountSetupSubjects = `-- name: AddAccountSetupSubjects :exec
+INSERT INTO account_setup_subjects (account_id, subject_id)
+SELECT $1, unnest($2::bigint[])
+`
+
+type AddAccountSetupSubjectsParams struct {
+	AccountID  int64
+	SubjectIds []int64
+}
+
+func (q *Queries) AddAccountSetupSubjects(ctx context.Context, arg AddAccountSetupSubjectsParams) error {
+	_, err := q.db.Exec(ctx, addAccountSetupSubjects, arg.AccountID, arg.SubjectIds)
+	return err
+}
+
+const classInCurriculum = `-- name: ClassInCurriculum :one
+SELECT EXISTS (
+    SELECT 1 FROM curriculum_classlevel cl
+    JOIN curriculum_educationlevel el ON el.id = cl.level_id
+    JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+    JOIN curriculum_country c ON c.id = t.country_id
+    WHERE c.code = $1::text AND c.active AND t.id = $2 AND cl.id = $3
+)::boolean
+`
+
+type ClassInCurriculumParams struct {
+	Country      string
+	TrackID      int64
+	ClassLevelID int64
+}
+
+// Whether a class level belongs to a country's curriculum track.
+func (q *Queries) ClassInCurriculum(ctx context.Context, arg ClassInCurriculumParams) (bool, error) {
+	row := q.db.QueryRow(ctx, classInCurriculum, arg.Country, arg.TrackID, arg.ClassLevelID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const clearAccountSetupSubjects = `-- name: ClearAccountSetupSubjects :exec
+DELETE FROM account_setup_subjects WHERE account_id = $1
+`
+
+func (q *Queries) ClearAccountSetupSubjects(ctx context.Context, accountID int64) error {
+	_, err := q.db.Exec(ctx, clearAccountSetupSubjects, accountID)
+	return err
+}
+
 const getSubject = `-- name: GetSubject :one
 SELECT id, name, code FROM curriculum_subject WHERE id = $1
 `
@@ -219,6 +295,64 @@ func (q *Queries) ListTopics(ctx context.Context, arg ListTopicsParams) ([]ListT
 	return items, nil
 }
 
+const offeredSubjectIDs = `-- name: OfferedSubjectIDs :many
+SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $1
+`
+
+func (q *Queries) OfferedSubjectIDs(ctx context.Context, classLevelID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, offeredSubjectIDs, classLevelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var subject_id int64
+		if err := rows.Scan(&subject_id); err != nil {
+			return nil, err
+		}
+		items = append(items, subject_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const programmeCountries = `-- name: ProgrammeCountries :many
+SELECT DISTINCT c.code, c.name
+FROM curriculum_country c
+JOIN curriculum_curriculumtrack t ON t.country_id = c.id
+WHERE c.active
+ORDER BY c.name
+`
+
+type ProgrammeCountriesRow struct {
+	Code string
+	Name string
+}
+
+// The active countries Maple has a curriculum for.
+func (q *Queries) ProgrammeCountries(ctx context.Context) ([]ProgrammeCountriesRow, error) {
+	rows, err := q.db.Query(ctx, programmeCountries)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProgrammeCountriesRow{}
+	for rows.Next() {
+		var i ProgrammeCountriesRow
+		if err := rows.Scan(&i.Code, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const programmeRows = `-- name: ProgrammeRows :many
 SELECT t.id AS track_id, t.name AS track_name, el.id AS level_id, el.name AS level_name,
        cl.id AS class_id, cl.name AS class_name, cl.internal_canonical_grade AS grade,
@@ -313,6 +447,23 @@ func (q *Queries) ProgrammeRules(ctx context.Context, country string) ([]Program
 		return nil, err
 	}
 	return items, nil
+}
+
+const saveAccountSetup = `-- name: SaveAccountSetup :exec
+INSERT INTO account_setups (account_id, track_id, class_level_id)
+VALUES ($1, $2, $3)
+ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id, updated_at = now()
+`
+
+type SaveAccountSetupParams struct {
+	AccountID    int64
+	TrackID      int64
+	ClassLevelID int64
+}
+
+func (q *Queries) SaveAccountSetup(ctx context.Context, arg SaveAccountSetupParams) error {
+	_, err := q.db.Exec(ctx, saveAccountSetup, arg.AccountID, arg.TrackID, arg.ClassLevelID)
+	return err
 }
 
 const treeRows = `-- name: TreeRows :many
