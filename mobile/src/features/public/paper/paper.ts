@@ -1,11 +1,8 @@
 /**
  * The public past paper page, /past-papers/{board}/{subject}/{year}, as the design draws it: one exam
- * paper with Question 1 free to answer and mark, the boards and subjects in the sidebar, and what an
- * account adds. Real builds read it from GET /api/v1/site/past-papers/{board}/{subject}/{year}/; the
+ * paper with Question 1 free to answer and mark, its facts, and what an account adds. Real builds read it from GET /api/v1/site/past-papers/{board}/{subject}/{year}/; the
  * sample build draws mock/public.ts's pastPaperPages.
  */
-import type { Href } from 'expo-router';
-
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 import { type ExpectedPart, findPaper } from '@/lib/past-paper';
@@ -44,54 +41,27 @@ export interface Paper {
   q1: PaperQuestion;
 }
 
-/** A board or subject in the sidebar; a subject with no paper on this board opens nothing. */
-export interface PaperLink {
-  label: string;
-  href: Href | null;
-  active: boolean;
-}
-
-export interface PaperVideo {
-  title: string;
-  length: string;
-  meta: string;
-  photo: Picture;
-}
-
 export interface PaperPage {
   paper: Paper;
   sub: string;
   hero: Picture | null;
   benefits: readonly string[];
-  boards: readonly PaperLink[];
-  subjects: readonly PaperLink[];
-  /** Video lessons on the paper's topics: the sample's only, as no lesson is linked to a paper yet. */
-  videos: readonly PaperVideo[];
 }
 
 /** The sample's past paper pages (mock/public.ts), in the shape the page needs. */
 export interface SamplePaperPages {
   sub: string;
-  boards: readonly { label: string; href: string }[];
-  subjects: readonly string[];
   benefits: readonly string[];
   heroPhoto: Picture;
-  videos: readonly PaperVideo[];
   papers: readonly Paper[];
 }
 
-/** A past paper page's address: never a script or another site. */
-const PAPER_PATH = /^\/past-papers\/[a-z0-9-]+\/[a-z0-9-]+\/\d{4}$/;
-
-const paperHref = (board: string, subject: string, year: string): Href => `/past-papers/${board}/${subject}/${year}` as Href;
-
 const served = (base: string, url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
 
-/** The page from the API; pictures are served from base, and links go only to other past papers. */
+/** The page from the API; pictures are served from base. */
 export function paperPageFromApi(api: ApiPage, base: string): PaperPage {
   const p = api.paper;
   const q = p.question;
-  const link = (l: ApiPage['boards'][number]): PaperLink => ({ label: l.label, href: PAPER_PATH.test(l.href) ? (l.href as Href) : null, active: l.active });
   return {
     paper: {
       board: p.board,
@@ -122,9 +92,6 @@ export function paperPageFromApi(api: ApiPage, base: string): PaperPage {
     sub: api.sub,
     hero: served(base, api.hero_url),
     benefits: api.benefits,
-    boards: api.boards.map(link),
-    subjects: api.subjects.map(link),
-    videos: [],
   };
 }
 
@@ -132,17 +99,14 @@ export function paperPageFromApi(api: ApiPage, base: string): PaperPage {
 export function samplePaperPage(pages: SamplePaperPages, board?: string, subject?: string, year?: string): PaperPage | null {
   const paper = findPaper(pages.papers, board, subject, year);
   if (!paper) return null;
-  const boardOf = (href: string) => href.split('/')[2];
-  return {
-    paper,
-    sub: pages.sub,
-    hero: pages.heroPhoto,
-    benefits: pages.benefits,
-    boards: pages.boards.map((b) => ({ label: b.label, href: b.href as Href, active: boardOf(b.href) === paper.board })),
-    subjects: pages.subjects.map((label) => {
-      const other = pages.papers.find((p) => p.board === paper.board && p.subjectName === label);
-      return { label, href: other ? paperHref(other.board, other.subject, other.year) : null, active: label === paper.subjectName };
-    }),
-    videos: pages.videos,
-  };
+  return { paper, sub: pages.sub, hero: pages.heroPhoto, benefits: pages.benefits };
+}
+
+/** The board and the exam as a paper is known ("UNEB", "UCE"): the first word of its title and of its exam. */
+export const boardShort = (paper: Pick<Paper, 'title'>): string => paper.title.split(' ')[0];
+export const examShort = (paper: Pick<Paper, 'exam'>): string => paper.exam.split(' ')[0];
+
+/** The breadcrumb after Home: Past Papers › board › exam › subject › year. */
+export function paperCrumbs(paper: Paper): string[] {
+  return ['Past Papers', boardShort(paper), examShort(paper), paper.subjectName, paper.year];
 }

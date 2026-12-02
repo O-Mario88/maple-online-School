@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema';
 
-import { paperPageFromApi, samplePaperPage } from './paper';
+import { paperCrumbs, paperPageFromApi, samplePaperPage } from './paper';
 
 type ApiPaper = components['schemas']['SitePastPaper'];
 
@@ -10,15 +10,6 @@ const api: ApiPaper = {
   sub: 'Real exam. Real experience. Real results.',
   hero_url: '/api/v1/site/assets/past-papers/paper-hero.jpg',
   benefits: ['Interactive questions (both papers)'],
-  boards: [
-    { label: 'KCSE (Kenya)', href: '/past-papers/kcse/mathematics/2024', active: false },
-    { label: 'UNEB (Uganda)', href: '/past-papers/uneb-uce/mathematics/2025', active: true },
-    { label: 'Elsewhere', href: 'https://example.com/papers', active: false },
-  ],
-  subjects: [
-    { label: 'Biology', href: '/past-papers/uneb-uce/biology/2024', active: false },
-    { label: 'Mathematics', href: '/past-papers/uneb-uce/mathematics/2025', active: true },
-  ],
   paper: {
     board: 'uneb-uce',
     subject: 'mathematics',
@@ -71,33 +62,20 @@ describe('paperPageFromApi', () => {
     expect(page.paper.flag).toBe('🇺🇬');
     expect(page.paper.q1.figure).toBeNull();
   });
+});
 
-  it('links boards and subjects only to past paper pages', () => {
-    const page = paperPageFromApi(api, BASE);
-    expect(page.boards.map((b) => b.href)).toEqual(['/past-papers/kcse/mathematics/2024', '/past-papers/uneb-uce/mathematics/2025', null]);
-    expect(page.boards.filter((b) => b.active).map((b) => b.label)).toEqual(['UNEB (Uganda)']);
-    expect(page.subjects).toEqual([
-      { label: 'Biology', href: '/past-papers/uneb-uce/biology/2024', active: false },
-      { label: 'Mathematics', href: '/past-papers/uneb-uce/mathematics/2025', active: true },
-    ]);
-  });
-
-  it('has no video lessons: none are linked to a paper yet', () => {
-    expect(paperPageFromApi(api, BASE).videos).toEqual([]);
+describe('paperCrumbs', () => {
+  it('names the board and the exam as the paper is known, then the subject and year', () => {
+    const { paper } = paperPageFromApi(api, BASE);
+    expect(paperCrumbs(paper)).toEqual(['Past Papers', 'UNEB', 'UCE', 'Mathematics', '2025']);
   });
 });
 
 describe('samplePaperPage', () => {
   const sample = {
     sub: 'Real exam.',
-    boards: [
-      { label: 'UNEB (Uganda)', href: '/past-papers/uneb-uce/mathematics/2025' },
-      { label: 'KCSE (Kenya)', href: '/past-papers/kcse/mathematics/2024' },
-    ],
-    subjects: ['Mathematics', 'English'],
     benefits: ['Auto-marking'],
     heroPhoto: 7,
-    videos: [{ title: 'Pythagoras', length: '12:34', meta: 'Mathematics · S4', photo: 8 }],
     papers: [
       {
         board: 'kcse', subject: 'mathematics', year: '2024', title: 'KCSE Mathematics 2024', boardName: 'Kenya National Examinations Council', exam: 'KCSE (Form 4)', subjectName: 'Mathematics', crest: null, flag: '🇰🇪', level: 'KCSE (Form 4)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 24, files: 'Paper 1',
@@ -111,16 +89,8 @@ describe('samplePaperPage', () => {
     const page = samplePaperPage(sample, 'KCSE', 'Mathematics', '2024');
     expect(page?.paper.title).toBe('KCSE Mathematics 2024');
     expect(page?.hero).toBe(7);
-    expect(page?.videos).toHaveLength(1);
-  });
-
-  it('marks the paper’s board and subject, linking only subjects the board has a paper in', () => {
-    const page = samplePaperPage(sample, 'kcse', 'mathematics', '2024');
-    expect(page?.boards.filter((b) => b.active).map((b) => b.label)).toEqual(['KCSE (Kenya)']);
-    expect(page?.subjects).toEqual([
-      { label: 'Mathematics', href: '/past-papers/kcse/mathematics/2024', active: true },
-      { label: 'English', href: null, active: false },
-    ]);
+    expect(page?.sub).toBe('Real exam.');
+    expect(page?.benefits).toEqual(['Auto-marking']);
   });
 
   it('is nothing for a paper the sample has not got', () => {

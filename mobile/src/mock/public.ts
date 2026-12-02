@@ -527,22 +527,8 @@ const paper = (p: PastPaperEntry): PastPaperEntry => p;
 
 export const pastPaperPages = {
   sub: 'Real exam. Real experience. Real results.',
-  boards: [
-    { label: 'UNEB (Uganda)', href: '/past-papers/uneb-uce/mathematics/2025' },
-    { label: 'KCSE (Kenya)', href: '/past-papers/kcse/mathematics/2024' },
-    { label: 'WAEC (West Africa)', href: '/past-papers/waec/mathematics/2024' },
-    { label: 'IGCSE (Cambridge)', href: '/past-papers/igcse/mathematics/2024' },
-    { label: "A' Level (UACE)", href: '/past-papers/uneb-uace/mathematics/2024' },
-    { label: 'Primary Leaving (PLE)', href: '/past-papers/uneb-ple/mathematics/2025' },
-  ],
-  subjects: ['Mathematics', 'English', 'Biology', 'Chemistry', 'Physics', 'Geography', 'History', 'Business Studies', 'ICT', 'Literature'],
   benefits: ['Interactive questions (both papers)', 'Auto-marking and detailed solutions', 'Save your progress and revision history', 'Download PDF and marking scheme', 'Exam analysis and topic breakdown', 'Related video lessons for each topic'],
   heroPhoto: photos.paperHero,
-  videos: [
-    { title: "Pythagoras' Theorem Explained", length: '12:34', meta: 'Mathematics · S4', photo: photos.paperVideos[0] },
-    { title: 'Right-Angled Triangles Past Paper Practice', length: '18:21', meta: 'Mathematics · S4', photo: photos.paperVideos[1] },
-    { title: 'Geometry Revision (Full Topic)', length: '45:12', meta: 'Mathematics · S4', photo: photos.paperVideos[2] },
-  ],
   papers: [
     paper({
       board: 'uneb-uce', subject: 'mathematics', year: '2025', title: 'UNEB UCE Mathematics 2025', boardName: 'Uganda National Examinations Board', exam: 'UCE (S4)', subjectName: 'Mathematics', crest: photos.paperCrest, flag: '🇺🇬', level: 'UCE (S4)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 17, files: 'Paper 1, Paper 2, Marking Scheme',

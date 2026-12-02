@@ -1,169 +1,180 @@
-import { Image } from '@/components/picture';
+/** Question 1 of a past paper (Dec 2026 reference): the question, its figure, an answer box, marking and the hint. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
+import { Image } from '@/components/picture';
+import { Button, Tap } from '@/components/ui';
+import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { type Mark, markAnswer } from '@/lib/past-paper';
 
-import { Brand, CARD_SHADOW } from '../palette';
+import { CARD_SHADOW } from '../palette';
 import type { Paper } from './paper';
-import { Maple } from '@/constants/maple';
 
-/** Question 1, free: the question, its figure, an answer box, auto-marking and the worked solution. */
+const SYMBOLS = ['²', '³', '√', 'π', '×', '÷', '='] as const;
+/** Exam questions are set in a book face, as on the printed paper. */
+const PAPER_FACE = Platform.select({ web: 'Georgia, "Times New Roman", serif', ios: 'Georgia', default: 'serif' });
+const PART_LABEL = 36;
+const FIGURE = { width: 234, height: 176 } as const;
+
+function Result({ mark, solution }: { mark: Mark; solution: readonly string[] }) {
+  const [showSolution, setShowSolution] = useState(false);
+  const full = mark.score === mark.outOf;
+  return (
+    <View style={[s.result, full ? s.resultGood : s.resultPart]} accessibilityLiveRegion="polite">
+      <Text style={s.resultTitle}>{`${mark.score} / ${mark.outOf} marks`}</Text>
+      {mark.parts.map((p) => (
+        <View key={p.part} style={s.resultRow}>
+          <Icon name={p.correct ? 'check' : 'close'} size={IconSize.inline} color={p.correct ? Maple.successText : Maple.errorText} />
+          <Text style={s.body}>{p.part}</Text>
+        </View>
+      ))}
+      <View style={s.resultActions}>
+        <Button label={showSolution ? 'Hide the solution' : 'See the worked solution'} variant="tertiary" compact onPress={() => setShowSolution((v) => !v)} />
+        <Button label="Save my progress →" variant="tertiary" compact onPress={() => router.push('/sign-up')} />
+      </View>
+      {showSolution
+        ? solution.map((line) => (
+            <Text key={line} style={s.body}>
+              {line}
+            </Text>
+          ))
+        : null}
+    </View>
+  );
+}
+
+/** Question 1, free: the question, its figure, an answer box, marking on the page and the worked solution. */
 export function QuestionCard({ paper }: { paper: Paper }) {
   const q = paper.q1;
   const [answer, setAnswer] = useState('');
   const [mark, setMark] = useState<Mark | null>(null);
-  const [showSolution, setShowSolution] = useState(false);
   const [bold, setBold] = useState(false);
   const [italic, setItalic] = useState(false);
   const [maths, setMaths] = useState(false);
-  const insert = (sym: string) => {
-    setAnswer((a) => a + sym);
+  const write = (text: string) => {
+    setAnswer(text);
     setMark(null);
   };
-
   const submit = () => {
-    if (!answer.trim()) return;
-    setMark(markAnswer(answer, q.expected));
+    if (answer.trim()) setMark(markAnswer(answer, q.expected));
   };
 
   return (
-    <View style={styles.card}>
-      <View style={styles.head}>
-        <Text style={styles.title} accessibilityRole="header">
+    <View style={s.card}>
+      <View style={s.head}>
+        <Text style={s.title} accessibilityRole="header">
           Question 1
         </Text>
-        <Text style={styles.free}>● Free Question</Text>
-        <View style={styles.flex} />
-        <Text style={styles.muted}>{`(${q.marks} marks)`}</Text>
+        <View style={s.free}>
+          <Text style={s.freeText}>● Free Question</Text>
+        </View>
+        <View style={s.flex} />
+        <Text style={s.marks}>{`(${q.marks} marks)`}</Text>
       </View>
       {q.parts.map((p, i) => (
-        <View key={p.label || i} style={styles.gap}>
-          <Text style={styles.question}>{p.label ? `${p.label}  ${p.text}` : p.text}</Text>
-          {i === 0 && q.figure ? <Image source={q.figure} style={styles.figure} contentFit="contain" accessibilityLabel={q.figureLabel || 'The figure for this question'} /> : null}
+        <View key={p.label || i} style={s.part}>
+          <View style={s.partRow}>
+            {p.label ? <Text style={[s.question, s.partLabel]}>{p.label}</Text> : null}
+            <Text style={[s.question, s.flex]}>{p.text}</Text>
+          </View>
+          {i === 0 && q.figure ? <Image source={q.figure} style={s.figure} contentFit="contain" accessibilityLabel={q.figureLabel || 'The figure for this question'} /> : null}
         </View>
       ))}
-      <View style={styles.editor}>
-        <View style={styles.toolbar}>
-          <Pressable onPress={() => setMaths(!maths)} accessibilityRole="button" accessibilityLabel={maths ? 'Switch to normal text' : 'Switch to maths symbols'}>
-            <Text style={styles.tool}>{maths ? 'Maths ⌄' : 'Normal text ⌄'}</Text>
-          </Pressable>
-          <Pressable onPress={() => setBold(!bold)} accessibilityRole="button" accessibilityLabel="Bold" accessibilityState={{ selected: bold }}>
-            <Text style={[styles.tool, styles.bold, bold && styles.toolOn]}>B</Text>
-          </Pressable>
-          <Pressable onPress={() => setItalic(!italic)} accessibilityRole="button" accessibilityLabel="Italic" accessibilityState={{ selected: italic }}>
-            <Text style={[styles.tool, styles.italic, italic && styles.toolOn]}>I</Text>
-          </Pressable>
-          <Pressable onPress={() => insert('Σ')} accessibilityRole="button" accessibilityLabel="Insert sum sign">
-            <Text style={styles.tool}>Σ</Text>
-          </Pressable>
-          <Pressable onPress={() => insert('√')} accessibilityRole="button" accessibilityLabel="Insert square root">
-            <Text style={styles.tool}>√</Text>
-          </Pressable>
+      <View style={s.editor}>
+        <View style={s.toolbar}>
+          <Tap label={maths ? 'Switch to normal text' : 'Switch to maths symbols'} onPress={() => setMaths(!maths)} style={s.tool}>
+            <Text style={s.toolText}>{maths ? 'Maths' : 'Normal text'}</Text>
+            <Icon name="chevronDown" size={14} color={Maple.body} />
+          </Tap>
+          <Tap label="Bold" selected={bold} onPress={() => setBold(!bold)} style={s.tool}>
+            <Icon name="bold" size={IconSize.inline} color={bold ? Maple.blue : Maple.body} />
+          </Tap>
+          <Tap label="Italic" selected={italic} onPress={() => setItalic(!italic)} style={s.tool}>
+            <Icon name="italic" size={IconSize.inline} color={italic ? Maple.blue : Maple.body} />
+          </Tap>
+          <Tap label="Insert sum sign" onPress={() => write(`${answer}Σ`)} style={s.tool}>
+            <Icon name="sigma" size={IconSize.inline} color={Maple.body} />
+          </Tap>
+          <Tap label="Insert square root" onPress={() => write(`${answer}√`)} style={s.tool}>
+            <Text style={s.toolText}>√</Text>
+          </Tap>
         </View>
         <TextInput
-          style={[styles.input, bold && styles.bold, italic && styles.italic]}
+          style={[s.input, bold && s.bold, italic && s.italic]}
           value={answer}
-          onChangeText={(t) => {
-            setAnswer(t);
-            setMark(null);
-          }}
+          onChangeText={write}
           multiline
           placeholder="Type your answer here..."
-          placeholderTextColor={Brand.muted}
+          placeholderTextColor={Maple.secondary}
           accessibilityLabel="Your answer to question 1"
         />
-        <View style={styles.editorFoot}>
-          <Pressable onPress={() => setMaths(!maths)} accessibilityRole="button" accessibilityState={{ expanded: maths }}>
-            <Text style={styles.mathInput}>⊕ Math input</Text>
-          </Pressable>
+        <View style={s.editorFoot}>
+          <Button label="Math input" icon="calculator" variant="secondary" compact onPress={() => setMaths(!maths)} accessibilityHint={maths ? 'Hides the maths symbols' : 'Shows maths symbols to insert'} />
           {maths
-            ? ['²', '³', '√', 'π', '×', '÷', '='].map((sym) => (
-                <Pressable key={sym} onPress={() => insert(sym)} style={styles.sym} accessibilityRole="button" accessibilityLabel={`Insert ${sym}`}>
-                  <Text style={styles.tool}>{sym}</Text>
-                </Pressable>
+            ? SYMBOLS.map((sym) => (
+                <Tap key={sym} label={`Insert ${sym}`} onPress={() => write(answer + sym)} style={s.sym}>
+                  <Text style={s.toolText}>{sym}</Text>
+                </Tap>
               ))
             : null}
-          <View style={styles.flex} />
-          <Pressable style={[styles.submit, !answer.trim() && styles.disabled]} disabled={!answer.trim()} onPress={submit} accessibilityRole="button">
-            <Text style={styles.submitText}>Submit Answer</Text>
-          </Pressable>
+          <View style={s.flex} />
+          <Button label="Submit Answer" disabled={!answer.trim()} onPress={submit} />
         </View>
       </View>
-      {mark ? (
-        <View style={[styles.result, mark.score === mark.outOf ? styles.resultGood : styles.resultPart]} accessibilityLiveRegion="polite">
-          <Text style={styles.resultTitle}>{`${mark.score} / ${mark.outOf} marks`}</Text>
-          {mark.parts.map((p) => (
-            <Text key={p.part} style={styles.body}>{`${p.correct ? '✓' : '✗'}  ${p.part}`}</Text>
-          ))}
-          <View style={styles.resultActions}>
-            <Pressable onPress={() => setShowSolution((v) => !v)} accessibilityRole="button">
-              <Text style={styles.link}>{showSolution ? 'Hide the solution' : 'See the worked solution'}</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/sign-up')} accessibilityRole="button">
-              <Text style={styles.link}>Save my progress →</Text>
-            </Pressable>
-          </View>
-          {showSolution ? q.solution.map((s) => <Text key={s} style={styles.body}>{s}</Text>) : null}
-        </View>
-      ) : null}
+      {mark ? <Result mark={mark} solution={q.solution} /> : null}
     </View>
   );
 }
 
-/** A hint box that asks the learner to sign in, as in the reference. */
+/** "Need a hint?": Question 1's hint is free; the rest come with an account. */
 export function HintCard({ hint }: { hint: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <View style={styles.hint}>
-      <View style={styles.hintHead}>
-        <Text style={styles.hintIcon}>💡</Text>
-        <View style={styles.flex}>
-          <Text style={styles.strong}>Need a hint?</Text>
-          <Text style={styles.body}>{open ? hint : 'Get guided hints and step-by-step solutions with a Maple account.'}</Text>
+    <View style={s.hint}>
+      <View style={s.hintHead}>
+        <Icon name="bulb" size={IconSize.feature} color={Maple.warning} />
+        <View style={s.flex}>
+          <Text style={s.hintTitle}>Need a hint?</Text>
+          <Text style={s.body}>{open ? hint : 'Get guided hints and step-by-step solutions with a Maple account.'}</Text>
         </View>
       </View>
-      <Pressable style={styles.hintBtn} onPress={() => setOpen((v) => !v)} accessibilityRole="button">
-        <Text style={styles.link}>{open ? 'Hide hint' : 'Show Hint (free for Question 1)'}</Text>
-      </Pressable>
+      <Button label={open ? 'Hide hint' : 'Show Hint (free for Question 1)'} variant="secondary" block onPress={() => setOpen((v) => !v)} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  toolOn: { color: Brand.blue },
-  sym: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: Brand.line },
+const s = StyleSheet.create({
   flex: { flex: 1 },
-  gap: { gap: 10 },
-  card: { gap: 14, padding: 20, borderRadius: 14, backgroundColor: Brand.surface, ...CARD_SHADOW },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 20, fontWeight: '800', color: Brand.ink },
-  free: { fontSize: 11, fontWeight: '700', color: Brand.green, backgroundColor: Brand.greenSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: 'hidden' },
-  muted: { fontSize: 12, color: Brand.muted },
-  question: { fontSize: 16, lineHeight: 26, color: Brand.ink, fontFamily: 'Georgia, serif' },
-  figure: { width: 234, height: 176, marginLeft: 20 },
-  editor: { borderRadius: 10, borderWidth: 1, borderColor: Brand.line, overflow: 'hidden' },
-  toolbar: { flexDirection: 'row', gap: 18, alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Brand.line },
-  tool: { fontSize: 13, color: Brand.body },
-  bold: { fontWeight: '800' },
+  card: { gap: Space.lg, padding: Space.xl, borderRadius: Radii.panel, backgroundColor: Maple.surface, ...CARD_SHADOW },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Space.sm, rowGap: Space.xxs },
+  title: { ...TypeScale.displayCard, color: Maple.navy, flexShrink: 0 },
+  free: { paddingHorizontal: Space.xs + 2, paddingVertical: Space.xxs / 2, borderRadius: Radii.control / 2, backgroundColor: Maple.successSoft },
+  freeText: { ...TypeScale.meta, fontWeight: '600', color: Maple.successText },
+  marks: { ...TypeScale.bodySecondary, color: Maple.secondary, flexShrink: 0 },
+  part: { gap: Space.md },
+  partRow: { flexDirection: 'row' },
+  partLabel: { width: PART_LABEL },
+  question: { ...TypeScale.body, lineHeight: 26, color: Maple.navy, fontFamily: PAPER_FACE },
+  figure: { ...FIGURE, marginLeft: PART_LABEL + Space.lg },
+  editor: { borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.border, overflow: 'hidden' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: Space.lg, paddingHorizontal: Space.md, paddingVertical: Space.xxs, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, paddingVertical: Space.xxs },
+  toolText: { ...TypeScale.bodySecondary, color: Maple.body },
+  bold: { fontWeight: '700' },
   italic: { fontStyle: 'italic' },
-  input: { minHeight: 110, padding: 12, fontSize: 14, color: Brand.ink, textAlignVertical: 'top' },
-  editorFoot: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 },
-  mathInput: { fontSize: 12, color: Brand.blue, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: Brand.line },
-  submit: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 8, backgroundColor: Brand.blue },
-  submitText: { fontSize: 14, fontWeight: '700', color: Brand.surface },
-  disabled: { opacity: 0.45 },
-  result: { gap: 6, padding: 14, borderRadius: 10 },
-  resultGood: { backgroundColor: Brand.greenSoft },
-  resultPart: { backgroundColor: Brand.amberSoft },
-  resultTitle: { fontSize: 16, fontWeight: '800', color: Brand.ink },
-  resultActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 4 },
-  body: { fontSize: 13, lineHeight: 20, color: Brand.body },
-  strong: { fontSize: 14, fontWeight: '700', color: Brand.ink },
-  link: { fontSize: 13, fontWeight: '600', color: Brand.blue },
-  hint: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: Maple.warningSoft },
-  hintHead: { flexDirection: 'row', gap: 10 },
-  hintIcon: { fontSize: 22 },
-  hintBtn: { alignItems: 'center', paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: Brand.blue, backgroundColor: Brand.surface },
+  input: { ...TypeScale.body, minHeight: 96, padding: Space.md, color: Maple.navy, textAlignVertical: 'top' },
+  editorFoot: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs, padding: Space.sm },
+  sym: { paddingHorizontal: Space.xs, paddingVertical: Space.xxs / 2, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border },
+  result: { gap: Space.xs, padding: Space.md, borderRadius: Radii.card },
+  resultGood: { backgroundColor: Maple.successSoft },
+  resultPart: { backgroundColor: Maple.warningSoft },
+  resultTitle: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  resultActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.md },
+  body: { ...TypeScale.bodySecondary, color: Maple.body, flexShrink: 1 },
+  hint: { gap: Space.md, padding: Space.lg, borderRadius: Radii.card, backgroundColor: Maple.warningSoft },
+  hintHead: { flexDirection: 'row', gap: Space.sm },
+  hintTitle: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy },
 });

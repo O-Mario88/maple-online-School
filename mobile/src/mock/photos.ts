@@ -97,7 +97,6 @@ export const photos = {
   paperCrest: require('./images/paper-crest.jpg') as Photo,
   paperHero: require('./images/paper-hero.jpg') as Photo,
   paperQ1Figure: require('./images/paper-q1-figure.jpg') as Photo,
-  paperVideos: [require('./images/paper-video-1.jpg') as Photo, require('./images/paper-video-2.jpg') as Photo, require('./images/paper-video-3.jpg') as Photo],
   /** For Schools hero: the reference's x 424–996, y 52–454, left edge faded. */
   schoolsHero: require('./images/schools-hero-wide.png') as Photo,
   /**
