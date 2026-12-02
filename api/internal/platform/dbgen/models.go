@@ -684,6 +684,12 @@ type InterventionsStudentriskalert struct {
 	StudentID     int64
 }
 
+type LearnerCompass struct {
+	AccountID int64
+	State     []byte
+	UpdatedAt pgtype.Timestamptz
+}
+
 type LearnerPreference struct {
 	AccountID        int64
 	DailyGoalMinutes int32
