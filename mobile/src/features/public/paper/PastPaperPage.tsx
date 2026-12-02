@@ -186,7 +186,7 @@ function PaperView({ page }: { page: PaperPage }) {
         <link rel="canonical" href={here} />
       </Head>
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-        {wide ? <HomeNav wide tall={side} fullWidth={side} links={NAV_LINKS} active="Past Papers" searchPlaceholder={side ? SEARCH_PLACEHOLDER : undefined} /> : <PhoneBar />}
+        {wide ? <HomeNav wide tall={side} links={NAV_LINKS} active="Past Papers" searchPlaceholder={side ? SEARCH_PLACEHOLDER : undefined} /> : <PhoneBar />}
         <PageScroll style={s.scroll} contentContainerStyle={side ? s.columnSide : wide ? s.columnWide : s.column}>
           {main}
           {aside}

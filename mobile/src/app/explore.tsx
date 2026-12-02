@@ -106,7 +106,7 @@ export default function ExploreScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-          <HomeNav wide={desktop} fullWidth={desktop} links={EXPLORE_LINKS} active="Explore" />
+          <HomeNav wide={desktop} links={EXPLORE_LINKS} active="Explore" />
           <Loading label="Loading the catalogue" />
         </SafeAreaView>
       </LightOnly>
@@ -124,7 +124,7 @@ export default function ExploreScreen() {
       <LightOnly>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
           <RefScale width={width}>
-            <HomeNav wide tall fullWidth links={EXPLORE_LINKS} active="Explore" />
+            <HomeNav wide tall links={EXPLORE_LINKS} active="Explore" />
           </RefScale>
           <PageScroll style={styles.scroll}>
             <RefScale width={width}>

@@ -199,8 +199,13 @@ calculator photo, paper tabs with Download PDF and Share, question numbers with 
 formula sheet, calculator and hint, the Question Navigation legend, and a side column with what an account adds and
 the paper's facts. From 1280 wide the side column and the bar's search box show; between 1024 and 1280 the account
 card and facts sit side by side under the paper; phones fold the tools and the hint. The hero, crest and figure
-pictures are crops of the reference. Known, not this page's: the shared public bar's links overlap its buttons at
-1024 (pricing shows the same).
+pictures are crops of the reference.
+
+The shared public top bar (`HomeNav`) no longer runs its links into its buttons. It measures its free room and
+each link and shows the links that fit, in order; the rest go under a "More" menu (`NavMore`) that lists them under
+it and marks the page's section. Below 1280 the bar tightens its margins and shows the language button as its globe,
+so 1024 shows Home, Subjects and Live Classes beside More; from 1280 the references' spacing stays. `fullWidth` is
+gone: every page fits its links the same way. Checked in a real export at 1024, 1100, 1200, 1280 and 1536.
 
 The weekly live-class rule (db485de API, 581485c app): after the free month, a learner whose own plan and whose
 schools' plans have no live classes (none, or Basic) joins two live classes a week, Monday to Sunday in Kampala,

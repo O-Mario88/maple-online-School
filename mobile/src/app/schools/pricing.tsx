@@ -54,7 +54,7 @@ export default function InstitutionPricingScreen() {
       {head}
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <RefScale width={width}>
-          <HomeNav wide tall fullWidth links={PAPER_LINKS} active="For Schools" searchPlaceholder="Search..." />
+          <HomeNav wide tall links={PAPER_LINKS} active="For Schools" searchPlaceholder="Search..." />
         </RefScale>
         <PageScroll style={styles.page}>
           <RefScale width={width}>
