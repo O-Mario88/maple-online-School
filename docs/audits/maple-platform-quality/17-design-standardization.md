@@ -142,6 +142,12 @@ From here the role pages come first (rows 27 onwards, learner, parent, teacher, 
 replaces its generic `Live*` screen on database data, its sample data seeded into the design database, and the
 generic screen is **deleted** once nothing uses it.
 
+The learner account `/learn/account` is the first role page done (bd3f764 and 0953ebe API, 0aef971 seed, 36b9dd9
+app): the name, class and the school's records (school, learner ID, approved guardian, the phone's last digits)
+under Profile; the curriculum's subjects, daily goal and study time under Learning Preferences, all saved to the
+database. The settings switches (low-data mode, leaderboards, study nudges, SMS) and "Ask for a copy of my data"
+stay out until Maple has them; `LiveLearnerAccount` is deleted.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -170,7 +176,7 @@ generic screen is **deleted** once nothing uses it.
 | 24 | `/universities` | Public & shared | Not served (Page not found) | Waiting: the higher-education directory (D3) |
 | 25 | `/universities/[slug]` | Public & shared | Not served (Page not found) | Waiting: the higher-education directory (D3) |
 | 26 | `/verify` | Public & shared | Not served (Page not found) | To wire |
-| 27 | `/learn/account` | Learner | Generic screen on the API (not the design) | To wire |
+| 27 | `/learn/account` | Learner | Generic screen on the API (not the design) | Wired (36b9dd9) |
 | 28 | `/learn/billing` | Learner | Not served (Page not found) | Waiting: a mobile-money provider |
 | 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | To wire |
 | 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | To wire |
