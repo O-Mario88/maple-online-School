@@ -127,6 +127,12 @@ countdown runs from the first session, seats are counted from enrolments and enr
 capacity, and Register enrols a signed-in learner from their wallet (topping up waits for mobile money). The
 hero photo still has a printed save circle; saving and the introduction video are hidden.
 
+The set-up page `/get-started` is wired onto a new account set-up (5b0df85 API, 728146d seed, 41b17a5 app): a
+signed-in account picks its country's curriculum (Uganda's NCDC today), a class and the subjects that class
+offers, checked against the curriculum and saved before it goes on to its dashboard. The role is the account's
+own and can't be changed there; visitors are asked to create an account or sign in. Nothing reads the set-up
+yet, and nothing sends a new account to the page: both are follow-ups.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -139,7 +145,7 @@ hero photo still has a printed save circle; saving and the introduction video ar
 | 8 | `/design-system` | Public & shared | Not served (Page not found) | Not for real builds: a developer page |
 | 9 | `/digest` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
 | 10 | `/event` | Public & shared | Not served (Page not found) | Covered by `/live/[slug]`: an older draft of the same live event page with no slug, so it can't show one event; only sample builds and the held Shorts player link to it |
-| 11 | `/get-started` | Public & shared | Not served (Page not found) | To wire |
+| 11 | `/get-started` | Public & shared | Not served (Page not found) | Wired (41b17a5) |
 | 12 | `/guardian-consent` | Public & shared | Not served (Page not found) | Waiting: as `/consent`, plus an SMS/WhatsApp sender |
 | 13 | `/help` | Public & shared | Not served (Page not found) | To wire |
 | 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | Wired (f542319) |
