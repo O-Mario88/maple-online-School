@@ -177,6 +177,16 @@ hidden until Maple has them; `LiveHome` and the old learner home views are delet
 weekly allowance of two live classes for learners who haven't paid after their free month. The desktop top bar
 still shows the old learner menu, not the design's Home, Classes, Assignments, Library, Network, More.
 
+The public pricing page `/pricing` follows, rebuilt from Edwin's Dec 2026 reference (a02a2f6 API, 31e9232 seed and
+app). `GET /api/v1/site/pricing/` needs no sign-in: the page's words (hero, value points, the study passes heading,
+the "Also on Maple" cards and the questions about paying) are stored as site content `pricing` with the hero photo
+cut from the reference as a site image, and each learner pass is priced from the plans on sale (`access_plans`), so
+the page never shows a price Maple doesn't charge. The free card comes first; Monthly, Term (save 10%) and Annual
+(save 20%) prices come from the billing rules. Every pass button starts a free account. "See school plans" shows
+only once a real build serves `/schools`. The old pricing info page, its plan cards and its sample are deleted.
+Still open: the free card says "1 live class a month", as the reference does; the weekly allowance of two live
+classes for unpaid learners after their free month would change it.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
