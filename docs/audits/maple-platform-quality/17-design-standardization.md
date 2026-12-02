@@ -208,13 +208,24 @@ photo as a site image. The calculator prices each school plan on sale (`access_p
 month for the number of students typed. The curriculum preview reads each open country's curricula: per education
 level, the class and subject with the most topics, up to 8 topics in order, each with its objectives from the
 track's active version. The design database stores two NCDC samples (P7 and S1 Mathematics). The reference's
-invented "Real Results" figures, school logos and returns are left out; a demo link shows only when it opens a
+invented figures, school logos and returns are left out; a demo link shows only when it opens a
 Maple page (none is stored yet). Start 15-Minute Setup opens sign-up with School chosen (`/sign-up?role=school`).
 From 1280 wide the calculator sits beside the hero, the six features share one row and the setup card sits beside
 the preview; from 1024 the features go three to a row and the calculator and setup pair up above the preview;
 phones stack everything. The old schools sections, ROI calculator and curriculum preview are deleted, and the
-pricing page's "See school plans" now shows. The hero still uses the earlier classroom photo until the
-reference's photo and handwritten note are cropped.
+pricing page's "See school plans" now shows.
+
+7269a70 matches it to the reference on database data. The Real Results card works its four figures out from open
+schools' own records (rise in marks this year from marked tests, learners handing in work this month, marked work
+passed, attendance this term from registers) and names the learners and schools behind them; the design database
+stores a 72-learner cohort at the four network sample schools so it has records to read. A Trusted by Schools strip
+lists the curriculum boards with topics and the verified, published School Network schools (most learners first,
+at most 8). Every word on the page, including its title, description and photo label, is stored content. At 1920
+wide each card sits within 3px of the reference (the shared top bar is 13px taller); the hero photo and the note are
+crops of the reference, and the note shows only where there is wall beside the photo. Left different on purpose:
+the results card is wider and taller (13px label floor and its basis line), Maple blue replaces purple, the
+calculator has no curriculum or subject pickers, the preview shows only NCDC, and Resources, View Full Template,
+Download Sample and Book a Demo stay hidden until they open something real.
 
 The shared public top bar (`HomeNav`) no longer runs its links into its buttons. It measures its free room and
 each link and shows the links that fit, in order; the rest go under a "More" menu (`NavMore`) that lists them under
@@ -251,7 +262,7 @@ school they're in a class at, opens every live class. Bootcamps and tutoring are
 | 18 | `/pay/[token]` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 19 | `/qr-login` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
 | 20 | `/qr-sign-in` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
-| 21 | `/schools` | Public & shared | Wired to the API (ed6dc4f) | Done |
+| 21 | `/schools` | Public & shared | Wired to the API (ed6dc4f), matched to the reference (7269a70) | Done |
 | 22 | `/schools/pricing` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 23 | `/shorts` | Public & shared | Not served (Page not found) | Waiting: short-video hosting |
 | 24 | `/universities` | Public & shared | Not served (Page not found) | Waiting: the higher-education directory (D3) |
