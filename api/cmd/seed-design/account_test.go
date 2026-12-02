@@ -1,0 +1,33 @@
+package main
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+const sampleAccount = `{
+  "profile": {"name": "Amina Nakato", "learnerId": "MLP-UG-2026-004812", "phone": "+256 772 ••• 418"},
+  "goals": [15, 30, 45, 60], "goal": 30,
+  "studyTimes": ["Before school", "After school", "Evening", "Weekends"], "studyTime": "After school"
+}`
+
+func TestTheSampleAccountBecomesTheLearnersRecordsAndPreferences(t *testing.T) {
+	a, err := accountFromExport(json.RawMessage(sampleAccount))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.learnerID != "MLP-UG-2026-004812" || a.phone != "+256 772 ••• 418" {
+		t.Errorf("the school's records: %+v", a)
+	}
+	if a.goal != 30 || a.studyTime != "after_school" {
+		t.Errorf("the learner's preferences, as the API names them: %+v", a)
+	}
+}
+
+func TestTheSampleAccountMustHaveAGoalAndStudyTime(t *testing.T) {
+	for _, raw := range []string{`{"profile": {}, "goal": 20, "studyTime": "Evening"}`, `{"profile": {}, "goal": 30, "studyTime": "Lunchtime"}`, `[]`} {
+		if _, err := accountFromExport(json.RawMessage(raw)); err == nil {
+			t.Errorf("%s: want an error", raw)
+		}
+	}
+}
