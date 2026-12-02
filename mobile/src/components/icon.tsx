@@ -74,6 +74,7 @@ import LandmarkGlyph from 'lucide-react-native/icons/landmark';
 import LayersGlyph from 'lucide-react-native/icons/layers';
 import LayoutGridGlyph from 'lucide-react-native/icons/layout-grid';
 import LeafGlyph from 'lucide-react-native/icons/leaf';
+import FlameGlyph from 'lucide-react-native/icons/flame';
 import LibraryBigGlyph from 'lucide-react-native/icons/library-big';
 import LightbulbGlyph from 'lucide-react-native/icons/lightbulb';
 import LinkGlyph from 'lucide-react-native/icons/link';
@@ -301,6 +302,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   award: { glyph: AwardGlyph },
   pointer: { glyph: MousePointerClickGlyph },
   sealCheck: { glyph: BadgeCheckGlyph, filled: true },
+  flame: { glyph: FlameGlyph, filled: true },
 };
 
 interface IconProps {

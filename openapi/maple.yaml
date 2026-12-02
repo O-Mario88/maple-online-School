@@ -1269,6 +1269,38 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/home/:
+    get:
+      summary: What the signed-in learner's home shows that no other endpoint does
+      description: >-
+        The term average the learner aims for (null until they set one); their learning streak, the
+        days in a row (Kampala time) with a lesson attended, work handed in or the library opened,
+        ending today or, when today has none yet, yesterday; the library item they opened last and
+        haven't finished; up to three recorded lessons of their classes they haven't attended, newest
+        first, with their class's subject and level and their recordings' length; and the home's
+        pictures. Their work, marks, live classes and announcements come from those endpoints.
+        Learners only.
+      responses:
+        "200":
+          description: The learner's home
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerHome" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/home/goal/:
+    put:
+      summary: Set the term average the learner aims for
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LearnerGoal" }
+      responses:
+        "200":
+          description: The saved target
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerGoal" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/curriculum/setup/:
     get:
       summary: The account's set-up (/get-started)
@@ -3091,6 +3123,59 @@ components:
                     title: { type: string }
                     seconds: { type: integer, format: int64 }
                     done: { type: boolean }
+    LearnerHome:
+      type: object
+      required: [goal, streak, reading, recorded, photos]
+      properties:
+        goal: { $ref: "#/components/schemas/LearnerGoalTarget" }
+        streak:
+          type: object
+          required: [days, today]
+          properties:
+            days: { type: integer }
+            today: { type: boolean, description: Whether today is one of the streak's days. }
+        reading:
+          type: object
+          nullable: true
+          required: [item, title, subject, topic, percent, cover]
+          properties:
+            item: { type: string, format: uuid }
+            title: { type: string }
+            subject: { type: string }
+            topic: { type: string }
+            percent: { type: integer, minimum: 0, maximum: 100 }
+            cover: { type: string, nullable: true }
+        recorded:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [lesson, title, subject, level, seconds, picture]
+            properties:
+              lesson: { type: integer, format: int64 }
+              title: { type: string }
+              subject: { type: string, description: The class's subject, or its title when it has none. }
+              level: { type: string, description: The class level's curriculum name, e.g. S3. }
+              seconds: { type: integer, format: int64 }
+              picture: { type: string, nullable: true }
+        photos:
+          type: object
+          required: [hero, hero_phone, live, assignments]
+          properties:
+            hero: { type: string, nullable: true }
+            hero_phone: { type: string, nullable: true }
+            live: { type: string, nullable: true }
+            assignments: { type: string, nullable: true }
+    LearnerGoalTarget:
+      type: object
+      required: [target]
+      properties:
+        target: { type: integer, minimum: 50, maximum: 100, nullable: true }
+    LearnerGoal:
+      type: object
+      required: [target]
+      properties:
+        target: { type: integer, minimum: 50, maximum: 100 }
     CareerCompass:
       type: object
       required: [compass, mine]

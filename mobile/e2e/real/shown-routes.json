@@ -26,6 +26,7 @@
   "/learn/assignments",
   "/learn/assignments/[id]",
   "/learn/assignments/[id]/feedback",
+  "/learn/course",
   "/learn/library",
   "/learn/library/read",
   "/learn/live",

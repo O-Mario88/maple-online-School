@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { Bar, panel } from '@/features/learner/dashboard/DashParts';
-import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
@@ -177,7 +176,7 @@ export function ResourcesCard({ c }: { c: Course }) {
       <Text style={styles.sideTitle}>Module Resources</Text>
       <View style={styles.files}>
         {c.resources.map((r) => (
-          <Pressable key={r.title} style={styles.file} accessibilityRole="button" accessibilityLabel={`Download ${r.title}`} onPress={() => toast(`${r.title} saved for offline study`)}>
+          <View key={r.title} style={styles.file}>
             <View style={styles.fileTop}>
               <Image decorative source={r.icon} style={styles.fileIcon} />
               <View style={styles.flex}>
@@ -187,10 +186,7 @@ export function ResourcesCard({ c }: { c: Course }) {
                 <Text style={styles.fileMeta}>{r.meta}</Text>
               </View>
             </View>
-            <View style={styles.fileDl}>
-              <Icon name="download" size={14} color={BLUE} />
-            </View>
-          </Pressable>
+          </View>
         ))}
       </View>
     </View>
@@ -251,5 +247,4 @@ const styles = StyleSheet.create({
   fileIcon: { width: 22, height: 22 },
   fileTitle: { fontSize: 10.5, fontWeight: '500', color: INK },
   fileMeta: { marginTop: 3, fontSize: 9, color: BODY },
-  fileDl: { position: 'absolute', right: 10, bottom: 8 },
 });

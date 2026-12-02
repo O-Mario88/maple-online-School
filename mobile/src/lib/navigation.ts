@@ -91,22 +91,23 @@ const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) => p
 
 const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   // The one learner menu: the sidebar on wide screens (in the references' order, the rest under More),
-  // and on phones the four numbered tabs plus More.
+  // and on phones the four numbered tabs plus More (the Dec 2026 home design: Home, Subjects, Classes, Library).
   learner: [
     tab(1, home),
     p('plan', 'My Plan', '/learn/plan', 'target'),
-    p('subjects', 'Subjects', '/learn/course', 'book'),
+    // The course page is on the API in every build, so its tab shows in real builds too.
+    tab(2, item('subjects', 'Subjects', '/learn/course', 'book')),
     { ...p('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson'] },
     tab(3, { ...lessons, label: 'Live Classes', short: 'Classes', icon: 'live', also: ['/learn/live', '/learn/live-room'] }),
     // Ported to the API: the designed page in every build.
-    tab(4, { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' }),
+    { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' },
     p('progress', 'Progress', '/learn/progress', 'chart'),
-    library,
+    tab(4, library),
     // School Network: the shared network, on the API in every build (school discovery is inside it).
     { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
     { ...p('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
     ...inGroup('More', [
-      tab(2, p('explore', 'Explore', '/learn/explore', 'search')),
+      p('explore', 'Explore', '/learn/explore', 'search'),
       p('shorts', 'Shorts', '/learn/shorts', 'sparkle'),
       p('exam', 'Exam Practice', '/learn/paper', 'timer'),
       p('past-papers', 'Past Papers', '/learn/past-papers', 'doc'),

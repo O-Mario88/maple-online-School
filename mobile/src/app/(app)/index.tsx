@@ -15,9 +15,7 @@ import {
   ParentHomePhone,
 } from '@/features/parent/ParentHomeViews';
 import { ParentResultsSection } from '@/features/parent/ParentResultsSection';
-import { HOME_REF_WIDTH, HomeDesk, HomePhone } from '@/features/learner/home/HomeViews';
-import { LiveHome } from '@/features/learner/home/LiveHome';
-import { HomeCanvas } from '@/features/learner/home/HomeFrame';
+import { LiveDashboard, SampleDashboard } from '@/features/learner/home/LearnerHome';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -75,17 +73,10 @@ export default function HomeScreen() {
   const now = new Date();
   const firstName = addressName(user.full_name);
   const home = homeFor(PORTAL_ROLE[portal]);
-  const learnerHome = portal === 'learner' ? mockData()?.learner.learnerHome : undefined;
-  if (learnerHome) {
-    // Design build: the learner home is its reference, sidebar included (drawn at its pixels, then scaled).
-    if (!wide) return <HomePhone h={learnerHome} now={now} />;
-    return (
-      <PageScroll style={{ backgroundColor: Maple.blueSoft }}>
-        <HomeCanvas refWidth={HOME_REF_WIDTH}>
-          <HomeDesk h={learnerHome} now={now} />
-        </HomeCanvas>
-      </PageScroll>
-    );
+  if (portal === 'learner') {
+    // The learner home: the design's sample in design builds, the API in real ones.
+    const sample = mockData()?.learner.learnerDashboard;
+    return sample ? <SampleDashboard d={sample} /> : <LiveDashboard firstName={firstName} />;
   }
   const teacherHome = portal === 'teacher' ? mockData()?.teacher.teacherHome : undefined;
   if (teacherHome) {
@@ -111,8 +102,6 @@ export default function HomeScreen() {
       </PageScroll>
     );
   }
-  // Real builds: the learner home in the design's look, on the API.
-  if (portal === 'learner') return <LiveHome firstName={firstName} />;
   // Design builds: the school dashboard sits in the same admin frame (sidebar, top bar, signed-in
   // person) as every other school page, so moving between them never swaps the shell.
   const schoolAdmin = portal === 'school' ? mockData()?.schoolAdmin : undefined;

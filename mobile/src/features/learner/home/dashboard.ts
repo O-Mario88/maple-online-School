@@ -6,8 +6,16 @@
 import type { Href } from 'expo-router';
 
 import type { Picture } from '@/components/picture';
+import type { components } from '@/lib/api/schema';
+import { dueLabel, longDate, shortDate, timeOfDay } from '@/lib/format/dates';
+import { greeting } from '@/lib/home';
 import type { IconName } from '@/lib/icons';
-import type { WorkState } from '@/lib/learning/work';
+import { appLink, timeAgo, type Notification } from '@/lib/inbox/inbox';
+import type { WorkItem, WorkState } from '@/lib/learning/work';
+import { upcomingLessons, type Lesson } from '@/lib/lessons/lessons';
+import { groupSessions, type LiveSession } from '@/lib/lessons/live';
+import { mySubjects, termAverage } from '@/lib/reports/marks';
+import type { SubjectMark } from '@/lib/reports/queries';
 
 export interface DashboardWork {
   id: string;
@@ -23,8 +31,10 @@ export interface DashboardLive {
   day: string;
   time: string;
   teacher: string;
-  /** The live class can be joined now (or soon); otherwise Join opens the schedule. */
-  href: Href;
+  /** It can be joined now (it opens 15 minutes before it starts). */
+  joinable: boolean;
+  /** The live session to open when it can be joined; null opens the live classes page. */
+  session: number | null;
 }
 
 export interface DashboardSubject {
@@ -93,4 +103,136 @@ export interface LearnerDashboard {
   workArt: Picture | null;
   /** The latest achievement, or null when Maple has none to show. */
   achievement: { title: string; detail: string } | null;
+}
+
+type ApiHome = components['schemas']['LearnerHome'];
+
+/** What the home is drawn from on the real API. */
+export interface DashboardSources {
+  firstName: string;
+  /** GET /api/v1/learner/home/, or undefined until it answers. */
+  home: ApiHome | undefined;
+  work: readonly WorkItem[];
+  sessions: readonly Pick<LiveSession, 'id' | 'title' | 'hostName' | 'status' | 'scheduled_start' | 'duration_minutes' | 'meeting_link' | 'replay_url' | 'lesson'>[];
+  lessons: readonly Pick<Lesson, 'id' | 'scheduled_at' | 'access_mode'>[];
+  marks: readonly SubjectMark[];
+  notices: readonly Notification[];
+}
+
+/** How many pieces of work, announcements and so on the home lists. */
+const ROWS = 3;
+const WEEK_MS = 7 * 24 * 60 * 60_000;
+const ANNOUNCEMENT = 'announcement';
+
+/** A recording's length as a clock: "18:24", or "1:02:03" past an hour. */
+export function clockLength(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}
+
+function nextLive(sessions: DashboardSources['sessions'], now: Date): DashboardLive | null {
+  const groups = groupSessions(sessions, now);
+  const joinable = groups.live[0];
+  const next = joinable ?? groups.upcoming[0];
+  if (!next) return null;
+  const start = next.scheduled_start;
+  const end = start ? new Date(new Date(start).getTime() + next.duration_minutes * 60_000) : null;
+  return {
+    title: next.title,
+    day: start ? shortDate(start, now) : '',
+    time: start && end ? `${timeOfDay(start)} – ${timeOfDay(end)}` : '',
+    teacher: next.hostName,
+    joinable: joinable !== undefined,
+    session: joinable ? joinable.id : null,
+  };
+}
+
+/** Live classes and lessons from now to a week ahead; a lesson with its own live class counts once. */
+function upcomingThisWeek(src: DashboardSources, now: Date): number {
+  const groups = groupSessions(src.sessions, now);
+  const weekEnd = now.getTime() + WEEK_MS;
+  const sessions = [...groups.live, ...groups.upcoming].filter((s) => !s.scheduled_start || new Date(s.scheduled_start).getTime() < weekEnd);
+  const live = new Set(src.sessions.map((s) => s.lesson));
+  const lessons = upcomingLessons(src.lessons, now).filter((l) => l.access_mode !== 'draft' && !live.has(l.id) && new Date(l.scheduled_at).getTime() < weekEnd);
+  return sessions.length + lessons.length;
+}
+
+function notices(src: readonly Notification[], now: Date): DashboardNotice[] {
+  return src
+    .filter((n) => n.kind === ANNOUNCEMENT)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .slice(0, ROWS)
+    .map((n) => ({ id: String(n.id), title: n.title, detail: n.body, ago: timeAgo(n.created_at, now), icon: 'megaphone' as const, href: appLink(n.link) as Href }));
+}
+
+/** The home as the design draws it, from the API; pictures are served from base. */
+export function dashboardFromApi(src: DashboardSources, base: string, now: Date): LearnerDashboard {
+  const pic = (url: string | null | undefined): Picture | null => (url ? { uri: `${base}${url}` } : null);
+  const home = src.home;
+  const reading = home?.reading;
+  return {
+    date: longDate(now).toUpperCase(),
+    greeting: `${greeting(now)}, ${src.firstName}`,
+    hero: pic(home?.photos.hero),
+    progress: termAverage(src.marks),
+    progressDelta: null,
+    toDo: src.work.filter((w) => w.state === 'todo').length,
+    marked: src.work.filter((w) => w.state === 'graded').length,
+    upcoming: upcomingThisWeek(src, now),
+    work: src.work.slice(0, ROWS).map((w) => ({
+      id: String(w.assessmentId),
+      title: w.title,
+      due: w.state === 'todo' ? dueLabel(w.dueAt, now) : null,
+      state: w.state,
+      href: { pathname: '/learn/assignments/[id]', params: { id: String(w.assessmentId) } },
+    })),
+    live: nextLive(src.sessions, now),
+    liveArt: pic(home?.photos.live),
+    subjects: mySubjects(src.marks).map((s) => ({ subject: s.subject, score: s.score })),
+    reading: reading
+      ? {
+          title: reading.title,
+          subject: reading.subject,
+          topic: reading.topic,
+          percent: reading.percent,
+          cover: pic(reading.cover),
+          href: { pathname: '/learn/library/[id]', params: { id: reading.item } },
+        }
+      : null,
+    goal: home?.goal.target ?? null,
+    streak: home?.streak ?? { days: 0, today: false },
+    notices: notices(src.notices, now),
+    recorded: (home?.recorded ?? []).map((r) => ({
+      id: String(r.lesson),
+      title: r.title,
+      subject: r.subject,
+      level: r.level,
+      length: clockLength(r.seconds),
+      picture: pic(r.picture),
+      href: { pathname: '/learn/lesson', params: { id: String(r.lesson) } },
+    })),
+    workArt: pic(home?.photos.assignments),
+    achievement: null,
+  };
+}
+
+/** The streak lengths worth reaching, in days. */
+const MILESTONES = [3, 5, 7, 10, 14, 21, 30, 50, 100, 200, 365, 500] as const;
+const PAST_MILESTONES = 100;
+
+/** The next streak length worth reaching, and how many more days it takes. */
+export function streakGoal(days: number): { target: number; left: number } {
+  const target = MILESTONES.find((m) => m > days) ?? Math.ceil((days + 1) / PAST_MILESTONES) * PAST_MILESTONES;
+  return { target, left: target - days };
+}
+
+/** What the streak card says under the number of days. */
+export function streakMessage(streak: LearnerDashboard['streak']): string {
+  if (streak.days === 0) return 'Learn something today to start a streak.';
+  if (!streak.today) return `Learn something today to keep your ${streak.days}-day streak going.`;
+  const { target, left } = streakGoal(streak.days);
+  return `Keep it up! Learn for ${left} more ${left === 1 ? 'day' : 'days'} to reach ${target} days.`;
 }

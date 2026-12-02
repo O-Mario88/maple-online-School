@@ -3748,6 +3748,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/home/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the signed-in learner's home shows that no other endpoint does
+         * @description The term average the learner aims for (null until they set one); their learning streak, the days in a row (Kampala time) with a lesson attended, work handed in or the library opened, ending today or, when today has none yet, yesterday; the library item they opened last and haven't finished; up to three recorded lessons of their classes they haven't attended, newest first, with their class's subject and level and their recordings' length; and the home's pictures. Their work, marks, live classes and announcements come from those endpoints. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's home */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerHome"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/home/goal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the term average the learner aims for */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LearnerGoal"];
+                };
+            };
+            responses: {
+                /** @description The saved target */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerGoal"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/setup/": {
         parameters: {
             query?: never;
@@ -9155,6 +9239,47 @@ export interface components {
                     done: boolean;
                 }[];
             }[];
+        };
+        LearnerHome: {
+            goal: components["schemas"]["LearnerGoalTarget"];
+            streak: {
+                days: number;
+                /** @description Whether today is one of the streak's days. */
+                today: boolean;
+            };
+            reading: {
+                /** Format: uuid */
+                item: string;
+                title: string;
+                subject: string;
+                topic: string;
+                percent: number;
+                cover: string | null;
+            } | null;
+            recorded: {
+                /** Format: int64 */
+                lesson: number;
+                title: string;
+                /** @description The class's subject */
+                subject: string;
+                /** @description The class level's curriculum name */
+                level: string;
+                /** Format: int64 */
+                seconds: number;
+                picture: string | null;
+            }[];
+            photos: {
+                hero: string | null;
+                hero_phone: string | null;
+                live: string | null;
+                assignments: string | null;
+            };
+        };
+        LearnerGoalTarget: {
+            target: number | null;
+        };
+        LearnerGoal: {
+            target: number;
         };
         CareerCompass: {
             compass: components["schemas"]["CompassDirectory"];

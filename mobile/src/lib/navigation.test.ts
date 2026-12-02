@@ -149,8 +149,12 @@ describe('navFor', () => {
     expect(href(true, 'exam')).toBe('/learn/paper');
   });
 
-  it('keeps the learner phone tabs to Home, Learn, Classes and Assignments', () => {
-    expect(tabBar(navFor('learner', true)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Explore', 'Classes', 'Assignments']);
+  it('gives the learner the home design’s phone tabs: Home, Subjects, Classes and Library, then More', () => {
+    const bar = tabBar(navFor('learner', true));
+    expect(bar.tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Subjects', 'Classes', 'Library']);
+    expect(bar.more).toBe(true);
+    // The course page is on the API, so a real build keeps the Subjects tab.
+    expect(tabBar(navFor('learner', false)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Subjects', 'Classes', 'Library']);
   });
 
   it('lights Classes and Library on both their designed and live pages', () => {
@@ -278,7 +282,7 @@ describe('the learner menu', () => {
   });
 
   test('phone tabs are picked from the same list, not by position', () => {
-    expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'explore', 'lessons', 'assignments']);
+    expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'subjects', 'lessons', 'library']);
   });
 
   test('Career Compass carries the sections a real build can serve, each opening its tab', () => {

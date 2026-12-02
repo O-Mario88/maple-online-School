@@ -152,7 +152,7 @@ describe('pages stay on the Maple palette', () => {
   it('never adds a toast-only control anywhere, sample screens included', () => {
     // Sample screens hold most of these; the count falls as real pages replace them (D17). When it
     // falls, lower the ceiling to lock the gain in.
-    const CEILING = 273;
+    const CEILING = 271;
     const total = sourceFiles().reduce((n, file) => n + toastOnlyIn(path.relative(SRC, file)), 0);
     expect(total).toBe(CEILING);
   });
@@ -163,7 +163,7 @@ describe('pages stay on the Maple palette', () => {
   // lower its ceiling here to lock the gain in.
   it('never adds hand-built font sizes, radii, buttons, rgba colours or scaled canvases', () => {
     // rgba: the one shadow left in features/public/palette.ts; every other see-through colour is an Overlay token.
-    const CEILING = { fontSize: 4027, borderRadius: 2568, pressable: 1576, rgba: 1, refScale: 43 } as const;
+    const CEILING = { fontSize: 3954, borderRadius: 2525, pressable: 1545, rgba: 1, refScale: 43 } as const;
     const counts = { fontSize: 0, borderRadius: 0, pressable: 0, rgba: 0, refScale: 0 };
     for (const file of sourceFiles()) {
       if (TOKEN_FILES.has(path.relative(SRC, file))) continue;

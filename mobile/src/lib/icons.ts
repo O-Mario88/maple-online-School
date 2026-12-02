@@ -151,6 +151,7 @@ export const ICON_NAMES = [
   'award',
   'pointer',
   'sealCheck',
+  'flame',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

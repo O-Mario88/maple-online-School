@@ -22,7 +22,7 @@ export const learnerDashboard: LearnerDashboard = {
     { id: 'w2', title: 'Science Lab Report', due: 'Due Sat, 5 Dec', state: 'todo', href: '/learn/assignments' },
     { id: 'w3', title: 'Quadratic Equations – Problem Set 2', due: null, state: 'submitted', href: '/learn/assignments' },
   ],
-  live: { title: 'Fractions and Decimals', day: 'Wed, 2 Dec', time: '09:00 – 10:00', teacher: 'Ms. Achieng', href: '/learn/live' },
+  live: { title: 'Fractions and Decimals', day: 'Wed, 2 Dec', time: '09:00 – 10:00', teacher: 'Ms. Achieng', joinable: true, session: null },
   liveArt: p.live,
   subjects: [
     { subject: 'Mathematics', score: 92 },
