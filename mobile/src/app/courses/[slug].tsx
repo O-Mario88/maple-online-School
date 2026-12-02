@@ -42,7 +42,7 @@ function Message({ wide, title, body, action }: { wide: boolean; title: string; 
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe}>
-        <HomeNav wide={wide} active="Subjects" />
+        <HomeNav active="Subjects" />
         <EmptyState icon="search" title={title} body={body} action={action} />
       </SafeAreaView>
     </LightOnly>
@@ -66,7 +66,7 @@ export default function CourseLandingScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe}>
-          <HomeNav wide={wide} active="Subjects" />
+          <HomeNav active="Subjects" />
           <Loading label="Loading this subject" />
         </SafeAreaView>
       </LightOnly>
@@ -100,7 +100,7 @@ function CourseView({ course, wide }: { course: CoursePage; wide: boolean }) {
   return (
     <LightOnly>
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <HomeNav wide={wide} active="Subjects" />
+      <HomeNav active="Subjects" />
       <PageScroll ref={scroll} contentContainerStyle={styles.page}>
         <View style={styles.inner}>
           <View style={[styles.row, wide && styles.rowWide]}>

@@ -4,8 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RefScale } from '@/features/public/home/RefScale';
-import { HomeNav, PAPER_LINKS } from '@/features/public/HomeNav';
-import { PhoneBar } from '@/features/public/PhoneBar';
+import { HomeNav } from '@/features/public/HomeNav';
 import { Brand } from '@/features/public/palette';
 import { PricingDetails, PricingTop, PricingTopPhone } from '@/features/public/schools/InstitutionPricing';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
@@ -37,7 +36,7 @@ export default function InstitutionPricingScreen() {
       <LightOnly>
         {head}
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-          <PhoneBar />
+          <HomeNav active="For Schools" />
           <PageScroll contentContainerStyle={styles.page}>
             <View style={styles.phone}>
               <PricingTopPhone d={d} />
@@ -53,9 +52,7 @@ export default function InstitutionPricingScreen() {
     <LightOnly>
       {head}
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        <RefScale width={width}>
-          <HomeNav wide tall links={PAPER_LINKS} active="For Schools" searchPlaceholder="Search..." />
-        </RefScale>
+        <HomeNav active="For Schools" />
         <PageScroll style={styles.page}>
           <RefScale width={width}>
             <PricingTop d={d} />

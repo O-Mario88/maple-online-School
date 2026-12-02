@@ -53,7 +53,7 @@ export default function WelcomeScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-          <HomeNav wide={desktop} />
+          <HomeNav active="Home" />
           <Loading label="Loading Maple" />
         </SafeAreaView>
       </LightOnly>
@@ -66,13 +66,7 @@ export default function WelcomeScreen() {
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        {desktop ? (
-          <RefScale width={width}>
-            <HomeNav wide />
-          </RefScale>
-        ) : (
-          <HomeNav wide={false} />
-        )}
+        <HomeNav active="Home" />
         <PageScroll style={styles.scroll} contentContainerStyle={styles.page}>
           {desktop ? (
             <RefScale width={width}>

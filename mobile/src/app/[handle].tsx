@@ -40,7 +40,7 @@ function NotFound({ wide }: { wide: boolean }) {
   return (
     <LightOnly>
     <SafeAreaView style={styles.safe}>
-      <HomeNav wide={wide} />
+      <HomeNav />
       <EmptyState
         icon="search"
         title="Page not found"
@@ -56,7 +56,7 @@ function LoadFailed({ wide, retry }: { wide: boolean; retry: () => void }) {
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe}>
-        <HomeNav wide={wide} active="For Teachers" />
+        <HomeNav active="For Teachers" />
         <EmptyState
           icon="alert"
           title="We couldn't load this teacher"
@@ -72,7 +72,7 @@ function LoadingPage({ wide }: { wide: boolean }) {
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe}>
-        <HomeNav wide={wide} active="For Teachers" />
+        <HomeNav active="For Teachers" />
         <Loading label="Loading this teacher" />
       </SafeAreaView>
     </LightOnly>
@@ -124,7 +124,7 @@ function Storefront({ t, wide, refParam }: { t: TeacherPage; wide: boolean; refP
   return (
     <LightOnly>
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <HomeNav wide={wide} active="For Teachers" />
+      <HomeNav active="For Teachers" />
       <PageScroll ref={scroll} contentContainerStyle={styles.page}>
         <View style={styles.inner}>
           <TeacherHeader t={t} wide={wide} />

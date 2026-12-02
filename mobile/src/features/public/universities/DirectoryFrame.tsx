@@ -8,7 +8,6 @@ import { LearnerChrome } from '@/components/shell/LearnerChrome';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { RefScale } from '@/features/public/home/RefScale';
 import { HomeNav } from '@/features/public/HomeNav';
-import { PhoneBar } from '@/features/public/PhoneBar';
 import { LightOnly } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth/auth-context';
 
@@ -50,7 +49,7 @@ export function DirectoryFrame({ title, description, avatar, children }: { title
     <LightOnly>
       {head}
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-        {phone ? <PhoneBar /> : <HomeNav wide />}
+        <HomeNav />
         <ScrollView contentContainerStyle={phone ? s.phone : undefined}>
           {phone ? (
             children(true)

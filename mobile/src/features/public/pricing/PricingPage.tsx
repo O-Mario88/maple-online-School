@@ -14,7 +14,6 @@ import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
 
 import { HomeNav } from '../HomeNav';
-import { PhoneBar } from '../PhoneBar';
 import type { PricingPage as Page } from './pricing';
 import { usePricing } from './pricing-api';
 import { Also, Hero, Points, Questions } from './PricingParts';
@@ -29,7 +28,7 @@ function Frame({ wide, children }: { wide: boolean; children: React.ReactNode })
   return (
     <LightOnly>
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-        {wide ? <HomeNav wide active="Pricing" /> : <PhoneBar />}
+        <HomeNav active="Pricing" />
         <PageScroll style={s.scroll} contentContainerStyle={s.content}>
           <View style={[s.column, !wide && s.columnPhone]}>{children}</View>
         </PageScroll>

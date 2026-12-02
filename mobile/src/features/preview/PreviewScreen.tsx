@@ -1,10 +1,10 @@
 import { type ReactNode, useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Badge, EmptyState, Screen } from '@/components/ui';
 import { HomeNav } from '@/features/public/HomeNav';
-import { Brand, PUBLIC_WIDE } from '@/features/public/palette';
+import { Brand } from '@/features/public/palette';
 import { mockData } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { LightOnly } from '@/hooks/use-theme';
@@ -36,12 +36,11 @@ export function PreviewScreen({ publicNav = false, ...props }: PreviewScreenProp
 
 /** The public site's top bar above a page, in the light theme the public site uses. */
 export function PublicFrame({ children }: { children: ReactNode }) {
-  const { width } = useWindowDimensions();
   return (
     <LightOnly>
       <View style={styles.public}>
         <SafeAreaView edges={['top', 'left', 'right']} style={styles.nav}>
-          <HomeNav wide={width >= PUBLIC_WIDE} />
+          <HomeNav />
         </SafeAreaView>
         {children}
       </View>

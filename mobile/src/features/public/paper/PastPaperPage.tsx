@@ -18,7 +18,6 @@ import { mockData } from '@/lib/mock';
 
 import { HomeNav } from '../HomeNav';
 import { PUBLIC_WIDE } from '../palette';
-import { PhoneBar } from '../PhoneBar';
 import { CompletePaper, PaperInfo } from './PaperAside';
 import { LockedNote, PAPER_TABS, type PaperTab, PaperTabs, QuestionNav, QuestionNumbers } from './PaperControls';
 import { PaperCrumbs, PaperHero } from './PaperHero';
@@ -28,13 +27,11 @@ import { HintCard, QuestionCard } from './QuestionCard';
 import { ToolsCard } from './ToolsCard';
 
 /** The reference's top bar for this page. */
-const NAV_LINKS = ['Home', 'Explore', 'Live Classes', 'Past Papers', 'Curriculums', 'For Teachers'] as const;
-const SEARCH_PLACEHOLDER = 'Search subjects, topics, or past papers';
 /** The page's widest, the side column's width, and the tools panel's width beside the question. */
 const COLUMN = 1480;
 const ASIDE = 340;
 const TOOLS = 330;
-/** From this window width the bar has its search box and the account card and facts sit in a side column. */
+/** From this window width the account card and facts sit in a side column. */
 const SIDE_COLUMN = 1280;
 /** The tools sit beside the question once the main column is this wide, as in the reference; otherwise they follow it. */
 const TOOLS_BESIDE_MAIN = 900;
@@ -51,7 +48,7 @@ function Notice({ wide, children }: { wide: boolean; children: ReactNode }) {
   return (
     <LightOnly>
       <SafeAreaView style={s.safe}>
-        {wide ? <HomeNav wide active="Past Papers" /> : <PhoneBar />}
+        <HomeNav active="Subjects" />
         {children}
       </SafeAreaView>
     </LightOnly>
@@ -186,7 +183,7 @@ function PaperView({ page }: { page: PaperPage }) {
         <link rel="canonical" href={here} />
       </Head>
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-        {wide ? <HomeNav wide tall={side} links={NAV_LINKS} active="Past Papers" searchPlaceholder={side ? SEARCH_PLACEHOLDER : undefined} /> : <PhoneBar />}
+        <HomeNav active="Subjects" />
         <PageScroll style={s.scroll} contentContainerStyle={side ? s.columnSide : wide ? s.columnWide : s.column}>
           {main}
           {aside}

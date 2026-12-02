@@ -16,7 +16,6 @@ import { isServed } from '@/lib/served';
 
 import { HomeNav } from '../HomeNav';
 import { CARD_SHADOW } from '../palette';
-import { PhoneBar } from '../PhoneBar';
 import { type Board, BOARDS, BOARDS_INTRO, CURRICULUMS_HERO as HERO_COPY, STEPS, STEPS_TITLE } from './content';
 import { HowItWorksSheet } from './HowItWorksSheet';
 
@@ -49,7 +48,7 @@ export function CurriculumsPage() {
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        {wide ? <HomeNav wide active="Curriculums" /> : <PhoneBar />}
+        <HomeNav active="Curriculums" />
         <PageScroll style={styles.scroll} contentContainerStyle={styles.content}>
           <Hero wide={wide} onWatch={() => setWatching(true)} />
           <View style={[styles.column, !wide && styles.columnPhone]}>

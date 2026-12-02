@@ -8,7 +8,7 @@ import { EmptyState, Loading } from '@/components/ui';
 import { CatalogueCard } from '@/features/public/explore/CatalogueCard';
 import { type ExploreGroup, ExploreFilters, SearchBox } from '@/features/public/explore/ExploreFilters';
 import { RefScale } from '@/features/public/home/RefScale';
-import { EXPLORE_LINKS, HomeNav } from '@/features/public/HomeNav';
+import { HomeNav } from '@/features/public/HomeNav';
 import { Brand } from '@/features/public/palette';
 import { type CatalogueFacets, facetsFor, useCatalogue } from '@/features/public/explore/catalogue-api';
 import { type CatalogueFilters, type CatalogueSort, facetCounts, filterCatalogue, filtersFromLink, sortCatalogue } from '@/lib/catalogue';
@@ -106,7 +106,7 @@ export default function ExploreScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-          <HomeNav wide={desktop} links={EXPLORE_LINKS} active="Explore" />
+          <HomeNav active="Subjects" />
           <Loading label="Loading the catalogue" />
         </SafeAreaView>
       </LightOnly>
@@ -123,9 +123,7 @@ export default function ExploreScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-          <RefScale width={width}>
-            <HomeNav wide tall links={EXPLORE_LINKS} active="Explore" />
-          </RefScale>
+          <HomeNav active="Subjects" />
           <PageScroll style={styles.scroll}>
             <RefScale width={width}>
               <View style={styles.deskBody}>
@@ -170,7 +168,7 @@ export default function ExploreScreen() {
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        <HomeNav wide={false} active="Explore" />
+        <HomeNav active="Subjects" />
         <PageScroll style={styles.scroll} contentContainerStyle={styles.phone}>
           <Text style={styles.titlePhone} {...PAGE_TITLE}>
             Explore Subjects, Live Classes & Past Papers

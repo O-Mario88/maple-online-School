@@ -11,7 +11,6 @@ import type { MockData } from '@/mock';
 
 import { HomeNav } from '../HomeNav';
 import { Brand } from '../palette';
-import { PhoneBar } from '../PhoneBar';
 import { InfoSection } from './InfoBlocks';
 import { LIVE_INFO_PAGES } from './legalContent';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -38,7 +37,7 @@ export function InfoPage({ page }: { page: PageKey }) {
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        {wide ? <HomeNav wide active={p.nav} /> : <PhoneBar />}
+        <HomeNav active={p.nav} />
         <PageScroll style={styles.scroll} contentContainerStyle={styles.content}>
           <View style={[styles.column, { width: Math.min(width, COLUMN) }, !wide && styles.columnPhone]}>
             <View style={[styles.hero, !wide && styles.heroPhone]}>

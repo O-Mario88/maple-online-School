@@ -17,7 +17,6 @@ import { mockData } from '@/lib/mock';
 
 import { HomeNav } from '../HomeNav';
 import { PUBLIC_WIDE } from '../palette';
-import { PhoneBar } from '../PhoneBar';
 import { CostCalculator } from './CostCalculator';
 import { SchemePreview } from './SchemePreview';
 import type { SchoolsPage as Page } from './schools';
@@ -28,8 +27,6 @@ import { SetupCard } from './SetupCard';
 import { TrustedStrip } from './TrustedStrip';
 
 /** The reference's top bar for this page: the site's chrome, the same on every public page. */
-const NAV_LINKS = ['Home', 'Explore', 'Live Classes', 'Past Papers', 'Curriculums', 'For Schools', 'For Teachers'] as const;
-const SEARCH_PLACEHOLDER = 'Search subjects, teachers, or past papers';
 /** The page's widest (1738 inside its margins, as the reference at 1920), and the side columns' widths. */
 const COLUMN = 1834;
 const CALCULATOR = 391;
@@ -40,7 +37,7 @@ const CALCULATOR_HEIGHT = 430;
 /** From this window width the calculator sits beside the hero and the setup card beside the preview. */
 const SIDE_COLUMN = 1280;
 
-function Frame({ wide, side, meta, children }: { wide: boolean; side: boolean; meta?: Page['meta']; children: ReactNode }) {
+function Frame({ meta, children }: { meta?: Page['meta']; children: ReactNode }) {
   return (
     <LightOnly>
       {meta ? (
@@ -53,7 +50,7 @@ function Frame({ wide, side, meta, children }: { wide: boolean; side: boolean; m
         </Head>
       ) : null}
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-        {wide ? <HomeNav wide tall={side} links={NAV_LINKS} active="For Schools" searchPlaceholder={side ? SEARCH_PLACEHOLDER : undefined} /> : <PhoneBar />}
+        <HomeNav active="For Schools" />
         {children}
       </SafeAreaView>
     </LightOnly>
@@ -72,7 +69,7 @@ function SchoolsView({ page }: { page: Page }) {
   const preview = <SchemePreview words={page.preview} schemes={page.schemes} wide={wide} />;
   const setup = <SetupCard page={page} />;
   return (
-    <Frame wide={wide} side={side} meta={page.meta}>
+    <Frame meta={page.meta}>
       <PageScroll style={s.scroll} contentContainerStyle={side ? s.columnSide : wide ? s.columnWide : s.column}>
         {side ? (
           <>
@@ -116,11 +113,9 @@ function SchoolsView({ page }: { page: Page }) {
 /** A real build: the page from the API. */
 function LiveSchools() {
   const state = useSchools();
-  const { width } = useWindowDimensions();
-  const wide = width >= PUBLIC_WIDE;
   if (state.status === 'ready') return <SchoolsView page={state.page} />;
   return (
-    <Frame wide={wide} side={width >= SIDE_COLUMN}>
+    <Frame>
       {state.status === 'loading' ? <Loading label="Loading the page for schools" /> : null}
       {state.status === 'failed' ? <EmptyState icon="alert" title="This page didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={state.retry} />} /> : null}
     </Frame>

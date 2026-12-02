@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Loading } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
-import { EXPLORE_LINKS, HomeNav } from '@/features/public/HomeNav';
+import { HomeNav } from '@/features/public/HomeNav';
 import { useLiveClass } from '@/features/public/live/live-api';
 import { register } from '@/features/public/live/LiveBooking';
 import { LIVE_REF_WIDTH, LiveDesk } from '@/features/public/live/LiveDesk';
@@ -31,7 +31,7 @@ function Message({ wide, title, body, action }: { wide: boolean; title: string; 
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe}>
-        <HomeNav wide={wide} active="Live Classes" />
+        <HomeNav active="Live Classes" />
         <EmptyState icon="search" title={title} body={body} action={action} />
       </SafeAreaView>
     </LightOnly>
@@ -82,7 +82,7 @@ export default function LiveSessionScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe}>
-          <HomeNav wide={desktop} active="Live Classes" />
+          <HomeNav active="Live Classes" />
           <Loading label="Loading this live class" />
         </SafeAreaView>
       </LightOnly>
@@ -115,9 +115,7 @@ export default function LiveSessionScreen() {
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        <RefScale width={width}>
-          <HomeNav wide tall links={EXPLORE_LINKS} active="Live Classes" searchPlaceholder="Search subjects, live classes, topics..." />
-        </RefScale>
+        <HomeNav active="Live Classes" />
         <PageScroll style={styles.page}>
           <RefScale width={width} refWidth={LIVE_REF_WIDTH}>
             <LiveDesk s={page} onRegister={onRegister} />

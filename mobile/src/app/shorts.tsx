@@ -113,7 +113,7 @@ export default function ShortsScreen() {
   return (
     <LightOnly>
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <HomeNav wide={wide} active="Shorts" />
+      <HomeNav />
       <View style={[styles.body, wide && styles.bodyWide]}>
         {wide ? (
           <ScrollView style={styles.sidebar} contentContainerStyle={styles.sidebarInner}>
