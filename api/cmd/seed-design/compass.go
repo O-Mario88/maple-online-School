@@ -41,6 +41,7 @@ type exportedCompass struct {
 		Journey       map[string]assetRef `json:"journey"`
 		Heroes        map[string]assetRef `json:"heroes"`
 		Art           map[string]assetRef `json:"art"`
+		Interests     map[string]assetRef `json:"interests"`
 	} `json:"photos"`
 	Tiles []struct {
 		Key   string    `json:"key"`
@@ -104,6 +105,7 @@ func compassFromExport(raw json.RawMessage) (compassSeed, error) {
 			Hero: picture(s.Photos.Hero), HeroPhone: picture(s.Photos.HeroPhone), Assessment: picture(s.Photos.Assessment),
 			InterestsHero: picture(s.Photos.InterestsHero), DirectoryHero: picture(s.Photos.DirectoryHero),
 			Journey: pictures(s.Photos.Journey), Heroes: pictures(s.Photos.Heroes), Art: pictures(s.Photos.Art),
+			Interests: pictures(s.Photos.Interests),
 		},
 		Areas: s.Areas, Options: s.Options, Scholarships: s.Scholarships,
 	}

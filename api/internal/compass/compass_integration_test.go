@@ -14,7 +14,7 @@ import (
 const compassBody = `{
   "photos": {"hero": "cc/hero.png", "hero_phone": "cc/hero-phone.png", "assessment": "cc/assessment.png",
     "interests_hero": "cc/interests.png", "directory_hero": "cc/directory.png",
-    "journey": {"interests": "cc/j-interests.png"}, "heroes": {"events": "cc/h-events.png"}, "art": {"calendar": "cc/a-calendar.png"}},
+    "journey": {"interests": "cc/j-interests.png"}, "heroes": {"events": "cc/h-events.png"}, "art": {"calendar": "cc/a-calendar.png"}, "interests": {"science": "cc/i-science.png"}},
   "tiles": [{"key": "science", "label": "Science & Experimentation", "photo": "cc/t-science.png"}],
   "areas": [{"id": "health", "label": "Health & Life Sciences", "icon": "pulse"}],
   "options": {"interests": ["science", "working with people"], "strengths": ["Biology", "Chemistry"], "environments": ["hospital", "lab"]},
@@ -103,6 +103,9 @@ func TestALearnerReadsCareerCompassFromTheDatabase(t *testing.T) {
 	photos := dir["photos"].(map[string]any)
 	if photos["hero"] != "/api/v1/site/assets/cc/hero.png" || photos["heroes"].(map[string]any)["events"] != "/api/v1/site/assets/cc/h-events.png" {
 		t.Errorf("the page's pictures: %v", photos)
+	}
+	if photos["interests"].(map[string]any)["science"] != "/api/v1/site/assets/cc/i-science.png" {
+		t.Errorf("the interest pictures: %v", photos["interests"])
 	}
 	if tile := dir["tiles"].([]any)[0].(map[string]any); tile["photo"] != "/api/v1/site/assets/cc/t-science.png" {
 		t.Errorf("an interest tile's picture: %v", tile)

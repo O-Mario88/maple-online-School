@@ -14,6 +14,7 @@ const sampleCompass = `{
     "journey": {"interests": {"$asset": "src/mock/images/cc-journey-interests.png"}},
     "heroes": {"events": {"$asset": "src/mock/images/cc-ev-hero.png"}},
     "art": {"calendar": {"$asset": "src/mock/images/cc-ev-calendar.png"}},
+    "interests": {"science": {"$asset": "src/mock/images/cc-interest-science.png"}},
     "careers": {"nurse": {"$asset": "src/mock/images/cc-career-nurse.png"}}},
   "tiles": [{"key": "science", "label": "Science", "photo": {"$asset": "src/mock/images/cc-interest-science.png"}}],
   "areas": [{"id": "health", "label": "Health & Life Sciences", "icon": "pulse"}],
@@ -55,7 +56,7 @@ func TestTheSampleCareerCompassBecomesTheDirectory(t *testing.T) {
 	if d.Careers[0].Photo == nil || *d.Careers[0].Photo != "careers/cc-career-nurse.png" {
 		t.Errorf("a career's picture is a site key: %v", d.Careers[0].Photo)
 	}
-	if d.Photos.Heroes["events"] != "careers/cc-ev-hero.png" || d.Photos.DirectoryHero == nil {
+	if d.Photos.Heroes["events"] != "careers/cc-ev-hero.png" || d.Photos.Interests["science"] != "careers/cc-interest-science.png" || d.Photos.DirectoryHero == nil {
 		t.Errorf("the page's pictures: %+v", d.Photos)
 	}
 	if d.Events[0].HostKind != "institution" || !d.Events[0].Sponsored || d.Events[0].Area == nil || *d.Events[0].Area != "health" {

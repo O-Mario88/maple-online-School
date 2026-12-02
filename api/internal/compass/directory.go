@@ -30,6 +30,7 @@ type Photos struct {
 	Journey       map[string]string `json:"journey"`
 	Heroes        map[string]string `json:"heroes"`
 	Art           map[string]string `json:"art"`
+	Interests     map[string]string `json:"interests"`
 }
 
 // Tile is one choice in the interest activity, with its picture.
@@ -147,7 +148,7 @@ func served(d Directory) Directory {
 	out.Photos = Photos{
 		Hero: url(d.Photos.Hero), HeroPhone: url(d.Photos.HeroPhone), Assessment: url(d.Photos.Assessment),
 		InterestsHero: url(d.Photos.InterestsHero), DirectoryHero: url(d.Photos.DirectoryHero),
-		Journey: urls(d.Photos.Journey), Heroes: urls(d.Photos.Heroes), Art: urls(d.Photos.Art),
+		Journey: urls(d.Photos.Journey), Heroes: urls(d.Photos.Heroes), Art: urls(d.Photos.Art), Interests: urls(d.Photos.Interests),
 	}
 	out.Tiles = make([]Tile, len(d.Tiles))
 	for i, t := range d.Tiles {
