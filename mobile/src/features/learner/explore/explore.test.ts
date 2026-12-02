@@ -1,12 +1,12 @@
-import { continueLearning, exploreRows, offeringSize, filterCourses, goalsDone, justForYou, liveNow, type Offering, toggleGoal, upcoming } from './explore';
+import { continueLearning, dayLabel, exploreRows, offeringSize, filterCourses, goalsDone, justForYou, liveNow, type Offering, toggleGoal, upcoming } from './explore';
 
-const o = (over: Partial<Offering>): Offering => ({ id: 'x', title: 'Subject', kind: 'Subjects', curriculum: 'UNEB', subject: 'Mathematics', level: 'S3', rating: 4.8, learners: 100, progress: 0, ...over });
+const o = (over: Partial<Offering>): Offering => ({ id: 'x', title: 'Subject', kind: 'Subjects', curriculum: 'UNEB', subject: 'Mathematics', level: 'S3', rating: 4.8, popularity: 100, learners: null, progress: 0, ...over });
 const LIST: readonly Offering[] = [
-  o({ id: 'a', title: 'UNEB Maths', subject: 'Mathematics', progress: 0.42, learners: 900 }),
-  o({ id: 'b', title: 'KCSE Chemistry', curriculum: 'KCSE', subject: 'Chemistry', learners: 1200 }),
-  o({ id: 'c', title: 'UNEB Past Papers', kind: 'Past Papers', subject: 'Biology', learners: 300 }),
-  o({ id: 'd', title: 'UNEB Physics', subject: 'Physics', progress: 1, learners: 500 }),
-  o({ id: 'e', title: 'UNEB Biology', subject: 'Biology', progress: 0.1, learners: 700 }),
+  o({ id: 'a', title: 'UNEB Maths', subject: 'Mathematics', progress: 0.42, popularity: 900 }),
+  o({ id: 'b', title: 'KCSE Chemistry', curriculum: 'KCSE', subject: 'Chemistry', popularity: 1200 }),
+  o({ id: 'c', title: 'UNEB Past Papers', kind: 'Past Papers', subject: 'Biology', popularity: 300 }),
+  o({ id: 'd', title: 'UNEB Physics', subject: 'Physics', progress: 1, popularity: 500 }),
+  o({ id: 'e', title: 'UNEB Biology', subject: 'Biology', progress: 0.1, popularity: 700 }),
 ];
 
 describe('finding something to learn', () => {
@@ -55,11 +55,11 @@ describe("today's learning", () => {
 describe('the rows on Explore', () => {
   const NOW = '2026-10-31T10:30';
   const ROWS: readonly Offering[] = [
-    o({ id: 'p1', learners: 9000, rating: 4.6, added: '2026-09-01' }),
-    o({ id: 'p2', learners: 5000, rating: 4.9, assignedBy: 'Mr. Daniel Ssempala', added: '2026-10-29' }),
-    o({ id: 'p3', learners: 7000, rating: 4.8, subject: 'English', added: '2026-10-20' }),
-    o({ id: 'p4', learners: 3000, rating: 4.7, assignedBy: 'Ms. Grace Atim', added: '2026-10-30', progress: 0.3 }),
-    o({ id: 'k1', curriculum: 'KCSE', learners: 99_000, rating: 5, assignedBy: 'Mr. Otieno', added: '2026-10-31' }),
+    o({ id: 'p1', popularity: 9000, rating: 4.6, added: '2026-09-01' }),
+    o({ id: 'p2', popularity: 5000, rating: 4.9, assignedBy: 'Mr. Daniel Ssempala', added: '2026-10-29' }),
+    o({ id: 'p3', popularity: 7000, rating: 4.8, subject: 'English', added: '2026-10-20' }),
+    o({ id: 'p4', popularity: 3000, rating: 4.7, assignedBy: 'Ms. Grace Atim', added: '2026-10-30', progress: 0.3 }),
+    o({ id: 'k1', curriculum: 'KCSE', popularity: 99_000, rating: 5, assignedBy: 'Mr. Otieno', added: '2026-10-31' }),
   ];
   const rows = exploreRows(ROWS, { curriculum: 'UNEB', weakest: ['English'], now: NOW });
   const ids = (key: string) => rows.find((r) => r.key === key)?.items.map((x) => x.id);
@@ -72,7 +72,7 @@ describe('the rows on Explore', () => {
     expect(rows.flatMap((r) => r.items).some((x) => x.curriculum !== 'UNEB')).toBe(false);
   });
 
-  test('most popular: most learners first', () => {
+  test('most popular: most popular first', () => {
     expect(ids('popular')).toEqual(['p1', 'p3', 'p2', 'p4']);
   });
 
@@ -110,5 +110,30 @@ describe('what a card says instead of a price', () => {
 
   test('one is singular', () => {
     expect(offeringSize('Subjects', 1)).toBe('1 lesson');
+  });
+});
+
+describe('the catalogue a real build reads', () => {
+  const ANY = o({ id: 'any', title: 'Introduction to Python', curriculum: 'Any', subject: 'Computer Studies', popularity: 50 });
+
+  test('an offering for any curriculum shows under every curriculum', () => {
+    expect(filterCourses([...LIST, ANY], { curriculum: 'KCSE' }).map((x) => x.id)).toEqual(['b', 'any']);
+    expect(justForYou([ANY], 'WAEC', []).map((x) => x.id)).toEqual(['any']);
+    expect(exploreRows([ANY], { curriculum: 'IB', weakest: [], now: '2026-10-31T10:30' }).map((r) => r.key)).toContain('popular');
+  });
+
+  test('top rated leaves out what nobody has rated yet', () => {
+    const rows = exploreRows([o({ id: 'r', rating: 4.5 }), o({ id: 'u', rating: 0 })], { curriculum: 'UNEB', weakest: [], now: '2026-10-31T10:30' });
+    expect(rows.find((r) => r.key === 'top')?.items.map((x) => x.id)).toEqual(['r']);
+  });
+});
+
+describe('when a live class is', () => {
+  const NOW = '2026-10-31T10:30';
+
+  test('today, tomorrow, or the day and date further on', () => {
+    expect(dayLabel('2026-10-31T14:00', NOW)).toBe('Today');
+    expect(dayLabel('2026-11-01T09:00', NOW)).toBe('Tomorrow');
+    expect(dayLabel('2026-11-04T09:00', NOW)).toBe('Wed 4 Nov');
   });
 });

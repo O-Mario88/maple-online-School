@@ -76,6 +76,7 @@ export function entriesFromApi(items: readonly Item[], base: string = API_URL): 
       badge: '',
       hours: '',
       icon: 'book',
+      hasPage: i.has_page,
     };
     return { ...entry, ...(photo ? { photo } : {}), ...(face ? { face } : {}), ...(i.was_ugx != null ? { wasUGX: i.was_ugx } : {}) };
   });

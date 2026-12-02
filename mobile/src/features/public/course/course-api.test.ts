@@ -8,7 +8,7 @@ const detail = (extra: Partial<CourseDetail> = {}): CourseDetail => ({
   item: {
     id: 1, slug: 'complete-mathematics-primary-7', kind: 'course', title: 'Complete Mathematics for Primary 7', board: 'UNEB', country: 'Uganda',
     level: 'Primary', subject: 'Mathematics', teacher: 'Ms. Sarah Kimani', teacher_photo_url: null, photo_url: null, meta: 'UNEB · Primary 7',
-    tint: '#223A58', price_ugx: 120000, was_ugx: 160000, popularity: 9, rating: 4.7, reviews: 3,
+    tint: '#223A58', price_ugx: 120000, was_ugx: 160000, popularity: 9, rating: 4.7, reviews: 3, has_page: true,
   },
   page: {
     badge: 'Bestseller', sub: 'Master Primary 7 maths.', tags: ['UNEB (Uganda)'], hours: 40,

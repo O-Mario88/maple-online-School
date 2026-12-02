@@ -1,8 +1,7 @@
 import { type Href, router } from 'expo-router';
-import { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
+import { Badge, Body, Button, Card, EmptyState, ErrorText, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { dueLabel } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
@@ -248,53 +247,6 @@ export function LivePassport() {
             detail={r.overall_grade_letter ? `Overall grade: ${r.overall_grade_letter}` : 'Published'}
             badge={<Badge label="Verified" tone="good" />}
             onPress={() => router.push({ pathname: '/report/[id]', params: { id: String(r.id) } })}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveExplore() {
-  const [q, setQ] = useState('');
-  const classes = useClasses();
-  const lessons = useLessons();
-  const library = useLibrary(q);
-
-  return (
-    <Screen title="Explore" subtitle="Browse your classes, lessons and digital library resources">
-      <Field label="Search resources" value={q} onChangeText={setQ} placeholder="Search by topic, title or subject..." />
-      <Card title="Your classes" icon="school">
-        {(classes.data ?? []).length === 0 ? <Body muted>You are not enrolled in a class yet.</Body> : null}
-        {(classes.data ?? []).map((c) => (
-          <Row
-            key={c.id}
-            icon="book"
-            title={c.title}
-            detail={c.class_level_name}
-            onPress={() => router.push({ pathname: '/learn/course', params: { id: String(c.id) } })}
-          />
-        ))}
-      </Card>
-      <Card title="Lessons" icon="play">
-        {(lessons.data ?? []).slice(0, 8).map((l) => (
-          <Row
-            key={l.id}
-            icon="play"
-            title={l.title}
-            detail={l.class_title}
-            onPress={() => router.push({ pathname: '/learn/lesson', params: { id: String(l.id) } })}
-          />
-        ))}
-      </Card>
-      <Card title="Library resources" icon="library">
-        {(library.data ?? []).slice(0, 10).map((it) => (
-          <Row
-            key={it.id}
-            icon="book"
-            title={it.title}
-            detail={[it.subject, it.class_level_name].filter(Boolean).join(' · ')}
-            onPress={() => router.push({ pathname: '/learn/library/[id]', params: { id: String(it.id) } })}
           />
         ))}
       </Card>

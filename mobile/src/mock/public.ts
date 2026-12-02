@@ -271,6 +271,8 @@ export type CatalogueEntry = CatalogueItem & {
   hours: string;
   wasUGX?: number;
   startsIn?: string;
+  /** False when the item has no course page yet (real builds); its card doesn't open. */
+  hasPage?: boolean;
   tint: string;
   icon: 'chart' | 'book' | 'sparkle' | 'star' | 'globe' | 'live';
 };

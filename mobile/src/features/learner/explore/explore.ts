@@ -4,7 +4,10 @@
  * live classes are on now or coming up.
  */
 
-export type Curriculum = 'UNEB' | 'KCSE' | 'WAEC' | 'IGCSE' | 'IB' | 'Common Core';
+/** An exam board: UNEB, KCSE, WAEC, IGCSE, IB, Common Core, Cambridge. */
+export type Curriculum = string;
+/** The board of an offering that suits every curriculum. */
+export const ANY_CURRICULUM = 'Any';
 export type Kind = 'Subjects' | 'Past Papers' | 'Live Classes' | 'Shorts' | 'Practice' | 'Library';
 
 export interface Offering {
@@ -14,8 +17,12 @@ export interface Offering {
   curriculum: Curriculum;
   subject: string;
   level: string;
+  /** 0 while nobody has rated it. */
   rating: number;
-  learners: number;
+  /** How much it is taken up; the order of Most Popular. */
+  popularity: number;
+  /** How many learners take it, where that is known. */
+  learners: number | null;
   /** 0 to 1; 0 is not started. */
   progress: number;
   /** The teacher who set it for this learner, if one did. */
@@ -46,11 +53,14 @@ export interface Filter {
   query?: string;
 }
 
+/** Whether an offering belongs to a curriculum: its own, or every one when it suits any. */
+export const inCurriculum = (x: Offering, c: Curriculum): boolean => x.curriculum === c || x.curriculum === ANY_CURRICULUM;
+
 export function filterCourses<T extends Offering>(list: readonly T[], f: Filter): readonly T[] {
   const q = f.query?.trim().toLowerCase();
   return list
-    .filter((x) => (!f.curriculum || x.curriculum === f.curriculum) && (!f.kind || x.kind === f.kind) && (!f.subject || x.subject === f.subject) && (!q || `${x.title} ${x.subject} ${x.curriculum} ${x.level}`.toLowerCase().includes(q)))
-    .sort((a, b) => b.learners - a.learners);
+    .filter((x) => (!f.curriculum || inCurriculum(x, f.curriculum)) && (!f.kind || x.kind === f.kind) && (!f.subject || x.subject === f.subject) && (!q || `${x.title} ${x.subject} ${x.curriculum} ${x.level}`.toLowerCase().includes(q)))
+    .sort((a, b) => b.popularity - a.popularity);
 }
 
 export const continueLearning = <T extends Offering>(list: readonly T[]): readonly T[] => list.filter((x) => x.progress > 0 && x.progress < 1).sort((a, b) => b.progress - a.progress);
@@ -58,7 +68,7 @@ export const continueLearning = <T extends Offering>(list: readonly T[]): readon
 /** Not-started offerings in the learner's curriculum, weakest subjects first. */
 export function justForYou<T extends Offering>(list: readonly T[], curriculum: Curriculum, weakest: readonly string[]): readonly T[] {
   const rank = (s: string) => (weakest.includes(s) ? weakest.indexOf(s) : weakest.length);
-  return list.filter((x) => x.curriculum === curriculum && x.progress === 0).sort((a, b) => rank(a.subject) - rank(b.subject) || b.rating - a.rating);
+  return list.filter((x) => inCurriculum(x, curriculum) && x.progress === 0).sort((a, b) => rank(a.subject) - rank(b.subject) || b.rating - a.rating);
 }
 
 export type RowKey = 'popular' | 'assigned' | 'recommended' | 'top' | 'new';
@@ -74,13 +84,13 @@ const NEW_DAYS = 7;
 
 /** The rows on Explore for one curriculum; a row with nothing in it is left out. */
 export function exploreRows<T extends Offering>(list: readonly T[], at: { curriculum: Curriculum; weakest: readonly string[]; now: string }): readonly Row<T>[] {
-  const mine = list.filter((x) => x.curriculum === at.curriculum);
+  const mine = list.filter((x) => inCurriculum(x, at.curriculum));
   const since = Date.parse(at.now.slice(0, 10)) - NEW_DAYS * DAY_MS;
   const rows: Row<T>[] = [
-    { key: 'popular', title: 'Most Popular', items: [...mine].sort((a, b) => b.learners - a.learners) },
+    { key: 'popular', title: 'Most Popular', items: [...mine].sort((a, b) => b.popularity - a.popularity) },
     { key: 'assigned', title: 'Assigned by Teachers', items: mine.filter((x) => x.assignedBy) },
     { key: 'recommended', title: 'Recommended for You', items: justForYou(mine, at.curriculum, at.weakest) },
-    { key: 'top', title: 'Top Rated', items: [...mine].sort((a, b) => b.rating - a.rating || b.learners - a.learners) },
+    { key: 'top', title: 'Top Rated', items: mine.filter((x) => x.rating > 0).sort((a, b) => b.rating - a.rating || b.popularity - a.popularity) },
     { key: 'new', title: 'New This Week', items: mine.filter((x) => x.added && Date.parse(x.added) >= since).sort((a, b) => (b.added ?? '').localeCompare(a.added ?? '')) },
   ];
   return rows.filter((r) => r.items.length > 0);
@@ -113,3 +123,16 @@ const endOf = (s: Session) => Date.parse(s.start) + s.minutes * MINUTE_MS;
 export const liveNow = <T extends Session>(list: readonly T[], now: string): readonly T[] => list.filter((s) => Date.parse(s.start) <= Date.parse(now) && Date.parse(now) < endOf(s));
 
 export const upcoming = <T extends Session>(list: readonly T[], now: string): readonly T[] => list.filter((s) => Date.parse(s.start) > Date.parse(now)).sort((a, b) => a.start.localeCompare(b.start));
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayOf = (stamp: string) => new Date(Number(stamp.slice(0, 4)), Number(stamp.slice(5, 7)) - 1, Number(stamp.slice(8, 10)));
+
+/** The day a class is on, from now (both local, YYYY-MM-DDTHH:mm): Today, Tomorrow, or "Wed 4 Nov". */
+export function dayLabel(start: string, now: string): string {
+  const day = dayOf(start);
+  const days = Math.round((day.getTime() - dayOf(now).getTime()) / DAY_MS);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+}

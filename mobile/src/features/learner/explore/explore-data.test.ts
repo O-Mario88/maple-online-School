@@ -1,0 +1,194 @@
+/**
+ * The learner's Explore & Learn page from the API: Maple's catalogue, the learner's set-up, their marks and
+ * their classes' live sessions, drawn with the design's cards. What Maple has no record of is left out.
+ */
+import type { components } from '@/lib/api/schema';
+
+import { exploreFromApi, localStamp } from './explore-data';
+
+type Item = components['schemas']['CatalogueItem'];
+type LiveSession = components['schemas']['LiveSession'];
+
+const item = (over: Partial<Item>): Item => ({
+  id: 1,
+  slug: 'mathematics-complete-subject',
+  kind: 'course',
+  title: 'Mathematics Complete Subject',
+  board: 'UNEB',
+  country: 'Uganda',
+  level: 'Upper secondary',
+  subject: 'Mathematics',
+  teacher: 'Mr. James Kato',
+  teacher_photo_url: '/api/v1/site/assets/explore/teacher-1.jpg',
+  photo_url: '/api/v1/site/assets/explore/explore-1.jpg',
+  meta: 'UNEB • S4–S6',
+  tint: 'navy',
+  price_ugx: 0,
+  was_ugx: null,
+  popularity: 12,
+  rating: 0,
+  reviews: 0,
+  has_page: true,
+  ...over,
+});
+
+const CATALOGUE: readonly Item[] = [
+  item({}),
+  item({ id: 2, slug: 'kcse-past-papers', kind: 'paper', title: 'KCSE Past Papers', board: 'KCSE', meta: 'Form 4', popularity: 10, rating: 4.7, reviews: 12 }),
+  item({ id: 3, slug: 'english-literature', kind: 'live', title: 'English Literature Analysis', board: 'IGCSE', subject: 'English', popularity: 11, teacher_photo_url: null, photo_url: null }),
+  item({ id: 4, slug: 'biology-bootcamp', kind: 'bootcamp', title: 'Biology Revision Bootcamp', subject: 'Biology', popularity: 4 }),
+  item({ id: 5, slug: 'intro-python', kind: 'short', title: 'Introduction to Python', board: 'Any', subject: 'Computer Studies', popularity: 7 }),
+  item({ id: 6, slug: 'physics-basics', title: 'Physics for Beginners', board: 'Any', subject: 'Physics', popularity: 6, has_page: false }),
+];
+
+const NOW = new Date(2026, 9, 31, 10, 30);
+const session = (over: Partial<LiveSession>): LiveSession => ({
+  id: 7,
+  meeting_link: '',
+  replay_url: null,
+  provider: 'google_meet',
+  scheduled_start: new Date(2026, 9, 31, 10, 0).toISOString(),
+  duration_minutes: 60,
+  capacity: 40,
+  enrolled_count: 18,
+  status: 'scheduled',
+  artifact_sync_status: 'none',
+  lesson: 3,
+  title: 'Quadratic Equations',
+  hostName: 'Mr. James Kato',
+  subject: 'Mathematics',
+  ...over,
+});
+
+const page = (over: Partial<Parameters<typeof exploreFromApi>[0]> = {}) =>
+  exploreFromApi({ catalogue: CATALOGUE, country: 'UG', marks: [], sessions: [], livePhoto: null, now: NOW, base: 'http://api', ...over });
+
+describe('the catalogue as Explore cards', () => {
+  test('subjects, past papers and live classes; short lessons wait for the shorts feed', () => {
+    const p = page();
+    expect(p.catalogue.map((c) => [c.id, c.kind])).toEqual([
+      ['mathematics-complete-subject', 'Subjects'],
+      ['kcse-past-papers', 'Past Papers'],
+      ['english-literature', 'Live Classes'],
+      ['biology-bootcamp', 'Live Classes'],
+      ['physics-basics', 'Subjects'],
+    ]);
+  });
+
+  test("each card opens the offering's own page and carries its pictures from the API", () => {
+    const [maths, , english] = page().catalogue;
+    expect(maths.href).toEqual({ pathname: '/courses/[slug]', params: { slug: 'mathematics-complete-subject' } });
+    expect(maths.photo).toEqual({ uri: 'http://api/api/v1/site/assets/explore/explore-1.jpg' });
+    expect(maths.face).toEqual({ uri: 'http://api/api/v1/site/assets/explore/teacher-1.jpg' });
+    expect(english.photo).toBeNull();
+    expect(english.face).toBeNull();
+  });
+
+  test('an offering with no course page yet does not open', () => {
+    expect(page().catalogue.find((c) => c.id === 'physics-basics')?.href).toBeNull();
+  });
+
+  test('the badge is what the catalogue says about it; no learner counts or sizes Maple does not keep', () => {
+    const [maths, papers] = page().catalogue;
+    expect(maths.badge).toBe('UNEB • S4–S6');
+    expect(papers.badge).toBe('KCSE • Form 4');
+    expect(maths.learners).toBeNull();
+    expect(maths.size).toBeNull();
+    expect(maths.lessons).toBeNull();
+  });
+
+  test('a rating shows only once someone has reviewed it', () => {
+    const [maths, papers] = page().catalogue;
+    expect(maths.rating).toBe(0);
+    expect(papers.rating).toBe(4.7);
+  });
+
+  test('nothing is started, assigned or new until Maple records those', () => {
+    for (const c of page().catalogue) {
+      expect(c.progress).toBe(0);
+      expect(c.assignedBy).toBeUndefined();
+      expect(c.added).toBeUndefined();
+    }
+  });
+});
+
+describe('curricula', () => {
+  test("the boards the catalogue has, in the design's order, leaving out 'any curriculum'", () => {
+    expect(page().curricula).toEqual(['UNEB', 'KCSE', 'IGCSE']);
+  });
+
+  test("the learner's curriculum comes from the country they set up", () => {
+    expect(page({ country: 'UG' }).myCurriculum).toBe('UNEB');
+    expect(page({ country: 'KE' }).myCurriculum).toBe('KCSE');
+  });
+
+  test('with no set-up, or a board the catalogue lacks, the first board', () => {
+    expect(page({ country: null }).myCurriculum).toBe('UNEB');
+    expect(page({ country: 'NG' }).myCurriculum).toBe('UNEB');
+    expect(page({ catalogue: [], country: null }).curricula).toEqual([]);
+  });
+});
+
+describe('what the learner is working to improve', () => {
+  test("the catalogue's subjects in their lowest-marked classes, lowest first", () => {
+    const marks = [
+      { subject: 'S4 Mathematics', score: 81 },
+      { subject: 'S4 English Language', score: 52 },
+      { subject: 'S4 Physics', score: 64 },
+      { subject: 'S4 Geography', score: 40 },
+    ];
+    expect(page({ marks }).weakest).toEqual(['English', 'Physics', 'Mathematics']);
+  });
+});
+
+describe('categories and subjects', () => {
+  test('subjects, past papers, live classes and the library; no shorts or practice until they ship', () => {
+    expect(page().categories.map((c) => [c.kind, c.href])).toEqual([
+      ['Subjects', '/learn/explore'],
+      ['Past Papers', '/learn/past-papers'],
+      ['Live Classes', '/learn/live'],
+      ['Library', '/learn/library'],
+    ]);
+  });
+
+  test("the catalogue's subjects, most offerings first, each with an icon", () => {
+    const s = page().subjects;
+    expect(s.map((x) => x.name)).toEqual(['Mathematics', 'Biology', 'English', 'Physics']);
+    expect(s[0]).toEqual({ name: 'Mathematics', icon: 'chart', tone: 'blue' });
+  });
+});
+
+describe("the learner's live classes", () => {
+  test('scheduled sessions at their local start, with the teacher and the room to join', () => {
+    const [s] = page({ sessions: [session({})], livePhoto: { uri: 'http://api/live.jpg' } }).sessions;
+    expect(s).toEqual({
+      id: '7',
+      sessionId: 7,
+      title: 'Quadratic Equations',
+      subject: 'Mathematics',
+      teacher: 'Mr. James Kato',
+      start: '2026-10-31T10:00',
+      minutes: 60,
+      photo: { uri: 'http://api/live.jpg' },
+      attendees: null,
+    });
+  });
+
+  test('cancelled, finished and unscheduled sessions are left out', () => {
+    const sessions = [session({ id: 1, status: 'cancelled' }), session({ id: 2, status: 'completed' }), session({ id: 3, scheduled_start: null })];
+    expect(page({ sessions }).sessions).toEqual([]);
+  });
+
+  test("no goals, and no reminders: Maple has no learner goals and reminders are the staff's", () => {
+    const p = page();
+    expect(p.goals).toEqual([]);
+    expect(p.canRemind).toBe(false);
+    expect(p.NOW).toBe('2026-10-31T10:30');
+  });
+});
+
+describe('local time stamps', () => {
+  test('the local date and time to the minute', () => {
+    expect(localStamp(new Date(2026, 0, 5, 9, 7))).toBe('2026-01-05T09:07');
+  });
+});

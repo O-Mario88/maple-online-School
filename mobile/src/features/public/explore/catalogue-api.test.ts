@@ -23,10 +23,17 @@ const item = (id: number, extra: Partial<Item> = {}): Item => ({
   popularity: 0,
   rating: 0,
   reviews: 0,
+  has_page: true,
   ...extra,
 });
 
 describe('Explore from the API', () => {
+  it('marks the items that have no course page yet, so their cards do not open', () => {
+    const [withPage, without] = entriesFromApi([item(1), item(2, { has_page: false })], 'http://api.test');
+    expect(withPage.hasPage).toBe(true);
+    expect(without.hasPage).toBe(false);
+  });
+
   it("draws each item as the design's card, with pictures served by the API", () => {
     const [e] = entriesFromApi(
       [item(1, { photo_url: '/api/v1/site/assets/explore/a.jpg', teacher_photo_url: '/api/v1/site/assets/explore/f.png', price_ugx: 120000, was_ugx: 160000, rating: 4.7, reviews: 3, popularity: 9 })],

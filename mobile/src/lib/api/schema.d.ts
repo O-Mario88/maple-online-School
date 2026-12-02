@@ -9164,6 +9164,8 @@ export interface components {
             rating: number;
             /** Format: int64 */
             reviews: number;
+            /** @description Whether the item has a course page to open */
+            has_page: boolean;
         };
         Storefront: {
             handle: string;

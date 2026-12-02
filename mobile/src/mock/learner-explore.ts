@@ -1,22 +1,16 @@
 /** The learner's Explore & Learn page sample data. Illustrative. */
-import type { Href } from 'expo-router';
-
-import type { Curriculum, Goal, Kind, Offering, Session } from '@/features/learner/explore/explore';
-import type { IconName } from '@/lib/icons';
+import { type Curriculum, type Goal, offeringSize } from '@/features/learner/explore/explore';
+import type { ExploreCategory, ExploreCourse, ExploreLive, ExploreSubject } from '@/features/learner/explore/explore-data';
 
 import { photos } from './photos';
 
 export const NOW = '2026-10-31T10:30';
+/** Sample builds show the reminder bell. */
+export const canRemind = true;
 
-export interface ExploreCourse extends Offering {
-  teacher: string;
-  photo: number;
-  face: number;
-  lessons: number;
-  href: Href;
-}
+type SampleCourse = Omit<ExploreCourse, 'href' | 'badge' | 'size' | 'popularity' | 'lessons' | 'learners' | 'photo' | 'face'> & { lessons: number; learners: number; photo: number; face: number };
 
-const course = (c: Omit<ExploreCourse, 'href'>): ExploreCourse => ({ ...c, href: c.kind === 'Past Papers' ? '/learn/past-papers' : c.kind === 'Live Classes' ? '/learn/live' : c.kind === 'Practice' ? `/learn/paper?id=${c.id}` : `/learn/course?id=${c.id}` });
+const course = (c: SampleCourse): ExploreCourse => ({ ...c, popularity: c.learners, badge: `${c.curriculum} • ${c.level}`, size: offeringSize(c.kind, c.lessons), href: c.kind === 'Past Papers' ? '/learn/past-papers' : c.kind === 'Live Classes' ? '/learn/live' : c.kind === 'Practice' ? `/learn/paper?id=${c.id}` : `/learn/course?id=${c.id}` });
 
 export const catalogue: readonly ExploreCourse[] = [
   course({ id: 'x1', title: 'Mathematics: Algebra & Functions', kind: 'Subjects', curriculum: 'UNEB', subject: 'Mathematics', level: 'S3', teacher: 'Mr. James Kato', rating: 4.8, learners: 12_400, progress: 0.42, lessons: 36, photo: photos.explore[0], face: photos.exploreTeachers[0], assignedBy: 'Mr. Daniel Ssempala', added: '2026-09-02' }),
@@ -50,7 +44,7 @@ export const myCurriculum: Curriculum = 'UNEB';
 /** Weakest subjects first, from the progress map. */
 export const weakest: readonly string[] = ['English', 'Physics', 'Chemistry'];
 
-export const categories: readonly { kind: Kind; icon: IconName; tone: 'blue' | 'purple' | 'red' | 'orange' | 'green' | 'grey'; note: string; href: Href }[] = [
+export const categories: readonly ExploreCategory[] = [
   { kind: 'Subjects', icon: 'book', tone: 'blue', note: 'Full subjects by top teachers', href: '/learn/explore' },
   { kind: 'Past Papers', icon: 'clipboard', tone: 'purple', note: 'Real exams with marking', href: '/learn/past-papers' },
   { kind: 'Live Classes', icon: 'live', tone: 'red', note: 'Join teachers live', href: '/learn/live' },
@@ -59,7 +53,7 @@ export const categories: readonly { kind: Kind; icon: IconName; tone: 'blue' | '
   { kind: 'Library', icon: 'library', tone: 'grey', note: 'Books and notes', href: '/learn/library' },
 ];
 
-export const subjects: readonly { name: string; icon: IconName; tone: 'blue' | 'purple' | 'red' | 'orange' | 'green' | 'grey' }[] = [
+export const subjects: readonly ExploreSubject[] = [
   { name: 'Mathematics', icon: 'chart', tone: 'blue' },
   { name: 'English', icon: 'book', tone: 'purple' },
   { name: 'Biology', icon: 'sparkle', tone: 'green' },
@@ -74,14 +68,7 @@ export const goals: readonly Goal[] = [
   { id: 'g3', label: 'Join a live class', done: false },
 ];
 
-export interface LiveSession extends Session {
-  teacher: string;
-  subject: string;
-  photo: number;
-  attendees: number;
-}
-
-export const sessions: readonly LiveSession[] = [
+export const sessions: readonly ExploreLive[] = [
   { id: 'l1', title: 'Quadratic Equations Live Revision', subject: 'Mathematics', teacher: 'Mr. James Kato', start: '2026-10-31T10:00', minutes: 60, photo: photos.homeLive[0], attendees: 248 },
   { id: 'l2', title: 'Genetics: Monohybrid Crosses', subject: 'Biology', teacher: 'Dr. Grace Njeri', start: '2026-10-31T14:00', minutes: 45, photo: photos.homeLive[1], attendees: 0 },
   { id: 'l3', title: 'Essay Writing Clinic', subject: 'English', teacher: 'Ms. Aisha Bello', start: '2026-10-31T16:30', minutes: 60, photo: photos.homeLive[2], attendees: 0 },

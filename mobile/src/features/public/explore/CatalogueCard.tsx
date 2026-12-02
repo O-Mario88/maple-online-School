@@ -35,7 +35,7 @@ export function CatalogueCard({ item, coursePage, width, list = false, compact =
   const c = compact;
   // A card opens its course page once real builds serve it (T-06).
   const page = `/courses/${coursePage}` as Href;
-  const opens = isServed(page);
+  const opens = isServed(page) && item.hasPage !== false;
   return (
     <Pressable
       style={[styles.card, width === undefined ? styles.cardFull : { width }, list && styles.cardList]}

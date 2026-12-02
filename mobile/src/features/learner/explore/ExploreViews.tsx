@@ -1,26 +1,26 @@
-import { Image } from '@/components/picture';
+import { type Picture, Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { LockMark } from '@/features/access/LockMark';
-import { BLUE, BODY, type Home, INK } from '@/features/learner/home/HomeFrame';
+import { BLUE, BODY, INK } from '@/features/learner/home/HomeFrame';
 import { frameBody } from '@/features/learner/home/frameBody';
 import { TONES } from '@/features/portal/tokens';
 import { useAccess } from '@/lib/access/access-context';
 import { guestGreeting } from '@/lib/access/guest';
+import { useOpenLiveRoom } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
 
-import { continueLearning, type Curriculum, exploreRows, offeringSize, filterCourses, goalsDone, justForYou, type Kind, liveNow, type Row, type RowKey, toggleGoal, upcoming } from './explore';
+import { continueLearning, type Curriculum, dayLabel, exploreRows, filterCourses, goalsDone, inCurriculum, justForYou, type Kind, liveNow, type Row, type RowKey, toggleGoal, upcoming } from './explore';
+import type { ExploreCategory, ExploreCourse, ExploreLive, ExplorePage } from './explore-data';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
 
-export type ExploreData = MockData['learner']['explore'];
-type Course = ExploreData['catalogue'][number];
-type Live = ExploreData['sessions'][number];
+type Course = ExploreCourse;
+type Live = ExploreLive;
 
 /** The explore page is laid out at the library reference's width (sidebar included) and scaled. */
 export const EXPLORE_REF_WIDTH = 1276;
@@ -31,14 +31,22 @@ const POPULAR = 4;
 const ROW_DESK = 4;
 const ROW_PHONE = 8;
 const PHONE_COLUMNS = 2;
+/** Category tiles a phone line holds when they divide evenly; otherwise two to a line. */
+const PHONE_CATS_PER_LINE = 3;
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-const dayTime = (iso: string, now: string) => `${iso.slice(0, 10) === now.slice(0, 10) ? 'Today' : 'Tomorrow'}, ${time(iso)}`;
+const dayTime = (iso: string, now: string) => `${dayLabel(iso, now)}, ${time(iso)}`;
 
 /** The page each kind of card opens, for asking whether it is locked. */
 const OPENS: Readonly<Record<Course['kind'], string>> = { Subjects: '/learn/course', 'Past Papers': '/learn/paper', 'Live Classes': '/learn/live-room', Shorts: '/learn/shorts', Practice: '/learn/paper', Library: '/learn/library/read' };
 
-export function useExplore(d: ExploreData) {
+/** A card's picture, or a plain tinted block where the offering has none. */
+function Photo({ source, style }: { source: Picture | null; style: object }) {
+  if (!source) return <View style={[style, styles.noPhoto]} />;
+  return <Image decorative source={source} style={style} contentFit="cover" accessibilityIgnoresInvertColors />;
+}
+
+export function useExplore(d: ExplorePage) {
   const [curriculum, setCurriculum] = useState<Curriculum>(d.myCurriculum);
   const [kind, setKind] = useState<Kind | undefined>(undefined);
   const [subject, setSubject] = useState<string | undefined>(undefined);
@@ -53,9 +61,10 @@ export function useExplore(d: ExploreData) {
   const now = liveNow(d.sessions, d.NOW);
   const next = upcoming(d.sessions, d.NOW).slice(0, 3);
   const g = goalsDone(goals);
-  const count = (k: Kind) => d.catalogue.filter((c) => c.kind === k && c.curriculum === curriculum).length;
-  const subjectCount = (s: string) => d.catalogue.filter((c) => c.subject === s && c.curriculum === curriculum).length;
-  const pickKind = (k: Kind) => setKind((x) => (x === k ? undefined : k));
+  const count = (k: Kind) => d.catalogue.filter((c) => c.kind === k && inCurriculum(c, curriculum)).length;
+  const subjectCount = (s: string) => d.catalogue.filter((c) => c.subject === s && inCurriculum(c, curriculum)).length;
+  // A category with nothing in this curriculum's catalogue opens its own page instead of filtering to nothing.
+  const pickCategory = (c: ExploreCategory) => (count(c.kind) ? setKind((x) => (x === c.kind ? undefined : c.kind)) : router.push(c.href));
   const pickSubject = (s: string) => setSubject((x) => (x === s ? undefined : s));
   const flip = (id: string) => {
     const updated = toggleGoal(goals, id);
@@ -63,8 +72,15 @@ export function useExplore(d: ExploreData) {
     const r = goalsDone(updated);
     if (r.done === r.total) toast("All of today's goals done. Great work!");
   };
-  const open = (c: Course) => router.push(c.href);
+  const room = useOpenLiveRoom();
+  const open = (c: Course) => {
+    if (c.href) router.push(c.href);
+  };
   const join = (s: Live) => {
+    if (s.sessionId !== undefined) {
+      void room.open(s.sessionId);
+      return;
+    }
     toast(`Joining ${s.title} with ${s.teacher}…`);
     router.push(`/learn/live-room?id=${s.id}`);
   };
@@ -75,7 +91,7 @@ export function useExplore(d: ExploreData) {
     setSubject(undefined);
     setQuery('');
   };
-  return { d, curriculum, setCurriculum, kind, pickKind, subject, pickSubject, query, setQuery, goals, flip, g, popular, rows, more, toggleMore, resume, forYou, now, next, count, subjectCount, open, join, remind, filters, reset };
+  return { d, curriculum, setCurriculum, kind, pickCategory, subject, pickSubject, query, setQuery, goals, flip, g, popular, rows, more, toggleMore, resume, forYou, now, next, count, subjectCount, open, join, remind, filters, reset };
 }
 type U = ReturnType<typeof useExplore>;
 
@@ -134,7 +150,7 @@ function Categories({ u, phone = false }: { u: U; phone?: boolean }) {
         const t = TONES[c.tone];
         const on = u.kind === c.kind;
         return (
-          <Pressable key={c.kind} style={[styles.cat, phone && styles.catPhone, { backgroundColor: t.soft + 'B0', borderColor: on ? t.solid : t.soft }]} onPress={() => u.pickKind(c.kind)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.kind}: ${c.note}`}>
+          <Pressable key={c.kind} style={[styles.cat, phone && (u.d.categories.length % PHONE_CATS_PER_LINE === 0 ? styles.catPhone : styles.catPhoneHalf), { backgroundColor: t.soft + 'B0', borderColor: on ? t.solid : t.soft }]} onPress={() => u.pickCategory(c)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.kind}: ${c.note}`}>
             <View style={[styles.catIcon, { backgroundColor: t.solid }]}>
               <Icon name={c.icon} size={18} color={Maple.surface} />
             </View>
@@ -157,11 +173,12 @@ function CourseCard({ c, onPress, wide = false }: { c: Course; onPress: () => vo
   const locked = lockFor(OPENS[c.kind], c.id) !== null;
   // "Free" tells people on the free plan what their allowance still opens.
   const onFreePlan = guest || access?.phase === 'locked';
+  const stats = [c.rating > 0 ? String(c.rating) : null, c.learners !== null ? `${c.learners.toLocaleString('en-US')} learners` : null].filter(Boolean).join(' • ');
   return (
-    <Pressable style={[styles.course, wide && styles.courseWide]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${c.title} by ${c.teacher}`}>
-      <Image decorative source={c.photo} style={styles.coursePhoto} contentFit="cover" accessibilityIgnoresInvertColors />
+    <Pressable style={[styles.course, wide && styles.courseWide]} onPress={onPress} disabled={!c.href} accessibilityRole="button" accessibilityLabel={`${c.title} by ${c.teacher}`}>
+      <Photo source={c.photo} style={styles.coursePhoto} />
       <View style={styles.courseBadge}>
-        <Text style={styles.courseBadgeText}>{`${c.curriculum} • ${c.level}`}</Text>
+        <Text style={styles.courseBadgeText}>{c.badge}</Text>
       </View>
       <View style={styles.courseLock}>
         <LockMark locked={locked} free={onFreePlan && !locked && freeFor(OPENS[c.kind], c.id)} />
@@ -171,18 +188,20 @@ function CourseCard({ c, onPress, wide = false }: { c: Course; onPress: () => vo
           {c.title}
         </Text>
         <View style={styles.inline}>
-          <Image decorative source={c.face} style={styles.face} contentFit="cover" />
+          {c.face ? <Image decorative source={c.face} style={styles.face} contentFit="cover" /> : null}
           <Text style={styles.small} numberOfLines={1}>
             {c.teacher}
           </Text>
         </View>
-        <View style={styles.inline}>
-          <Icon name="star" size={12} color={Maple.warning} />
-          <Text style={styles.small}>{`${c.rating} • ${c.learners.toLocaleString('en-US')} learners`}</Text>
-        </View>
+        {stats ? (
+          <View style={styles.inline}>
+            {c.rating > 0 ? <Icon name="star" size={12} color={Maple.warning} /> : null}
+            <Text style={styles.small}>{stats}</Text>
+          </View>
+        ) : null}
         <View style={styles.courseFoot}>
-          <Text style={styles.price}>{offeringSize(c.kind, c.lessons)}</Text>
-          <Text style={styles.cta}>{locked ? 'Unlock' : c.progress > 0 ? 'Continue' : c.kind === 'Subjects' ? 'Enrol' : 'Open'}</Text>
+          <Text style={styles.price}>{c.size ?? ''}</Text>
+          {c.href ? <Text style={styles.cta}>{locked ? 'Unlock' : c.progress > 0 ? 'Continue' : c.kind === 'Subjects' ? 'Enrol' : 'Open'}</Text> : null}
         </View>
       </View>
     </Pressable>
@@ -273,17 +292,18 @@ function Catalogue({ u, phone = false }: { u: U; phone?: boolean }) {
 }
 
 function Resume({ u, phone = false }: { u: U; phone?: boolean }) {
+  if (u.resume.length === 0) return null;
   return (
     <View style={phone ? styles.phoneBlock : styles.card}>
       <Head title="Continue Learning" link="My Subjects" onLink={() => router.push('/learn/course')} />
       {u.resume.map((c) => (
         <Pressable key={c.id} style={styles.resume} onPress={() => u.open(c)} accessibilityRole="button" accessibilityLabel={`Continue ${c.title}, ${Math.round(c.progress * 100)}% done`}>
-          <Image decorative source={c.photo} style={styles.resumePhoto} contentFit="cover" />
+          <Photo source={c.photo} style={styles.resumePhoto} />
           <View style={styles.flex}>
             <Text style={styles.resumeTitle} numberOfLines={1}>
               {c.title}
             </Text>
-            <Text style={styles.small}>{`${c.teacher} • ${Math.round(c.lessons * c.progress)} of ${c.lessons} lessons`}</Text>
+            <Text style={styles.small}>{c.lessons === null ? c.teacher : `${c.teacher} • ${Math.round(c.lessons * c.progress)} of ${c.lessons} lessons`}</Text>
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${Math.round(c.progress * 100)}%` }]} />
             </View>
@@ -319,6 +339,7 @@ function Subjects({ u, phone = false }: { u: U; phone?: boolean }) {
 }
 
 function Today({ u }: { u: U }) {
+  if (u.goals.length === 0) return null;
   return (
     <View style={styles.side}>
       <Head title="Today's Learning" />
@@ -354,9 +375,9 @@ function LiveNow({ u }: { u: U }) {
       </View>
       {s ? (
         <>
-          <Image decorative source={s.photo} style={styles.livePhoto} contentFit="cover" />
+          {s.photo ? <Image decorative source={s.photo} style={styles.livePhoto} contentFit="cover" /> : null}
           <Text style={styles.resumeTitle}>{s.title}</Text>
-          <Text style={styles.small}>{`${s.teacher} • ${s.subject} • ${s.attendees} watching`}</Text>
+          <Text style={styles.small}>{[s.teacher, s.subject, s.attendees !== null ? `${s.attendees} watching` : null].filter(Boolean).join(' • ')}</Text>
           <Pressable style={styles.join} onPress={() => u.join(s)} accessibilityRole="button" accessibilityLabel={`Join ${s.title}`}>
             <Icon name="live" size={14} color={Maple.surface} />
             <Text style={styles.joinText}>Join Live Class</Text>
@@ -373,18 +394,21 @@ function Upcoming({ u }: { u: U }) {
   return (
     <View style={styles.side}>
       <Head title="Upcoming Live Classes" link="All" onLink={() => router.push('/learn/live')} />
+      {u.next.length === 0 ? <Text style={styles.small}>No live classes are booked for your classes yet.</Text> : null}
       {u.next.map((s) => (
         <View key={s.id} style={styles.up}>
-          <Image decorative source={s.photo} style={styles.upPhoto} contentFit="cover" />
+          <Photo source={s.photo} style={styles.upPhoto} />
           <View style={styles.flex}>
             <Text style={styles.upTitle} numberOfLines={2}>
               {s.title}
             </Text>
             <Text style={styles.small}>{`${dayTime(s.start, u.d.NOW)} • ${s.teacher}`}</Text>
           </View>
-          <Pressable onPress={() => u.remind(s)} accessibilityRole="button" accessibilityLabel={`Remind me about ${s.title}`} hitSlop={6}>
-            <Icon name="bell" size={16} color={BLUE} />
-          </Pressable>
+          {u.d.canRemind ? (
+            <Pressable onPress={() => u.remind(s)} accessibilityRole="button" accessibilityLabel={`Remind me about ${s.title}`} hitSlop={6}>
+              <Icon name="bell" size={16} color={BLUE} />
+            </Pressable>
+          ) : null}
         </View>
       ))}
     </View>
@@ -392,18 +416,20 @@ function Upcoming({ u }: { u: U }) {
 }
 
 function ForYou({ u }: { u: U }) {
+  if (u.forYou.length === 0) return null;
+  const why = u.d.weakest.length ? 'from the subjects you are working to improve' : 'from what you have not started yet';
   return (
     <View style={styles.side}>
       <Head title="Just for You" />
-      <Text style={styles.small}>{`Picked for ${u.d.myCurriculum} from the subjects you are working to improve.`}</Text>
+      <Text style={styles.small}>{`Picked for ${u.d.myCurriculum} ${why}.`}</Text>
       {u.forYou.map((c) => (
-        <Pressable key={c.id} style={styles.up} onPress={() => u.open(c)} accessibilityRole="button" accessibilityLabel={c.title}>
-          <Image decorative source={c.photo} style={styles.upPhoto} contentFit="cover" />
+        <Pressable key={c.id} style={styles.up} onPress={() => u.open(c)} disabled={!c.href} accessibilityRole="button" accessibilityLabel={c.title}>
+          <Photo source={c.photo} style={styles.upPhoto} />
           <View style={styles.flex}>
             <Text style={styles.upTitle} numberOfLines={2}>
               {c.title}
             </Text>
-            <Text style={styles.small}>{`${c.subject} • ${offeringSize(c.kind, c.lessons)}`}</Text>
+            <Text style={styles.small}>{[c.subject, c.size].filter(Boolean).join(' • ')}</Text>
           </View>
         </Pressable>
       ))}
@@ -412,13 +438,13 @@ function ForYou({ u }: { u: U }) {
 }
 
 /** Explore & Learn on the desktop reference: the learner sidebar and header, the catalogue and the day's plan. */
-export function ExploreDesk({ d, h }: { d: ExploreData; h: Home }) {
+export function ExploreDesk({ d, name }: { d: ExplorePage; name: string }) {
   const u = useExplore(d);
   return (
     <View style={styles.canvas}>
       <View style={styles.body}>
         <View style={styles.main}>
-          <Hero u={u} name={h.name.split(' ')[0]} />
+          <Hero u={u} name={name} />
           <Categories u={u} />
           <Catalogue u={u} />
           <View style={styles.twoCol}>
@@ -442,12 +468,12 @@ export function ExploreDesk({ d, h }: { d: ExploreData; h: Home }) {
 }
 
 /** Explore & Learn on phones. */
-export function ExplorePhone({ d, h }: { d: ExploreData; h: Home }) {
+export function ExplorePhone({ d, name }: { d: ExplorePage; name: string }) {
   const u = useExplore(d);
   return (
     <View style={styles.phoneRoot}>
       <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
-        <Hero u={u} name={h.name.split(' ')[0]} />
+        <Hero u={u} name={name} />
         <Categories u={u} phone />
         <Today u={u} />
         <LiveNow u={u} />
@@ -490,6 +516,7 @@ const styles = StyleSheet.create({
   catsPhone: { flexWrap: 'wrap' },
   cat: { flex: 1, minWidth: 0, gap: 4, padding: 10, borderRadius: 10, borderWidth: 1.5 },
   catPhone: { flexBasis: '30%', flexGrow: 1 },
+  catPhoneHalf: { flexBasis: '45%', flexGrow: 1 },
   catIcon: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   catTitle: { fontSize: 12.5, fontWeight: '800', color: INK },
   catNote: { fontSize: 10.5, color: BODY },
@@ -535,6 +562,7 @@ const styles = StyleSheet.create({
   up: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 4 },
   upPhoto: { width: 44, height: 34, borderRadius: 6 },
   upTitle: { fontSize: 11.5, fontWeight: '800', color: INK },
+  noPhoto: { backgroundColor: Maple.blueSelected },
   phoneRoot: { flex: 1, backgroundColor: Maple.surface },
   phone: { gap: 16, padding: 16, paddingBottom: 110 },
 });
