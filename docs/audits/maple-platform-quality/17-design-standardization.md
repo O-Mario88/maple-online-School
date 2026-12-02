@@ -148,6 +148,13 @@ under Profile; the curriculum's subjects, daily goal and study time under Learni
 database. The settings switches (low-data mode, leaderboards, study nudges, SMS) and "Ask for a copy of my data"
 stay out until Maple has them; `LiveLearnerAccount` is deleted.
 
+Career Compass `/learn/careers` is next (028d213 and 31850e2 API, 14078dd seed, 460241d app): the careers,
+scholarships and career events Maple writes, with their 47 pictures served from `site_assets`, and the
+learner's own answers, saved careers and scholarships, plan steps, careers viewed and event sign-ups, each change
+saved as it happens (one save at a time, the newest following). Counselor & Sessions, Universities & Programs,
+the Application Planner and Communities, and every tile, link and progress step that leads to them, stay hidden
+until Maple has them; `LiveCareerCompass` is deleted (its request form lives on in the design's Events section).
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -178,7 +185,7 @@ stay out until Maple has them; `LiveLearnerAccount` is deleted.
 | 26 | `/verify` | Public & shared | Not served (Page not found) | To wire |
 | 27 | `/learn/account` | Learner | Generic screen on the API (not the design) | Wired (36b9dd9) |
 | 28 | `/learn/billing` | Learner | Not served (Page not found) | Waiting: a mobile-money provider |
-| 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | To wire |
+| 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | Wired (460241d) |
 | 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | To wire |
 | 31 | `/learn/explore` | Learner | Generic screen on the API (not the design) | To wire |
 | 32 | `/learn/lesson` | Learner | Generic screen on the API (not the design) | To wire |
