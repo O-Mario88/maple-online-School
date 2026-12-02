@@ -2637,7 +2637,7 @@ paths:
       - { name: year, in: path, required: true, schema: { type: integer } }
     get:
       summary: A published past paper's public page (no sign-in), with Question 1 free to answer and mark
-      description: "Question 1 carries the numbers that earn marks and its worked solution, so the page marks it; the rest of the paper needs an account and isn't served here. Boards come in the order Maple set, each opening its newest paper in this subject if it has one; subjects are those with a paper on this board, each at its newest year."
+      description: "Question 1 carries the numbers that earn marks and its worked solution, so the page marks it; the rest of the paper needs an account and isn't served here."
       security: []
       responses:
         "200":
@@ -3366,22 +3366,13 @@ components:
                     title: { type: string }
                     answer: { type: string }
                     href: { type: string, nullable: true, description: "The Maple page the answer opens, e.g. /qr-login" }
-    PastPaperLink:
-      type: object
-      required: [label, href, active]
-      properties:
-        label: { type: string }
-        href: { type: string, description: "/past-papers/{board}/{subject}/{year}" }
-        active: { type: boolean }
     SitePastPaper:
       type: object
-      required: [paper, sub, hero_url, benefits, boards, subjects]
+      required: [paper, sub, hero_url, benefits]
       properties:
         sub: { type: string }
         hero_url: { type: [string, "null"] }
         benefits: { type: array, items: { type: string } }
-        boards: { type: array, items: { $ref: "#/components/schemas/PastPaperLink" } }
-        subjects: { type: array, items: { $ref: "#/components/schemas/PastPaperLink" } }
         paper:
           type: object
           required: [board, subject, year, title, board_name, exam, subject_name, level, crest_url, flag, total_marks, duration, questions, files, formulae, question]

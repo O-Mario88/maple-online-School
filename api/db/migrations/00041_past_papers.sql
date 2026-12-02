@@ -8,8 +8,7 @@ CREATE TABLE past_papers (
     subject       text    NOT NULL CHECK (subject ~ '^[a-z0-9][a-z0-9-]{0,59}$'),
     year          integer NOT NULL CHECK (year BETWEEN 1950 AND 2100),
     title         text    NOT NULL CHECK (length(title) BETWEEN 3 AND 160),
-    -- The board as the sidebar names it ("UNEB (Uganda)") and in full.
-    board_label   text    NOT NULL CHECK (board_label <> ''),
+    -- The board in full ("Uganda National Examinations Board").
     board_name    text    NOT NULL CHECK (board_name <> ''),
     exam          text    NOT NULL DEFAULT '',
     subject_name  text    NOT NULL CHECK (subject_name <> ''),

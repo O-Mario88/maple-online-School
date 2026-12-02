@@ -38,9 +38,9 @@ func newWorld(t *testing.T) *testkit.World {
 func paper(t *testing.T, w *testkit.World, board, subject string, year int, published bool) {
 	t.Helper()
 	_, err := w.Pool.Exec(context.Background(), `INSERT INTO past_papers
-		(board, subject, year, title, board_label, board_name, exam, subject_name, level, crest_asset, flag,
+		(board, subject, year, title, board_name, exam, subject_name, level, crest_asset, flag,
 		 total_marks, duration, questions, files, formulae, free_question, published)
-		VALUES ($1, $2, $3::int, upper($1) || ' ' || initcap($2) || ' ' || $3::text, upper($1) || ' (Test)', 'Test Examinations Board',
+		VALUES ($1, $2, $3::int, upper($1) || ' ' || initcap($2) || ' ' || $3::text, 'Test Examinations Board',
 		 'UCE (S4)', initcap($2), 'UCE (S4)', 'testpapers/crest.png', '🇺🇬', 100, '2 hours 30 minutes', 17,
 		 'Paper 1, Paper 2, Marking Scheme', ARRAY['Pythagoras: c² = a² + b²'],
 		 '{"marks": 10, "parts": [{"label": "(a)", "text": "Find AC."}, {"label": "(b)", "text": "Find the area."}],
@@ -63,8 +63,7 @@ func TestAPastPaperPageComesFromTheDatabase(t *testing.T) {
 	paper(t, w, "test-waec", "english", 2022, true)
 	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO site_content (key, body) VALUES ('past-papers', $1)`,
 		`{"sub": "Real exam. Real experience. Real results.", "photo": "testpapers/figure.png",
-		  "benefits": ["Interactive questions (both papers)", "Auto-marking and detailed solutions"],
-		  "boards": ["test-kcse", "test-uce"]}`); err != nil {
+		  "benefits": ["Interactive questions (both papers)", "Auto-marking and detailed solutions"]}`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -86,26 +85,11 @@ func TestAPastPaperPageComesFromTheDatabase(t *testing.T) {
 		t.Errorf("the page's words: %v", res)
 	}
 
-	// Boards in the order Maple set, then the rest; each opens its newest paper in this subject if it has one.
-	var boards []string
-	for _, b := range res["boards"].([]any) {
-		row := b.(map[string]any)
-		boards = append(boards, row["href"].(string))
-		if (row["href"] == "/past-papers/test-uce/mathematics/2025") != row["active"].(bool) {
-			t.Errorf("only this paper's board is marked: %v", row)
+	// The page is the paper and its words: no list of other boards or subjects.
+	for _, gone := range []string{"boards", "subjects"} {
+		if _, ok := res[gone]; ok {
+			t.Errorf("the page serves %s, which nothing shows", gone)
 		}
-	}
-	want := []string{"/past-papers/test-kcse/mathematics/2024", "/past-papers/test-uce/mathematics/2025", "/past-papers/test-waec/english/2022"}
-	if len(boards) != len(want) || boards[0] != want[0] || boards[1] != want[1] || boards[2] != want[2] {
-		t.Errorf("the boards: %v, want %v", boards, want)
-	}
-	// Subjects with a published paper on this board, each at its newest year.
-	var subjects []string
-	for _, s := range res["subjects"].([]any) {
-		subjects = append(subjects, s.(map[string]any)["href"].(string))
-	}
-	if len(subjects) != 2 || subjects[0] != "/past-papers/test-uce/biology/2024" || subjects[1] != "/past-papers/test-uce/mathematics/2025" {
-		t.Errorf("the board's subjects: %v", subjects)
 	}
 
 	for _, missing := range []string{"test-uce/chemistry/2024/", "test-uce/mathematics/1999/", "test-uce/mathematics/twenty/", "nope/mathematics/2025/"} {

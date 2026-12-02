@@ -1,7 +1,6 @@
 // Package pastpapers serves the public past paper page, /past-papers/{board}/{subject}/{year}: one
-// published exam paper with its facts and Question 1, which anyone may answer and mark free; the boards
-// and subjects Maple has papers for; and the page's words (site content "past-papers"). The rest of a
-// paper needs an account, so it isn't served here.
+// published exam paper with its facts and Question 1, which anyone may answer and mark free, and the
+// page's words (site content "past-papers"). The rest of a paper needs an account, so it isn't served here.
 package pastpapers
 
 import (
@@ -54,14 +53,7 @@ func (s *PostgresStore) Page(ctx context.Context, board, subject string, year in
 	if err != nil {
 		return Page{}, err
 	}
-	shelf, err := s.q.PastPaperShelf(ctx)
-	if err != nil {
-		return Page{}, fmt.Errorf("load past paper shelf: %w", err)
-	}
-	return Page{
-		Paper: paper, Sub: words.Sub, HeroURL: assetURL(words.Photo), Benefits: orEmpty(words.Benefits),
-		Boards: boardLinks(shelf, words.Boards, board, subject), Subjects: subjectLinks(shelf, board, subject),
-	}, nil
+	return Page{Paper: paper, Sub: words.Sub, HeroURL: assetURL(words.Photo), Benefits: orEmpty(words.Benefits)}, nil
 }
 
 // words is the page's stored words; none stored yet is an empty page around the paper.

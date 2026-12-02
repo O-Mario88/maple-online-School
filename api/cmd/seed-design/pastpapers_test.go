@@ -7,14 +7,8 @@ import (
 
 const samplePaperPages = `{
   "sub": "Real exam. Real experience. Real results.",
-  "boards": [
-    {"label": "UNEB (Uganda)", "href": "/past-papers/uneb-uce/mathematics/2025"},
-    {"label": "KCSE (Kenya)", "href": "/past-papers/kcse/mathematics/2024"}
-  ],
-  "subjects": ["Mathematics", "English"],
   "benefits": ["Interactive questions (both papers)"],
   "heroPhoto": {"$asset": "src/mock/images/Paper-Hero.jpg"},
-  "videos": [{"title": "Pythagoras", "length": "12:34", "meta": "Mathematics · S4", "photo": {"$asset": "src/mock/images/paper-video-1.jpg"}}],
   "papers": [
     {"board": "uneb-uce", "subject": "mathematics", "year": "2025", "title": "UNEB UCE Mathematics 2025",
      "boardName": "Uganda National Examinations Board", "exam": "UCE (S4)", "subjectName": "Mathematics",
@@ -42,15 +36,12 @@ func TestTheSamplePastPapersBecomeThePastPaperPages(t *testing.T) {
 	if words.Sub != "Real exam. Real experience. Real results." || len(words.Benefits) != 1 || words.Photo == nil || *words.Photo != "past-papers/paper-hero.jpg" {
 		t.Errorf("the page's words and hero: %+v", words)
 	}
-	if len(words.Boards) != 2 || words.Boards[0] != "uneb-uce" || words.Boards[1] != "kcse" {
-		t.Errorf("the boards keep the sample's order: %v", words.Boards)
-	}
 	if len(papers) != 2 {
 		t.Fatalf("both papers: %d", len(papers))
 	}
 	uce, kcse := papers[0], papers[1]
-	if uce.Year != 2025 || uce.BoardLabel != "UNEB (Uganda)" || !uce.CrestAsset.Valid || uce.CrestAsset.String != "past-papers/paper-crest.jpg" || uce.Questions != 17 {
-		t.Errorf("a paper's facts, its board named as the sidebar names it: %+v", uce)
+	if uce.Year != 2025 || uce.BoardName != "Uganda National Examinations Board" || !uce.CrestAsset.Valid || uce.CrestAsset.String != "past-papers/paper-crest.jpg" || uce.Questions != 17 {
+		t.Errorf("a paper's facts: %+v", uce)
 	}
 	var q struct {
 		Figure      string `json:"figure"`
@@ -62,7 +53,7 @@ func TestTheSamplePastPapersBecomeThePastPaperPages(t *testing.T) {
 	if err := json.Unmarshal(uce.FreeQuestion, &q); err != nil || q.Figure != "past-papers/paper-q1-figure.jpg" || q.FigureLabel != "Right-angled triangle ABC" || q.Expected[0].Value != 10 {
 		t.Errorf("question 1 with its figure as a site image: %s %v", uce.FreeQuestion, err)
 	}
-	if kcse.CrestAsset.Valid || kcse.Flag != "🇰🇪" || kcse.BoardLabel != "KCSE (Kenya)" || kcse.Formulae == nil {
+	if kcse.CrestAsset.Valid || kcse.Flag != "🇰🇪" || kcse.Formulae == nil {
 		t.Errorf("a paper with a flag and no crest: %+v", kcse)
 	}
 	for key, file := range map[string]string{
@@ -75,15 +66,15 @@ func TestTheSamplePastPapersBecomeThePastPaperPages(t *testing.T) {
 		}
 	}
 	if len(assets) != 3 {
-		t.Errorf("only the pictures the page shows (not the sample's videos): %v", assets)
+		t.Errorf("only the pictures the page shows: %v", assets)
 	}
 }
 
-func TestAPastPaperWhoseBoardTheSidebarDoesNotNameIsRefused(t *testing.T) {
-	raw := `{"sub": "x", "boards": [], "benefits": [], "papers": [{"board": "waec", "subject": "mathematics", "year": "2024", "title": "WAEC Mathematics 2024",
+func TestAPastPaperWithNoQuestionToMarkIsRefused(t *testing.T) {
+	raw := `{"sub": "x", "benefits": [], "papers": [{"board": "waec", "subject": "mathematics", "year": "2024", "title": "WAEC Mathematics 2024",
 	  "boardName": "West African Examinations Council", "subjectName": "Mathematics", "totalMarks": 100, "questions": 13,
-	  "q1": {"marks": 4, "parts": [{"label": "", "text": "Simplify."}], "expected": [{"part": "Answer", "value": 16, "marks": 4}], "solution": ["16."], "hint": ""}}]}`
+	  "q1": {"marks": 4, "parts": [{"label": "", "text": "Simplify."}], "expected": [], "solution": ["16."], "hint": ""}}]}`
 	if _, _, _, err := pastPapersFromExport(json.RawMessage(raw)); err == nil {
-		t.Error("a paper's board needs a sidebar name")
+		t.Error("question 1 needs the numbers that earn its marks")
 	}
 }

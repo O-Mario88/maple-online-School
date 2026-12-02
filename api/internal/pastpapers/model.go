@@ -1,13 +1,5 @@
 package pastpapers
 
-import (
-	"fmt"
-	"slices"
-	"strings"
-
-	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
-)
-
 // Part is one part of a question ("(a)" and its words; a question in one part has no label).
 type Part struct {
 	Label string `json:"label"`
@@ -63,78 +55,18 @@ type Paper struct {
 	Question    Question `json:"question"`
 }
 
-// Link is a board or subject in the sidebar, opening a paper.
-type Link struct {
-	Label  string `json:"label"`
-	Href   string `json:"href"`
-	Active bool   `json:"active"`
-}
-
 // Page is everything the past paper page shows.
 type Page struct {
 	Paper    Paper    `json:"paper"`
 	Sub      string   `json:"sub"`
 	HeroURL  *string  `json:"hero_url"`
 	Benefits []string `json:"benefits"`
-	Boards   []Link   `json:"boards"`
-	Subjects []Link   `json:"subjects"`
 }
 
 // StoredPage is site content "past-papers": the line under the title, the hero photo (a site_assets
-// key), what an account adds, and the order of the boards (by address; boards not named follow, by name).
+// key) and what an account adds.
 type StoredPage struct {
 	Sub      string   `json:"sub"`
 	Photo    *string  `json:"photo"`
 	Benefits []string `json:"benefits"`
-	Boards   []string `json:"boards"`
-}
-
-func href(board, subject string, year int32) string {
-	return fmt.Sprintf("/past-papers/%s/%s/%d", board, subject, year)
-}
-
-// boardLinks names each board with papers once, opening its newest paper in the subject being read, or
-// its newest paper of any subject. The shelf is ordered board, subject name, newest year first.
-func boardLinks(shelf []dbgen.PastPaperShelfRow, order []string, board, subject string) []Link {
-	best := map[string]dbgen.PastPaperShelfRow{}
-	for _, p := range shelf {
-		cur, seen := best[p.Board]
-		sameSubject := p.Subject == subject && cur.Subject != subject
-		if !seen || sameSubject || (cur.Subject != subject && p.Year > cur.Year) {
-			best[p.Board] = p
-		}
-	}
-	rows := make([]dbgen.PastPaperShelfRow, 0, len(best))
-	for _, p := range best {
-		rows = append(rows, p)
-	}
-	rank := func(b string) int {
-		if i := slices.Index(order, b); i >= 0 {
-			return i
-		}
-		return len(order)
-	}
-	slices.SortFunc(rows, func(a, b dbgen.PastPaperShelfRow) int {
-		if d := rank(a.Board) - rank(b.Board); d != 0 {
-			return d
-		}
-		return strings.Compare(a.BoardLabel, b.BoardLabel)
-	})
-	links := make([]Link, len(rows))
-	for i, p := range rows {
-		links[i] = Link{Label: p.BoardLabel, Href: href(p.Board, p.Subject, p.Year), Active: p.Board == board}
-	}
-	return links
-}
-
-// subjectLinks names each subject the board has papers in, by name, opening its newest paper.
-func subjectLinks(shelf []dbgen.PastPaperShelfRow, board, subject string) []Link {
-	links := []Link{}
-	for _, p := range shelf {
-		if p.Board != board || slices.ContainsFunc(links, func(l Link) bool { return l.Label == p.SubjectName }) {
-			continue
-		}
-		links = append(links, Link{Label: p.SubjectName, Href: href(p.Board, p.Subject, p.Year), Active: p.Subject == subject})
-	}
-	return links
 }

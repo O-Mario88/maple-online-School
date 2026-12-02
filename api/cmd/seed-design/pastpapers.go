@@ -19,8 +19,7 @@ import (
 
 // The design's past paper pages (publicPages.pastPaperPages, /past-papers/{board}/{subject}/{year}): each
 // sample paper becomes a published past paper (internal/pastpapers) and the page's words become site
-// content "past-papers"; the crests, Question 1's figures and the hero become site images. The sample's
-// related videos aren't linked to any lesson, so they aren't stored.
+// content "past-papers"; the crests, Question 1's figures and the hero become site images.
 
 const paperPictureDir = "past-papers/"
 
@@ -52,11 +51,7 @@ type exportedPaper struct {
 }
 
 type exportedPaperPages struct {
-	Sub    string `json:"sub"`
-	Boards []struct {
-		Label string `json:"label"`
-		Href  string `json:"href"`
-	} `json:"boards"`
+	Sub       string          `json:"sub"`
 	Benefits  []string        `json:"benefits"`
 	HeroPhoto *assetRef       `json:"heroPhoto"`
 	Papers    []exportedPaper `json:"papers"`
@@ -81,16 +76,10 @@ func pastPapersFromExport(raw json.RawMessage) (pastpapers.StoredPage, []dbgen.U
 		return pastpapers.StoredPage{}, nil, nil, fmt.Errorf("read the sample past papers: %w", err)
 	}
 	assets := pictures{}
-	words := pastpapers.StoredPage{Sub: s.Sub, Photo: assets.add(s.HeroPhoto), Benefits: s.Benefits, Boards: []string{}}
-	labels := map[string]string{}
-	for _, b := range s.Boards {
-		board := strings.Split(strings.TrimPrefix(b.Href, "/past-papers/"), "/")[0]
-		labels[board] = b.Label
-		words.Boards = append(words.Boards, board)
-	}
+	words := pastpapers.StoredPage{Sub: s.Sub, Photo: assets.add(s.HeroPhoto), Benefits: s.Benefits}
 	papers := make([]dbgen.UpsertPastPaperParams, 0, len(s.Papers))
 	for _, p := range s.Papers {
-		row, err := paperRow(p, labels[p.Board], assets)
+		row, err := paperRow(p, assets)
 		if err != nil {
 			return pastpapers.StoredPage{}, nil, nil, err
 		}
@@ -99,13 +88,10 @@ func pastPapersFromExport(raw json.RawMessage) (pastpapers.StoredPage, []dbgen.U
 	return words, papers, assets, nil
 }
 
-func paperRow(p exportedPaper, label string, assets pictures) (dbgen.UpsertPastPaperParams, error) {
+func paperRow(p exportedPaper, assets pictures) (dbgen.UpsertPastPaperParams, error) {
 	year, err := strconv.Atoi(p.Year)
 	if err != nil {
 		return dbgen.UpsertPastPaperParams{}, fmt.Errorf("the sample paper %q has no year: %w", p.Title, err)
-	}
-	if label == "" {
-		return dbgen.UpsertPastPaperParams{}, fmt.Errorf("the sample paper %q is on a board the sidebar doesn't name (%s)", p.Title, p.Board)
 	}
 	if len(p.Q1.Parts) == 0 || len(p.Q1.Expected) == 0 {
 		return dbgen.UpsertPastPaperParams{}, fmt.Errorf("the sample paper %q has no question 1 to mark", p.Title)
@@ -126,7 +112,7 @@ func paperRow(p exportedPaper, label string, assets pictures) (dbgen.UpsertPastP
 		formulae = []string{}
 	}
 	return dbgen.UpsertPastPaperParams{
-		Board: p.Board, Subject: p.Subject, Year: int32(year), Title: p.Title, BoardLabel: label, BoardName: p.BoardName,
+		Board: p.Board, Subject: p.Subject, Year: int32(year), Title: p.Title, BoardName: p.BoardName,
 		Exam: p.Exam, SubjectName: p.SubjectName, Level: p.Level, CrestAsset: crest, Flag: p.Flag, TotalMarks: p.TotalMarks,
 		Duration: p.Duration, Questions: p.Questions, Files: p.Files, Formulae: formulae, FreeQuestion: question,
 	}, nil

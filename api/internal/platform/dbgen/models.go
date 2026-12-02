@@ -1129,7 +1129,6 @@ type PastPaper struct {
 	Subject      string
 	Year         int32
 	Title        string
-	BoardLabel   string
 	BoardName    string
 	Exam         string
 	SubjectName  string

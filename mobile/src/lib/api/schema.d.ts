@@ -8181,7 +8181,7 @@ export interface paths {
         };
         /**
          * A published past paper's public page (no sign-in), with Question 1 free to answer and mark
-         * @description Question 1 carries the numbers that earn marks and its worked solution, so the page marks it; the rest of the paper needs an account and isn't served here. Boards come in the order Maple set, each opening its newest paper in this subject if it has one; subjects are those with a paper on this board, each at its newest year.
+         * @description Question 1 carries the numbers that earn marks and its worked solution, so the page marks it; the rest of the paper needs an account and isn't served here.
          */
         get: {
             parameters: {
@@ -9523,18 +9523,10 @@ export interface components {
                 }[];
             }[];
         };
-        PastPaperLink: {
-            label: string;
-            /** @description /past-papers/{board}/{subject}/{year} */
-            href: string;
-            active: boolean;
-        };
         SitePastPaper: {
             sub: string;
             hero_url: string | null;
             benefits: string[];
-            boards: components["schemas"]["PastPaperLink"][];
-            subjects: components["schemas"]["PastPaperLink"][];
             paper: {
                 board: string;
                 subject: string;
