@@ -68,50 +68,6 @@ export function LiveVideoLessons({ subject }: { subject?: string }) {
   );
 }
 
-export function LiveLessonDetail({ id }: { id?: string }) {
-  const lessons = useLessons();
-  const sessions = useLiveSessions();
-  const room = useOpenLiveRoom();
-  const numId = id ? Number(id) : NaN;
-  const list = lessons.data ?? [];
-  const lesson = (Number.isFinite(numId) ? list.find((l) => l.id === numId) : undefined) ?? list[0];
-  const session = lesson ? (sessions.data ?? []).find((s) => s.lesson === lesson.id) : undefined;
-  return (
-    <Screen back title={lesson?.title ?? 'Lesson'} subtitle={lesson?.class_title ?? 'Class lesson'}>
-      {lessons.isPending ? <Loading label="Loading lesson" /> : null}
-      {lessons.isError ? <ErrorText message={lessons.error.message} /> : null}
-      {!lesson && !lessons.isPending ? (
-        <EmptyState icon="book" title="Lesson not found" body="Choose a lesson from your classes or lessons list." />
-      ) : null}
-      {lesson ? (
-        <>
-          <Card title="Lesson overview" subtitle={lessonWhen(lesson.scheduled_at) || 'Self-paced'} icon="book">
-            <Body>{lesson.topic_name ? `Topic: ${lesson.topic_name}` : 'Review the lesson notes and complete any linked class assignments.'}</Body>
-            {session ? (
-              <Button
-                label={session.replay_url ? 'Watch recording' : 'Open live session'}
-                icon="play"
-                onPress={() => void (session.replay_url ? openUrl(session.replay_url) : room.open(session.id))}
-              />
-            ) : null}
-          </Card>
-          <Card title="More lessons in your classes" icon="list">
-            {list.slice(0, 6).map((l) => (
-              <Row
-                key={l.id}
-                icon="book"
-                title={l.title}
-                detail={l.class_title}
-                onPress={() => router.push({ pathname: '/learn/lesson', params: { id: String(l.id) } })}
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
-    </Screen>
-  );
-}
-
 export function LiveProgress() {
   const marks = useMySubjectMarks();
   const reports = useReports();

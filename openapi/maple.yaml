@@ -1464,7 +1464,13 @@ paths:
     get:
       summary: Recordings for a lesson the user can see
       parameters: [{ name: lesson, in: query, required: true, schema: { type: integer, format: int64 } }]
-      responses: { "200": { description: "{count, results: [{id, url, duration, created_at, lesson}]}" } }
+      responses:
+        "200":
+          description: The lesson's recordings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LessonRecordingList" }
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       summary: Add a recording link (http or https; duration in seconds)
       responses: { "201": { description: The recording }, "403": { $ref: "#/components/responses/Forbidden" } }
@@ -4529,6 +4535,21 @@ components:
         access_mode: { type: string, enum: [draft, published, premium] }
         scheduled_at: { type: string, format: date-time }
         topic: { type: [integer, "null"], format: int64 }
+    LessonRecording:
+      type: object
+      required: [id, url, duration, created_at, lesson]
+      properties:
+        id: { type: integer, format: int64 }
+        url: { type: string, description: The recording's web address (http or https) }
+        duration: { type: integer, description: Length in seconds }
+        created_at: { type: string, format: date-time }
+        lesson: { type: integer, format: int64 }
+    LessonRecordingList:
+      type: object
+      required: [count, results]
+      properties:
+        count: { type: integer }
+        results: { type: array, items: { $ref: "#/components/schemas/LessonRecording" } }
     LessonPage:
       type: object
       required: [count, next, previous, results]

@@ -4476,13 +4476,16 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description {count, results: [{id, url, duration, created_at, lesson}]} */
+                /** @description The lesson's recordings */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["LessonRecordingList"];
+                    };
                 };
+                404: components["responses"]["NotFound"];
             };
         };
         put?: never;
@@ -10741,6 +10744,22 @@ export interface components {
             scheduled_at?: string;
             /** Format: int64 */
             topic?: number | null;
+        };
+        LessonRecording: {
+            /** Format: int64 */
+            id: number;
+            /** @description The recording's web address (http or https) */
+            url: string;
+            /** @description Length in seconds */
+            duration: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            lesson: number;
+        };
+        LessonRecordingList: {
+            count: number;
+            results: components["schemas"]["LessonRecording"][];
         };
         LessonPage: {
             count: number;
