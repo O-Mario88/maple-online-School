@@ -274,6 +274,14 @@ Maple doesn't host video yet. Chapters, the transcript, video qualities and the 
 hidden; the sample's chapters no longer say they were made by AI. The generic `LiveLessonDetail` screen is deleted.
 The player was then given a proper look (a7deb50): a dark navy screen with a round play button that says what it
 does, in the narrow page column on desktop. Checked in a real export at 390, 320 and 1440 wide as a learner.
+It then took Edwin's improved lesson design (d50fec4): back to videos with a subject › topic breadcrumb, the
+subject's icon by the title, the kind of lesson, its length, its class level and the topic it is part of, Share, a
+navy title-card video with a gold rule, Lesson Details (the topic's competencies as its learning objectives; subject,
+topic, level, duration, last updated), a Notes tab from the teacher's lesson notes, and Continue Learning with the
+class's next lesson, in two columns on desktop and stacked on phones. Progress, chapters, the transcript, the quick
+check, Save, a summary, the strand, Resources and the poster's teacher photo have no record yet and stay hidden in
+real builds. Topic competencies and lesson notes are typed in the contract. Checked in a real export at 390 and 1440
+(lesson 13 with a topic and recording, lesson 6 with a live class, and a teacher's note added then removed).
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
@@ -308,7 +316,7 @@ does, in the narrow page column on desktop. Checked in a real export at 390, 320
 | 29 | `/learn/careers` | Learner | Generic screen on the API (not the design) | Wired (460241d) |
 | 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | Wired (b2b80b3) |
 | 31 | `/learn/explore` | Learner | Design on the API | Wired (e02a85d) |
-| 32 | `/learn/lesson` | Learner | Design on the API | Wired (f3110d5) |
+| 32 | `/learn/lesson` | Learner | Design on the API | Wired (f3110d5, improved design d50fec4) |
 | 33 | `/learn/lessons` | Learner | Generic screen on the API (not the design) | To wire |
 | 34 | `/learn/library/[id]` | Learner | Generic screen on the API (not the design) | To wire |
 | 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
