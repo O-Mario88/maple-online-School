@@ -8118,6 +8118,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/pricing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public pricing page (no sign-in), as Maple wrote it, with today's learner passes
+         * @description The free card comes first, then each learner pass on sale in its order with its price from the plans on sale; a pass Maple doesn't describe lists its own features. A card's href is always a Maple page path; links anywhere else are dropped with their label.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The pricing page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SitePricing"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/assets/{key}": {
         parameters: {
             query?: never;
@@ -9421,6 +9461,52 @@ export interface components {
                     /** @description The Maple page the answer opens, e.g. /qr-login */
                     href: string | null;
                 }[];
+            }[];
+        };
+        SitePricing: {
+            eyebrow: string;
+            /** @description The title before its blue last words */
+            title: string;
+            highlight: string;
+            sub: string;
+            /** @description The hero picture, e.g. /api/v1/site/assets/pricing/pricing-hero.jpg */
+            photo_url: string | null;
+            points: {
+                icon: string;
+                title: string;
+                detail: string;
+            }[];
+            passes: {
+                title: string;
+                sub: string;
+            };
+            plans: {
+                /** @description free for the free card, else the plan on sale */
+                id: string;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description A month's price; 0 for the free card
+                 */
+                monthly_minor: number;
+                currency: string;
+                popular: boolean;
+                blurb: string;
+                included: string[];
+                excluded: string[];
+            }[];
+            also: {
+                icon: string;
+                title: string;
+                text: string;
+                /** @description The Maple page the card opens, e.g. /schools */
+                href: string | null;
+                /** @description The link's words; null when href is */
+                link: string | null;
+            }[];
+            questions: {
+                question: string;
+                answer: string;
             }[];
         };
         SiteHome: {

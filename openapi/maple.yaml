@@ -2618,6 +2618,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteHelp" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/pricing/:
+    get:
+      summary: The public pricing page (no sign-in), as Maple wrote it, with today's learner passes
+      description: "The free card comes first, then each learner pass on sale in its order with its price from the plans on sale; a pass Maple doesn't describe lists its own features. A card's href is always a Maple page path; links anywhere else are dropped with their label."
+      security: []
+      responses:
+        "200":
+          description: The pricing page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SitePricing" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/assets/{key}:
     parameters: [{ name: key, in: path, required: true, schema: { type: string }, description: "e.g. home/hero.png" }]
     get:
@@ -3338,6 +3350,56 @@ components:
                     title: { type: string }
                     answer: { type: string }
                     href: { type: string, nullable: true, description: "The Maple page the answer opens, e.g. /qr-login" }
+    SitePricing:
+      type: object
+      required: [eyebrow, title, highlight, sub, photo_url, points, passes, plans, also, questions]
+      properties:
+        eyebrow: { type: string }
+        title: { type: string, description: "The title before its blue last words" }
+        highlight: { type: string }
+        sub: { type: string }
+        photo_url: { type: string, nullable: true, description: "The hero picture, e.g. /api/v1/site/assets/pricing/pricing-hero.jpg" }
+        points:
+          type: array
+          items:
+            type: object
+            required: [icon, title, detail]
+            properties: { icon: { type: string }, title: { type: string }, detail: { type: string } }
+        passes:
+          type: object
+          required: [title, sub]
+          properties: { title: { type: string }, sub: { type: string } }
+        plans:
+          type: array
+          items:
+            type: object
+            required: [id, name, monthly_minor, currency, popular, blurb, included, excluded]
+            properties:
+              id: { type: string, description: "free for the free card, else the plan on sale" }
+              name: { type: string }
+              monthly_minor: { type: integer, format: int64, description: "A month's price; 0 for the free card" }
+              currency: { type: string }
+              popular: { type: boolean }
+              blurb: { type: string }
+              included: { type: array, items: { type: string } }
+              excluded: { type: array, items: { type: string } }
+        also:
+          type: array
+          items:
+            type: object
+            required: [icon, title, text, href, link]
+            properties:
+              icon: { type: string }
+              title: { type: string }
+              text: { type: string }
+              href: { type: string, nullable: true, description: "The Maple page the card opens, e.g. /schools" }
+              link: { type: string, nullable: true, description: "The link's words; null when href is" }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [question, answer]
+            properties: { question: { type: string }, answer: { type: string } }
     SiteHome:
       type: object
       required: [eyebrow, headline, sub, hero, sticky_note_url, story_video_url, curricula, trust, stats, lesson]
