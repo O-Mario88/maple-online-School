@@ -4,10 +4,8 @@ import { Linking } from 'react-native';
 
 import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { CareerRequestForm } from '@/features/learner/careers/CareerRequests';
-import { useAuth, useMe } from '@/lib/auth/auth-context';
+import { useMe } from '@/lib/auth/auth-context';
 import type { CareerRequestKind } from '@/lib/careers/requests';
-import { formatMoney } from '@/lib/finance/fees';
-import { useInvoices } from '@/lib/finance/queries';
 import { dueLabel } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
@@ -483,40 +481,6 @@ export function LiveLibraryItem({ id }: { id?: string }) {
             }}
           />
         </Card>
-      ) : null}
-    </Screen>
-  );
-}
-
-export function LiveLearnerAccount() {
-  const me = useMe();
-  const { signOut } = useAuth();
-  const invoices = useInvoices();
-
-  return (
-    <Screen back title="My Account" subtitle="Your profile, school memberships and account settings">
-      {me.isPending ? <Loading label="Loading account" /> : null}
-      {me.data ? (
-        <>
-          <Card title="Profile" icon="person">
-            <Row icon="person" title="Full name" detail={me.data.full_name} />
-            <Row icon="mail" title="Email" detail={me.data.email} />
-            <Row icon="globe" title="Country" detail={me.data.country_code} />
-          </Card>
-          <Card title="School memberships" icon="school">
-            {me.data.memberships.length === 0 ? <Body muted>No active school memberships.</Body> : null}
-            {me.data.memberships.map((m) => (
-              <Row key={`${m.institution_id}-${m.role}`} icon="school" title={m.institution_name} detail={m.role} badge={<Badge label={m.status} tone={m.status === 'active' ? 'good' : 'warning'} />} />
-            ))}
-          </Card>
-          <Card title="Invoices & billing" icon="wallet">
-            {(invoices.data ?? []).slice(0, 3).map((inv) => (
-              <Row key={inv.id} icon="wallet" title={inv.number} detail={formatMoney(inv.balance_minor, inv.currency)} badge={<Badge label={inv.status} />} onPress={() => router.push('/fees' as Href)} />
-            ))}
-            <Button label="Open Fees & Statements" variant="secondary" icon="wallet" onPress={() => router.push('/fees' as Href)} />
-          </Card>
-          <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
-        </>
       ) : null}
     </Screen>
   );

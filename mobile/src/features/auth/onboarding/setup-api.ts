@@ -13,7 +13,8 @@ import { type SetupChoice, type Wizard, wizardFromApi } from './wizard';
 const SETUP_KEY = ['curriculum', 'setup'] as const;
 const STALE_MS = 60_000;
 
-export type SetupState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'ready'; wizard: Wizard };
+/** Ready: the wizard, and whether the account has saved a set-up (the wizard opens on it). */
+export type SetupState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'ready'; wizard: Wizard; saved: boolean };
 
 export function useSetupWizard(enabled: boolean): SetupState {
   const setup = useQuery({
@@ -44,7 +45,7 @@ export function useSetupWizard(enabled: boolean): SetupState {
   };
   if (setup.isError || programmes.some((p) => p.isError)) return { status: 'failed', retry };
   if (!setup.data || programmes.some((p) => !p.data)) return { status: 'loading' };
-  return { status: 'ready', wizard: wizardFromApi(setup.data, programmes.flatMap((p) => (p.data ? [p.data] : []))) };
+  return { status: 'ready', wizard: wizardFromApi(setup.data, programmes.flatMap((p) => (p.data ? [p.data] : []))), saved: setup.data.setup !== null };
 }
 
 /** Saves the set-up once per press (a PUT needs no Idempotency-Key) and refreshes what was read. */

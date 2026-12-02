@@ -1,0 +1,124 @@
+import type { components } from '@/lib/api/schema';
+
+import { wizardFromApi } from '@/features/auth/onboarding/wizard';
+import { learnerAccount } from '@/mock/learner-account';
+
+import { accountFromApi, accountFromSample, setupChoiceFor, studyTimeKey } from './account';
+
+type LearnerAccount = components['schemas']['LearnerAccount'];
+type Programme = components['schemas']['Programme'];
+
+const subject = (id: number, name: string) => ({ id, code: name.slice(0, 3).toUpperCase(), name, compulsory: true });
+
+const uganda: Programme = {
+  country: 'UG',
+  tracks: [
+    {
+      id: 1,
+      name: 'NCDC',
+      rules: [],
+      levels: [
+        {
+          id: 2,
+          name: 'Primary',
+          classes: [
+            { id: 9, name: 'P6', grade: 6, subjects: [subject(21, 'English'), subject(22, 'Mathematics')] },
+            { id: 10, name: 'P7', grade: 7, subjects: [subject(21, 'English'), subject(22, 'Mathematics'), subject(23, 'Integrated Science')] },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const wizard = wizardFromApi(
+  { role: 'student', setup: { country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [22, 23] }, countries: [{ code: 'UG', name: 'Uganda' }] },
+  [uganda],
+);
+
+const account: LearnerAccount = {
+  full_name: 'Daniel Okello',
+  school: 'Kampala Hill School',
+  learner_id: 'MLP-UG-2026-004812',
+  guardian: 'Grace Namukasa (mother)',
+  phone: '•••• 418',
+  daily_goal_minutes: 30,
+  study_time: 'after_school',
+};
+
+describe('the learner account from the API', () => {
+  it("draws the design's sections on the account and its set-up", () => {
+    const a = accountFromApi(account, wizard);
+    expect(a.name).toBe('Daniel Okello');
+    expect(a.grade).toBe('P7');
+    expect(a.grades).toEqual(['P6', 'P7']);
+    expect(a.curriculum).toBe('NCDC · Uganda');
+    expect(a.subjects).toEqual(['English', 'Mathematics', 'Integrated Science']);
+    expect(a.chosen).toEqual(['Mathematics', 'Integrated Science']);
+    expect(a.records).toEqual([
+      { label: 'School', value: 'Kampala Hill School' },
+      { label: 'Learner ID', value: 'MLP-UG-2026-004812' },
+      { label: 'Guardian', value: 'Grace Namukasa (mother)' },
+      { label: 'Phone', value: '•••• 418' },
+    ]);
+    expect(a.goal).toBe(30);
+    expect(a.studyTime).toBe('After school');
+  });
+
+  it('leaves out the switches and requests Maple cannot act on yet', () => {
+    const a = accountFromApi(account, wizard);
+    expect(a.settings).toEqual([]);
+    expect(a.canAskForData).toBe(false);
+  });
+
+  it('shows only the records the school holds, and nothing picked before the learner picks', () => {
+    const a = accountFromApi({ ...account, school: null, learner_id: null, guardian: null, phone: null, daily_goal_minutes: null, study_time: null }, wizard);
+    expect(a.records).toEqual([]);
+    expect(a.goal).toBeNull();
+    expect(a.studyTime).toBeNull();
+  });
+
+  it('ticks no class or subjects before the learner saves a set-up', () => {
+    const a = accountFromApi(account, wizard, false);
+    expect(a.grade).toBeNull();
+    expect(a.grades).toEqual(['P6', 'P7']);
+    // The subjects are the class's, so none until a class is chosen.
+    expect(a.subjects).toEqual([]);
+    expect(a.chosen).toEqual([]);
+  });
+
+  it('offers no class or subjects when Maple has no curriculum for the learner', () => {
+    const a = accountFromApi(account, null);
+    expect(a.grade).toBeNull();
+    expect(a.grades).toEqual([]);
+    expect(a.subjects).toEqual([]);
+    expect(a.curriculum).toBe('');
+  });
+});
+
+describe('saving the learner account', () => {
+  it('moves the set-up to another class, keeping the subjects it offers', () => {
+    expect(setupChoiceFor(wizard, 'P6', ['Mathematics', 'Integrated Science'])).toEqual({ country: 'UG', track_id: 1, class_level_id: 9, subject_ids: [22] });
+  });
+
+  it('has no set-up to save without a curriculum or a known class', () => {
+    expect(setupChoiceFor(null, 'P6', [])).toBeNull();
+    expect(setupChoiceFor(wizard, 'S1', [])).toBeNull();
+  });
+
+  it('names the study time as the API does', () => {
+    expect(studyTimeKey('After school')).toBe('after_school');
+    expect(studyTimeKey('Lunchtime')).toBeNull();
+  });
+});
+
+describe('the sample learner account', () => {
+  it("keeps the design's records, switches and data request", () => {
+    const a = accountFromSample(learnerAccount);
+    expect(a.grade).toBe('Primary 6');
+    expect(a.records.map((r) => r.label)).toEqual(['School', 'Learner ID', 'Guardian', 'Phone']);
+    expect(a.settings).toHaveLength(5);
+    expect(a.canAskForData).toBe(true);
+    expect(a.studyTime).toBe('After school');
+  });
+});
