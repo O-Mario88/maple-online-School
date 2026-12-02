@@ -185,6 +185,17 @@ the page never shows a price Maple doesn't charge. The free card comes first; Mo
 only once a real build serves `/schools`. The old pricing info page, its plan cards and its sample are deleted.
 The free card says "2 live classes a week" (the reference's "1 live class a month" predates the weekly rule).
 
+The public past paper page `/past-papers/[board]/[subject]/[year]` follows (db018a7 API and seed, 18d81e0 app).
+`GET /api/v1/site/past-papers/{board}/{subject}/{year}/` needs no sign-in and serves one published paper
+(`past_papers`, migration 00041): its facts, its crest as a site image (or its flag), and Question 1 with its figure,
+the figure's words for screen readers, the numbers that earn marks, the worked solution and the hint; the rest of
+a paper needs an account and isn't served. Site content `past-papers` holds the line under the title, the hero
+photo, what an account adds and the boards' order. The sidebar's boards each open their newest paper in the subject
+being read, and its subjects are the board's, each at its newest year. Question 1 is marked on the page. The
+design's drawing tools and its video lessons stay in the sample until they work, so real builds show the formula
+sheet and calculator only; the old sample-only screen is gone. Six sample papers are seeded (UCE, PLE, UACE,
+KCSE, WAEC, IGCSE Mathematics).
+
 The weekly live-class rule (db485de API, 581485c app): after the free month, a learner whose own plan and whose
 schools' plans have no live classes (none, or Basic) joins two live classes a week, Monday to Sunday in Kampala,
 school class sessions and open classes counted together (`access_live_joins`, migration 00040). Joining the same
@@ -209,7 +220,7 @@ school they're in a class at, opens every live class. Bootcamps and tutoring are
 | 13 | `/help` | Public & shared | Not served (Page not found) | Wired (d24fc57) |
 | 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | Wired (f542319) |
 | 15 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
-| 16 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Not served (Page not found) | To wire |
+| 16 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Wired to the API (db018a7, 18d81e0) | Done |
 | 17 | `/pay` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 18 | `/pay/[token]` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 19 | `/qr-login` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
@@ -432,7 +443,7 @@ school they're in a class at, opens every live class. Bootcamps and tutoring are
 | `/network/schools/[slug]` | learner | served | Learner top bar / role sidebar |
 | `/network/teaching` | teacher | served | Learner top bar / role sidebar |
 | `/new-assignment` | teacher | served | Sidebar |
-| `/past-papers/[board]/[subject]/[year]` | visitor | not served | Public (top bar) |
+| `/past-papers/[board]/[subject]/[year]` | visitor | served | Public (top bar) |
 | `/pay` | visitor | not served | Public (top bar) |
 | `/plans` | learner, teacher, parent, school | served | Learner top bar / role sidebar |
 | `/pricing` | visitor | served | Public (top bar) |
