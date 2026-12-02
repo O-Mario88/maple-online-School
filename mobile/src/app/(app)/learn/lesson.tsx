@@ -45,7 +45,7 @@ export default function LessonScreen() {
   const mock = useMemo(() => mockData(), []);
   if (!mock) return <LiveLessonPage id={lessonId(id)} />;
   return (
-    <PreviewScreen back title="Lesson">
+    <PreviewScreen back title="Lesson" width="narrow">
       {(m) => <LessonBody page={sampleLessonPage(m.learner, typeof id === 'string' ? id : undefined)} />}
     </PreviewScreen>
   );

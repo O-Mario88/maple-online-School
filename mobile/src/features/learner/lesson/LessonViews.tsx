@@ -9,6 +9,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 import { Banner, Card, Chip, ChipRow, Grid, Row } from '@/components/ui';
+import { Maple } from '@/constants/maple';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
 import { lengthSeconds } from '@/features/shared/VideoSheet';
@@ -23,6 +24,7 @@ import type { LessonCheck, LessonMoment, LessonPage, LessonPlay } from './lesson
 type Jump = { to: number; n: number };
 
 const SECONDS_PER_MINUTE = 60;
+const PLAY_ICON = 28;
 
 async function openRecording(url: string) {
   try {
@@ -45,18 +47,23 @@ function SamplePlayer({ title, seconds, quality, at }: { title: string; seconds:
   }
   return (
     <View style={styles.player}>
-      <VideoFace icon={p.running ? null : 'play'} caption={`${quality} · uses about 6 MB`} label={p.running ? 'Pause' : `Play ${title}`} onPress={p.toggle} />
+      <VideoFace icon={p.running ? null : 'playFill'} caption={`${quality} · uses about 6 MB`} label={p.running ? 'Pause' : `Play ${title}`} onPress={p.toggle} />
       <PlayerControls total={seconds} p={p} muted={muted} onMute={() => setMuted(!muted)} cc={cc} onCc={() => setCc(!cc)} />
     </View>
   );
 }
 
-/** The video's face: its icon and caption, pressed to play, pause or join. */
-function VideoFace({ icon, caption, label, onPress, disabled }: { icon: IconName | null; caption: string; label: string; onPress?: () => void; disabled?: boolean }) {
-  const { theme, styles } = useStyles(makeStyles);
+/** The video's face on the dark screen: a round button, what it does, and a line under it. */
+function VideoFace({ icon, heading, caption, label, onPress, disabled }: { icon: IconName | null; heading?: string; caption: string; label: string; onPress?: () => void; disabled?: boolean }) {
+  const { styles } = useStyles(makeStyles);
   return (
     <Pressable style={styles.video} onPress={onPress} disabled={disabled || !onPress} accessibilityRole="button" accessibilityLabel={label}>
-      {icon ? <Icon name={icon} size={56} color={theme.sidebarText} /> : null}
+      {icon ? (
+        <View style={[styles.disc, !onPress && styles.discQuiet]}>
+          <Icon name={icon} size={PLAY_ICON} color={onPress ? Maple.navy : Maple.onBlueMuted} />
+        </View>
+      ) : null}
+      {heading ? <Text style={styles.videoHeading}>{heading}</Text> : null}
       <Text style={styles.playerText}>{caption}</Text>
     </Pressable>
   );
@@ -66,12 +73,13 @@ function VideoFace({ icon, caption, label, onPress, disabled }: { icon: IconName
 function LessonVideo({ title, play }: { title: string; play: Exclude<LessonPlay, { kind: 'sample' }> }) {
   const { styles } = useStyles(makeStyles);
   const room = useOpenLiveRoom();
+  const minutes = play.kind === 'recording' ? Math.max(1, Math.round(play.seconds / SECONDS_PER_MINUTE)) : 0;
   const face =
     play.kind === 'recording'
-      ? { icon: 'play' as const, caption: `Recording · ${Math.max(1, Math.round(play.seconds / SECONDS_PER_MINUTE))} min`, label: `Play the recording of ${title}`, onPress: () => void openRecording(play.url) }
+      ? { icon: 'playFill' as const, heading: 'Play the recording', caption: `${minutes} min · opens in your browser`, label: `Play the recording of ${title}, ${minutes} minutes`, onPress: () => void openRecording(play.url) }
       : play.kind === 'live'
-        ? { icon: 'live' as const, caption: `Live class · ${lessonWhen(play.start)}`, label: `Join the live class for ${title}`, onPress: () => void room.open(play.sessionId) }
-        : { icon: 'play' as const, caption: 'No recording yet', label: `${title} has no recording yet` };
+        ? { icon: 'live' as const, heading: 'Join the live class', caption: lessonWhen(play.start), label: `Join the live class for ${title}, ${lessonWhen(play.start)}`, onPress: () => void room.open(play.sessionId) }
+        : { icon: 'playFill' as const, heading: 'No recording yet', caption: 'It appears here once your teacher adds it', label: `${title} has no recording yet` };
   return (
     <View style={styles.player}>
       <VideoFace {...face} disabled={room.busy} />
@@ -149,9 +157,12 @@ export function LessonBody({ page }: { page: LessonPage }) {
 
 function makeStyles(t: Theme) {
   return StyleSheet.create({
-    player: { borderRadius: Radius.lg, backgroundColor: t.sidebar, overflow: 'hidden' },
-    video: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
-    playerText: { ...Type.caption, color: t.sidebarText },
+    player: { borderRadius: Radius.lg, backgroundColor: Maple.navyDeep, overflow: 'hidden' },
+    video: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
+    disc: { width: Spacing.six, height: Spacing.six, borderRadius: Radius.pill, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },
+    discQuiet: { backgroundColor: Maple.onBlueTint },
+    videoHeading: { ...Type.bodyStrong, color: Maple.surface, textAlign: 'center' },
+    playerText: { ...Type.caption, color: Maple.onBlueMuted, textAlign: 'center' },
     title: { ...Type.title, color: t.text },
     detail: { ...Type.small, color: t.textSecondary },
     line: { flexDirection: 'row', gap: Spacing.three, paddingVertical: Spacing.two },
