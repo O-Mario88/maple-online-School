@@ -142,8 +142,8 @@ func checkRegistrations(regs map[string]string, events []string) string {
 	return ""
 }
 
-// check returns the problem with saving m against the directory d, or "" when it can be saved.
-func check(m Mine, d Directory) string {
+// Check returns the problem with saving m against the directory d, or "" when it can be saved.
+func Check(m Mine, d Directory) string {
 	careers := ids(d.Careers, func(c Career) string { return c.ID })
 	scholarships := ids(d.Scholarships, func(s Scholarship) string { return s.ID })
 	events := ids(d.Events, func(e Event) string { return e.ID })

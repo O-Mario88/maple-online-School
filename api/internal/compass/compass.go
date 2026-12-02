@@ -138,7 +138,7 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m := tidy(trimmed(in))
-	if problem := check(m, d); problem != "" {
+	if problem := Check(m, d); problem != "" {
 		httpx.WriteError(w, http.StatusBadRequest, badSave, problem)
 		return
 	}

@@ -138,6 +138,11 @@ func run() error {
 		return fmt.Errorf("learner account: %w", err)
 	}
 	fmt.Printf("Stored the design learner's account (studies %s).\n", studyTime)
+	careers, err := seedCompass(ctx, pool, exported, *appRoot, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("Career Compass: %w", err)
+	}
+	fmt.Printf("Stored Career Compass: %d careers, and the design learner's saves.\n", careers)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
