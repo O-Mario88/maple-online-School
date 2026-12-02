@@ -26,13 +26,13 @@ const CONTROL = 36;
 const CONTROL_SMALL = 32;
 const INK = Maple.navy;
 
-type SquareIcon = 'menu' | 'search' | 'chat' | 'bell';
+type BarIcon = 'menu' | 'search' | 'chat' | 'bell';
 
-/** A tinted square icon button, with a red count when something is unread. */
-function Square({ icon, label, count = 0, small, onPress }: { icon: SquareIcon; label: string; count?: number; small: boolean; onPress: () => void }) {
+/** A plain icon button, like the language globe, with a red count when something is unread. */
+function IconButton({ icon, label, count = 0, small, onPress }: { icon: BarIcon; label: string; count?: number; small: boolean; onPress: () => void }) {
   const name = count > 0 ? `${label}, ${count} unread` : label;
   return (
-    <Pressable style={[styles.square, small && styles.squareSmall]} accessibilityRole="button" accessibilityLabel={name} hitSlop={4} onPress={onPress}>
+    <Pressable style={[styles.iconButton, small && styles.iconButtonSmall]} accessibilityRole="button" accessibilityLabel={name} hitSlop={4} onPress={onPress}>
       <Icon name={icon} size={small ? 18 : 20} color={INK} />
       {count > 0 ? (
         <View style={styles.badge}>
@@ -63,15 +63,15 @@ export function SignedInPhoneTop() {
   const profile = switcher ? `${who}, ${switcher.label}. Account and mode` : `${who}. Account and mode`;
   return (
     <View style={[styles.bar, small && styles.barSmall, { paddingTop: insets.top, height: BAR_HEIGHT + insets.top }]} role="banner">
-      <Square icon="menu" label="Menu" small={small} onPress={() => setMenu(true)} />
+      <IconButton icon="menu" label="Menu" small={small} onPress={() => setMenu(true)} />
       <Pressable style={styles.brand} accessibilityRole="link" accessibilityLabel="Maple Online School, home" onPress={() => router.push('/')}>
         <MapleLogo markStyle={small ? styles.leafSmall : styles.leaf} markOnly={width < NAME_MIN} />
       </Pressable>
       <View style={styles.spacer} />
       <View style={[styles.actions, small && styles.actionsSmall]}>
-        <Square icon="search" label="Search" small={small} onPress={() => router.push(search)} />
-        <Square icon="chat" label="Messages" count={messages} small={small} onPress={() => router.push('/messages')} />
-        <Square icon="bell" label="Notifications" count={notifications} small={small} onPress={() => router.push('/inbox')} />
+        <IconButton icon="search" label="Search" small={small} onPress={() => router.push(search)} />
+        <IconButton icon="chat" label="Messages" count={messages} small={small} onPress={() => router.push('/messages')} />
+        <IconButton icon="bell" label="Notifications" count={notifications} small={small} onPress={() => router.push('/inbox')} />
         <LanguageMenu style={styles.globe}>
           <Icon name="globe" size={small ? 18 : 20} color={INK} />
         </LanguageMenu>
@@ -105,21 +105,13 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionsSmall: { gap: 4 },
-  square: {
-    width: CONTROL,
-    height: CONTROL,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radii.control,
-    borderWidth: 1,
-    borderColor: Maple.blueLine,
-    backgroundColor: Maple.blueSoft,
-  },
-  squareSmall: { width: CONTROL_SMALL, height: CONTROL_SMALL },
+  // Plain icons like the language globe; the box only sizes the touch target.
+  iconButton: { width: CONTROL, height: CONTROL, alignItems: 'center', justifyContent: 'center' },
+  iconButtonSmall: { width: CONTROL_SMALL, height: CONTROL_SMALL },
   badge: {
     position: 'absolute',
-    top: -5,
-    right: -5,
+    top: 1,
+    right: 0,
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,
