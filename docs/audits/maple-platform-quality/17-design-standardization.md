@@ -190,11 +190,17 @@ The public past paper page `/past-papers/[board]/[subject]/[year]` follows (db01
 (`past_papers`, migration 00041): its facts, its crest as a site image (or its flag), and Question 1 with its figure,
 the figure's words for screen readers, the numbers that earn marks, the worked solution and the hint; the rest of
 a paper needs an account and isn't served. Site content `past-papers` holds the line under the title, the hero
-photo, what an account adds and the boards' order. The sidebar's boards each open their newest paper in the subject
-being read, and its subjects are the board's, each at its newest year. Question 1 is marked on the page. The
-design's drawing tools and its video lessons stay in the sample until they work, so real builds show the formula
-sheet and calculator only; the old sample-only screen is gone. Six sample papers are seeded (UCE, PLE, UACE,
-KCSE, WAEC, IGCSE Mathematics).
+photo and what an account adds. Question 1 is marked on the page. The old sample-only screen is gone. Six sample
+papers are seeded (UCE, PLE, UACE, KCSE, WAEC, IGCSE Mathematics).
+Polished to the Dec 2026 reference (ca21341 API, e06033a app): the reference has no sidebar and no video lessons,
+so the API no longer serves boards and subjects (nor a board label) and the page drops both. The page is drawn at
+true sizes with TypeScale, Radii and the shared Button and Tap (no RefScale): breadcrumb, hero with crest and the
+calculator photo, paper tabs with Download PDF and Share, question numbers with the timer, Question 1 beside the
+formula sheet, calculator and hint, the Question Navigation legend, and a side column with what an account adds and
+the paper's facts. From 1280 wide the side column and the bar's search box show; between 1024 and 1280 the account
+card and facts sit side by side under the paper; phones fold the tools and the hint. The hero, crest and figure
+pictures are crops of the reference. Known, not this page's: the shared public bar's links overlap its buttons at
+1024 (pricing shows the same).
 
 The weekly live-class rule (db485de API, 581485c app): after the free month, a learner whose own plan and whose
 schools' plans have no live classes (none, or Basic) joins two live classes a week, Monday to Sunday in Kampala,
@@ -220,7 +226,7 @@ school they're in a class at, opens every live class. Bootcamps and tutoring are
 | 13 | `/help` | Public & shared | Not served (Page not found) | Wired (d24fc57) |
 | 14 | `/live/[slug]` | Public & shared | Not served (Page not found) | Wired (f542319) |
 | 15 | `/p/digest/[token]` | Public & shared | Not served (Page not found) | Waiting: a WhatsApp/SMS sender |
-| 16 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Wired to the API (db018a7, 18d81e0) | Done |
+| 16 | `/past-papers/[board]/[subject]/[year]` | Public & shared | Wired to the API (db018a7, 18d81e0); polished to the Dec 2026 reference (ca21341, e06033a) | Done |
 | 17 | `/pay` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 18 | `/pay/[token]` | Public & shared | Not served (Page not found) | Waiting: a mobile-money provider |
 | 19 | `/qr-login` | Public & shared | Not served (Page not found) | Waiting: QR-badge sign-in (camera and child-account policy) |
