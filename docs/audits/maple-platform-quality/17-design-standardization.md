@@ -173,9 +173,8 @@ endpoints the old home used: work to do and marked, live classes this week, the 
 15 minutes before), each marked subject and the school's three newest announcements. Phones get the design's
 tabs Home, Subjects, Classes, Library and More (Subjects is the course page, now shown in real builds), and the
 half-width card pairs stack below the design's 430 pt width. The weekly change in the average and achievements stay
-hidden until Maple has them; `LiveHome` and the old learner home views are deleted. Still to do on this page: the
-weekly allowance of two live classes for learners who haven't paid after their free month. The desktop top bar
-still shows the old learner menu, not the design's Home, Classes, Assignments, Library, Network, More.
+hidden until Maple has them; `LiveHome` and the old learner home views are deleted. The desktop top bar still
+shows the old learner menu, not the design's Home, Classes, Assignments, Library, Network, More.
 
 The public pricing page `/pricing` follows, rebuilt from Edwin's Dec 2026 reference (a02a2f6 API, 31e9232 seed and
 app). `GET /api/v1/site/pricing/` needs no sign-in: the page's words (hero, value points, the study passes heading,
@@ -184,8 +183,14 @@ cut from the reference as a site image, and each learner pass is priced from the
 the page never shows a price Maple doesn't charge. The free card comes first; Monthly, Term (save 10%) and Annual
 (save 20%) prices come from the billing rules. Every pass button starts a free account. "See school plans" shows
 only once a real build serves `/schools`. The old pricing info page, its plan cards and its sample are deleted.
-Still open: the free card says "1 live class a month", as the reference does; the weekly allowance of two live
-classes for unpaid learners after their free month would change it.
+The free card says "2 live classes a week" (the reference's "1 live class a month" predates the weekly rule).
+
+The weekly live-class rule (db485de API, 581485c app): after the free month, a learner whose own plan and whose
+schools' plans have no live classes (none, or Basic) joins two live classes a week, Monday to Sunday in Kampala,
+school class sessions and open classes counted together (`access_live_joins`, migration 00040). Joining the same
+class again in the week uses nothing more; a third is refused with `live_limit` and the app shows the API's message
+(choose a pass, or join again from Monday). The free month, or a Pro or Premium plan of the learner's own or of a
+school they're in a class at, opens every live class. Bootcamps and tutoring are paid for apart and are not counted.
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
