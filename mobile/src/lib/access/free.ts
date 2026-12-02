@@ -1,18 +1,24 @@
 /**
  * The free plan: what opens once the free month is over and nothing is paid, and what every
- * paid plan includes too. Each month: five video lessons, one live class and ten past papers,
- * whichever the learner chooses; and every book in the Digital Library, with no limit.
- * Something already opened this month opens again. People on the free plan see ads.
+ * paid plan includes too. Five video lessons and ten past papers a month, two live classes a week
+ * (Monday to Sunday, as api/internal/access counts them), whichever the learner chooses; and every
+ * book in the Digital Library, with no limit. Something already opened in the period opens again.
+ * People on the free plan see ads.
  */
 
-/** How many of each the free plan opens a month. */
-export const FREE_LIMITS = { lesson: 5, live: 1, paper: 10 } as const;
+/** How many of each the free plan opens in its period. */
+export const FREE_LIMITS = { lesson: 5, live: 2, paper: 10 } as const;
 export type FreeKind = keyof typeof FREE_LIMITS;
 
-/** What a learner has opened on the free plan this month, by id. */
+/** Live classes count by the week; the rest by the month. */
+const WEEKLY: ReadonlySet<FreeKind> = new Set(['live']);
+
+/** What a learner has opened on the free plan this period, by id. */
 export interface FreeUse {
   /** YYYY-MM. */
   month: string;
+  /** The week's Monday, YYYY-MM-DD. */
+  week: string;
   lesson: readonly string[];
   live: readonly string[];
   paper: readonly string[];
@@ -20,35 +26,48 @@ export interface FreeUse {
 
 const BOOK = '/learn/library/';
 const KINDS: Readonly<Record<string, FreeKind>> = { '/learn/lesson': 'lesson', '/learn/live-room': 'live', '/learn/paper': 'paper' };
-
-export const noFreeUse = (month: string): FreeUse => ({ month, lesson: [], live: [], paper: [] });
+const DAY_MS = 86_400_000;
 
 /** The month a day falls in ("2026-11-03" → "2026-11"). */
 export const monthOf = (day: string) => day.slice(0, 7);
 
-/** This month's use: last month's counts start again. */
-const current = (use: FreeUse, month: string): FreeUse => (use.month === month ? use : noFreeUse(month));
+/** The Monday of the week a day falls in ("2026-11-18" → "2026-11-16"). */
+export function weekOf(day: string): string {
+  const at = new Date(`${day}T00:00:00Z`);
+  const back = (at.getUTCDay() + 6) % 7;
+  return new Date(at.getTime() - back * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Nothing opened yet, on the given day (YYYY-MM-DD). */
+export const noFreeUse = (day: string): FreeUse => ({ month: monthOf(day), week: weekOf(day), lesson: [], live: [], paper: [] });
+
+/** The use as it stands on a day: a new week starts live classes again, a new month the rest. */
+function current(use: FreeUse, day: string): FreeUse {
+  const now = noFreeUse(day);
+  const keep = (kind: FreeKind) => (WEEKLY.has(kind) ? use.week === now.week : use.month === now.month);
+  return { ...now, lesson: keep('lesson') ? use.lesson : [], live: keep('live') ? use.live : [], paper: keep('paper') ? use.paper : [] };
+}
 
 /** A page that names nothing counts as one item of its kind. */
 const keyOf = (kind: FreeKind, id: string | undefined) => id ?? `${kind}:default`;
 
-export function freeLeft(kind: FreeKind, use: FreeUse, month: string): number {
-  return Math.max(0, FREE_LIMITS[kind] - current(use, month)[kind].length);
+export function freeLeft(kind: FreeKind, use: FreeUse, day: string): number {
+  return Math.max(0, FREE_LIMITS[kind] - current(use, day)[kind].length);
 }
 
-/** Whether the free plan opens this page (with the id it opens, if any) this month. */
-export function freeAllows(path: string, id: string | undefined, use: FreeUse, month: string): boolean {
+/** Whether the free plan opens this page (with the id it opens, if any) on this day. */
+export function freeAllows(path: string, id: string | undefined, use: FreeUse, day: string): boolean {
   if (path.startsWith(BOOK)) return true;
   const kind = KINDS[path];
   if (!kind) return false;
-  const now = current(use, month);
+  const now = current(use, day);
   return now[kind].includes(keyOf(kind, id)) || now[kind].length < FREE_LIMITS[kind];
 }
 
 /** The use after opening a page: it counts once, and only while the allowance lasts. */
-export function recordFree(path: string, id: string | undefined, use: FreeUse, month: string): FreeUse {
+export function recordFree(path: string, id: string | undefined, use: FreeUse, day: string): FreeUse {
   const kind = KINDS[path];
-  const now = current(use, month);
+  const now = current(use, day);
   if (!kind) return now;
   const key = keyOf(kind, id);
   if (now[kind].includes(key) || now[kind].length >= FREE_LIMITS[kind]) return now;

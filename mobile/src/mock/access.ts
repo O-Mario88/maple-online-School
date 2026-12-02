@@ -117,19 +117,19 @@ export const plans: Readonly<Record<'learner' | 'teacher' | 'school', readonly P
   ],
 };
 
-/** The free plan: what opens each month without a paid plan (every paid plan includes it too). It shows ads. */
+/** The free plan: what opens each month (live classes each week) without a paid plan (every paid plan includes it too). It shows ads. */
 export const freePlan: PayPlan & { items: readonly { label: string; href: string }[] } = {
   id: 'free',
   name: 'Free',
   monthly: 0,
-  blurb: '5 lessons, 1 live class and 10 past papers a month, and every library book. With ads.',
-  phoneBlurb: '5 lessons, 1 live class and\n10 past papers a month, every\nlibrary book. With ads.',
+  blurb: '5 lessons and 10 past papers a month, 2 live classes a week, and every library book. With ads.',
+  phoneBlurb: '5 lessons and 10 past papers\na month, 2 live classes a week,\nevery library book. With ads.',
   icon: 'gift',
   tint: Maple.successText,
-  features: ['5 video lessons a month', '1 live class a month', '10 past papers a month', 'Every book in the Digital Library'],
+  features: ['5 video lessons a month', '2 live classes a week', '10 past papers a month', 'Every book in the Digital Library'],
   items: [
     { label: '5 video lessons a month', href: '/learn/lesson?id=l1' },
-    { label: '1 live class a month', href: '/learn/live' },
+    { label: '2 live classes a week', href: '/learn/live' },
     { label: '10 past papers a month', href: '/learn/past-papers' },
     { label: 'Every book in the Digital Library', href: '/learn/library' },
   ],

@@ -9,7 +9,7 @@ import { usePortal } from '@/lib/portal-context';
 import type { PayPlan } from '@/mock/access';
 
 import { type Payer, payerFor, resourceFor } from './areas';
-import { freeAllows, type FreeUse, monthOf, noFreeUse, recordFree } from './free';
+import { freeAllows, type FreeUse, noFreeUse, recordFree } from './free';
 import { accessFromApi } from './from-api';
 import { guestLock } from './guest';
 import { type Access, accessOn, dayLabel, type Feature, featureOpen, type LockReason, lockReason, localToday, planOverride, type Resource, samplePlan, type Tier, trialEnd, trialOverride } from './trial';
@@ -34,13 +34,13 @@ interface AccessValue {
   pay: (planId: string) => string;
   /** Why this page won't open, or null. */
   lockFor: (path: string, courseId?: string) => Lock | null;
-  /** Whether the free plan opens this page this month (every library book; 5 lessons, 1 live class and 10 past papers a month). */
+  /** Whether the free plan opens this page now (every library book; 5 lessons and 10 past papers a month, 2 live classes a week). */
   freeFor: (path: string, id?: string) => boolean;
   /** Whether this page opens only because of the free allowance, so opening it uses some up. */
   usesFree: (path: string, id?: string) => boolean;
-  /** Count an opened page against this month's free allowance. */
+  /** Count an opened page against the free allowance. */
   recordFreeOpen: (path: string, id?: string) => void;
-  /** What has been opened on the free plan this month. */
+  /** What has been opened on the free plan this week and month. */
   freeUse: FreeUse;
   /** Whether a feature inside a page is open on this person's plan (step-by-step solutions, video explainers, the private tutor). */
   hasFeature: (feature: Feature) => boolean;
@@ -96,11 +96,10 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     [payer, today, sample],
   );
 
-  // The free allowance is counted per month; the sample starts each visit with none used.
-  const month = monthOf(today);
-  const [freeUse, setFreeUse] = useState<FreeUse>(() => noFreeUse(month));
-  const freeFor = useCallback((path: string, id?: string) => !!mock && freeAllows(path, id, freeUse, month), [mock, freeUse, month]);
-  const recordFreeOpen = useCallback((path: string, id?: string) => setFreeUse((u) => recordFree(path, id, u, month)), [month]);
+  // The free allowance is counted per week (live classes) and month (the rest); the sample starts each visit with none used.
+  const [freeUse, setFreeUse] = useState<FreeUse>(() => noFreeUse(today));
+  const freeFor = useCallback((path: string, id?: string) => !!mock && freeAllows(path, id, freeUse, today), [mock, freeUse, today]);
+  const recordFreeOpen = useCallback((path: string, id?: string) => setFreeUse((u) => recordFree(path, id, u, today)), [today]);
   // Visitors browsing free are on the free tier: no plan features.
   const hasFeature = useCallback((f: Feature) => !guest && featureOpen(f, access), [guest, access]);
 
