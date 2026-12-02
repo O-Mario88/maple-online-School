@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -166,11 +167,18 @@ func (s *PostgresStore) Join(ctx context.Context, class int64, now time.Time) (s
 type Handler struct {
 	store       Store
 	photos      Photos
+	allowance   Allowance
 	requireUser func(http.Handler) http.Handler
 }
 
-func NewHandler(store Store, photos Photos, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{store: store, photos: photos, requireUser: requireUser}
+// Allowance decides whether a learner may join one more live class (access.LiveAllowance: after the
+// free month, two a week unless their plan or their school's has live classes).
+type Allowance interface {
+	AdmitLive(ctx context.Context, learner int64, class access.LiveClass) (bool, error)
+}
+
+func NewHandler(store Store, photos Photos, allowance Allowance, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{store: store, photos: photos, allowance: allowance, requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -322,6 +330,19 @@ func (h *Handler) join(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "ended", "This class has ended.")
 	case err != nil:
 		serverError(w, err)
+	default:
+		h.admit(w, r, user.ID, id, link)
+	}
+}
+
+// admit hands the learner the room unless the week's free live classes are used.
+func (h *Handler) admit(w http.ResponseWriter, r *http.Request, learner, class int64, link string) {
+	admitted, err := h.allowance.AdmitLive(r.Context(), learner, access.OpenClass(class))
+	switch {
+	case err != nil:
+		serverError(w, err)
+	case !admitted:
+		httpx.WriteError(w, http.StatusForbidden, "live_limit", access.LiveLimitMessage)
 	default:
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"meeting_link": link})
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
@@ -21,7 +22,7 @@ func newWorld(t *testing.T) (*testkit.World, *dbgen.Queries) {
 	w := testkit.New(t)
 	signer := media.NewSigner([]byte("media-test-key-media-test-key-1234"), time.Hour)
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool), media.NewPhotoLinks(w.Pool, signer), w.Auth.RequireUser).Mount(r)
+	NewHandler(NewPostgresStore(w.Pool), media.NewPhotoLinks(w.Pool, signer), access.NewLiveAllowance(w.Pool), w.Auth.RequireUser).Mount(r)
 	w.Router = r
 	// Runs before testkit removes the people (cleanups run last-first).
 	t.Cleanup(func() {
@@ -193,5 +194,41 @@ func TestVisitorsSeeUpcomingOpenClasses(t *testing.T) {
 	}
 	if b = row(list, soon); b["class_photo_url"] != nil || b["host_photo_url"] != nil || b["learners"] != float64(0) {
 		t.Errorf("a class with no photos and no learners yet: %v", b)
+	}
+}
+
+// After the free month, a learner whose plan and school's plan have no live classes joins two live
+// classes a week, open classes included (access.LiveAllowance); joining the same one again is free.
+func TestOpenClassesCountTowardTheWeeksFreeLiveClasses(t *testing.T) {
+	w, q := newWorld(t)
+	learner := w.Person("student", "", 0)
+	school := w.School("Open Week School")
+	w.Enrol(w.Class(school, w.Person("teacher", "class_teacher", school)), learner)
+	ctx := context.Background()
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM access_subscriptions WHERE user_id = $1 OR school_id = $2`, learner, school)
+	})
+	ended := pgtype.Date{Time: time.Now().AddDate(0, -2, 0), Valid: true}
+	if err := q.UpsertPersonSubscription(ctx, dbgen.UpsertPersonSubscriptionParams{Payer: "learner", UserID: pgtype.Int8{Int64: learner, Valid: true}, TrialStart: ended}); err != nil {
+		t.Fatal(err)
+	}
+	if err := q.UpsertSchoolSubscription(ctx, dbgen.UpsertSchoolSubscriptionParams{SchoolID: pgtype.Int8{Int64: school, Valid: true}, TrialStart: ended}); err != nil {
+		t.Fatal(err)
+	}
+	classes := make([]int64, 3)
+	for i := range classes {
+		classes[i] = openClass(t, q, dbgen.CreateOpenClassParams{Title: fmt.Sprintf("Test open week %d", i), Subject: "Mathematics", Kind: "class",
+			HostLabel: "Maple Teachers", StartsAt: after(-5 * time.Minute)})
+	}
+	join := func(id int64) (int, map[string]any) {
+		return w.Call(learner, http.MethodPost, fmt.Sprintf("/api/v1/open-classes/%d/join/", id), nil)
+	}
+	for _, id := range []int64{classes[0], classes[1], classes[0]} {
+		if code, res := join(id); code != http.StatusOK {
+			t.Fatalf("the week's two free live classes, one joined twice: %d %v", code, res)
+		}
+	}
+	if code, res := join(classes[2]); code != http.StatusForbidden || res["code"] != "live_limit" {
+		t.Errorf("a third open class in the week: want 403 live_limit, got %d %v", code, res)
 	}
 }

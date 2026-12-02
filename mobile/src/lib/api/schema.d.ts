@@ -4766,7 +4766,7 @@ export interface paths {
         put?: never;
         /**
          * The session's room link, for an enrolled learner or the school's teaching staff (logged)
-         * @description Open from 15 minutes before the start until the end. Parents see the schedule without the room link (D1).
+         * @description Open from 15 minutes before the start until the end. Parents see the schedule without the room link (D1). After the free month a learner whose plan, and whose schools' plans, have no live classes (below Pro) joins two live classes a week, Monday to Sunday in Kampala, open classes included; joining the same one again uses nothing more.
          */
         post: {
             parameters: {
@@ -4790,7 +4790,15 @@ export interface paths {
                         };
                     };
                 };
-                403: components["responses"]["Forbidden"];
+                /** @description Not enrolled or not the class's staff (forbidden), or the week's free live classes are used (live_limit) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 404: components["responses"]["NotFound"];
                 /** @description The room isn't open (not_open): no start time yet, more than 15 minutes early, ended, cancelled or no link */
                 409: {
@@ -8256,7 +8264,7 @@ export interface paths {
         put?: never;
         /**
          * Open the class's room (from 10 minutes before it starts until it ends)
-         * @description Only learners enrolled at a Maple school may join (LP-008).
+         * @description Only learners enrolled at a Maple school may join (LP-008). Counts toward the week's free live classes like a school class's live session.
          */
         post: {
             parameters: {
@@ -8280,7 +8288,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Not a learner, or a learner with no school enrolment (school_learners_only) */
+                /** @description Not a learner, a learner with no school enrolment (school_learners_only), or the week's free live classes are used (live_limit) */
                 403: {
                     headers: {
                         [name: string]: unknown;

@@ -1539,7 +1539,7 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       summary: The session's room link, for an enrolled learner or the school's teaching staff (logged)
-      description: "Open from 15 minutes before the start until the end. Parents see the schedule without the room link (D1)."
+      description: "Open from 15 minutes before the start until the end. Parents see the schedule without the room link (D1). After the free month a learner whose plan, and whose schools' plans, have no live classes (below Pro) joins two live classes a week, Monday to Sunday in Kampala, open classes included; joining the same one again uses nothing more."
       responses:
         "200":
           description: The room link
@@ -1550,7 +1550,7 @@ paths:
                 required: [meeting_link]
                 properties:
                   meeting_link: { type: string }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { description: "Not enrolled or not the class's staff (forbidden), or the week's free live classes are used (live_limit)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "The room isn't open (not_open): no start time yet, more than 15 minutes early, ended, cancelled or no link" }
   /api/v1/live-sessions/live-session/provision-webinar/:
@@ -2660,14 +2660,14 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       summary: Open the class's room (from 10 minutes before it starts until it ends)
-      description: Only learners enrolled at a Maple school may join (LP-008).
+      description: "Only learners enrolled at a Maple school may join (LP-008). Counts toward the week's free live classes like a school class's live session."
       responses:
         "200":
           description: The room
           content:
             application/json:
               schema: { type: object, required: [meeting_link], properties: { meeting_link: { type: string } } }
-        "403": { description: "Not a learner, or a learner with no school enrolment (school_learners_only)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Not a learner, a learner with no school enrolment (school_learners_only), or the week's free live classes are used (live_limit)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Not open yet, or ended, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/reminders/:

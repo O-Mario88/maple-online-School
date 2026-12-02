@@ -8,6 +8,14 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccessLiveJoin struct {
+	UserID    int64
+	WeekStart pgtype.Date
+	Kind      string
+	ClassID   int64
+	JoinedAt  pgtype.Timestamptz
+}
+
 type AccessPlan struct {
 	ID           string
 	Payer        string

@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 )
@@ -45,11 +46,18 @@ type Store interface {
 // Handler serves live sessions, reminders and missed-session recovery.
 type Handler struct {
 	store       Store
+	allowance   Allowance
 	requireUser func(http.Handler) http.Handler
 }
 
-func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{store: store, requireUser: requireUser}
+// Allowance decides whether a learner may join one more live class (access.LiveAllowance: after the
+// free month, two a week unless their plan or their school's has live classes).
+type Allowance interface {
+	AdmitLive(ctx context.Context, learner int64, class access.LiveClass) (bool, error)
+}
+
+func NewHandler(store Store, allowance Allowance, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{store: store, allowance: allowance, requireUser: requireUser}
 }
 
 // Mount registers the routes. Other methods under /api/v1/live-sessions/
@@ -165,6 +173,17 @@ func (h *Handler) joinSession(w http.ResponseWriter, r *http.Request) {
 	if problem != "" {
 		httpx.WriteError(w, http.StatusConflict, "not_open", problem)
 		return
+	}
+	if v.Role == "student" {
+		admitted, err := h.allowance.AdmitLive(r.Context(), v.UserID, access.SessionClass(s.ID))
+		if err != nil {
+			serverError(w, "check live allowance", err)
+			return
+		}
+		if !admitted {
+			httpx.WriteError(w, http.StatusForbidden, "live_limit", access.LiveLimitMessage)
+			return
+		}
 	}
 	slog.Info("livesessions: join", "session", s.ID, "user", v.UserID, "role", v.Role)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"meeting_link": link})

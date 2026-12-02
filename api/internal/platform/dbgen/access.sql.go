@@ -68,6 +68,77 @@ func (q *Queries) AccessPlans(ctx context.Context, payer string) ([]AccessPlansR
 	return items, nil
 }
 
+const learnerSchools = `-- name: LearnerSchools :many
+SELECT DISTINCT c.institution_id::bigint FROM classes_classenrollment e
+JOIN classes_class c ON c.id = e.enrolled_class_id
+WHERE e.student_id = $1 AND e.status = 'active' AND c.institution_id IS NOT NULL
+`
+
+// The schools a learner is in a class at: their plans open live classes for the learner too.
+func (q *Queries) LearnerSchools(ctx context.Context, studentID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, learnerSchools, studentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var c_institution_id int64
+		if err := rows.Scan(&c_institution_id); err != nil {
+			return nil, err
+		}
+		items = append(items, c_institution_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const liveJoinsInWeek = `-- name: LiveJoinsInWeek :many
+SELECT kind, class_id FROM access_live_joins WHERE user_id = $1 AND week_start = $2
+`
+
+type LiveJoinsInWeekParams struct {
+	UserID    int64
+	WeekStart pgtype.Date
+}
+
+type LiveJoinsInWeekRow struct {
+	Kind    string
+	ClassID int64
+}
+
+func (q *Queries) LiveJoinsInWeek(ctx context.Context, arg LiveJoinsInWeekParams) ([]LiveJoinsInWeekRow, error) {
+	rows, err := q.db.Query(ctx, liveJoinsInWeek, arg.UserID, arg.WeekStart)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LiveJoinsInWeekRow{}
+	for rows.Next() {
+		var i LiveJoinsInWeekRow
+		if err := rows.Scan(&i.Kind, &i.ClassID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockLiveWeek = `-- name: LockLiveWeek :exec
+SELECT pg_advisory_xact_lock(hashtextextended('live-week:' || $1::bigint::text, 0))
+`
+
+// Serialises a learner's joins so two at once can't both take the week's last free class.
+func (q *Queries) LockLiveWeek(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, lockLiveWeek, userID)
+	return err
+}
+
 const personSubscription = `-- name: PersonSubscription :one
 SELECT trial_start, plan_id, paid_until, tier FROM access_subscriptions WHERE payer = $1 AND user_id = $2
 `
@@ -94,6 +165,28 @@ func (q *Queries) PersonSubscription(ctx context.Context, arg PersonSubscription
 		&i.Tier,
 	)
 	return i, err
+}
+
+const recordLiveJoin = `-- name: RecordLiveJoin :exec
+INSERT INTO access_live_joins (user_id, week_start, kind, class_id) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type RecordLiveJoinParams struct {
+	UserID    int64
+	WeekStart pgtype.Date
+	Kind      string
+	ClassID   int64
+}
+
+func (q *Queries) RecordLiveJoin(ctx context.Context, arg RecordLiveJoinParams) error {
+	_, err := q.db.Exec(ctx, recordLiveJoin,
+		arg.UserID,
+		arg.WeekStart,
+		arg.Kind,
+		arg.ClassID,
+	)
+	return err
 }
 
 const schoolJoinedDay = `-- name: SchoolJoinedDay :one

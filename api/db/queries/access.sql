@@ -43,3 +43,20 @@ VALUES ('school', $1, $2, $3, $4, $5)
 ON CONFLICT (school_id) WHERE school_id IS NOT NULL
 DO UPDATE SET trial_start = EXCLUDED.trial_start, plan_id = EXCLUDED.plan_id, paid_until = EXCLUDED.paid_until,
     tier = EXCLUDED.tier, updated_at = now();
+
+-- name: LockLiveWeek :exec
+-- Serialises a learner's joins so two at once can't both take the week's last free class.
+SELECT pg_advisory_xact_lock(hashtextextended('live-week:' || sqlc.arg(user_id)::bigint::text, 0));
+
+-- name: LiveJoinsInWeek :many
+SELECT kind, class_id FROM access_live_joins WHERE user_id = $1 AND week_start = $2;
+
+-- name: RecordLiveJoin :exec
+INSERT INTO access_live_joins (user_id, week_start, kind, class_id) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING;
+
+-- name: LearnerSchools :many
+-- The schools a learner is in a class at: their plans open live classes for the learner too.
+SELECT DISTINCT c.institution_id::bigint FROM classes_classenrollment e
+JOIN classes_class c ON c.id = e.enrolled_class_id
+WHERE e.student_id = $1 AND e.status = 'active' AND c.institution_id IS NOT NULL;
