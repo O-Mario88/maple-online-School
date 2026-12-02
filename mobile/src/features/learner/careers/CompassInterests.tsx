@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -208,7 +208,7 @@ function Stepper({ x, phone }: { x: Compass; phone: boolean }) {
   );
 }
 
-function Tile({ label, photo, icon, on, onPress, phone }: { label: string; photo?: number; icon?: IconName; on: boolean; onPress: () => void; phone: boolean }) {
+function Tile({ label, photo, icon, on, onPress, phone }: { label: string; photo?: Picture; icon?: IconName; on: boolean; onPress: () => void; phone: boolean }) {
   return (
     <Pressable style={[s.tile, phone ? s.tileP : s.tileD, on && s.tileOn]} onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label}>
       {photo ? (

@@ -9,7 +9,7 @@ import { ShellContext, useShell } from '@/components/ui';
 import { Breakpoints } from '@/constants/theme';
 import { useOptionalAccess } from '@/lib/access/access-context';
 import { useMe } from '@/lib/auth/auth-context';
-import { isCompassSection } from '@/lib/careers/sections';
+import { isLiveSection } from '@/lib/careers/sections';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH, pageWidth } from '@/lib/layout';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 import { useCanOpen } from '@/lib/access/use-role';
@@ -173,7 +173,7 @@ function useActiveChild(item: NavItem): string | undefined {
   const { tab } = useGlobalSearchParams<{ tab?: string }>();
   if (item.key !== 'careers') return undefined;
   if (path.startsWith('/universities')) return 'careers-programs';
-  return `careers-${isCompassSection(tab) ? tab : 'home'}`;
+  return `careers-${isLiveSection(tab) ? tab : 'home'}`;
 }
 
 function Children({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavigate?: () => void }) {

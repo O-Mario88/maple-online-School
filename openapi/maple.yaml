@@ -1219,6 +1219,36 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/careers/:
+    get:
+      summary: The signed-in learner's Career Compass
+      description: >-
+        The directory Maple writes (careers, scholarships, career events and the interest activity,
+        pictures as URLs) and what the learner keeps there themselves. Career facts are illustrative
+        until each cites its source and date; a sponsored event always says so. Learners only; 404
+        until Maple has written the directory.
+      responses:
+        "200":
+          description: Career Compass
+          content: { application/json: { schema: { $ref: "#/components/schemas/CareerCompass" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/careers/mine/:
+    put:
+      summary: Save the learner's own Career Compass
+      description: Replaces their answers, saves, steps and event sign-ups; every id must be in the directory.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CompassMine" } } }
+      responses:
+        "200":
+          description: What was saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/CompassMine" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/setup/:
     get:
       summary: The account's set-up (/get-started)
@@ -3007,6 +3037,148 @@ components:
         full_name: { type: string, minLength: 2, maxLength: 255 }
         daily_goal_minutes: { type: integer, enum: [15, 30, 45, 60], nullable: true }
         study_time: { type: string, enum: [before_school, after_school, evening, weekends], nullable: true }
+    CareerCompass:
+      type: object
+      required: [compass, mine]
+      properties:
+        compass: { $ref: "#/components/schemas/CompassDirectory" }
+        mine: { $ref: "#/components/schemas/CompassMine" }
+    CompassDirectory:
+      type: object
+      required: [photos, tiles, areas, options, careers, scholarships, events]
+      properties:
+        photos:
+          type: object
+          required: [hero, hero_phone, assessment, interests_hero, directory_hero, journey, heroes, art, interests]
+          properties:
+            hero: { type: string, nullable: true }
+            hero_phone: { type: string, nullable: true }
+            assessment: { type: string, nullable: true }
+            interests_hero: { type: string, nullable: true }
+            directory_hero: { type: string, nullable: true }
+            journey: { type: object, additionalProperties: { type: string } }
+            heroes: { type: object, additionalProperties: { type: string } }
+            art: { type: object, additionalProperties: { type: string } }
+            interests: { type: object, additionalProperties: { type: string } }
+        tiles:
+          type: array
+          items:
+            type: object
+            required: [key, label, photo]
+            properties: { key: { type: string }, label: { type: string }, photo: { type: string, nullable: true } }
+        areas:
+          type: array
+          items:
+            type: object
+            required: [id, label, icon]
+            properties: { id: { type: string }, label: { type: string }, icon: { type: string } }
+        options: { $ref: "#/components/schemas/CompassAnswers" }
+        careers: { type: array, items: { $ref: "#/components/schemas/CompassCareer" } }
+        scholarships: { type: array, items: { $ref: "#/components/schemas/CompassScholarship" } }
+        events: { type: array, items: { $ref: "#/components/schemas/CompassEvent" } }
+    CompassCareer:
+      type: object
+      required: [id, title, field, area, photo, icon, overview, responsibilities, interests, strengths, environments, essentials, o_level, pathways, progression, related, market, advice]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        field: { type: string }
+        area: { type: string }
+        photo: { type: string, nullable: true }
+        icon: { type: string }
+        overview: { type: string }
+        responsibilities: { type: array, items: { type: string } }
+        interests: { type: array, items: { type: string } }
+        strengths: { type: array, items: { type: string } }
+        environments: { type: array, items: { type: string } }
+        essentials: { type: array, items: { type: string } }
+        o_level: { type: string }
+        pathways:
+          type: array
+          items:
+            type: object
+            required: [level, title, years]
+            properties: { level: { type: string }, title: { type: string }, years: { type: string } }
+        progression: { type: array, items: { type: string } }
+        related: { type: array, items: { type: string } }
+        market:
+          type: object
+          required: [note, source, date]
+          properties: { note: { type: string }, source: { type: string }, date: { type: string } }
+        advice:
+          type: object
+          required: [by, text]
+          properties: { by: { type: string }, text: { type: string } }
+    CompassScholarship:
+      type: object
+      required: [id, title, provider, amount, type, eligibility, deadline, level, area, icon, tint, color]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        provider: { type: string }
+        amount: { type: string }
+        type: { type: string }
+        eligibility: { type: string }
+        deadline: { type: string, format: date }
+        level: { type: string }
+        area: { type: string }
+        icon: { type: string }
+        tint: { type: string }
+        color: { type: string }
+    CompassEvent:
+      type: object
+      required: [id, title, host, host_kind, when, date, time, place, format, kind, area, levels, about, photo, sponsored]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        host: { type: string }
+        host_kind: { type: string, description: "maple, or institution (registering shares only what the learner agrees to)" }
+        when: { type: string }
+        date: { type: string, format: date }
+        time: { type: string }
+        place: { type: string }
+        format: { type: string }
+        kind: { type: string }
+        area: { type: string, nullable: true }
+        levels: { type: array, items: { type: string } }
+        about: { type: string }
+        photo: { type: string, nullable: true }
+        sponsored: { type: boolean }
+    CompassAnswers:
+      type: object
+      required: [interests, strengths, environments]
+      properties:
+        interests: { type: array, items: { type: string } }
+        strengths: { type: array, items: { type: string } }
+        environments: { type: array, items: { type: string } }
+    CompassMine:
+      type: object
+      description: The learner's own Career Compass, private to them.
+      required: [answers, preferences, saved_careers, saved_scholarships, scholarship_plans, viewed, actions, registrations]
+      properties:
+        answers: { $ref: "#/components/schemas/CompassAnswers" }
+        preferences:
+          type: object
+          description: "Statement id (real-world, living-things, creativity, numbers, helping, outdoors) to 0 disagree … 3 strongly agree"
+          additionalProperties: { type: integer, minimum: 0, maximum: 3 }
+        saved_careers: { type: array, items: { type: string } }
+        saved_scholarships: { type: array, items: { type: string } }
+        scholarship_plans: { type: array, items: { type: string } }
+        viewed: { type: array, items: { type: string } }
+        actions:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [id, text, due, done]
+            properties:
+              id: { type: string, maxLength: 40 }
+              text: { type: string, minLength: 1, maxLength: 200 }
+              due: { type: string, format: date }
+              done: { type: boolean }
+        registrations:
+          type: object
+          additionalProperties: { type: string, enum: [registered, interested] }
     SiteHelp:
       type: object
       required: [topics]

@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -34,7 +34,7 @@ const any = (label: string, values: readonly string[]) => [{ value: 'all', label
 const million = (n: number) => `${n / 1_000_000}M`;
 const profileHref = (id: string, programs = false) => (programs ? `/universities/${id}?view=programs` : `/universities/${id}`) as Href;
 
-function Hero({ phone, photo }: { phone: boolean; photo: number }) {
+function Hero({ phone, photo }: { phone: boolean; photo: Picture }) {
   return (
     <View style={[s.hero, phone && s.heroP]}>
       <LinearGradient colors={[Maple.blueSoft, Maple.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />

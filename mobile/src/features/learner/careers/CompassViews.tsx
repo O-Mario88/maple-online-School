@@ -18,8 +18,8 @@ import { CommunitiesSection } from './CompassCommunities';
 import { CounselorSection } from './CompassCounselor';
 import { EventsSection } from './CompassEvents';
 import { DirectoryView } from './DirectoryViews';
-import { COMPASS_SECTIONS, type CompassSection } from '@/lib/careers/sections';
-import { type CC, type Compass, useCompass } from './useCompass';
+import { COMPASS_SECTIONS, type CompassSection, LIVE_COMPASS_SECTIONS } from '@/lib/careers/sections';
+import { type CC, type Compass, type CompassKeeper, useCompass } from './useCompass';
 
 /** Sections whose reference opens with its own hero instead of a section heading. */
 const OWN_HERO: readonly CompassSection[] = ['home', 'interests', 'explorer', 'programs', 'events', 'counselor', 'scholarships', 'communities'];
@@ -113,11 +113,13 @@ interface Props {
   cc: CC;
   avatar?: number;
   tab?: string;
+  /** A real build's: whose Career Compass this is and how to save it. */
+  keeper?: CompassKeeper;
 }
 
 /** Career Compass on wide screens: the desktop reference, in the light learner frame with its sections in the sidebar. */
-export function CompassDesk({ cc, avatar, tab }: Props) {
-  const x = useCompass(cc, tab);
+export function CompassDesk({ cc, tab, keeper }: Props) {
+  const x = useCompass(cc, tab, keeper);
   const sec = sectionOf(x.tab);
   // With no sidebar (a browser tab's top bar), the sections show as tabs on the page.
   const sectionTabs = useNavMode() !== 'sidebar';
@@ -137,7 +139,7 @@ function PhoneTabs({ x }: { x: Compass }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabsP} contentContainerStyle={s.tabsRow}>
       <View style={s.tabsRow} accessibilityRole="tablist">
-        {COMPASS_SECTIONS.map((t) => {
+        {LIVE_COMPASS_SECTIONS.map((t) => {
           const on = x.tab === t.key;
           return (
             <Pressable key={t.key} style={s.tabP} onPress={() => x.setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
@@ -152,12 +154,12 @@ function PhoneTabs({ x }: { x: Compass }) {
 }
 
 /** Career Compass on phones: the phone reference, with the sections as scrolling tabs. */
-export function CompassPhone({ cc, avatar, tab }: Props) {
-  const x = useCompass(cc, tab);
+export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
+  const x = useCompass(cc, tab, keeper);
   const sec = sectionOf(x.tab);
   return (
     <View style={s.phoneRoot}>
-      {avatar ? <LearnerPhoneTop avatar={avatar} /> : null}
+      <LearnerPhoneTop avatar={avatar} />
       <ScrollView contentContainerStyle={s.phone}>
         <SectionHead phone icon="map" title="Career Compass" sub={SUB.home} />
         <PhoneTabs x={x} />

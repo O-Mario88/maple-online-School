@@ -3614,6 +3614,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/careers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's Career Compass
+         * @description The directory Maple writes (careers, scholarships, career events and the interest activity, pictures as URLs) and what the learner keeps there themselves. Career facts are illustrative until each cites its source and date; a sponsored event always says so. Learners only; 404 until Maple has written the directory.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Career Compass */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareerCompass"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/careers/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the learner's own Career Compass
+         * @description Replaces their answers, saves, steps and event sign-ups; every id must be in the directory.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CompassMine"];
+                };
+            };
+            responses: {
+                /** @description What was saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompassMine"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/setup/": {
         parameters: {
             query?: never;
@@ -8994,6 +9083,137 @@ export interface components {
             daily_goal_minutes: 15 | 30 | 45 | 60 | null;
             /** @enum {string|null} */
             study_time: "before_school" | "after_school" | "evening" | "weekends" | null;
+        };
+        CareerCompass: {
+            compass: components["schemas"]["CompassDirectory"];
+            mine: components["schemas"]["CompassMine"];
+        };
+        CompassDirectory: {
+            photos: {
+                hero: string | null;
+                hero_phone: string | null;
+                assessment: string | null;
+                interests_hero: string | null;
+                directory_hero: string | null;
+                journey: {
+                    [key: string]: string;
+                };
+                heroes: {
+                    [key: string]: string;
+                };
+                art: {
+                    [key: string]: string;
+                };
+                interests: {
+                    [key: string]: string;
+                };
+            };
+            tiles: {
+                key: string;
+                label: string;
+                photo: string | null;
+            }[];
+            areas: {
+                id: string;
+                label: string;
+                icon: string;
+            }[];
+            options: components["schemas"]["CompassAnswers"];
+            careers: components["schemas"]["CompassCareer"][];
+            scholarships: components["schemas"]["CompassScholarship"][];
+            events: components["schemas"]["CompassEvent"][];
+        };
+        CompassCareer: {
+            id: string;
+            title: string;
+            field: string;
+            area: string;
+            photo: string | null;
+            icon: string;
+            overview: string;
+            responsibilities: string[];
+            interests: string[];
+            strengths: string[];
+            environments: string[];
+            essentials: string[];
+            o_level: string;
+            pathways: {
+                level: string;
+                title: string;
+                years: string;
+            }[];
+            progression: string[];
+            related: string[];
+            market: {
+                note: string;
+                source: string;
+                date: string;
+            };
+            advice: {
+                by: string;
+                text: string;
+            };
+        };
+        CompassScholarship: {
+            id: string;
+            title: string;
+            provider: string;
+            amount: string;
+            type: string;
+            eligibility: string;
+            /** Format: date */
+            deadline: string;
+            level: string;
+            area: string;
+            icon: string;
+            tint: string;
+            color: string;
+        };
+        CompassEvent: {
+            id: string;
+            title: string;
+            host: string;
+            /** @description maple, or institution (registering shares only what the learner agrees to) */
+            host_kind: string;
+            when: string;
+            /** Format: date */
+            date: string;
+            time: string;
+            place: string;
+            format: string;
+            kind: string;
+            area: string | null;
+            levels: string[];
+            about: string;
+            photo: string | null;
+            sponsored: boolean;
+        };
+        CompassAnswers: {
+            interests: string[];
+            strengths: string[];
+            environments: string[];
+        };
+        /** @description The learner's own Career Compass, private to them. */
+        CompassMine: {
+            answers: components["schemas"]["CompassAnswers"];
+            /** @description Statement id (real-world, living-things, creativity, numbers, helping, outdoors) to 0 disagree … 3 strongly agree */
+            preferences: {
+                [key: string]: number;
+            };
+            saved_careers: string[];
+            saved_scholarships: string[];
+            scholarship_plans: string[];
+            viewed: string[];
+            actions: {
+                id: string;
+                text: string;
+                /** Format: date */
+                due: string;
+                done: boolean;
+            }[];
+            registrations: {
+                [key: string]: "registered" | "interested";
+            };
         };
         SiteHelp: {
             topics: {

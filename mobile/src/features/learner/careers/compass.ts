@@ -105,8 +105,18 @@ export const FULL_ROADMAP_STEPS = 3;
 const JOURNEY = ['Explore Interests', 'Discover Careers', 'Plan Your Subjects', 'Explore Programs', 'Apply & Enrol'] as const;
 export type StageStatus = 'done' | 'current' | 'next' | 'later';
 
-/** The career path's five stages and the four progress milestones, from what the learner has actually done. */
-export function compassProgress(f: CompassFacts) {
+/** What this build offers: a real one has no counselors or programs until Maple has them. */
+export interface CompassOffers {
+  counseling: boolean;
+  programs: boolean;
+}
+const EVERYTHING: CompassOffers = { counseling: true, programs: true };
+
+/**
+ * The career path's five stages and the progress milestones, from what the learner has actually done;
+ * a milestone this build can't offer isn't counted.
+ */
+export function compassProgress(f: CompassFacts, offers: CompassOffers = EVERYTHING) {
   const stageDone = [f.assessed, f.viewed >= CAREERS_TO_DISCOVER && f.savedCareers > 0, f.savedCareers > 0 && f.subjectsFit, f.savedPrograms > 0, f.applying];
   const current = stageDone.indexOf(false);
   const statusAt = (i: number): StageStatus => (stageDone[i] ? 'done' : i === current ? 'current' : i === current + 1 ? 'next' : 'later');
@@ -114,8 +124,8 @@ export function compassProgress(f: CompassFacts) {
   const steps = [
     { label: 'Completed interest assessment', done: f.assessed },
     { label: `Explored ${CAREERS_TO_EXPLORE}+ careers`, done: f.viewed >= CAREERS_TO_EXPLORE },
-    { label: 'Build your career path in My Plan', done: f.savedCareers > 0 && f.savedPrograms > 0 && f.roadmapSteps >= FULL_ROADMAP_STEPS },
-    { label: 'Book a counselor session', done: f.sessions > 0 },
+    { label: 'Build your career path in My Plan', done: f.savedCareers > 0 && (!offers.programs || f.savedPrograms > 0) && f.roadmapSteps >= FULL_ROADMAP_STEPS },
+    ...(offers.counseling ? [{ label: 'Book a counselor session', done: f.sessions > 0 }] : []),
   ];
   return { journey, steps, percent: Math.round((steps.filter((x) => x.done).length / steps.length) * 100) };
 }

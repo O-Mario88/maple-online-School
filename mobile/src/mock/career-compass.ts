@@ -4,6 +4,7 @@
  * and date, and every program carries its own accreditation check. Illustrative.
  */
 import type { CareerFacts } from '@/features/learner/careers/careers';
+import type { Picture } from '@/components/picture';
 import type { IconName } from '@/lib/icons';
 
 import { photos } from './photos';
@@ -24,7 +25,7 @@ export const CAREER_AREAS: readonly { id: CareerArea; label: string; icon: IconN
 export interface Career extends CareerFacts {
   field: string;
   area: CareerArea;
-  photo: number;
+  photo: Picture;
   icon: IconName;
   overview: string;
   responsibilities: readonly string[];
@@ -423,7 +424,7 @@ export interface CareerEvent {
   area: CareerArea | null;
   levels: readonly string[];
   about: string;
-  photo: number;
+  photo: Picture;
   sponsored: boolean;
 }
 
@@ -440,12 +441,12 @@ export interface Community {
   about: string;
   tags: readonly string[];
   latest: string;
-  photo: number | null;
+  photo: Picture | null;
   suggested: boolean;
 }
 
 /** The interest activity's picture tiles (the phone reference): the key is what careers match on. */
-export const INTEREST_TILES: readonly { key: string; label: string; photo: number }[] = [
+export const INTEREST_TILES: readonly { key: string; label: string; photo: Picture }[] = [
   { key: 'science', label: 'Science & Experimentation', photo: cc.interests.science },
   { key: 'technology', label: 'Technology & Computers', photo: cc.interests.technology },
   { key: 'design and building', label: 'Design & Building', photo: cc.interests.design },
@@ -457,8 +458,29 @@ export const INTEREST_TILES: readonly { key: string; label: string; photo: numbe
   { key: 'reading and research', label: 'Reading & Research', photo: cc.interests.reading },
 ];
 
+type Pictures = Readonly<Record<string, Picture>>;
+
+/** Career Compass's pictures: bundled in a sample build, served by the API in a real one. */
+export interface CompassPhotos {
+  hero: Picture;
+  heroPhone: Picture;
+  assessment: Picture;
+  interestsHero: Picture;
+  directoryHero: Picture;
+  journey: Pictures;
+  careers: Pictures;
+  heroes: Pictures;
+  art: Pictures;
+  events: Pictures;
+  communities: Pictures;
+  counselors: Pictures;
+  interests: Pictures;
+}
+
+const compassPhotos: CompassPhotos = { ...cc, directoryHero: sn.hero };
+
 export const careerCompass = {
-  photos: { ...cc, directoryHero: sn.hero },
+  photos: compassPhotos,
   tiles: INTEREST_TILES,
   areas: CAREER_AREAS,
   learner: { name: 'Aisha', level: 'S.5', subjects: ['Physics', 'Chemistry', 'Biology', 'Mathematics'] },
@@ -510,7 +532,7 @@ export const careerCompass = {
     { id: 'g9', title: 'Media & Creative Arts', topic: 'Creative', field: 'Creative Arts', members: 940, activeThisWeek: 133, created: '2026-01-22', mentor: null, about: 'Journalism, broadcasting, animation and the creative industries.', tags: ['Journalism', 'Animation'], latest: 'How radio presenters got their start', photo: null, suggested: true },
   ] as readonly Community[],
   /** The next live group session in the communities. */
-  groupSession: { id: 'gs1', title: 'Careers in Healthcare: Paths and Opportunities', host: 'Future Health Workers', date: '2026-11-18', time: '4:00 PM – 5:00 PM', photo: cc.art.groupSession },
+  groupSession: { id: 'gs1', title: 'Careers in Healthcare: Paths and Opportunities', host: 'Future Health Workers', date: '2026-11-18', time: '4:00 PM – 5:00 PM', photo: cc.art.groupSession as Picture },
   /** Verified career counselors. Sample people; credentials are checked by Maple before they can take bookings. */
   counseling: {
     included: 2,

@@ -42,10 +42,21 @@ const subscribe = (l: () => void) => {
 const EMPTY: Saves = { careers: [], programs: [], institutions: [], actions: [], events: {}, scholarships: [], scholarshipPlans: [], communities: [] };
 const snapshot = () => state ?? EMPTY;
 
-/** Seeds the sample saves once, without replacing anything the learner has changed. */
-export function seedSaves(s: Omit<Saves, Extras> & Partial<Pick<Saves, Extras>>): void {
-  if (!state) state = { ...EMPTY, ...s };
+/** Whose saves these are (a real build), so a learner who signs in after another never sees theirs. */
+let owner: string | undefined;
+
+/**
+ * Seeds the saves without replacing anything the learner has changed: once in a sample build, and
+ * in a real one whenever another learner's Career Compass loads.
+ */
+export function seedSaves(s: Omit<Saves, Extras> & Partial<Pick<Saves, Extras>>, from?: string): void {
+  if (state && from === owner) return;
+  owner = from;
+  state = { ...EMPTY, ...s };
 }
+
+/** The saves as they are now. */
+export const savesNow = (): Saves => snapshot();
 
 const toggle = (list: readonly string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 const set = (next: Saves) => {

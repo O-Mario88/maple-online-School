@@ -5,7 +5,7 @@
  * Items marked `preview` are design screens built on mock data; they only
  * appear in builds with EXPO_PUBLIC_MOCK_DATA=true (see lib/mock.ts).
  */
-import { COMPASS_SECTIONS, compassHref } from './careers/sections';
+import { compassHref, LIVE_COMPASS_SECTIONS } from './careers/sections';
 import type { IconName } from './icons';
 
 export const PORTALS = ['learner', 'teacher', 'parent', 'school', 'command'] as const;
@@ -87,7 +87,7 @@ const pricing = p('pricing', 'Pricing', '/plans', 'wallet');
 
 const inGroup = (group: string, items: readonly NavItem[]): NavItem[] => items.map((i) => ({ ...i, group }));
 const tab = (n: number, i: NavItem): NavItem => ({ ...i, tab: n });
-const compassSections: readonly NavItem[] = COMPASS_SECTIONS.map((sec) => p(`careers-${sec.key}`, sec.nav, compassHref(sec.key), sec.icon));
+const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) => p(`careers-${sec.key}`, sec.nav, compassHref(sec.key), sec.icon));
 
 const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   // The one learner menu: the sidebar on wide screens (in the references' order, the rest under More),

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Icon } from '@/components/icon';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
+import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import type { IconName } from '@/lib/icons';
 import type { Career } from '@/mock/career-compass';
 
@@ -240,7 +241,7 @@ function SideCard({ title, icon, sub, children }: { title: string; icon: IconNam
 
 function RightColumn({ x }: { x: Compass }) {
   const f = x.featured;
-  const tools: readonly { label: string; icon: IconName; go: () => void }[] = [
+  const all: readonly { label: string; icon: IconName; go: () => void; section?: CompassSection }[] = [
     {
       label: 'Interest Assessment',
       icon: 'clipboard',
@@ -250,9 +251,10 @@ function RightColumn({ x }: { x: Compass }) {
       },
     },
     { label: 'Education Pathways', icon: 'cap', go: x.openPlan },
-    { label: 'Find Programs', icon: 'building', go: () => x.setTab('programs') },
-    { label: 'Talk to a Counselor', icon: 'headset', go: () => x.setTab('counselor') },
+    { label: 'Find Programs', icon: 'building', go: () => x.setTab('programs'), section: 'programs' },
+    { label: 'Talk to a Counselor', icon: 'headset', go: () => x.setTab('counselor'), section: 'counselor' },
   ];
+  const tools = all.filter((t) => !t.section || isLiveSection(t.section));
   return (
     <View style={s.rightCol}>
       <SideCard title="Featured Career" icon="sparkle">

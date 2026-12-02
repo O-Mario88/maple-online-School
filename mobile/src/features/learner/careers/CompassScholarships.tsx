@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
+import { isLiveSection } from '@/lib/careers/sections';
 import type { IconName } from '@/lib/icons';
 import type { Scholarship } from '@/mock/career-compass';
 
@@ -285,6 +286,7 @@ function Side({ x, p }: { x: Compass; p: SP }) {
           <Icon name="arrowRight" size={13} color={BRAND_BLUE} />
         </Pressable>
       </SideCard>
+      {isLiveSection('counselor') ? (
       <View style={s.help}>
         <View style={s.helpHead}>
           <View style={s.flex}>
@@ -307,6 +309,7 @@ function Side({ x, p }: { x: Compass; p: SP }) {
           <Icon name="arrowRight" size={14} color={BRAND_BLUE} />
         </Pressable>
       </View>
+      ) : null}
       <SideCard title="Scholarship Tips" icon="bulb">
         {['Check eligibility requirements early.', 'Prepare your documents on time.', 'Write a clear and honest personal statement.', 'Keep track of all your deadlines.'].map((t) => (
           <View key={t} style={s.tip}>

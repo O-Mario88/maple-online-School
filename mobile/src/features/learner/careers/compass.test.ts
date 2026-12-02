@@ -66,6 +66,17 @@ describe('career compass planning', () => {
     expect(full.journey.every((j) => j.status === 'done')).toBe(true);
   });
 
+  test('a build without counselors or programs counts only the steps the learner can finish', () => {
+    const facts = { assessed: true, viewed: 5, savedCareers: 1, subjectsFit: true, savedPrograms: 0, applying: false, roadmapSteps: 3, sessions: 0 };
+    const r = compassProgress(facts, { counseling: false, programs: false });
+    expect(r.steps.map((x) => [x.label, x.done])).toEqual([
+      ['Completed interest assessment', true],
+      ['Explored 5+ careers', true],
+      ['Build your career path in My Plan', true],
+    ]);
+    expect(r.percent).toBe(100);
+  });
+
   test('each interest step asks for enough choices before moving on', () => {
     const a = { interests: ['science', 'technology'], strengths: [], environments: [] };
     expect(canContinue('interests', a)).toBe(false);

@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
@@ -264,7 +264,7 @@ export interface HeroButton {
 
 /** The purple section hero of the Career Compass references: kicker, headline, two buttons and a photo on the right. */
 /** `wide` gives the photo more of the banner (heroes with no right column beside them). */
-export function PurpleHero({ kicker, icon, title, sub, photo, buttons, phone = false, wide = false }: { kicker: string; icon: IconName; title: string; sub: string; photo: number; buttons: readonly [HeroButton, HeroButton]; phone?: boolean; wide?: boolean }) {
+export function PurpleHero({ kicker, icon, title, sub, photo, buttons, phone = false, wide = false }: { kicker: string; icon: IconName; title: string; sub: string; photo: Picture; buttons: readonly [HeroButton, HeroButton]; phone?: boolean; wide?: boolean }) {
   return (
     <View style={[h.hero, phone ? h.heroP : h.heroD]}>
       <LinearGradient colors={[Maple.blue, BRAND_BLUE, Maple.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />

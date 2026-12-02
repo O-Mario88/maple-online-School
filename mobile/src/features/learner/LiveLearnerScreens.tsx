@@ -2,10 +2,8 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
-import { CareerRequestForm } from '@/features/learner/careers/CareerRequests';
+import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
-import type { CareerRequestKind } from '@/lib/careers/requests';
 import { dueLabel } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
@@ -252,42 +250,6 @@ export function LivePassport() {
             onPress={() => router.push({ pathname: '/report/[id]', params: { id: String(r.id) } })}
           />
         ))}
-      </Card>
-    </Screen>
-  );
-}
-
-const CAREER_KINDS: readonly { key: CareerRequestKind; label: string; intro: string; placeholder: string }[] = [
-  { key: 'event', label: 'Request career event', intro: 'Ask Maple’s career team to host a talk, workshop or university guidance session.', placeholder: 'Which career topic or university talk would help you?' },
-  { key: 'community', label: 'Request career club', intro: 'Suggest a career community or mentorship group for learners with similar goals.', placeholder: 'Which career field or study community would you like to join?' },
-];
-
-export function LiveCareerCompass() {
-  const [kind, setKind] = useState<CareerRequestKind>('event');
-  const marks = useMySubjectMarks();
-  const subjects = mySubjects(marks.data ?? []);
-  const active = CAREER_KINDS.find((k) => k.key === kind) ?? CAREER_KINDS[0];
-
-  return (
-    <Screen title="Career Compass" subtitle="Subject strengths and direct support from Maple’s career team">
-      <Card title="Your strongest subjects" icon="chart">
-        {subjects.length === 0 ? <Body muted>Complete assessments in your classes to see your subject strengths here.</Body> : null}
-        {subjects.slice(0, 4).map((s) => (
-          <Row key={s.subject} icon="star" title={s.subject} badge={<Badge label={`${Math.round(s.score)}%`} tone="good" />} />
-        ))}
-      </Card>
-      <Card title="Ask Maple’s career team" icon="cap">
-        <ChipRow>
-          {CAREER_KINDS.map((k) => (
-            <Chip key={k.key} label={k.label} selected={k.key === kind} onPress={() => setKind(k.key)} />
-          ))}
-        </ChipRow>
-        <CareerRequestForm
-          kind={active.key}
-          intro={active.intro}
-          placeholder={active.placeholder}
-          sentToast="Your request was sent to Maple’s career team."
-        />
       </Card>
     </Screen>
   );
