@@ -2947,7 +2947,7 @@ components:
   schemas:
     CatalogueItem:
       type: object
-      required: [id, slug, kind, title, board, country, level, subject, teacher, teacher_photo_url, photo_url, meta, tint, price_ugx, was_ugx, popularity, rating, reviews]
+      required: [id, slug, kind, title, board, country, level, subject, teacher, teacher_photo_url, photo_url, meta, tint, price_ugx, was_ugx, popularity, rating, reviews, has_page]
       properties:
         id: { type: integer, format: int64 }
         slug: { type: string }
@@ -2967,6 +2967,7 @@ components:
         popularity: { type: integer }
         rating: { type: number, description: "Mean of learners' ratings to one decimal; 0 with none" }
         reviews: { type: integer, format: int64 }
+        has_page: { type: boolean, description: Whether the item has a course page to open }
     Storefront:
       type: object
       required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses]

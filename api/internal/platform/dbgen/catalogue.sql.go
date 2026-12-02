@@ -77,7 +77,8 @@ const catalogueItems = `-- name: CatalogueItems :many
 SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.teacher_name,
        i.teacher_photo_asset, i.photo_asset, i.meta, i.tint, i.price_ugx, i.was_ugx, i.popularity,
        COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating,
-       count(r.rating)::bigint AS reviews
+       count(r.rating)::bigint AS reviews,
+       EXISTS (SELECT 1 FROM catalogue_course_pages p WHERE p.item_id = i.id) AS has_page
 FROM catalogue_items i
 LEFT JOIN catalogue_reviews r ON r.item_id = i.id
 WHERE i.published
@@ -105,10 +106,12 @@ type CatalogueItemsRow struct {
 	Popularity        int32
 	Rating            float64
 	Reviews           int64
+	HasPage           bool
 }
 
 // The public catalogue Explore lists (internal/catalogue).
-// Published items, most popular first, with their rating and review count counted from reviews.
+// Published items, most popular first, with their rating and review count counted from reviews, and
+// whether each has a course page to open.
 func (q *Queries) CatalogueItems(ctx context.Context) ([]CatalogueItemsRow, error) {
 	rows, err := q.db.Query(ctx, catalogueItems)
 	if err != nil {
@@ -137,6 +140,7 @@ func (q *Queries) CatalogueItems(ctx context.Context) ([]CatalogueItemsRow, erro
 			&i.Popularity,
 			&i.Rating,
 			&i.Reviews,
+			&i.HasPage,
 		); err != nil {
 			return nil, err
 		}

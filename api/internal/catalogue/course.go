@@ -138,6 +138,7 @@ func (s *PostgresStore) Course(ctx context.Context, slug string) (Course, error)
 	if out.Page, err = s.page(ctx, r.ID); err != nil {
 		return Course{}, err
 	}
+	out.Item.HasPage = out.Page != nil
 	if r.TeacherID.Valid {
 		if out.Teacher, err = s.teacher(ctx, r.TeacherID.Int64); err != nil {
 			return Course{}, err

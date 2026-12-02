@@ -39,6 +39,8 @@ type Item struct {
 	// Counted from reviews: the mean to one decimal (0 with none) and how many there are.
 	Rating  float64 `json:"rating"`
 	Reviews int64   `json:"reviews"`
+	// Whether the item has a course page to open; cards for the rest don't open.
+	HasPage bool `json:"has_page"`
 }
 
 type Store interface {
@@ -70,6 +72,7 @@ func (s *PostgresStore) Items(ctx context.Context) ([]Item, error) {
 			ID: r.ID, Slug: r.Slug, Kind: r.Kind, Title: r.Title, Board: r.Board, Country: r.Country, Level: r.Level,
 			Subject: r.Subject, Teacher: r.TeacherName, TeacherPhotoURL: assetURL(r.TeacherPhotoAsset), PhotoURL: assetURL(r.PhotoAsset),
 			Meta: r.Meta, Tint: r.Tint, PriceUGX: r.PriceUgx, Popularity: r.Popularity, Rating: r.Rating, Reviews: r.Reviews,
+			HasPage: r.HasPage,
 		}
 		if r.WasUgx.Valid {
 			was := r.WasUgx.Int64

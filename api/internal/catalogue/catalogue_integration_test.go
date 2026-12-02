@@ -55,6 +55,9 @@ func TestVisitorsBrowseTheCatalogue(t *testing.T) {
 	if _, err := w.Pool.Exec(ctx, `UPDATE catalogue_items SET photo_asset = 'testcat/card.jpg', teacher_photo_asset = 'testcat/face.png', price_ugx = 120000, was_ugx = 160000 WHERE id = $1`, top); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO catalogue_course_pages (item_id) VALUES ($1)`, top); err != nil {
+		t.Fatalf("course page: %v", err)
+	}
 	for _, stars := range []int{5, 4, 5} {
 		if _, err := w.Pool.Exec(ctx, `INSERT INTO catalogue_reviews (item_id, learner_id, rating) VALUES ($1, $2, $3)`, top, w.Person("student", "", 0), stars); err != nil {
 			t.Fatalf("review: %v", err)
@@ -94,6 +97,10 @@ func TestVisitorsBrowseTheCatalogue(t *testing.T) {
 	if b["rating"] != float64(0) || b["reviews"] != float64(0) || b["photo_url"] != nil || b["was_ugx"] != nil {
 		t.Errorf("an item with no reviews, picture or old price: %v", b)
 	}
+	// Cards open a course page only where the item has one.
+	if a["has_page"] != true || b["has_page"] != false {
+		t.Errorf("each item says whether it has a course page: %v %v", a["has_page"], b["has_page"])
+	}
 }
 
 func TestVisitorsOpenACoursePage(t *testing.T) {
@@ -130,7 +137,7 @@ func TestVisitorsOpenACoursePage(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("a visitor opens the course page: %d %v", code, c)
 	}
-	if it := c["item"].(map[string]any); it["slug"] != "test-course" || it["rating"] != 4.7 || it["reviews"] != float64(3) {
+	if it := c["item"].(map[string]any); it["slug"] != "test-course" || it["rating"] != 4.7 || it["reviews"] != float64(3) || it["has_page"] != true {
 		t.Errorf("the item with its counted rating: %v", it)
 	}
 	p := c["page"].(map[string]any)
