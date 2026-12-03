@@ -312,6 +312,9 @@ the library, if it comes: saving an uploaded book or paper on the phone (the nat
 kept), shown as a Downloaded shelf, not a page of its own. Homework queued to sync stays out (submit-once and
 conflicts). The route, its menu item, the sample's "Offline · 3 to sync" strip and their sample data are gone from
 every build (93b8947 first stopped real builds serving it; the generic `LiveOffline` screen went then).
+The same day Edwin asked for Maple Secure Offline Learning instead: encrypted, Premium-only, 7-day licenses renewed
+by hand. Its audit, plan and decisions are in `docs/offline-learning.md`; the Offline Content Center will be reached
+from the Library, not the More menu.
 
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
@@ -350,7 +353,7 @@ every build (93b8947 first stopped real builds serving it; the generic `LiveOffl
 | 33 | `/learn/lessons` | Learner | Design on the API | Wired (c46bc77) |
 | 34 | `/learn/library/[id]` | Learner | Design on the API | Wired (691579e) |
 | 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
-| 36 | `/learn/offline` | Learner | Removed (no route) | Dropped (Edwin, 2026-12-03): offline belongs in the library |
+| 36 | `/learn/offline` | Learner | Removed (no route) | Replaced by Secure Offline Learning (docs/offline-learning.md): an Offline Content Center reached from the Library, Premium only |
 | 37 | `/learn/paper` | Learner | Generic screen on the API (not the design) | To wire |
 | 38 | `/learn/passport` | Learner | Generic screen on the API (not the design) | To wire |
 | 39 | `/learn/past-papers` | Learner | Generic screen on the API (not the design) | To wire |
