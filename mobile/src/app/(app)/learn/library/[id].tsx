@@ -1,35 +1,89 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useShell } from '@/components/ui';
+import { Button, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import type { Home } from '@/features/learner/home/HomeFrame';
 import type { ReaderData } from '@/features/learner/reader/catalog';
 import { readerFor } from '@/features/learner/reader/readerFor';
-import { READER_REF_WIDTH, READER_TRIM, ReaderDesk, ReaderPhone } from '@/features/learner/reader/ReaderViews';
+import { LiveReaderDesk, LiveReaderPhone, READER_REF_WIDTH, READER_TRIM, ReaderDesk, ReaderPhone } from '@/features/learner/reader/ReaderViews';
 import { useBookReader } from '@/features/learner/reader/useBookReader';
-import { LiveLibraryItem } from '@/features/learner/LiveLearnerScreens';
+import { useLiveBook } from '@/features/learner/reader/live-api';
+import type { LiveBook } from '@/features/learner/reader/live-book';
+import { useRecordProgress } from '@/lib/library/queries';
+import { toast } from '@/lib/toast';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 
+function Missing() {
+  return (
+    <View style={styles.missing}>
+      <Text style={styles.missingTitle}>We couldn’t find that book</Text>
+      <Pressable onPress={() => router.replace('/learn/library')} accessibilityRole="link">
+        <Text style={styles.backText}>Back to the library</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Digital Library › any book or resource (`/learn/library/[id]`): read, highlight, take notes, listen and check understanding. */
 export default function LibraryReaderScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
-  if (!mock) return <LiveLibraryItem id={typeof id === 'string' ? id : undefined} />;
+  if (!mock) return typeof id === 'string' && id ? <LiveReader key={id} id={id} /> : <Missing />;
   const r = typeof id === 'string' ? readerFor(mock, id) : null;
-  if (!r)
-    return (
-      <View style={styles.missing}>
-        <Text style={styles.missingTitle}>We couldn’t find that book</Text>
-        <Pressable onPress={() => router.replace('/learn/library')} accessibilityRole="link">
-          <Text style={styles.backText}>Back to the library</Text>
-        </Pressable>
-      </View>
-    );
+  if (!r) return <Missing />;
   return <ReaderView key={r.book.id} r={r} h={mock.learner.learnerHome} />;
+}
+
+/**
+ * A real build: the library item from the API in the reader's design. Opening it records a visit and
+ * opens its file or link; Mark as Completed records it finished.
+ */
+function LiveReader({ id }: { id: string }) {
+  const { pending, error, missing, book, retry } = useLiveBook(id);
+  if (missing) return <Missing />;
+  if (pending) return <Loading label="Loading the book" />;
+  if (error || !book) {
+    return (
+      <Screen back title="Digital Library">
+        <ErrorText message={error?.message ?? 'Could not load this book.'} />
+        <Button label="Try again" variant="secondary" onPress={retry} />
+      </Screen>
+    );
+  }
+  return <LiveReaderView b={book} />;
+}
+
+function LiveReaderView({ b }: { b: LiveBook }) {
+  const { wide } = useShell();
+  const record = useRecordProgress();
+  const open = async () => {
+    if (!b.href) return;
+    // A visit, with no progress of its own (completion never goes down), keeping the learner's place.
+    record.mutate({ item: b.id, completion: 0, position: b.lastPosition, new_visit: true });
+    try {
+      await Linking.openURL(b.href);
+    } catch {
+      toast('Could not open this on this device.');
+    }
+  };
+  const complete = () =>
+    record.mutate(
+      { item: b.id, completion: 100, position: b.lastPosition },
+      { onSuccess: () => toast('Marked as completed in your library.'), onError: (e) => toast(e.message) },
+    );
+  const props = { b, onOpen: () => void open(), onComplete: complete, saving: record.isPending };
+  if (!wide) return <LiveReaderPhone {...props} />;
+  return (
+    <PageScroll style={styles.bg}>
+      <HomeCanvas refWidth={READER_REF_WIDTH} trim={READER_TRIM}>
+        <LiveReaderDesk {...props} />
+      </HomeCanvas>
+    </PageScroll>
+  );
 }
 
 function ReaderView({ r, h }: { r: ReaderData; h: Home }) {

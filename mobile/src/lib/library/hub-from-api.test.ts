@@ -23,6 +23,7 @@ const item = (id: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
   subject_name: 'Mathematics',
   topic_name: '',
   class_level_name: 'P6',
+  cover: null,
   ...over,
 });
 

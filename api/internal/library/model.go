@@ -81,7 +81,15 @@ type Item struct {
 	TopicName         string     `json:"topic_name"`
 	// ClassLevelName is the class level's short name ("P6", "S2"), empty for an item for every level.
 	ClassLevelName string `json:"class_level_name"`
+	// Cover is where the item's cover picture is served, or nil when it has none.
+	Cover *string `json:"cover"`
 }
+
+// A learner who never opened an item has not started it.
+const (
+	notStarted        = "not_started"
+	notStartedPercent = "0.00"
+)
 
 // Progress is one learner's progress on one item.
 type Progress struct {

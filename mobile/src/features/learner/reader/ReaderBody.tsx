@@ -1,15 +1,18 @@
-import { Image } from '@/components/picture';
+import { iconArt, Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Tap } from '@/components/ui/controls';
+import { Type } from '@/constants/theme';
 import { ContentStats } from '@/features/shared/ContentStats';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { Block } from '@/mock/book-reader';
 
 import { EnvironmentArt } from './ReaderArt';
+import { lastOpenedLabel, type LiveBook } from './live-book';
 import { clock } from './reader';
 import type { Reader } from './useBookReader';
 import { Maple } from '@/constants/maple';
@@ -34,7 +37,7 @@ function IconBtn({ icon, label, onPress, on = false, children }: { icon?: IconNa
 }
 
 /** The cover: the book's own cover image, or the drawn landscape with the title over the sky. */
-function BookCover({ title, level, phone, cover, drawn }: { title: string; level: string; phone: boolean; cover: number; drawn: boolean }) {
+function BookCover({ title, level, phone, cover, drawn }: { title: string; level: string; phone: boolean; cover: Picture; drawn: boolean }) {
   const w = phone ? 92 : 132;
   const h = phone ? 74 : 106;
   if (!drawn) return <Image source={cover} style={[styles.cover, phone && styles.coverPhone]} contentFit="cover" accessibilityLabel={`${title} cover`} />;
@@ -49,21 +52,39 @@ function BookCover({ title, level, phone, cover, drawn }: { title: string; level
   );
 }
 
-/** Cover, title, rating and format, reading progress, and the book's actions. */
-export function BookTop({ x, phone = false }: { x: Reader; phone?: boolean }) {
-  const b = x.r.book;
-  const [menu, setMenu] = useState(false);
+interface BookHeadProps {
+  cover: Picture;
+  /** Draw the landscape cover with the title on it. */
+  drawn?: boolean;
+  title: string;
+  level: string;
+  /** "Subject  •  Level"; left out when empty. */
+  sub: string;
+  /** Who uploaded it (and its figures, where they are kept). */
+  byline: ReactNode;
+  format: string;
+  progress: number;
+  /** The line under the progress bar. */
+  note: string;
+  actions: ReactNode;
+  phone: boolean;
+  /** Drawn over the head, e.g. its menu. */
+  children?: ReactNode;
+}
+
+/** The reader's head: cover, title, format, reading progress and the book's actions. */
+function BookHead({ cover, drawn = false, title, level, sub, byline, format, progress, note, actions, phone, children }: BookHeadProps) {
   return (
     <View style={[styles.top, phone && styles.topPhone]}>
       <View style={styles.topMain}>
-        <BookCover title={b.title} level={b.level} phone={phone} cover={b.cover} drawn={b.art === 'environment'} />
+        <BookCover title={title} level={level} phone={phone} cover={cover} drawn={drawn} />
         <View style={styles.flex}>
-          <Text style={[styles.bookTitle, phone && styles.bookTitlePhone]}>{b.title}</Text>
-          <Text style={styles.bookSub}>{`${b.subject}  •  ${b.level}`}</Text>
-          <ContentStats e={b.stats} size={13} />
+          <Text style={[styles.bookTitle, phone && styles.bookTitlePhone]}>{title}</Text>
+          {sub ? <Text style={styles.bookSub}>{sub}</Text> : null}
+          {byline}
           <View style={styles.inline}>
             <View style={styles.formatPill}>
-              <Text style={styles.formatText}>{x.offline ? 'Offline' : b.format}</Text>
+              <Text style={styles.formatText}>{format}</Text>
             </View>
           </View>
         </View>
@@ -72,23 +93,47 @@ export function BookTop({ x, phone = false }: { x: Reader; phone?: boolean }) {
         <Text style={styles.progressLabel}>Reading Progress</Text>
         <View style={styles.inline}>
           <View style={styles.track}>
-            <View style={[styles.fill, { width: `${x.progress}%` }]} />
+            <View style={[styles.fill, { width: `${progress}%` }]} />
           </View>
-          <Text style={styles.pct}>{`${x.progress}%`}</Text>
+          <Text style={styles.pct}>{`${progress}%`}</Text>
         </View>
-        <Text style={styles.synced}>{`Saved • ${x.r.book.unit} ${x.sync.lastPage} • shared with your dashboard and parent`}</Text>
+        <Text style={styles.synced}>{note}</Text>
       </View>
-      <View style={[styles.inline, phone && styles.actionsPhone]}>
-        <Pressable style={[styles.outlineBtn, phone && styles.flex]} onPress={x.toggleMine} accessibilityRole="button" accessibilityLabel={x.mine ? 'Remove from My Books' : 'Add to My Books'}>
-          <Icon name="heart" size={18} color={x.mine ? Maple.error : NAVY} />
-          <Text style={styles.outlineText}>{x.mine ? 'In My Books' : phone ? 'My Books' : 'Add to My Books'}</Text>
-        </Pressable>
-        <Pressable style={[styles.primaryBtn, x.completed && styles.doneBtn, phone && styles.flex]} onPress={x.complete} accessibilityRole="button" accessibilityLabel={x.completed ? 'Completed' : 'Mark as Completed'}>
-          <Icon name="check" size={18} color={WHITE} />
-          <Text style={styles.primaryText}>{x.completed ? 'Completed' : phone ? 'Complete' : 'Mark as Completed'}</Text>
-        </Pressable>
-        <IconBtn icon="more" label="More book options" onPress={() => setMenu((m) => !m)} />
-      </View>
+      <View style={[styles.inline, phone && styles.actionsPhone]}>{actions}</View>
+      {children}
+    </View>
+  );
+}
+
+/** Cover, title, rating and format, reading progress, and the book's actions. */
+export function BookTop({ x, phone = false }: { x: Reader; phone?: boolean }) {
+  const b = x.r.book;
+  const [menu, setMenu] = useState(false);
+  return (
+    <BookHead
+      cover={b.cover}
+      drawn={b.art === 'environment'}
+      title={b.title}
+      level={b.level}
+      sub={`${b.subject}  •  ${b.level}`}
+      byline={<ContentStats e={b.stats} size={13} />}
+      format={x.offline ? 'Offline' : b.format}
+      progress={x.progress}
+      note={`Saved • ${x.r.book.unit} ${x.sync.lastPage} • shared with your dashboard and parent`}
+      phone={phone}
+      actions={
+        <>
+          <Pressable style={[styles.outlineBtn, phone && styles.flex]} onPress={x.toggleMine} accessibilityRole="button" accessibilityLabel={x.mine ? 'Remove from My Books' : 'Add to My Books'}>
+            <Icon name="heart" size={18} color={x.mine ? Maple.error : NAVY} />
+            <Text style={styles.outlineText}>{x.mine ? 'In My Books' : phone ? 'My Books' : 'Add to My Books'}</Text>
+          </Pressable>
+          <Pressable style={[styles.primaryBtn, x.completed && styles.doneBtn, phone && styles.flex]} onPress={x.complete} accessibilityRole="button" accessibilityLabel={x.completed ? 'Completed' : 'Mark as Completed'}>
+            <Icon name="check" size={18} color={WHITE} />
+            <Text style={styles.primaryText}>{x.completed ? 'Completed' : phone ? 'Complete' : 'Mark as Completed'}</Text>
+          </Pressable>
+          <IconBtn icon="more" label="More book options" onPress={() => setMenu((m) => !m)} />
+        </>
+      }>
       {menu ? (
         <View style={[styles.menu, phone && styles.menuPhone]}>
           <MenuItem icon="download" label={x.offline ? 'Remove offline copy' : 'Download for offline'} onPress={x.download} />
@@ -96,6 +141,72 @@ export function BookTop({ x, phone = false }: { x: Reader; phone?: boolean }) {
           <MenuItem icon="share" label="Share progress with parent" onPress={() => toast(`Sent: ${x.r.learner.name} is on page ${x.page} (${x.progress}%).`)} />
         </View>
       ) : null}
+    </BookHead>
+  );
+}
+
+/**
+ * The head for a library item from the API: its cover (or its kind's icon), who uploaded it, the
+ * learner's progress and when they last opened it, and Mark as Completed. Maple keeps no figures,
+ * saved books or offline copies for items, so those stay out.
+ */
+export function LiveBookTop({ b, onComplete, saving, phone = false }: { b: LiveBook; onComplete: () => void; saving: boolean; phone?: boolean }) {
+  const done = b.completed;
+  return (
+    <BookHead
+      cover={b.cover ?? iconArt(b.icon, 'blue')}
+      title={b.title}
+      level=""
+      sub={b.sub}
+      byline={b.uploader ? <Text style={styles.byline}>{`Uploaded by ${b.uploader}`}</Text> : null}
+      format={b.format}
+      progress={b.percent}
+      note={lastOpenedLabel(b.lastOpened, new Date())}
+      phone={phone}
+      actions={
+        <Tap style={[styles.primaryBtn, done && styles.doneBtn, phone && styles.flex]} onPress={onComplete} disabled={done || saving} label={done ? 'Completed' : 'Mark as Completed'}>
+          <Icon name="check" size={18} color={WHITE} />
+          <Text style={styles.primaryText}>{done ? 'Completed' : 'Mark as Completed'}</Text>
+        </Tap>
+      }
+    />
+  );
+}
+
+/** Back to the Digital Library. */
+export function BackToLibrary() {
+  return (
+    <Tap style={styles.back} onPress={() => router.push('/learn/library')} label="Back to Library" role="link" hoverStyle={styles.hover}>
+      <Icon name="chevronLeft" size={15} color={NAVY} />
+      <Text style={styles.backText}>Back to Library</Text>
+    </Tap>
+  );
+}
+
+/** Where a library item from the API opens: its format and title, where it opens, and the button. */
+export function LiveOpen({ b, onOpen, phone = false }: { b: LiveBook; onOpen: () => void; phone?: boolean }) {
+  return (
+    <View style={[styles.page, phone && styles.pagePhone]}>
+      <View style={styles.blocks}>
+        <View style={styles.tag}>
+          <Text style={styles.tagText}>{b.format}</Text>
+        </View>
+        <Text style={[styles.chapterTitle, Type.title]} accessibilityRole="header">
+          {b.title}
+        </Text>
+        <View style={styles.greenRule} />
+        {b.href ? (
+          <>
+            {b.opensAt ? <Text style={[styles.para, Type.body]}>{b.opensAt}</Text> : null}
+            <Tap style={[styles.primaryBtn, styles.openBtn]} onPress={onOpen} label={b.open} role="link">
+              <Icon name={b.icon} size={18} color={WHITE} />
+              <Text style={styles.primaryText}>{b.open}</Text>
+            </Tap>
+          </>
+        ) : (
+          <Text style={[styles.para, Type.body]}>This item has no file or link yet. Ask the teacher who shared it.</Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -372,6 +483,8 @@ const styles = StyleSheet.create({
   fill: { height: 9, borderRadius: 5, backgroundColor: BLUE },
   pct: { width: 44, textAlign: 'right', fontSize: 15, fontWeight: '700', color: NAVY },
   synced: { fontSize: 11, color: BODY },
+  byline: { ...Type.caption, marginBottom: 8, color: BODY },
+  openBtn: { alignSelf: 'flex-start' },
   actionsPhone: { alignSelf: 'stretch' },
   outlineBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 42, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: WHITE },
   outlineText: { fontSize: 14.5, fontWeight: '600', color: NAVY },

@@ -364,3 +364,52 @@ func TestLearnersSeeStudyMaterialForTheirWeakestTopics(t *testing.T) {
 		t.Errorf("study suggestions are a learner's own: want 403, got %d", code)
 	}
 }
+
+func TestALearnersProgressOnOneItem(t *testing.T) {
+	s := newShelf(t)
+	item := idOf(s.add(t, s.teacher, map[string]any{"title": "Our Environment", "content_type": "textbook", "external_url": "https://v.org/env", "visibility_scope": "institution", "owner_institution": s.school}))
+	hidden := idOf(s.add(t, s.outsider, map[string]any{"title": "Elsewhere", "content_type": "notes", "external_url": "https://v.org/2"}))
+	url := func(id string) string { return itemsURL + id + "/progress/" }
+
+	code, res := s.w.Call(s.student, http.MethodGet, url(item), nil)
+	if code != http.StatusOK || res["status"] != "not_started" || res["completion_percentage"] != "0.00" || res["view_count"] != float64(0) || res["last_accessed"] != nil {
+		t.Fatalf("an item never opened: %d %v", code, res)
+	}
+	if code, res := s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": item, "completion": 68, "position": 12, "new_visit": true}); code != http.StatusOK {
+		t.Fatalf("save progress: %d %v", code, res)
+	}
+	code, res = s.w.Call(s.student, http.MethodGet, url(item), nil)
+	if code != http.StatusOK || res["status"] != "in_progress" || res["completion_percentage"] != "68.00" || res["last_position"] != float64(12) || res["last_accessed"] == nil || res["is_completed"] != false {
+		t.Errorf("the learner's saved progress: %d %v", code, res)
+	}
+	if code, _ := s.w.Call(s.student, http.MethodGet, url(hidden), nil); code != http.StatusNotFound {
+		t.Errorf("progress on an item the learner can't see: %d", code)
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodGet, url(item), nil); code != http.StatusForbidden {
+		t.Errorf("progress is a learner's: %d", code)
+	}
+}
+
+func TestItemsCarryTheirCover(t *testing.T) {
+	s := newShelf(t)
+	plain := idOf(s.add(t, s.teacher, map[string]any{"title": "No cover", "content_type": "notes", "external_url": "https://v.org/a", "visibility_scope": "institution", "owner_institution": s.school}))
+	covered := idOf(s.add(t, s.teacher, map[string]any{"title": "With cover", "content_type": "textbook", "external_url": "https://v.org/b", "visibility_scope": "institution", "owner_institution": s.school}))
+	if _, err := s.w.Pool.Exec(context.Background(), `UPDATE resources_contentitem SET thumbnail = 'library/our-environment.png' WHERE id = $1`, covered); err != nil {
+		t.Fatal(err)
+	}
+	_, got := s.w.Call(s.student, http.MethodGet, itemsURL+covered+"/", nil)
+	if got["cover"] != "/api/v1/site/assets/library/our-environment.png" {
+		t.Errorf("an item's cover is served as a site picture: %v", got["cover"])
+	}
+	_, got = s.w.Call(s.student, http.MethodGet, itemsURL+plain+"/", nil)
+	if v, ok := got["cover"]; !ok || v != nil {
+		t.Errorf("an item without a cover has a null cover: %v", got)
+	}
+	_, page := s.w.Call(s.student, http.MethodGet, itemsURL, nil)
+	results, _ := page["results"].([]any)
+	for _, r := range results {
+		if m := r.(map[string]any); m["id"] == covered && m["cover"] != "/api/v1/site/assets/library/our-environment.png" {
+			t.Errorf("the list carries the cover too: %v", m)
+		}
+	}
+}

@@ -5531,6 +5531,48 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/library/items/{id}/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** The signed-in learner's progress on one item they can see (not started when never opened) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryProgress"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/items/{id}/moderate/": {
         parameters: {
             query?: never;
@@ -11022,6 +11064,8 @@ export interface components {
             topic_name: string;
             /** @description The class level's short name (P6, S2); empty for an item for every level */
             class_level_name: string;
+            /** @description Where the item's cover picture is served; null when it has none */
+            cover: string | null;
         };
         LibraryItemInput: {
             title?: string;

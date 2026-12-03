@@ -178,6 +178,11 @@ func run() error {
 		return fmt.Errorf("video lessons: %w", err)
 	}
 	fmt.Printf("Stored the design learner's %d video lessons.\n", videos)
+	book, err := seedBookReader(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("book reader: %w", err)
+	}
+	fmt.Printf("Stored the design learner's place in %s.\n", book)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

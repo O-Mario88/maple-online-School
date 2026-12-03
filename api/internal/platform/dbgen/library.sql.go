@@ -365,7 +365,7 @@ SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
-       COALESCE(cl.name, '')::text AS class_level_name
+       COALESCE(cl.name, '')::text AS class_level_name, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
@@ -419,6 +419,7 @@ type GetLibraryItemRow struct {
 	SubjectName        string
 	TopicName          string
 	ClassLevelName     string
+	Thumbnail          string
 }
 
 func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) (GetLibraryItemRow, error) {
@@ -458,6 +459,49 @@ func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) 
 		&i.SubjectName,
 		&i.TopicName,
 		&i.ClassLevelName,
+		&i.Thumbnail,
+	)
+	return i, err
+}
+
+const learnerItemProgress = `-- name: LearnerItemProgress :one
+SELECT view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
+       first_accessed, last_accessed, completed_at
+FROM resources_contentengagement
+WHERE student_id = $1 AND content_item_id = $2
+`
+
+type LearnerItemProgressParams struct {
+	StudentID int64
+	ItemID    pgtype.UUID
+}
+
+type LearnerItemProgressRow struct {
+	ViewCount            int32
+	ActiveTimeSeconds    int32
+	CompletionPercentage pgtype.Numeric
+	LastPosition         int32
+	IsCompleted          bool
+	Status               string
+	FirstAccessed        pgtype.Timestamptz
+	LastAccessed         pgtype.Timestamptz
+	CompletedAt          pgtype.Timestamptz
+}
+
+// One learner's progress on one item; no row when they never opened it.
+func (q *Queries) LearnerItemProgress(ctx context.Context, arg LearnerItemProgressParams) (LearnerItemProgressRow, error) {
+	row := q.db.QueryRow(ctx, learnerItemProgress, arg.StudentID, arg.ItemID)
+	var i LearnerItemProgressRow
+	err := row.Scan(
+		&i.ViewCount,
+		&i.ActiveTimeSeconds,
+		&i.CompletionPercentage,
+		&i.LastPosition,
+		&i.IsCompleted,
+		&i.Status,
+		&i.FirstAccessed,
+		&i.LastAccessed,
+		&i.CompletedAt,
 	)
 	return i, err
 }
@@ -487,7 +531,7 @@ SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
-       COALESCE(cl.name, '')::text AS class_level_name
+       COALESCE(cl.name, '')::text AS class_level_name, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
@@ -558,6 +602,7 @@ type ListLibraryItemsRow struct {
 	SubjectName        string
 	TopicName          string
 	ClassLevelName     string
+	Thumbnail          string
 }
 
 func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsParams) ([]ListLibraryItemsRow, error) {
@@ -611,6 +656,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 			&i.SubjectName,
 			&i.TopicName,
 			&i.ClassLevelName,
+			&i.Thumbnail,
 		); err != nil {
 			return nil, err
 		}

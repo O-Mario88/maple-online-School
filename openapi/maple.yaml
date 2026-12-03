@@ -1786,6 +1786,18 @@ paths:
     delete:
       summary: Archive an item (uploader, the owning school's leaders, or an administrator)
       responses: { "204": { description: Archived }, "403": { $ref: "#/components/responses/Forbidden" } }
+  /api/v1/library/items/{id}/progress/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: The signed-in learner's progress on one item they can see (not started when never opened)
+      responses:
+        "200":
+          description: The learner's progress
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryProgress" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/library/items/{id}/moderate/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     post:
@@ -4749,7 +4761,7 @@ components:
         email: { type: string }
     LibraryItem:
       type: object
-      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name]
+      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -4777,6 +4789,7 @@ components:
         subject_name: { type: string }
         topic_name: { type: string }
         class_level_name: { type: string, description: "The class level's short name (P6, S2); empty for an item for every level" }
+        cover: { type: [string, "null"], description: "Where the item's cover picture is served; null when it has none" }
     LibraryItemInput:
       type: object
       properties:

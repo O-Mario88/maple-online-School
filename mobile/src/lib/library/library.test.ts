@@ -21,6 +21,7 @@ const base: LibraryItem = {
   subject_name: '',
   topic_name: '',
   class_level_name: '',
+  cover: null,
 };
 
 describe('itemHref', () => {

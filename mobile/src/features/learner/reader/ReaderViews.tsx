@@ -6,8 +6,9 @@ import { Icon } from '@/components/icon';
 import { type Home } from '@/features/learner/home/HomeFrame';
 import { frameBody } from '@/features/learner/home/frameBody';
 
-import { BookTop, BLUE, Contents, LINE, NAVY, PageView, ReadAloud, ReaderBar, WHITE } from './ReaderBody';
-import { ActivityModal, QuizModal, SidePanel } from './ReaderPanel';
+import { BackToLibrary, BookTop, BLUE, Contents, LINE, LiveBookTop, LiveOpen, NAVY, PageView, ReadAloud, ReaderBar, WHITE } from './ReaderBody';
+import { ActivityModal, hasLiveSide, LiveSide, QuizModal, SidePanel } from './ReaderPanel';
+import type { LiveBook } from './live-book';
 import type { Reader } from './useBookReader';
 import { Maple } from '@/constants/maple';
 
@@ -104,6 +105,50 @@ export function ReaderPhone({ x, h }: { x: Reader; h: Home }) {
         <ReadAloud x={x} phone />
       </View>
       {q.modals}
+    </View>
+  );
+}
+
+interface LiveReaderProps {
+  b: LiveBook;
+  onOpen: () => void;
+  onComplete: () => void;
+  saving: boolean;
+}
+
+/** The desktop reader for a library item from the API: its head, where it opens, and the side panel when it has one. */
+export function LiveReaderDesk({ b, onOpen, onComplete, saving }: LiveReaderProps) {
+  return (
+    <View style={styles.canvas}>
+      <View style={styles.body}>
+        <LiveBookTop b={b} onComplete={onComplete} saving={saving} />
+        <View style={styles.cols}>
+          <View style={[styles.card, styles.reader]}>
+            <View style={styles.phoneBar}>
+              <BackToLibrary />
+            </View>
+            <LiveOpen b={b} onOpen={onOpen} />
+          </View>
+          {hasLiveSide(b) ? (
+            <View style={[styles.card, styles.side]}>
+              <LiveSide b={b} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** The phone reader for a library item from the API. */
+export function LiveReaderPhone({ b, onOpen, onComplete, saving }: LiveReaderProps) {
+  return (
+    <View style={styles.phoneRoot}>
+      <ScrollView contentContainerStyle={styles.phone}>
+        <LiveBookTop b={b} onComplete={onComplete} saving={saving} phone />
+        <LiveOpen b={b} onOpen={onOpen} phone />
+        {hasLiveSide(b) ? <LiveSide b={b} /> : null}
+      </ScrollView>
     </View>
   );
 }

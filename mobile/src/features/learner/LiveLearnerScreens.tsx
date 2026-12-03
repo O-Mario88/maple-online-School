@@ -9,7 +9,7 @@ import { studentWork } from '@/lib/learning/work';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { useLessons } from '@/lib/lessons/queries';
 import { itemHref, MEDIA_URL } from '@/lib/library/library';
-import { useAssignedReading, useContinue, useLibrary, useRecordProgress } from '@/lib/library/queries';
+import { useAssignedReading, useContinue, useLibrary } from '@/lib/library/queries';
 import { useNetFeed, useReact } from '@/lib/network/feed-queries';
 import { mySubjects, termAverage } from '@/lib/reports/marks';
 import { useMySubjectMarks, useReports } from '@/lib/reports/queries';
@@ -235,43 +235,6 @@ export function LivePastPapers() {
           />
         ))}
       </Card>
-    </Screen>
-  );
-}
-
-export function LiveLibraryItem({ id }: { id?: string }) {
-  const library = useLibrary('');
-  const record = useRecordProgress();
-  const item = (library.data ?? []).find((x) => String(x.id) === id) ?? (library.data ?? [])[0];
-
-  return (
-    <Screen back title={item?.title ?? 'Library resource'} subtitle={[item?.subject, item?.class_level_name].filter(Boolean).join(' · ') || 'Digital Library'}>
-      {library.isPending ? <Loading label="Loading resource" /> : null}
-      {!item && !library.isPending ? (
-        <EmptyState icon="book" title="Resource not found" body="Return to the Digital Library to choose a book or resource." />
-      ) : null}
-      {item ? (
-        <Card title={item.title} subtitle={item.content_type} icon="book">
-          <Body>{item.description || 'Open this resource to read or mark it completed in your reading log.'}</Body>
-          <Button
-            label="Open resource"
-            icon="book"
-            onPress={() => {
-              record.mutate({ item: item.id, completion: 25, new_visit: true });
-              void openUrl(itemHref(item, MEDIA_URL));
-            }}
-          />
-          <Button
-            label="Mark as completed"
-            icon="check"
-            variant="secondary"
-            onPress={() => {
-              record.mutate({ item: item.id, completion: 100 });
-              toast('Marked as completed in your library.');
-            }}
-          />
-        </Card>
-      ) : null}
     </Screen>
   );
 }

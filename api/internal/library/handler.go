@@ -33,6 +33,7 @@ type Store interface {
 	Update(ctx context.Context, by int64, before Item, d Draft, action, notes string) error
 	Archive(ctx context.Context, by int64, item Item) error
 	SaveProgress(ctx context.Context, studentID int64, p ProgressInput) (Progress, error)
+	ItemProgress(ctx context.Context, studentID int64, item pgtype.UUID) (Progress, error)
 	Continue(ctx context.Context, studentID int64) ([]Continue, error)
 	ClassOwner(ctx context.Context, classID int64) (school, teacher int64, err error)
 	ShareWithClass(ctx context.Context, sh Share) (int64, error)
@@ -63,6 +64,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(itemsPrefix+"{id}/", h.archive)
 		r.Post(itemsPrefix+"{id}/moderate/", h.moderate)
 		r.Post(prefix+"progress/", h.progress)
+		r.Get(itemsPrefix+"{id}/progress/", h.itemProgress)
 		r.Get(prefix+"continue/", h.continueList)
 		r.Post(itemsPrefix+"{id}/share/", h.share)
 		r.Delete(itemsPrefix+"{id}/share/{class}/", h.unshare)
@@ -290,6 +292,29 @@ func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, saved)
+}
+
+// itemProgress is the signed-in learner's progress on one item they can see.
+func (h *Handler) itemProgress(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	if v.Role != "student" {
+		forbidden(w, "Progress is recorded for learners.")
+		return
+	}
+	item, ok := h.visible(w, r, v, chi.URLParam(r, "id"))
+	if !ok {
+		return
+	}
+	itemID, _ := parseID(item.ID)
+	p, err := h.store.ItemProgress(r.Context(), v.UserID, itemID)
+	if err != nil {
+		serverError(w, "item progress", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, p)
 }
 
 func (h *Handler) continueList(w http.ResponseWriter, r *http.Request) {

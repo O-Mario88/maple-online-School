@@ -1,0 +1,118 @@
+/**
+ * A library item from the API as the book reader draws it. Maple keeps items as a file or a link,
+ * not written-out pages, so the reader shows the item's head (cover, title, format, who uploaded
+ * it and the learner's progress), opens the file or link, and lists other items in its subject.
+ * Chapters, highlights, notes, bookmarks, read aloud, quizzes and reading tools have no record and
+ * stay out.
+ */
+import type { components } from '@/lib/api/schema';
+import type { IconName } from '@/lib/icons';
+import { itemHref, type LibraryItem, typeLabel } from '@/lib/library/library';
+import { shelfLevel } from '@/lib/library/hub-from-api';
+
+type Progress = components['schemas']['LibraryProgress'];
+
+/** How many related resources the side panel lists. */
+const RELATED = 4;
+const SEP = '  •  ';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+const ICON: Readonly<Record<string, IconName>> = {
+  textbook: 'book',
+  video: 'video',
+  notes: 'notes',
+  worksheet: 'clipboard',
+  mock_exam: 'clipboard',
+  slides: 'screen',
+  teacher_guide: 'notes',
+};
+
+export interface LiveBook {
+  id: string;
+  title: string;
+  /** "Social Studies  •  Senior 2", or what of it the item has. */
+  sub: string;
+  format: string;
+  uploader: string;
+  about: string;
+  /** The cover picture, or none (the reader draws the kind's icon). */
+  cover: { uri: string } | null;
+  icon: IconName;
+  /** The file or link it opens, or none. */
+  href: string | null;
+  /** Where it opens, in words, or none when there is nothing to open. */
+  opensAt: string | null;
+  /** The open button's words. */
+  open: string;
+  percent: number;
+  completed: boolean;
+  lastOpened: string | null;
+  /** Where the learner is in it, kept when they open it again. */
+  lastPosition: number;
+  related: readonly { id: string; title: string; meta: string }[];
+}
+
+interface LiveBookSources {
+  item: LibraryItem;
+  progress: Progress;
+  library: readonly LibraryItem[];
+  /** Where the API serves pictures from, and uploaded files. */
+  apiBase: string;
+  mediaBase: string;
+}
+
+const meta = (i: LibraryItem) => [typeLabel(i.content_type), shelfLevel(i.class_level_name)].filter(Boolean).join(SEP);
+
+function opensAt(item: LibraryItem): string | null {
+  if (item.external_url) {
+    try {
+      return `Opens on ${new URL(item.external_url).host}`;
+    } catch {
+      return 'Opens its link';
+    }
+  }
+  return item.file_url ? 'Opens the uploaded file' : null;
+}
+
+function percentOf(p: Progress): number {
+  if (p.is_completed) return 100;
+  const n = Math.round(Number(p.completion_percentage));
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+}
+
+export function liveBookFrom({ item, progress, library, apiBase, mediaBase }: LiveBookSources): LiveBook {
+  const format = typeLabel(item.content_type);
+  const related = item.subject_name ? library.filter((i) => i.id !== item.id && i.subject_name === item.subject_name).slice(0, RELATED) : [];
+  return {
+    id: item.id,
+    title: item.title,
+    sub: [item.subject_name, shelfLevel(item.class_level_name)].filter(Boolean).join(SEP),
+    format,
+    uploader: item.uploader_name,
+    about: item.description,
+    cover: item.cover ? { uri: `${apiBase}${item.cover}` } : null,
+    icon: ICON[item.content_type] ?? 'doc',
+    href: itemHref(item, mediaBase),
+    opensAt: opensAt(item),
+    open: item.content_type === 'video' ? 'Play Video' : `Open ${format}`,
+    percent: percentOf(progress),
+    completed: progress.is_completed,
+    lastOpened: progress.last_accessed ?? null,
+    lastPosition: progress.last_position,
+    related: related.map((i) => ({ id: i.id, title: i.title, meta: meta(i) })),
+  };
+}
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** "Last opened today", "yesterday", "28 Nov 2026", or "Not opened yet". */
+export function lastOpenedLabel(iso: string | null, now: Date): string {
+  if (!iso) return 'Not opened yet';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return 'Not opened yet';
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
+  if (days <= 0) return 'Last opened today';
+  if (days === 1) return 'Last opened yesterday';
+  return `Last opened ${at.getDate()} ${MONTHS[at.getMonth()]} ${at.getFullYear()}`;
+}

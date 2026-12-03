@@ -17,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const (
@@ -210,11 +211,27 @@ func (s *PostgresStore) SaveProgress(ctx context.Context, studentID int64, p Pro
 	if err != nil {
 		return Progress{}, fmt.Errorf("save progress: %w", err)
 	}
+	return toProgress(dbgen.LearnerItemProgressRow(r)), nil
+}
+
+// ItemProgress is the learner's progress on the item; an item never opened is not started.
+func (s *PostgresStore) ItemProgress(ctx context.Context, studentID int64, item pgtype.UUID) (Progress, error) {
+	r, err := s.q.LearnerItemProgress(ctx, dbgen.LearnerItemProgressParams{StudentID: studentID, ItemID: item})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Progress{CompletionPercentage: notStartedPercent, Status: notStarted}, nil
+	}
+	if err != nil {
+		return Progress{}, fmt.Errorf("item progress: %w", err)
+	}
+	return toProgress(r), nil
+}
+
+func toProgress(r dbgen.LearnerItemProgressRow) Progress {
 	return Progress{
 		ViewCount: r.ViewCount, ActiveTimeSeconds: r.ActiveTimeSeconds, CompletionPercentage: decimal(r.CompletionPercentage),
 		LastPosition: r.LastPosition, IsCompleted: r.IsCompleted, Status: r.Status, FirstAccessed: optTime(r.FirstAccessed),
 		LastAccessed: optTime(r.LastAccessed), CompletedAt: optTime(r.CompletedAt),
-	}, nil
+	}
 }
 
 func (s *PostgresStore) Continue(ctx context.Context, studentID int64) ([]Continue, error) {
@@ -244,6 +261,7 @@ func toItem(r dbgen.GetLibraryItemRow) Item {
 		CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time, PublishedAt: optTime(r.PublishedAt),
 		ClassLevel: optID(r.ClassLevelID), OwnerInstitution: optID(r.OwnerInstitutionID), Subject: optID(r.SubjectID),
 		Topic: optID(r.TopicID), UploadedBy: r.UploadedByID, UploaderName: r.UploaderName,
+		Cover:       cover(r.Thumbnail),
 		SubjectName: r.SubjectName, TopicName: r.TopicName, ClassLevelName: r.ClassLevelName,
 	}
 }
@@ -291,6 +309,15 @@ func decimal(n pgtype.Numeric) string {
 		return "0.00"
 	}
 	return strconv.FormatFloat(f.Float64, 'f', 2, 64)
+}
+
+// cover is where a cover stored as a site picture is served; anything else has no cover.
+func cover(key string) *string {
+	if !site.ValidAssetKey(key) {
+		return nil
+	}
+	u := site.AssetURL(key)
+	return &u
 }
 
 func fileURL(t pgtype.Text) *string {
