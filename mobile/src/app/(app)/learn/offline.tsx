@@ -1,7 +1,5 @@
 import { Badge, Button, Card, ProgressBar, Row } from '@/components/ui';
-import { LiveOffline } from '@/features/learner/LiveLearnerScreens';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
-import { mockData } from '@/lib/mock';
 import type { SyncState } from '@/mock/learner';
 import { toast } from '@/lib/toast';
 
@@ -11,9 +9,12 @@ const STATE = {
   backed_up: { label: 'Synced and verified', tone: 'good' },
 } as const satisfies Record<SyncState, { label: string; tone: 'warning' | 'info' | 'good' }>;
 
-/** Inventory 30: encrypted downloads and work waiting to sync. */
+/**
+ * Inventory 30: encrypted downloads and work waiting to sync. Maple can't download lessons to a
+ * device or queue work to sync yet, so real builds don't serve this page (PreviewScreen answers
+ * "Page not found"); sample builds draw it.
+ */
 export default function OfflineScreen() {
-  if (!mockData()) return <LiveOffline />;
   return (
     <PreviewScreen title="Offline" subtitle="Lessons and papers saved encrypted on this phone, and work waiting to sync">
       {(m) => {

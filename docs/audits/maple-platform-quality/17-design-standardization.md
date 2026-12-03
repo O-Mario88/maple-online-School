@@ -306,6 +306,12 @@ library's Our Environment the sample's cover and description and the design lear
 page 12). The generic `LiveLibraryItem` screen is deleted. Checked in a real export at 1440 and 375 wide as a
 learner (Our Environment; Our Changing Earth with no file or link; a missing id; Mark as Completed; opening the link).
 
+The Offline page has nothing to wire: its design is lessons and papers downloaded encrypted to the phone, the storage
+they use, and work waiting to sync, and Maple has no record of any of these, on the device or in the API. Real builds
+no longer serve it (Page not found, like Billing and Live Room), and the menu already left it out of real builds. The
+generic `LiveOffline` screen, which repeated the library's in-progress and assigned reading, is deleted. Sample builds
+keep the design. It comes back once the app can download lessons and queue work to sync.
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -343,7 +349,7 @@ learner (Our Environment; Our Changing Earth with no file or link; a missing id;
 | 33 | `/learn/lessons` | Learner | Design on the API | Wired (c46bc77) |
 | 34 | `/learn/library/[id]` | Learner | Design on the API | Wired (691579e) |
 | 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
-| 36 | `/learn/offline` | Learner | Generic screen on the API (not the design) | To wire |
+| 36 | `/learn/offline` | Learner | Not served (Page not found) | Waiting: lessons downloaded to the device and work queued to sync (no record in Maple yet) |
 | 37 | `/learn/paper` | Learner | Generic screen on the API (not the design) | To wire |
 | 38 | `/learn/passport` | Learner | Generic screen on the API (not the design) | To wire |
 | 39 | `/learn/past-papers` | Learner | Generic screen on the API (not the design) | To wire |
@@ -521,7 +527,7 @@ learner (Our Environment; Our Changing Earth with no file or link; a missing id;
 | `/learn/library/read` | learner | served | Focused (full screen) |
 | `/learn/live` | learner, teacher, parent, school, Maple staff | served | Learner (top bar) |
 | `/learn/live-room` | learner | not served | Focused (full screen) |
-| `/learn/offline` | learner | served | Learner (top bar) |
+| `/learn/offline` | learner | not served | Learner (top bar) |
 | `/learn/paper` | learner | served | Focused (full screen) |
 | `/learn/passport` | learner | served | Learner (top bar) |
 | `/learn/past-papers` | learner | served | Learner (top bar) |

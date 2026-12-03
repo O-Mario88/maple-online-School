@@ -41,6 +41,11 @@ describe('the routes a real build does not serve (T-06, D2)', () => {
     expect(isServed('/schools-network')).toBe(true);
   });
 
+  it('holds the offline page until lessons can be downloaded to the device', () => {
+    expect(isServed('/learn/offline')).toBe(false);
+    expect(isServed('/learn/offline', true)).toBe(true);
+  });
+
   it('serves everything in sample builds', () => {
     expect(isServed('/verify', true)).toBe(true);
   });

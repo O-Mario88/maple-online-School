@@ -289,26 +289,3 @@ export function LiveShorts() {
     </Screen>
   );
 }
-
-export function LiveOffline() {
-  const reading = useContinue(true);
-  const assigned = useAssignedReading();
-
-  return (
-    <Screen title="Saved & Assigned Reading" subtitle="Resources in progress and reading assigned by your teachers">
-      {reading.isPending || assigned.isPending ? <Loading label="Loading your reading list" /> : null}
-      <Card title="In progress" icon="book">
-        {(reading.data ?? []).length === 0 ? <Body muted>Open any book in the Digital Library to save it to your reading list.</Body> : null}
-        {(reading.data ?? []).map((b) => (
-          <Row key={b.item} icon="book" title={b.title} detail={`${b.content_type} · ${b.completion_percentage}%`} badge={<Badge label="In progress" tone="info" />} onPress={() => void openUrl(itemHref(b, MEDIA_URL))} />
-        ))}
-      </Card>
-      <Card title="Assigned reading" icon="clipboard">
-        {(assigned.data ?? []).length === 0 ? <Body muted>No assigned reading due right now.</Body> : null}
-        {(assigned.data ?? []).map((a) => (
-          <Row key={a.id} icon="clipboard" title={a.title} detail={a.note || a.content_type} onPress={() => void openUrl(itemHref(a, MEDIA_URL))} />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
