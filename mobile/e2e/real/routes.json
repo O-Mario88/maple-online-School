@@ -590,11 +590,6 @@
   "role": "STUDENT"
  },
  {
-  "route": "/learn/offline",
-  "url": "/learn/offline",
-  "role": "STUDENT"
- },
- {
   "route": "/learn/paper",
   "url": "/learn/paper",
   "role": "STUDENT"

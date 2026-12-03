@@ -23,7 +23,6 @@ import { commandTabs, isCommandRefPath } from '@/features/command/kit/CommandFra
 import { PortalTabBar, portalTabsFor } from '@/features/portal/PortalFrame';
 import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
-import { OfflineStrip } from './DesignOverlays';
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
 import { SignedInPhoneTop } from './PhoneTop';
 import { type FrameRule, FrameRuleContext } from './PortalScreen';
@@ -74,7 +73,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   // home, Academics, Messages and Settings, every school-admin and Command page (and the school dashboard),
   // and the teacher pages that draw the teacher top bar in any mode.
   const own = pageFrame(portal, path);
-  const learnerFrame = own === 'learner';
   const parentFrame = own === 'parent';
   const schoolFrame = own === 'school';
   const teacherFrame = own === 'teacher';
@@ -125,9 +123,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => ({ inShell: true, wide, contentWidth: centred ? pageWidth(beside) : undefined }),
     [wide, centred, beside],
   );
-  // The teacher references show neither the design overlays nor the shared tab bar: they have their own white one.
+  // The teacher references don't show the shared tab bar: they have their own white one.
   const teacherRef = (teacherFrame && designed) || layout === 'teacher';
-  const refScreen = ((learnerFrame || parentFrame || teacherFrame || schoolFrame) && designed) || layout !== null || liveRoom || pricingPage;
   // Design builds give parent mode (and the two school-admin references) the references' own phone tab bar.
   const portalTabs = designed ? (isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
 
@@ -140,7 +137,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <View style={[styles.frame, wide && !ownFrame && styles.frameWide]}>
           {learnerChrome ? sideWidth ? <LearnerSidebar /> : null : wide && !ownFrame ? <Sidebar /> : null}
           <View style={styles.content}>
-            {/* The page and its floating button sit above the offline strip, never on it. */}
             {/* Wide screens show the free-month strip on top; phones above the tab bar, clear of the notch. */}
             {wide && !liveRoom && !pricingPage ? <TrialStrip /> : null}
             {wide && !locked ? <AdBanner /> : null}
@@ -159,7 +155,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </View>
               ) : null}
             </View>
-            {refScreen ? null : <OfflineStrip />}
             {!wide && !locked ? <AdBanner /> : null}
             {!wide && !liveRoom && !pricingPage ? <TrialStrip /> : null}
           </View>

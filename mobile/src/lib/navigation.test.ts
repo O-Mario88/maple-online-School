@@ -281,6 +281,10 @@ describe('the learner menu', () => {
     expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'shorts', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
   });
 
+  test('has no Offline page: the library is where offline reading belongs', () => {
+    expect(items.map((i) => i.href)).not.toContain('/learn/offline');
+  });
+
   test('phone tabs are picked from the same list, not by position', () => {
     expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'subjects', 'lessons', 'library']);
   });

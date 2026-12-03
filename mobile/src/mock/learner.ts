@@ -221,19 +221,6 @@ export const mastery = [
   { subject: 'English', skills: [{ name: 'Letters', state: 'mastered' as MasteryState }, { name: 'Comprehension', state: 'mastered' as MasteryState }, { name: 'Composition', state: 'review' as MasteryState }] },
 ];
 
-export type SyncState = 'saved' | 'syncing' | 'backed_up';
-
-export const offline = {
-  usedMB: 412,
-  limitMB: 2048,
-  items: [
-    { id: 'o1', title: 'Quadratic equations (4 lessons)', kind: 'Videos', sizeMB: 310, state: 'backed_up' as SyncState },
-    { id: 'o2', title: 'UCE Mathematics 2025 Paper 1', kind: 'Past paper', sizeMB: 4, state: 'backed_up' as SyncState },
-    { id: 'o3', title: 'Genetics crosses worksheet (your draft)', kind: 'Homework', sizeMB: 2, state: 'saved' as SyncState },
-    { id: 'o4', title: 'Formal letter (submitted)', kind: 'Homework', sizeMB: 1, state: 'syncing' as SyncState },
-  ],
-};
-
 export const passport = {
   learner: 'Amina Nakato',
   id: 'MLP-UG-2026-004812',

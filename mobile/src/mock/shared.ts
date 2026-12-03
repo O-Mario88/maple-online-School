@@ -320,12 +320,6 @@ export const accounts = [
   },
 ];
 
-export const sync = {
-  online: false,
-  waiting: 3,
-  lastSynced: 'Today 07:42',
-};
-
 export const concern = {
   kinds: ['Someone made me feel unsafe', 'Bullying or unkind messages', 'Wrong or harmful content', 'Payment problem', 'Something else'],
   promise: 'A trained person reads every report within 24 hours. Safety reports go to the front of the queue.',

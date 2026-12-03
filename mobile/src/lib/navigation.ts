@@ -119,7 +119,6 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
       pricing,
       fees,
       curriculum,
-      p('offline', 'Offline', '/learn/offline', 'cloud'),
     ]),
   ],
   teacher: [
