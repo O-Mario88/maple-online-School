@@ -60,7 +60,7 @@ describe('libraryHubFrom', () => {
     item('b', { published_at: '2026-10-20T09:00:00Z' }),
     item('c', { owner_type: 'platform_admin', subject_name: '', language: 'fr', class_level_name: '' }),
   ];
-  const hub = libraryHubFrom({ items, continueReading: [progress('b', '40.00')], assigned: [assigned('c', true), assigned('a', false)], mediaBase: 'http://media' });
+  const hub = libraryHubFrom({ items, continueReading: [progress('b', '40.00')], assigned: [assigned('c', true), assigned('a', false)], apiBase: 'http://api' });
 
   it('turns each item into a book that opens its link, with no made-up views or ratings', () => {
     const b = hub.books.find((x) => x.id === 'b');

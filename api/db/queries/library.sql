@@ -46,7 +46,7 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
 
 -- name: ListLibraryItems :many
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
@@ -78,7 +78,7 @@ LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
 -- name: GetLibraryItem :one
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
@@ -170,12 +170,19 @@ FROM resources_contentengagement
 WHERE student_id = sqlc.arg(student_id) AND content_item_id = sqlc.arg(item_id);
 
 -- name: ContinueLearning :many
--- Items the student started and hasn't finished, most recent first.
+-- Items the student started, hasn't finished and can still see, most recent first.
 SELECT e.content_item_id, e.completion_percentage, e.last_position, e.last_accessed,
-       i.title, i.content_type, i.external_url, i.file, i.duration_seconds
+       i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.duration_seconds
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
-WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL
+WHERE e.student_id = sqlc.arg(student_id) AND NOT e.is_completed AND i.archived_at IS NULL
+  AND (i.uploaded_by_id = sqlc.arg(student_id)
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20;
 
@@ -219,7 +226,7 @@ WHERE content_item_id = sqlc.arg(item_id) AND target_class_id = sqlc.arg(class_i
 
 -- name: ClassReadingList :many
 -- Items shared with a class, with how many of its students have finished.
-SELECT i.id, i.title, i.content_type, i.external_url, i.file,
+SELECT i.id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        min(a.due_date)::timestamptz AS due_date, COALESCE(bool_or(a.assignment_type = 'required'), false)::boolean AS required,
        count(DISTINCT a.student_id) AS assigned,
        count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed
@@ -228,16 +235,31 @@ JOIN resources_contentitem i ON i.id = r.content_item_id AND i.archived_at IS NU
 LEFT JOIN resources_contentassignment a ON a.content_item_id = i.id AND a.target_class_id = r.target_class_id AND a.is_active
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE r.target_class_id = $1
-GROUP BY i.id, i.title, i.content_type, i.external_url, i.file
+GROUP BY i.id, i.title, i.content_type, i.external_url
 ORDER BY min(a.due_date) NULLS LAST, i.title;
 
 -- name: AssignedReading :many
 -- Active reading assigned to these learners, with each one's progress.
 SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
-       i.id AS item_id, i.title, i.content_type, i.external_url, i.file,
+       i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
 JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE a.is_active AND a.student_id = ANY(sqlc.arg(learner_ids)::bigint[])
 ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title;
+
+-- ---- files Maple holds ------------------------------------------------------------
+
+-- name: SaveLibraryFile :exec
+-- An item's file, replacing the one it had.
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
+VALUES (sqlc.arg(item_id), sqlc.arg(content_type), sqlc.arg(size_bytes), sqlc.arg(sha256), sqlc.arg(storage_key), sqlc.arg(uploaded_by))
+ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
+    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now();
+
+-- name: LibraryFile :one
+-- The file of an item that is still in the library.
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_files f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1;

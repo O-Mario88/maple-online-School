@@ -25,12 +25,12 @@ const base: LibraryItem = {
 };
 
 describe('itemHref', () => {
-  it('opens the link, or an uploaded file from the media server', () => {
-    expect(itemHref(base, 'http://media.test')).toBe('https://example.org/a');
-    expect(itemHref({ ...base, external_url: '', file_url: '/media/content/a.pdf' }, 'http://media.test/')).toBe(
-      'http://media.test/media/content/a.pdf',
-    );
-    expect(itemHref({ ...base, external_url: '' }, 'http://media.test')).toBeNull();
+  const signed = '/api/v1/library/items/a/file/?exp=1&sig=ab';
+  it('opens the file Maple holds by its signed link on the API, else the web address', () => {
+    expect(itemHref(base, 'http://api.test')).toBe('https://example.org/a');
+    expect(itemHref({ ...base, external_url: '', file_url: signed }, 'http://api.test/')).toBe(`http://api.test${signed}`);
+    expect(itemHref({ ...base, file_url: signed }, 'http://api.test')).toBe(`http://api.test${signed}`);
+    expect(itemHref({ ...base, external_url: '' }, 'http://api.test')).toBeNull();
   });
 });
 

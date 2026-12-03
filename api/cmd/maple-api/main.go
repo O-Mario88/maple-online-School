@@ -103,7 +103,7 @@ func run() error {
 	allowance := access.NewLiveAllowance(pool)
 	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), allowance, signedIn)
 	fees := finance.NewHandler(finance.NewPostgresStore(pool), signedIn, payments(cfg.Finance))
-	shelf := library.NewHandler(library.NewPostgresStore(pool), signedIn)
+	shelf := library.NewHandler(library.NewPostgresStore(pool), signedIn, library.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)})
 	households := family.NewHandler(family.NewPostgresStore(pool), signedIn)
 	notes := inbox.NewHandler(inbox.NewPostgresStore(pool), signedIn)
 	watch := insights.NewHandler(insights.NewPostgresStore(pool), signedIn)

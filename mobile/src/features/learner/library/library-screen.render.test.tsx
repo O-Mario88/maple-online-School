@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { libraryHubFrom } from '@/lib/library/hub-from-api';
 
-const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], mediaBase: '' });
+const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], apiBase: '' });
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
 jest.mock('@/lib/auth/auth-context', () => ({

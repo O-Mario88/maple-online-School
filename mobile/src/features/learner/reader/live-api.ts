@@ -7,7 +7,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { api, API_URL } from '@/lib/api/client';
-import { MEDIA_URL } from '@/lib/library/library';
 import { useLibrary } from '@/lib/library/queries';
 
 import { liveBookFrom, type LiveBook } from './live-book';
@@ -40,7 +39,7 @@ export function useLiveBook(id: string): { pending: boolean; error: Error | null
   });
   const library = useLibrary('');
   const book = useMemo(
-    () => (item.data && progress.data ? liveBookFrom({ item: item.data, progress: progress.data, library: library.data ?? [], apiBase: API_URL, mediaBase: MEDIA_URL }) : null),
+    () => (item.data && progress.data ? liveBookFrom({ item: item.data, progress: progress.data, library: library.data ?? [], apiBase: API_URL }) : null),
     [item.data, progress.data, library.data],
   );
   return {

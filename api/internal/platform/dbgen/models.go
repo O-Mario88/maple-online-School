@@ -776,6 +776,16 @@ type LessonsLessonrecording struct {
 	LessonID  int64
 }
 
+type LibraryFile struct {
+	ItemID      pgtype.UUID
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+	UploadedBy  int64
+	CreatedAt   pgtype.Timestamptz
+}
+
 type LiveReservation struct {
 	ID        int64
 	SessionID pgtype.Int8

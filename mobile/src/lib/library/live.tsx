@@ -7,10 +7,10 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ErrorText } from '@/components/ui';
 import { Maple } from '@/constants/maple';
+import { API_URL } from '@/lib/api/client';
 
 import type { LibraryHub } from './hub';
 import { libraryHubFrom } from './hub-from-api';
-import { MEDIA_URL } from './library';
 import { useAssignedReading, useContinue, useLibrary } from './queries';
 
 const HERO = require('@/assets/images/library-hero.jpg') as number;
@@ -23,7 +23,7 @@ export function useLiveLibraryHub(): { pending: boolean; error: Error | null; hu
   const hub = useMemo(
     () =>
       items.data && unfinished.data && assigned.data
-        ? { ...libraryHubFrom({ items: items.data, continueReading: unfinished.data, assigned: assigned.data, mediaBase: MEDIA_URL }), hero: HERO }
+        ? { ...libraryHubFrom({ items: items.data, continueReading: unfinished.data, assigned: assigned.data, apiBase: API_URL }), hero: HERO }
         : null,
     [items.data, unfinished.data, assigned.data],
   );

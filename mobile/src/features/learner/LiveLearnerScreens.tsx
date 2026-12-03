@@ -8,7 +8,8 @@ import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/querie
 import { studentWork } from '@/lib/learning/work';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { useLessons } from '@/lib/lessons/queries';
-import { itemHref, MEDIA_URL } from '@/lib/library/library';
+import { itemHref } from '@/lib/library/library';
+import { API_URL } from '@/lib/api/client';
 import { useAssignedReading, useContinue, useLibrary } from '@/lib/library/queries';
 import { useNetFeed, useReact } from '@/lib/network/feed-queries';
 import { mySubjects, termAverage } from '@/lib/reports/marks';
@@ -127,7 +128,7 @@ export function LivePlan() {
             icon="book"
             title={b.title}
             detail={`${b.content_type} · ${b.completion_percentage}%`}
-            onPress={() => void openUrl(itemHref(b, MEDIA_URL))}
+            onPress={() => void openUrl(itemHref(b, API_URL))}
           />
         ))}
       </Card>
@@ -220,7 +221,7 @@ export function LivePastPapers() {
             icon="doc"
             title={it.title}
             detail={[it.subject, it.class_level_name].filter(Boolean).join(' · ')}
-            onPress={() => void openUrl(itemHref(it, MEDIA_URL))}
+            onPress={() => void openUrl(itemHref(it, API_URL))}
           />
         ))}
       </Card>
@@ -278,12 +279,12 @@ export function LiveShorts() {
       <Card title="Assigned by your teachers" icon="sparkle">
         {(assigned.data ?? []).length === 0 ? <Body muted>No assigned revision clips right now.</Body> : null}
         {(assigned.data ?? []).map((a) => (
-          <Row key={a.id} icon="play" title={a.title} detail={[a.content_type, a.note].filter(Boolean).join(' · ')} onPress={() => void openUrl(itemHref(a, MEDIA_URL))} />
+          <Row key={a.id} icon="play" title={a.title} detail={[a.content_type, a.note].filter(Boolean).join(' · ')} onPress={() => void openUrl(itemHref(a, API_URL))} />
         ))}
       </Card>
       <Card title="Library revision items" icon="library">
         {items.slice(0, 10).map((it) => (
-          <Row key={it.id} icon="book" title={it.title} detail={[it.subject, it.class_level_name].filter(Boolean).join(' · ')} onPress={() => void openUrl(itemHref(it, MEDIA_URL))} />
+          <Row key={it.id} icon="book" title={it.title} detail={[it.subject, it.class_level_name].filter(Boolean).join(' · ')} onPress={() => void openUrl(itemHref(it, API_URL))} />
         ))}
       </Card>
     </Screen>

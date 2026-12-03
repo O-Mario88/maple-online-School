@@ -3,9 +3,10 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Te
 
 import { Icon } from '@/components/icon';
 import { useShell } from '@/components/ui';
+import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import type { IconName } from '@/lib/icons';
-import { dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, MEDIA_URL, typeLabel } from '@/lib/library/library';
+import { dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from '@/lib/library/library';
 import { useAssignedReading, useContinue, useLibrary, useRecordProgress } from '@/lib/library/queries';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
@@ -35,7 +36,7 @@ const tileFor = (type: string) => TILE[type] ?? OTHER;
 type Openable = { external_url: string; file_url: string | null };
 
 async function openItem(item: Openable) {
-  const href = itemHref(item, MEDIA_URL);
+  const href = itemHref(item, API_URL);
   if (!href) {
     toast('This item has no file or link yet.');
     return;

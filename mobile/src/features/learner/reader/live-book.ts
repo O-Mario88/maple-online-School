@@ -1,7 +1,7 @@
 /**
- * A library item from the API as the book reader draws it. Maple keeps items as a file or a link,
- * not written-out pages, so the reader shows the item's head (cover, title, format, who uploaded
- * it and the learner's progress), opens the file or link, and lists other items in its subject.
+ * A library item from the API as the book reader draws it: the item's head (cover, title, format, who
+ * uploaded it and the learner's progress), the book's pages when Maple holds it as a PDF (or else its
+ * web address to open), and other items in its subject.
  * Chapters, highlights, notes, bookmarks, read aloud, quizzes and reading tools have no record and
  * stay out.
  */
@@ -41,6 +41,8 @@ export interface LiveBook {
   icon: IconName;
   /** The file or link it opens, or none. */
   href: string | null;
+  /** The book Maple holds (a PDF), which Maple's reader draws page by page; none for a web address. */
+  file: string | null;
   /** Where it opens, in words, or none when there is nothing to open. */
   opensAt: string | null;
   /** The open button's words. */
@@ -57,14 +59,14 @@ interface LiveBookSources {
   item: LibraryItem;
   progress: Progress;
   library: readonly LibraryItem[];
-  /** Where the API serves pictures from, and uploaded files. */
+  /** Where the API serves pictures and item files from. */
   apiBase: string;
-  mediaBase: string;
 }
 
 const meta = (i: LibraryItem) => [typeLabel(i.content_type), shelfLevel(i.class_level_name)].filter(Boolean).join(SEP);
 
 function opensAt(item: LibraryItem): string | null {
+  if (item.file_url) return 'Opens the uploaded file';
   if (item.external_url) {
     try {
       return `Opens on ${new URL(item.external_url).host}`;
@@ -72,7 +74,7 @@ function opensAt(item: LibraryItem): string | null {
       return 'Opens its link';
     }
   }
-  return item.file_url ? 'Opens the uploaded file' : null;
+  return null;
 }
 
 function percentOf(p: Progress): number {
@@ -81,7 +83,7 @@ function percentOf(p: Progress): number {
   return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
 }
 
-export function liveBookFrom({ item, progress, library, apiBase, mediaBase }: LiveBookSources): LiveBook {
+export function liveBookFrom({ item, progress, library, apiBase }: LiveBookSources): LiveBook {
   const format = typeLabel(item.content_type);
   const related = item.subject_name ? library.filter((i) => i.id !== item.id && i.subject_name === item.subject_name).slice(0, RELATED) : [];
   return {
@@ -93,7 +95,8 @@ export function liveBookFrom({ item, progress, library, apiBase, mediaBase }: Li
     about: item.description,
     cover: item.cover ? { uri: `${apiBase}${item.cover}` } : null,
     icon: ICON[item.content_type] ?? 'doc',
-    href: itemHref(item, mediaBase),
+    href: itemHref(item, apiBase),
+    file: item.file_url ? itemHref({ file_url: item.file_url, external_url: '' }, apiBase) : null,
     opensAt: opensAt(item),
     open: item.content_type === 'video' ? 'Play Video' : `Open ${format}`,
     percent: percentOf(progress),

@@ -39,6 +39,17 @@ func (s *Signer) valid(id string, exp int64, sig string, now time.Time) bool {
 	return now.Unix() <= exp && hmac.Equal([]byte(sig), []byte(s.mac(id, exp)))
 }
 
+// Query is the signed query ("exp=…&sig=…") for id, for links other packages serve.
+func (s *Signer) Query(id string, now time.Time) string {
+	exp, sig := s.sign(id, now)
+	return "exp=" + strconv.FormatInt(exp, 10) + "&sig=" + sig
+}
+
+// Valid reports whether a link's exp and sig were signed for id and haven't expired at now.
+func (s *Signer) Valid(id string, exp int64, sig string, now time.Time) bool {
+	return s.valid(id, exp, sig, now)
+}
+
 // URL is the signed path to an image, relative to the API.
 func (s *Signer) URL(id string, now time.Time) string {
 	exp, sig := s.sign(id, now)

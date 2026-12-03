@@ -22,7 +22,6 @@ import (
 
 const (
 	foreignKeyViolation = "23503"
-	mediaPrefix         = "/media/" // where files uploaded before the move were served
 )
 
 // ProgressInput is one progress report from a learner.
@@ -234,8 +233,8 @@ func toProgress(r dbgen.LearnerItemProgressRow) Progress {
 	}
 }
 
-func (s *PostgresStore) Continue(ctx context.Context, studentID int64) ([]Continue, error) {
-	rows, err := s.q.ContinueLearning(ctx, studentID)
+func (s *PostgresStore) Continue(ctx context.Context, v Viewer) ([]Continue, error) {
+	rows, err := s.q.ContinueLearning(ctx, dbgen.ContinueLearningParams{StudentID: v.UserID, MemberSchools: v.Members, ClassIds: v.Classes})
 	if err != nil {
 		return nil, fmt.Errorf("continue list: %w", err)
 	}
@@ -243,7 +242,7 @@ func (s *PostgresStore) Continue(ctx context.Context, studentID int64) ([]Contin
 	for _, r := range rows {
 		out = append(out, Continue{
 			Item: uuidString(r.ContentItemID), Title: r.Title, ContentType: r.ContentType, ExternalURL: r.ExternalUrl,
-			FileURL: fileURL(r.File), DurationSeconds: optInt(r.DurationSeconds), CompletionPercentage: decimal(r.CompletionPercentage),
+			hasFile: r.HasFile, DurationSeconds: optInt(r.DurationSeconds), CompletionPercentage: decimal(r.CompletionPercentage),
 			LastPosition: r.LastPosition, LastAccessed: optTime(r.LastAccessed),
 		})
 	}
@@ -256,7 +255,7 @@ func toItem(r dbgen.GetLibraryItemRow) Item {
 	return Item{
 		ID: uuidString(r.ID), Title: r.Title, Description: r.Description, ContentType: r.ContentType, OwnerType: r.OwnerType,
 		VisibilityScope: r.VisibilityScope, PublicationStatus: r.PublicationStatus, ModerationStatus: r.ModerationStatus,
-		RejectionReason: r.RejectionReason, FileURL: fileURL(r.File), ExternalURL: r.ExternalUrl,
+		RejectionReason: r.RejectionReason, hasFile: r.HasFile, ExternalURL: r.ExternalUrl,
 		DurationSeconds: optInt(r.DurationSeconds), Language: r.Language, IsFeatured: r.IsFeatured,
 		CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time, PublishedAt: optTime(r.PublishedAt),
 		ClassLevel: optID(r.ClassLevelID), OwnerInstitution: optID(r.OwnerInstitutionID), Subject: optID(r.SubjectID),
@@ -320,14 +319,6 @@ func cover(key string) *string {
 	return &u
 }
 
-func fileURL(t pgtype.Text) *string {
-	if !t.Valid || t.String == "" {
-		return nil
-	}
-	u := mediaPrefix + t.String
-	return &u
-}
-
 func text(s *string) pgtype.Text {
 	if s == nil {
 		return pgtype.Text{}
@@ -361,4 +352,26 @@ func optTime(t pgtype.Timestamptz) *time.Time {
 		return nil
 	}
 	return &t.Time
+}
+
+// ---- files ---------------------------------------------------------------------------
+
+func (s *PostgresStore) SaveFile(ctx context.Context, item pgtype.UUID, by int64, f StoredFile) error {
+	if err := s.q.SaveLibraryFile(ctx, dbgen.SaveLibraryFileParams{
+		ItemID: item, ContentType: f.ContentType, SizeBytes: int32(f.Size), Sha256: f.SHA256, StorageKey: f.Key, UploadedBy: by, // #nosec G115 -- at most maxFileBytes
+	}); err != nil {
+		return fmt.Errorf("save file: %w", err)
+	}
+	return nil
+}
+
+func (s *PostgresStore) File(ctx context.Context, item pgtype.UUID) (StoredFile, error) {
+	r, err := s.q.LibraryFile(ctx, item)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StoredFile{}, ErrNotFound
+	}
+	if err != nil {
+		return StoredFile{}, fmt.Errorf("get file: %w", err)
+	}
+	return StoredFile{ContentType: r.ContentType, Size: int(r.SizeBytes), SHA256: r.Sha256, Key: r.StorageKey}, nil
 }

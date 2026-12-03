@@ -3,13 +3,15 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { Tap } from '@/components/ui/controls';
 import { type Home } from '@/features/learner/home/HomeFrame';
 import { frameBody } from '@/features/learner/home/frameBody';
 
-import { BackToLibrary, BookTop, BLUE, Contents, LINE, LiveBookTop, LiveOpen, NAVY, PageView, ReadAloud, ReaderBar, WHITE } from './ReaderBody';
+import { BackToLibrary, BookTop, BLUE, Contents, LINE, LiveBookBar, LiveBookTop, LiveContents, LiveOpen, NAVY, PageView, ReadAloud, ReaderBar, WHITE } from './ReaderBody';
 import { ActivityModal, hasLiveSide, LiveSide, QuizModal, SidePanel } from './ReaderPanel';
 import type { LiveBook } from './live-book';
 import type { Reader } from './useBookReader';
+import type { LiveReading } from './useLiveReading';
 import { Maple } from '@/constants/maple';
 
 /** The reference is 1536 wide; the learner sidebar is 187 and the header 54. */
@@ -111,23 +113,42 @@ export function ReaderPhone({ x, h }: { x: Reader; h: Home }) {
 
 interface LiveReaderProps {
   b: LiveBook;
+  /** The book's pages when Maple holds it and this build draws them; otherwise the item opens from a button. */
+  reading: LiveReading | null;
   onOpen: () => void;
   onComplete: () => void;
   saving: boolean;
 }
 
-/** The desktop reader for a library item from the API: its head, where it opens, and the side panel when it has one. */
-export function LiveReaderDesk({ b, onOpen, onComplete, saving }: LiveReaderProps) {
+/**
+ * The desktop reader for a library item from the API: its head, its contents and pages when Maple holds the
+ * book (or else where it opens), and the side panel when it has one.
+ */
+export function LiveReaderDesk({ b, reading, onOpen, onComplete, saving }: LiveReaderProps) {
   return (
     <View style={styles.canvas}>
       <View style={styles.body}>
         <LiveBookTop b={b} onComplete={onComplete} saving={saving} />
         <View style={styles.cols}>
-          <View style={[styles.card, styles.reader]}>
-            <View style={styles.phoneBar}>
-              <BackToLibrary />
+          {reading && reading.contents.length > 0 ? (
+            <View style={[styles.card, styles.contents]}>
+              <LiveContents contents={reading.contents} page={reading.page} onPick={reading.turnTo} />
             </View>
-            <LiveOpen b={b} onOpen={onOpen} />
+          ) : null}
+          <View style={[styles.card, styles.reader]}>
+            {reading ? (
+              <>
+                <LiveBookBar page={reading.page} pages={reading.pages} onTurn={reading.turnTo} onZoom={reading.zoom} />
+                {reading.view}
+              </>
+            ) : (
+              <>
+                <View style={styles.phoneBar}>
+                  <BackToLibrary />
+                </View>
+                <LiveOpen b={b} onOpen={onOpen} />
+              </>
+            )}
           </View>
           {hasLiveSide(b) ? (
             <View style={[styles.card, styles.side]}>
@@ -140,13 +161,44 @@ export function LiveReaderDesk({ b, onOpen, onComplete, saving }: LiveReaderProp
   );
 }
 
-/** The phone reader for a library item from the API. */
-export function LiveReaderPhone({ b, onOpen, onComplete, saving }: LiveReaderProps) {
+/** The phone reader for a library item from the API: a contents drawer and the pages when Maple holds the book. */
+export function LiveReaderPhone({ b, reading, onOpen, onComplete, saving }: LiveReaderProps) {
+  const [contents, setContents] = useState(false);
   return (
     <View style={styles.phoneRoot}>
       <ScrollView contentContainerStyle={styles.phone}>
         <LiveBookTop b={b} onComplete={onComplete} saving={saving} phone />
-        <LiveOpen b={b} onOpen={onOpen} phone />
+        {reading && reading.contents.length > 0 ? (
+          <>
+            <View style={styles.phoneBar}>
+              <Tap style={styles.contentsBtn} onPress={() => setContents((c) => !c)} label="Book contents" selected={contents}>
+                <Icon name="listBullet" size={16} color={NAVY} />
+                <Text style={styles.contentsText}>Contents</Text>
+                <Icon name={contents ? 'chevronDown' : 'chevronRight'} size={14} color={NAVY} />
+              </Tap>
+            </View>
+            {contents ? (
+              <View style={[styles.card, styles.phoneCard]}>
+                <LiveContents
+                  contents={reading.contents}
+                  page={reading.page}
+                  onPick={(p) => {
+                    reading.turnTo(p);
+                    setContents(false);
+                  }}
+                />
+              </View>
+            ) : null}
+          </>
+        ) : null}
+        {reading ? (
+          <>
+            <LiveBookBar page={reading.page} pages={reading.pages} onTurn={reading.turnTo} onZoom={reading.zoom} phone />
+            {reading.view}
+          </>
+        ) : (
+          <LiveOpen b={b} onOpen={onOpen} phone />
+        )}
         {hasLiveSide(b) ? <LiveSide b={b} /> : null}
       </ScrollView>
     </View>

@@ -5573,6 +5573,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/items/{id}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** The item's PDF, for whoever holds a valid signed link (no session needed; never cached) */
+        get: {
+            parameters: {
+                query: {
+                    exp: number;
+                    sig: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /** Upload the PDF an item opens, replacing any it had (the person who added the item) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/pdf": string;
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The item, with a signed link to its file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryItem"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The file is over 50 MB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The file is not a PDF */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/items/{id}/moderate/": {
         parameters: {
             query?: never;
@@ -11038,6 +11130,7 @@ export interface components {
             publication_status: string;
             moderation_status: string;
             rejection_reason: string;
+            /** @description A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none */
             file_url: string | null;
             external_url: string;
             duration_seconds?: number | null;
@@ -11107,6 +11200,7 @@ export interface components {
             title: string;
             content_type: string;
             external_url: string;
+            /** @description A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none */
             file_url: string | null;
             /** Format: date-time */
             due_date: string | null;
@@ -11124,6 +11218,7 @@ export interface components {
             title: string;
             content_type: string;
             external_url: string;
+            /** @description A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none */
             file_url: string | null;
             required: boolean;
             note: string;
@@ -11163,6 +11258,7 @@ export interface components {
             title: string;
             content_type: string;
             external_url: string;
+            /** @description A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none */
             file_url: string | null;
             duration_seconds?: number | null;
             completion_percentage: string;

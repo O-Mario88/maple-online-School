@@ -9,6 +9,7 @@ import { readerFor } from '@/features/learner/reader/readerFor';
 import { LiveReaderDesk, LiveReaderPhone, READER_REF_WIDTH, READER_TRIM, ReaderDesk, ReaderPhone } from '@/features/learner/reader/ReaderViews';
 import { useBookReader } from '@/features/learner/reader/useBookReader';
 import { useLiveBook } from '@/features/learner/reader/live-api';
+import { useLiveReading } from '@/features/learner/reader/useLiveReading';
 import type { LiveBook } from '@/features/learner/reader/live-book';
 import { useRecordProgress } from '@/lib/library/queries';
 import { toast } from '@/lib/toast';
@@ -39,8 +40,9 @@ export default function LibraryReaderScreen() {
 }
 
 /**
- * A real build: the library item from the API in the reader's design. Opening it records a visit and
- * opens its file or link; Mark as Completed records it finished.
+ * A real build: the library item from the API in the reader's design. A book Maple holds is read page by
+ * page inside the reader (recording the visit and the learner's page); a web address opens from the
+ * reader's button and records a visit. Mark as Completed records it finished.
  */
 function LiveReader({ id }: { id: string }) {
   const { pending, error, missing, book, retry } = useLiveBook(id);
@@ -60,6 +62,7 @@ function LiveReader({ id }: { id: string }) {
 function LiveReaderView({ b }: { b: LiveBook }) {
   const { wide } = useShell();
   const record = useRecordProgress();
+  const reading = useLiveReading(b);
   const open = async () => {
     if (!b.href) return;
     // A visit, with no progress of its own (completion never goes down), keeping the learner's place.
@@ -75,7 +78,7 @@ function LiveReaderView({ b }: { b: LiveBook }) {
       { item: b.id, completion: 100, position: b.lastPosition },
       { onSuccess: () => toast('Marked as completed in your library.'), onError: (e) => toast(e.message) },
     );
-  const props = { b, onOpen: () => void open(), onComplete: complete, saving: record.isPending };
+  const props = { b, reading, onOpen: () => void open(), onComplete: complete, saving: record.isPending };
   if (!wide) return <LiveReaderPhone {...props} />;
   return (
     <PageScroll style={styles.bg}>

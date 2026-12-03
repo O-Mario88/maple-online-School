@@ -34,23 +34,26 @@ type Store interface {
 	Archive(ctx context.Context, by int64, item Item) error
 	SaveProgress(ctx context.Context, studentID int64, p ProgressInput) (Progress, error)
 	ItemProgress(ctx context.Context, studentID int64, item pgtype.UUID) (Progress, error)
-	Continue(ctx context.Context, studentID int64) ([]Continue, error)
+	Continue(ctx context.Context, v Viewer) ([]Continue, error)
 	ClassOwner(ctx context.Context, classID int64) (school, teacher int64, err error)
 	ShareWithClass(ctx context.Context, sh Share) (int64, error)
 	UnshareFromClass(ctx context.Context, item Item, classID, by int64) error
 	ReadingList(ctx context.Context, classID int64) ([]ReadingRow, error)
 	AssignedReading(ctx context.Context, learners []int64) ([]Assigned, error)
 	StudyNext(ctx context.Context, student int64, asOf time.Time) ([]StudyTopic, error)
+	SaveFile(ctx context.Context, item pgtype.UUID, by int64, f StoredFile) error
+	File(ctx context.Context, item pgtype.UUID) (StoredFile, error)
 }
 
 // Handler serves the library.
 type Handler struct {
 	store       Store
 	requireUser func(http.Handler) http.Handler
+	files       Files
 }
 
-func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{store: store, requireUser: requireUser}
+func NewHandler(store Store, requireUser func(http.Handler) http.Handler, files Files) *Handler {
+	return &Handler{store: store, requireUser: requireUser, files: files}
 }
 
 // Mount registers the routes. Everything under /api/v1/library/ is Go's.
@@ -71,7 +74,10 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"classes/{class}/reading-list/", h.readingList)
 		r.Get(prefix+"assigned/", h.assigned)
 		r.Get(prefix+"study-next/", h.studyNext)
+		r.Put(itemsPrefix+"{id}/file/", h.putFile)
 	})
+	// The signed link is the key to a file, so a browser can open it without a session.
+	r.Get(itemsPrefix+"{id}/file/", h.serveFile)
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
 	})
@@ -129,7 +135,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "list items", err)
 		return
 	}
-	httpx.WritePage(w, r, page, count, items)
+	httpx.WritePage(w, r, page, count, h.signItems(items))
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
@@ -138,7 +144,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if item, ok := h.visible(w, r, v, chi.URLParam(r, "id")); ok {
-		httpx.WriteJSON(w, http.StatusOK, item)
+		httpx.WriteJSON(w, http.StatusOK, h.signItem(item))
 	}
 }
 
@@ -318,11 +324,17 @@ func (h *Handler) itemProgress(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) continueList(w http.ResponseWriter, r *http.Request) {
-	user := identity.UserFrom(r.Context())
-	rows, err := h.store.Continue(r.Context(), user.ID)
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	rows, err := h.store.Continue(r.Context(), v)
 	if err != nil {
 		serverError(w, "continue list", err)
 		return
+	}
+	for i := range rows {
+		rows[i].FileURL = h.fileLink(rows[i].Item, rows[i].hasFile)
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(rows), "next": nil, "previous": nil, "results": rows})
 }
@@ -348,7 +360,7 @@ func (h *Handler) respond(w http.ResponseWriter, r *http.Request, v Viewer, item
 		serverError(w, "reload item", err)
 		return
 	}
-	httpx.WriteJSON(w, status, item)
+	httpx.WriteJSON(w, status, h.signItem(item))
 }
 
 func writeFailed(w http.ResponseWriter, err error, action string) bool {

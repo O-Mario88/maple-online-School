@@ -13,6 +13,7 @@ import type { Block } from '@/mock/book-reader';
 
 import { EnvironmentArt } from './ReaderArt';
 import { lastOpenedLabel, type LiveBook } from './live-book';
+import type { ContentsEntry } from './pdf-book';
 import { clock } from './reader';
 import type { Reader } from './useBookReader';
 import { Maple } from '@/constants/maple';
@@ -207,6 +208,58 @@ export function LiveOpen({ b, onOpen, phone = false }: { b: LiveBook; onOpen: ()
           <Text style={[styles.para, Type.body]}>This item has no file or link yet. Ask the teacher who shared it.</Text>
         )}
       </View>
+    </View>
+  );
+}
+
+interface LiveBookBarProps {
+  page: number;
+  /** The book's pages, or 0 while it loads. */
+  pages: number;
+  onTurn: (page: number) => void;
+  onZoom: (direction: 1 | -1) => void;
+  phone?: boolean;
+}
+
+/** The bar over a book Maple holds: back to the library, page turns and zoom. */
+export function LiveBookBar({ page, pages, onTurn, onZoom, phone = false }: LiveBookBarProps) {
+  const first = page <= 1;
+  const last = pages === 0 || page >= pages;
+  return (
+    <View style={styles.bar}>
+      {phone ? null : <BackToLibrary />}
+      {phone ? null : <View style={styles.flex} />}
+      <View style={[styles.pager, phone && styles.pagerPhone]}>
+        <Tap onPress={() => onTurn(page - 1)} label="Previous page" disabled={first}>
+          <Icon name="arrowLeft" size={18} color={first ? Maple.blueLine : NAVY} />
+        </Tap>
+        <Text style={styles.pageText}>{pages ? `${page} of ${pages}` : '…'}</Text>
+        <Tap onPress={() => onTurn(page + 1)} label="Next page" disabled={last}>
+          <Icon name="arrowRight" size={18} color={last ? Maple.blueLine : NAVY} />
+        </Tap>
+      </View>
+      <View style={styles.flex} />
+      <IconBtn icon="plus" label="Zoom in" onPress={() => onZoom(1)} />
+      <IconBtn icon="minus" label="Zoom out" onPress={() => onZoom(-1)} />
+    </View>
+  );
+}
+
+/** The book's own contents (from its outline): units and their chapters; the one being read is marked. */
+export function LiveContents({ contents, page, onPick }: { contents: readonly ContentsEntry[]; page: number; onPick: (page: number) => void }) {
+  const current = contents.reduce<ContentsEntry | null>((at, c) => (c.page <= page && (!at || c.page >= at.page) ? c : at), null);
+  return (
+    <View style={styles.contents}>
+      <Text style={styles.contentsTitle}>Book Contents</Text>
+      {contents.map((c) => {
+        const on = c === current;
+        return (
+          <Tap key={`${c.page}-${c.title}`} style={[c.depth ? styles.chapter : styles.unitHead, on && styles.chapterOn]} onPress={() => onPick(c.page)} label={`${c.title}, page ${c.page}`} selected={on}>
+            <Icon name={c.depth ? 'book' : 'listBullet'} size={c.depth ? 19 : 15} color={on ? BLUE : NAVY} />
+            <Text style={[c.depth ? styles.chapterText : styles.unitTitle, on && styles.chapterTextOn]}>{c.title}</Text>
+          </Tap>
+        );
+      })}
     </View>
   );
 }

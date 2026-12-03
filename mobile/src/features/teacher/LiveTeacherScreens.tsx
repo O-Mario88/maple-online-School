@@ -10,7 +10,8 @@ import { useAssignments, useCreateAssignment } from '@/lib/learning/queries';
 import { lessonWhen } from '@/lib/lessons/lessons';
 import { providerFor } from '@/lib/lessons/live';
 import { useAddLiveSession, useLessons, useLiveSessions, usePlanLesson, usePublishLesson } from '@/lib/lessons/queries';
-import { itemHref, MEDIA_URL } from '@/lib/library/library';
+import { itemHref } from '@/lib/library/library';
+import { API_URL } from '@/lib/api/client';
 import { useAddItem, useLibrary, useShareWithClass } from '@/lib/library/queries';
 import { useClasses } from '@/lib/school/queries';
 import { useSlots, useTerms } from '@/lib/school/timetable-queries';
@@ -456,7 +457,7 @@ export function LiveTeacherLibrary() {
                 />
               ) : undefined
             }
-            onPress={() => void openUrl(itemHref(it, MEDIA_URL))}
+            onPress={() => void openUrl(itemHref(it, API_URL))}
           />
         ))}
       </Card>

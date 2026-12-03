@@ -62,7 +62,7 @@ func (q *Queries) AssignItemToClass(ctx context.Context, arg AssignItemToClassPa
 
 const assignedReading = `-- name: AssignedReading :many
 SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
-       i.id AS item_id, i.title, i.content_type, i.external_url, i.file,
+       i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
 JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL
@@ -82,7 +82,7 @@ type AssignedReadingRow struct {
 	Title          string
 	ContentType    string
 	ExternalUrl    string
-	File           pgtype.Text
+	HasFile        bool
 	Completion     pgtype.Numeric
 	IsCompleted    bool
 }
@@ -108,7 +108,7 @@ func (q *Queries) AssignedReading(ctx context.Context, learnerIds []int64) ([]As
 			&i.Title,
 			&i.ContentType,
 			&i.ExternalUrl,
-			&i.File,
+			&i.HasFile,
 			&i.Completion,
 			&i.IsCompleted,
 		); err != nil {
@@ -123,7 +123,7 @@ func (q *Queries) AssignedReading(ctx context.Context, learnerIds []int64) ([]As
 }
 
 const classReadingList = `-- name: ClassReadingList :many
-SELECT i.id, i.title, i.content_type, i.external_url, i.file,
+SELECT i.id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        min(a.due_date)::timestamptz AS due_date, COALESCE(bool_or(a.assignment_type = 'required'), false)::boolean AS required,
        count(DISTINCT a.student_id) AS assigned,
        count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed
@@ -132,7 +132,7 @@ JOIN resources_contentitem i ON i.id = r.content_item_id AND i.archived_at IS NU
 LEFT JOIN resources_contentassignment a ON a.content_item_id = i.id AND a.target_class_id = r.target_class_id AND a.is_active
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE r.target_class_id = $1
-GROUP BY i.id, i.title, i.content_type, i.external_url, i.file
+GROUP BY i.id, i.title, i.content_type, i.external_url
 ORDER BY min(a.due_date) NULLS LAST, i.title
 `
 
@@ -141,7 +141,7 @@ type ClassReadingListRow struct {
 	Title       string
 	ContentType string
 	ExternalUrl string
-	File        pgtype.Text
+	HasFile     bool
 	DueDate     pgtype.Timestamptz
 	Required    bool
 	Assigned    int64
@@ -163,7 +163,7 @@ func (q *Queries) ClassReadingList(ctx context.Context, targetClassID pgtype.Int
 			&i.Title,
 			&i.ContentType,
 			&i.ExternalUrl,
-			&i.File,
+			&i.HasFile,
 			&i.DueDate,
 			&i.Required,
 			&i.Assigned,
@@ -181,13 +181,26 @@ func (q *Queries) ClassReadingList(ctx context.Context, targetClassID pgtype.Int
 
 const continueLearning = `-- name: ContinueLearning :many
 SELECT e.content_item_id, e.completion_percentage, e.last_position, e.last_accessed,
-       i.title, i.content_type, i.external_url, i.file, i.duration_seconds
+       i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.duration_seconds
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
 WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL
+  AND (i.uploaded_by_id = $1
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($2::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($3::bigint[]))))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20
 `
+
+type ContinueLearningParams struct {
+	StudentID     int64
+	MemberSchools []int64
+	ClassIds      []int64
+}
 
 type ContinueLearningRow struct {
 	ContentItemID        pgtype.UUID
@@ -197,13 +210,13 @@ type ContinueLearningRow struct {
 	Title                string
 	ContentType          string
 	ExternalUrl          string
-	File                 pgtype.Text
+	HasFile              bool
 	DurationSeconds      pgtype.Int4
 }
 
-// Items the student started and hasn't finished, most recent first.
-func (q *Queries) ContinueLearning(ctx context.Context, studentID int64) ([]ContinueLearningRow, error) {
-	rows, err := q.db.Query(ctx, continueLearning, studentID)
+// Items the student started, hasn't finished and can still see, most recent first.
+func (q *Queries) ContinueLearning(ctx context.Context, arg ContinueLearningParams) ([]ContinueLearningRow, error) {
+	rows, err := q.db.Query(ctx, continueLearning, arg.StudentID, arg.MemberSchools, arg.ClassIds)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +232,7 @@ func (q *Queries) ContinueLearning(ctx context.Context, studentID int64) ([]Cont
 			&i.Title,
 			&i.ContentType,
 			&i.ExternalUrl,
-			&i.File,
+			&i.HasFile,
 			&i.DurationSeconds,
 		); err != nil {
 			return nil, err
@@ -361,7 +374,7 @@ func (q *Queries) DeactivateClassAssignments(ctx context.Context, arg Deactivate
 
 const getLibraryItem = `-- name: GetLibraryItem :one
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
@@ -402,7 +415,7 @@ type GetLibraryItemRow struct {
 	PublicationStatus  string
 	ModerationStatus   string
 	RejectionReason    string
-	File               pgtype.Text
+	HasFile            bool
 	ExternalUrl        string
 	DurationSeconds    pgtype.Int4
 	Language           string
@@ -442,7 +455,7 @@ func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) 
 		&i.PublicationStatus,
 		&i.ModerationStatus,
 		&i.RejectionReason,
-		&i.File,
+		&i.HasFile,
 		&i.ExternalUrl,
 		&i.DurationSeconds,
 		&i.Language,
@@ -525,9 +538,35 @@ func (q *Queries) LibraryClassOwner(ctx context.Context, id int64) (LibraryClass
 	return i, err
 }
 
+const libraryFile = `-- name: LibraryFile :one
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_files f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1
+`
+
+type LibraryFileRow struct {
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+}
+
+// The file of an item that is still in the library.
+func (q *Queries) LibraryFile(ctx context.Context, itemID pgtype.UUID) (LibraryFileRow, error) {
+	row := q.db.QueryRow(ctx, libraryFile, itemID)
+	var i LibraryFileRow
+	err := row.Scan(
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.StorageKey,
+	)
+	return i, err
+}
+
 const listLibraryItems = `-- name: ListLibraryItems :many
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
@@ -585,7 +624,7 @@ type ListLibraryItemsRow struct {
 	PublicationStatus  string
 	ModerationStatus   string
 	RejectionReason    string
-	File               pgtype.Text
+	HasFile            bool
 	ExternalUrl        string
 	DurationSeconds    pgtype.Int4
 	Language           string
@@ -639,7 +678,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 			&i.PublicationStatus,
 			&i.ModerationStatus,
 			&i.RejectionReason,
-			&i.File,
+			&i.HasFile,
 			&i.ExternalUrl,
 			&i.DurationSeconds,
 			&i.Language,
@@ -739,6 +778,37 @@ WHERE id = $1 AND visibility_scope = 'private'
 // A teacher's private item becomes visible to the classes it is shared with.
 func (q *Queries) PromoteItemToClass(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, promoteItemToClass, id)
+	return err
+}
+
+const saveLibraryFile = `-- name: SaveLibraryFile :exec
+
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
+    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now()
+`
+
+type SaveLibraryFileParams struct {
+	ItemID      pgtype.UUID
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+	UploadedBy  int64
+}
+
+// ---- files Maple holds ------------------------------------------------------------
+// An item's file, replacing the one it had.
+func (q *Queries) SaveLibraryFile(ctx context.Context, arg SaveLibraryFileParams) error {
+	_, err := q.db.Exec(ctx, saveLibraryFile,
+		arg.ItemID,
+		arg.ContentType,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.StorageKey,
+		arg.UploadedBy,
+	)
 	return err
 }
 

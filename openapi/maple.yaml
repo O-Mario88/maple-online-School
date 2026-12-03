@@ -1798,6 +1798,46 @@ paths:
               schema: { $ref: "#/components/schemas/LibraryProgress" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/library/items/{id}/file/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      summary: Upload the PDF an item opens, replacing any it had (the person who added the item)
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema: { type: string, format: binary }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: The item, with a signed link to its file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { description: The file is over 50 MB }
+        "415": { description: The file is not a PDF }
+    get:
+      summary: The item's PDF, for whoever holds a valid signed link (no session needed; never cached)
+      security: []
+      parameters:
+        - { name: exp, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: sig, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/library/items/{id}/moderate/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     post:
@@ -4772,7 +4812,7 @@ components:
         publication_status: { type: string }
         moderation_status: { type: string }
         rejection_reason: { type: string }
-        file_url: { type: [string, "null"] }
+        file_url: { type: [string, "null"], description: "A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none" }
         external_url: { type: string }
         duration_seconds: { type: [integer, "null"] }
         language: { type: string }
@@ -4829,7 +4869,7 @@ components:
         title: { type: string }
         content_type: { type: string }
         external_url: { type: string }
-        file_url: { type: [string, "null"] }
+        file_url: { type: [string, "null"], description: "A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none" }
         due_date: { type: [string, "null"], format: date-time }
         required: { type: boolean }
         assigned: { type: integer }
@@ -4844,7 +4884,7 @@ components:
         title: { type: string }
         content_type: { type: string }
         external_url: { type: string }
-        file_url: { type: [string, "null"] }
+        file_url: { type: [string, "null"], description: "A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none" }
         required: { type: boolean }
         note: { type: string }
         due_date: { type: [string, "null"], format: date-time }
@@ -4881,7 +4921,7 @@ components:
         title: { type: string }
         content_type: { type: string }
         external_url: { type: string }
-        file_url: { type: [string, "null"] }
+        file_url: { type: [string, "null"], description: "A signed link (relative to the API) to the PDF Maple holds for the item, valid for 10 to 20 minutes; null when it has none" }
         duration_seconds: { type: [integer, "null"] }
         completion_percentage: { type: string }
         last_position: { type: integer }

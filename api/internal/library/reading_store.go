@@ -33,6 +33,7 @@ type ReadingRow struct {
 	Required    bool       `json:"required"`
 	Assigned    int64      `json:"assigned"`
 	Completed   int64      `json:"completed"`
+	hasFile     bool
 }
 
 // Assigned is reading assigned to one learner, with their progress.
@@ -50,6 +51,7 @@ type Assigned struct {
 	Class                *int64     `json:"class"`
 	CompletionPercentage string     `json:"completion_percentage"`
 	IsCompleted          bool       `json:"is_completed"`
+	hasFile              bool
 }
 
 func (s *PostgresStore) ClassOwner(ctx context.Context, classID int64) (school, teacher int64, err error) {
@@ -135,7 +137,7 @@ func (s *PostgresStore) ReadingList(ctx context.Context, classID int64) ([]Readi
 	for _, r := range rows {
 		out = append(out, ReadingRow{
 			Item: uuidString(r.ID), Title: r.Title, ContentType: r.ContentType, ExternalURL: r.ExternalUrl,
-			FileURL: fileURL(r.File), DueDate: optTime(r.DueDate), Required: r.Required, Assigned: r.Assigned, Completed: r.Completed,
+			hasFile: r.HasFile, DueDate: optTime(r.DueDate), Required: r.Required, Assigned: r.Assigned, Completed: r.Completed,
 		})
 	}
 	return out, nil
@@ -150,7 +152,7 @@ func (s *PostgresStore) AssignedReading(ctx context.Context, learners []int64) (
 	for _, r := range rows {
 		out = append(out, Assigned{
 			ID: uuidString(r.ID), Student: r.StudentID, Item: uuidString(r.ItemID), Title: r.Title, ContentType: r.ContentType,
-			ExternalURL: r.ExternalUrl, FileURL: fileURL(r.File), Required: r.AssignmentType == "required", Note: r.Note,
+			ExternalURL: r.ExternalUrl, hasFile: r.HasFile, Required: r.AssignmentType == "required", Note: r.Note,
 			DueDate: optTime(r.DueDate), Class: optID(r.TargetClassID), CompletionPercentage: decimal(r.Completion),
 			IsCompleted: r.IsCompleted,
 		})

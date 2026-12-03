@@ -65,7 +65,7 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const firstSeen = (values: readonly string[]) => [...new Set(values)];
 const newest = (i: LibraryItem) => Date.parse(i.published_at ?? i.created_at) || 0;
 
-function toBook(item: LibraryItem, mediaBase: string): ShelfBook {
+function toBook(item: LibraryItem, apiBase: string): ShelfBook {
   const subject = item.subject_name || GENERAL;
   return {
     id: item.id,
@@ -82,7 +82,7 @@ function toBook(item: LibraryItem, mediaBase: string): ShelfBook {
     rating: 0,
     likes: 0,
     comments: 0,
-    source: { href: itemHref(item, mediaBase) },
+    source: { href: itemHref(item, apiBase) },
   };
 }
 
@@ -104,11 +104,11 @@ interface LibrarySources {
   items: readonly LibraryItem[];
   continueReading: readonly ContinueItem[];
   assigned: readonly AssignedReading[];
-  mediaBase: string;
+  apiBase: string;
 }
 
-export function libraryHubFrom({ items, continueReading, assigned, mediaBase }: LibrarySources): LibraryHub {
-  const books = items.map((i) => toBook(i, mediaBase));
+export function libraryHubFrom({ items, continueReading, assigned, apiBase }: LibrarySources): LibraryHub {
+  const books = items.map((i) => toBook(i, apiBase));
   const known = new Set(books.map((b) => b.id));
   const featuredFirst = [...items].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
   const toRead = assigned.filter((a) => !a.is_completed);

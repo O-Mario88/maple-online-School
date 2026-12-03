@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strconv"
@@ -9,8 +10,18 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
+
+// testKey signs file links in tests.
+var testKey = []byte("library-test-key")
+
+func decode(raw string) map[string]any {
+	var out map[string]any
+	_ = json.Unmarshal([]byte(raw), &out)
+	return out
+}
 
 const (
 	itemsURL    = "/api/v1/library/items/"
@@ -27,7 +38,7 @@ type shelf struct {
 func newShelf(t *testing.T) shelf {
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
+	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser, Files{Blobs: media.DiskBlobs{Dir: t.TempDir()}, Links: FileSigner(testKey)}).Mount(r)
 	w.Router = r
 	s := shelf{w: w, school: w.School("Library School")}
 	s.teacher = w.Person("teacher", "subject_teacher", s.school)
@@ -136,7 +147,6 @@ func TestLibraryWriteRules(t *testing.T) {
 		{"no title", s.teacher, map[string]any{"title": " ", "content_type": "notes", "external_url": "https://a.org"}, http.StatusBadRequest},
 		{"unknown type", s.teacher, map[string]any{"title": "x", "content_type": "meme", "external_url": "https://a.org"}, http.StatusBadRequest},
 		{"unsafe link", s.teacher, map[string]any{"title": "x", "content_type": "notes", "external_url": "javascript:alert(1)"}, http.StatusBadRequest},
-		{"no link", s.teacher, map[string]any{"title": "x", "content_type": "notes"}, http.StatusBadRequest},
 		{"another school's library", s.outsider, map[string]any{"title": "x", "content_type": "notes", "external_url": "https://a.org", "visibility_scope": "institution", "owner_institution": s.school}, http.StatusForbidden},
 	}
 	for _, r := range refused {

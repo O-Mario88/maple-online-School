@@ -83,6 +83,8 @@ type Item struct {
 	ClassLevelName string `json:"class_level_name"`
 	// Cover is where the item's cover picture is served, or nil when it has none.
 	Cover *string `json:"cover"`
+	// hasFile: Maple holds a file for the item; the handler signs FileURL for it.
+	hasFile bool
 }
 
 // A learner who never opened an item has not started it.
@@ -115,6 +117,7 @@ type Continue struct {
 	CompletionPercentage string     `json:"completion_percentage"`
 	LastPosition         int32      `json:"last_position"`
 	LastAccessed         *time.Time `json:"last_accessed"`
+	hasFile              bool
 }
 
 // Viewer is the signed-in person and the schools and classes they relate to.
@@ -231,8 +234,8 @@ func (d Draft) check() string {
 		return "The description is too long."
 	case !slices.Contains(contentTypes, d.ContentType):
 		return "Choose a content type, such as notes, video, textbook or mock_exam."
-	case !webURL(d.ExternalURL):
-		return "Add a web address starting with http:// or https://. File uploads come later."
+	case d.ExternalURL != "" && !webURL(d.ExternalURL):
+		return "A web address has to start with http:// or https://. To open a PDF instead, leave it empty and upload the file."
 	case d.Language == "" || len(d.Language) > maxLanguage:
 		return "language must be a short code such as en."
 	case !slices.Contains(scopes, d.Scope):

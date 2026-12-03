@@ -42,7 +42,7 @@ const progress = (over: Partial<Progress> = {}): Progress => ({
   ...over,
 });
 
-const bases = { apiBase: 'http://api.test', mediaBase: 'http://media.test' };
+const bases = { apiBase: 'http://api.test' };
 
 describe('a library item as the reader draws it', () => {
   test('the head: title, subject and level, format, who uploaded it, its cover and the learner’s progress', () => {
@@ -84,8 +84,10 @@ describe('a library item as the reader draws it', () => {
     expect(link.href).toBe('https://books.example.org/a.pdf');
     expect(link.opensAt).toBe('Opens on books.example.org');
     expect(link.open).toBe('Open Textbook');
-    const file = liveBookFrom({ item: item('f', { external_url: '', file_url: '/media/content/f.pdf' }), progress: progress(), library: [], ...bases });
-    expect(file.href).toBe('http://media.test/media/content/f.pdf');
+    const file = liveBookFrom({ item: item('f', { file_url: '/api/v1/library/items/f/file/?exp=1&sig=ab' }), progress: progress(), library: [], ...bases });
+    expect(file.href).toBe('http://api.test/api/v1/library/items/f/file/?exp=1&sig=ab');
+    expect(file.file).toBe('http://api.test/api/v1/library/items/f/file/?exp=1&sig=ab');
+    expect(link.file).toBeNull();
     expect(file.opensAt).toBe('Opens the uploaded file');
     const video = liveBookFrom({ item: item('v', { content_type: 'video' }), progress: progress(), library: [], ...bases });
     expect(video.open).toBe('Play Video');

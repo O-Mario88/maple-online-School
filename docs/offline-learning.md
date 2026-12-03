@@ -1,6 +1,7 @@
 # Maple Secure Offline Learning: Phase 1 audit and plan
 
-Status: Phase 1 (audit and plan) of the Secure Offline Learning specification, 2026-12-03. Nothing is built yet.
+Status: Phase 1 (audit and plan) of the Secure Offline Learning specification, 2026-12-03. Step 0 is built (§5); the
+rest is not.
 This note supersedes the decision of the same day to drop the learner's Offline page (57f6dc2): the feature
 returns, built the way the specification sets out. The fixed rules are:
 
@@ -110,10 +111,27 @@ The questions as they were put:
 
 ## 5. Build order (once the decisions are made)
 
-0. **Prerequisites:**
-   - Serve uploaded library and past-paper files by short-lived signed links (closes the public `/media/` gap
-     whether or not offline ships).
-   - Set up EAS development builds.
+0. **Prerequisites (built 2026-12-03):**
+   - Maple holds library files. The Django server that served `/media/` is gone and held no files, so there was no
+     public gap left to close: the dead `/media/` paths are dropped instead (migration 00042 leaves the old `file`
+     column unread).
+     - The person who added an item uploads its PDF: `PUT /api/v1/library/items/{id}/file/`, PDF only (judged by
+       its contents), at most 50 MB. The file is stored under a random key with its SHA-256, which a saved copy
+       can use to tell when it has changed.
+     - `file_url` is a signed API link, valid for 10 to 20 minutes. It is handed out only with an item the person
+       may see; the library's continue list now applies the same visibility rule.
+     - `GET …/file/?exp&sig` serves the file inline with `Cache-Control: private, no-store` and `nosniff`. An
+       unsigned, changed, borrowed or expired link gets 403.
+     - The app reads a book Maple holds inside its own reader (pdf.js on the web, page by page, recording the
+       learner's page), in preference to the item's web address. The phone apps open the file until a development
+       build adds a native PDF view; that view is also where the offline reader's in-memory decryption will go.
+     - Not built: a teacher upload button in the app (the API is ready; the app has no file picker yet), and
+       past papers (they come from the public catalogue, not uploads).
+   - EAS development builds: `mobile/eas.json` with development, development-simulator, preview and production
+     profiles, plus `expo-dev-client`.
+     - Still needed from Edwin: an Expo account (`eas login`, then `eas init` writes the project ID), and the
+       permanent iOS bundle identifier and Android package name (for example `school.maple.app`).
+     - For device builds, the Apple Developer and Google Play accounts (decision 5).
 1. **Backend:**
    - `internal/offline`: tables for devices, packages, licenses, renewals, learning events and audit events.
    - Eligibility, device registration, issue, renew, renew-batch, revoke, status and manifest endpoints.

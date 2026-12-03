@@ -306,6 +306,17 @@ library's Our Environment the sample's cover and description and the design lear
 page 12). The generic `LiveLibraryItem` screen is deleted. Checked in a real export at 1440 and 375 wide as a
 learner (Our Environment; Our Changing Earth with no file or link; a missing id; Mark as Completed; opening the link).
 
+Since 2026-12-03 Maple holds library books itself (a PDF the person who added the item uploads, served by a short-lived
+signed link; docs/offline-learning.md step 0), and the reader draws such a book inside Maple instead of opening the
+file. The center card is the book's own pages: Back to Library, "page N of M" with previous and next, and zoom in
+and out; Book Contents is the PDF's own outline (units and chapters, the one being read marked), shown only when the
+file has one; it opens where the learner left off, and each page turn records the page and how far through the book
+it is (the furthest is kept), so the head's Reading Progress grows as they read. The web draws pages with pdf.js,
+loaded only when a book opens. The phone apps keep the open button until a development build adds a native PDF view.
+An item that is only a web address still opens from the button. Highlights, notes, bookmarks, read aloud, focus mode
+and quizzes still have no record and stay out. Checked in a real export at desktop and 375 wide as the design learner
+on a 12-page test book with an outline: resume on its saved page, a chapter from the contents, next page, zoom.
+
 The Offline page is dropped (Edwin, 2026-12-03). Its design was lessons and papers downloaded encrypted to the
 phone, the storage they use, and work waiting to sync, and Maple has no record of any of these. Offline use belongs in
 the library, if it comes: saving an uploaded book or paper on the phone (the native apps; external links can't be
