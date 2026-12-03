@@ -294,6 +294,18 @@ and the topic quiz have no record and stay hidden in real builds; the hero pictu
 20 days ago (clear of the home's streak). The generic `LiveVideoLessons` screen is deleted. Checked in a real export
 at 1440 and 390 wide as a learner (Mathematics at two class levels, opening a card on its lesson page).
 
+A library item's page (691579e) is the book reader's design drawn from `GET /api/v1/library/items/{id}/` and the
+learner's own `GET /api/v1/library/items/{id}/progress/`: the head with the item's cover (site content, or its
+kind's icon when it has none), title, subject and level, format, who uploaded it, the learner's reading progress and
+when they last opened it, and Mark as Completed; the page opens the item's file or link, says where it opens, and
+records the visit keeping the learner's place; the side panel shows what the item is about and up to four other
+items in its subject. Maple keeps items as a file or a link, not written pages, so chapters, page turns, highlights,
+notes, bookmarks, read aloud, focus mode, quizzes, the reading tools, My Books, offline copies and the sample's
+figures stay out of real builds. A missing book shows "We couldn't find that book". The design database gives the
+library's Our Environment the sample's cover and description and the design learner's place in it (38 of 56 pages,
+page 12). The generic `LiveLibraryItem` screen is deleted. Checked in a real export at 1440 and 375 wide as a
+learner (Our Environment; Our Changing Earth with no file or link; a missing id; Mark as Completed; opening the link).
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -329,7 +341,7 @@ at 1440 and 390 wide as a learner (Mathematics at two class levels, opening a ca
 | 31 | `/learn/explore` | Learner | Design on the API | Wired (e02a85d) |
 | 32 | `/learn/lesson` | Learner | Design on the API | Wired (f3110d5, improved design d50fec4) |
 | 33 | `/learn/lessons` | Learner | Design on the API | Wired (c46bc77) |
-| 34 | `/learn/library/[id]` | Learner | Generic screen on the API (not the design) | To wire |
+| 34 | `/learn/library/[id]` | Learner | Design on the API | Wired (691579e) |
 | 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
 | 36 | `/learn/offline` | Learner | Generic screen on the API (not the design) | To wire |
 | 37 | `/learn/paper` | Learner | Generic screen on the API (not the design) | To wire |
