@@ -217,7 +217,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { width: 552, minHeight: 877, paddingHorizontal: 35, paddingTop: 22, paddingBottom: 30, borderRadius: 14, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
+  card: { width: 547, minHeight: 903, paddingHorizontal: 35, paddingTop: 22, paddingBottom: 30, borderRadius: 14, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
   cardP: { width: '100%', height: 'auto', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, borderRadius: 14 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.disabledSurface },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 14 },

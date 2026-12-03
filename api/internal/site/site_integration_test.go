@@ -119,3 +119,46 @@ func TestTheHomepageComesFromTheDatabase(t *testing.T) {
 		}
 	}
 }
+
+// reach reads the sign-in panel's figures.
+func reach(t *testing.T, w *testkit.World) map[string]any {
+	t.Helper()
+	code, body := w.Call(0, http.MethodGet, "/api/v1/site/reach/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("a visitor reads Maple's reach: %d %v", code, body)
+	}
+	return body
+}
+
+func TestTheSignInPanelsFiguresAreCountedFromTheDatabase(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	t.Cleanup(func() { _, _ = w.Pool.Exec(context.Background(), `DELETE FROM past_papers WHERE board = 'test-reach'`) })
+
+	before := reach(t, w)
+	want := map[string]float64{
+		"learners":  count(t, w, `SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active`),
+		"schools":   count(t, w, `SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL`),
+		"resources": count(t, w, `SELECT (SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved') + (SELECT count(*) FROM past_papers WHERE published)`),
+	}
+	for key, n := range want {
+		if before[key] != n {
+			t.Errorf("%s are counted: got %v, want %v", key, before[key], n)
+		}
+	}
+
+	w.Person("student", "", 0)
+	for i, published := range []bool{true, false} {
+		if _, err := w.Pool.Exec(ctx, `INSERT INTO past_papers (board, subject, year, title, board_name, subject_name, total_marks, questions, free_question, published)
+			VALUES ('test-reach', 'maths', $1, 'Mathematics', 'Test board', 'Mathematics', 100, 10, '{}', $2)`, 2000+i, published); err != nil {
+			t.Fatal(err)
+		}
+	}
+	after := reach(t, w)
+	if after["learners"] != before["learners"].(float64)+1 {
+		t.Errorf("a new learner is counted at once: %v then %v", before["learners"], after["learners"])
+	}
+	if after["resources"] != before["resources"].(float64)+1 {
+		t.Errorf("a published past paper is a resource and an unpublished one isn't: %v then %v", before["resources"], after["resources"])
+	}
+}

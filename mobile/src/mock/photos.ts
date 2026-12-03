@@ -501,10 +501,8 @@ export const photos = {
     flagUg: require('./images/onboard-flag-ug.png') as Photo,
     uneb: require('./images/onboard-uneb.png') as Photo,
   },
-  /** Sign-in reference: the desktop backdrop (x 18–1140, y 82–1005, printed text softened), the phone header, and the method logos. */
-  /** Sign-up reference: the photo panel (printed text removed), role and social icons, trust icons, promise circles and the parent's face. */
+  /** Sign-up reference: role and social icons and trust icons (the shared Join Maple panel's photos ship in assets/images/auth). */
   signUp: {
-    'panel': require('./images/signup-panel.jpg') as Photo,
     'learner': require('./images/signup-learner.png') as Photo,
     'parent': require('./images/signup-parent.png') as Photo,
     'teacher': require('./images/signup-teacher.png') as Photo,
@@ -515,16 +513,10 @@ export const photos = {
     'shield': require('./images/signup-shield.png') as Photo,
     'people': require('./images/signup-people.png') as Photo,
     'heart': require('./images/signup-heart.png') as Photo,
-    'promise-1': require('./images/signup-promise-1.png') as Photo,
-    'promise-2': require('./images/signup-promise-2.png') as Photo,
-    'promise-3': require('./images/signup-promise-3.png') as Photo,
-    'promise-4': require('./images/signup-promise-4.png') as Photo,
-    'face': require('./images/signup-face.png') as Photo,
   } as Readonly<Record<string, Photo>>,
+  /** Sign-in reference: the phone header and the method logos. */
   signIn: {
-    panel: require('./images/signin-panel.jpg') as Photo,
     phone: require('./images/signin-phone.jpg') as Photo,
-    parent: require('./images/signin-parent.png') as Photo,
     whatsapp: require('./images/signin-whatsapp.png') as Photo,
     email: require('./images/signin-email.png') as Photo,
     phonePin: require('./images/signin-phone-pin.png') as Photo,

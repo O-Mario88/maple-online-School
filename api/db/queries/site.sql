@@ -18,6 +18,15 @@ SELECT
      UNION SELECT country_code FROM institutions_institution WHERE is_active
    ) x WHERE c <> '')::bigint AS countries;
 
+-- name: SiteReach :one
+-- The sign-in and sign-up panel's figures, counted: active learners, verified schools, and the books
+-- and resources Maple holds (published, approved library items and published past papers).
+SELECT
+  (SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active)::bigint AS learners,
+  (SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL)::bigint AS schools,
+  ((SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved')
+   + (SELECT count(*) FROM past_papers WHERE published))::bigint AS resources;
+
 -- name: SiteSchemeTopics :many
 -- The schools page's sample schemes of work: for each education level of an open country, the class
 -- and subject with the most topics (then the higher class, then the subject's id), with that pair's

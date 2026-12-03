@@ -73,6 +73,29 @@ func (q *Queries) SiteFigures(ctx context.Context) (SiteFiguresRow, error) {
 	return i, err
 }
 
+const siteReach = `-- name: SiteReach :one
+SELECT
+  (SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active)::bigint AS learners,
+  (SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL)::bigint AS schools,
+  ((SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved')
+   + (SELECT count(*) FROM past_papers WHERE published))::bigint AS resources
+`
+
+type SiteReachRow struct {
+	Learners  int64
+	Schools   int64
+	Resources int64
+}
+
+// The sign-in and sign-up panel's figures, counted: active learners, verified schools, and the books
+// and resources Maple holds (published, approved library items and published past papers).
+func (q *Queries) SiteReach(ctx context.Context) (SiteReachRow, error) {
+	row := q.db.QueryRow(ctx, siteReach)
+	var i SiteReachRow
+	err := row.Scan(&i.Learners, &i.Schools, &i.Resources)
+	return i, err
+}
+
 const siteSchemeTopics = `-- name: SiteSchemeTopics :many
 WITH pairs AS (
   SELECT cl.level_id, t.class_level_id, t.subject_id, count(*) AS topics, max(cl.internal_canonical_grade) AS grade

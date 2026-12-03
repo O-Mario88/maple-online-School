@@ -219,6 +219,13 @@ func home(s StoredHome, f Figures) Home {
 	return h
 }
 
+// Reach is what the sign-in and sign-up panel counts: learners, schools, and books and resources.
+type Reach struct {
+	Learners  int64 `json:"learners"`
+	Schools   int64 `json:"schools"`
+	Resources int64 `json:"resources"`
+}
+
 // Asset is a stored image.
 type Asset struct {
 	ContentType string
@@ -228,6 +235,7 @@ type Asset struct {
 
 type Store interface {
 	Home(ctx context.Context) (Home, error)
+	Reach(ctx context.Context) (Reach, error)
 	Help(ctx context.Context) (Help, error)
 	Pricing(ctx context.Context) (Pricing, error)
 	Schools(ctx context.Context) (Schools, error)
@@ -258,6 +266,15 @@ func (s *PostgresStore) Home(ctx context.Context) (Home, error) {
 	return home(stored, Figures{Learners: f.Learners, Teachers: f.Teachers, Schools: f.Schools, Countries: f.Countries}), nil
 }
 
+// Reach is the sign-in panel's figures, counted now.
+func (s *PostgresStore) Reach(ctx context.Context) (Reach, error) {
+	r, err := s.q.SiteReach(ctx)
+	if err != nil {
+		return Reach{}, fmt.Errorf("sign-in figures: %w", err)
+	}
+	return Reach{Learners: r.Learners, Schools: r.Schools, Resources: r.Resources}, nil
+}
+
 func (s *PostgresStore) Asset(ctx context.Context, key string) (Asset, error) {
 	a, err := s.q.SiteAsset(ctx, key)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -276,6 +293,7 @@ func NewHandler(store Store) *Handler { return &Handler{store: store} }
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Get("/api/v1/site/home/", h.home)
+	r.Get("/api/v1/site/reach/", h.reach)
 	r.Get("/api/v1/site/help/", h.help)
 	r.Get("/api/v1/site/pricing/", h.pricing)
 	r.Get("/api/v1/site/schools/", h.schools)
@@ -302,6 +320,15 @@ func (h *Handler) home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, content)
+}
+
+func (h *Handler) reach(w http.ResponseWriter, r *http.Request) {
+	figures, err := h.store.Reach(r.Context())
+	if err != nil {
+		serverError(w, "sign-in figures", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, figures)
 }
 
 func (h *Handler) asset(w http.ResponseWriter, r *http.Request) {

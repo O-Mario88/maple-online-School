@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
 import { SignInLink, SignUpCard } from '@/features/auth/SignUpCard';
-import { SignUpPanel } from '@/features/auth/SignUpPanel';
+import { JoinPanel } from '@/features/auth/JoinPanel';
 import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -31,7 +31,7 @@ export default function SignUpScreen() {
               <AuthTopBar width={FRAME_W} trailing={<SignInLink />} />
             </View>
             <View style={styles.panel}>
-              <SignUpPanel art={art} width={FRAME_W} height={927} />
+              <JoinPanel />
             </View>
             <View style={styles.card}>
               <SignUpCard art={art} />

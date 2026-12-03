@@ -2691,6 +2691,16 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteHome" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/reach/:
+    get:
+      summary: The sign-in and sign-up panel's figures (no sign-in), counted from the database when asked
+      security: []
+      responses:
+        "200":
+          description: Learners, schools, and books and resources
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteReach" }
   /api/v1/site/help/:
     get:
       summary: The help centre's topics and answers (no sign-in), as Maple wrote them
@@ -3714,6 +3724,13 @@ components:
             type: object
             required: [question, answer]
             properties: { question: { type: string }, answer: { type: string } }
+    SiteReach:
+      type: object
+      required: [learners, schools, resources]
+      properties:
+        learners: { type: integer, format: int64, description: Active learners }
+        schools: { type: integer, format: int64, description: Verified, active schools }
+        resources: { type: integer, format: int64, description: Published, approved library items and published past papers }
     SiteHome:
       type: object
       required: [eyebrow, headline, sub, hero, sticky_note_url, story_video_url, curricula, trust, stats, lesson]

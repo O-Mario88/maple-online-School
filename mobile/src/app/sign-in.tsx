@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
 import { SignInCard } from '@/features/auth/SignInCard';
-import { SignInPanel } from '@/features/auth/SignInPanel';
+import { JoinPanel } from '@/features/auth/JoinPanel';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
@@ -14,10 +14,11 @@ import { PageScroll } from '@/components/shell/PageScroll';
 
 /** From this width the page is the reference's desktop layout, scaled to fit the window. */
 const DESKTOP_MIN = 900;
-// The reference's desktop frame: 1158 × 1020, with the bar at (18, 15), the photo panel at (18, 82) and the card at (563, 108).
-const REF_W = 1158;
+// Sign-up's desktop frame, so the Join Maple panel sits the same on both pages and only the form changes:
+// 1198 × 1020, with the bar at (18, 12), the photo panel at (18, 78) and the card at (625, 90).
+const REF_W = 1198;
 const REF_H = 1020;
-const FRAME_W = 1122;
+const FRAME_W = 1162;
 const PHONE_PHOTO_RATIO = 349 / 175;
 
 /** Inventory 2: one sign-in and sign-up gateway, built to the sign-in reference. */
@@ -34,7 +35,7 @@ export default function SignInScreen() {
               <AuthTopBar width={FRAME_W} />
             </View>
             <View style={styles.panel}>
-              <SignInPanel art={art} width={FRAME_W} height={923} />
+              <JoinPanel />
             </View>
             <View style={styles.card}>
               <SignInCard art={art} />
@@ -65,9 +66,9 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   sky: { flex: 1, backgroundColor: AUTH_SKY },
-  bar: { position: 'absolute', left: 18, top: 15 },
-  panel: { position: 'absolute', left: 18, top: 82 },
-  card: { position: 'absolute', left: 563, top: 108 },
+  bar: { position: 'absolute', left: 18, top: 12 },
+  panel: { position: 'absolute', left: 18, top: 78 },
+  card: { position: 'absolute', left: 625, top: 90 },
   phoneSafe: { flex: 1, backgroundColor: Brand.surface },
   phoneScroll: { paddingBottom: 28, backgroundColor: Maple.blueSoft },
   phonePhoto: { width: '100%', aspectRatio: PHONE_PHOTO_RATIO },

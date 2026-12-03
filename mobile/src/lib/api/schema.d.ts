@@ -8268,6 +8268,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/reach/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sign-in and sign-up panel's figures (no sign-in), counted from the database when asked */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Learners, schools, and books and resources */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteReach"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/help/": {
         parameters: {
             query?: never;
@@ -9991,6 +10027,23 @@ export interface components {
                 question: string;
                 answer: string;
             }[];
+        };
+        SiteReach: {
+            /**
+             * Format: int64
+             * @description Active learners
+             */
+            learners: number;
+            /**
+             * Format: int64
+             * @description Verified
+             */
+            schools: number;
+            /**
+             * Format: int64
+             * @description Published
+             */
+            resources: number;
         };
         SiteHome: {
             eyebrow: string;
