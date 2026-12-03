@@ -173,6 +173,11 @@ func run() error {
 		return fmt.Errorf("learner home: %w", err)
 	}
 	fmt.Printf("Stored the design learner's home (a streak of %d days).\n", streak)
+	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("video lessons: %w", err)
+	}
+	fmt.Printf("Stored the design learner's %d video lessons.\n", videos)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

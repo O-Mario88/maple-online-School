@@ -9,15 +9,28 @@ import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { useAccess } from '@/lib/access/access-context';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
-
 import { ChalkThumb, LessonMenu, LessonStats, Picker, StatusChip } from './LessonParts';
-import { clock, continueWatching, filterLessons, learningPath, type LessonSort, type LessonTab, lessonStatus, subjectProgress, topicsOf, type VideoLessonItem } from './videoLessons';
+import {
+  clock,
+  continueWatching,
+  filterLessons,
+  learningPath,
+  type LessonSort,
+  lessonSorts,
+  type LessonTab,
+  lessonStatus,
+  lessonTabs,
+  subjectProgress,
+  topicsOf,
+  type VideoHub,
+  type VideoLessonItem,
+} from './videoLessons';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
 
-type Hub = MockData['learner']['videoHub'];
+type Hub = VideoHub;
+const NOTHING_SAVED: readonly string[] = [];
 
 const TABS: readonly { key: LessonTab; label: string; icon: 'play' | 'layers' | 'download' | 'bookmark' | 'check' }[] = [
   { key: 'all', label: 'All Lessons', icon: 'play' },
@@ -39,12 +52,13 @@ const FIRST = 8;
 export function useVideoLessons(hub: Hub, startSubject?: string) {
   const { lockFor } = useAccess();
   const [tab, setTab] = useState<LessonTab>('all');
-  const [subject, setSubject] = useState(startSubject && hub.subjects.includes(startSubject) ? startSubject : hub.subjects[0]);
+  const [subject, setSubject] = useState(startSubject && hub.subjects.includes(startSubject) ? startSubject : (hub.subjects[0] ?? ''));
   const [level, setLevel] = useState('all');
   const [topic, setTopic] = useState('all');
   const [sort, setSort] = useState<LessonSort>('order');
-  const [downloaded, setDownloaded] = useState<readonly string[]>(hub.downloaded);
-  const [later, setLater] = useState<readonly string[]>(hub.later);
+  const [downloaded, setDownloaded] = useState<readonly string[]>(hub.saved?.downloaded ?? NOTHING_SAVED);
+  const [later, setLater] = useState<readonly string[]>(hub.saved?.later ?? NOTHING_SAVED);
+  const sorts = lessonSorts(hub.lessons);
   const [grid, setGrid] = useState(true);
   const [all, setAll] = useState(false);
   const toggle = (set: (f: (xs: readonly string[]) => readonly string[]) => void, on: string, off: string) => (l: VideoLessonItem) =>
@@ -84,6 +98,11 @@ export function useVideoLessons(hub: Hub, startSubject?: string) {
     topics,
     pathTopic,
     path: pathTopic ? learningPath(hub.lessons, subject, pathTopic) : [],
+    tabs: TABS.filter((t) => lessonTabs(hub).includes(t.key)),
+    sortOptions: SORTS.filter((o) => sorts.includes(o.value)),
+    /** Whether lessons can be saved or downloaded here. */
+    saves: hub.saved !== null,
+    quizzes: hub.quiz,
     subjectOptions: hub.subjects.map((v) => ({ value: v, label: v })),
     levelOptions: [{ value: 'all', label: 'All levels' }, ...hub.levels],
     topicOptions: [{ value: 'all', label: 'All Topics' }, ...topics.map((v) => ({ value: v, label: v }))],
@@ -105,7 +124,7 @@ type V = ReturnType<typeof useVideoLessons>;
 function Tabs({ v, phone = false }: { v: V; phone?: boolean }) {
   const row = (
     <View style={[s.tabs, phone && s.tabsP]} accessibilityRole="tablist">
-      {TABS.map((t) => {
+      {v.tabs.map((t) => {
         const on = v.tab === t.key;
         return (
           <Pressable key={t.key} style={[s.tab, phone && s.tabP]} onPress={() => v.setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
@@ -142,7 +161,7 @@ function LessonCard({ v, l, width }: { v: V; l: VideoLessonItem; width: number }
       </Pressable>
       <View style={s.cardFoot}>
         <StatusChip l={l} locked={locked} small />
-        <LessonMenu l={l} later={v.isLater(l)} downloaded={v.isDownloaded(l)} onLater={() => v.toggleLater(l)} onDownload={() => v.toggleDownload(l)} />
+        <Menu v={v} l={l} />
       </View>
     </View>
   );
@@ -164,9 +183,15 @@ function LessonRow({ v, l }: { v: V; l: VideoLessonItem }) {
           <StatusChip l={l} locked={locked} small />
         </View>
       </Pressable>
-      <LessonMenu l={l} later={v.isLater(l)} downloaded={v.isDownloaded(l)} onLater={() => v.toggleLater(l)} onDownload={() => v.toggleDownload(l)} />
+      <Menu v={v} l={l} />
     </View>
   );
+}
+
+/** A lesson's ⋮ menu, where lessons can be saved or downloaded. */
+function Menu({ v, l }: { v: V; l: VideoLessonItem }) {
+  if (!v.saves) return null;
+  return <LessonMenu l={l} later={v.isLater(l)} downloaded={v.isDownloaded(l)} onLater={() => v.toggleLater(l)} onDownload={() => v.toggleDownload(l)} />;
 }
 
 function Continue({ v, phone = false }: { v: V; phone?: boolean }) {
@@ -196,7 +221,7 @@ function Continue({ v, phone = false }: { v: V; phone?: boolean }) {
             <Icon name="playFill" size={15} color={L.white} />
             <Text style={s.resumeText}>Resume Lesson</Text>
           </Pressable>
-          <LessonMenu l={l} later={v.isLater(l)} downloaded={v.isDownloaded(l)} onLater={() => v.toggleLater(l)} onDownload={() => v.toggleDownload(l)} />
+          <Menu v={v} l={l} />
         </View>
         <Pressable style={s.restart} onPress={() => v.restart(l)} accessibilityRole="button">
           <Icon name="restart" size={16} color={L.blue} />
@@ -258,10 +283,12 @@ function Path({ v }: { v: V }) {
           );
         })}
       </View>
-      <Pressable style={s.quiz} onPress={v.quiz} accessibilityRole="button">
-        <Icon name="target" size={20} color={L.blue} />
-        <Text style={s.quizText}>Take Topic Quiz</Text>
-      </Pressable>
+      {v.quizzes ? (
+        <Pressable style={s.quiz} onPress={v.quiz} accessibilityRole="button">
+          <Icon name="target" size={20} color={L.blue} />
+          <Text style={s.quizText}>Take Topic Quiz</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -273,7 +300,7 @@ function Filters({ v, phone = false }: { v: V; phone?: boolean }) {
       <Picker label="Level" icon="cap" value={v.level} options={v.levelOptions} onChange={v.setLevel} width={phone ? undefined : 268} />
       <Picker label="Topic" icon="flag" value={v.topic} options={v.topicOptions} onChange={v.setTopic} width={phone ? undefined : 281} />
       {phone ? null : <View style={s.flex} />}
-      <Picker label="Sort" icon="sync" value={v.sort} options={SORTS} onChange={v.setSort} width={phone ? undefined : 232} />
+      <Picker label="Sort" icon="sync" value={v.sort} options={v.sortOptions} onChange={v.setSort} width={phone ? undefined : 232} />
     </View>
   );
 }
@@ -326,15 +353,27 @@ function Grid({ v, phone = false }: { v: V; phone?: boolean }) {
   );
 }
 
+/** Before any lesson of the learner's classes is recorded. */
+function NoLessons() {
+  return (
+    <View style={s.gridCard}>
+      <Text style={s.gridTitle}>No video lessons yet</Text>
+      <Text style={s.gridSub}>When your teachers record lessons for your classes, they appear here.</Text>
+    </View>
+  );
+}
+
 /** Video Lessons on wide screens: the reference, in the light learner frame. */
 export function VideoLessonsDesk({ hub, avatar, subject }: { hub: Hub; avatar?: number; subject?: string }) {
   const v = useVideoLessons(hub, subject);
   return (
     <LightFrame>
-      <View style={s.heroPhoto} pointerEvents="none">
-        <Image decorative source={hub.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" />
-        <LinearGradient colors={[L.canvas, Overlay.tintF6F8FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: 0.45, y: 0.5 }} style={StyleSheet.absoluteFill} />
-      </View>
+      {hub.hero ? (
+        <View style={s.heroPhoto} pointerEvents="none">
+          <Image decorative source={hub.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" />
+          <LinearGradient colors={[L.canvas, Overlay.tintF6F8FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: 0.45, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        </View>
+      ) : null}
       <View style={s.head}>
         <View style={s.headIcon}>
           <Icon name="playFill" size={28} color={L.blue} />
@@ -346,20 +385,26 @@ export function VideoLessonsDesk({ hub, avatar, subject }: { hub: Hub; avatar?: 
           <Text style={s.sub}>Watch, learn and master topics with high-quality, exam-focused video lessons.</Text>
         </View>
       </View>
-      <View style={s.tabsWrap}>
-        <Tabs v={v} />
-      </View>
-      <Filters v={v} />
-      <View style={s.cols}>
-        <View style={s.left}>
-          <Continue v={v} />
-          <Grid v={v} />
-        </View>
-        <View style={s.right}>
-          <Progress v={v} />
-          <Path v={v} />
-        </View>
-      </View>
+      {hub.lessons.length === 0 ? (
+        <NoLessons />
+      ) : (
+        <>
+          <View style={s.tabsWrap}>
+            <Tabs v={v} />
+          </View>
+          <Filters v={v} />
+          <View style={s.cols}>
+            <View style={s.left}>
+              <Continue v={v} />
+              <Grid v={v} />
+            </View>
+            <View style={s.right}>
+              <Progress v={v} />
+              <Path v={v} />
+            </View>
+          </View>
+        </>
+      )}
     </LightFrame>
   );
 }
@@ -381,12 +426,18 @@ export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?:
             <Text style={s.subP}>Exam-focused lessons to watch at your own pace.</Text>
           </View>
         </View>
-        <Tabs v={v} phone />
-        <Filters v={v} phone />
-        <Continue v={v} phone />
-        <Progress v={v} />
-        <Grid v={v} phone />
-        <Path v={v} />
+        {hub.lessons.length === 0 ? (
+          <NoLessons />
+        ) : (
+          <>
+            <Tabs v={v} phone />
+            <Filters v={v} phone />
+            <Continue v={v} phone />
+            <Progress v={v} />
+            <Grid v={v} phone />
+            <Path v={v} />
+          </>
+        )}
       </ScrollView>
     </View>
   );

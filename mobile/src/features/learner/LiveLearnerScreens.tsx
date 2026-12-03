@@ -7,7 +7,7 @@ import { dueLabel } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
-import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
+import { useLessons } from '@/lib/lessons/queries';
 import { itemHref, MEDIA_URL } from '@/lib/library/library';
 import { useAssignedReading, useContinue, useLibrary, useRecordProgress } from '@/lib/library/queries';
 import { useNetFeed, useReact } from '@/lib/network/feed-queries';
@@ -26,46 +26,6 @@ async function openUrl(href: string | null) {
   } catch {
     toast('Could not open this on this device.');
   }
-}
-
-export function LiveVideoLessons({ subject }: { subject?: string }) {
-  const lessons = useLessons();
-  const sessions = useLiveSessions();
-  const room = useOpenLiveRoom();
-  const list = (lessons.data ?? []).filter((l) => l.access_mode !== 'draft' && (!subject || l.class_title.toLowerCase().includes(subject.toLowerCase())));
-  return (
-    <Screen title="Video lessons" subtitle="Lessons and recorded sessions from your classes">
-      {lessons.isPending ? <Loading label="Loading lessons" /> : null}
-      {lessons.isError ? <ErrorText message={lessons.error.message} /> : null}
-      <Card title="Published lessons" icon="play">
-        {list.length === 0 && !lessons.isPending ? (
-          <EmptyState icon="play" title="No lessons published yet" body="When your teachers publish lessons for your classes, they appear here." />
-        ) : null}
-        {list.map((l) => (
-          <Row
-            key={l.id}
-            icon="play"
-            title={l.title}
-            detail={[l.class_title, lessonWhen(l.scheduled_at)].filter(Boolean).join(' · ')}
-            onPress={() => router.push({ pathname: '/learn/lesson', params: { id: String(l.id) } })}
-          />
-        ))}
-      </Card>
-      <Card title="Recorded & live sessions" icon="live">
-        {(sessions.data ?? []).length === 0 ? <Body muted>No recorded sessions yet.</Body> : null}
-        {(sessions.data ?? []).map((s) => (
-          <Row
-            key={s.id}
-            icon="live"
-            title={s.title}
-            detail={`${s.subject} · ${s.duration_minutes} min`}
-            badge={<Badge label={s.status} tone={s.status === 'scheduled' ? 'good' : 'neutral'} />}
-            onPress={() => void (s.replay_url ? openUrl(s.replay_url) : room.open(s.id))}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
 }
 
 export function LiveProgress() {

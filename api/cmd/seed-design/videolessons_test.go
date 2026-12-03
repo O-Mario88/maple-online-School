@@ -1,0 +1,64 @@
+package main
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+)
+
+// A cut-down sample video hub in the export's shape (camelCase, pictures as $asset).
+const sampleVideoHubJSON = `{
+  "hero": {"$asset": "src/mock/images/live-hub-hero.png"},
+  "subjects": ["Mathematics", "Chemistry"],
+  "levels": [{"value": "UACE", "label": "UACE (A’Level)"}],
+  "downloaded": ["vl-m1"], "later": [],
+  "lessons": [
+    {"id": "vl-m1", "n": 1, "title": "Introduction to Quadratics", "subject": "Mathematics", "level": "UACE", "topic": "Quadratics",
+     "seconds": 842, "watched": 842, "added": "2026-09-02", "mine": true, "board": "x² + 5x + 6",
+     "uploader": "Mr. James Kato", "views": 18420, "rating": 4.9, "likes": 2140, "comments": 186},
+    {"id": "vl-m3", "n": 3, "title": "Quadratic Functions", "subject": "Mathematics", "level": "UACE", "topic": "Quadratics",
+     "seconds": 1458, "watched": 756, "added": "2026-10-30", "mine": true, "board": "y = x²",
+     "uploader": "Mr. James Kato", "views": 12400, "rating": 4.8, "likes": 1560, "comments": 98},
+    {"id": "vl-c1", "n": 1, "title": "Chemical Bonding", "subject": "Chemistry", "level": "UACE", "topic": "Bonding",
+     "seconds": 1440, "watched": 0, "added": "2026-10-12", "mine": true, "board": "NaCl",
+     "uploader": "Dr. Ruth Namusoke", "views": 8760, "rating": 4.9, "likes": 1120, "comments": 91}]
+}`
+
+func TestTheSampleVideoHubBecomesRecordedLessonsOfTheLearnersSubjects(t *testing.T) {
+	now := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
+	h, err := videoHubFromExport(json.RawMessage(sampleVideoHubJSON), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.hero != "video-lessons/live-hub-hero.png" || h.assets[h.hero] != "src/mock/images/live-hub-hero.png" {
+		t.Errorf("the hero becomes a site image under video-lessons/: %q %v", h.hero, h.assets)
+	}
+	if len(h.lessons) != 3 {
+		t.Fatalf("every sample lesson: %+v", h.lessons)
+	}
+	first, third, bonding := h.lessons[0], h.lessons[1], h.lessons[2]
+	if first.subject != "Mathematics" || first.topic != "Quadratics" || first.title != "Introduction to Quadratics" || first.seconds != 842 || !first.attended {
+		t.Errorf("a lesson watched to the end is attended: %+v", first)
+	}
+	if third.attended {
+		t.Errorf("a lesson part watched isn't attended (Maple keeps no watch progress): %+v", third)
+	}
+	if !third.at.Equal(now.AddDate(0, 0, -videoNewestDaysAgo)) {
+		t.Errorf("the newest sample lesson ran %d days ago: %v", videoNewestDaysAgo, third.at)
+	}
+	if want := third.at.AddDate(0, 0, -58); !first.at.Equal(want) {
+		t.Errorf("the others keep their distance from it: %v, want %v", first.at, want)
+	}
+	if bonding.subject != "Chemistry" || bonding.attended || bonding.seconds != 1440 {
+		t.Errorf("a lesson of another subject: %+v", bonding)
+	}
+}
+
+func TestASampleVideoHubWithoutLessonsIsRefused(t *testing.T) {
+	if _, err := videoHubFromExport(json.RawMessage(`{"hero": null, "lessons": []}`), time.Now()); err == nil {
+		t.Error("no lessons should be an error")
+	}
+	if _, err := videoHubFromExport(json.RawMessage(`{"lessons": [{"title": "A", "subject": "Mathematics", "seconds": 60, "added": "last week"}]}`), time.Now()); err == nil {
+		t.Error("a date that isn't YYYY-MM-DD should be an error")
+	}
+}

@@ -53,9 +53,11 @@ export function StatusChip({ l, locked, small = false }: { l: VideoLessonItem; l
   );
 }
 
-/** Who uploaded it, and its views, rating out of five, likes and comments. */
+/** Who uploaded it, and its views, rating out of five, likes and comments; nothing where they aren't recorded. */
 export function LessonStats({ l, size = 12 }: { l: VideoLessonItem; size?: number }) {
-  return <ContentStats e={l} size={size} />;
+  const { uploader, views, rating, likes, comments } = l;
+  if (uploader === undefined || views === undefined || rating === undefined || likes === undefined || comments === undefined) return null;
+  return <ContentStats e={{ uploader, views, rating, likes, comments }} size={size} />;
 }
 
 /** A dropdown: the label and current choice (only the choice when compact), opening the choices in a sheet. */

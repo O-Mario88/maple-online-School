@@ -3748,6 +3748,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/video-lessons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's video lessons
+         * @description The recorded lessons (not drafts) of the classes the learner is actively enrolled in, by subject and then in class order. Each has its class's subject and level, its curriculum topic ("" when it has none), its number among its class's recorded lessons, its recordings' length in seconds, when it was published, and done when the learner attended it (present or late). The hero is the picture Maple stored for the page, or null. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The video lessons */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerVideoLessons"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/home/": {
         parameters: {
             query?: never;
@@ -9387,6 +9428,31 @@ export interface components {
                     seconds: number;
                     done: boolean;
                 }[];
+            }[];
+        };
+        LearnerVideoLessons: {
+            hero: string | null;
+            lessons: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** @description The class's subject */
+                subject: string;
+                /** @description The class level's curriculum name */
+                level: string;
+                /** @description The lesson's curriculum topic */
+                topic: string;
+                /**
+                 * Format: int64
+                 * @description Its place among its class's recorded lessons
+                 */
+                number: number;
+                /** Format: int64 */
+                seconds: number;
+                /** Format: date-time */
+                added: string;
+                /** @description Whether the learner attended it. */
+                done: boolean;
             }[];
         };
         LearnerHome: {

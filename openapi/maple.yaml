@@ -1269,6 +1269,21 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/video-lessons/:
+    get:
+      summary: The signed-in learner's video lessons
+      description: >-
+        The recorded lessons (not drafts) of the classes the learner is actively enrolled in, by subject
+        and then in class order. Each has its class's subject and level, its curriculum topic ("" when it
+        has none), its number among its class's recorded lessons, its recordings' length in seconds, when
+        it was published, and done when the learner attended it (present or late). The hero is the
+        picture Maple stored for the page, or null. Learners only.
+      responses:
+        "200":
+          description: The video lessons
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerVideoLessons" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/learner/home/:
     get:
       summary: What the signed-in learner's home shows that no other endpoint does
@@ -3182,6 +3197,26 @@ components:
                     title: { type: string }
                     seconds: { type: integer, format: int64 }
                     done: { type: boolean }
+    LearnerVideoLessons:
+      type: object
+      required: [hero, lessons]
+      properties:
+        hero: { type: string, nullable: true }
+        lessons:
+          type: array
+          items:
+            type: object
+            required: [id, title, subject, level, topic, number, seconds, added, done]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              subject: { type: string, description: The class's subject, or its title when it has none. }
+              level: { type: string, description: The class level's curriculum name, e.g. S3. }
+              topic: { type: string, description: The lesson's curriculum topic, or "" when it has none. }
+              number: { type: integer, format: int64, description: Its place among its class's recorded lessons, from 1. }
+              seconds: { type: integer, format: int64 }
+              added: { type: string, format: date-time }
+              done: { type: boolean, description: Whether the learner attended it. }
     LearnerHome:
       type: object
       required: [goal, streak, reading, recorded, photos]
