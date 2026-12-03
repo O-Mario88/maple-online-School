@@ -6,47 +6,9 @@
 import type { Href } from 'expo-router';
 
 import { MOCK_DATA } from './mock';
+import { isUnbuiltPath, UNBUILT } from './unbuilt';
 
-/** Path patterns as the route files name them; `[x]` stands for one segment. */
-export const UNBUILT: readonly string[] = [
-  '/classroom/[slug]',
-  '/command/finance/accounting',
-  '/command/finance/contracts',
-  '/command/finance/expenses',
-  '/command/finance/forecast',
-  '/command/finance/integrations',
-  '/command/finance/invoices',
-  '/command/finance/payouts',
-  '/command/finance/payroll',
-  '/command/finance/profitability',
-  '/command/finance/receivables',
-  '/command/finance/reports',
-  '/command/finance/revenue',
-  '/command/finance/revenue-recognition',
-  '/command/finance/settlements',
-  '/command/finance/subscriptions',
-  '/command/finance/tax',
-  '/command/finance/teacher-payables',
-  '/command/finance/transactions',
-  '/consent',
-  '/counseling/[session]',
-  '/design-system',
-  '/digest',
-  '/event',
-  '/guardian-consent',
-  '/learn/billing',
-  '/learn/live-room',
-  '/p/digest/[token]',
-  '/pay',
-  '/pay/[token]',
-  '/qr-login',
-  '/qr-sign-in',
-  '/schools/pricing',
-  '/shorts',
-  '/universities',
-  '/universities/[slug]',
-  '/verify',
-];
+export { UNBUILT };
 
 function pathOf(href: Href): string {
   const raw = typeof href === 'string' ? href : String(href.pathname);
@@ -54,15 +16,9 @@ function pathOf(href: Href): string {
   return path.length > 1 ? path.replace(/\/$/, '') : path;
 }
 
-function matches(pattern: string, path: string): boolean {
-  const want = pattern.split('/');
-  const got = path.split('/');
-  return want.length === got.length && want.every((seg, i) => (seg.startsWith('[') ? got[i] !== '' : seg === got[i]));
-}
-
 /** Whether a real build serves the page a link goes to. Sample builds serve every page. */
 export function isServed(href: Href, sample: boolean = MOCK_DATA): boolean {
   if (sample) return true;
   const path = pathOf(href);
-  return !UNBUILT.some((pattern) => matches(pattern, path));
+  return !isUnbuiltPath(path);
 }
