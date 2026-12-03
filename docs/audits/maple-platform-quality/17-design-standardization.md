@@ -283,6 +283,17 @@ check, Save, a summary, the strand, Resources and the poster's teacher photo hav
 real builds. Topic competencies and lesson notes are typed in the contract. Checked in a real export at 390 and 1440
 (lesson 13 with a topic and recording, lesson 6 with a live class, and a teacher's note added then removed).
 
+The learner's Video Lessons page (c46bc77) is the design drawn from `GET /api/v1/learner/video-lessons/`: the
+recorded lessons (not drafts) of the learner's classes, each with its class's subject and level, its curriculum
+topic ("More lessons" without one), its number among its class's recordings and its recordings' length, opening on
+the subject with the newest lesson. A lesson the learner attended counts as completed, so the progress ring, the
+Completed tab, the status chips and the topic's learning path come from attendance. Lesson order keeps each class
+level together. Views, ratings, uploaders, watch progress (so Continue Watching), Watch Later, downloads, My Subjects
+and the topic quiz have no record and stay hidden in real builds; the hero picture is site content
+'video-lessons'. The design database puts the sample's 18 lessons in the design learner's subject classes, the newest
+20 days ago (clear of the home's streak). The generic `LiveVideoLessons` screen is deleted. Checked in a real export
+at 1440 and 390 wide as a learner (Mathematics at two class levels, opening a card on its lesson page).
+
 | # | Route | Portal | Today | Status |
 |---|---|---|---|---|
 | 1 | `/[handle]` | Public & shared | Not served (Page not found) | Wired (38590c9) |
@@ -317,7 +328,7 @@ real builds. Topic competencies and lesson notes are typed in the contract. Chec
 | 30 | `/learn/course` | Learner | Generic screen on the API (not the design) | Wired (b2b80b3) |
 | 31 | `/learn/explore` | Learner | Design on the API | Wired (e02a85d) |
 | 32 | `/learn/lesson` | Learner | Design on the API | Wired (f3110d5, improved design d50fec4) |
-| 33 | `/learn/lessons` | Learner | Generic screen on the API (not the design) | To wire |
+| 33 | `/learn/lessons` | Learner | Design on the API | Wired (c46bc77) |
 | 34 | `/learn/library/[id]` | Learner | Generic screen on the API (not the design) | To wire |
 | 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
 | 36 | `/learn/offline` | Learner | Generic screen on the API (not the design) | To wire |
