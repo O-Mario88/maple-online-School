@@ -35,7 +35,7 @@ export default function SignInScreen() {
               <AuthTopBar width={FRAME_W} />
             </View>
             <View style={styles.panel}>
-              <JoinPanel />
+              <JoinPanel page="sign-in" />
             </View>
             <View style={styles.card}>
               <SignInCard art={art} />

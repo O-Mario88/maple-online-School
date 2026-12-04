@@ -1,6 +1,6 @@
 /**
- * The photo panel beside the sign-in and sign-up forms, the same on both pages: "Join Maple", four
- * promises, Maple's own words and its reach, counted from the database. Positions are the sign-up
+ * The photo panel beside the sign-in and sign-up forms, the same on both pages but for its greeting
+ * ("Welcome back" on sign-in, "Join Maple" on sign-up): four promises, Maple's own words and its reach, counted from the database. Positions are the sign-up
  * reference's pixels; the photo ships with every build (assets/images/auth).
  */
 import { StyleSheet, Text, View } from 'react-native';
@@ -28,14 +28,23 @@ const PROMISES: readonly { icon: IconName; title: string; body: string }[] = [
 ];
 const DARK = Maple.navy;
 
-export function JoinPanel() {
+/** The greeting for each page, its last word in Maple blue. */
+const GREETING = { 'sign-in': ['Welcome ', 'back'], 'sign-up': ['Join ', 'Maple'] } as const;
+
+interface JoinPanelProps {
+  /** The form beside the panel. */
+  page: keyof typeof GREETING;
+}
+
+export function JoinPanel({ page }: JoinPanelProps) {
+  const [lead, accent] = GREETING[page];
   const stats = useReachStats();
   return (
     <View style={styles.panel}>
       <Image decorative source={PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="left" />
       <Text style={styles.join} accessibilityRole="header">
-        {'Join '}
-        <Text style={styles.accent}>Maple</Text>
+        {lead}
+        <Text style={styles.accent}>{accent}</Text>
       </Text>
       <Text style={styles.sub}>{'Quality education.\nReal progress.\nA brighter future.'}</Text>
       <View style={styles.promises}>
@@ -75,7 +84,8 @@ export function JoinPanel() {
 const styles = StyleSheet.create({
   panel: { width: JOIN_PANEL.width, height: JOIN_PANEL.height, overflow: 'hidden', borderBottomLeftRadius: 14, borderBottomRightRadius: 14, backgroundColor: Palette.blue950h },
   join: { position: 'absolute', left: 35, top: 86, fontSize: 64, lineHeight: 74, fontWeight: '800', color: Brand.surface, letterSpacing: -1.6 },
-  accent: { color: Maple.blue },
+  // A light Maple blue, so the second word reads on the photo's dark hair and shadow.
+  accent: { color: Maple.blueLine },
   sub: { position: 'absolute', left: 38, top: 172, fontSize: 24, lineHeight: 31.5, color: Maple.blueSoft },
   promises: { position: 'absolute', left: 41, top: 291, gap: 26 },
   promise: { flexDirection: 'row', alignItems: 'center', gap: 16 },

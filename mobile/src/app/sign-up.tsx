@@ -31,7 +31,7 @@ export default function SignUpScreen() {
               <AuthTopBar width={FRAME_W} trailing={<SignInLink />} />
             </View>
             <View style={styles.panel}>
-              <JoinPanel />
+              <JoinPanel page="sign-up" />
             </View>
             <View style={styles.card}>
               <SignUpCard art={art} />
