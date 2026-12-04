@@ -337,10 +337,25 @@ marked as they are chosen, the explanation, scheme and topic, progress and Submi
 walkthrough videos and no attempts, so the walkthrough, the teacher and a saved half-done sheet stay out and the learner
 starts on question 1; on a phone, where the explanation lives in the pop-up, See the Worked Solution opens it without a
 video. Only the objective section is stored, so the sample's Sections B and C have no record. With no papers the page
-says "No practice papers yet" and offers Past Papers. The design database stores the sample's 40-question UCE
+says "No practice papers yet" and offers the Library (e063128). The design database stores the sample's 40-question UCE
 Mathematics 2023 Paper 1, read from the sample's own crumbs and clock, with its figure as a site image. Checked in a
 real export at 1536 and 375 wide as the design learner (marking an answer, question 14's figure, the worked-solution
 pop-up), and on the iOS simulator and Android emulator, where the pop-up clears the notch.
+
+Past Papers (`/learn/past-papers`, e063128) is the past papers design drawn from the same practice papers
+(`GET /api/v1/learner/practice-papers/`), newest year first. A desktop gets the Library > Past Papers crumbs (Library
+is lit in the top bar), the navy Exam Resources banner with its three features and the past paper art, the mode
+switcher, chips for the exams Maple has papers for (PLE reads Primary (PLE)), search by subject, year or paper with
+Subject, Year, Paper and Board menus and Reset, and the table of board, year, paper, duration and marks with Start
+Practice, which opens the paper in the exam simulator; a Study Tip sits beside it until it is closed. A phone gets the
+banner with its art at the top right, the chips, search with a filter button that opens the four filters, and a card
+per paper with Start Practice. Marks are the question count, as each practice question is one mark. Maple keeps no
+saved papers, bookmarks, practice history, recent practice or progress, so My Saved Papers, Your Past Papers, Recent
+Practice and Your Progress stay out, as do the row's download, bookmark and "…" buttons; offline copies wait for
+Secure Offline Learning. The Library side menu is left out too (owner's call): the page sits full width under the top
+bar. With no papers it says "No past papers yet" and offers the Library. Checked in a real export at 1536 and 375 wide
+as the design learner (the Year menu, Start Practice opening question 1, no page errors) and on the Android emulator
+(the filter pop-up, Start Practice); the iOS simulator was signed in to another account, so it was not rechecked.
 
 The Offline page is dropped (Edwin, 2026-12-03). Its design was lessons and papers downloaded encrypted to the
 phone, the storage they use, and work waiting to sync, and Maple has no record of any of these. Offline use belongs in
@@ -392,7 +407,7 @@ from the Library, not the More menu.
 | 36 | `/learn/offline` | Learner | Removed (no route) | Replaced by Secure Offline Learning (docs/offline-learning.md): an Offline Content Center reached from the Library, Premium only |
 | 37 | `/learn/paper` | Learner | Design on the API | Wired (70d6913) |
 | 38 | `/learn/passport` | Learner | Generic screen on the API (not the design) | To wire |
-| 39 | `/learn/past-papers` | Learner | Generic screen on the API (not the design) | To wire |
+| 39 | `/learn/past-papers` | Learner | Design on the API | Wired (e063128) |
 | 40 | `/learn/plan` | Learner | Generic screen on the API (not the design) | To wire |
 | 41 | `/learn/progress` | Learner | Generic screen on the API (not the design) | To wire |
 | 42 | `/learn/projects` | Learner | Generic screen on the API (not the design) | To wire |
