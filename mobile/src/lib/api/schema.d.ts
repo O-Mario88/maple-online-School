@@ -8868,6 +8868,484 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher-application/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in teacher's application to teach on Maple; one who hasn't started gets an empty draft
+         * @description Teacher accounts only (403 not_teacher otherwise). missing lists what is still needed before it can be submitted.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplication"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /** Keep the application's answers as a draft (anything may be unanswered; nothing may be a choice the form doesn't offer) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answers: components["schemas"]["TeacherApplicationAnswers"];
+                    };
+                };
+            };
+            responses: {
+                /** @description The application, answers tidied */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplication"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The application has been submitted or decided and can't change */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-application/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a complete application for Maple to review */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        confirm_accurate: boolean;
+                        accept_terms: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The submitted application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplication"];
+                    };
+                };
+                /** @description Not confirmed (unconfirmed), or something is missing (incomplete; detail lists it) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description Already submitted */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-application/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a document to the application (PDF, JPG or PNG, up to 10 MB; up to 5 of each kind) */
+        post: {
+            parameters: {
+                query: {
+                    kind: "government_id" | "academic" | "teaching_license" | "other";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The document, with a signed link that opens it for a few minutes */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplicationDocument"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The application can't change now */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The document is over 10 MB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The document isn't a PDF */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-application/documents/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one of the teacher's own documents (and its bytes) while the application can change */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-application/documents/{id}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** The document, for whoever holds a valid signed link (no session needed; never cached) */
+        get: {
+            parameters: {
+                query: {
+                    exp: number;
+                    sig: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The document */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "image/jpeg": string;
+                        "image/png": string;
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications to teach in one status, oldest submission first (Maple administrators; up to 200) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "draft" | "submitted" | "approved" | "declined";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {count, results: TeacherApplicationSummary[]} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            results: components["schemas"]["TeacherApplicationSummary"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-applications/{user}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        /** One teacher's application with signed links to its documents (Maple administrators) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    user: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplication"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-applications/{user}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a submitted application; the account becomes a verified teacher and is told in their inbox */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    user: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The approved application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplication"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The application isn't waiting for a decision */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher-applications/{user}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a submitted application with a reason the teacher sees; they may update it and submit again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    user: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The declined application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplication"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The application isn't waiting for a decision */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/reach/": {
         parameters: {
             query?: never;
@@ -10825,6 +11303,99 @@ export interface components {
         SiteSection: {
             title: string;
             items: components["schemas"]["SiteCard"][];
+        };
+        /** @description The form's answers; choices are keys (the app shows their labels). The account keeps the name and email. */
+        TeacherApplicationAnswers: {
+            /** @example +256 */
+            dial_code?: string;
+            /** @description Digits only once kept */
+            phone?: string;
+            /** @description ISO 3166 alpha-2 code */
+            country?: string;
+            city?: string;
+            /** @description YYYY-MM-DD, or empty */
+            birth_date?: string;
+            /** @enum {string} */
+            gender?: "" | "male" | "female" | "unsaid";
+            bio?: string;
+            subjects?: string[];
+            curricula?: ("uneb" | "kcse" | "waec" | "igcse" | "ib" | "common_core")[];
+            levels?: ("primary" | "lower_secondary" | "upper_secondary" | "a_level" | "adult")[];
+            modes?: ("live" | "recorded" | "tutoring")[];
+            languages?: ("english" | "kiswahili" | "luganda" | "other")[];
+            other_language?: string;
+            /** @enum {string} */
+            experience?: "" | "under_1" | "1_2" | "3_5" | "6_10" | "over_10";
+            /** @enum {string} */
+            occupation?: "" | "classroom_teacher" | "private_tutor" | "lecturer" | "school_leader" | "subject_expert" | "other";
+            education?: {
+                /** @enum {string} */
+                level: "" | "certificate" | "diploma" | "bachelors" | "postgraduate_diploma" | "masters" | "doctorate";
+                title: string;
+                institution: string;
+                /** @description 0 when not given */
+                year: number;
+            }[];
+            certificates?: {
+                name: string;
+                /** @description 0 when not given */
+                year: number;
+            }[];
+            work?: {
+                institution: string;
+                role: string;
+                from: number;
+                /** @description 0 while they still teach there */
+                to: number;
+            }[];
+        };
+        TeacherApplicationDocument: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "government_id" | "academic" | "teaching_license" | "other";
+            file_name: string;
+            /** @enum {string} */
+            content_type: "application/pdf" | "image/jpeg" | "image/png";
+            size: number;
+            /** Format: date-time */
+            uploaded_at: string;
+            /** @description A signed link */
+            url: string;
+        };
+        TeacherApplication: {
+            /** Format: int64 */
+            user: number;
+            full_name: string;
+            email: string;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "approved" | "declined";
+            answers: components["schemas"]["TeacherApplicationAnswers"];
+            documents: components["schemas"]["TeacherApplicationDocument"][];
+            /** @description The account's profile photo (PUT /api/v1/media/profile-photo/) */
+            photo_url: string | null;
+            /** @description What is still needed before it can be submitted */
+            missing: string[];
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description Why it was last declined; empty otherwise */
+            decline_reason: string;
+        };
+        TeacherApplicationSummary: {
+            /** Format: int64 */
+            user: number;
+            full_name: string;
+            email: string;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "approved" | "declined";
+            subjects: string[];
+            country: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
         };
         SiteTeachers: {
             eyebrow: string;

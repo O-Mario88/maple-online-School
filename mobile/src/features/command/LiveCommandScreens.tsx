@@ -15,6 +15,8 @@ import { useClassLevels, useClasses, useSchools } from '@/lib/school/queries';
 import { useMembers } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
 
+import { TeacherApplications } from './TeacherApplications';
+
 function useApiHealth() {
   return useQuery({
     queryKey: ['platform', 'health'],
@@ -138,6 +140,7 @@ export function LiveCommandVerificationQueue() {
 
   return (
     <Screen title="Verification Queue" subtitle="Verify self-registered teacher/founder accounts and schools (T-11 / D4)">
+      <TeacherApplications />
       <Card title="Verify an educator or founder account" icon="verified">
         <Field label="Account ID" value={accountId} onChangeText={setAccountId} keyboardType="numeric" placeholder="e.g. 42" />
         <Button label="Verify account" icon="check" busy={busy} onPress={() => void verifyAccountById()} />

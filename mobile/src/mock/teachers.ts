@@ -15,7 +15,7 @@ export const teachersPage: TeachersPage = {
   sub: 'Turn your teaching expertise into real impact and income. Create your storefront, teach live classes, sell recorded lessons, and reach learners across Africa and beyond.',
   photo: photos.teachers.hero,
   highlights: ['Reach global learners', 'Flexible teaching', 'Multiple earning options', 'Trusted & secure platform'],
-  cta: { label: 'Apply to Teach', href: '/sign-up' },
+  cta: { label: 'Apply to Teach', href: '/teachers/apply' },
   second: null,
   features: [
     { icon: 'building', title: 'Your Storefront', body: 'Showcase your expertise' },
@@ -51,6 +51,6 @@ export const teachersPage: TeachersPage = {
   join: {
     title: 'Join a global community of teachers',
     body: 'Educators, mentors and subject experts growing learners together on Maple.',
-    cta: { label: 'Apply to Teach Today', href: '/sign-up' },
+    cta: { label: 'Apply to Teach Today', href: '/teachers/apply' },
   },
 };

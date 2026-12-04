@@ -3,6 +3,7 @@
 import type { MicState } from '@/lib/classroom';
 
 import { photos } from './photos';
+import { teacherApplicationResponse } from './teacher-application';
 import { Maple } from '@/constants/maple';
 
 export * as access from './access';
@@ -720,6 +721,9 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
   const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
   const parsed = new URL(url, 'http://localhost:8080');
   const path = parsed.pathname;
+  const me = getActiveDemoAccount().me;
+  const application = await teacherApplicationResponse(input, init, parsed, method, { user: me.id, fullName: me.full_name, email: me.email });
+  if (application) return application;
 
   if (path === '/api/v1/auth/token/' || path === '/api/v1/auth/token/refresh/') {
     try {

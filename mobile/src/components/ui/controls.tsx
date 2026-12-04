@@ -213,8 +213,10 @@ interface TapProps {
   label?: string;
   /** What happens when it is pressed, read after its name on iOS and Android. */
   hint?: string;
-  role?: 'button' | 'link' | 'tab';
+  role?: 'button' | 'link' | 'tab' | 'checkbox' | 'radio';
   selected?: boolean;
+  /** A checkbox's or radio button's state, read out by screen readers. */
+  checked?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   /** Drawn while hovered or pressed (web) / pressed (phones). */
@@ -226,7 +228,7 @@ interface TapProps {
  * Anything tappable that isn't a Button or IconButton: a card, a tile, a menu row, a chip. It brings
  * the focus ring, hover state and screen-reader role every tappable needs, so pages never hand-build them.
  */
-export function Tap({ onPress, label, hint, role = 'button', selected, disabled = false, style, hoverStyle, children }: TapProps) {
+export function Tap({ onPress, label, hint, role = 'button', selected, checked, disabled = false, style, hoverStyle, children }: TapProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -239,7 +241,7 @@ export function Tap({ onPress, label, hint, role = 'button', selected, disabled 
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityHint={hint}
-      accessibilityState={{ disabled, selected }}>
+      accessibilityState={{ disabled, selected, checked }}>
       {children}
     </Pressable>
   );

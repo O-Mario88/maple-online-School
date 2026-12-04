@@ -137,6 +137,7 @@ function RootNavigator() {
       <Stack.Screen name="pricing" />
       <Stack.Screen name="curriculums" />
       <Stack.Screen name="teachers" />
+      <Stack.Screen name="teachers/apply" />
       <Stack.Screen name="about" />
       <Stack.Screen name="terms" />
       <Stack.Screen name="privacy" />

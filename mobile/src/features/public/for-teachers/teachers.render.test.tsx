@@ -3,7 +3,7 @@
  * stores its page the built-in one claims no teacher's words, earnings or video.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -42,7 +42,7 @@ const STORED: TeachersPage = {
     ],
   },
   testimonial: { quote: 'Maple has given me a global classroom.', name: 'Mr. Patrick M.', role: 'Mathematics Teacher', photo: { uri: 'http://api.test/patrick.png' }, verified: true },
-  join: { title: 'Join a global community of teachers', body: 'Educators together.', cta: { label: 'Apply to Teach Today', href: '/sign-up' } },
+  join: { title: 'Join a global community of teachers', body: 'Educators together.', cta: { label: 'Apply to Teach Today', href: '/teachers/apply' } },
 };
 
 const draw = () =>
@@ -84,13 +84,21 @@ describe('the For Teachers page in a real build', () => {
     }
   });
 
-  it('opens sign-up from its buttons', async () => {
+  it('opens the teacher application from its Apply to Teach buttons', async () => {
     mockTeachers = STORED;
     await draw();
-    fireEvent.press(screen.getByRole('link', { name: 'Apply to Teach Today' }));
-    expect(router.push).toHaveBeenLastCalledWith('/sign-up');
-    fireEvent.press(screen.getByRole('link', { name: BUILT_IN_TEACHERS.cta?.label }));
-    expect(router.push).toHaveBeenLastCalledWith('/sign-up');
+    await act(async () => fireEvent.press(screen.getByRole('link', { name: 'Apply to Teach Today' })));
+    expect(router.push).toHaveBeenLastCalledWith('/teachers/apply');
+    await act(async () => fireEvent.press(screen.getByRole('link', { name: BUILT_IN_TEACHERS.cta?.label })));
+    expect(router.push).toHaveBeenLastCalledWith('/teachers/apply');
+  });
+
+  it("opens the teacher application from the built-in page's buttons too", async () => {
+    await draw();
+    await act(async () => fireEvent.press(screen.getByRole('link', { name: 'Apply to Teach' })));
+    expect(router.push).toHaveBeenLastCalledWith('/teachers/apply');
+    await act(async () => fireEvent.press(screen.getByRole('link', { name: 'Apply to Teach Today' })));
+    expect(router.push).toHaveBeenLastCalledWith('/teachers/apply');
   });
 
   it('waits for the API before drawing the page', async () => {

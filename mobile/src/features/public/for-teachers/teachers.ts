@@ -81,7 +81,7 @@ export const BUILT_IN_TEACHERS: TeachersPage = {
   sub: 'Run your classes, share resources and stay connected with learners and families.',
   photo: null,
   highlights: ['Curriculum-aligned lessons', 'Live classes', 'Marking and report cards'],
-  cta: { label: 'Create Teacher Account', href: '/sign-up' },
+  cta: { label: 'Apply to Teach', href: '/teachers/apply' },
   second: null,
   features: [
     { icon: 'book', title: 'Lesson Studio', body: 'Lesson plans, quizzes and assignments' },
@@ -99,7 +99,7 @@ export const BUILT_IN_TEACHERS: TeachersPage = {
   steps: {
     title: 'How to get started',
     items: [
-      { icon: 'userPlus', title: 'Create your account', body: 'Sign up as a teacher and tell us what you teach.' },
+      { icon: 'userPlus', title: 'Apply to teach', body: 'Create a teacher account and tell us what you teach.' },
       { icon: 'book', title: 'Build your lessons', body: 'Publish lesson plans, quizzes and assignments.' },
       { icon: 'screen', title: 'Teach and track', body: 'Host live classes, grade work and compile report cards.' },
     ],
@@ -108,6 +108,6 @@ export const BUILT_IN_TEACHERS: TeachersPage = {
   join: {
     title: 'Join a community of teachers',
     body: 'Educators, mentors and subject experts helping learners grow on Maple.',
-    cta: { label: 'Create Teacher Account', href: '/sign-up' },
+    cta: { label: 'Apply to Teach Today', href: '/teachers/apply' },
   },
 };
