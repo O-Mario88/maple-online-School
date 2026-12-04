@@ -1,4 +1,36 @@
-import { drawsWhileRestoring, goesHomeOnSignIn, signedOutLanding } from './landing';
+import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding, startingSession } from './landing';
+
+describe('opensSignIn', () => {
+  it('opens sign-in and sign-up to anyone signed out, and closes them once someone signs in', () => {
+    expect(opensSignIn('signedOut')).toBe(true);
+    expect(opensSignIn('restoring')).toBe(true);
+    expect(opensSignIn('signedIn')).toBe(false);
+  });
+
+  it('keeps them open in the design sample, which signs every visitor in as its demo learner', () => {
+    expect(opensSignIn('demo')).toBe(true);
+  });
+});
+
+describe('sessionOf', () => {
+  it("tells the design sample's automatic demo learner apart from someone who signed in", () => {
+    expect(sessionOf('signedIn', true)).toBe('demo');
+    expect(sessionOf('signedIn', false)).toBe('signedIn');
+    expect(sessionOf('signedOut', false)).toBe('signedOut');
+  });
+});
+
+describe('startingSession', () => {
+  it('restores a saved session, or starts signed out without one', () => {
+    expect(startingSession(true, false)).toEqual({ session: 'signedIn', signInDemo: false });
+    expect(startingSession(false, false)).toEqual({ session: 'signedOut', signInDemo: false });
+  });
+
+  it('signs the design sample’s demo learner in on the first visit, and keeps them the demo learner after a reload', () => {
+    expect(startingSession(false, true)).toEqual({ session: 'demo', signInDemo: true });
+    expect(startingSession(true, true)).toEqual({ session: 'demo', signInDemo: false });
+  });
+});
 
 describe('signedOutLanding', () => {
   it('sends signed-out web visitors at / to the public homepage when it has its content', () => {
@@ -18,6 +50,11 @@ describe('signedOutLanding', () => {
 describe('goesHomeOnSignIn', () => {
   it('opens the dashboard right after someone signs in, not the page sign-in falls back to', () => {
     expect(goesHomeOnSignIn('signedOut', 'signedIn')).toBe(true);
+  });
+
+  it('opens the dashboard when someone signs in over the design sample’s demo learner, but not when the demo starts', () => {
+    expect(goesHomeOnSignIn('demo', 'signedIn')).toBe(true);
+    expect(goesHomeOnSignIn('restoring', 'demo')).toBe(false);
   });
 
   it('leaves a restored session where its address points, and does nothing on sign-out', () => {

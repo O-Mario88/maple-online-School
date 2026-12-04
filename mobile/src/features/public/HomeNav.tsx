@@ -7,7 +7,6 @@ import { Icon } from '@/components/icon';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple } from '@/constants/maple';
-import { useStartFree } from '@/lib/auth/auth-context';
 import { isServed } from '@/lib/served';
 
 import { RefScale } from './home/RefScale';
@@ -85,10 +84,9 @@ function Logo({ markOnly = false, narrow = false, tight = false }: { markOnly?: 
 }
 
 function GetStarted({ narrow = false, tight = false }: { narrow?: boolean; tight?: boolean }) {
-  // Visitors start free, without an account; they sign up later, once they trust Maple.
-  const startFree = useStartFree();
+  // Get started opens sign-up; browsing free without an account stays on the homepage and the sign-in page.
   return (
-    <Pressable style={[styles.start, narrow && styles.btnNarrow, tight && styles.btnTight]} accessibilityRole="button" onPress={() => (startFree ? startFree() : router.push('/sign-up'))}>
+    <Pressable style={[styles.start, narrow && styles.btnNarrow, tight && styles.btnTight]} accessibilityRole="button" onPress={() => router.push('/sign-up')}>
       <Text style={[styles.startText, narrow && styles.textNarrow]}>Get started</Text>
     </Pressable>
   );

@@ -2,7 +2,7 @@
  * The public site's one top bar (Dec 2026): every public page draws the homepage's bar, with the same links
  * in the same order, the search icon, English, Sign in and Get started; phones get its narrow version.
  */
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 let mockWidth = 1920;
 
@@ -34,6 +34,15 @@ describe('the public top bar', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Get started' })).toBeTruthy();
     expect(screen.queryByText('More')).toBeNull();
+  });
+
+  it('opens sign-in from Sign in and sign-up from Get started, even where browsing free is offered', async () => {
+    const { router } = jest.requireMock('expo-router');
+    await render(<HomeNav />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(router.push).toHaveBeenLastCalledWith('/sign-in');
+    await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
+    expect(router.push).toHaveBeenLastCalledWith('/sign-up');
   });
 
   it("marks the page's section and no other", async () => {

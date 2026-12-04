@@ -11,7 +11,7 @@ import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
-import { drawsWhileRestoring, goesHomeOnSignIn, signedOutLanding } from '@/lib/landing';
+import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
 import { DESIGN_DATA, DESIGN_FROM_DATABASE } from '@/lib/mock';
 import { DesignPagesGate } from '@/components/shell/DesignPagesGate';
 import { Maple } from '@/constants/maple';
@@ -59,9 +59,10 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { status, guest } = useAuth();
+  const { status, guest, demo } = useAuth();
+  const current = sessionOf(status, demo);
   const path = usePathname();
-  const previous = useRef(status);
+  const previous = useRef(current);
   // Set when someone has just signed in: signing in closes the sign-in page and the app falls back to
   // its anchor (on the web, the homepage), so the dashboard opens once that fall-back has happened.
   const goHome = useRef(false);
@@ -70,9 +71,9 @@ function RootNavigator() {
     if (status !== 'restoring') {
       SplashScreen.hideAsync();
     }
-    if (goesHomeOnSignIn(previous.current, status)) goHome.current = true;
-    previous.current = status;
-  }, [status]);
+    if (goesHomeOnSignIn(previous.current, current)) goHome.current = true;
+    previous.current = current;
+  }, [status, current]);
 
   useEffect(() => {
     if (!goHome.current || status !== 'signedIn' || path === '/sign-in' || path === '/sign-up') return;
@@ -99,7 +100,8 @@ function RootNavigator() {
         {/* A counseling call takes the whole screen too. */}
         <Stack.Screen name="counseling/[session]" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      {/* Open to visitors, including the design sample's demo learner, so Sign in and Get started reach them. */}
+      <Stack.Protected guard={opensSignIn(current)}>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="forgot-password" />
