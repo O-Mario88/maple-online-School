@@ -185,6 +185,21 @@ the page never shows a price Maple doesn't charge. The free card comes first; Mo
 only once a real build serves `/schools`. The old pricing info page, its plan cards and its sample are deleted.
 The free card says "2 live classes a week" (the reference's "1 live class a month" predates the weekly rule).
 
+The public About page `/about` follows, rebuilt from Edwin's Dec 2026 reference (501837c). `GET /api/v1/site/about/`
+needs no sign-in: the page's words (the hero, Our Mission, Our Vision, Our Values, the reach panel, Why Maple, the
+partners strip and the join banner) are stored as site content `about`, with the hero photo, the globe and the partner
+logos cut from the reference as site images. Its figures (learners, schools, books and resources, countries and
+certified teachers) are counted from the database when asked (`SiteFigures`, which now counts books and resources the
+way the sign-in panel does); the reference's "98% Learner satisfaction" is left out because Maple keeps no record of
+it. Start Free Trial and Get Started Today open `/sign-up` and Contact Sales opens `/help`; "View Our Global Reach" and
+"Our Partners" are left out because neither page is built, and the API drops any button that isn't a Maple page. Why
+Maple says "even on low data" rather than the reference's "even offline (premium)", since offline learning isn't
+built. The partners (UNEB, NCDC, Cambridge, Google for Education) are only in the design database's sample: a real
+build shows the strip only once Maple stores its partners. Until Maple stores its page at all, a real build shows the
+built-in About (Maple's own words, no figures, partners, reach or photo). The page lines up with the top bar's logo and
+last button at every width (`navInsets` in `HomeNav`). The old About info page and its sample are deleted; For
+Teachers, Terms and Privacy keep the info page.
+
 The public past paper page `/past-papers/[board]/[subject]/[year]` follows (db018a7 API and seed, 18d81e0 app).
 `GET /api/v1/site/past-papers/{board}/{subject}/{year}/` needs no sign-in and serves one published paper
 (`past_papers`, migration 00041): its facts, its crest as a site image (or its flag), and Question 1 with its figure,
@@ -515,7 +530,7 @@ from the Library, not the More menu.
 |---|---|---|---|
 | `/` | learner, teacher, parent, school, Maple staff | served | Learner top bar / role sidebar |
 | `/[handle]` | visitor | not served | Public (top bar) |
-| `/about` | visitor | served | Public (top bar) |
+| `/about` | visitor | served (design on the API, 501837c) | Public (top bar) |
 | `/activate` | visitor | served | Auth |
 | `/admin/academics` | school | served | Sidebar |
 | `/admin/accounting` | school | served | Sidebar |
