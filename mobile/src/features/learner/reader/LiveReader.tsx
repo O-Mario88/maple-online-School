@@ -215,7 +215,8 @@ export function LiveReaderPhone(props: LiveReaderProps) {
   const toggleTray = (t: 'zoom' | 'more') => setTray((open) => (open === t ? null : t));
   return (
     <View style={styles.phoneRoot}>
-      <StatusBar style="light" />
+      {/* White status-bar icons over the navy header, only while the reader is in front. */}
+      {inFront ? <StatusBar style="light" /> : null}
       <View style={[styles.phoneHead, { paddingTop: 10 + insets.top }]}>
         <BarButton icon="chevronLeft" label="Back to Library" onPress={toLibrary} />
         <View style={styles.headIcon}>
