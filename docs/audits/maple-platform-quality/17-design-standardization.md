@@ -311,11 +311,36 @@ signed link; docs/offline-learning.md step 0), and the reader draws such a book 
 file. The center card is the book's own pages: Back to Library, "page N of M" with previous and next, and zoom in
 and out; Book Contents is the PDF's own outline (units and chapters, the one being read marked), shown only when the
 file has one; it opens where the learner left off, and each page turn records the page and how far through the book
-it is (the furthest is kept), so the head's Reading Progress grows as they read. The web draws pages with pdf.js,
-loaded only when a book opens. The phone apps keep the open button until a development build adds a native PDF view.
-An item that is only a web address still opens from the button. Highlights, notes, bookmarks, read aloud, focus mode
-and quizzes still have no record and stay out. Checked in a real export at desktop and 375 wide as the design learner
-on a 12-page test book with an outline: resume on its saved page, a chapter from the contents, next page, zoom.
+it is (the furthest is kept), so the head's Reading Progress grows as they read. An item that is only a web address
+still opens from the button. Checked in a real export at desktop and 375 wide as the design learner on a 12-page test
+book with an outline: resume on its saved page, a chapter from the contents, next page, zoom.
+
+Since aca507a the reader follows the new reader designs on desktop, iPhone and Android, and the phones draw the book
+inside Maple too: pages are drawn with pdf.js in an Expo DOM component (react-native-webview on iOS, Expo's DOM webview
+on Android, pdf.js's legacy build for Android's WebView), so the phones no longer send a book out to a PDF viewer.
+Desktop has the breadcrumb, the navy bar (Back to Library, title, "Page N of M", zoom, bookmark, full page), a numbered
+table of contents with the learner's progress, and My Notes; a phone has Content, Contents and Notes segments, a page
+track with the percentage and a bottom toolbar. Notes are real: a learner adds, edits and deletes a note on a page and
+keeps it on every device (library_notes, migration 00043, only ever their own). On a phone the book fills the screen
+while it is read (e949698): the app's bars step aside and come back when the learner leaves it, and a page opened on
+top gives the status bar back (c0fb00b). Links, videos and items with no file keep their open card. Highlights, read
+aloud, focus mode, quizzes, offline download, cloud sync and Premium labels have no record yet and stay out.
+
+Exam Practice (`/learn/paper`, 70d6913) is the exam simulator's design drawn from a practice paper:
+`GET /api/v1/learner/practice-papers/` lists the published papers (newest year first) and
+`GET /api/v1/learner/practice-papers/{id}/` gives one with its questions, to anyone signed in. Practice papers are new
+(practice_papers and practice_questions, migration 00044): the objective section of a past paper, its time allowed,
+and each question's text, figure and figure label, options, the right one, the worked steps, the marking scheme, the
+related topic and its learning domain. The page opens the paper its address names (`?id=`), else the newest, and draws
+the design's crumbs and title, the countdown from the paper's minutes, the section, the question navigator, options
+marked as they are chosen, the explanation, scheme and topic, progress and Submit Section. Maple keeps no teacher
+walkthrough videos and no attempts, so the walkthrough, the teacher and a saved half-done sheet stay out and the learner
+starts on question 1; on a phone, where the explanation lives in the pop-up, See the Worked Solution opens it without a
+video. Only the objective section is stored, so the sample's Sections B and C have no record. With no papers the page
+says "No practice papers yet" and offers Past Papers. The design database stores the sample's 40-question UCE
+Mathematics 2023 Paper 1, read from the sample's own crumbs and clock, with its figure as a site image. Checked in a
+real export at 1536 and 375 wide as the design learner (marking an answer, question 14's figure, the worked-solution
+pop-up), and on the iOS simulator and Android emulator, where the pop-up clears the notch.
 
 The Offline page is dropped (Edwin, 2026-12-03). Its design was lessons and papers downloaded encrypted to the
 phone, the storage they use, and work waiting to sync, and Maple has no record of any of these. Offline use belongs in
@@ -362,10 +387,10 @@ from the Library, not the More menu.
 | 31 | `/learn/explore` | Learner | Design on the API | Wired (e02a85d) |
 | 32 | `/learn/lesson` | Learner | Design on the API | Wired (f3110d5, improved design d50fec4) |
 | 33 | `/learn/lessons` | Learner | Design on the API | Wired (c46bc77) |
-| 34 | `/learn/library/[id]` | Learner | Design on the API | Wired (691579e) |
+| 34 | `/learn/library/[id]` | Learner | Design on the API | Wired (691579e; reader aca507a, e949698) |
 | 35 | `/learn/live-room` | Learner | Not served (Page not found) | Waiting: video on Jitsi/BBB, once hosted |
 | 36 | `/learn/offline` | Learner | Removed (no route) | Replaced by Secure Offline Learning (docs/offline-learning.md): an Offline Content Center reached from the Library, Premium only |
-| 37 | `/learn/paper` | Learner | Generic screen on the API (not the design) | To wire |
+| 37 | `/learn/paper` | Learner | Design on the API | Wired (70d6913) |
 | 38 | `/learn/passport` | Learner | Generic screen on the API (not the design) | To wire |
 | 39 | `/learn/past-papers` | Learner | Generic screen on the API (not the design) | To wire |
 | 40 | `/learn/plan` | Learner | Generic screen on the API (not the design) | To wire |
