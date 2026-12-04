@@ -43,6 +43,13 @@ type Store interface {
 	StudyNext(ctx context.Context, student int64, asOf time.Time) ([]StudyTopic, error)
 	SaveFile(ctx context.Context, item pgtype.UUID, by int64, f StoredFile) error
 	File(ctx context.Context, item pgtype.UUID) (StoredFile, error)
+	Notes(ctx context.Context, user int64, item pgtype.UUID) ([]Note, error)
+	AddNote(ctx context.Context, user int64, item pgtype.UUID, page int32, body string) (Note, error)
+	EditNote(ctx context.Context, user int64, note pgtype.UUID, body string) (Note, error)
+	DeleteNote(ctx context.Context, user int64, note pgtype.UUID) error
+	Bookmarks(ctx context.Context, user int64, item pgtype.UUID) ([]Bookmark, error)
+	AddBookmark(ctx context.Context, user int64, item pgtype.UUID, page int32) (Bookmark, error)
+	DeleteBookmark(ctx context.Context, user int64, item pgtype.UUID, page int32) error
 }
 
 // Handler serves the library.
@@ -75,6 +82,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"assigned/", h.assigned)
 		r.Get(prefix+"study-next/", h.studyNext)
 		r.Put(itemsPrefix+"{id}/file/", h.putFile)
+		h.mountNotes(r)
 	})
 	// The signed link is the key to a file, so a browser can open it without a session.
 	r.Get(itemsPrefix+"{id}/file/", h.serveFile)

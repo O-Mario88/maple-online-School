@@ -11,6 +11,74 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addLibraryBookmark = `-- name: AddLibraryBookmark :one
+INSERT INTO library_bookmarks (item_id, user_id, page) VALUES ($1, $2, $3)
+ON CONFLICT (user_id, item_id, page) DO UPDATE SET page = EXCLUDED.page
+RETURNING page, created_at
+`
+
+type AddLibraryBookmarkParams struct {
+	ItemID pgtype.UUID
+	UserID int64
+	Page   int32
+}
+
+type AddLibraryBookmarkRow struct {
+	Page      int32
+	CreatedAt pgtype.Timestamptz
+}
+
+// A bookmarked page; bookmarking it again keeps the first.
+func (q *Queries) AddLibraryBookmark(ctx context.Context, arg AddLibraryBookmarkParams) (AddLibraryBookmarkRow, error) {
+	row := q.db.QueryRow(ctx, addLibraryBookmark, arg.ItemID, arg.UserID, arg.Page)
+	var i AddLibraryBookmarkRow
+	err := row.Scan(&i.Page, &i.CreatedAt)
+	return i, err
+}
+
+const addLibraryNote = `-- name: AddLibraryNote :one
+INSERT INTO library_notes (item_id, user_id, page, body)
+SELECT $1::uuid, $2::bigint, $3::int, $4::text
+WHERE (SELECT count(*) FROM library_notes n WHERE n.user_id = $2::bigint AND n.item_id = $1::uuid) < $5::bigint
+RETURNING id, page, body, created_at, updated_at
+`
+
+type AddLibraryNoteParams struct {
+	ItemID   pgtype.UUID
+	UserID   int64
+	Page     int32
+	Body     string
+	MaxNotes int64
+}
+
+type AddLibraryNoteRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+// A new note, unless the person already has the most a book may hold.
+func (q *Queries) AddLibraryNote(ctx context.Context, arg AddLibraryNoteParams) (AddLibraryNoteRow, error) {
+	row := q.db.QueryRow(ctx, addLibraryNote,
+		arg.ItemID,
+		arg.UserID,
+		arg.Page,
+		arg.Body,
+		arg.MaxNotes,
+	)
+	var i AddLibraryNoteRow
+	err := row.Scan(
+		&i.ID,
+		&i.Page,
+		&i.Body,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const archiveLibraryItem = `-- name: ArchiveLibraryItem :exec
 UPDATE resources_contentitem SET archived_at = now(), publication_status = 'archived', updated_at = now()
 WHERE id = $1
@@ -372,6 +440,73 @@ func (q *Queries) DeactivateClassAssignments(ctx context.Context, arg Deactivate
 	return err
 }
 
+const deleteLibraryBookmark = `-- name: DeleteLibraryBookmark :exec
+DELETE FROM library_bookmarks WHERE user_id = $1 AND item_id = $2 AND page = $3
+`
+
+type DeleteLibraryBookmarkParams struct {
+	UserID int64
+	ItemID pgtype.UUID
+	Page   int32
+}
+
+func (q *Queries) DeleteLibraryBookmark(ctx context.Context, arg DeleteLibraryBookmarkParams) error {
+	_, err := q.db.Exec(ctx, deleteLibraryBookmark, arg.UserID, arg.ItemID, arg.Page)
+	return err
+}
+
+const deleteLibraryNote = `-- name: DeleteLibraryNote :execrows
+DELETE FROM library_notes WHERE id = $1 AND user_id = $2
+`
+
+type DeleteLibraryNoteParams struct {
+	ID     pgtype.UUID
+	UserID int64
+}
+
+func (q *Queries) DeleteLibraryNote(ctx context.Context, arg DeleteLibraryNoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteLibraryNote, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const editLibraryNote = `-- name: EditLibraryNote :one
+UPDATE library_notes n SET body = $1, updated_at = now()
+FROM resources_contentitem i
+WHERE n.id = $2 AND n.user_id = $3 AND i.id = n.item_id AND i.archived_at IS NULL
+RETURNING n.id, n.page, n.body, n.created_at, n.updated_at
+`
+
+type EditLibraryNoteParams struct {
+	Body   string
+	ID     pgtype.UUID
+	UserID int64
+}
+
+type EditLibraryNoteRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+// A person's own note with new words, in a book still in the library.
+func (q *Queries) EditLibraryNote(ctx context.Context, arg EditLibraryNoteParams) (EditLibraryNoteRow, error) {
+	row := q.db.QueryRow(ctx, editLibraryNote, arg.Body, arg.ID, arg.UserID)
+	var i EditLibraryNoteRow
+	err := row.Scan(
+		&i.ID,
+		&i.Page,
+		&i.Body,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getLibraryItem = `-- name: GetLibraryItem :one
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
        i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
@@ -519,6 +654,44 @@ func (q *Queries) LearnerItemProgress(ctx context.Context, arg LearnerItemProgre
 	return i, err
 }
 
+const libraryBookmarks = `-- name: LibraryBookmarks :many
+SELECT page, created_at FROM library_bookmarks
+WHERE user_id = $1 AND item_id = $2
+ORDER BY page
+LIMIT $3
+`
+
+type LibraryBookmarksParams struct {
+	UserID  int64
+	ItemID  pgtype.UUID
+	MaxRows int32
+}
+
+type LibraryBookmarksRow struct {
+	Page      int32
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) LibraryBookmarks(ctx context.Context, arg LibraryBookmarksParams) ([]LibraryBookmarksRow, error) {
+	rows, err := q.db.Query(ctx, libraryBookmarks, arg.UserID, arg.ItemID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LibraryBookmarksRow{}
+	for rows.Next() {
+		var i LibraryBookmarksRow
+		if err := rows.Scan(&i.Page, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const libraryClassOwner = `-- name: LibraryClassOwner :one
 
 SELECT institution_id, teacher_id FROM classes_class WHERE id = $1
@@ -562,6 +735,56 @@ func (q *Queries) LibraryFile(ctx context.Context, itemID pgtype.UUID) (LibraryF
 		&i.StorageKey,
 	)
 	return i, err
+}
+
+const libraryNotes = `-- name: LibraryNotes :many
+
+SELECT id, page, body, created_at, updated_at FROM library_notes
+WHERE user_id = $1 AND item_id = $2
+ORDER BY page, created_at
+LIMIT $3
+`
+
+type LibraryNotesParams struct {
+	UserID  int64
+	ItemID  pgtype.UUID
+	MaxRows int32
+}
+
+type LibraryNotesRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+// ---- a reader's notes and bookmarks ----------------------------------------------
+// One person's notes in one book, by page then when they were written.
+func (q *Queries) LibraryNotes(ctx context.Context, arg LibraryNotesParams) ([]LibraryNotesRow, error) {
+	rows, err := q.db.Query(ctx, libraryNotes, arg.UserID, arg.ItemID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LibraryNotesRow{}
+	for rows.Next() {
+		var i LibraryNotesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Page,
+			&i.Body,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listLibraryItems = `-- name: ListLibraryItems :many

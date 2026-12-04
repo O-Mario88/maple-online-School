@@ -263,3 +263,44 @@ ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_b
 SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
 FROM library_files f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
 WHERE f.item_id = $1;
+
+-- ---- a reader's notes and bookmarks ----------------------------------------------
+
+-- name: LibraryNotes :many
+-- One person's notes in one book, by page then when they were written.
+SELECT id, page, body, created_at, updated_at FROM library_notes
+WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id)
+ORDER BY page, created_at
+LIMIT sqlc.arg(max_rows);
+
+-- name: AddLibraryNote :one
+-- A new note, unless the person already has the most a book may hold.
+INSERT INTO library_notes (item_id, user_id, page, body)
+SELECT sqlc.arg(item_id)::uuid, sqlc.arg(user_id)::bigint, sqlc.arg(page)::int, sqlc.arg(body)::text
+WHERE (SELECT count(*) FROM library_notes n WHERE n.user_id = sqlc.arg(user_id)::bigint AND n.item_id = sqlc.arg(item_id)::uuid) < sqlc.arg(max_notes)::bigint
+RETURNING id, page, body, created_at, updated_at;
+
+-- name: EditLibraryNote :one
+-- A person's own note with new words, in a book still in the library.
+UPDATE library_notes n SET body = sqlc.arg(body), updated_at = now()
+FROM resources_contentitem i
+WHERE n.id = sqlc.arg(id) AND n.user_id = sqlc.arg(user_id) AND i.id = n.item_id AND i.archived_at IS NULL
+RETURNING n.id, n.page, n.body, n.created_at, n.updated_at;
+
+-- name: DeleteLibraryNote :execrows
+DELETE FROM library_notes WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
+
+-- name: LibraryBookmarks :many
+SELECT page, created_at FROM library_bookmarks
+WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id)
+ORDER BY page
+LIMIT sqlc.arg(max_rows);
+
+-- name: AddLibraryBookmark :one
+-- A bookmarked page; bookmarking it again keeps the first.
+INSERT INTO library_bookmarks (item_id, user_id, page) VALUES (sqlc.arg(item_id), sqlc.arg(user_id), sqlc.arg(page))
+ON CONFLICT (user_id, item_id, page) DO UPDATE SET page = EXCLUDED.page
+RETURNING page, created_at;
+
+-- name: DeleteLibraryBookmark :exec
+DELETE FROM library_bookmarks WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id) AND page = sqlc.arg(page);

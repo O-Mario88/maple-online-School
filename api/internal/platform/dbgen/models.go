@@ -776,6 +776,13 @@ type LessonsLessonrecording struct {
 	LessonID  int64
 }
 
+type LibraryBookmark struct {
+	ItemID    pgtype.UUID
+	UserID    int64
+	Page      int32
+	CreatedAt pgtype.Timestamptz
+}
+
 type LibraryFile struct {
 	ItemID      pgtype.UUID
 	ContentType string
@@ -784,6 +791,16 @@ type LibraryFile struct {
 	StorageKey  string
 	UploadedBy  int64
 	CreatedAt   pgtype.Timestamptz
+}
+
+type LibraryNote struct {
+	ID        pgtype.UUID
+	ItemID    pgtype.UUID
+	UserID    int64
+	Page      int32
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 type LiveReservation struct {

@@ -51,6 +51,7 @@ describe('a library item as the reader draws it', () => {
       id: 'env',
       title: 'Our Environment',
       sub: 'Social Studies  •  Senior 2',
+      subject: 'Social Studies',
       format: 'Textbook',
       uploader: 'Mrs. Harriet Akello',
       about: 'Explains the environment.',
@@ -68,6 +69,7 @@ describe('a library item as the reader draws it', () => {
     expect(book.cover).toBeNull();
     expect(book.icon).toBe('video');
     expect(book.sub).toBe('');
+    expect(book.subject).toBe('');
     expect(book.format).toBe('Video');
     expect(book.percent).toBe(0);
     expect(book.lastOpened).toBeNull();

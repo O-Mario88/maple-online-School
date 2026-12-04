@@ -1,30 +1,22 @@
-import { iconArt, Image, type Picture } from '@/components/picture';
+import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Tap } from '@/components/ui/controls';
-import { Type } from '@/constants/theme';
 import { ContentStats } from '@/features/shared/ContentStats';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { Block } from '@/mock/book-reader';
 
+import { BLUE, BODY, BookHead, INK, LINE, NAVY, WHITE } from './BookHead';
 import { EnvironmentArt } from './ReaderArt';
-import { lastOpenedLabel, type LiveBook } from './live-book';
-import type { ContentsEntry } from './pdf-book';
 import { clock } from './reader';
 import type { Reader } from './useBookReader';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 
-export const INK = Maple.navy;
-export const NAVY = Maple.blueHover;
-export const BODY = Maple.body;
-export const BLUE = Maple.blue;
-export const LINE = Maple.blueSelected;
-export const WHITE = Maple.surface;
+export { BLUE, BODY, INK, LINE, NAVY, WHITE };
 const GREEN = Maple.successText;
 const HEAD_BLUE = Maple.blue;
 const MARK = Palette.yellow300e;
@@ -34,75 +26,6 @@ function IconBtn({ icon, label, onPress, on = false, children }: { icon?: IconNa
     <Pressable style={({ hovered }) => [styles.iconBtn, on && styles.iconBtnOn, hovered && styles.hover]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}>
       {children ?? (icon ? <Icon name={icon} size={18} color={on ? WHITE : NAVY} /> : null)}
     </Pressable>
-  );
-}
-
-/** The cover: the book's own cover image, or the drawn landscape with the title over the sky. */
-function BookCover({ title, level, phone, cover, drawn }: { title: string; level: string; phone: boolean; cover: Picture; drawn: boolean }) {
-  const w = phone ? 92 : 132;
-  const h = phone ? 74 : 106;
-  if (!drawn) return <Image source={cover} style={[styles.cover, phone && styles.coverPhone]} contentFit="cover" accessibilityLabel={`${title} cover`} />;
-  return (
-    <View style={[styles.cover, phone && styles.coverPhone]} accessible accessibilityLabel={`${title} cover`}>
-      <EnvironmentArt width={w} height={h} />
-      <View style={styles.coverText}>
-        <Text style={[styles.coverTitle, phone && styles.coverTitlePhone]}>{title.replace(' ', '\n')}</Text>
-        <Text style={[styles.coverLevel, phone && styles.coverLevelPhone]}>{level}</Text>
-      </View>
-    </View>
-  );
-}
-
-interface BookHeadProps {
-  cover: Picture;
-  /** Draw the landscape cover with the title on it. */
-  drawn?: boolean;
-  title: string;
-  level: string;
-  /** "Subject  •  Level"; left out when empty. */
-  sub: string;
-  /** Who uploaded it (and its figures, where they are kept). */
-  byline: ReactNode;
-  format: string;
-  progress: number;
-  /** The line under the progress bar. */
-  note: string;
-  actions: ReactNode;
-  phone: boolean;
-  /** Drawn over the head, e.g. its menu. */
-  children?: ReactNode;
-}
-
-/** The reader's head: cover, title, format, reading progress and the book's actions. */
-function BookHead({ cover, drawn = false, title, level, sub, byline, format, progress, note, actions, phone, children }: BookHeadProps) {
-  return (
-    <View style={[styles.top, phone && styles.topPhone]}>
-      <View style={styles.topMain}>
-        <BookCover title={title} level={level} phone={phone} cover={cover} drawn={drawn} />
-        <View style={styles.flex}>
-          <Text style={[styles.bookTitle, phone && styles.bookTitlePhone]}>{title}</Text>
-          {sub ? <Text style={styles.bookSub}>{sub}</Text> : null}
-          {byline}
-          <View style={styles.inline}>
-            <View style={styles.formatPill}>
-              <Text style={styles.formatText}>{format}</Text>
-            </View>
-          </View>
-        </View>
-      </View>
-      <View style={[styles.progressBox, phone && styles.progressPhone]}>
-        <Text style={styles.progressLabel}>Reading Progress</Text>
-        <View style={styles.inline}>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${progress}%` }]} />
-          </View>
-          <Text style={styles.pct}>{`${progress}%`}</Text>
-        </View>
-        <Text style={styles.synced}>{note}</Text>
-      </View>
-      <View style={[styles.inline, phone && styles.actionsPhone]}>{actions}</View>
-      {children}
-    </View>
   );
 }
 
@@ -143,124 +66,6 @@ export function BookTop({ x, phone = false }: { x: Reader; phone?: boolean }) {
         </View>
       ) : null}
     </BookHead>
-  );
-}
-
-/**
- * The head for a library item from the API: its cover (or its kind's icon), who uploaded it, the
- * learner's progress and when they last opened it, and Mark as Completed. Maple keeps no figures,
- * saved books or offline copies for items, so those stay out.
- */
-export function LiveBookTop({ b, onComplete, saving, phone = false }: { b: LiveBook; onComplete: () => void; saving: boolean; phone?: boolean }) {
-  const done = b.completed;
-  return (
-    <BookHead
-      cover={b.cover ?? iconArt(b.icon, 'blue')}
-      title={b.title}
-      level=""
-      sub={b.sub}
-      byline={b.uploader ? <Text style={styles.byline}>{`Uploaded by ${b.uploader}`}</Text> : null}
-      format={b.format}
-      progress={b.percent}
-      note={lastOpenedLabel(b.lastOpened, new Date())}
-      phone={phone}
-      actions={
-        <Tap style={[styles.primaryBtn, done && styles.doneBtn, phone && styles.flex]} onPress={onComplete} disabled={done || saving} label={done ? 'Completed' : 'Mark as Completed'}>
-          <Icon name="check" size={18} color={WHITE} />
-          <Text style={styles.primaryText}>{done ? 'Completed' : 'Mark as Completed'}</Text>
-        </Tap>
-      }
-    />
-  );
-}
-
-/** Back to the Digital Library. */
-export function BackToLibrary() {
-  return (
-    <Tap style={styles.back} onPress={() => router.push('/learn/library')} label="Back to Library" role="link" hoverStyle={styles.hover}>
-      <Icon name="chevronLeft" size={15} color={NAVY} />
-      <Text style={styles.backText}>Back to Library</Text>
-    </Tap>
-  );
-}
-
-/** Where a library item from the API opens: its format and title, where it opens, and the button. */
-export function LiveOpen({ b, onOpen, phone = false }: { b: LiveBook; onOpen: () => void; phone?: boolean }) {
-  return (
-    <View style={[styles.page, phone && styles.pagePhone]}>
-      <View style={styles.blocks}>
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{b.format}</Text>
-        </View>
-        <Text style={[styles.chapterTitle, Type.title]} accessibilityRole="header">
-          {b.title}
-        </Text>
-        <View style={styles.greenRule} />
-        {b.href ? (
-          <>
-            {b.opensAt ? <Text style={[styles.para, Type.body]}>{b.opensAt}</Text> : null}
-            <Tap style={[styles.primaryBtn, styles.openBtn]} onPress={onOpen} label={b.open} role="link">
-              <Icon name={b.icon} size={18} color={WHITE} />
-              <Text style={styles.primaryText}>{b.open}</Text>
-            </Tap>
-          </>
-        ) : (
-          <Text style={[styles.para, Type.body]}>This item has no file or link yet. Ask the teacher who shared it.</Text>
-        )}
-      </View>
-    </View>
-  );
-}
-
-interface LiveBookBarProps {
-  page: number;
-  /** The book's pages, or 0 while it loads. */
-  pages: number;
-  onTurn: (page: number) => void;
-  onZoom: (direction: 1 | -1) => void;
-  phone?: boolean;
-}
-
-/** The bar over a book Maple holds: back to the library, page turns and zoom. */
-export function LiveBookBar({ page, pages, onTurn, onZoom, phone = false }: LiveBookBarProps) {
-  const first = page <= 1;
-  const last = pages === 0 || page >= pages;
-  return (
-    <View style={styles.bar}>
-      {phone ? null : <BackToLibrary />}
-      {phone ? null : <View style={styles.flex} />}
-      <View style={[styles.pager, phone && styles.pagerPhone]}>
-        <Tap onPress={() => onTurn(page - 1)} label="Previous page" disabled={first}>
-          <Icon name="arrowLeft" size={18} color={first ? Maple.blueLine : NAVY} />
-        </Tap>
-        <Text style={styles.pageText}>{pages ? `${page} of ${pages}` : '…'}</Text>
-        <Tap onPress={() => onTurn(page + 1)} label="Next page" disabled={last}>
-          <Icon name="arrowRight" size={18} color={last ? Maple.blueLine : NAVY} />
-        </Tap>
-      </View>
-      <View style={styles.flex} />
-      <IconBtn icon="plus" label="Zoom in" onPress={() => onZoom(1)} />
-      <IconBtn icon="minus" label="Zoom out" onPress={() => onZoom(-1)} />
-    </View>
-  );
-}
-
-/** The book's own contents (from its outline): units and their chapters; the one being read is marked. */
-export function LiveContents({ contents, page, onPick }: { contents: readonly ContentsEntry[]; page: number; onPick: (page: number) => void }) {
-  const current = contents.reduce<ContentsEntry | null>((at, c) => (c.page <= page && (!at || c.page >= at.page) ? c : at), null);
-  return (
-    <View style={styles.contents}>
-      <Text style={styles.contentsTitle}>Book Contents</Text>
-      {contents.map((c) => {
-        const on = c === current;
-        return (
-          <Tap key={`${c.page}-${c.title}`} style={[c.depth ? styles.chapter : styles.unitHead, on && styles.chapterOn]} onPress={() => onPick(c.page)} label={`${c.title}, page ${c.page}`} selected={on}>
-            <Icon name={c.depth ? 'book' : 'listBullet'} size={c.depth ? 19 : 15} color={on ? BLUE : NAVY} />
-            <Text style={[c.depth ? styles.chapterText : styles.unitTitle, on && styles.chapterTextOn]}>{c.title}</Text>
-          </Tap>
-        );
-      })}
-    </View>
   );
 }
 
@@ -514,31 +319,6 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hover: { backgroundColor: Maple.blueSoft },
   bold: { fontWeight: '700', color: INK },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 22, padding: 12, borderRadius: 14, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
-  topPhone: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },
-  topMain: { flexDirection: 'row', alignItems: 'center', gap: 20, flex: 1, minWidth: 0 },
-  cover: { width: 132, height: 106, borderRadius: 10, overflow: 'hidden' },
-  coverText: { position: 'absolute', left: 0, right: 0, top: 6, alignItems: 'center' },
-  coverTitle: { fontSize: 17, lineHeight: 18, fontWeight: '900', color: Maple.blueHover, textAlign: 'center', textShadowColor: Overlay.whiteA90, textShadowRadius: 4 },
-  coverTitlePhone: { fontSize: 12, lineHeight: 13 },
-  coverLevel: { marginTop: 2, fontSize: 11, fontWeight: '800', color: Maple.blue, textShadowColor: Overlay.whiteA90, textShadowRadius: 3 },
-  coverLevelPhone: { fontSize: 9 },
-  coverPhone: { width: 92, height: 74 },
-  bookTitle: { fontSize: 27, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
-  bookTitlePhone: { fontSize: 22 },
-  bookSub: { marginTop: 2, marginBottom: 8, fontSize: 16, color: NAVY },
-  formatPill: { marginLeft: 6, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: Maple.blueSelected },
-  formatText: { fontSize: 13, fontWeight: '600', color: BLUE },
-  progressBox: { width: 270, gap: 8 },
-  progressPhone: { width: 'auto' },
-  progressLabel: { fontSize: 14, fontWeight: '600', color: NAVY },
-  track: { flex: 1, height: 9, borderRadius: 5, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
-  fill: { height: 9, borderRadius: 5, backgroundColor: BLUE },
-  pct: { width: 44, textAlign: 'right', fontSize: 15, fontWeight: '700', color: NAVY },
-  synced: { fontSize: 11, color: BODY },
-  byline: { ...Type.caption, marginBottom: 8, color: BODY },
-  openBtn: { alignSelf: 'flex-start' },
-  actionsPhone: { alignSelf: 'stretch' },
   outlineBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 42, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: WHITE },
   outlineText: { fontSize: 14.5, fontWeight: '600', color: NAVY },
   primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 42, paddingHorizontal: 18, borderRadius: 10, backgroundColor: BLUE },

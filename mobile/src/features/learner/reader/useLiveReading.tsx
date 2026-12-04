@@ -1,8 +1,7 @@
 /**
  * Reading a book Maple holds inside the reader: it opens where the learner left off, turns and zooms its
  * pages, shows its own contents, and records the visit and the furthest page read as the learner goes.
- * Builds that can't draw PDF pages yet (the phone apps, until a development build) get null and keep the
- * reader's open button.
+ * Items Maple holds no book for get null and keep the reader's open button.
  */
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -27,6 +26,8 @@ export interface LiveReading {
   contents: readonly ContentsEntry[];
   turnTo: (page: number) => void;
   zoom: (direction: 1 | -1) => void;
+  /** The zoom, 1 for the page at the reader's width. */
+  scale: number;
   /** The page itself, or the loading or error state in its place. */
   view: ReactNode;
 }
@@ -44,9 +45,14 @@ export function useLiveReading(b: LiveBook): LiveReading | null {
   const visited = useRef(false);
   const resumeAt = useRef(b.lastPosition);
 
+  // The book opens where the learner left off once; loading it again (a retry) keeps the page they are on.
+  const opened = useRef(false);
   const onLoad = useCallback((loaded: PdfLoaded) => {
     setBook(loaded);
-    setPage(startPage(resumeAt.current, loaded.pages));
+    // Decided here, not in the updater: React runs updaters later, when opened is already true.
+    if (opened.current) setPage((p) => clampPage(p, loaded.pages));
+    else setPage(startPage(resumeAt.current, loaded.pages));
+    opened.current = true;
   }, []);
 
   useEffect(() => {
@@ -92,6 +98,7 @@ export function useLiveReading(b: LiveBook): LiveReading | null {
     contents: book?.contents ?? [],
     turnTo: (p) => setPage(clampPage(p, book?.pages ?? 1)),
     zoom: (d) => setZoom((z) => zoomBy(z, d)),
+    scale: zoom,
     view,
   };
 }

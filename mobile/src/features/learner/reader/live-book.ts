@@ -33,6 +33,8 @@ export interface LiveBook {
   title: string;
   /** "Social Studies  •  Senior 2", or what of it the item has. */
   sub: string;
+  /** The subject alone, for the reader's breadcrumb, or empty. */
+  subject: string;
   format: string;
   uploader: string;
   about: string;
@@ -90,6 +92,7 @@ export function liveBookFrom({ item, progress, library, apiBase }: LiveBookSourc
     id: item.id,
     title: item.title,
     sub: [item.subject_name, shelfLevel(item.class_level_name)].filter(Boolean).join(SEP),
+    subject: item.subject_name ?? '',
     format,
     uploader: item.uploader_name,
     about: item.description,

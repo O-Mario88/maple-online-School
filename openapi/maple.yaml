@@ -1838,6 +1838,105 @@ paths:
               schema: { type: string, format: binary }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/library/items/{id}/notes/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: The signed-in person's own notes in a book they can see, by page then when written (up to 500)
+      responses:
+        "200":
+          description: "{count, results: LibraryNote[]}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  results: { type: array, items: { $ref: "#/components/schemas/LibraryNote" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Add a note on a page of a book the person can see; only they see it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page, body]
+              properties:
+                page: { type: integer, minimum: 1, maximum: 100000 }
+                body: { type: string, minLength: 1, maxLength: 2000, description: Trimmed; blank is refused }
+      responses:
+        "201":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryNote" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The person already keeps 500 notes in this book }
+  /api/v1/library/notes/{note}/:
+    parameters: [{ name: note, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      summary: Change the words of one of your own notes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        "200":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryNote" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Delete one of your own notes
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/library/items/{id}/bookmarks/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: The pages the signed-in person bookmarked in a book they can see, in page order (up to 500)
+      responses:
+        "200":
+          description: "{count, results: LibraryBookmark[]}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  results: { type: array, items: { $ref: "#/components/schemas/LibraryBookmark" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/library/items/{id}/bookmarks/{page}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: page, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 100000 } }
+    put:
+      summary: Bookmark a page (bookmarking it again keeps the first)
+      responses:
+        "200":
+          description: The bookmark
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryBookmark" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Remove a page's bookmark
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/library/items/{id}/moderate/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     post:
@@ -4930,6 +5029,23 @@ components:
         first_accessed: { type: [string, "null"], format: date-time }
         last_accessed: { type: [string, "null"], format: date-time }
         completed_at: { type: [string, "null"], format: date-time }
+    LibraryNote:
+      type: object
+      description: One of a reader's own notes on a page of a book
+      required: [id, page, body, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        page: { type: integer }
+        body: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    LibraryBookmark:
+      type: object
+      description: A page a reader bookmarked in a book
+      required: [page, created_at]
+      properties:
+        page: { type: integer }
+        created_at: { type: string, format: date-time }
     ContinueItem:
       type: object
       required: [item, title, content_type, external_url, file_url, completion_percentage, last_position]

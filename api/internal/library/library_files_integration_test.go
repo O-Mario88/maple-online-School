@@ -63,7 +63,9 @@ func TestAnUploadedFileOpensOnlyByItsSignedLink(t *testing.T) {
 	if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), pdf) {
 		t.Fatalf("the signed link opens the file: %d", rec.Code)
 	}
-	for header, want := range map[string]string{"Content-Type": "application/pdf", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline"} {
+	for header, want := range map[string]string{"Content-Type": "application/pdf", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline",
+		// The link is the key, so the app's reader can fetch it from any page, the phone apps' web view included.
+		"Access-Control-Allow-Origin": "*"} {
 		if !strings.Contains(rec.Header().Get(header), want) {
 			t.Errorf("%s: want %q, got %q", header, want, rec.Header().Get(header))
 		}

@@ -2,16 +2,12 @@ import { Image } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { router } from 'expo-router';
-
 import { Icon } from '@/components/icon';
-import { Tap } from '@/components/ui/controls';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { Question } from '@/mock/book-reader';
 
 import { BLUE, BODY, INK, LINE, NAVY, WHITE } from './ReaderBody';
-import type { LiveBook } from './live-book';
 import { gradeQuiz, lookUp } from './reader';
 import type { Reader } from './useBookReader';
 import { Maple } from '@/constants/maple';
@@ -252,41 +248,6 @@ export function SidePanel({ x, onQuiz, onActivity }: { x: Reader; onQuiz: (kind:
       {tab === 'Notes' ? <Notes x={x} /> : null}
       {tab === 'Highlights' ? <Highlights x={x} /> : null}
       {tab === 'More' ? <More x={x} /> : null}
-    </View>
-  );
-}
-
-/** Whether a library item from the API has anything for the side panel. */
-export const hasLiveSide = (b: LiveBook) => Boolean(b.about) || b.related.length > 0;
-
-/** The side panel for a library item from the API: what it is about, and other items in its subject. */
-export function LiveSide({ b }: { b: LiveBook }) {
-  return (
-    <View style={styles.panel}>
-      {b.about ? (
-        <View style={styles.about}>
-          <Icon name="info" size={22} color={BLUE} />
-          <View style={styles.flex}>
-            <Text style={styles.sectionTitle}>About This Book</Text>
-            <Text style={styles.body}>{b.about}</Text>
-          </View>
-        </View>
-      ) : null}
-      {b.related.length ? (
-        <Section icon="layers" title="Related Resources">
-          {b.related.map((res) => (
-            <Tap key={res.id} style={styles.row} hoverStyle={styles.hover} onPress={() => router.push({ pathname: '/learn/library/[id]', params: { id: res.id } })} role="link" label={`${res.title}, ${res.meta}`}>
-              <View style={[styles.thumb, styles.docThumb]}>
-                <Icon name="doc" size={24} color={BLUE} />
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.rowTitle}>{res.title}</Text>
-                <Text style={styles.tiny}>{res.meta}</Text>
-              </View>
-            </Tap>
-          ))}
-        </Section>
-      ) : null}
     </View>
   );
 }
