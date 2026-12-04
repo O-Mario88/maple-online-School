@@ -1172,6 +1172,37 @@ type PastPaper struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type PracticePaper struct {
+	ID           int64
+	Board        string
+	Subject      string
+	Year         int32
+	Paper        string
+	Exam         string
+	SubjectName  string
+	SubjectShort string
+	Section      string
+	Sub          string
+	Minutes      int32
+	Published    bool
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type PracticeQuestion struct {
+	PaperID     int64
+	N           int32
+	Text        string
+	FigureAsset pgtype.Text
+	FigureLabel string
+	Options     []string
+	Answer      int32
+	Domain      string
+	Summary     string
+	Steps       []byte
+	Scheme      []byte
+	Topic       []byte
+}
+
 type ProfilePhoto struct {
 	UserID    int64
 	MediaID   pgtype.UUID

@@ -1284,6 +1284,32 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/LearnerVideoLessons" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/practice-papers/:
+    get:
+      summary: The practice papers a signed-in person may take in the exam simulator, newest first
+      description: >-
+        Published practice papers that have questions: the objective section of a past paper, with its
+        exam, subject, year, paper, title ("UCE Mathematics - 2023 Paper 1"), section, minutes allowed and
+        how many questions it has.
+      responses:
+        "200":
+          description: The papers
+          content: { application/json: { schema: { $ref: "#/components/schemas/PracticePaperList" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learner/practice-papers/{id}/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: One published practice paper with its questions in order, for the exam simulator
+      description: >-
+        Each question carries its options and the right one (so answers are marked as they are chosen), its
+        worked steps, how the official scheme awards it, the topic it tests, its learning domain and its
+        figure as a site image (or null). Maple keeps no walkthrough videos or attempts, so neither is served.
+      responses:
+        "200":
+          description: The paper
+          content: { application/json: { schema: { $ref: "#/components/schemas/PracticePaper" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/home/:
     get:
       summary: What the signed-in learner's home shows that no other endpoint does
@@ -3378,6 +3404,71 @@ components:
               seconds: { type: integer, format: int64 }
               added: { type: string, format: date-time }
               done: { type: boolean, description: Whether the learner attended it. }
+    PracticePaperList:
+      type: object
+      required: [papers]
+      properties:
+        papers:
+          type: array
+          items:
+            type: object
+            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions]
+            properties:
+              id: { type: integer, format: int64 }
+              board: { type: string }
+              subject: { type: string }
+              year: { type: integer }
+              paper: { type: string, description: "Which paper of the sitting, e.g. Paper 1." }
+              exam: { type: string, description: "The exam's short name, e.g. UCE." }
+              subject_name: { type: string }
+              title: { type: string }
+              section: { type: string, description: "The section practised, e.g. Section A." }
+              minutes: { type: integer }
+              questions: { type: integer }
+    PracticePaper:
+      type: object
+      required: [id, board, subject, year, paper, exam, subject_name, subject_short, title, short_title, section, sub, minutes, questions]
+      properties:
+        id: { type: integer, format: int64 }
+        board: { type: string }
+        subject: { type: string }
+        year: { type: integer }
+        paper: { type: string }
+        exam: { type: string }
+        subject_name: { type: string }
+        subject_short: { type: string, description: "The subject's short name, e.g. Math." }
+        title: { type: string, description: "e.g. UCE Mathematics - 2023 Paper 1" }
+        short_title: { type: string, description: "The title with the short subject name, for phones." }
+        section: { type: string }
+        sub: { type: string, description: "The line under the title; may be empty." }
+        minutes: { type: integer, description: The time allowed. }
+        questions: { type: array, items: { $ref: "#/components/schemas/PracticeQuestion" } }
+    PracticeQuestion:
+      type: object
+      required: [n, text, figure_url, figure_label, options, answer, domain, summary, steps, scheme, topic]
+      properties:
+        n: { type: integer, description: Its number in the paper, from 1. }
+        text: { type: string }
+        figure_url: { type: string, nullable: true }
+        figure_label: { type: string, description: What the figure shows, for screen readers. }
+        options: { type: array, items: { type: string } }
+        answer: { type: integer, description: The right option, counted from 0. }
+        domain: { type: string, enum: [knowledge, skills] }
+        summary: { type: string, description: The answer in one line. }
+        steps:
+          type: array
+          items: { type: object, required: [label, math], properties: { label: { type: string }, math: { type: string } } }
+        scheme:
+          type: object
+          required: [award, answer, notes]
+          properties:
+            award: { type: string, description: "The mark awarded, e.g. B1." }
+            answer: { type: string }
+            notes: { type: array, items: { type: string } }
+        topic:
+          type: object
+          required: [title, meta]
+          properties: { title: { type: string }, meta: { type: string } }
     LearnerHome:
       type: object
       required: [goal, streak, reading, recorded, photos]

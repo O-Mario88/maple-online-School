@@ -10,6 +10,8 @@ export interface ExamQuestion {
   n: number;
   text: string;
   figure?: number;
+  /** What the figure shows, for screen readers. */
+  figureLabel?: string;
   options: string[];
   answer: number;
   steps: ExamStep[];
@@ -156,6 +158,7 @@ const MAKERS = [pythagoras, percentage, equation, gradient, perimeter, fraction]
 const question14: Made = {
   text: 'In the diagram below, triangle ABC is a right-angled triangle. Find the length of AC.',
   figure: photos.exam.diagram,
+  figureLabel: 'Right-angled triangle ABC: right angle at B, BC 6 cm, AB 8 cm',
   options: ['7 cm', '8 cm', '10 cm', '12 cm'],
   answer: 2,
   steps: [

@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { type LayoutChangeEvent, type GestureResponderEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -17,8 +17,14 @@ const TICK_MS = 1000;
 const FRAME_RATIO = 377 / 174;
 const HAND = Platform.select({ ios: 'Noteworthy', android: 'casual', default: '"Segoe Print", "Comic Sans MS", cursive' });
 
+/** A question a teacher filmed a walkthrough for. */
+export type Filmed = Question & { walkthrough: NonNullable<Question['walkthrough']> };
+
+/** Whether a teacher filmed this question's walkthrough. */
+export const isFilmed = (q: Question): q is Filmed => q.walkthrough != null;
+
 /** The walkthrough's length as the button and title show it, for example "Teacher Walkthrough (2:14)". */
-export const walkthroughLabel = (q: Question) => `Teacher Walkthrough (${formatPlayback(q.walkthrough.seconds)})`;
+export const walkthroughLabel = (q: Filmed) => `Teacher Walkthrough (${formatPlayback(q.walkthrough.seconds)})`;
 
 /** Simulated playback for sample videos: position, play/pause, seeking and speed. */
 export function usePlayback(total: number) {
@@ -107,7 +113,7 @@ export function PlayerControls({ total, p, muted, onMute, cc, onCc, onExpand }: 
 }
 
 /** A question's teacher walkthrough: the filmed frame with working play, seek, speed, mute and captions. */
-export function WalkthroughPlayer({ q, frame, onClose, onExpand }: { q: Question; frame: number; onClose?: () => void; onExpand?: () => void }) {
+export function WalkthroughPlayer({ q, frame, onClose, onExpand }: { q: Filmed; frame: Picture; onClose?: () => void; onExpand?: () => void }) {
   const p = usePlayback(q.walkthrough.seconds);
   const [muted, setMuted] = useState(false);
   const [cc, setCc] = useState(true);

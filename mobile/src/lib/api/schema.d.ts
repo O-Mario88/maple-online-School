@@ -3789,6 +3789,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/practice-papers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The practice papers a signed-in person may take in the exam simulator, newest first
+         * @description Published practice papers that have questions: the objective section of a past paper, with its exam, subject, year, paper, title ("UCE Mathematics - 2023 Paper 1"), section, minutes allowed and how many questions it has.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The papers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticePaperList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-papers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * One published practice paper with its questions in order, for the exam simulator
+         * @description Each question carries its options and the right one (so answers are marked as they are chosen), its worked steps, how the official scheme awards it, the topic it tests, its learning domain and its figure as a site image (or null). Maple keeps no walkthrough videos or attempts, so neither is served.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The paper */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticePaper"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/home/": {
         parameters: {
             query?: never;
@@ -9887,6 +9972,76 @@ export interface components {
                 /** @description Whether the learner attended it. */
                 done: boolean;
             }[];
+        };
+        PracticePaperList: {
+            papers: {
+                /** Format: int64 */
+                id: number;
+                board: string;
+                subject: string;
+                year: number;
+                /** @description Which paper of the sitting, e.g. Paper 1. */
+                paper: string;
+                /** @description The exam's short name, e.g. UCE. */
+                exam: string;
+                subject_name: string;
+                title: string;
+                /** @description The section practised, e.g. Section A. */
+                section: string;
+                minutes: number;
+                questions: number;
+            }[];
+        };
+        PracticePaper: {
+            /** Format: int64 */
+            id: number;
+            board: string;
+            subject: string;
+            year: number;
+            paper: string;
+            exam: string;
+            subject_name: string;
+            /** @description The subject's short name, e.g. Math. */
+            subject_short: string;
+            /** @description e.g. UCE Mathematics - 2023 Paper 1 */
+            title: string;
+            /** @description The title with the short subject name, for phones. */
+            short_title: string;
+            section: string;
+            /** @description The line under the title; may be empty. */
+            sub: string;
+            /** @description The time allowed. */
+            minutes: number;
+            questions: components["schemas"]["PracticeQuestion"][];
+        };
+        PracticeQuestion: {
+            /** @description Its number in the paper */
+            n: number;
+            text: string;
+            figure_url: string | null;
+            /** @description What the figure shows */
+            figure_label: string;
+            options: string[];
+            /** @description The right option */
+            answer: number;
+            /** @enum {string} */
+            domain: "knowledge" | "skills";
+            /** @description The answer in one line. */
+            summary: string;
+            steps: {
+                label: string;
+                math: string;
+            }[];
+            scheme: {
+                /** @description The mark awarded, e.g. B1. */
+                award: string;
+                answer: string;
+                notes: string[];
+            };
+            topic: {
+                title: string;
+                meta: string;
+            };
         };
         LearnerHome: {
             goal: components["schemas"]["LearnerGoalTarget"];

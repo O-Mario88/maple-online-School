@@ -9,6 +9,7 @@ const KEYS = {
   assignments: ['assignments'] as const,
   submissions: ['submissions'] as const,
   grades: ['grades'] as const,
+  practicePapers: ['practice-papers'] as const,
 };
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
@@ -105,4 +106,29 @@ export function useGradeSubmission() {
       client.invalidateQueries({ queryKey: KEYS.submissions });
     },
   );
+}
+
+/** The practice papers the exam simulator offers, newest first. */
+export function usePracticePapers() {
+  return useQuery({
+    queryKey: KEYS.practicePapers,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/learner/practice-papers/');
+      if (error || !data) fail(error, 'Could not load the practice papers.');
+      return data.papers;
+    },
+  });
+}
+
+/** One practice paper with its questions; waits until there is a paper to open. */
+export function usePracticePaper(id: number | null) {
+  return useQuery({
+    queryKey: [...KEYS.practicePapers, id],
+    enabled: id !== null,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/learner/practice-papers/{id}/', { params: { path: { id: id ?? 0 } } });
+      if (error || !data) fail(error, 'Could not load this practice paper.');
+      return data;
+    },
+  });
 }

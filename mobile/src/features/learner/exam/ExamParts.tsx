@@ -139,7 +139,7 @@ export function QuestionBody({ s, phone = false }: { s: ExamState; phone?: boole
   return (
     <>
       <Text style={[styles.qText, phone && styles.qTextP]}>{q.text}</Text>
-      {q.figure ? <Image source={q.figure} style={phone ? styles.figureP : styles.figure} contentFit="contain" accessibilityLabel="Right-angled triangle ABC: right angle at B, BC 6 cm, AB 8 cm" /> : null}
+      {q.figure ? <Image source={q.figure} style={phone ? styles.figureP : styles.figure} contentFit="contain" accessibilityLabel={q.figureLabel || `Figure for question ${q.n}`} /> : null}
       <View style={[styles.options, phone && styles.optionsP]} accessibilityRole="radiogroup">
         {q.options.map((o, i) => (
           <Option key={o} q={q} i={i} s={s} phone={phone} />

@@ -1,10 +1,44 @@
 import { useEffect, useState } from 'react';
 
+import type { Picture } from '@/components/picture';
 import { type AnswerSheet, domainIdentifiers, tally } from '@/lib/exam';
-import type { MockData } from '@/mock';
 
-export type Exam = MockData['learner']['examSimulator'];
-export type Question = Exam['questions'][number];
+/** One objective question: its options and the right one, the worked steps, the official scheme and the topic it tests. */
+export interface Question {
+  n: number;
+  text: string;
+  figure?: Picture | null;
+  /** What the figure shows, for screen readers. */
+  figureLabel?: string;
+  options: readonly string[];
+  answer: number;
+  steps: readonly { label: string; math: string }[];
+  scheme: { award: string; answer: string; notes: readonly string[] };
+  topic: { title: string; meta: string };
+  /** The NCDC learning domain the question assesses. */
+  domain: 'knowledge' | 'skills';
+  /** The answer in one line. */
+  summary: string;
+  /** The teacher's filmed walkthrough; left out where none was filmed. */
+  walkthrough?: { seconds: number; caption: string; board: boolean };
+}
+
+/** A paper in the exam simulator: how it is named, its countdown, its sections and questions, and where the learner starts. */
+export interface Exam {
+  id: string;
+  crumbs: readonly string[];
+  phoneCrumbs: readonly string[];
+  title: string;
+  phoneTitle: string;
+  sub: string;
+  secondsLeft: number;
+  sections: readonly { key: string; title: string; sub: string }[];
+  /** Who filmed the walkthroughs, and the video's still; left out where there are none. */
+  teacher?: string;
+  video?: Picture;
+  questions: readonly Question[];
+  start: AnswerSheet;
+}
 
 const TICK_MS = 1000;
 

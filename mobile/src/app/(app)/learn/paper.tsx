@@ -1,19 +1,22 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { pageContentWidth } from '@/lib/layout';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { useContentWidth, useShell } from '@/components/ui';
+import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
 import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/learner/exam/ExamNav';
 import { AnswerBox, BLUE, BODY, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, useExam } from '@/features/learner/exam/useExam';
-import { walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
-import { LivePastPapers } from '@/features/learner/LiveLearnerScreens';
+import { examFromPaper, paperToOpen } from '@/features/learner/exam/live-exam';
+import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
+import { API_URL } from '@/lib/api/client';
+import { usePracticePaper, usePracticePapers } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -44,34 +47,47 @@ function NavButtons({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   );
 }
 
-function WalkthroughButton({ s, onPress, phone = false }: { s: ExamState; onPress: () => void; phone?: boolean }) {
-  if (!useAccess().hasFeature('videoExplainer')) return <UpgradeNote what="The question video explainer" needs="premium" compact={phone} />;
+/** The open question's walkthrough, where a teacher filmed one and the exam has its video. */
+const filmedOf = (exam: Exam, s: ExamState): Filmed | null => (exam.video && isFilmed(s.q) ? s.q : null);
+
+/**
+ * Opens the walkthrough. A question with no filmed walkthrough has none to watch: on a phone, where the
+ * explanation, scheme and topic sit in the pop-up, the button opens them on their own.
+ */
+function WalkthroughButton({ filmed, onPress, phone = false }: { filmed: Filmed | null; onPress: () => void; phone?: boolean }) {
+  const canWatch = useAccess().hasFeature('videoExplainer');
+  if (filmed && !canWatch) return <UpgradeNote what="The question video explainer" needs="premium" compact={phone} />;
+  if (!filmed && !phone) return null;
   return (
     <Pressable style={phone ? styles.watchP : styles.watch} onPress={onPress} accessibilityRole="button">
       <View style={phone ? styles.watchPlayP : styles.watchPlay}>
-        <Icon name="playFill" size={phone ? 13 : 11} color={Maple.surface} />
+        <Icon name={filmed ? 'playFill' : 'book'} size={phone ? 13 : 11} color={Maple.surface} />
       </View>
-      <Text style={phone ? styles.watchTextP : styles.watchText}>{`Watch ${walkthroughLabel(s.q)}`}</Text>
+      <Text style={phone ? styles.watchTextP : styles.watchText}>{filmed ? `Watch ${walkthroughLabel(filmed)}` : 'See the Worked Solution'}</Text>
     </Pressable>
   );
 }
 
 /** The walkthrough as a full pop-up: the video, then the explanation, scheme and topic tabs. */
 function WalkthroughSheet({ exam, s, open, onClose }: { exam: Exam; s: ExamState; open: boolean; onClose: () => void }) {
-  // Read outside the modal: inside it the safe-area provider reports zero on iOS.
-  const insets = useSafeAreaInsets();
+  // Read outside the modal: inside it the safe-area provider reports zero on iOS. Under the app shell the
+  // top inset is the shell's (zero here), so the window's own inset keeps the sheet clear of the notch.
+  const local = useSafeAreaInsets();
+  const insets = { top: Math.max(local.top, initialWindowMetrics?.insets.top ?? 0), bottom: Math.max(local.bottom, initialWindowMetrics?.insets.bottom ?? 0) };
+  const filmed = filmedOf(exam, s);
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose} transparent>
       <View style={[styles.sheetBg, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
         <View style={styles.sheet}>
-          <WalkthroughPlayer key={s.q.n} q={s.q} frame={exam.video} onClose={onClose} />
-          <PageScroll style={styles.sheetBody} contentContainerStyle={styles.sheetBodyIn}>
-            <Text style={styles.sheetTeacher}>{`${exam.teacher} • Question ${s.q.n}`}</Text>
+          {filmed && exam.video ? <WalkthroughPlayer key={s.q.n} q={filmed} frame={exam.video} onClose={onClose} /> : null}
+          {/* A pop-up's own scroll, not a page's: no site footer inside it. */}
+          <ScrollView style={styles.sheetBody} contentContainerStyle={styles.sheetBodyIn}>
+            <Text style={styles.sheetTeacher}>{exam.teacher ? `${exam.teacher} • Question ${s.q.n}` : `Question ${s.q.n}`}</Text>
             <SolutionTabs s={s} phone />
             <Pressable style={styles.sheetBack} onPress={onClose} accessibilityRole="button">
               <Text style={styles.prevText}>Back to question</Text>
             </Pressable>
-          </PageScroll>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -95,6 +111,7 @@ function OtherSection({ exam, s }: { exam: Exam; s: ExamState }) {
 function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: () => void }) {
   const [video, setVideo] = useState(true);
   const flagged = s.sheet.flagged.includes(s.q.n);
+  const filmed = filmedOf(exam, s);
   return (
     <View style={styles.canvas}>
       <View style={styles.crumbsPos}>
@@ -130,17 +147,19 @@ function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: ()
           </View>
 
           <View style={[styles.panel, styles.midPanel]}>
-            <View style={styles.watchRow}>
-              <WalkthroughButton s={s} onPress={() => setVideo(true)} />
-              {video ? (
-                <Pressable onPress={() => setVideo(false)} accessibilityRole="button" accessibilityLabel="Hide walkthrough" hitSlop={10}>
-                  <Icon name="close" size={18} color={BODY} />
-                </Pressable>
-              ) : null}
-            </View>
-            {video ? (
+            {filmed ? (
+              <View style={styles.watchRow}>
+                <WalkthroughButton filmed={filmed} onPress={() => setVideo(true)} />
+                {video ? (
+                  <Pressable onPress={() => setVideo(false)} accessibilityRole="button" accessibilityLabel="Hide walkthrough" hitSlop={10}>
+                    <Icon name="close" size={18} color={BODY} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            {filmed && video && exam.video ? (
               <View style={styles.videoPos}>
-                <WalkthroughPlayer key={s.q.n} q={s.q} frame={exam.video} onExpand={onExpand} />
+                <WalkthroughPlayer key={s.q.n} q={filmed} frame={exam.video} onExpand={onExpand} />
               </View>
             ) : null}
             <View style={styles.tabsPos}>
@@ -169,7 +188,7 @@ function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: ()
   );
 }
 
-function Phone({ exam, s, avatar, onWatch }: { exam: Exam; s: ExamState; avatar: number; onWatch: () => void }) {
+function Phone({ exam, s, onWatch }: { exam: Exam; s: ExamState; onWatch: () => void }) {
   return (
     <View style={styles.phoneRoot}>
       <PageScroll contentContainerStyle={styles.phonePage}>
@@ -191,7 +210,7 @@ function Phone({ exam, s, avatar, onWatch }: { exam: Exam; s: ExamState; avatar:
           <QuestionHead s={s} phone />
           <QuestionBody s={s} phone />
           <View style={styles.watchPos}>
-            <WalkthroughButton s={s} onPress={onWatch} phone />
+            <WalkthroughButton filmed={filmedOf(exam, s)} onPress={onWatch} phone />
           </View>
           <NavButtons s={s} phone />
         </View>
@@ -210,11 +229,37 @@ function Phone({ exam, s, avatar, onWatch }: { exam: Exam; s: ExamState; avatar:
 /** Inventory 22: the living past-paper exam simulator with a countdown, navigator, instant marking, the official scheme and teacher walkthroughs. */
 export default function PaperScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LivePastPapers />;
-  return <ExamView exam={mock.learner.examSimulator} avatar={mock.learner.dashboard.avatar} />;
+  if (!mock) return <LivePaper />;
+  return <ExamView exam={mock.learner.examSimulator} />;
 }
 
-function ExamView({ exam, avatar }: { exam: Exam; avatar: number }) {
+/** The exam on a practice paper from the API: the one the address names, else the newest. */
+function LivePaper() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const papers = usePracticePapers();
+  const open = paperToOpen(id, papers.data ?? []);
+  const paper = usePracticePaper(open);
+  const exam = useMemo(() => (paper.data ? examFromPaper(paper.data, API_URL) : null), [paper.data]);
+  if (exam) return <ExamView key={exam.id} exam={exam} />;
+  const failed = paper.error ?? (open === null ? papers.error : null);
+  const empty = open === null && papers.isSuccess;
+  return (
+    <Screen title="Exam Practice" back>
+      {failed ? <ErrorText message={failed.message} /> : null}
+      {empty ? (
+        <EmptyState
+          icon="timer"
+          title="No practice papers yet"
+          body="Papers you can answer against the clock appear here once Maple adds them. Past papers in the Digital Library are ready to read."
+          action={<Button label="Browse Past Papers" variant="secondary" onPress={leaveExam} />}
+        />
+      ) : null}
+      {!failed && !empty ? <Loading label="Loading the practice paper" /> : null}
+    </Screen>
+  );
+}
+
+function ExamView({ exam }: { exam: Exam }) {
   const s = useExam(exam);
   const [sheet, setSheet] = useState(false);
   const { wide } = useShell();
@@ -223,7 +268,7 @@ function ExamView({ exam, avatar }: { exam: Exam; avatar: number }) {
   if (!wide)
     return (
       <>
-        <Phone exam={exam} s={s} avatar={avatar} onWatch={() => setSheet(true)} />
+        <Phone exam={exam} s={s} onWatch={() => setSheet(true)} />
         {sheetView}
       </>
     );
