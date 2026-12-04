@@ -14,7 +14,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { layoutFrame, ownFrame as pageFrame } from '@/lib/portal-frame';
+import { hidesAppBars, layoutFrame, ownFrame as pageFrame } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -77,13 +77,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const schoolFrame = own === 'school';
   const teacherFrame = own === 'teacher';
   const design = mockData() != null;
-  // The host console and the learner classroom are full-screen live rooms in any mode: no app bars, sidebar or overlays.
-  // The book reader's Focus Reading Mode hides every bar too.
+  // No app bars, sidebar or overlays: the live rooms (host console and learner classroom) in design builds,
+  // and a library book while its reader holds the screen (the phone reader, Focus Reading Mode) in any build.
   const readerFocus = path.startsWith('/learn/library/') && focusOn;
   const hostConsole = path === '/teach/host' || path.startsWith('/teach/live-host');
-  const liveRoom = design && !locked && (hostConsole || path === '/learn/live-room' || readerFocus);
+  const noBars = hidesAppBars({ path, design, locked, readerFocus: focusOn });
   // Every signed-in phone page has the one top bar (Dec 2026), except the full-screen rooms: the live
-  // classroom, the host console and Focus Reading Mode, in any build.
+  // classroom, the host console and a book holding the screen, in any build.
   const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus;
   const phoneTop = !wide && !fullScreen;
   // The phone host console has a dark header: white status bar icons there, the theme's (over the white
@@ -110,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     [design, phase, lockFor, pricingSeen, portal],
   );
   // The Pricing page draws its own frame (its design) on wide screens.
-  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || liveRoom || pricingPage);
+  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage);
   // The learner's one header and sidebar, on every learner page except full-screen rooms and Pricing.
   const learnerChrome = wide && portal === 'learner' && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.
@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {learnerChrome ? sideWidth ? <LearnerSidebar /> : null : wide && !ownFrame ? <Sidebar /> : null}
           <View style={styles.content}>
             {/* Wide screens show the free-month strip on top; phones above the tab bar, clear of the notch. */}
-            {wide && !liveRoom && !pricingPage ? <TrialStrip /> : null}
+            {wide && !noBars && !pricingPage ? <TrialStrip /> : null}
             {wide && !locked ? <AdBanner /> : null}
             <View style={styles.page}>
               {/* The navigator always stays mounted: swapping it out (for the role notice) rebuilt every open page. */}
@@ -156,9 +156,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : null}
             </View>
             {!wide && !locked ? <AdBanner /> : null}
-            {!wide && !liveRoom && !pricingPage ? <TrialStrip /> : null}
+            {!wide && !noBars && !pricingPage ? <TrialStrip /> : null}
           </View>
-          {wide || liveRoom ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} /> : <TabBar />}
+          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} /> : <TabBar />}
         </View>
       </FrameRuleContext.Provider>
     </ShellContext.Provider>

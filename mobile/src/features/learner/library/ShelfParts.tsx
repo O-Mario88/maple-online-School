@@ -1,14 +1,13 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
-import { type ImageStyle, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { type ImageStyle, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ContentStats } from '@/features/shared/ContentStats';
 import type { IconName } from '@/lib/icons';
 import type { Art } from '@/lib/library/hub';
-import { toast } from '@/lib/toast';
 
 import type { Book, Hub, ShelfState } from './useShelf';
 import { Maple } from '@/constants/maple';
@@ -34,22 +33,11 @@ const TAG: Record<string, { bg: string; fg: string }> = {
 /** Every sample book, video and resource opens in the book reader. */
 export const openBook = (id: string) => router.push({ pathname: '/learn/library/[id]', params: { id } });
 
-/** A book from the library API opens its file or link; a sample book opens in the book reader. */
-async function openShelfBook(b: Book) {
-  if (!b.source) {
-    openBook(b.id);
-    return;
-  }
-  if (!b.source.href) {
-    toast('This item has no file or link yet.');
-    return;
-  }
-  try {
-    await Linking.openURL(b.source.href);
-  } catch {
-    toast('Could not open this on this device.');
-  }
-}
+/**
+ * Every book opens its own page: a book Maple holds is read there in the reader, a link or video shows
+ * where it opens, and an item with neither says so. A file is never handed to the browser from here.
+ */
+const openShelfBook = (b: Book) => openBook(b.id);
 
 /** The share of a tile its vector icon fills. */
 const ART_ICON_RATIO = 0.46;

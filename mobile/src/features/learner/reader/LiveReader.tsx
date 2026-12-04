@@ -5,22 +5,24 @@
  * through the book it is, and a reading toolbar. An item that is only a web address shows its head and
  * where it opens. Offline copies, downloads and highlights have no record yet and stay out.
  */
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Button, Segmented, Tap } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { Radius, Type } from '@/constants/theme';
 import type { IconName } from '@/lib/icons';
+import { useHoldReaderFocus } from '@/lib/reader-focus';
 import { frameBody } from '@/features/learner/home/frameBody';
 
 import { BackToLibrary, hasLiveSide, LiveBookTop, LiveOpen, LiveSide } from './LiveBookOpen';
 import { NotesPane, NumberedContents, PageTrack, READER_REF_WIDTH as REF_WIDTH, READER_TRIM as TRIM, usePageBookmark } from './LiveReaderParts';
 import type { LiveBook } from './live-book';
 import type { LiveReading } from './useLiveReading';
-
 
 interface LiveReaderProps {
   b: LiveBook;
@@ -199,6 +201,12 @@ export function LiveReaderPhone(props: LiveReaderProps) {
   const { b, reading, onComplete, saving } = props;
   const [tab, setTab] = useState<Tab>('content');
   const [tray, setTray] = useState<'zoom' | 'more' | null>(null);
+  // A book takes the whole screen: the app's top bar, tab bar and free-month strip step aside, so this
+  // header and toolbar sit under the notch and over the home indicator themselves. Only while the reader
+  // is in front: it stays mounted under the pages opened from it, and they keep their bars.
+  const inFront = useIsFocused();
+  useHoldReaderFocus(reading !== null && inFront);
+  const insets = useSafeAreaInsets();
   if (!reading) return <OpenPhone {...props} />;
   const go = (page: number) => {
     reading.turnTo(page);
@@ -207,7 +215,8 @@ export function LiveReaderPhone(props: LiveReaderProps) {
   const toggleTray = (t: 'zoom' | 'more') => setTray((open) => (open === t ? null : t));
   return (
     <View style={styles.phoneRoot}>
-      <View style={styles.phoneHead}>
+      <StatusBar style="light" />
+      <View style={[styles.phoneHead, { paddingTop: 10 + insets.top }]}>
         <BarButton icon="chevronLeft" label="Back to Library" onPress={toLibrary} />
         <View style={styles.headIcon}>
           <Icon name={b.icon} size={18} color={Maple.white} />
@@ -259,7 +268,7 @@ export function LiveReaderPhone(props: LiveReaderProps) {
           <CompleteButton b={b} onComplete={onComplete} saving={saving} />
         </View>
       ) : null}
-      <PhoneTools b={b} reading={reading} tab={tab} tray={tray} onTab={setTab} onTray={toggleTray} />
+      <PhoneTools b={b} reading={reading} tab={tab} tray={tray} onTab={setTab} onTray={toggleTray} bottom={insets.bottom} />
     </View>
   );
 }
@@ -271,14 +280,16 @@ interface PhoneToolsProps {
   tray: 'zoom' | 'more' | null;
   onTab: (tab: Tab) => void;
   onTray: (tray: 'zoom' | 'more') => void;
+  /** Room left for the home indicator. */
+  bottom: number;
 }
 
 /** Contents, Notes, Bookmark, Zoom and More along the bottom of the phone reader. */
-function PhoneTools({ b, reading, tab, tray, onTab, onTray }: PhoneToolsProps) {
+function PhoneTools({ b, reading, tab, tray, onTab, onTray, bottom }: PhoneToolsProps) {
   const mark = usePageBookmark(b.id, reading.page);
   const flip = (t: Tab) => onTab(tab === t ? 'content' : t);
   return (
-    <View style={styles.tools}>
+    <View style={[styles.tools, { paddingBottom: bottom }]}>
       <ToolButton icon="listBullet" label="Contents" onPress={() => flip('contents')} on={tab === 'contents'} />
       <ToolButton icon="notes" label="Notes" onPress={() => flip('notes')} on={tab === 'notes'} />
       <ToolButton icon={mark.on ? 'bookmarkOn' : 'bookmark'} label="Bookmark" onPress={mark.toggle} on={mark.on} disabled={mark.busy || reading.pages === 0} />

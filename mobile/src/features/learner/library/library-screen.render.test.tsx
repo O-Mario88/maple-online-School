@@ -2,14 +2,43 @@
  * The learner's Library on a phone, rendered as a new learner sees it: nothing read yet, nothing
  * assigned. Audit defect RT-001 (crash on every phone) is recorded as a known failure until it is fixed;
  * when the fix lands this test starts passing, Jest reports the `failing` test as an error, and it is
- * turned into a normal test.
+ * turned into a normal test. A book on the shelf opens in Maple's reader, never as a bare file.
  */
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { libraryHubFrom } from '@/lib/library/hub-from-api';
+import type { LibraryItem } from '@/lib/library/library';
 
 const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], apiBase: '' });
+let mockHub = mockEmptyHub;
+const mockPush = jest.fn();
+
+const BOOK: LibraryItem = {
+  id: 'b1',
+  title: 'Our Environment',
+  description: '',
+  content_type: 'textbook',
+  owner_type: 'institution',
+  visibility_scope: 'institution',
+  publication_status: 'published',
+  moderation_status: 'approved',
+  rejection_reason: '',
+  file_url: '/media/library/our-environment.pdf',
+  external_url: '',
+  language: 'en',
+  is_featured: true,
+  created_at: '2026-10-01T09:00:00Z',
+  updated_at: '2026-10-01T09:00:00Z',
+  published_at: '2026-10-01T09:00:00Z',
+  uploaded_by: 3,
+  uploader_name: 'Sarah N.',
+  subject_name: 'Social Studies',
+  topic_name: '',
+  class_level_name: 'S2',
+  cover: null,
+};
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
 jest.mock('@/lib/auth/auth-context', () => ({
@@ -18,25 +47,40 @@ jest.mock('@/lib/auth/auth-context', () => ({
 }));
 jest.mock('@/lib/library/live', () => ({
   ...jest.requireActual('@/lib/library/live'),
-  useLiveLibraryHub: () => ({ pending: false, error: null, hub: { ...mockEmptyHub, hero: 1 } }),
+  useLiveLibraryHub: () => ({ pending: false, error: null, hub: { ...mockHub, hero: 1 } }),
 }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useLocalSearchParams: () => ({}),
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn() },
 }));
 
 // eslint-disable-next-line import/first -- the route must load after the mocks above
 import LibraryHubScreen from '@/app/(app)/learn/library';
 
+const draw = () =>
+  render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <LibraryHubScreen />
+    </SafeAreaProvider>,
+  );
+
 describe('Library on a phone for a new learner', () => {
   it('shows the library instead of crashing (RT-001)', async () => {
-    await render(
-      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-        <LibraryHubScreen />
-      </SafeAreaProvider>,
-    );
+    mockHub = mockEmptyHub;
+    await draw();
     expect(screen.getAllByText(/library/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/nothing in progress yet/i)).toBeTruthy();
+  });
+});
+
+describe('a book on the Library shelf', () => {
+  it('opens in the reader, not as its file', async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await draw();
+    await fireEvent.press(screen.getAllByRole('link', { name: /Our Environment/ })[0]);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'b1' } });
+    expect(open).not.toHaveBeenCalled();
   });
 });

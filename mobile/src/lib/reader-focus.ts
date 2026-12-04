@@ -1,8 +1,9 @@
 /**
- * Whether the book reader is in Focus Reading Mode. The reader sets it; the app shell reads it to
- * hide its bars. It is not in the URL: changing route params on native navigates away.
+ * Whether a book reader holds the whole screen: the sample reader's Focus Reading Mode, or the phone
+ * reader while a book is open. The reader sets it; the app shell reads it to hide its bars. It is not
+ * in the URL: changing route params on native navigates away.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 let focused = false;
 const listeners = new Set<() => void>();
@@ -24,4 +25,13 @@ export function subscribeReaderFocus(listener: () => void): () => void {
 
 export function useReaderFocus(): boolean {
   return useSyncExternalStore(subscribeReaderFocus, readerFocus, readerFocus);
+}
+
+/** Holds the screen while `on`, and gives it back when `on` turns false or the reader closes. */
+export function useHoldReaderFocus(on: boolean): void {
+  useEffect(() => {
+    if (!on) return undefined;
+    setReaderFocus(true);
+    return () => setReaderFocus(false);
+  }, [on]);
 }

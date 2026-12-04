@@ -49,6 +49,28 @@ const TEACHER_REF_PREFIXES: readonly string[] = [
 const FULL_SCREEN_PATHS: readonly string[] = ['/teach/host', '/learn/live-room', PRICING];
 const FULL_SCREEN_PREFIXES: readonly string[] = ['/teach/live-host/', '/learn/library/'];
 
+/** What decides whether a page shows the app's own bars. */
+export interface AppBarsInput {
+  path: string;
+  /** A design build (sample data). */
+  design: boolean;
+  /** The page is on its way to Pricing or sign-up. */
+  locked: boolean;
+  /** A book reader holds the screen (lib/reader-focus). */
+  readerFocus: boolean;
+}
+
+/**
+ * Whether the app shell hides its bars (top bar, tab bar, free-month strip) for this page: a library
+ * book while its reader holds the screen, in any build, and the live rooms in design builds.
+ */
+export function hidesAppBars({ path, design, locked, readerFocus }: AppBarsInput): boolean {
+  if (locked) return false;
+  if (readerFocus && path.startsWith('/learn/library/')) return true;
+  const liveRoom = path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room';
+  return design && liveRoom;
+}
+
 /** Every school-admin page draws the school frame. */
 export function isSchoolRefPath(path: string): boolean {
   return path.startsWith('/admin/');
