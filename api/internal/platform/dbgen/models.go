@@ -1444,6 +1444,30 @@ type SiteContent struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type TeacherApplication struct {
+	UserID        int64
+	Status        string
+	Answers       []byte
+	SubmittedAt   pgtype.Timestamptz
+	DecidedAt     pgtype.Timestamptz
+	DecidedBy     pgtype.Int8
+	DeclineReason string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type TeacherApplicationDocument struct {
+	ID          pgtype.UUID
+	UserID      int64
+	Kind        string
+	FileName    string
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+	CreatedAt   pgtype.Timestamptz
+}
+
 type TeacherStorefront struct {
 	UserID        int64
 	Handle        string

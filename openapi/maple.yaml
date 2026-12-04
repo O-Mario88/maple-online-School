@@ -2904,6 +2904,178 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteTeachers" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher-application/:
+    get:
+      summary: The signed-in teacher's application to teach on Maple; one who hasn't started gets an empty draft
+      description: "Teacher accounts only (403 not_teacher otherwise). missing lists what is still needed before it can be submitted."
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplication" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Keep the application's answers as a draft (anything may be unanswered; nothing may be a choice the form doesn't offer)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers: { $ref: "#/components/schemas/TeacherApplicationAnswers" }
+      responses:
+        "200":
+          description: The application, answers tidied
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplication" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The application has been submitted or decided and can't change }
+  /api/v1/teacher-application/submit/:
+    post:
+      summary: Submit a complete application for Maple to review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm_accurate, accept_terms]
+              properties:
+                confirm_accurate: { type: boolean }
+                accept_terms: { type: boolean }
+      responses:
+        "200":
+          description: The submitted application
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplication" }
+        "400": { description: "Not confirmed (unconfirmed), or something is missing (incomplete; detail lists it)" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Already submitted }
+  /api/v1/teacher-application/documents/:
+    post:
+      summary: Add a document to the application (PDF, JPG or PNG, up to 10 MB; up to 5 of each kind)
+      parameters:
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [government_id, academic, teaching_license, other] } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: The document, with a signed link that opens it for a few minutes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplicationDocument" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The application can't change now, or it already has 5 of this kind }
+        "413": { description: The document is over 10 MB }
+        "415": { description: The document isn't a PDF, JPG or PNG }
+  /api/v1/teacher-application/documents/{id}/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    delete:
+      summary: Remove one of the teacher's own documents (and its bytes) while the application can change
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher-application/documents/{id}/file/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: The document, for whoever holds a valid signed link (no session needed; never cached)
+      security: []
+      parameters:
+        - { name: exp, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: sig, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The document
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher-applications/:
+    get:
+      summary: Applications to teach in one status, oldest submission first (Maple administrators; up to 200)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, submitted, approved, declined], default: submitted } }
+      responses:
+        "200":
+          description: "{count, results: TeacherApplicationSummary[]}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  results: { type: array, items: { $ref: "#/components/schemas/TeacherApplicationSummary" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher-applications/{user}/:
+    parameters: [{ name: user, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: One teacher's application with signed links to its documents (Maple administrators)
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplication" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher-applications/{user}/approve/:
+    parameters: [{ name: user, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Approve a submitted application; the account becomes a verified teacher and is told in their inbox
+      responses:
+        "200":
+          description: The approved application
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplication" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The application isn't waiting for a decision }
+  /api/v1/teacher-applications/{user}/decline/:
+    parameters: [{ name: user, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Decline a submitted application with a reason the teacher sees; they may update it and submit again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: The declined application
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplication" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The application isn't waiting for a decision }
   /api/v1/site/reach/:
     get:
       summary: The sign-in and sign-up panel's figures (no sign-in), counted from the database when asked
@@ -4126,6 +4298,94 @@ components:
       properties:
         title: { type: string }
         items: { type: array, items: { $ref: "#/components/schemas/SiteCard" } }
+    TeacherApplicationAnswers:
+      type: object
+      description: "The form's answers; choices are keys (the app shows their labels). The account keeps the name and email."
+      properties:
+        dial_code: { type: string, example: "+256" }
+        phone: { type: string, description: Digits only once kept }
+        country: { type: string, description: ISO 3166 alpha-2 code }
+        city: { type: string }
+        birth_date: { type: string, description: "YYYY-MM-DD, or empty" }
+        gender: { type: string, enum: ["", male, female, unsaid] }
+        bio: { type: string, maxLength: 300 }
+        subjects: { type: array, items: { type: string }, maxItems: 12 }
+        curricula: { type: array, items: { type: string, enum: [uneb, kcse, waec, igcse, ib, common_core] } }
+        levels: { type: array, items: { type: string, enum: [primary, lower_secondary, upper_secondary, a_level, adult] } }
+        modes: { type: array, items: { type: string, enum: [live, recorded, tutoring] } }
+        languages: { type: array, items: { type: string, enum: [english, kiswahili, luganda, other] } }
+        other_language: { type: string }
+        experience: { type: string, enum: ["", under_1, 1_2, 3_5, 6_10, over_10] }
+        occupation: { type: string, enum: ["", classroom_teacher, private_tutor, lecturer, school_leader, subject_expert, other] }
+        education:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required: [level, title, institution, year]
+            properties:
+              level: { type: string, enum: ["", certificate, diploma, bachelors, postgraduate_diploma, masters, doctorate] }
+              title: { type: string }
+              institution: { type: string }
+              year: { type: integer, description: 0 when not given }
+        certificates:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required: [name, year]
+            properties:
+              name: { type: string }
+              year: { type: integer, description: 0 when not given }
+        work:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required: [institution, role, from, to]
+            properties:
+              institution: { type: string }
+              role: { type: string }
+              from: { type: integer }
+              to: { type: integer, description: 0 while they still teach there }
+    TeacherApplicationDocument:
+      type: object
+      required: [id, kind, file_name, content_type, size, uploaded_at, url]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [government_id, academic, teaching_license, other] }
+        file_name: { type: string }
+        content_type: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        size: { type: integer }
+        uploaded_at: { type: string, format: date-time }
+        url: { type: string, description: A signed link, relative to the API, that opens the document for a few minutes }
+    TeacherApplication:
+      type: object
+      required: [user, full_name, email, status, answers, documents, photo_url, missing, submitted_at, decided_at, decline_reason]
+      properties:
+        user: { type: integer, format: int64 }
+        full_name: { type: string }
+        email: { type: string }
+        status: { type: string, enum: [draft, submitted, approved, declined] }
+        answers: { $ref: "#/components/schemas/TeacherApplicationAnswers" }
+        documents: { type: array, items: { $ref: "#/components/schemas/TeacherApplicationDocument" } }
+        photo_url: { type: [string, "null"], description: "The account's profile photo (PUT /api/v1/media/profile-photo/)" }
+        missing: { type: array, items: { type: string }, description: What is still needed before it can be submitted, in the form's order }
+        submitted_at: { type: [string, "null"], format: date-time }
+        decided_at: { type: [string, "null"], format: date-time }
+        decline_reason: { type: string, description: Why it was last declined; empty otherwise }
+    TeacherApplicationSummary:
+      type: object
+      required: [user, full_name, email, status, subjects, country, submitted_at, decided_at]
+      properties:
+        user: { type: integer, format: int64 }
+        full_name: { type: string }
+        email: { type: string }
+        status: { type: string, enum: [draft, submitted, approved, declined] }
+        subjects: { type: array, items: { type: string } }
+        country: { type: string }
+        submitted_at: { type: [string, "null"], format: date-time }
+        decided_at: { type: [string, "null"], format: date-time }
     SiteTeachers:
       type: object
       required: [eyebrow, headline, sub, photo_url, highlights, cta, second, features, why, steps, testimonial, join]

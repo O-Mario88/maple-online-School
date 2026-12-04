@@ -16,6 +16,8 @@ import (
 type Blobs interface {
 	Put(ctx context.Context, key string, data []byte) error
 	Get(ctx context.Context, key string) ([]byte, error)
+	// Delete removes a key's bytes; a key with nothing stored is already gone.
+	Delete(ctx context.Context, key string) error
 }
 
 // ErrNoBlob is a key with nothing stored under it.
@@ -58,4 +60,15 @@ func (d DiskBlobs) Get(_ context.Context, key string) ([]byte, error) {
 		return nil, fmt.Errorf("read media: %w", err)
 	}
 	return data, nil
+}
+
+func (d DiskBlobs) Delete(_ context.Context, key string) error {
+	p, err := d.path(key)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("delete media: %w", err)
+	}
+	return nil
 }
