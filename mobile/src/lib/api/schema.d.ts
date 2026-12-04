@@ -8788,6 +8788,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/about/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The about page's content (no sign-in); its figures are counted from the database now
+         * @description A stat whose metric Maple doesn't count is left out. A button's href is always a Maple page path; a button linking anywhere else is dropped (null).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The about page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteAbout"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/reach/": {
         parameters: {
             query?: never;
@@ -10667,6 +10707,80 @@ export interface components {
              */
             resources: number;
         };
+        /** @description A button and the Maple page it opens */
+        SiteLink: {
+            label: string;
+            href: string;
+        };
+        SiteAbout: {
+            eyebrow: string;
+            headline: {
+                lead: string;
+                pre: string;
+                accent: string;
+            };
+            sub: string;
+            photo_url: string | null;
+            cta: components["schemas"]["SiteLink"] | null;
+            second: components["schemas"]["SiteLink"] | null;
+            stats: {
+                /** @enum {string} */
+                metric: "learners" | "teachers" | "schools" | "countries" | "resources";
+                /**
+                 * Format: int64
+                 * @description Counted from the database when asked
+                 */
+                value: number;
+                label: string;
+                icon: string;
+                color: string;
+            }[];
+            mission: components["schemas"]["SiteWords"];
+            vision: components["schemas"]["SiteWords"];
+            values: {
+                title: string;
+                items: {
+                    label: string;
+                    icon: string;
+                }[];
+            };
+            impact: {
+                eyebrow: string;
+                title: string;
+                body: string;
+                map_url: string | null;
+                link: components["schemas"]["SiteLink"] | null;
+            };
+            why: {
+                eyebrow: string;
+                cards: {
+                    icon: string;
+                    title: string;
+                    body: string;
+                }[];
+            };
+            /** @description The organisations Maple works with, as Maple stores them; none until Maple stores some */
+            partners: {
+                title: string;
+                items: {
+                    name: string;
+                    detail: string;
+                    logo_url: string | null;
+                    /** @description The logo already spells the name */
+                    wordmark: boolean;
+                }[];
+                link: components["schemas"]["SiteLink"] | null;
+            };
+            join: {
+                title: string;
+                body: string;
+                cta: components["schemas"]["SiteLink"] | null;
+            };
+        };
+        SiteWords: {
+            title: string;
+            body: string;
+        };
         SiteHome: {
             eyebrow: string;
             headline: {
@@ -10696,7 +10810,7 @@ export interface components {
             trust: components["schemas"]["SitePoint"][];
             stats: {
                 /** @enum {string} */
-                metric: "learners" | "teachers" | "schools" | "countries";
+                metric: "learners" | "teachers" | "schools" | "countries" | "resources";
                 /**
                  * Format: int64
                  * @description Counted from the database when asked

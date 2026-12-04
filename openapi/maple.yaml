@@ -2880,6 +2880,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteHome" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/about/:
+    get:
+      summary: The about page's content (no sign-in); its figures are counted from the database now
+      description: "A stat whose metric Maple doesn't count is left out. A button's href is always a Maple page path; a button linking anywhere else is dropped (null)."
+      security: []
+      responses:
+        "200":
+          description: The about page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteAbout" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/reach/:
     get:
       summary: The sign-in and sign-up panel's figures (no sign-in), counted from the database when asked
@@ -4012,6 +4024,90 @@ components:
         learners: { type: integer, format: int64, description: Active learners }
         schools: { type: integer, format: int64, description: Verified, active schools }
         resources: { type: integer, format: int64, description: Published, approved library items and published past papers }
+    SiteLink:
+      type: object
+      description: A button and the Maple page it opens
+      required: [label, href]
+      properties: { label: { type: string }, href: { type: string } }
+    SiteAbout:
+      type: object
+      required: [eyebrow, headline, sub, photo_url, cta, second, stats, mission, vision, values, impact, why, partners, join]
+      properties:
+        eyebrow: { type: string }
+        headline:
+          type: object
+          required: [lead, pre, accent]
+          properties: { lead: { type: string }, pre: { type: string }, accent: { type: string } }
+        sub: { type: string }
+        photo_url: { type: string, nullable: true }
+        cta: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+        second: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+        stats:
+          type: array
+          items:
+            type: object
+            required: [metric, value, label, icon, color]
+            properties:
+              metric: { type: string, enum: [learners, teachers, schools, countries, resources] }
+              value: { type: integer, format: int64, description: Counted from the database when asked }
+              label: { type: string }
+              icon: { type: string }
+              color: { type: string }
+        mission: { $ref: "#/components/schemas/SiteWords" }
+        vision: { $ref: "#/components/schemas/SiteWords" }
+        values:
+          type: object
+          required: [title, items]
+          properties:
+            title: { type: string }
+            items:
+              type: array
+              items: { type: object, required: [label, icon], properties: { label: { type: string }, icon: { type: string } } }
+        impact:
+          type: object
+          required: [eyebrow, title, body, map_url, link]
+          properties:
+            eyebrow: { type: string }
+            title: { type: string }
+            body: { type: string }
+            map_url: { type: string, nullable: true }
+            link: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+        why:
+          type: object
+          required: [eyebrow, cards]
+          properties:
+            eyebrow: { type: string }
+            cards:
+              type: array
+              items: { type: object, required: [icon, title, body], properties: { icon: { type: string }, title: { type: string }, body: { type: string } } }
+        partners:
+          type: object
+          description: The organisations Maple works with, as Maple stores them; none until Maple stores some
+          required: [title, items, link]
+          properties:
+            title: { type: string }
+            items:
+              type: array
+              items:
+                type: object
+                required: [name, detail, logo_url, wordmark]
+                properties:
+                  name: { type: string }
+                  detail: { type: string }
+                  logo_url: { type: string, nullable: true }
+                  wordmark: { type: boolean, description: The logo already spells the name }
+            link: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+        join:
+          type: object
+          required: [title, body, cta]
+          properties:
+            title: { type: string }
+            body: { type: string }
+            cta: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+    SiteWords:
+      type: object
+      required: [title, body]
+      properties: { title: { type: string }, body: { type: string } }
     SiteHome:
       type: object
       required: [eyebrow, headline, sub, hero, sticky_note_url, story_video_url, curricula, trust, stats, lesson]
@@ -4047,7 +4143,7 @@ components:
             type: object
             required: [metric, value, label, icon, color]
             properties:
-              metric: { type: string, enum: [learners, teachers, schools, countries] }
+              metric: { type: string, enum: [learners, teachers, schools, countries, resources] }
               value: { type: integer, format: int64, description: Counted from the database when asked }
               label: { type: string }
               icon: { type: string }

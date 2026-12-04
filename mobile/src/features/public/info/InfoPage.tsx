@@ -23,7 +23,7 @@ const COLUMN = 1120;
 
 const go = (href: string) => router.push(href as Href);
 
-/** A public information page (For Teachers, About, Terms, Privacy): hero, sections and the site footer. */
+/** A public information page (For Teachers, Terms, Privacy): hero, sections and the site footer. */
 export function InfoPage({ page }: { page: PageKey }) {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();

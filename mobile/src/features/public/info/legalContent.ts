@@ -9,7 +9,7 @@ export type InfoBlock =
   | { kind: 'legal'; updated: string; sections: readonly { title: string; body: string }[] };
 export type InfoLink = { label: string; href: string };
 export type InfoPageData = {
-  nav?: 'Pricing' | 'Curriculums' | 'For Teachers' | 'About';
+  nav?: 'Pricing' | 'Curriculums' | 'For Teachers';
   icon: IconName;
   eyebrow: string;
   title: string;
@@ -19,7 +19,7 @@ export type InfoPageData = {
   blocks: readonly InfoBlock[];
 };
 
-export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'about' | 'teachers', InfoPageData> = {
+export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'teachers', InfoPageData> = {
   terms: {
     icon: 'clipboard',
     eyebrow: 'Legal · Draft for legal review',
@@ -54,25 +54,6 @@ export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'about' | 'teachers',
           { title: 'Who we share it with', body: 'Your teachers and school leaders see your academic progress and attendance. Payment processors receive only what is required to process a fee payment. We never sell personal data.' },
           { title: 'Data retention', body: 'We retain account data while your account or school membership is active, and delete or anonymize personal data within 90 days of account closure.' },
           { title: 'Your choices', body: 'Update your profile in Settings, or request a copy or deletion of your data from the Help Center.' },
-        ],
-      },
-    ],
-  },
-  about: {
-    nav: 'About',
-    icon: 'sparkle',
-    eyebrow: 'About Maple',
-    title: 'Quality education. Real progress.',
-    sub: 'Maple Online School connects learners, parents, teachers and schools with curriculum-aligned lessons, live classes and school administration tools.',
-    cta: { label: 'Start Free', href: '/sign-up' },
-    blocks: [
-      {
-        kind: 'cards',
-        title: 'What we stand for',
-        cards: [
-          { icon: 'heart', title: 'Clear lessons and steady practice', body: 'Structured lessons, assignments and feedback help every learner make measurable progress.' },
-          { icon: 'shield', title: 'Safeguarding by design', body: 'Age checks, verified teachers and schools, and scoped school spaces protect learners.' },
-          { icon: 'cloud', title: 'Built for real connections', body: 'Designed to run reliably across web, iOS and Android on everyday connections.' },
         ],
       },
     ],

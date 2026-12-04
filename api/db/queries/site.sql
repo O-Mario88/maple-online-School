@@ -7,8 +7,9 @@ SELECT body FROM site_content WHERE key = $1;
 SELECT content_type, bytes, updated_at FROM site_assets WHERE key = $1;
 
 -- name: SiteFigures :one
--- The homepage's figures, counted: active learners, verified teachers, verified schools, and the
--- countries active people and schools are in.
+-- The homepage's and about page's figures, counted: active learners, verified teachers, verified
+-- schools, the countries active people and schools are in, and the books and resources Maple holds
+-- (counted as SiteReach counts them).
 SELECT
   (SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active)::bigint AS learners,
   (SELECT count(*) FROM accounts_user WHERE role = 'teacher' AND is_active AND verified_at IS NOT NULL)::bigint AS teachers,
@@ -16,7 +17,9 @@ SELECT
   (SELECT count(DISTINCT c) FROM (
      SELECT country_code AS c FROM accounts_user WHERE is_active
      UNION SELECT country_code FROM institutions_institution WHERE is_active
-   ) x WHERE c <> '')::bigint AS countries;
+   ) x WHERE c <> '')::bigint AS countries,
+  ((SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved')
+   + (SELECT count(*) FROM past_papers WHERE published))::bigint AS resources;
 
 -- name: SiteReach :one
 -- The sign-in and sign-up panel's figures, counted: active learners, verified schools, and the books

@@ -175,8 +175,8 @@ type Home struct {
 	Lesson        Lesson       `json:"lesson"`
 }
 
-// Figures are the counts the homepage's stats show.
-type Figures struct{ Learners, Teachers, Schools, Countries int64 }
+// Figures are the counts the homepage's and about page's stats show.
+type Figures struct{ Learners, Teachers, Schools, Countries, Resources int64 }
 
 func (f Figures) value(metric string) (int64, bool) {
 	switch metric {
@@ -188,6 +188,8 @@ func (f Figures) value(metric string) (int64, bool) {
 		return f.Schools, true
 	case "countries":
 		return f.Countries, true
+	case "resources":
+		return f.Resources, true
 	}
 	return 0, false
 }
@@ -198,7 +200,7 @@ func home(s StoredHome, f Figures) Home {
 		Eyebrow: s.Eyebrow, Headline: s.Headline, Sub: s.Sub,
 		Hero:          Hero{PhotoURL: AssetURL(s.Hero.Asset), Frame: s.Hero.Frame},
 		StickyNoteURL: AssetURL(s.StickyNote), StoryVideoURL: s.StoryVideoURL,
-		Curricula: make([]Curriculum, 0, len(s.Curricula)), Trust: s.Trust, Stats: make([]Stat, 0, len(s.Stats)),
+		Curricula: make([]Curriculum, 0, len(s.Curricula)), Trust: s.Trust,
 		Lesson: Lesson{
 			Title: s.Lesson.Title, PosterURL: assetURL(s.Lesson.Poster), VideoURL: s.Lesson.VideoURL,
 			Questions: s.Lesson.Questions, TrophyURL: AssetURL(s.Lesson.Trophy), Results: s.Lesson.Results,
@@ -208,15 +210,22 @@ func home(s StoredHome, f Figures) Home {
 	for _, c := range s.Curricula {
 		h.Curricula = append(h.Curricula, Curriculum{Code: c.Code, Region: c.Region, BadgeURL: AssetURL(c.Badge)})
 	}
-	for _, st := range s.Stats {
+	h.Stats = stats(s.Stats, f, "homepage")
+	return h
+}
+
+// stats counts each stored stat now; a stat with a metric Maple doesn't count is left out.
+func stats(stored []StoredStat, f Figures, page string) []Stat {
+	out := make([]Stat, 0, len(stored))
+	for _, st := range stored {
 		v, ok := f.value(st.Metric)
 		if !ok {
-			slog.Warn("site: homepage stat with an unknown metric", "metric", st.Metric)
+			slog.Warn("site: stat with an unknown metric", "page", page, "metric", st.Metric)
 			continue
 		}
-		h.Stats = append(h.Stats, Stat{Metric: st.Metric, Value: v, Label: st.Label, Icon: st.Icon, Color: st.Color})
+		out = append(out, Stat{Metric: st.Metric, Value: v, Label: st.Label, Icon: st.Icon, Color: st.Color})
 	}
-	return h
+	return out
 }
 
 // Reach is what the sign-in and sign-up panel counts: learners, schools, and books and resources.
@@ -235,6 +244,7 @@ type Asset struct {
 
 type Store interface {
 	Home(ctx context.Context) (Home, error)
+	About(ctx context.Context) (About, error)
 	Reach(ctx context.Context) (Reach, error)
 	Help(ctx context.Context) (Help, error)
 	Pricing(ctx context.Context) (Pricing, error)
@@ -259,11 +269,20 @@ func (s *PostgresStore) Home(ctx context.Context) (Home, error) {
 	if err := json.Unmarshal(body, &stored); err != nil {
 		return Home{}, fmt.Errorf("homepage content is not valid: %w", err)
 	}
-	f, err := s.q.SiteFigures(ctx)
+	f, err := s.figures(ctx)
 	if err != nil {
 		return Home{}, fmt.Errorf("homepage figures: %w", err)
 	}
-	return home(stored, Figures{Learners: f.Learners, Teachers: f.Teachers, Schools: f.Schools, Countries: f.Countries}), nil
+	return home(stored, f), nil
+}
+
+// figures counts what the site's stats show, now.
+func (s *PostgresStore) figures(ctx context.Context) (Figures, error) {
+	f, err := s.q.SiteFigures(ctx)
+	if err != nil {
+		return Figures{}, err
+	}
+	return Figures{Learners: f.Learners, Teachers: f.Teachers, Schools: f.Schools, Countries: f.Countries, Resources: f.Resources}, nil
 }
 
 // Reach is the sign-in panel's figures, counted now.
@@ -293,6 +312,7 @@ func NewHandler(store Store) *Handler { return &Handler{store: store} }
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Get("/api/v1/site/home/", h.home)
+	r.Get("/api/v1/site/about/", h.about)
 	r.Get("/api/v1/site/reach/", h.reach)
 	r.Get("/api/v1/site/help/", h.help)
 	r.Get("/api/v1/site/pricing/", h.pricing)

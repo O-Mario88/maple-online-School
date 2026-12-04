@@ -11,6 +11,7 @@ import { useStartFree } from '@/lib/auth/auth-context';
 import { isServed } from '@/lib/served';
 
 import { RefScale } from './home/RefScale';
+import { REF_WIDTH } from './home/types';
 import { Brand } from './palette';
 
 /** The homepage reference's top bar links, in its order: every public page shows these and no others. */
@@ -27,6 +28,24 @@ const ROOMY_PHONE = 430;
 const NAME_MIN = 360;
 /** The wide bar's height at the reference's 1536 wide, and the narrow bar's buttons' height. */
 const BAR_HEIGHT = 54;
+/** Where the wide bar's logo starts and its last button ends, at the reference's 1536 wide. */
+const WIDE_INSET = { left: 71, right: 67 } as const;
+/** The narrow bar's side padding, and a small phone's. */
+const NARROW_INSET = 14;
+const TIGHT_INSET = 12;
+
+/**
+ * How far in from the window's left and right edges the top bar's logo starts and its last button ends,
+ * so a page can line its content up with the bar.
+ */
+export function navInsets(width: number): { left: number; right: number } {
+  if (width >= SITE_NAV_WIDE) {
+    const scale = width / REF_WIDTH;
+    return { left: WIDE_INSET.left * scale, right: WIDE_INSET.right * scale };
+  }
+  const inset = width < ROOMY_PHONE ? TIGHT_INSET : NARROW_INSET;
+  return { left: inset, right: inset };
+}
 const NARROW_CONTROL = 36;
 
 const LINK_ROUTES: Readonly<Record<SiteSection, Href>> = {
@@ -179,14 +198,14 @@ const styles = StyleSheet.create({
     height: BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 71,
-    paddingRight: 67,
+    paddingLeft: WIDE_INSET.left,
+    paddingRight: WIDE_INSET.right,
     backgroundColor: Brand.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Maple.blueSelected,
   },
-  barNarrow: { height: 60, paddingLeft: 14, paddingRight: 14 },
-  barTight: { paddingLeft: 12, paddingRight: 12 },
+  barNarrow: { height: 60, paddingLeft: NARROW_INSET, paddingRight: NARROW_INSET },
+  barTight: { paddingLeft: TIGHT_INSET, paddingRight: TIGHT_INSET },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   leaf: { width: 43, height: 43 },
   leafNarrow: { width: 38, height: 38 },

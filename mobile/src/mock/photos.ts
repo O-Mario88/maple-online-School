@@ -626,6 +626,15 @@ export const photos = {
   },
   /** The public pricing page's hero: the girl and the globe, cut from the Dec 2026 reference. */
   pricingHero: require('./images/pricing-hero.jpg') as Photo,
+  /** The About page (Dec 2026 reference): the hero photo, the reach panel's globe and the partners' logos. */
+  about: {
+    hero: require('./images/about-hero.png') as Photo,
+    globe: require('./images/about-globe.png') as Photo,
+    uneb: require('./images/about-partner-uneb.png') as Photo,
+    ncdc: require('./images/about-partner-ncdc.png') as Photo,
+    cambridge: require('./images/about-partner-cambridge.png') as Photo,
+    google: require('./images/about-partner-google.png') as Photo,
+  },
   /** The Pricing design's "We Accept" logos, cut from its reference. */
   pricingAccepts: {
     mtn: require('./images/pricing-accept-mtn.png') as Photo,

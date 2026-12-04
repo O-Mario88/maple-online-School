@@ -133,6 +133,11 @@ func run() error {
 		return fmt.Errorf("help centre: %w", err)
 	}
 	fmt.Printf("Stored the help centre: %d answers.\n", answers)
+	partners, err := seedAbout(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("about page: %w", err)
+	}
+	fmt.Printf("Stored the about page, with %d partners.\n", partners)
 	passes, err := seedPricing(ctx, pool, exported, *appRoot)
 	if err != nil {
 		return fmt.Errorf("pricing page: %w", err)

@@ -1,7 +1,7 @@
 /**
  * Sample copy for the public information pages the top bar and footers link to:
- * For Teachers, About, Terms of Service and Privacy Policy. (Curriculums ships its own copy:
- * features/public/curriculums/content.ts.)
+ * For Teachers, Terms of Service and Privacy Policy. (Curriculums ships its own copy:
+ * features/public/curriculums/content.ts; About ships mock/about.ts.)
  */
 import type { IconName } from '@/lib/icons';
 
@@ -15,7 +15,7 @@ export type InfoBlock =
 export type InfoLink = { label: string; href: string };
 export type InfoPageData = {
   /** The top bar link to light up; legal pages light none. */
-  nav?: 'Pricing' | 'Curriculums' | 'For Teachers' | 'About';
+  nav?: 'Pricing' | 'Curriculums' | 'For Teachers';
   icon: IconName;
   eyebrow: string;
   title: string;
@@ -50,28 +50,6 @@ const teachers: InfoPageData = {
         { title: 'Apply', body: 'Tell us what you teach and upload your teaching certificate.' },
         { title: 'Get verified', body: 'We check your documents within two working days and add the verified badge.' },
         { title: 'Publish and teach', body: 'Set your prices, publish your first subject and open your calendar.' },
-      ],
-    },
-  ],
-};
-
-const about: InfoPageData = {
-  nav: 'About',
-  icon: 'sparkle',
-  eyebrow: 'About Maple',
-  title: 'Quality education. Real progress. A brighter future.',
-  sub: 'Maple Global Online School brings great teachers and exam-ready lessons to every learner, wherever they live and whatever their connection.',
-  cta: { label: 'Start Free', href: '/sign-up' },
-  second: { label: 'Get help', href: '/help' },
-  blocks: [
-    { kind: 'stats', stats: [{ value: '50,000+', label: 'Learners' }, { value: '500+', label: 'Schools' }, { value: '10,000+', label: 'Books and resources' }, { value: '12', label: 'Countries' }] },
-    {
-      kind: 'cards',
-      title: 'What we believe',
-      cards: [
-        { icon: 'heart', title: 'Every learner can do well', body: 'Clear lessons, steady practice and quick feedback help every child make progress.' },
-        { icon: 'shield', title: 'Children are kept safe', body: 'Chats are moderated, contact details are hidden and parents see what their child does.' },
-        { icon: 'cloud', title: 'Built for real connections', body: 'Lessons download for offline study and live classes adapt to slow networks.' },
       ],
     },
   ],
@@ -117,4 +95,4 @@ const privacy: InfoPageData = {
   ],
 };
 
-export const infoPages = { teachers, about, terms, privacy };
+export const infoPages = { teachers, terms, privacy };

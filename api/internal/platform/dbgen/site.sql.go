@@ -49,7 +49,9 @@ SELECT
   (SELECT count(DISTINCT c) FROM (
      SELECT country_code AS c FROM accounts_user WHERE is_active
      UNION SELECT country_code FROM institutions_institution WHERE is_active
-   ) x WHERE c <> '')::bigint AS countries
+   ) x WHERE c <> '')::bigint AS countries,
+  ((SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved')
+   + (SELECT count(*) FROM past_papers WHERE published))::bigint AS resources
 `
 
 type SiteFiguresRow struct {
@@ -57,10 +59,12 @@ type SiteFiguresRow struct {
 	Teachers  int64
 	Schools   int64
 	Countries int64
+	Resources int64
 }
 
-// The homepage's figures, counted: active learners, verified teachers, verified schools, and the
-// countries active people and schools are in.
+// The homepage's and about page's figures, counted: active learners, verified teachers, verified
+// schools, the countries active people and schools are in, and the books and resources Maple holds
+// (counted as SiteReach counts them).
 func (q *Queries) SiteFigures(ctx context.Context) (SiteFiguresRow, error) {
 	row := q.db.QueryRow(ctx, siteFigures)
 	var i SiteFiguresRow
@@ -69,6 +73,7 @@ func (q *Queries) SiteFigures(ctx context.Context) (SiteFiguresRow, error) {
 		&i.Teachers,
 		&i.Schools,
 		&i.Countries,
+		&i.Resources,
 	)
 	return i, err
 }
