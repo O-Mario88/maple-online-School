@@ -333,29 +333,56 @@ Exam Practice (`/learn/paper`, 70d6913) is the exam simulator's design drawn fro
 and each question's text, figure and figure label, options, the right one, the worked steps, the marking scheme, the
 related topic and its learning domain. The page opens the paper its address names (`?id=`), else the newest, and draws
 the design's crumbs and title, the countdown from the paper's minutes, the section, the question navigator, options
-marked as they are chosen, the explanation, scheme and topic, progress and Submit Section. Maple keeps no teacher
-walkthrough videos and no attempts, so the walkthrough, the teacher and a saved half-done sheet stay out and the learner
-starts on question 1; on a phone, where the explanation lives in the pop-up, See the Worked Solution opens it without a
-video. Only the objective section is stored, so the sample's Sections B and C have no record. With no papers the page
+chosen and checked, the explanation, scheme and topic, progress and Submit Section. An answer is marked only when
+the learner presses Check Answer, and a checked answer is final; the explanation and marking scheme stay shut until
+then, in every subject (471c997). On a phone See the Worked Solution appears after the check and expands the steps in
+place. Maple keeps no teacher walkthrough videos, so the walkthrough and the teacher stay out. Attempts are kept in the
+learner's practice record (471c997), but a new sitting starts on question 1. Only the objective section is stored, so the sample's Sections B and C have no record. With no papers the page
 says "No practice papers yet" and offers the Library (e063128). The design database stores the sample's 40-question UCE
 Mathematics 2023 Paper 1, read from the sample's own crumbs and clock, with its figure as a site image. Checked in a
 real export at 1536 and 375 wide as the design learner (marking an answer, question 14's figure, the worked-solution
 pop-up), and on the iOS simulator and Android emulator, where the pop-up clears the notch.
 
-Past Papers (`/learn/past-papers`, e063128) is the past papers design drawn from the same practice papers
-(`GET /api/v1/learner/practice-papers/`), newest year first. A desktop gets the Library > Past Papers crumbs (Library
-is lit in the top bar), the navy Exam Resources banner with its three features and the past paper art, the mode
-switcher, chips for the exams Maple has papers for (PLE reads Primary (PLE)), search by subject, year or paper with
-Subject, Year, Paper and Board menus and Reset, and the table of board, year, paper, duration and marks with Start
-Practice, which opens the paper in the exam simulator; a Study Tip sits beside it until it is closed. A phone gets the
-banner with its art at the top right, the chips, search with a filter button that opens the four filters, and a card
-per paper with Start Practice. Marks are the question count, as each practice question is one mark. Maple keeps no
-saved papers, bookmarks, practice history, recent practice or progress, so My Saved Papers, Your Past Papers, Recent
-Practice and Your Progress stay out, as do the row's download, bookmark and "…" buttons; offline copies wait for
-Secure Offline Learning. The Library side menu is left out too (owner's call): the page sits full width under the top
-bar. With no papers it says "No past papers yet" and offers the Library. Checked in a real export at 1536 and 375 wide
-as the design learner (the Year menu, Start Practice opening question 1, no page errors) and on the Android emulator
-(the filter pop-up, Start Practice); the iOS simulator was signed in to another account, so it was not rechecked.
+Past Papers (`/learn/past-papers`, e063128, 471c997) is the past papers design drawn from the same practice papers
+(`GET /api/v1/learner/practice-papers/`, newest year first). Each paper says whether this learner saved it.
+
+A desktop gets:
+- The Library side menu (All Resources, Textbooks & eBooks, which opens the Library filtered to e-books, Past Papers lit,
+  and Practice & Quizzes), and the Library > Past Papers crumbs.
+- The navy Exam Resources banner with its three features and the past paper art.
+- The mode switcher, and My Saved Papers with its count.
+- Chips for the exams Maple has papers for (PLE reads Primary (PLE)).
+- Search by subject, year or paper, with Subject, Year, Paper and Board menus and Reset.
+- The table: each subject's icon, then board, year, paper, duration and marks, Start Practice (which opens the paper in
+  the exam simulator) and a bookmark.
+- Beside the list: Your Past Papers (Saved Papers narrows the list; Practice History lists every attempt in a pop-up),
+  Recent Practice (the latest two, with score, state and time, each opening its paper), Your Progress (the average of
+  the last five submitted papers, with a bar) and a Study Tip until it is closed.
+
+A phone gets the banner with boxed features, My Saved Papers, the chips, search with a filter button, and a card per
+paper: subject icon, bookmark, board and year badges, then Paper, Time and Marks labelled, and Start Practice. After the
+cards come Explore More (By Subject, By Year and By Paper, each opening that filter) and the same record cards.
+
+Marks are the question count, as each practice question is one mark. The record comes from migration 00045
+(practice_paper_saves, practice_attempts):
+- `PUT` and `DELETE /api/v1/learner/practice-papers/{id}/save/`
+- `POST /api/v1/learner/practice-papers/{id}/attempts/`: the server marks it against its own answers, keeps one
+  unfinished attempt per paper and caps attempts per hour.
+- `GET /api/v1/learner/practice-record/`
+
+Recent Practice and Your Progress wait for a first attempt. Mark Schemes and Revision Notes have no page, so the side
+menu leaves them out. Downloads, Downloaded (Offline) and Go Premium wait for Secure Offline Learning, and the row's "…"
+menu would hold nothing else. With no papers the page says "No past papers yet" and offers the Library.
+
+Checked in a real export at 1536 and 375 wide as the design learner:
+- Saving a paper.
+- Check Answer before the solution opens, and the phone's in-place worked solution.
+- Submitting.
+- The record afterwards (1 session, Completed, last 1).
+- No page errors.
+
+The Android emulator was overloaded and did not load the app, and the iOS simulator is signed in to another account, so
+neither was rechecked.
 
 The Offline page is dropped (Edwin, 2026-12-03). Its design was lessons and papers downloaded encrypted to the
 phone, the storage they use, and work waiting to sync, and Maple has no record of any of these. Offline use belongs in
@@ -407,7 +434,7 @@ from the Library, not the More menu.
 | 36 | `/learn/offline` | Learner | Removed (no route) | Replaced by Secure Offline Learning (docs/offline-learning.md): an Offline Content Center reached from the Library, Premium only |
 | 37 | `/learn/paper` | Learner | Design on the API | Wired (70d6913) |
 | 38 | `/learn/passport` | Learner | Generic screen on the API (not the design) | To wire |
-| 39 | `/learn/past-papers` | Learner | Design on the API | Wired (e063128) |
+| 39 | `/learn/past-papers` | Learner | Design on the API | Wired (e063128); saved papers, record and side menu (471c997) |
 | 40 | `/learn/plan` | Learner | Generic screen on the API (not the design) | To wire |
 | 41 | `/learn/progress` | Learner | Generic screen on the API (not the design) | To wire |
 | 42 | `/learn/projects` | Learner | Generic screen on the API (not the design) | To wire |
