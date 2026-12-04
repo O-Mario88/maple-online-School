@@ -1,8 +1,9 @@
 /**
  * Past papers in a real build, laid out as the past papers designs: the Exam Resources hero, exam chips,
  * search and filters, and each practice paper the API serves with its board, year, paper, time and
- * marks, opening in the exam simulator. Saved papers, downloads, practice history, recent practice and
- * progress have no record in Maple, so they stay out. With no papers it says so.
+ * marks, opening in the exam simulator. The learner saves papers with the bookmark and sees their own
+ * record: saved papers, practice history, recent practice and progress. Downloads wait for Premium's
+ * offline learning, so they stay out. With no papers it says so.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -13,7 +14,9 @@ import type { components } from '@/lib/api/schema';
 
 type ApiSummary = components['schemas']['PracticePaperList']['papers'][number];
 
-const mockPaper = (id: number, exam: string, subject: string, year: number, paper = 'Paper 1'): ApiSummary => ({
+type ApiRecord = components['schemas']['PracticeRecord'];
+
+const mockPaper = (id: number, exam: string, subject: string, year: number, paper = 'Paper 1', saved = false): ApiSummary => ({
   id,
   board: `uneb-${exam.toLowerCase()}`,
   subject: subject.toLowerCase(),
@@ -25,13 +28,33 @@ const mockPaper = (id: number, exam: string, subject: string, year: number, pape
   section: 'Section A',
   minutes: 150,
   questions: 40,
+  saved,
 });
 
+const attempt = (id: number, paperId: number, title: string, percent: number, completed: boolean, at: string) => ({ id, paper_id: paperId, title, answered: 40, correct: 30, total: 40, percent, completed, at });
+const RECORD: ApiRecord = {
+  saved: 1,
+  sessions: 3,
+  attempts: [
+    attempt(3, 7, 'UCE Mathematics - 2023 Paper 1', 76, true, '2026-03-24T10:24:00Z'),
+    attempt(2, 8, 'UCE Physics - 2022 Paper 1', 42, false, '2026-03-23T16:15:00Z'),
+    attempt(1, 8, 'UCE Physics - 2022 Paper 1', 60, true, '2026-03-20T09:00:00Z'),
+  ],
+  progress: { papers: 2, percent: 68 },
+};
+const NO_RECORD: ApiRecord = { saved: 0, sessions: 0, attempts: [], progress: { papers: 0, percent: null } };
+
 let mockPapers: { data?: ApiSummary[]; isPending: boolean; error: Error | null } = { isPending: false, error: null };
+let mockRecord: { data?: ApiRecord; isPending: boolean; error: Error | null } = { data: RECORD, isPending: false, error: null };
 const mockPush = jest.fn();
+const mockSave = jest.fn();
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
-jest.mock('@/lib/learning/queries', () => ({ usePracticePapers: () => mockPapers }));
+jest.mock('@/lib/learning/queries', () => ({
+  usePracticePapers: () => mockPapers,
+  usePracticeRecord: () => mockRecord,
+  useSavePracticePaper: () => ({ mutate: mockSave, isPending: false, error: null }),
+}));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: (...args: unknown[]) => mockPush(...args), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
@@ -47,8 +70,10 @@ const desktop = (page: ReactNode) => <ShellContext.Provider value={{ inShell: tr
 describe('past papers on a phone', () => {
   beforeEach(() => {
     mockPush.mockClear();
+    mockSave.mockClear();
+    mockRecord = { data: RECORD, isPending: false, error: null };
     mockPapers = {
-      data: [mockPaper(7, 'UCE', 'Mathematics', 2023), mockPaper(8, 'UCE', 'Physics', 2022), mockPaper(9, 'PLE', 'Integrated Science', 2022, 'Paper 2')],
+      data: [mockPaper(7, 'UCE', 'Mathematics', 2023, 'Paper 1', true), mockPaper(8, 'UCE', 'Physics', 2022), mockPaper(9, 'PLE', 'Integrated Science', 2022, 'Paper 2')],
       isPending: false,
       error: null,
     };
@@ -61,14 +86,72 @@ describe('past papers on a phone', () => {
     expect(screen.getByText('Mark schemes')).toBeTruthy();
   });
 
-  it('shows each paper with its subject, board, year, paper, time and marks, and nothing Maple has no record of', async () => {
+  it('shows each paper with its subject, board, year, and labelled paper, time and marks, and no downloads', async () => {
     await draw();
     expect(screen.getByText('UCE Mathematics 2023')).toBeTruthy();
-    expect(screen.getByText('Mathematics')).toBeTruthy();
     expect(screen.getAllByText('UNEB')).toHaveLength(3);
+    expect(screen.getAllByText('Time')).toHaveLength(3);
+    expect(screen.getAllByText('Marks')).toHaveLength(3);
     expect(screen.getAllByText('2 h 30 min')).toHaveLength(3);
     expect(screen.getAllByText('40')).toHaveLength(3);
-    expect(screen.queryByText(/Saved Papers|Download|Recent Practice|Your Progress|Practice History/)).toBeNull();
+    expect(screen.queryByText(/Download|Go Premium/)).toBeNull();
+  });
+
+  it('saves a paper from its bookmark, and unsaves a saved one', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save UCE Physics 2022' }));
+    expect(mockSave).toHaveBeenCalledWith({ id: 8, on: true }, expect.anything());
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove UCE Mathematics 2023 from saved papers' }));
+    expect(mockSave).toHaveBeenCalledWith({ id: 7, on: false }, expect.anything());
+  });
+
+  it('narrows the list to the saved papers, and back', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'My Saved Papers (1)' }));
+    expect(screen.getByText('UCE Mathematics 2023')).toBeTruthy();
+    expect(screen.queryByText('UCE Physics 2022')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'My Saved Papers (1)' }));
+    expect(screen.getByText('UCE Physics 2022')).toBeTruthy();
+  });
+
+  it('explores the papers by year from Explore More', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'By Year' }));
+    await fireEvent.press(screen.getByRole('button', { name: '2023' }));
+    expect(screen.getByText('UCE Mathematics 2023')).toBeTruthy();
+    expect(screen.queryByText('UCE Physics 2022')).toBeNull();
+  });
+
+  it("shows the learner's own record: saved papers, history, recent practice and progress", async () => {
+    await draw();
+    expect(screen.getByText('Your Past Papers')).toBeTruthy();
+    expect(screen.getByText('1 item')).toBeTruthy();
+    expect(screen.getByText('3 sessions')).toBeTruthy();
+    expect(screen.getByText('Recent Practice')).toBeTruthy();
+    expect(screen.getByText('UCE Mathematics 2023 – P1')).toBeTruthy();
+    expect(screen.getByText('76%')).toBeTruthy();
+    expect(screen.getByText('42%')).toBeTruthy();
+    expect(screen.getByText(/^Completed/)).toBeTruthy();
+    expect(screen.getByText(/^In progress/)).toBeTruthy();
+    expect(screen.getByText('68%')).toBeTruthy();
+    expect(screen.getByText('Past paper performance (last 2)')).toBeTruthy();
+  });
+
+  it('lists every attempt in Practice History, and opens a paper again from Recent Practice', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: /Practice History/ }));
+    expect(screen.getByText('60%')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getByRole('link', { name: /UCE Physics 2022 – P1, In progress/ }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/paper', params: { id: '8' } });
+  });
+
+  it('leaves out recent practice and progress before the first attempt', async () => {
+    mockRecord = { data: NO_RECORD, isPending: false, error: null };
+    await draw();
+    expect(screen.getByText('0 sessions')).toBeTruthy();
+    expect(screen.queryByText('Recent Practice')).toBeNull();
+    expect(screen.queryByText('Your Progress')).toBeNull();
   });
 
   it('starts a paper in the exam simulator', async () => {
@@ -123,7 +206,29 @@ describe('past papers on a phone', () => {
 describe('past papers on a desktop', () => {
   beforeEach(() => {
     mockPush.mockClear();
-    mockPapers = { data: [mockPaper(7, 'UCE', 'Mathematics', 2023), mockPaper(8, 'UCE', 'Physics', 2022)], isPending: false, error: null };
+    mockSave.mockClear();
+    mockRecord = { data: RECORD, isPending: false, error: null };
+    mockPapers = { data: [mockPaper(7, 'UCE', 'Mathematics', 2023, 'Paper 1', true), mockPaper(8, 'UCE', 'Physics', 2022)], isPending: false, error: null };
+  });
+
+  it('has the Library side menu, with only the entries Maple has something behind', async () => {
+    await draw(desktop);
+    await fireEvent.press(screen.getByRole('link', { name: 'All Resources' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/learn/library');
+    await fireEvent.press(screen.getByRole('link', { name: 'Textbooks & eBooks' }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/learn/library', params: { type: 'E-books' } });
+    await fireEvent.press(screen.getByRole('link', { name: 'Practice & Quizzes' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/learn/paper');
+    expect(screen.queryByText(/Mark Schemes|Revision Notes|Downloaded|Go Premium|Upgrade Now/)).toBeNull();
+  });
+
+  it('saves from the table and shows the record beside it, with no download or menu buttons', async () => {
+    await draw(desktop);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save UCE Physics 2022' }));
+    expect(mockSave).toHaveBeenCalledWith({ id: 8, on: true }, expect.anything());
+    expect(screen.getByText('Your Past Papers')).toBeTruthy();
+    expect(screen.getByText('Your Progress')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Download|More actions/ })).toBeNull();
   });
 
   it('lays the papers out in the design table under the Library crumbs', async () => {

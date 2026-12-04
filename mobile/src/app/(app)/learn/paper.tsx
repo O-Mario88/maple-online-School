@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { pageContentWidth } from '@/lib/layout';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { Icon } from '@/components/icon';
 import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
 import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/learner/exam/ExamNav';
-import { AnswerBox, BLUE, BODY, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
+import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, useExam } from '@/features/learner/exam/useExam';
 import { examFromPaper, paperToOpen } from '@/features/learner/exam/live-exam';
@@ -16,7 +16,7 @@ import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/fe
 import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
-import { usePracticePaper, usePracticePapers } from '@/lib/learning/queries';
+import { usePracticePaper, usePracticePapers, useRecordPracticeAttempt } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -51,19 +51,20 @@ function NavButtons({ s, phone = false }: { s: ExamState; phone?: boolean }) {
 const filmedOf = (exam: Exam, s: ExamState): Filmed | null => (exam.video && isFilmed(s.q) ? s.q : null);
 
 /**
- * Opens the walkthrough. A question with no filmed walkthrough has none to watch: on a phone, where the
- * explanation, scheme and topic sit in the pop-up, the button opens them on their own.
+ * Opens the walkthrough. A question with no filmed walkthrough has none to watch: on a phone the button
+ * expands its worked solution, scheme and topic in place instead (`expanded` names that state).
  */
-function WalkthroughButton({ filmed, onPress, phone = false }: { filmed: Filmed | null; onPress: () => void; phone?: boolean }) {
+function WalkthroughButton({ filmed, onPress, phone = false, expanded = false }: { filmed: Filmed | null; onPress: () => void; phone?: boolean; expanded?: boolean }) {
   const canWatch = useAccess().hasFeature('videoExplainer');
   if (filmed && !canWatch) return <UpgradeNote what="The question video explainer" needs="premium" compact={phone} />;
   if (!filmed && !phone) return null;
+  const label = filmed ? `Watch ${walkthroughLabel(filmed)}` : expanded ? 'Hide the Worked Solution' : 'See the Worked Solution';
   return (
-    <Pressable style={phone ? styles.watchP : styles.watch} onPress={onPress} accessibilityRole="button">
+    <Pressable style={phone ? styles.watchP : styles.watch} onPress={onPress} accessibilityRole="button" accessibilityState={filmed ? undefined : { expanded }}>
       <View style={phone ? styles.watchPlayP : styles.watchPlay}>
-        <Icon name={filmed ? 'playFill' : 'book'} size={phone ? 13 : 11} color={Maple.surface} />
+        <Icon name={filmed ? 'playFill' : expanded ? 'chevronUp' : 'book'} size={phone ? 13 : 11} color={Maple.surface} />
       </View>
-      <Text style={phone ? styles.watchTextP : styles.watchText}>{filmed ? `Watch ${walkthroughLabel(filmed)}` : 'See the Worked Solution'}</Text>
+      <Text style={phone ? styles.watchTextP : styles.watchText}>{label}</Text>
     </Pressable>
   );
 }
@@ -94,6 +95,11 @@ function WalkthroughSheet({ exam, s, open, onClose }: { exam: Exam; s: ExamState
   );
 }
 
+/** Said under Submit when the submitted attempt could not be kept. */
+function KeepFailed() {
+  return <ErrorText message="Your result could not be saved to your practice history." />;
+}
+
 function OtherSection({ exam, s }: { exam: Exam; s: ExamState }) {
   const sec = exam.sections.find((x) => x.key === s.section);
   return (
@@ -108,10 +114,11 @@ function OtherSection({ exam, s }: { exam: Exam; s: ExamState }) {
   );
 }
 
-function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: () => void }) {
+function Desktop({ exam, s, onExpand, keepFailed }: { exam: Exam; s: ExamState; onExpand: () => void; keepFailed: boolean }) {
   const [video, setVideo] = useState(true);
   const flagged = s.sheet.flagged.includes(s.q.n);
-  const filmed = filmedOf(exam, s);
+  // The walkthrough shows the working, so it waits for the answer to be checked too.
+  const filmed = s.revealed ? filmedOf(exam, s) : null;
   return (
     <View style={styles.canvas}>
       <View style={styles.crumbsPos}>
@@ -137,6 +144,9 @@ function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: ()
           <View style={[styles.panel, styles.leftPanel]}>
             <QuestionHead s={s} />
             <QuestionBody s={s} />
+            <View style={styles.checkPos}>
+              <CheckAnswer s={s} />
+            </View>
             <View style={styles.navPos}>
               <NavButtons s={s} />
             </View>
@@ -180,6 +190,7 @@ function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: ()
         <NavGrid s={s} />
         <View style={styles.sideGap} />
         <Progress s={s} />
+        {keepFailed ? <KeepFailed /> : null}
         <View style={styles.submitPos}>
           <SubmitButton s={s} />
         </View>
@@ -188,7 +199,12 @@ function Desktop({ exam, s, onExpand }: { exam: Exam; s: ExamState; onExpand: ()
   );
 }
 
-function Phone({ exam, s, onWatch }: { exam: Exam; s: ExamState; onWatch: () => void }) {
+function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onWatch: () => void; keepFailed: boolean }) {
+  // The question whose worked solution is expanded; moving on closes it.
+  const [openQ, setOpenQ] = useState<number | null>(null);
+  const filmed = s.revealed ? filmedOf(exam, s) : null;
+  const expanded = openQ === s.q.n && !filmed;
+  const press = () => (filmed ? onWatch() : setOpenQ(expanded ? null : s.q.n));
   return (
     <View style={styles.phoneRoot}>
       <PageScroll contentContainerStyle={styles.phonePage}>
@@ -210,8 +226,14 @@ function Phone({ exam, s, onWatch }: { exam: Exam; s: ExamState; onWatch: () => 
           <QuestionHead s={s} phone />
           <QuestionBody s={s} phone />
           <View style={styles.watchPos}>
-            <WalkthroughButton filmed={filmedOf(exam, s)} onPress={onWatch} phone />
+            <CheckAnswer s={s} />
+            {s.revealed ? <WalkthroughButton filmed={filmed} onPress={press} phone expanded={expanded} /> : null}
           </View>
+          {expanded ? (
+            <View style={styles.solutionP}>
+              <SolutionTabs key={s.q.n} s={s} phone />
+            </View>
+          ) : null}
           <NavButtons s={s} phone />
         </View>
         <View style={styles.rule} />
@@ -220,6 +242,7 @@ function Phone({ exam, s, onWatch }: { exam: Exam; s: ExamState; onWatch: () => 
           <AnswerBox s={s} phone />
           <Text style={styles.phoneProgress}>{`${s.marks.answered} of ${s.total} answered • ${s.marks.correct} correct • ${s.marks.incorrect} incorrect`}</Text>
           <SubmitButton s={s} phone />
+          {keepFailed ? <KeepFailed /> : null}
         </View>
       </PageScroll>
     </View>
@@ -239,8 +262,11 @@ function LivePaper() {
   const papers = usePracticePapers();
   const open = paperToOpen(id, papers.data ?? []);
   const paper = usePracticePaper(open);
+  const record = useRecordPracticeAttempt();
   const exam = useMemo(() => (paper.data ? examFromPaper(paper.data, API_URL) : null), [paper.data]);
-  if (exam) return <ExamView key={exam.id} exam={exam} />;
+  const paperId = paper.data?.id;
+  const keep = useMemo<Keep | undefined>(() => (paperId ? (answers, completed) => record({ id: paperId, answers, completed }) : undefined), [paperId, record]);
+  if (exam) return <ExamView key={exam.id} exam={exam} keep={keep} />;
   const failed = paper.error ?? (open === null ? papers.error : null);
   const empty = open === null && papers.isSuccess;
   return (
@@ -259,8 +285,42 @@ function LivePaper() {
   );
 }
 
-function ExamView({ exam }: { exam: Exam }) {
+/** Keeps an attempt in the learner's practice history; throws when it could not. */
+type Keep = (answers: Readonly<Record<number, number>>, completed: boolean) => Promise<unknown>;
+
+/**
+ * Keeps the attempt: once when the paper is submitted or the clock runs out, and as an unfinished attempt
+ * when the learner leaves part-way with answers checked. Returns whether keeping the submitted one failed.
+ * Sample builds pass no keep and keep nothing.
+ */
+function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
+  const [failed, setFailed] = useState(false);
+  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep });
+  // Declared first, so the effects below read this render's answers.
+  useEffect(() => {
+    latest.current = { answers: s.sheet.answers, done: s.done, keep };
+  });
+  useEffect(() => {
+    if (!s.done || !latest.current.keep) return;
+    latest.current.keep(latest.current.answers, true).catch(() => setFailed(true));
+  }, [s.done]);
+  useEffect(
+    () => () => {
+      const { answers, done, keep: last } = latest.current;
+      // Leaving part-way: nothing on screen is left to report a failure to; development builds log it.
+      if (!done && last && Object.keys(answers).length > 0)
+        last(answers, false).catch((error: unknown) => {
+          if (__DEV__) console.warn('Could not keep the unfinished attempt', error);
+        });
+    },
+    [],
+  );
+  return failed;
+}
+
+function ExamView({ exam, keep }: { exam: Exam; keep?: Keep }) {
   const s = useExam(exam);
+  const keepFailed = useKeepAttempt(s, keep);
   const [sheet, setSheet] = useState(false);
   const { wide } = useShell();
   const width = useContentWidth();
@@ -268,14 +328,14 @@ function ExamView({ exam }: { exam: Exam }) {
   if (!wide)
     return (
       <>
-        <Phone exam={exam} s={s} onWatch={() => setSheet(true)} />
+        <Phone exam={exam} s={s} onWatch={() => setSheet(true)} keepFailed={keepFailed} />
         {sheetView}
       </>
     );
   return (
     <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
       <RefScale width={pageContentWidth(width)} trim={EXAM_TRIM} refWidth={EXAM_REF_WIDTH}>
-        <Desktop exam={exam} s={s} onExpand={() => setSheet(true)} />
+        <Desktop exam={exam} s={s} onExpand={() => setSheet(true)} keepFailed={keepFailed} />
       </RefScale>
       {sheetView}
     </PageScroll>
@@ -298,6 +358,8 @@ const styles = StyleSheet.create({
   panel: { position: 'absolute', top: 198, height: 714, borderRadius: 8, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected },
   leftPanel: { left: 16, width: 416, padding: 15 },
   navPos: { position: 'absolute', left: 17, top: 621, width: 385 },
+  checkPos: { position: 'absolute', left: 17, top: 566, width: 385 },
+  solutionP: { marginTop: 4, marginBottom: 12 },
   flag: { position: 'absolute', left: 16, top: 672, height: 34, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   flagOn: { borderColor: Palette.amber300c, backgroundColor: Maple.warningSoft },
   flagText: { fontSize: 13, color: INK },
@@ -332,7 +394,7 @@ const styles = StyleSheet.create({
   phoneTitle: { flexShrink: 1, fontSize: 17, fontWeight: '800', color: INK, letterSpacing: -0.3 },
   legendP: { marginTop: 12, paddingHorizontal: 12 },
   rule: { height: 1, marginVertical: 14, backgroundColor: Maple.blueSelected },
-  watchPos: { marginTop: 12 },
+  watchPos: { marginTop: 12, gap: 10 },
   watchP: { height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.blueSoft },
   watchPlayP: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: BLUE },
   watchTextP: { fontSize: 13.5, fontWeight: '500', color: BLUE },

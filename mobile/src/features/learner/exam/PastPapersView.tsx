@@ -1,23 +1,28 @@
 /**
- * Past Papers (/learn/past-papers) as the designs lay it out. On a desktop: the Library crumbs, the Exam
- * Resources banner, the mode switcher, exam chips, search with Subject / Year / Paper / Board menus and
- * Reset, the papers table and a Study Tip beside it. On a phone: the banner, chips, search with a filter
- * button and the paper cards. Saved papers, downloads, recent practice and progress have no record in
- * Maple, so they are left out.
+ * Past Papers (/learn/past-papers) as the designs lay it out. On a desktop: the Library side menu, the
+ * Library crumbs, the Exam Resources banner, the mode switcher and My Saved Papers, exam chips, search with
+ * Subject / Year / Paper / Board menus and Reset, the papers table, and beside it the learner's record and
+ * a Study Tip. On a phone: the banner, My Saved Papers, chips, search with a filter button, the paper
+ * cards, Explore More and the learner's record. Downloads wait for Premium's offline learning.
  */
 import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Chip, ChipRow, EmptyState, IconButton, ModeButton, SearchField, Tap, useShell } from '@/components/ui';
+import { PageScroll } from '@/components/shell/PageScroll';
+import { Chip, ChipRow, EmptyState, ErrorText, IconButton, ModeButton, Screen, SearchField, Tap, useShell } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
+import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 
+import { LibrarySideMenu } from './LibrarySideMenu';
 import { PaperCards, PaperTable } from './PastPaperList';
 import { ALL_FILTERS, examChips, examLabel, filterOptions, filterRows, type PaperFilters, type PastPaperRow } from './past-papers';
 import { PastPapersHero } from './PastPapersHero';
+import { ExploreMore, PracticeRecordCards, type PracticeRecord, StudyTip } from './PastPapersSide';
 
 type FilterKey = 'subject' | 'year' | 'paper' | 'board';
 const MENUS: readonly { key: FilterKey; label: string; icon?: IconName }[] = [
@@ -27,20 +32,44 @@ const MENUS: readonly { key: FilterKey; label: string; icon?: IconName }[] = [
   { key: 'board', label: 'Board', icon: 'cap' },
 ];
 const SEARCH = 'Search by subject, year or paper';
-const TIP = 'Practice past papers under timed conditions to build exam confidence and improve your speed.';
-const RAIL_WIDTH = 300;
+const RAIL_WIDTH = 340;
+const MENU_HEIGHT = 44;
 
 const openPaper = (r: PastPaperRow) => router.push({ pathname: '/learn/paper', params: { id: r.id } });
+
+/** The page's frame: on a desktop the Library side menu runs down the left beside the page's scroll. */
+export function PastPapersFrame({ children }: { children: ReactNode }) {
+  const { wide } = useShell();
+  if (!wide) return <Screen width="wide">{children}</Screen>;
+  return (
+    <SafeAreaView style={styles.frame} edges={['top', 'right']}>
+      <LibrarySideMenu />
+      <PageScroll style={styles.grow} contentContainerStyle={styles.frameScroll} keyboardShouldPersistTaps="handled">
+        {children}
+      </PageScroll>
+    </SafeAreaView>
+  );
+}
 
 interface ViewProps {
   rows: readonly PastPaperRow[];
   /** Loading, an error or "no papers yet": shown under the banner in place of the list. */
   status?: ReactNode;
+  /** The learner's own record; absent while it loads or when it could not. */
+  record?: PracticeRecord;
+  onSave: (row: PastPaperRow) => void;
+  /** Why the last save did not go through. */
+  saveError?: string | null;
 }
 
-export function PastPapersView({ rows, status }: ViewProps) {
+export function PastPapersView({ rows, status, record, onSave, saveError }: ViewProps) {
   const { wide } = useShell();
   const [tip, setTip] = useState(true);
+  const [f, setF] = useState<PaperFilters>(ALL_FILTERS);
+  const toggleSaved = () => setF((was) => ({ ...was, saved: !was.saved }));
+  const saved = rows.filter((r) => r.saved).length;
+  const listed = status === undefined;
+  const recordCards = listed ? <PracticeRecordCards record={record} rows={rows} savedOnly={f.saved} onSavedOnly={toggleSaved} /> : null;
   return (
     <View style={styles.page}>
       {wide ? <Crumbs /> : null}
@@ -49,12 +78,21 @@ export function PastPapersView({ rows, status }: ViewProps) {
           <PastPapersHero wide={wide} />
           <View style={styles.mode}>
             <ModeButton />
+            {listed ? (
+              <Tap onPress={toggleSaved} label={`My Saved Papers (${saved})`} selected={f.saved} style={[styles.saved, f.saved && styles.savedOn]} hoverStyle={styles.menuHover}>
+                <Icon name={f.saved ? 'bookmarkOn' : 'bookmark'} size={IconSize.inline} color={Maple.blueText} />
+                <Text style={styles.savedText}>{`My Saved Papers (${saved})`}</Text>
+              </Tap>
+            ) : null}
           </View>
-          {status ?? <Papers rows={rows} wide={wide} />}
+          {saveError ? <ErrorText message={saveError} /> : null}
+          {status ?? <Papers rows={rows} wide={wide} f={f} setF={setF} onSave={onSave} />}
+          {wide ? null : recordCards}
         </View>
-        {wide && tip ? (
+        {wide ? (
           <View style={styles.rail}>
-            <StudyTip onClose={() => setTip(false)} />
+            {recordCards}
+            {tip ? <StudyTip onClose={() => setTip(false)} /> : null}
           </View>
         ) : null}
       </View>
@@ -77,8 +115,15 @@ function Crumbs() {
 
 const valueOf = (f: PaperFilters, key: FilterKey) => (f[key] === null ? null : String(f[key]));
 
-function Papers({ rows, wide }: { rows: readonly PastPaperRow[]; wide: boolean }) {
-  const [f, setF] = useState<PaperFilters>(ALL_FILTERS);
+interface PapersProps {
+  rows: readonly PastPaperRow[];
+  wide: boolean;
+  f: PaperFilters;
+  setF: (update: (was: PaperFilters) => PaperFilters) => void;
+  onSave: (row: PastPaperRow) => void;
+}
+
+function Papers({ rows, wide, f, setF, onSave }: PapersProps) {
   const [menu, setMenu] = useState<FilterKey | 'all' | null>(null);
   const options = useMemo(() => filterOptions(rows), [rows]);
   const shown = useMemo(() => filterRows(rows, f), [rows, f]);
@@ -117,13 +162,13 @@ function Papers({ rows, wide }: { rows: readonly PastPaperRow[]; wide: boolean }
           <IconButton icon="filter" label="Filters" variant="outline" dot={narrowed} onPress={() => setMenu('all')} />
         )}
       </View>
-      {shown.length === 0 ? (
-        <EmptyState icon="search" title="No papers match" body="Try another subject, year or paper." action={wide ? undefined : <SheetButton label="Reset" onPress={reset} />} />
-      ) : wide ? (
-        <PaperTable rows={shown} onStart={openPaper} />
+      {shown.length > 0 ? null : f.saved ? (
+        <EmptyState icon="bookmark" title="No saved papers here" body="Save a paper with its bookmark to find it here." action={<SheetButton label="Show all papers" onPress={() => setF((was) => ({ ...was, saved: false }))} />} />
       ) : (
-        <PaperCards rows={shown} onStart={openPaper} />
+        <EmptyState icon="search" title="No papers match" body="Try another subject, year or paper." action={wide ? undefined : <SheetButton label="Reset" onPress={reset} />} />
       )}
+      {shown.length === 0 ? null : wide ? <PaperTable rows={shown} onStart={openPaper} onSave={onSave} /> : <PaperCards rows={shown} onStart={openPaper} onSave={onSave} />}
+      {wide ? null : <ExploreMore onExplore={setMenu} />}
       <Sheet visible={open !== undefined} title={open?.label ?? ''} onClose={() => setMenu(null)}>
         {open ? (
           <Options
@@ -166,37 +211,29 @@ function Options({ values, chosen, onChoose }: { values: readonly string[]; chos
   );
 }
 
-function StudyTip({ onClose }: { onClose: () => void }) {
-  return (
-    <View style={styles.tip}>
-      <View style={styles.tipHead}>
-        <Icon name="bulb" size={IconSize.standard} color={Maple.gold} />
-        <Text style={styles.tipTitle}>Study Tip</Text>
-        <IconButton icon="close" label="Close the study tip" onPress={onClose} />
-      </View>
-      <Text style={styles.tipText}>{TIP}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
+  frame: { flex: 1, flexDirection: 'row', backgroundColor: Maple.canvas },
+  frameScroll: { width: '100%', maxWidth: PAGE_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: PAGE_GUTTER, paddingTop: Space.xl, paddingBottom: Space.huge },
   page: { gap: Space.md },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xl },
   main: { flex: 1, minWidth: 0, gap: Space.md },
-  rail: { width: RAIL_WIDTH },
-  mode: { flexDirection: 'row' },
+  rail: { width: RAIL_WIDTH, gap: Space.md },
+  mode: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: MENU_HEIGHT, paddingHorizontal: Space.xs, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.surface },
+  savedOn: { backgroundColor: Maple.blueSelected },
+  savedText: { ...TypeScale.label, color: Maple.blueText },
   crumbs: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   crumbLink: { ...TypeScale.label, color: Maple.body },
   crumbHover: { opacity: 0.7 },
   crumbHere: { ...TypeScale.label, color: Maple.navy, fontWeight: '600' },
   papers: { gap: Space.md },
-  toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.sm },
-  searchWide: { flexGrow: 1, flexBasis: 280, maxWidth: 420 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
+  searchWide: { flexGrow: 1, flexBasis: 200, maxWidth: 420 },
   grow: { flex: 1 },
-  menu: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, height: 44, paddingHorizontal: Space.md, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, height: MENU_HEIGHT, paddingHorizontal: Space.sm, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   menuHover: { backgroundColor: Maple.subtle },
   menuText: { ...TypeScale.label, color: Maple.navy },
-  reset: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, height: 44, paddingHorizontal: Space.sm, borderRadius: Radii.control },
+  reset: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, height: MENU_HEIGHT, paddingHorizontal: Space.sm, borderRadius: Radii.control },
   resetText: { ...TypeScale.label, color: Maple.blueText },
   group: { gap: Space.xs },
   groupTitle: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
@@ -205,8 +242,4 @@ const styles = StyleSheet.create({
   optionOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSelected },
   optionText: { ...TypeScale.label, color: Maple.body },
   optionTextOn: { color: Maple.blueText },
-  tip: { gap: Space.xs, padding: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.goldSoft, backgroundColor: Maple.goldTint },
-  tipHead: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
-  tipTitle: { ...TypeScale.cardTitle, flex: 1, color: Maple.navy },
-  tipText: { ...TypeScale.bodySecondary, color: Maple.body },
 });

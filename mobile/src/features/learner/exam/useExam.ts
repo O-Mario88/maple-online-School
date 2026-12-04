@@ -42,11 +42,16 @@ export interface Exam {
 
 const TICK_MS = 1000;
 
-/** The simulator's live state: the countdown, the answer sheet, flags, the open question and submission. */
+/**
+ * The simulator's live state: the countdown, the answer sheet, flags, the open question and submission.
+ * A chosen option is only picked; Check Answer submits it to the sheet, where it is marked and final. The
+ * worked solution and scheme open once the open question is checked, or once the paper is submitted.
+ */
 export function useExam(exam: Exam) {
   const [left, setLeft] = useState(exam.secondsLeft);
   const [current, setCurrent] = useState(exam.start.current);
   const [answers, setAnswers] = useState<Readonly<Record<number, number>>>(exam.start.answers);
+  const [picked, setPicked] = useState<Readonly<Record<number, number>>>({});
   const [flagged, setFlagged] = useState<readonly number[]>(exam.start.flagged);
   const [section, setSection] = useState(exam.sections[0].key);
   const [submitted, setSubmitted] = useState(false);
@@ -61,6 +66,7 @@ export function useExam(exam: Exam) {
   const total = exam.questions.length;
   const q = exam.questions[current - 1];
   const sheet: AnswerSheet = { current, answers, flagged };
+  const checked = answers[current] != null;
   return {
     left,
     done,
@@ -69,11 +75,21 @@ export function useExam(exam: Exam) {
     sheet,
     section,
     setSection,
+    /** The option picked on the open question and not yet checked. */
+    picked: checked ? undefined : picked[current],
+    /** Whether the open question's answer has been checked. */
+    checked,
+    /** Whether the open question's worked solution and scheme may be shown. */
+    revealed: checked || done,
     marks: tally(exam.questions, answers),
     domains: domainIdentifiers(exam.questions, answers),
     go: (n: number) => setCurrent(Math.min(total, Math.max(1, n))),
     choose: (option: number) => {
-      if (!done) setAnswers((a) => ({ ...a, [current]: option }));
+      if (!done && !checked) setPicked((p) => ({ ...p, [current]: option }));
+    },
+    check: () => {
+      const option = picked[current];
+      if (!done && !checked && option != null) setAnswers((a) => ({ ...a, [current]: option }));
     },
     toggleFlag: () => setFlagged((f) => (f.includes(current) ? f.filter((n) => n !== current) : [...f, current])),
     submit: () => setSubmitted(true),

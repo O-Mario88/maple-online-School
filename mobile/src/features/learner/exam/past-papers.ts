@@ -1,10 +1,11 @@
 /**
  * The past papers list (/learn/past-papers): the practice papers the API serves
- * (GET /api/v1/learner/practice-papers/) as the design's rows, with the design's exam chips, search and
- * Subject / Year / Paper / Board filters. Each practice question is one mark, so a paper's marks are its
- * question count. Maple records no saved papers, downloads, attempts or progress, so those are left out.
+ * (GET /api/v1/learner/practice-papers/) as the design's rows, with the design's exam chips, search,
+ * Subject / Year / Paper / Board filters and the learner's saved papers. Each practice question is one
+ * mark, so a paper's marks are its question count. Downloads wait for Premium's offline learning.
  */
 import type { components } from '@/lib/api/schema';
+import type { IconName } from '@/lib/icons';
 
 type ApiSummary = components['schemas']['PracticePaperList']['papers'][number];
 
@@ -18,6 +19,8 @@ export interface PastPaperRow {
   marks: number;
   /** The examining body, e.g. UNEB. */
   board: string;
+  /** Whether the learner saved it. */
+  saved: boolean;
 }
 
 /** What the learner has narrowed the list to; null is All. */
@@ -28,12 +31,14 @@ export interface PaperFilters {
   year: number | null;
   paper: string | null;
   board: string | null;
+  /** Only the papers the learner saved. */
+  saved: boolean;
 }
 
-export const ALL_FILTERS: PaperFilters = { exam: 'All', query: '', subject: null, year: null, paper: null, board: null };
+export const ALL_FILTERS: PaperFilters = { exam: 'All', query: '', subject: null, year: null, paper: null, board: null, saved: false };
 
-/** Uganda's exams in the order a learner sits them; any other exam follows. */
-const EXAM_ORDER = ['PLE', 'UCE', 'UACE'];
+/** The exams in the design's order; any other exam follows. */
+const EXAM_ORDER = ['UCE', 'UACE', 'PLE'];
 const EXAM_LABELS: Readonly<Record<string, string>> = { PLE: 'Primary (PLE)' };
 const MINUTES_PER_HOUR = 60;
 /** Papers shorter than an hour and a half read better in minutes ("89 min", not "1 h 29 min"). */
@@ -54,7 +59,46 @@ export function pastPaperRows(papers: readonly ApiSummary[]): PastPaperRow[] {
     minutes: p.minutes,
     marks: p.questions,
     board: boardOf(p.board),
+    saved: p.saved,
   }));
+}
+
+/** A subject's own icon, as the design gives Mathematics a calculator; a document for the rest. */
+const SUBJECT_ICONS: readonly [RegExp, IconName][] = [
+  [/math/i, 'calculator'],
+  [/physics/i, 'atom'],
+  [/chemistry|science/i, 'flask'],
+  [/biology|agriculture/i, 'leaf'],
+  [/english|literature|language/i, 'book'],
+  [/geography/i, 'globe'],
+];
+
+export function subjectIcon(subject: string): IconName {
+  return SUBJECT_ICONS.find(([re]) => re.test(subject))?.[1] ?? 'doc';
+}
+
+/** "Paper 1" as the design shortens it, "P1"; anything else as it is. */
+export function shortPaper(paper: string): string {
+  const m = /^paper\s*(\d+)$/i.exec(paper.trim());
+  return m ? `P${m[1]}` : paper;
+}
+
+/** The paper's title as Recent Practice shows it ("UCE Mathematics 2023 – P1"), else the title the attempt was kept under. */
+export function attemptTitle(a: { paper_id: number; title: string }, rows: readonly PastPaperRow[]): string {
+  const row = rows.find((r) => r.id === String(a.paper_id));
+  return row ? `${row.exam} ${row.subject} ${row.year} – ${shortPaper(row.paper)}` : a.title;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const HALF_DAY = 12;
+
+/** When an attempt was made, in the learner's own time, as the design writes it: "24 Mar, 10:24 AM". */
+export function attemptWhen(at: string): string {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return '';
+  const hour = d.getHours() % HALF_DAY || HALF_DAY;
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${hour}:${minutes} ${d.getHours() < HALF_DAY ? 'AM' : 'PM'}`;
 }
 
 /** "89 min", "2 h", "2 h 30 min". */
@@ -113,6 +157,7 @@ export function filterRows(rows: readonly PastPaperRow[], f: PaperFilters): Past
   const examKnown = rows.some((r) => r.exam === f.exam);
   const wanted = words(f.query);
   return rows.filter((r) => {
+    if (f.saved && !r.saved) return false;
     if (examKnown && r.exam !== f.exam) return false;
     if (f.subject !== null && r.subject !== f.subject) return false;
     if (f.year !== null && r.year !== f.year) return false;

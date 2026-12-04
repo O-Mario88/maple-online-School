@@ -40,12 +40,14 @@ const mockPaper: ApiPaper = {
 };
 
 let mockPapers: { id: number }[] = [{ id: 7 }];
+const mockKeep = jest.fn(async () => ({}));
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
 jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }) }));
 jest.mock('@/lib/learning/queries', () => ({
   usePracticePapers: () => ({ data: mockPapers, isSuccess: true, error: null }),
   usePracticePaper: (id: number | null) => ({ data: id === 7 ? mockPaper : undefined, error: null }),
+  useRecordPracticeAttempt: () => mockKeep,
 }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -66,6 +68,8 @@ const draw = () =>
 describe('the exam simulator on a practice paper from the API', () => {
   beforeEach(() => {
     mockPapers = [{ id: 7 }];
+    mockKeep.mockReset();
+    mockKeep.mockImplementation(async () => ({}));
   });
 
   it('opens the newest paper on its first question', async () => {
@@ -75,19 +79,77 @@ describe('the exam simulator on a practice paper from the API', () => {
     expect(screen.getByText('Question 1: find AC.')).toBeTruthy();
   });
 
-  it('marks an answer as it is chosen', async () => {
+  it('marks an answer only once it is checked, then keeps it', async () => {
     await draw();
+    await fireEvent.press(screen.getByRole('radio', { name: /^B\. 8 cm/ }));
+    expect(screen.queryByText(/Correct Answer/)).toBeNull();
+    expect(screen.getByText('0 of 2 answered • 0 correct • 0 incorrect')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     expect(screen.getByText(/Correct Answer: C\. 10 cm/)).toBeTruthy();
     expect(screen.getByText('1 of 2 answered • 1 correct • 0 incorrect')).toBeTruthy();
+    // A checked answer is final.
+    await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
+    expect(screen.getByText(/Correct Answer: C\. 10 cm/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Check Answer' })).toBeNull();
   });
 
-  it('offers the worked solution, with no walkthrough video to watch', async () => {
+  it('cannot check before an option is chosen', async () => {
+    await draw();
+    expect(screen.getByRole('button', { name: 'Check Answer' }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+  });
+
+  it('opens the worked solution only after the answer is checked, expanding it in place', async () => {
     await draw();
     expect(screen.queryByText(/Teacher Walkthrough/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'See the Worked Solution' })).toBeNull();
+    expect(screen.queryByText('AC² = AB² + BC²')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
+    expect(screen.queryByRole('button', { name: 'See the Worked Solution' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     await fireEvent.press(screen.getByRole('button', { name: 'See the Worked Solution' }));
-    expect(screen.getByText('Question 1')).toBeTruthy();
     expect(screen.getByText('AC² = AB² + BC²')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide the Worked Solution' }));
+    expect(screen.queryByText('AC² = AB² + BC²')).toBeNull();
+  });
+
+  it('closes the worked solution again on the next question until that one is checked', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'See the Worked Solution' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
+    expect(screen.queryByText('AC² = AB² + BC²')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'See the Worked Solution' })).toBeNull();
+  });
+
+  it('keeps the submitted attempt, with the checked answers', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    expect(mockKeep).toHaveBeenCalledTimes(1);
+    expect(mockKeep).toHaveBeenCalledWith({ id: 7, answers: { 1: 2 }, completed: true });
+  });
+
+  it('says so when the submitted attempt could not be kept', async () => {
+    mockKeep.mockImplementation(async () => {
+      throw new Error('offline');
+    });
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    expect(await screen.findByText('Your result could not be saved to your practice history.')).toBeTruthy();
+  });
+
+  it('keeps an unfinished attempt when the learner leaves part-way, and nothing before an answer', async () => {
+    const first = await draw();
+    await first.unmount();
+    expect(mockKeep).not.toHaveBeenCalled();
+    const second = await draw();
+    await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
+    await second.unmount();
+    expect(mockKeep).toHaveBeenCalledWith({ id: 7, answers: { 1: 0 }, completed: false });
   });
 
   it('says so when Maple has no practice papers yet', async () => {

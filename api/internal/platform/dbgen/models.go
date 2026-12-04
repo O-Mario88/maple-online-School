@@ -1172,6 +1172,18 @@ type PastPaper struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type PracticeAttempt struct {
+	ID        int64
+	UserID    int64
+	PaperID   int64
+	Answers   []byte
+	Answered  int32
+	Correct   int32
+	Total     int32
+	Completed bool
+	CreatedAt pgtype.Timestamptz
+}
+
 type PracticePaper struct {
 	ID           int64
 	Board        string
@@ -1186,6 +1198,12 @@ type PracticePaper struct {
 	Minutes      int32
 	Published    bool
 	UpdatedAt    pgtype.Timestamptz
+}
+
+type PracticePaperSafe struct {
+	UserID    int64
+	PaperID   int64
+	CreatedAt pgtype.Timestamptz
 }
 
 type PracticeQuestion struct {

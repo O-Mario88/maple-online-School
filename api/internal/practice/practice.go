@@ -1,8 +1,9 @@
 // Package practice serves the learner's exam simulator (/learn/paper): the published practice papers
 // (the objective section of a past paper) and one paper with its questions, each with its options, the
 // right one, the worked steps, the marking scheme and the topic it tests, so the app can mark answers as
-// they are chosen. Maple keeps no walkthrough videos or attempts yet, so neither is served. Read-only;
-// anyone signed in may practise.
+// they are chosen, and the learner's own record (record.go): the papers they saved and the attempts they
+// made, marked by the server. Maple keeps no walkthrough videos, so none are served. Anyone signed in may
+// practise.
 package practice
 
 import (
@@ -20,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -43,6 +45,8 @@ type Summary struct {
 	Section     string `json:"section"`
 	Minutes     int    `json:"minutes"`
 	Questions   int    `json:"questions"`
+	// Saved is whether the signed-in learner saved the paper.
+	Saved bool `json:"saved"`
 }
 
 // Paper is GET /api/v1/learner/practice-papers/{id}/.
@@ -113,13 +117,14 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathPapers, h.list)
 		r.Get(pathPapers+"{id}/", h.paper)
+		h.mountRecord(r)
 	})
 }
 
 var errNotFound = errors.New("practice paper not found")
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	rows, err := dbgen.New(h.pool).PublishedPracticePapers(r.Context())
+	rows, err := dbgen.New(h.pool).PublishedPracticePapers(r.Context(), identity.UserFrom(r.Context()).ID)
 	if err != nil {
 		serverError(w, fmt.Errorf("read the practice papers: %w", err))
 		return
@@ -129,7 +134,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		papers = append(papers, Summary{
 			ID: p.ID, Board: p.Board, Subject: p.Subject, Year: int(p.Year), Paper: p.Paper, Exam: p.Exam,
 			SubjectName: p.SubjectName, Title: Title(p.Exam, p.SubjectName, int(p.Year), p.Paper), Section: p.Section,
-			Minutes: int(p.Minutes), Questions: int(p.Questions),
+			Minutes: int(p.Minutes), Questions: int(p.Questions), Saved: p.Saved,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, List{Papers: papers})

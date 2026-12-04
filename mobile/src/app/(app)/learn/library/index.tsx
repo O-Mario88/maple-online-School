@@ -225,10 +225,12 @@ function LiveLearnerLibrary() {
 }
 
 function LibraryView({ hub, avatar }: { hub: Hub; avatar?: number }) {
-  const params = useLocalSearchParams<{ subject?: string; q?: string; publisher?: string }>();
+  const params = useLocalSearchParams<{ subject?: string; q?: string; publisher?: string; type?: string }>();
   const subject = hub.subjects.some((x) => x.name === params.subject) ? params.subject : undefined;
   const publisher = hub.filters.publishers.find((x) => x === params.publisher);
-  const s = useShelf(hub, { subject, query: typeof params.q === 'string' ? params.q.slice(0, MAX_QUERY) : undefined, publisher });
+  // A kind of resource the shelf has ("E-books"), as the Past Papers side menu links to it.
+  const type = hub.filters.types.find(([t]) => t === params.type)?.[0];
+  const s = useShelf(hub, { subject, query: typeof params.q === 'string' ? params.q.slice(0, MAX_QUERY) : undefined, publisher, type });
   const { wide } = useShell();
   const [filters, setFilters] = useState(false);
   const sheet = <FilterSheet hub={hub} s={s} open={filters} onClose={() => setFilters(false)} wide={wide} />;

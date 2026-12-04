@@ -1303,13 +1303,77 @@ paths:
       description: >-
         Each question carries its options and the right one (so answers are marked as they are chosen), its
         worked steps, how the official scheme awards it, the topic it tests, its learning domain and its
-        figure as a site image (or null). Maple keeps no walkthrough videos or attempts, so neither is served.
+        figure as a site image (or null). Maple keeps no walkthrough videos, so none are served.
       responses:
         "200":
           description: The paper
           content: { application/json: { schema: { $ref: "#/components/schemas/PracticePaper" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/practice-papers/{id}/save/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Save a published practice paper to the learner's own list (saving it again keeps the first)
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [paper_id, saved]
+                properties:
+                  paper_id: { type: integer, format: int64 }
+                  saved: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take a practice paper off the learner's saved list
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/practice-papers/{id}/attempts/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Keep an attempt at a practice paper, marked by the server
+      description: >-
+        The answers the learner checked, by question number, and whether they submitted the paper or left it
+        part-way. The server marks them against the paper. A paper keeps at most one unfinished attempt per
+        learner: a newer one, unfinished or submitted, replaces it. An unfinished attempt with no answers is
+        refused, and so is an answer to a question or option the paper does not have.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers, completed]
+              properties:
+                answers:
+                  type: object
+                  description: The chosen option, counted from 0, by question number.
+                  additionalProperties: { type: integer, minimum: 0 }
+                completed: { type: boolean, description: Submitted (true) or left part-way (false). }
+      responses:
+        "201":
+          description: The marked attempt
+          content: { application/json: { schema: { $ref: "#/components/schemas/PracticeAttempt" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { description: Too many attempts in the last hour }
+  /api/v1/learner/practice-record/:
+    get:
+      summary: The signed-in learner's own Past Papers record
+      description: >-
+        How many published practice papers they saved, how many attempts they made, their latest attempts
+        (up to 50, newest first) and the average score of their last five submitted papers (null before any).
+      responses:
+        "200":
+          description: The record
+          content: { application/json: { schema: { $ref: "#/components/schemas/PracticeRecord" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/learner/home/:
     get:
       summary: What the signed-in learner's home shows that no other endpoint does
@@ -3412,7 +3476,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions]
+            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions, saved]
             properties:
               id: { type: integer, format: int64 }
               board: { type: string }
@@ -3425,6 +3489,33 @@ components:
               section: { type: string, description: "The section practised, e.g. Section A." }
               minutes: { type: integer }
               questions: { type: integer }
+              saved: { type: boolean, description: Whether the signed-in learner saved the paper. }
+    PracticeAttempt:
+      type: object
+      required: [id, paper_id, title, answered, correct, total, percent, completed, at]
+      properties:
+        id: { type: integer, format: int64 }
+        paper_id: { type: integer, format: int64 }
+        title: { type: string, description: "e.g. UCE Mathematics - 2023 Paper 1" }
+        answered: { type: integer }
+        correct: { type: integer }
+        total: { type: integer, description: The questions on the paper. }
+        percent: { type: integer, description: Correct out of total, rounded. }
+        completed: { type: boolean, description: Submitted (true) or left part-way (false). }
+        at: { type: string, format: date-time }
+    PracticeRecord:
+      type: object
+      required: [saved, sessions, attempts, progress]
+      properties:
+        saved: { type: integer, description: The published practice papers the learner saved. }
+        sessions: { type: integer, description: Every attempt the learner made. }
+        attempts: { type: array, items: { $ref: "#/components/schemas/PracticeAttempt" } }
+        progress:
+          type: object
+          required: [papers, percent]
+          properties:
+            papers: { type: integer, description: How many submitted papers the average covers, up to five. }
+            percent: { type: integer, nullable: true }
     PracticePaper:
       type: object
       required: [id, board, subject, year, paper, exam, subject_name, subject_short, title, short_title, section, sub, minutes, questions]

@@ -20,6 +20,56 @@ func (q *Queries) ClearPracticeQuestions(ctx context.Context, paperID int64) err
 	return err
 }
 
+const dropUnfinishedPracticeAttempt = `-- name: DropUnfinishedPracticeAttempt :exec
+DELETE FROM practice_attempts WHERE user_id = $1 AND paper_id = $2 AND NOT completed
+`
+
+type DropUnfinishedPracticeAttemptParams struct {
+	UserID  int64
+	PaperID int64
+}
+
+func (q *Queries) DropUnfinishedPracticeAttempt(ctx context.Context, arg DropUnfinishedPracticeAttemptParams) error {
+	_, err := q.db.Exec(ctx, dropUnfinishedPracticeAttempt, arg.UserID, arg.PaperID)
+	return err
+}
+
+const insertPracticeAttempt = `-- name: InsertPracticeAttempt :one
+INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, created_at
+`
+
+type InsertPracticeAttemptParams struct {
+	UserID    int64
+	PaperID   int64
+	Answers   []byte
+	Answered  int32
+	Correct   int32
+	Total     int32
+	Completed bool
+}
+
+type InsertPracticeAttemptRow struct {
+	ID        int64
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) InsertPracticeAttempt(ctx context.Context, arg InsertPracticeAttemptParams) (InsertPracticeAttemptRow, error) {
+	row := q.db.QueryRow(ctx, insertPracticeAttempt,
+		arg.UserID,
+		arg.PaperID,
+		arg.Answers,
+		arg.Answered,
+		arg.Correct,
+		arg.Total,
+		arg.Completed,
+	)
+	var i InsertPracticeAttemptRow
+	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
 const insertPracticeQuestion = `-- name: InsertPracticeQuestion :exec
 INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -56,6 +106,66 @@ func (q *Queries) InsertPracticeQuestion(ctx context.Context, arg InsertPractice
 		arg.Topic,
 	)
 	return err
+}
+
+const practiceAttempts = `-- name: PracticeAttempts :many
+SELECT a.id, a.paper_id, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
+FROM practice_attempts a JOIN practice_papers p ON p.id = a.paper_id
+WHERE a.user_id = $1
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT $2
+`
+
+type PracticeAttemptsParams struct {
+	UserID  int64
+	MaxRows int32
+}
+
+type PracticeAttemptsRow struct {
+	ID          int64
+	PaperID     int64
+	Answered    int32
+	Correct     int32
+	Total       int32
+	Completed   bool
+	CreatedAt   pgtype.Timestamptz
+	Exam        string
+	SubjectName string
+	Year        int32
+	Paper       string
+}
+
+// This learner's attempts, newest first, with the paper each was on.
+func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsParams) ([]PracticeAttemptsRow, error) {
+	rows, err := q.db.Query(ctx, practiceAttempts, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PracticeAttemptsRow{}
+	for rows.Next() {
+		var i PracticeAttemptsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PaperID,
+			&i.Answered,
+			&i.Correct,
+			&i.Total,
+			&i.Completed,
+			&i.CreatedAt,
+			&i.Exam,
+			&i.SubjectName,
+			&i.Year,
+			&i.Paper,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const practiceQuestions = `-- name: PracticeQuestions :many
@@ -109,6 +219,25 @@ func (q *Queries) PracticeQuestions(ctx context.Context, paperID int64) ([]Pract
 	return items, nil
 }
 
+const practiceRecordCounts = `-- name: PracticeRecordCounts :one
+SELECT (SELECT count(*) FROM practice_paper_saves s JOIN practice_papers p ON p.id = s.paper_id
+        WHERE s.user_id = $1 AND p.published)::bigint AS saved,
+       (SELECT count(*) FROM practice_attempts a WHERE a.user_id = $1)::bigint AS sessions
+`
+
+type PracticeRecordCountsRow struct {
+	Saved    int64
+	Sessions int64
+}
+
+// The published papers this learner saved and every attempt they made.
+func (q *Queries) PracticeRecordCounts(ctx context.Context, userID int64) (PracticeRecordCountsRow, error) {
+	row := q.db.QueryRow(ctx, practiceRecordCounts, userID)
+	var i PracticeRecordCountsRow
+	err := row.Scan(&i.Saved, &i.Sessions)
+	return i, err
+}
+
 const publishedPracticePaper = `-- name: PublishedPracticePaper :one
 SELECT id, board, subject, year, paper, exam, subject_name, subject_short, section, sub, minutes
 FROM practice_papers WHERE id = $1 AND published
@@ -150,7 +279,8 @@ func (q *Queries) PublishedPracticePaper(ctx context.Context, id int64) (Publish
 const publishedPracticePapers = `-- name: PublishedPracticePapers :many
 
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
-       (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions
+       (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
+       EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = $1) AS saved
 FROM practice_papers p
 WHERE p.published AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id)
 ORDER BY p.year DESC, p.exam, p.subject_name, p.paper
@@ -167,12 +297,14 @@ type PublishedPracticePapersRow struct {
 	Section     string
 	Minutes     int32
 	Questions   int64
+	Saved       bool
 }
 
 // Practice papers for the learner's exam simulator (migration 00044). Only published papers that have
 // questions are offered.
-func (q *Queries) PublishedPracticePapers(ctx context.Context) ([]PublishedPracticePapersRow, error) {
-	rows, err := q.db.Query(ctx, publishedPracticePapers)
+// Each with whether this learner saved it.
+func (q *Queries) PublishedPracticePapers(ctx context.Context, userID int64) ([]PublishedPracticePapersRow, error) {
+	rows, err := q.db.Query(ctx, publishedPracticePapers, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -191,6 +323,7 @@ func (q *Queries) PublishedPracticePapers(ctx context.Context) ([]PublishedPract
 			&i.Section,
 			&i.Minutes,
 			&i.Questions,
+			&i.Saved,
 		); err != nil {
 			return nil, err
 		}
@@ -200,6 +333,88 @@ func (q *Queries) PublishedPracticePapers(ctx context.Context) ([]PublishedPract
 		return nil, err
 	}
 	return items, nil
+}
+
+const recentPracticeAttemptCount = `-- name: RecentPracticeAttemptCount :one
+SELECT count(*)::bigint FROM practice_attempts WHERE user_id = $1 AND created_at > now() - interval '1 hour'
+`
+
+// Attempts this learner stored in the last hour, to keep one person from flooding the table.
+func (q *Queries) RecentPracticeAttemptCount(ctx context.Context, userID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, recentPracticeAttemptCount, userID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const recentSubmittedPracticeScores = `-- name: RecentSubmittedPracticeScores :many
+SELECT correct, total FROM practice_attempts
+WHERE user_id = $1 AND completed
+ORDER BY created_at DESC, id DESC
+LIMIT $2
+`
+
+type RecentSubmittedPracticeScoresParams struct {
+	UserID  int64
+	MaxRows int32
+}
+
+type RecentSubmittedPracticeScoresRow struct {
+	Correct int32
+	Total   int32
+}
+
+// The marks of this learner's latest submitted attempts, newest first.
+func (q *Queries) RecentSubmittedPracticeScores(ctx context.Context, arg RecentSubmittedPracticeScoresParams) ([]RecentSubmittedPracticeScoresRow, error) {
+	rows, err := q.db.Query(ctx, recentSubmittedPracticeScores, arg.UserID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecentSubmittedPracticeScoresRow{}
+	for rows.Next() {
+		var i RecentSubmittedPracticeScoresRow
+		if err := rows.Scan(&i.Correct, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const savePracticePaper = `-- name: SavePracticePaper :exec
+
+INSERT INTO practice_paper_saves (user_id, paper_id) VALUES ($1, $2)
+ON CONFLICT (user_id, paper_id) DO NOTHING
+`
+
+type SavePracticePaperParams struct {
+	UserID  int64
+	PaperID int64
+}
+
+// ---- a learner's own record: saved papers and attempts (migration 00045) ------------------------
+// Saving it again keeps the first save.
+func (q *Queries) SavePracticePaper(ctx context.Context, arg SavePracticePaperParams) error {
+	_, err := q.db.Exec(ctx, savePracticePaper, arg.UserID, arg.PaperID)
+	return err
+}
+
+const unsavePracticePaper = `-- name: UnsavePracticePaper :exec
+DELETE FROM practice_paper_saves WHERE user_id = $1 AND paper_id = $2
+`
+
+type UnsavePracticePaperParams struct {
+	UserID  int64
+	PaperID int64
+}
+
+func (q *Queries) UnsavePracticePaper(ctx context.Context, arg UnsavePracticePaperParams) error {
+	_, err := q.db.Exec(ctx, unsavePracticePaper, arg.UserID, arg.PaperID)
+	return err
 }
 
 const upsertPracticePaper = `-- name: UpsertPracticePaper :one

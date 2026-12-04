@@ -3840,7 +3840,7 @@ export interface paths {
         };
         /**
          * One published practice paper with its questions in order, for the exam simulator
-         * @description Each question carries its options and the right one (so answers are marked as they are chosen), its worked steps, how the official scheme awards it, the topic it tests, its learning domain and its figure as a site image (or null). Maple keeps no walkthrough videos or attempts, so neither is served.
+         * @description Each question carries its options and the right one (so answers are marked as they are chosen), its worked steps, how the official scheme awards it, the topic it tests, its learning domain and its figure as a site image (or null). Maple keeps no walkthrough videos, so none are served.
          */
         get: {
             parameters: {
@@ -3864,6 +3864,178 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-papers/{id}/save/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a published practice paper to the learner's own list (saving it again keeps the first) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            paper_id: number;
+                            saved: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take a practice paper off the learner's saved list */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-papers/{id}/attempts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep an attempt at a practice paper, marked by the server
+         * @description The answers the learner checked, by question number, and whether they submitted the paper or left it part-way. The server marks them against the paper. A paper keeps at most one unfinished attempt per learner: a newer one, unfinished or submitted, replaces it. An unfinished attempt with no answers is refused, and so is an answer to a question or option the paper does not have.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The chosen option, counted from 0, by question number. */
+                        answers: {
+                            [key: string]: number;
+                        };
+                        /** @description Submitted (true) or left part-way (false). */
+                        completed: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The marked attempt */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Too many attempts in the last hour */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-record/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's own Past Papers record
+         * @description How many published practice papers they saved, how many attempts they made, their latest attempts (up to 50, newest first) and the average score of their last five submitted papers (null before any).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeRecord"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
             };
         };
         put?: never;
@@ -9990,7 +10162,39 @@ export interface components {
                 section: string;
                 minutes: number;
                 questions: number;
+                /** @description Whether the signed-in learner saved the paper. */
+                saved: boolean;
             }[];
+        };
+        PracticeAttempt: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            paper_id: number;
+            /** @description e.g. UCE Mathematics - 2023 Paper 1 */
+            title: string;
+            answered: number;
+            correct: number;
+            /** @description The questions on the paper. */
+            total: number;
+            /** @description Correct out of total */
+            percent: number;
+            /** @description Submitted (true) or left part-way (false). */
+            completed: boolean;
+            /** Format: date-time */
+            at: string;
+        };
+        PracticeRecord: {
+            /** @description The published practice papers the learner saved. */
+            saved: number;
+            /** @description Every attempt the learner made. */
+            sessions: number;
+            attempts: components["schemas"]["PracticeAttempt"][];
+            progress: {
+                /** @description How many submitted papers the average covers */
+                papers: number;
+                percent: number | null;
+            };
         };
         PracticePaper: {
             /** Format: int64 */

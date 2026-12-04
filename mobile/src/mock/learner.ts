@@ -164,6 +164,20 @@ export const pastPapers = [
   { id: 'pp-uace-chem-2024', board: 'UNEB', exam: 'UACE', subject: 'Chemistry', year: 2024, paper: 'Paper 2', minutes: 180, marks: 100, attempts: 860, uploader: 'Dr. Ruth Namusoke', views: 3_720, rating: 4.6, likes: 412, comments: 37, questions: [] as MockQuestion[] },
 ];
 
+/** The sample papers the learner saved, as the past papers design counts them (3). */
+export const savedPastPapers = ['pp-uce-math-2025', 'pp-uce-bio-2025', 'pp-ple-sci-2025'];
+
+/** The sample learner's own record on Past Papers, with the design's figures. */
+export const pastPaperRecord = {
+  saved: 3,
+  sessions: 8,
+  attempts: [
+    { id: 2, paper_id: 1, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00' },
+    { id: 1, paper_id: 2, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00' },
+  ],
+  progress: { papers: 5, percent: 68 },
+};
+
 export const shorts = [
   { id: 's1', title: 'Completing the square in 60 seconds', teacher: 'Mr. Daniel Ssempala', subject: 'Mathematics', seconds: 58, likes: 1820 },
   { id: 's2', title: 'Why leaves are green: chlorophyll', teacher: 'Ms. Grace Atim', subject: 'Biology', seconds: 47, likes: 960 },

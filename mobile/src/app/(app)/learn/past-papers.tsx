@@ -1,33 +1,37 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
-import { Badge, Button, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorText, Loading } from '@/components/ui';
 import { pastPaperRows, type PastPaperRow } from '@/features/learner/exam/past-papers';
-import { PastPapersView } from '@/features/learner/exam/PastPapersView';
-import { usePracticePapers } from '@/lib/learning/queries';
+import { PastPapersFrame, PastPapersView } from '@/features/learner/exam/PastPapersView';
+import { usePracticePapers, usePracticeRecord, useSavePracticePaper } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
 import type { MockData } from '@/mock';
 
-/** Inventory 22 (list): past exam papers to solve with instant marking, each opening in the exam simulator. */
+/**
+ * Inventory 22 (list): past exam papers to solve with instant marking, each opening in the exam simulator,
+ * with the learner's saved papers and their own practice record.
+ */
 export default function PastPapersScreen() {
   const mock = mockData();
-  if (!mock) return <LivePastPapers />;
-  return (
-    <Screen width="wide">
-      <Badge label="Design preview · sample data" tone="info" />
-      <PastPapersView rows={sampleRows(mock)} />
-    </Screen>
-  );
+  return <PastPapersFrame>{mock ? <SamplePastPapers m={mock} /> : <LivePastPapers />}</PastPapersFrame>;
 }
 
 function LivePastPapers() {
   const papers = usePracticePapers();
+  const record = usePracticeRecord();
+  const save = useSavePracticePaper();
+  const [saveError, setSaveError] = useState<string | null>(null);
   const rows = useMemo(() => pastPaperRows(papers.data ?? []), [papers.data]);
-  return (
-    <Screen width="wide">
-      <PastPapersView rows={rows} status={status(papers, rows.length)} />
-    </Screen>
-  );
+  const onSave = (row: PastPaperRow) =>
+    save.mutate(
+      { id: Number(row.id), on: !row.saved },
+      {
+        onSuccess: () => setSaveError(null),
+        onError: (e) => setSaveError(e.message),
+      },
+    );
+  return <PastPapersView rows={rows} status={status(papers, rows.length)} record={record.data} onSave={onSave} saveError={saveError} />;
 }
 
 /** What stands in for the list while it loads, when it fails, and when Maple has no papers yet. */
@@ -45,7 +49,15 @@ function status(papers: { isPending: boolean; error: Error | null; data?: unknow
   );
 }
 
-/** The sample list. */
-function sampleRows(m: MockData): PastPaperRow[] {
-  return m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: p.board }));
+/** The design preview: the sample papers, saved on this screen only, and the sample record. */
+function SamplePastPapers({ m }: { m: MockData }) {
+  const [saved, setSaved] = useState<readonly string[]>(m.learner.savedPastPapers);
+  const rows = m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: p.board, saved: saved.includes(p.id) }));
+  const onSave = (row: PastPaperRow) => setSaved((was) => (row.saved ? was.filter((id) => id !== row.id) : [...was, row.id]));
+  return (
+    <>
+      <Badge label="Design preview · sample data" tone="info" />
+      <PastPapersView rows={rows} record={m.learner.pastPaperRecord} onSave={onSave} />
+    </>
+  );
 }

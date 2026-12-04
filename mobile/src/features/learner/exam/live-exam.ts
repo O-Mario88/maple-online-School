@@ -1,7 +1,8 @@
 /**
  * A practice paper from the API (GET /api/v1/learner/practice-papers/{id}/) as the exam simulator's exam:
- * named and laid out the way the design names its sample paper. Maple keeps no teacher walkthroughs and no
- * attempts, so the exam has no walkthrough or teacher and the learner starts fresh on question 1.
+ * named and laid out the way the design names its sample paper. Maple keeps no teacher walkthroughs, so the
+ * exam has no walkthrough or teacher. Attempts go to the learner's practice record, but a new sitting starts
+ * fresh on question 1.
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';

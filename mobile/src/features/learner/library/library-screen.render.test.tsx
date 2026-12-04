@@ -14,6 +14,7 @@ import type { LibraryItem } from '@/lib/library/library';
 const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], apiBase: '' });
 let mockHub = mockEmptyHub;
 const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
 
 const BOOK: LibraryItem = {
   id: 'b1',
@@ -51,7 +52,7 @@ jest.mock('@/lib/library/live', () => ({
 }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn() },
 }));
 
@@ -82,5 +83,29 @@ describe('a book on the Library shelf', () => {
     await fireEvent.press(screen.getAllByRole('link', { name: /Our Environment/ })[0]);
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'b1' } });
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Library opened on one kind of resource', () => {
+  afterEach(() => {
+    mockParams = {};
+  });
+
+  it('shows only that kind when the address names it, as the Past Papers side menu does', async () => {
+    // No class level, so the shelf's level does not filter them out.
+    const book: LibraryItem = { ...BOOK, class_level_name: '' };
+    const video: LibraryItem = { ...book, id: 'v1', title: 'The Water Cycle', content_type: 'video', file_url: '/media/library/water.mp4' };
+    mockHub = libraryHubFrom({ items: [book, video], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockParams = { type: 'E-books' };
+    await draw();
+    expect(screen.getAllByRole('link', { name: /Our Environment/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /The Water Cycle/ })).toBeNull();
+  });
+
+  it('ignores a kind it does not have', async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockParams = { type: 'Spaceships' };
+    await draw();
+    expect(screen.getAllByRole('link', { name: /Our Environment/ }).length).toBeGreaterThan(0);
   });
 });

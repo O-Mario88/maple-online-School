@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { api } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
@@ -10,6 +11,7 @@ const KEYS = {
   submissions: ['submissions'] as const,
   grades: ['grades'] as const,
   practicePapers: ['practice-papers'] as const,
+  practiceRecord: ['practice-record'] as const,
 };
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
@@ -131,4 +133,51 @@ export function usePracticePaper(id: number | null) {
       return data;
     },
   });
+}
+
+/** The learner's own Past Papers record: saved papers, attempts and the average of their latest papers. */
+export function usePracticeRecord() {
+  return useQuery({
+    queryKey: KEYS.practiceRecord,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/learner/practice-record/');
+      if (error || !data) fail(error, 'Could not load your practice record.');
+      return data;
+    },
+  });
+}
+
+/** Save a practice paper to the learner's list, or take it off. */
+export function useSavePracticePaper() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, on }: { id: number; on: boolean }) => {
+      const path = { id };
+      const { error } = on
+        ? await api.PUT('/api/v1/learner/practice-papers/{id}/save/', { params: { path } })
+        : await api.DELETE('/api/v1/learner/practice-papers/{id}/save/', { params: { path } });
+      if (error) fail(error, on ? 'Could not save this paper.' : 'Could not remove this paper from your saved papers.');
+    },
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: KEYS.practicePapers });
+      client.invalidateQueries({ queryKey: KEYS.practiceRecord });
+    },
+  });
+}
+
+/**
+ * Keeps an attempt at a practice paper: the checked answers by question number, submitted or left part-way.
+ * A plain function rather than a mutation hook, so it still runs as the exam closes; it throws on failure.
+ */
+export function useRecordPracticeAttempt() {
+  const client = useQueryClient();
+  return useCallback(
+    async ({ id, answers, completed }: { id: number; answers: Readonly<Record<number, number>>; completed: boolean }) => {
+      const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/attempts/', { params: { path: { id } }, body: { answers: { ...answers }, completed } });
+      if (error || !data) fail(error, 'Could not keep this attempt.');
+      await client.invalidateQueries({ queryKey: KEYS.practiceRecord });
+      return data;
+    },
+    [client],
+  );
 }

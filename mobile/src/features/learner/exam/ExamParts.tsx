@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Button } from '@/components/ui';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { formatClock } from '@/lib/exam';
 import type { IconName } from '@/lib/icons';
@@ -102,22 +103,31 @@ export function QuestionHead({ s, phone = false }: { s: ExamState; phone?: boole
   );
 }
 
-function Option({ q, i, s, phone }: { q: Question; i: number; s: ExamState; phone: boolean }) {
+/** How an option is drawn: picked and waiting to be checked, or marked once checked. */
+type Tone = 'picked' | 'chosen' | 'right' | 'wrong' | null;
+
+function toneOf(q: Question, i: number, s: ExamState): Tone {
   const chosen = s.sheet.answers[q.n];
-  const answered = chosen != null;
+  if (chosen == null) return s.picked === i ? 'picked' : null;
   const mine = chosen === i;
   const right = i === q.answer;
-  const tone = !answered ? null : mine && right ? 'chosen' : right ? 'right' : mine ? 'wrong' : null;
+  return mine && right ? 'chosen' : right ? 'right' : mine ? 'wrong' : null;
+}
+
+function Option({ q, i, s, phone }: { q: Question; i: number; s: ExamState; phone: boolean }) {
+  const mine = (s.sheet.answers[q.n] ?? s.picked) === i;
+  const tone = toneOf(q, i, s);
+  const locked = s.done || s.checked;
   return (
     <Pressable
-      style={[styles.option, phone && styles.optionP, tone === 'chosen' && styles.optChosen, tone === 'right' && styles.optRight, tone === 'wrong' && styles.optWrong]}
+      style={[styles.option, phone && styles.optionP, (tone === 'chosen' || tone === 'picked') && styles.optChosen, tone === 'right' && styles.optRight, tone === 'wrong' && styles.optWrong]}
       onPress={() => s.choose(i)}
-      disabled={s.done}
+      disabled={locked}
       accessibilityRole="radio"
-      accessibilityState={{ checked: mine, disabled: s.done }}
+      accessibilityState={{ checked: mine, disabled: locked }}
       accessibilityLabel={`${letter(i)}. ${q.options[i]}${tone === 'chosen' || tone === 'right' ? ', correct answer' : tone === 'wrong' ? ', incorrect' : ''}`}>
-      <View style={[styles.letter, phone && styles.letterP, tone === 'chosen' && styles.letterBlue, tone === 'wrong' && styles.letterRed]}>
-        <Text style={[styles.letterText, (tone === 'chosen' || tone === 'wrong') && styles.letterTextOn]}>{letter(i)}</Text>
+      <View style={[styles.letter, phone && styles.letterP, (tone === 'chosen' || tone === 'picked') && styles.letterBlue, tone === 'wrong' && styles.letterRed]}>
+        <Text style={[styles.letterText, (tone === 'chosen' || tone === 'picked' || tone === 'wrong') && styles.letterTextOn]}>{letter(i)}</Text>
       </View>
       <Text style={[styles.optText, phone && styles.optTextP, mine && styles.optTextOn]}>{q.options[i]}</Text>
       {tone === 'chosen' || tone === 'right' ? (
@@ -133,7 +143,13 @@ function Option({ q, i, s, phone }: { q: Question; i: number; s: ExamState; phon
   );
 }
 
-/** The question text, its diagram and the four options, marked the moment one is chosen. */
+/** Submits the picked option for marking; gone once the question is checked or the paper is over. */
+export function CheckAnswer({ s }: { s: ExamState }) {
+  if (s.checked || s.done) return null;
+  return <Button label="Check Answer" icon="check" onPress={s.check} disabled={s.picked == null} block />;
+}
+
+/** The question text, its diagram and the four options, marked once the answer is checked. */
 export function QuestionBody({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const q = s.q;
   return (
@@ -156,7 +172,7 @@ export function AnswerBox({ s, phone = false }: { s: ExamState; phone?: boolean 
   if (chosen == null) {
     return (
       <View style={[styles.answer, styles.answerIdle, phone && styles.answerP]}>
-        <Text style={styles.answerSub}>Choose an answer to see it marked instantly.</Text>
+        <Text style={styles.answerSub}>{s.done ? 'Not answered.' : 'Choose an answer, then Check Answer to see it marked.'}</Text>
       </View>
     );
   }

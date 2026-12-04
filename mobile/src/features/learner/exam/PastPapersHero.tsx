@@ -19,10 +19,11 @@ const ART_RATIO = 712 / 392;
 /** On a phone the art fills the top right, from the eyebrow down to the promise. */
 const PHONE_ART_HEIGHT = 168;
 
-const FEATURES: readonly { icon: IconName; lines: [string, string] }[] = [
-  { icon: 'doc', lines: ['Past papers', 'from major boards'] },
-  { icon: 'chart', lines: ['Mark schemes', 'and solutions'] },
-  { icon: 'target', lines: ['Practice & prepare', 'with real exams'] },
+/** Each feature's two lines on a desktop, and the one word or two its box holds on a phone. */
+const FEATURES: readonly { icon: IconName; lines: [string, string]; phone: string }[] = [
+  { icon: 'doc', lines: ['Past papers', 'from major boards'], phone: 'Past papers' },
+  { icon: 'chart', lines: ['Mark schemes', 'and solutions'], phone: 'Mark schemes' },
+  { icon: 'target', lines: ['Practice & prepare', 'with real exams'], phone: 'Practice' },
 ];
 
 export function PastPapersHero({ wide }: { wide: boolean }) {
@@ -41,17 +42,31 @@ export function PastPapersHero({ wide }: { wide: boolean }) {
         Past Papers
       </Text>
       <Text style={wide ? styles.lead : styles.leadPhone}>Real exam papers, marked as you go.</Text>
-      <View style={[styles.features, !wide && styles.featuresPhone]}>
-        {FEATURES.map((f, i) => (
-          <View key={f.icon} style={[wide ? styles.feature : styles.featurePhone, i > 0 && styles.divided, wide && i === 0 && styles.first]}>
-            <Icon name={f.icon} size={IconSize.section} color={Maple.white} />
-            <View style={wide ? undefined : styles.featureTextPhone}>
-              <Text style={[styles.featureText, !wide && styles.centred]}>{f.lines[0]}</Text>
-              <Text style={[styles.featureText, !wide && styles.centred]}>{f.lines[1]}</Text>
+      {wide ? (
+        <View style={styles.features}>
+          {FEATURES.map((f, i) => (
+            <View key={f.icon} style={[styles.feature, i > 0 && styles.divided, i === 0 && styles.first]}>
+              <Icon name={f.icon} size={IconSize.section} color={Maple.white} />
+              <View>
+                <Text style={styles.featureText}>{f.lines[0]}</Text>
+                <Text style={styles.featureText}>{f.lines[1]}</Text>
+              </View>
             </View>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      ) : (
+        // On a phone each feature is a box of its own, its icon over its short name.
+        <View style={styles.featuresPhone}>
+          {FEATURES.map((f) => (
+            <View key={f.icon} style={styles.featurePhone}>
+              <Icon name={f.icon} size={IconSize.standard} color={Maple.white} />
+              <Text style={[styles.featureText, styles.centred]} numberOfLines={2}>
+                {f.phone}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -70,10 +85,9 @@ const styles = StyleSheet.create({
   lead: { ...TypeScale.lead, color: Maple.white, maxWidth: 520 },
   leadPhone: { ...TypeScale.bodySecondary, color: Maple.white, maxWidth: '62%' },
   features: { flexDirection: 'row', alignItems: 'center', marginTop: Space.xl },
-  featuresPhone: { marginTop: Space.lg, alignItems: 'flex-start' },
+  featuresPhone: { flexDirection: 'row', gap: Space.xs, marginTop: Space.lg },
   feature: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingHorizontal: Space.xl },
-  featurePhone: { flex: 1, alignItems: 'center', gap: Space.xs, paddingHorizontal: Space.xxs },
-  featureTextPhone: { alignItems: 'center' },
+  featurePhone: { flex: 1, minWidth: 0, alignItems: 'center', gap: Space.xxs, paddingVertical: Space.xs, paddingHorizontal: Space.xxs, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.onBlueLine, backgroundColor: Maple.onBlueTint },
   first: { paddingLeft: 0 },
   divided: { borderLeftWidth: 1, borderLeftColor: Maple.onBlueLine },
   featureText: { ...TypeScale.meta, color: Maple.white },

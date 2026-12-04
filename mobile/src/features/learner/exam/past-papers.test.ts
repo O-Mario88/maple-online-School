@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema';
 
-import { ALL_FILTERS, boardOf, duration, examChips, examLabel, filterOptions, filterRows, pastPaperRows } from './past-papers';
+import { ALL_FILTERS, attemptTitle, attemptWhen, boardOf, duration, examChips, examLabel, filterOptions, filterRows, pastPaperRows, shortPaper, subjectIcon } from './past-papers';
 
 type ApiSummary = components['schemas']['PracticePaperList']['papers'][number];
 
@@ -16,12 +16,13 @@ const paper = (over: Partial<ApiSummary>): ApiSummary => ({
   section: 'Section A',
   minutes: 90,
   questions: 40,
+  saved: false,
   ...over,
 });
 
 const ROWS = pastPaperRows([
   paper({ id: 1, exam: 'UCE', subject_name: 'Mathematics', year: 2023, paper: 'Paper 1' }),
-  paper({ id: 2, exam: 'UCE', subject_name: 'Physics', year: 2022, paper: 'Paper 1' }),
+  paper({ id: 2, exam: 'UCE', subject_name: 'Physics', year: 2022, paper: 'Paper 1', saved: true }),
   paper({ id: 3, exam: 'PLE', subject_name: 'Integrated Science', year: 2022, paper: 'Paper 2', board: 'uneb-ple' }),
   paper({ id: 4, exam: 'KCSE', subject_name: 'Chemistry', year: 2021, paper: 'Paper 2', board: 'knec-kcse' }),
 ]);
@@ -31,7 +32,7 @@ const ids = (rows: readonly { id: string }[]) => rows.map((r) => r.id);
 describe('the past papers list from the practice papers the API serves', () => {
   it('names each paper as the design does, its marks one per question', () => {
     const [row] = pastPaperRows([paper({})]);
-    expect(row).toEqual({ id: '7', exam: 'UCE', subject: 'Mathematics', year: 2023, paper: 'Paper 1', minutes: 90, marks: 40, board: 'UNEB' });
+    expect(row).toEqual({ id: '7', exam: 'UCE', subject: 'Mathematics', year: 2023, paper: 'Paper 1', minutes: 90, marks: 40, board: 'UNEB', saved: false });
   });
 
   it('reads the examining body from the board in the address', () => {
@@ -51,8 +52,8 @@ describe('the past papers list from the practice papers the API serves', () => {
     expect(examLabel('UCE')).toBe('UCE');
   });
 
-  it('offers All and only the exams it has papers for, in the order learners sit them', () => {
-    expect(examChips(ROWS)).toEqual(['All', 'PLE', 'UCE', 'KCSE']);
+  it('offers All and only the exams it has papers for, in the design order', () => {
+    expect(examChips(ROWS)).toEqual(['All', 'UCE', 'PLE', 'KCSE']);
     expect(examChips([])).toEqual([]);
   });
 
@@ -78,10 +79,44 @@ describe('the past papers list from the practice papers the API serves', () => {
     expect(ids(filterRows(ROWS, { ...ALL_FILTERS, board: 'KNEC' }))).toEqual(['4']);
   });
 
+  it('narrows to the saved papers with the others', () => {
+    expect(ids(filterRows(ROWS, { ...ALL_FILTERS, saved: true }))).toEqual(['2']);
+    expect(ids(filterRows(ROWS, { ...ALL_FILTERS, saved: true, year: 2023 }))).toEqual([]);
+  });
+
+  it("draws a subject's own icon, a document for the rest", () => {
+    expect(subjectIcon('Mathematics')).toBe('calculator');
+    expect(subjectIcon('Physics')).toBe('atom');
+    expect(subjectIcon('Chemistry')).toBe('flask');
+    expect(subjectIcon('Biology')).toBe('leaf');
+    expect(subjectIcon('Integrated Science')).toBe('flask');
+    expect(subjectIcon('History')).toBe('doc');
+  });
+
+  it('names an attempt by its paper as the design does, else by the title it was kept under', () => {
+    expect(shortPaper('Paper 1')).toBe('P1');
+    expect(shortPaper('Section A')).toBe('Section A');
+    expect(attemptTitle({ paper_id: 2, title: 'UCE Physics - 2022 Paper 1' }, ROWS)).toBe('UCE Physics 2022 – P1');
+    expect(attemptTitle({ paper_id: 99, title: 'UCE Biology - 2021 Paper 2' }, ROWS)).toBe('UCE Biology - 2021 Paper 2');
+  });
+
   it('searches by subject, year or paper, every word counting', () => {
     expect(ids(filterRows(ROWS, { ...ALL_FILTERS, query: 'physics' }))).toEqual(['2']);
     expect(ids(filterRows(ROWS, { ...ALL_FILTERS, query: '2022 paper 2' }))).toEqual(['3']);
     expect(ids(filterRows(ROWS, { ...ALL_FILTERS, query: '  uce   2023 ' }))).toEqual(['1']);
     expect(ids(filterRows(ROWS, { ...ALL_FILTERS, query: 'biology' }))).toEqual([]);
+  });
+});
+
+describe('when an attempt was made', () => {
+  it('reads as the design writes it, in the learner\'s own time', () => {
+    expect(attemptWhen(new Date(2026, 2, 24, 10, 24).toISOString())).toBe('24 Mar, 10:24 AM');
+    expect(attemptWhen(new Date(2026, 2, 3, 16, 5).toISOString())).toBe('3 Mar, 4:05 PM');
+    expect(attemptWhen(new Date(2026, 11, 1, 0, 0).toISOString())).toBe('1 Dec, 12:00 AM');
+    expect(attemptWhen(new Date(2026, 11, 1, 12, 30).toISOString())).toBe('1 Dec, 12:30 PM');
+  });
+
+  it('leaves out a time it cannot read', () => {
+    expect(attemptWhen('not a date')).toBe('');
   });
 });
