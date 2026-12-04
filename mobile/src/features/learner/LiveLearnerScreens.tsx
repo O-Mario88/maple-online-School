@@ -205,41 +205,6 @@ export function LiveProjects() {
   );
 }
 
-export function LivePastPapers() {
-  const library = useLibrary('paper');
-  const assignments = useAssignments();
-  const items = library.data ?? [];
-
-  return (
-    <Screen title="Past papers & practice" subtitle="Revision papers from the Digital Library and class quizzes">
-      {library.isPending ? <Loading label="Loading past papers" /> : null}
-      <Card title="Past papers in the library" icon="book">
-        {items.length === 0 && !library.isPending ? <Body muted>No past papers uploaded yet. Browse the Digital Library for study notes.</Body> : null}
-        {items.map((it) => (
-          <Row
-            key={it.id}
-            icon="doc"
-            title={it.title}
-            detail={[it.subject, it.class_level_name].filter(Boolean).join(' · ')}
-            onPress={() => void openUrl(itemHref(it, API_URL))}
-          />
-        ))}
-      </Card>
-      <Card title="Practice assessments" icon="clipboard">
-        {(assignments.data ?? []).map((a) => (
-          <Row
-            key={a.id}
-            icon="clipboard"
-            title={a.title}
-            detail={`${a.type} · ${a.max_score} marks`}
-            onPress={() => router.push({ pathname: '/learn/assignments/[id]', params: { id: String(a.id) } })}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
 export function LiveSquads() {
   const classes = useClasses();
   const feed = useNetFeed('all');

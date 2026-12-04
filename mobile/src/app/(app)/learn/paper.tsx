@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { pageContentWidth } from '@/lib/layout';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -251,7 +251,7 @@ function LivePaper() {
           icon="timer"
           title="No practice papers yet"
           body="Papers you can answer against the clock appear here once Maple adds them. Past papers in the Digital Library are ready to read."
-          action={<Button label="Browse Past Papers" variant="secondary" onPress={leaveExam} />}
+          action={<Button label="Open the Library" variant="secondary" onPress={() => router.push('/learn/library')} />}
         />
       ) : null}
       {!failed && !empty ? <Loading label="Loading the practice paper" /> : null}

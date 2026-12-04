@@ -1,48 +1,51 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo } from 'react';
 
-import { Badge, Chip, ChipRow, Table } from '@/components/ui';
-import { LivePastPapers } from '@/features/learner/LiveLearnerScreens';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
-import { ContentStats } from '@/features/shared/ContentStats';
-import { useTheme } from '@/hooks/use-theme';
+import { Badge, Button, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
+import { pastPaperRows, type PastPaperRow } from '@/features/learner/exam/past-papers';
+import { PastPapersView } from '@/features/learner/exam/PastPapersView';
+import { usePracticePapers } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
+import type { MockData } from '@/mock';
 
-const EXAMS = ['All', 'PLE', 'UCE', 'UACE'];
-
-/** Inventory 22 (list): UNEB past papers to solve with instant marking. */
+/** Inventory 22 (list): past exam papers to solve with instant marking, each opening in the exam simulator. */
 export default function PastPapersScreen() {
-  const [exam, setExam] = useState('All');
-  const theme = useTheme();
-  if (!mockData()) return <LivePastPapers />;
+  const mock = mockData();
+  if (!mock) return <LivePastPapers />;
   return (
-    <PreviewScreen title="Past papers" subtitle="Real UNEB papers, marked as you go, with teacher walkthroughs">
-      {(m) => {
-        const rows = m.learner.pastPapers.filter((p) => exam === 'All' || p.exam === exam);
-        return (
-          <>
-            <ChipRow>
-              {EXAMS.map((e) => (
-                <Chip key={e} label={e} selected={e === exam} onPress={() => setExam(e)} />
-              ))}
-            </ChipRow>
-            <Table
-              rows={rows}
-              rowKey={(p) => p.id}
-              onPress={(p) => router.push({ pathname: '/learn/paper', params: { id: p.id } })}
-              columns={[
-                { key: 'paper', label: 'Paper', flex: 2, render: (p) => `${p.exam} ${p.subject} ${p.year}` },
-                { key: 'which', label: 'Which', render: (p) => p.paper },
-                { key: 'time', label: 'Time', render: (p) => `${p.minutes} min` },
-                { key: 'attempts', label: 'Attempts', align: 'right', render: (p) => p.attempts.toLocaleString() },
-                { key: 'uploader', label: 'Uploaded by', flex: 1.4, render: (p) => p.uploader },
-                { key: 'stats', label: 'Views, rating, likes, comments', flex: 2, render: (p) => <ContentStats e={p} uploader={false} color={theme.textSecondary} /> },
-                { key: 'board', label: 'Board', align: 'right', render: (p) => <Badge label={p.board} tone="accent" /> },
-              ]}
-            />
-          </>
-        );
-      }}
-    </PreviewScreen>
+    <Screen width="wide">
+      <Badge label="Design preview · sample data" tone="info" />
+      <PastPapersView rows={sampleRows(mock)} />
+    </Screen>
   );
+}
+
+function LivePastPapers() {
+  const papers = usePracticePapers();
+  const rows = useMemo(() => pastPaperRows(papers.data ?? []), [papers.data]);
+  return (
+    <Screen width="wide">
+      <PastPapersView rows={rows} status={status(papers, rows.length)} />
+    </Screen>
+  );
+}
+
+/** What stands in for the list while it loads, when it fails, and when Maple has no papers yet. */
+function status(papers: { isPending: boolean; error: Error | null; data?: unknown }, count: number) {
+  if (papers.error) return <ErrorText message={papers.error.message} />;
+  if (papers.isPending) return <Loading label="Loading past papers" />;
+  if (count > 0) return undefined;
+  return (
+    <EmptyState
+      icon="book"
+      title="No past papers yet"
+      body="Papers you can answer against the clock appear here once Maple adds them. Past papers in the Digital Library are ready to read."
+      action={<Button label="Open the Library" variant="secondary" onPress={() => router.push('/learn/library')} />}
+    />
+  );
+}
+
+/** The sample list. */
+function sampleRows(m: MockData): PastPaperRow[] {
+  return m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: p.board }));
 }

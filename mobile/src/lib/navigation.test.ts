@@ -210,6 +210,11 @@ describe('activeKey', () => {
     expect(activeKey(navFor('learner', true), '/learn/live')).toBe('lessons');
   });
 
+  it('lights Library on Past Papers, which the design puts under the Library crumbs', () => {
+    expect(activeKey(navFor('learner', true), '/learn/past-papers')).toBe('library');
+    expect(activeKey(navFor('learner', false), '/learn/past-papers')).toBe('library');
+  });
+
   it('is undefined for screens outside the menu', () => {
     expect(activeKey(items, '/mark/3')).toBeUndefined();
   });
