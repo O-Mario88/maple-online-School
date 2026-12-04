@@ -635,6 +635,11 @@ export const photos = {
     cambridge: require('./images/about-partner-cambridge.png') as Photo,
     google: require('./images/about-partner-google.png') as Photo,
   },
+  /** The For Teachers design's hero photo and its teacher's photo, cut from its reference. */
+  teachers: {
+    hero: require('./images/teachers-hero.png') as Photo,
+    patrick: require('./images/teachers-patrick.png') as Photo,
+  },
   /** The Pricing design's "We Accept" logos, cut from its reference. */
   pricingAccepts: {
     mtn: require('./images/pricing-accept-mtn.png') as Photo,

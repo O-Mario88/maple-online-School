@@ -25,36 +25,6 @@ export type InfoPageData = {
   blocks: readonly InfoBlock[];
 };
 
-const teachers: InfoPageData = {
-  nav: 'For Teachers',
-  icon: 'cap',
-  eyebrow: 'For teachers',
-  title: 'Teach live, sell subjects and get paid on Maple',
-  sub: 'Your own storefront, a classroom built for teaching, and payouts to mobile money every week.',
-  cta: { label: 'Apply to teach', href: '/sign-up' },
-  second: { label: 'See a teacher storefront', href: '/@sarah-kimani' },
-  blocks: [
-    {
-      kind: 'cards',
-      title: 'Everything you need to teach online',
-      cards: [
-        { icon: 'person', title: 'Your storefront', body: 'A public page with your subjects, reviews and booking calendar. Direct bookings through your link are commission-free.' },
-        { icon: 'live', title: 'Live classroom', body: 'Whiteboard, breakout rooms, polls and recordings, built to run well on mobile data.' },
-        { icon: 'wallet', title: 'Weekly payouts', body: 'Earnings are paid every Friday to MTN MoMo, Airtel Money or your bank.' },
-      ],
-    },
-    {
-      kind: 'steps',
-      title: 'How to start',
-      steps: [
-        { title: 'Apply', body: 'Tell us what you teach and upload your teaching certificate.' },
-        { title: 'Get verified', body: 'We check your documents within two working days and add the verified badge.' },
-        { title: 'Publish and teach', body: 'Set your prices, publish your first subject and open your calendar.' },
-      ],
-    },
-  ],
-};
-
 const terms: InfoPageData = {
   icon: 'clipboard',
   eyebrow: 'Legal',
@@ -95,4 +65,4 @@ const privacy: InfoPageData = {
   ],
 };
 
-export const infoPages = { teachers, terms, privacy };
+export const infoPages = { terms, privacy };

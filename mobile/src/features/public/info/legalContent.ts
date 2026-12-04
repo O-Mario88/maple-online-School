@@ -19,7 +19,7 @@ export type InfoPageData = {
   blocks: readonly InfoBlock[];
 };
 
-export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'teachers', InfoPageData> = {
+export const LIVE_INFO_PAGES: Record<'terms' | 'privacy', InfoPageData> = {
   terms: {
     icon: 'clipboard',
     eyebrow: 'Legal · Draft for legal review',
@@ -54,26 +54,6 @@ export const LIVE_INFO_PAGES: Record<'terms' | 'privacy' | 'teachers', InfoPageD
           { title: 'Who we share it with', body: 'Your teachers and school leaders see your academic progress and attendance. Payment processors receive only what is required to process a fee payment. We never sell personal data.' },
           { title: 'Data retention', body: 'We retain account data while your account or school membership is active, and delete or anonymize personal data within 90 days of account closure.' },
           { title: 'Your choices', body: 'Update your profile in Settings, or request a copy or deletion of your data from the Help Center.' },
-        ],
-      },
-    ],
-  },
-  teachers: {
-    nav: 'For Teachers',
-    icon: 'cap',
-    eyebrow: 'For teachers',
-    title: 'Teach live, assign work and track progress on Maple',
-    sub: 'Run your classes, share resources and stay connected with learners and families.',
-    cta: { label: 'Create teacher account', href: '/sign-up' },
-    second: { label: 'Browse curriculums', href: '/curriculums' },
-    blocks: [
-      {
-        kind: 'cards',
-        title: 'Tools for everyday teaching',
-        cards: [
-          { icon: 'book', title: 'Lesson studio & assignments', body: 'Publish structured lesson plans, quizzes and assignments aligned to your curriculum.' },
-          { icon: 'live', title: 'Live sessions', body: 'Schedule and host live classes for your enrolled learners.' },
-          { icon: 'chart', title: 'Markbook & report cards', body: 'Grade submissions and compile term report cards with class insights.' },
         ],
       },
     ],

@@ -697,3 +697,4 @@ export const invoicePage = {
 export { infoPages } from './public-info';
 export { pricingPage } from './pricing';
 export { aboutPage } from './about';
+export { teachersPage } from './teachers';

@@ -138,6 +138,11 @@ func run() error {
 		return fmt.Errorf("about page: %w", err)
 	}
 	fmt.Printf("Stored the about page, with %d partners.\n", partners)
+	steps, err := seedTeachers(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("teachers page: %w", err)
+	}
+	fmt.Printf("Stored the teachers page, with %d steps.\n", steps)
 	passes, err := seedPricing(ctx, pool, exported, *appRoot)
 	if err != nil {
 		return fmt.Errorf("pricing page: %w", err)

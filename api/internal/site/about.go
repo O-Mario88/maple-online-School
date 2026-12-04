@@ -144,7 +144,7 @@ func mapleLink(l *Link, where string) *Link {
 		return nil
 	}
 	if !mapleHref.MatchString(l.Href) {
-		slog.Warn("site: about page button links outside Maple", "button", where, "href", l.Href)
+		slog.Warn("site: a page button links outside Maple", "button", where, "href", l.Href)
 		return nil
 	}
 	return &Link{Label: l.Label, Href: l.Href}

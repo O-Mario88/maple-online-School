@@ -33,13 +33,19 @@ export function Eyebrow({ text, onNavy = false }: { text: string; onNavy?: boole
   );
 }
 
-/** A button that opens a Maple page: solid white with an arrow, or outlined on navy. */
-export function LinkButton({ link, kind = 'solid' }: { link: AboutLink; kind?: 'solid' | 'outline' }) {
-  const solid = kind === 'solid';
+const BUTTON_KIND = {
+  solid: { style: { backgroundColor: Maple.white }, hover: { backgroundColor: Maple.blueSoft }, text: Maple.navy, arrow: true },
+  accent: { style: { backgroundColor: Maple.goldSoft }, hover: { backgroundColor: Maple.goldHover }, text: Maple.navy, arrow: true },
+  outline: { style: { borderWidth: 1, borderColor: Maple.white }, hover: { backgroundColor: Maple.onBlueTint }, text: Maple.white, arrow: false },
+} as const;
+
+/** A button that opens a Maple page: solid white or Maple's gold (a hero's one main action) with an arrow, or outlined on navy. */
+export function LinkButton({ link, kind = 'solid' }: { link: AboutLink; kind?: keyof typeof BUTTON_KIND }) {
+  const k = BUTTON_KIND[kind];
   return (
-    <Tap role="link" label={link.label} onPress={() => router.push(link.href as Href)} style={[s.button, solid ? s.solid : s.outline]} hoverStyle={solid ? s.solidHover : s.outlineHover}>
-      <Text style={[s.buttonText, { color: solid ? Maple.navy : Maple.white }]}>{link.label}</Text>
-      {solid ? <Icon name="arrowRight" size={IconSize.inline} color={Maple.navy} /> : null}
+    <Tap role="link" label={link.label} onPress={() => router.push(link.href as Href)} style={[s.button, k.style]} hoverStyle={k.hover}>
+      <Text style={[s.buttonText, { color: k.text }]}>{link.label}</Text>
+      {k.arrow ? <Icon name="arrowRight" size={IconSize.inline} color={k.text} /> : null}
     </Tap>
   );
 }
@@ -124,10 +130,6 @@ const s = StyleSheet.create({
   subPhone: { ...TypeScale.bodySecondary, color: Maple.onBlueMuted, marginTop: Space.xs },
   ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, marginTop: Space.lg },
   button: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: ControlHeight.large, paddingHorizontal: Space.xl, borderRadius: Radii.controlLarge },
-  solid: { backgroundColor: Maple.white },
-  solidHover: { backgroundColor: Maple.blueSoft },
-  outline: { borderWidth: 1, borderColor: Maple.white },
-  outlineHover: { backgroundColor: Maple.onBlueTint },
   buttonText: { ...TypeScale.button },
   stats: { flexDirection: 'row', borderRadius: Radii.panel, backgroundColor: Maple.surface, ...CARD_SHADOW },
   statsWide: { width: '100%', marginTop: -STATS_OVERLAP, paddingVertical: Space.lg, paddingHorizontal: Space.md },

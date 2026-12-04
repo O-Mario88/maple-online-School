@@ -2892,6 +2892,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteAbout" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/teachers/:
+    get:
+      summary: The For Teachers page's content (no sign-in), as Maple wrote it
+      description: "A button's href is always a Maple page path; a button linking anywhere else is dropped (null). The testimonial is null until Maple stores a teacher's words."
+      security: []
+      responses:
+        "200":
+          description: The For Teachers page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteTeachers" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/reach/:
     get:
       summary: The sign-in and sign-up panel's figures (no sign-in), counted from the database when asked
@@ -4097,6 +4109,51 @@ components:
                   logo_url: { type: string, nullable: true }
                   wordmark: { type: boolean, description: The logo already spells the name }
             link: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+        join:
+          type: object
+          required: [title, body, cta]
+          properties:
+            title: { type: string }
+            body: { type: string }
+            cta: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+    SiteCard:
+      type: object
+      required: [icon, title, body]
+      properties: { icon: { type: string }, title: { type: string }, body: { type: string } }
+    SiteSection:
+      type: object
+      required: [title, items]
+      properties:
+        title: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/SiteCard" } }
+    SiteTeachers:
+      type: object
+      required: [eyebrow, headline, sub, photo_url, highlights, cta, second, features, why, steps, testimonial, join]
+      properties:
+        eyebrow: { type: string }
+        headline:
+          type: object
+          required: [lead, pre, accent]
+          properties: { lead: { type: string }, pre: { type: string }, accent: { type: string } }
+        sub: { type: string }
+        photo_url: { type: string, nullable: true }
+        highlights: { type: array, items: { type: string } }
+        cta: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+        second: { allOf: [{ $ref: "#/components/schemas/SiteLink" }], nullable: true }
+        features: { type: array, items: { $ref: "#/components/schemas/SiteCard" } }
+        why: { $ref: "#/components/schemas/SiteSection" }
+        steps: { $ref: "#/components/schemas/SiteSection" }
+        testimonial:
+          type: object
+          nullable: true
+          description: A teacher's own words, only when Maple stored them
+          required: [quote, name, role, photo_url, verified]
+          properties:
+            quote: { type: string }
+            name: { type: string }
+            role: { type: string }
+            photo_url: { type: string, nullable: true }
+            verified: { type: boolean }
         join:
           type: object
           required: [title, body, cta]

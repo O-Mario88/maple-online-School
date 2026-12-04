@@ -245,6 +245,7 @@ type Asset struct {
 type Store interface {
 	Home(ctx context.Context) (Home, error)
 	About(ctx context.Context) (About, error)
+	Teachers(ctx context.Context) (Teachers, error)
 	Reach(ctx context.Context) (Reach, error)
 	Help(ctx context.Context) (Help, error)
 	Pricing(ctx context.Context) (Pricing, error)
@@ -313,6 +314,7 @@ func NewHandler(store Store) *Handler { return &Handler{store: store} }
 func (h *Handler) Mount(r chi.Router) {
 	r.Get("/api/v1/site/home/", h.home)
 	r.Get("/api/v1/site/about/", h.about)
+	r.Get("/api/v1/site/teachers/", h.teachers)
 	r.Get("/api/v1/site/reach/", h.reach)
 	r.Get("/api/v1/site/help/", h.help)
 	r.Get("/api/v1/site/pricing/", h.pricing)

@@ -8828,6 +8828,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/teachers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The For Teachers page's content (no sign-in), as Maple wrote it
+         * @description A button's href is always a Maple page path; a button linking anywhere else is dropped (null). The testimonial is null until Maple stores a teacher's words.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The For Teachers page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteTeachers"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/reach/": {
         parameters: {
             query?: never;
@@ -10771,6 +10811,44 @@ export interface components {
                 }[];
                 link: components["schemas"]["SiteLink"] | null;
             };
+            join: {
+                title: string;
+                body: string;
+                cta: components["schemas"]["SiteLink"] | null;
+            };
+        };
+        SiteCard: {
+            icon: string;
+            title: string;
+            body: string;
+        };
+        SiteSection: {
+            title: string;
+            items: components["schemas"]["SiteCard"][];
+        };
+        SiteTeachers: {
+            eyebrow: string;
+            headline: {
+                lead: string;
+                pre: string;
+                accent: string;
+            };
+            sub: string;
+            photo_url: string | null;
+            highlights: string[];
+            cta: components["schemas"]["SiteLink"] | null;
+            second: components["schemas"]["SiteLink"] | null;
+            features: components["schemas"]["SiteCard"][];
+            why: components["schemas"]["SiteSection"];
+            steps: components["schemas"]["SiteSection"];
+            /** @description A teacher's own words, only when Maple stored them */
+            testimonial: {
+                quote: string;
+                name: string;
+                role: string;
+                photo_url: string | null;
+                verified: boolean;
+            } | null;
             join: {
                 title: string;
                 body: string;
