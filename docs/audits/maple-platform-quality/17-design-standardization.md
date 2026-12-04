@@ -206,12 +206,25 @@ teach on Maple, How to get started and the join banner) are stored as site conte
 from the reference as a site image. A teacher's words and photo show only when Maple stores them; the reference's Mr.
 Patrick M. is only in the design database's sample. The reference's "Teacher Earnings UGX 1,240,000, +32% this month"
 card is left out because Maple keeps no public record of a teacher's earnings, and "Watch How It Works (2 min)" is left
-out because there is no such video. Apply to Teach and Apply to Teach Today open `/sign-up`, and the API drops any
-button that isn't a Maple page. The reference's purple step badge uses Maple's navy, and the hero's main button uses
+out because there is no such video. Apply to Teach and Apply to Teach Today open the teacher application
+`/teachers/apply` (a60631c; they opened `/sign-up` before), and the API drops any button that isn't a Maple page. The reference's purple step badge uses Maple's navy, and the hero's main button uses
 Maple's gold. Until Maple stores its page, a real build shows the built-in For Teachers page: what a teacher account
 does today (lesson studio, live classes, markbook), with no teacher's words, earnings, video or photo. The page lines up
 with the top bar's logo and last button at every width (`navInsets`). The old For Teachers info page and its sample are
 deleted; Terms and Privacy keep the info page.
+
+The teacher application `/teachers/apply` follows, built from Edwin's Dec 2026 references 28–32 (9abbc8e API, a60631c
+app). `GET/PUT /api/v1/teacher-application/` keeps a teacher account's answers as they go; documents (PDF, JPG or PNG
+up to 10 MB) open through signed links; `POST submit/` sends it only when nothing is missing and the teacher confirms
+it and accepts Maple's Terms of Service and Privacy Policy. The five steps follow the references: personal details,
+teaching profile, qualifications, verification and review, with the Why teach on Maple panel on the first step and the
+steps panel after it. A visitor is asked to create a teacher account or sign in first. The reference's video
+introduction is left out, its Teacher Terms and Community Guidelines links become Maple's Terms of Service and Privacy
+Policy (the only policy pages Maple has), and "What happens next" promises no review time. Documents and the photo are
+uploaded on the web; the phone apps say so. Maple Command's Verification Queue (`/command/trust-queue`) lists
+applications waiting, approved and declined, and approves one (which verifies the teacher) or declines it with a reason
+the teacher sees on the form and on `/teach/verification`; the teacher is told in their inbox either way. Checked on a
+real build against the design database: save and reload, submit, decline with a reason, resubmit and approve.
 
 The public past paper page `/past-papers/[board]/[subject]/[year]` follows (db018a7 API and seed, 18d81e0 app).
 `GET /api/v1/site/past-papers/{board}/{subject}/{year}/` needs no sign-in and serves one published paper
@@ -697,6 +710,7 @@ from the Library, not the More menu.
 | `/teach/studio` | teacher | served | Sidebar |
 | `/teach/verification` | teacher | served | Sidebar |
 | `/teachers` | visitor | served (design on the API, 10f0fd4) | Public (top bar) |
+| `/teachers/apply` | visitor, teacher | served (design on the API, a60631c) | Public (top bar) |
 | `/terms` | visitor | served | Public (top bar) |
 | `/universities` | visitor | not served | Public (top bar) |
 | `/universities/[slug]` | visitor | not served | Public (top bar) |
