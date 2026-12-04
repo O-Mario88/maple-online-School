@@ -200,6 +200,19 @@ built-in About (Maple's own words, no figures, partners, reach or photo). The pa
 last button at every width (`navInsets` in `HomeNav`). The old About info page and its sample are deleted; For
 Teachers, Terms and Privacy keep the info page.
 
+The public For Teachers page `/teachers` follows, rebuilt from Edwin's Dec 2026 reference (10f0fd4).
+`GET /api/v1/site/teachers/` needs no sign-in: the page's words (the hero and its highlights, the feature strip, Why
+teach on Maple, How to get started and the join banner) are stored as site content `teachers`, with the hero photo cut
+from the reference as a site image. A teacher's words and photo show only when Maple stores them; the reference's Mr.
+Patrick M. is only in the design database's sample. The reference's "Teacher Earnings UGX 1,240,000, +32% this month"
+card is left out because Maple keeps no public record of a teacher's earnings, and "Watch How It Works (2 min)" is left
+out because there is no such video. Apply to Teach and Apply to Teach Today open `/sign-up`, and the API drops any
+button that isn't a Maple page. The reference's purple step badge uses Maple's navy, and the hero's main button uses
+Maple's gold. Until Maple stores its page, a real build shows the built-in For Teachers page: what a teacher account
+does today (lesson studio, live classes, markbook), with no teacher's words, earnings, video or photo. The page lines up
+with the top bar's logo and last button at every width (`navInsets`). The old For Teachers info page and its sample are
+deleted; Terms and Privacy keep the info page.
+
 The public past paper page `/past-papers/[board]/[subject]/[year]` follows (db018a7 API and seed, 18d81e0 app).
 `GET /api/v1/site/past-papers/{board}/{subject}/{year}/` needs no sign-in and serves one published paper
 (`past_papers`, migration 00041): its facts, its crest as a site image (or its flag), and Question 1 with its figure,
@@ -683,7 +696,7 @@ from the Library, not the More menu.
 | `/teach/storefront` | teacher | served | Sidebar |
 | `/teach/studio` | teacher | served | Sidebar |
 | `/teach/verification` | teacher | served | Sidebar |
-| `/teachers` | visitor | served | Public (top bar) |
+| `/teachers` | visitor | served (design on the API, 10f0fd4) | Public (top bar) |
 | `/terms` | visitor | served | Public (top bar) |
 | `/universities` | visitor | not served | Public (top bar) |
 | `/universities/[slug]` | visitor | not served | Public (top bar) |
