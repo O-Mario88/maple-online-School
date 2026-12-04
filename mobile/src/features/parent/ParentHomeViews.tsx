@@ -42,7 +42,7 @@ function ParentSidebar({ p }: { p: ParentHomeData }) {
   const styles = useParentSheet();
   return (
     <LinearGradient colors={[Palette.blue950d, Palette.blue950b]} style={styles.side}>
-      <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+      <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} />
       </Pressable>
       <View style={styles.nav}>
@@ -128,7 +128,7 @@ function ParentHeader({ p, child }: { p: ParentHomeData; child: ParentChildProfi
         style={styles.me}
         onPress={switcher?.open}
         accessibilityRole="button"
-        accessibilityLabel={`${child.fullName}, ${child.tabGrade}. Switch mode`}>
+        accessibilityHint="Opens the mode switcher" testID="signed-in-person">
         <Image decorative source={child.avatar} style={styles.avatar} />
         <View>
           <Text style={styles.meName}>{child.fullName}</Text>

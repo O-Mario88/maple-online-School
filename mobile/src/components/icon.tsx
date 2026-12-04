@@ -1,4 +1,4 @@
-import { type ColorValue, Platform } from 'react-native';
+import type { ColorValue } from 'react-native';
 // One import per glyph: the package's main file would bundle all ~1,900 Lucide icons.
 import ActivityGlyph from 'lucide-react-native/icons/activity';
 import AlignLeftGlyph from 'lucide-react-native/icons/text-align-start';
@@ -148,6 +148,7 @@ import ZapGlyph from 'lucide-react-native/icons/zap';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { IconStroke } from '@/constants/maple';
+import { HIDDEN } from '@/lib/hidden';
 import type { IconName } from '@/lib/icons';
 
 /**
@@ -315,9 +316,6 @@ interface IconProps {
   /** Overrides the standard 1.85 stroke, e.g. thinner for large feature icons. */
   strokeWidth?: number;
 }
-
-/** Hides the icon from screen readers: an SVG attribute on the web, native props on phones. */
-const HIDDEN = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessible: false, importantForAccessibility: 'no-hide-descendants' as const };
 
 /** A decorative icon. Pair it with text: it is hidden from screen readers. */
 export function Icon({ name, size = 20, color, strokeWidth = IconStroke }: IconProps) {

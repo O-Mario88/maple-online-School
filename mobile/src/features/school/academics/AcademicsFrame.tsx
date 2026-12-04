@@ -20,7 +20,7 @@ const AVATAR = Maple.blue;
 function Side({ nav, active, progress }: { nav: readonly NavItem[]; active: string; progress: number }) {
   return (
     <View style={styles.side}>
-      <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+      <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link">
         <View style={styles.logoStack}>
           <MapleLogo size={32} />
           <Text style={styles.brandSub}>School Management</Text>
@@ -82,8 +82,9 @@ function Top({ school, name, notifications }: { school: string; name: string; no
           <Icon name="help" size={25} color={NAVY} />
         </Pressable>
       ) : null}
-      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${name}. Switch mode`}>
-        <View style={styles.avatar}>
+      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
+        {/* Only the initials show, so the circle is a picture named after the admin: the chip reads as their name. */}
+        <View style={styles.avatar} accessible accessibilityRole="image" accessibilityLabel={name}>
           <Text style={styles.avatarText}>{initials(name)}</Text>
         </View>
         <Icon name="chevronDown" size={16} color={NAVY} />

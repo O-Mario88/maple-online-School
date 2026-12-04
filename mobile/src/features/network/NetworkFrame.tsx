@@ -81,7 +81,7 @@ function RoleSwitch({ person, roles }: { person: NetworkFrameProps['person']; ro
   return (
     <View style={s.railPerson}>
       {roles ? (
-        <Tap onPress={() => setOpen((o) => !o)} label={`${person.name}, ${current}. Switch role`} style={s.personTap} hoverStyle={s.navHover}>
+        <Tap onPress={() => setOpen((o) => !o)} hint="Opens the role switcher" style={s.personTap} hoverStyle={s.navHover}>
           {head}
         </Tap>
       ) : (
@@ -159,7 +159,6 @@ export function NetworkFrame({ person, account, sections, active, search, roles,
                   onPress={() => open(item)}
                   role="link"
                   selected={on}
-                  label={item.count ? `${item.label}, ${item.count} new` : item.label}
                   style={[s.navItem, on && s.navOn]}
                   hoverStyle={s.navHover}>
                   {item.crest ? <Image decorative source={item.crest} style={s.crest} contentFit="contain" /> : <Icon name={item.icon} size={19} color={Maple.white} />}

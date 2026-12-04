@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { Button, Card, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
+import { UNREAD } from '@/lib/hidden';
 import type { IconName } from '@/lib/icons';
 import { appLink, type Notification, timeAgo } from '@/lib/inbox/inbox';
 import { useInbox, useMarkRead } from '@/lib/inbox/queries';
@@ -63,9 +64,9 @@ function NoteRow({ note, onOpen }: { note: Notification; onOpen: () => void }) {
     <Pressable
       onPress={onOpen}
       style={({ hovered, pressed }) => [styles.row, (hovered || pressed) && styles.rowHover]}
-      accessibilityRole="button"
-      accessibilityLabel={`${unread ? 'Unread: ' : ''}${note.title}. ${note.body}`}>
-      <View style={[styles.icon, unread && styles.iconUnread]}>
+      accessibilityRole="button">
+      {/* Read first, as "Unread", when the note is new: the tint alone says it on screen. */}
+      <View style={[styles.icon, unread && styles.iconUnread]} {...(unread ? UNREAD : {})}>
         <Icon name={KIND_ICONS[note.kind] ?? 'bell'} size={18} color={unread ? theme.accentText : theme.textSecondary} />
       </View>
       <View style={styles.text}>

@@ -97,7 +97,7 @@ function Bell({ count, size = 22 }: { count: number; size?: number }) {
 
 function Logo({ small = false, markOnly = false }: { small?: boolean; markOnly?: boolean }) {
   return (
-    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
       <MapleLogo markStyle={small ? styles.leafSmall : styles.leaf} markOnly={markOnly} />
     </Pressable>
   );
@@ -149,7 +149,7 @@ export function TeacherTopBar({
         <Icon name="chevronDown" size={12} color={INK} />
       </LanguageMenu>
       <Bell count={me.notifications} />
-      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}, ${me.mode}. Switch mode`}>
+      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
         <Image decorative source={me.avatar} style={styles.avatar} />
         <View style={styles.meText}>
           <Text style={styles.meName} numberOfLines={1}>

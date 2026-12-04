@@ -40,7 +40,7 @@ export function JourneyCard({ net }: { net: Net }) {
 export function LinkCard({ title, sub, icon, tone, onPress }: { title: string; sub: string; icon: 'trophy' | 'briefcase'; tone: 'green' | 'purple'; onPress: () => void }) {
   const green = tone === 'green';
   return (
-    <Pressable style={[s.link, green ? s.linkGreen : s.linkPurple]} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}>
+    <Pressable style={[s.link, green ? s.linkGreen : s.linkPurple]} onPress={onPress} accessibilityRole="button">
       <Icon name={icon} size={30} color={green ? Maple.successText : BRAND_BLUE} />
       <View style={s.flex}>
         <Text style={[s.linkTitle, { color: green ? Maple.successText : Maple.blueHover }]}>{title}</Text>

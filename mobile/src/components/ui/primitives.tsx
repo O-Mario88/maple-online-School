@@ -112,7 +112,6 @@ export function Row({ title, detail, icon, badge, onPress, accessibilityHint }: 
       style={({ pressed, hovered }) => [styles.row, styles.rowPressable, (hovered || pressed) && styles.rowHover]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={detail ? `${title}, ${detail}` : title}
       accessibilityHint={accessibilityHint}>
       {content}
     </Pressable>

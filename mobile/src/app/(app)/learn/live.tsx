@@ -66,7 +66,7 @@ function Hero({ hub, s }: { hub: Hub; s: HubState }) {
         })}
       </View>
       <View style={styles.nowOuter}>
-        <Tap style={styles.now} onPress={() => s.setTab('tutor')} label="Available now: get 1-on-1 help in 15 minutes">
+        <Tap style={styles.now} onPress={() => s.setTab('tutor')}>
           <Image decorative source={hub.nowIcon} style={styles.nowIcon} />
           <View style={styles.flex}>
             <Text style={styles.nowTitle}>Available Now</Text>

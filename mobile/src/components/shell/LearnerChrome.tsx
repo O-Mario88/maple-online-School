@@ -21,6 +21,7 @@ import { openMenuPage } from '@/lib/menu-nav';
 import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
+import { HIDDEN } from '@/lib/hidden';
 
 /** Sidebar width on wide screens; below the extra-wide breakpoint it folds to an icon rail. */
 export const LEARNER_SIDE = 208;
@@ -69,8 +70,7 @@ export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
         <Pressable
           style={[s.brand, top ? s.brandTop : { width: learnerSideWidth(width) }]}
           onPress={() => openMenuPage('/')}
-          accessibilityRole="link"
-          accessibilityLabel="Maple home">
+          accessibilityRole="link">
           {/* The name shows when there's room for it: the top bar, or a very wide window. */}
           <MapleLogo markStyle={s.leaf} markOnly={!(mode === 'topbar' || width >= Breakpoints.extraWide)} />
         </Pressable>
@@ -114,11 +114,12 @@ export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
           onPress={switcher?.open}
           disabled={!switcher}
           accessibilityRole="button"
-          accessibilityLabel={`${name}${switcher ? `, ${switcher.label}. Switch mode` : ''}`}>
+          accessibilityHint={switcher ? 'Opens the mode switcher' : undefined}
+          testID="signed-in-person">
           {avatar ? (
             <Image decorative source={avatar} style={s.avatar} contentFit="cover" />
           ) : (
-            <View style={[s.avatar, s.avatarBlank]}>
+            <View style={[s.avatar, s.avatarBlank]} {...HIDDEN}>
               <Text style={s.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
             </View>
           )}

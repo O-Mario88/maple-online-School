@@ -81,11 +81,11 @@ async function expectSmooth(page: Page): Promise<void> {
 
 test('the school portal keeps one admin frame and one signed-in person on every page', async ({ page }) => {
   const menu = (name: string) => page.getByRole('menuitem', { name, exact: true });
-  const person = page.getByRole('button', { name: /School Administrator\. Switch mode$/ });
+  const person = page.getByTestId('signed-in-person');
   const first = menu('Dashboard');
   await start(page, '/?as=school', first);
   const frame = await box(first);
-  const who = await shown(person).getAttribute('aria-label');
+  const who = (await shown(person).textContent()) ?? '';
 
   const route: readonly [string, string][] = [
     ['Fees & Finance', '/admin/finance/fees'],
@@ -97,7 +97,7 @@ test('the school portal keeps one admin frame and one signed-in person on every 
   for (const [item, path] of route) {
     await go(page, menu(item), path, first);
     expect(await box(first), `the sidebar moved on ${path}`).toEqual(frame);
-    await expect(shown(person)).toHaveAttribute('aria-label', who ?? '');
+    await expect(shown(person)).toHaveText(who);
   }
   await expectSmooth(page);
 });
@@ -124,11 +124,11 @@ test('a parent page the layout frames keeps what you typed when you come back to
 
 test('the teacher top bar stays put between designed pages and Classes', async ({ page }) => {
   const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-  const person = page.getByRole('button', { name: /Mode\. Switch mode$/ });
+  const person = page.getByTestId('signed-in-person');
   const first = tab('Home');
   await start(page, '/teach/studio?as=teacher', first);
   const frame = await box(first);
-  const who = await shown(person).getAttribute('aria-label');
+  const who = (await shown(person).textContent()) ?? '';
 
   const route: readonly [string, string][] = [
     ['Classes', '/learn/live'],
@@ -138,18 +138,18 @@ test('the teacher top bar stays put between designed pages and Classes', async (
   for (const [item, path] of route) {
     await go(page, tab(item), path, first);
     expect(await box(first), `the top bar moved on ${path}`).toEqual(frame);
-    await expect(shown(person)).toHaveAttribute('aria-label', who ?? '');
+    await expect(shown(person)).toHaveText(who);
   }
   await expectSmooth(page);
 });
 
 test('the learner top bar and signed-in person stay put across the learner pages', async ({ page }) => {
   const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-  const person = page.getByRole('button', { name: /Switch mode$/ });
+  const person = page.getByTestId('signed-in-person');
   const first = tab('Home');
   await start(page, '/?as=learner', first);
   const frame = await box(first);
-  const who = await shown(person).getAttribute('aria-label');
+  const who = (await shown(person).textContent()) ?? '';
 
   const route: readonly [string, string][] = [
     ['My Plan', '/learn/plan'],
@@ -161,18 +161,18 @@ test('the learner top bar and signed-in person stay put across the learner pages
   for (const [item, path] of route) {
     await go(page, tab(item), path, first);
     expect(await box(first), `the top bar moved on ${path}`).toEqual(frame);
-    await expect(shown(person)).toHaveAttribute('aria-label', who ?? '');
+    await expect(shown(person)).toHaveText(who);
   }
   await expectSmooth(page);
 });
 
 test('Maple Command keeps one sidebar and one signed-in person on every page', async ({ page }) => {
   const menu = (name: string) => page.getByRole('menuitem', { name, exact: true });
-  const person = page.getByRole('button', { name: /Switch mode$/ });
+  const person = page.getByTestId('signed-in-person');
   const first = menu('Overview');
   await start(page, '/command/overview?as=command', first);
   const frame = await box(first);
-  const who = await shown(person).getAttribute('aria-label');
+  const who = (await shown(person).textContent()) ?? '';
 
   const route: readonly [string, string][] = [
     ['Institutions', '/command/institutions'],
@@ -183,7 +183,7 @@ test('Maple Command keeps one sidebar and one signed-in person on every page', a
   for (const [item, path] of route) {
     await go(page, menu(item), path, first);
     expect(await box(first), `the sidebar moved on ${path}`).toEqual(frame);
-    await expect(shown(person)).toHaveAttribute('aria-label', who ?? '');
+    await expect(shown(person)).toHaveText(who);
   }
   await expectSmooth(page);
 });

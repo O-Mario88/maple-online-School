@@ -71,7 +71,7 @@ function SessionRow({ s, replay }: { s: LiveSession; replay?: string }) {
         <Text style={styles.muted}>{[when(s), s.hostName, provider(s)].filter(Boolean).join(' · ')}</Text>
       </View>
       {replay ? (
-        <Pressable style={styles.outline} onPress={() => openLink(replay)} accessibilityRole="button" accessibilityLabel={`Watch the replay of ${s.title}`}>
+        <Pressable style={styles.outline} onPress={() => openLink(replay)} accessibilityRole="button" accessibilityLabel={`Watch replay: ${s.title}`}>
           <Text style={styles.outlineText}>Watch replay</Text>
         </Pressable>
       ) : (

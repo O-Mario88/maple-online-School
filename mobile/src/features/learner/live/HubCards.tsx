@@ -58,7 +58,7 @@ export function TutorCard({ hub, t, s, phone = false }: { hub: Hub; t: Tutor; s:
       <Text style={styles.bookText}>{phone ? 'Join' : 'Join Session'}</Text>
     </Pressable>
   ) : (
-    <Pressable style={[styles.book, phone && styles.bookP]} onPress={() => s.setBooking(t)} accessibilityRole="button" accessibilityLabel={`Book ${t.name}, ${ugx(t.priceUGX)}`}>
+    <Pressable style={[styles.book, phone && styles.bookP]} onPress={() => s.setBooking(t)} accessibilityRole="button" accessibilityLabel={`Book now with ${t.name}, ${ugx(t.priceUGX)}`}>
       <Text style={[styles.bookText, phone && styles.bookTextP]}>{phone ? 'Book' : 'Book Now'}</Text>
     </Pressable>
   );

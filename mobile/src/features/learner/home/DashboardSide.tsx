@@ -110,7 +110,7 @@ export function NoticesCard({ d }: { d: D }) {
         <Type role="bodySecondary">No announcements from your school.</Type>
       ) : (
         d.notices.map((n) => (
-          <Tap key={n.id} onPress={() => go(n.href)} label={n.title} style={s.notice} hoverStyle={s.hover}>
+          <Tap key={n.id} onPress={() => go(n.href)} style={s.notice} hoverStyle={s.hover}>
             <IconDisc icon={n.icon} color={Maple.blue} soft={Maple.blueSoft} size={36} />
             <View style={s.fill}>
               <Type role="label" lines={1}>

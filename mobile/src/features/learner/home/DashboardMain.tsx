@@ -86,7 +86,7 @@ export function Stats({ d, wide }: { d: D; wide: boolean }) {
   return (
     <Panel style={s.stats}>
       {statTiles(d, wide).map((t) => (
-        <Tap key={t.key} onPress={() => go(t.href)} label={`${t.label}: ${t.value}, ${t.sub}`} style={[s.stat, wide && s.statWide, { backgroundColor: t.soft }]}>
+        <Tap key={t.key} onPress={() => go(t.href)} style={[s.stat, wide && s.statWide, { backgroundColor: t.soft }]}>
           <Icon name={t.icon} size={wide ? IconSize.feature : IconSize.standard} color={t.color} />
           <View style={s.statText}>
             <Type role="meta" lines={1}>
@@ -111,7 +111,7 @@ export function WorkCard({ d, wide }: { d: D; wide: boolean }) {
         <Type role="bodySecondary">No assignments yet. Work your teachers set appears here.</Type>
       ) : (
         d.work.map((w) => (
-          <Tap key={w.id} onPress={() => go(w.href)} label={w.title} style={s.row} hoverStyle={s.rowHover}>
+          <Tap key={w.id} onPress={() => go(w.href)} style={s.row} hoverStyle={s.rowHover}>
             <Icon name="clipboard" size={IconSize.standard} color={Maple.secondary} />
             <View style={s.rowText}>
               <Type role="label" lines={1}>

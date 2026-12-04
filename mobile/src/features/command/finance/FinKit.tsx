@@ -84,7 +84,7 @@ function FinTopBar({ search, me }: { search: string; me: Me }) {
       <Pressable onPress={() => toast('Finance help: guides, close checklist and the finance team.')} accessibilityRole="button" accessibilityLabel="Help" hitSlop={8}>
         <Icon name="help" size={24} color={BLUE} />
       </Pressable>
-      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}, ${me.role}. Switch mode`}>
+      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
         <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
         <View>
           <Text style={styles.meName}>{me.name}</Text>
@@ -347,7 +347,7 @@ export function FinPhone({ c, title, subtitle, children, footer, onBack }: { c: 
 /** A tappable phone card: title, a pill, a line and an amount. */
 export function PhoneRow({ title, sub, right, pill, onPress, lead }: { title: string; sub: string; right?: string; pill?: ReactNode; onPress?: () => void; lead?: ReactNode }) {
   return (
-    <Pressable style={styles.card} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}, ${sub}${right ? `, ${right}` : ''}`}>
+    <Pressable style={styles.card} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}>
       {lead}
       <View style={[styles.flex, styles.cardBody]}>
         <View style={styles.inline}>

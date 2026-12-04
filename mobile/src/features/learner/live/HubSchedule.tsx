@@ -95,7 +95,7 @@ export function DayStrip({ s, phone = false }: { s: HubState; phone?: boolean })
         const on = d === s.day;
         const p = dayParts(d);
         return (
-          <Pressable key={d} style={styles.dayCol} onPress={() => s.setDay(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={p.long}>
+          <Pressable key={d} style={styles.dayCol} onPress={() => s.setDay(d)} accessibilityRole="button" accessibilityState={{ selected: on }}>
             <View style={[styles.dayBox, phone && styles.dayBoxP, on && styles.dayOn]}>
               <Text style={[styles.dow, phone && styles.dowP, on && styles.white]}>{p.dow}</Text>
               <Text style={[styles.date, phone && styles.dateP, on && styles.white]}>{p.date}</Text>

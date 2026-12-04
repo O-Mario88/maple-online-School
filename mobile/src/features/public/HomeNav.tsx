@@ -59,7 +59,7 @@ export function crumbHref(label: string): Href {
 
 function Logo({ markOnly = false, narrow = false, tight = false }: { markOnly?: boolean; narrow?: boolean; tight?: boolean }) {
   return (
-    <Pressable style={styles.brand} accessibilityRole="link" accessibilityLabel="Maple Online School Learning Without Borders, home" onPress={() => router.push(HOME)}>
+    <Pressable style={styles.brand} accessibilityRole="link" onPress={() => router.push(HOME)}>
       <MapleLogo markStyle={tight ? styles.leafTight : narrow ? styles.leafNarrow : styles.leaf} markOnly={markOnly} />
     </Pressable>
   );

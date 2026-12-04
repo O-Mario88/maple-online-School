@@ -56,7 +56,7 @@ export function HomeSidebar({
 }) {
   return (
     <LinearGradient colors={[Palette.blue950d, Palette.blue950b]} style={styles.side}>
-      <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+      <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} />
       </Pressable>
       <View style={styles.nav}>
@@ -152,7 +152,7 @@ export function HomeHeader({
         style={styles.me}
         onPress={switcher?.open}
         accessibilityRole="button"
-        accessibilityLabel={`${h.name}, ${h.grade}. Switch mode`}>
+        accessibilityHint="Opens the mode switcher" testID="signed-in-person">
         <Image decorative source={h.avatar} style={styles.avatar} />
         <View>
           <Text style={styles.meName}>{h.name}</Text>

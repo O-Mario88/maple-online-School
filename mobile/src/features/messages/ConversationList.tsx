@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { SearchField } from '@/components/ui';
 import { Maple, TypeScale } from '@/constants/maple';
+import { HIDDEN, UNREAD } from '@/lib/hidden';
 import type { IconName } from '@/lib/icons';
 import type { ThreadSummary } from '@/lib/messages/queries';
 import { type Folder, folderCount, FOLDERS, listDate, type Marks } from '@/lib/messages/view';
@@ -28,7 +29,7 @@ export function Monogram({ name, size = 44, strong = false }: { name: string; si
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
   return (
-    <View style={[styles.mono, strong && styles.monoStrong, { width: size, height: size, borderRadius: size / 2 }]} accessible={false}>
+    <View style={[styles.mono, strong && styles.monoStrong, { width: size, height: size, borderRadius: size / 2 }]} {...HIDDEN}>
       <Text style={[styles.monoText, strong && styles.monoTextStrong, { fontSize: Math.round(size * 0.36) }]}>{letters}</Text>
     </View>
   );
@@ -55,8 +56,7 @@ export function FolderRail({ threads, folder, onFolder, marks, me, horizontal = 
         onPress={() => onFolder(f.key)}
         style={({ hovered }: { hovered?: boolean }) => [styles.folder, horizontal && styles.folderRow, on ? styles.folderOn : hovered && styles.folderHover]}
         accessibilityRole="tab"
-        accessibilityState={{ selected: on }}
-        accessibilityLabel={count ? `${f.label}, ${count}` : f.label}>
+        accessibilityState={{ selected: on }}>
         <Icon name={FOLDER_ICON[f.key]} size={20} color={on ? Maple.white : Maple.navy} />
         <Text style={[styles.folderText, on && styles.folderTextOn]} numberOfLines={1}>
           {f.label}
@@ -126,8 +126,7 @@ function Row({ t, on, dot, last, onOpen, now }: { t: ThreadSummary; on: boolean;
       onPress={() => onOpen(t.id)}
       style={({ hovered }: { hovered?: boolean }) => [styles.row, on ? styles.rowOn : hovered && styles.rowHover, !last && !on && styles.rowLine]}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      accessibilityLabel={`${t.subject}${dot ? ', unread' : ''}. ${preview}`}>
+      accessibilityState={{ selected: on }}>
       <Monogram name={t.student.name} strong={on} />
       <View style={styles.rowText}>
         <View style={styles.rowTop}>
@@ -140,7 +139,7 @@ function Row({ t, on, dot, last, onOpen, now }: { t: ThreadSummary; on: boolean;
           <Text style={styles.preview} numberOfLines={1}>
             {preview}
           </Text>
-          {dot ? <View style={styles.dot} /> : null}
+          {dot ? <View style={styles.dot} {...UNREAD} /> : null}
         </View>
       </View>
     </Pressable>

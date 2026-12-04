@@ -86,7 +86,7 @@ function ContinueRow() {
         {items.data.map((c) => {
           const pct = Math.round(Number(c.completion_percentage));
           return (
-            <Pressable key={c.item} style={styles.continueCard} onPress={() => openItem(c)} accessibilityRole="button" accessibilityLabel={`Continue ${c.title}, ${pct}% done`}>
+            <Pressable key={c.item} style={styles.continueCard} onPress={() => openItem(c)} accessibilityRole="button">
               <Tile type={c.content_type} size={48} />
               <View style={styles.flex}>
                 <Text style={styles.cardTitle} numberOfLines={2}>
@@ -131,8 +131,7 @@ function AssignedList({ learner }: { learner: boolean }) {
                     if (learner) progress.mutate({ item: a.item, completion: 0, new_visit: true });
                     openItem(a);
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${a.title}`}>
+                  accessibilityRole="button">
                   <Text style={styles.openText}>Open</Text>
                 </Pressable>
                 {a.is_completed ? (
@@ -155,7 +154,7 @@ function AssignedList({ learner }: { learner: boolean }) {
 function ItemCard({ item, wide }: { item: LibraryItem; wide: boolean }) {
   const t = tileFor(item.content_type);
   return (
-    <Pressable style={[styles.itemCard, wide ? styles.itemWide : styles.itemPhone]} onPress={() => openItem(item)} accessibilityRole="button" accessibilityLabel={`Open ${item.title}`}>
+    <Pressable style={[styles.itemCard, wide ? styles.itemWide : styles.itemPhone]} onPress={() => openItem(item)} accessibilityRole="button">
       <View style={[styles.cover, { backgroundColor: t.tint }]}>
         <Icon name={t.icon} size={30} color={Maple.surface} />
         <Text style={styles.coverType}>{typeLabel(item.content_type)}</Text>

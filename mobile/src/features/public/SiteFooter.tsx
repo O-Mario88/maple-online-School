@@ -168,7 +168,7 @@ function LinkRow({ link }: { link: FooterLink }) {
 function Brand() {
   return (
     <View style={styles.brand}>
-      <Pressable style={styles.logo} onPress={() => router.push('/welcome')} accessibilityRole="link" accessibilityLabel="Maple Online School Learning Without Borders, home">
+      <Pressable style={styles.logo} onPress={() => router.push('/welcome')} accessibilityRole="link">
         <MapleLogo size={44} onDark />
       </Pressable>
       <Text style={styles.promise}>{PROMISE}</Text>

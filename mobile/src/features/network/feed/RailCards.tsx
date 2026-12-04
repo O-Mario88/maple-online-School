@@ -120,7 +120,7 @@ function Card({ c, a }: { c: RailCard; a: RailActions }) {
             </Tap>
           </View>
           {c.tags.map((t) => (
-            <Tap key={t.tag} onPress={() => a.open(t.tag)} role="link" label={`${t.tag}, ${trendLabel(t.posts)}`} style={s.trend} hoverStyle={s.linkHover}>
+            <Tap key={t.tag} onPress={() => a.open(t.tag)} role="link" style={s.trend} hoverStyle={s.linkHover}>
               <Text style={s.tag}>{t.tag}</Text>
               <Text style={s.meta}>{trendLabel(t.posts)}</Text>
             </Tap>

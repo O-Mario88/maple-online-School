@@ -390,7 +390,7 @@ export function AdminAcademicsPhone({ a, act }: { a: Academics; act?: AcademicsA
         </View>
         <View style={styles.phoneBody}>
           {a.sections.map((s) => (
-            <Pressable key={s.key} style={styles.sectionRow} onPress={() => setOpen(s.key)} accessibilityRole="button" accessibilityLabel={`${s.label}: ${s.body}`}>
+            <Pressable key={s.key} style={styles.sectionRow} onPress={() => setOpen(s.key)} accessibilityRole="button">
               <IconTile icon={s.icon} tone={s.key === 'terms' ? 'purple' : 'blue'} size={54} radius={13} iconSize={27} />
               <View style={styles.flex}>
                 <Text style={styles.sectionTitle}>{s.label}</Text>

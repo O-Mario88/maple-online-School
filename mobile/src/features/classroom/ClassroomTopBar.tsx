@@ -48,7 +48,7 @@ export function ClassroomTopBar({ title, board, students, teacher, teacherPhoto,
       <LayoutSheet visible={sheet === 'layout'} layout={layout} onPick={onLayout} onClose={() => setSheet(null)} />
       <SettingsSheet visible={sheet === 'settings'} onClose={() => setSheet(null)} />
       {wide ? (
-        <Pressable style={styles.brand} onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+        <Pressable style={styles.brand} onPress={() => router.push('/')} accessibilityRole="link">
           <MapleLogo markStyle={styles.leafImg} />
         </Pressable>
       ) : null}

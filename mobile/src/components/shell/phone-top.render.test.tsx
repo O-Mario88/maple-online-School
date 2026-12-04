@@ -54,7 +54,7 @@ describe('the signed-in phone bar', () => {
   it('shows the menu, logo, search, messages, notifications, language and profile', async () => {
     await draw();
     expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Maple.*home/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Maple Online School/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Messages, 3 unread' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notifications, 5 unread' })).toBeTruthy();

@@ -185,7 +185,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
             <View style={[styles.pair, p && styles.pairP, styles.zTop]}>
               <View style={[!p && styles.flex, styles.zTop]}>
                 <Text style={[styles.label, p && styles.labelP]}>Class / Grade</Text>
-                <Pressable style={[styles.input, p && styles.inputP]} onPress={() => setGradeOpen(!gradeOpen)} accessibilityRole="button" accessibilityState={{ expanded: gradeOpen }} accessibilityLabel={`Class or grade: ${grade || 'not chosen'}`}>
+                <Pressable style={[styles.input, p && styles.inputP]} onPress={() => setGradeOpen(!gradeOpen)} accessibilityRole="button" accessibilityState={{ expanded: gradeOpen }}>
                   <Icon name="book" size={p ? 15 : 17} color={Maple.secondary} />
                   <Text style={[styles.text, styles.choice, !grade && styles.placeholder]}>{grade || 'Select your class/grade'}</Text>
                   <Icon name="chevronDown" size={14} color={INK} />

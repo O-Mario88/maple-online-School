@@ -64,7 +64,7 @@ export function SignedInPhoneTop() {
   return (
     <View style={[styles.bar, small && styles.barSmall, { paddingTop: insets.top, height: BAR_HEIGHT + insets.top }]} role="banner">
       <IconButton icon="menu" label="Menu" small={small} onPress={() => setMenu(true)} />
-      <Pressable style={styles.brand} accessibilityRole="link" accessibilityLabel="Maple Online School, home" onPress={() => router.push('/')}>
+      <Pressable style={styles.brand} accessibilityRole="link" onPress={() => router.push('/')}>
         <MapleLogo markStyle={small ? styles.leafSmall : styles.leaf} markOnly={width < NAME_MIN} />
       </Pressable>
       <View style={styles.spacer} />

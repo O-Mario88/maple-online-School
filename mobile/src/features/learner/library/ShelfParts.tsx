@@ -6,7 +6,6 @@ import { type ImageStyle, Linking, Pressable, ScrollView, StyleSheet, Text, Text
 import { Icon } from '@/components/icon';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ContentStats } from '@/features/shared/ContentStats';
-import { statsSpoken } from '@/lib/engagement';
 import type { IconName } from '@/lib/icons';
 import type { Art } from '@/lib/library/hub';
 import { toast } from '@/lib/toast';
@@ -128,7 +127,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
       {hub.subjects.map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${x.name}, ${x.count}`}>
+          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }}>
             <ArtBox art={x.icon} style={styles.subjectIcon} />
             <Text style={styles.subjectName} numberOfLines={2}>
               {x.name}
@@ -167,7 +166,7 @@ export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
 /** The "Recommended for You" card: landscape thumbnail, title, subject tag, rating and type. Every shelf row uses it. */
 export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
   return (
-    <Pressable style={[styles.card, small && styles.cardS]} onPress={() => openShelfBook(b)} accessibilityRole="link" accessibilityLabel={`${b.title}, ${b.subject}, ${typeLabel(b.type)}. ${b.source ? `Uploaded by ${b.uploader}` : statsSpoken(b)}`}>
+    <Pressable style={[styles.card, small && styles.cardS]} onPress={() => openShelfBook(b)} accessibilityRole="link">
       <ArtBox art={b.cover} style={small ? styles.coverS : styles.cover} />
       <Text style={[styles.cardTitle, small && styles.cardTitleS]} numberOfLines={2}>
         {b.title}
@@ -219,7 +218,7 @@ export function Shelf({ title, sub, books, leaf = false, icon = 'book', color = 
 export function ContinueItem({ b, progress, thumb }: { b: Book; progress: number; thumb: number | null }) {
   const pct = Math.round(progress * 100);
   return (
-    <Pressable style={styles.cont} onPress={() => openShelfBook(b)} accessibilityRole="link" accessibilityLabel={`Continue ${b.title}, ${pct}%`}>
+    <Pressable style={styles.cont} onPress={() => openShelfBook(b)} accessibilityRole="link">
       <ArtBox art={thumb} style={styles.contCover} />
       <View style={styles.flex}>
         <Text style={styles.contTitle} numberOfLines={2}>
@@ -292,7 +291,7 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
       {shown.map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${x.name}, ${x.count}`}>
+          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }}>
             <ArtBox art={x.icon} style={phone ? styles.mySubjectIconP : styles.mySubjectIcon} />
             <Text style={styles.mySubjectName} numberOfLines={2}>
               {phone ? (x.name === 'Social Studies' ? 'Social\nStudies' : SHORT[x.name] ?? x.name) : x.name === 'Religious Education' ? 'R.E.' : x.name}
@@ -344,7 +343,7 @@ export function MyLibrary({ hub }: { hub: Hub }) {
         </Pressable>
       </View>
       {hub.myLibrary.map((m) => (
-        <Pressable key={m.title} style={styles.my} onPress={() => openBook(CURRENT_BOOK)} accessibilityRole="link" accessibilityLabel={`${m.title}, ${m.meta}`}>
+        <Pressable key={m.title} style={styles.my} onPress={() => openBook(CURRENT_BOOK)} accessibilityRole="link">
           <ArtBox art={m.icon} style={styles.myIcon} />
           <View style={styles.flex}>
             <Text style={styles.myTitle}>{m.title}</Text>

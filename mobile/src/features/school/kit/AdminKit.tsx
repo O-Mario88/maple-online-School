@@ -118,7 +118,7 @@ export function SelectBox({
       style={[styles.select, label ? styles.selectTall : null, width ? { width } : null, style]}
       onPress={next}
       accessibilityRole="button"
-      accessibilityLabel={`${label ?? 'Filter'}: ${value}. Tap to change`}>
+      accessibilityHint="Shows the next choice">
       <View style={styles.flex}>
         {label ? <Text style={styles.selectLabel}>{label}</Text> : null}
         <Text style={[styles.selectValue, label ? styles.selectValueTall : null]} numberOfLines={1}>
@@ -368,7 +368,7 @@ export function MiniBtn({ label, icon, onPress, tone = 'blue', style }: { label:
 /** A phone menu row: tinted icon tile, title, line and a chevron. */
 export function MenuRow({ icon, tone, title, body, onPress, right }: { icon: IconName; tone: Tone; title: string; body: string; onPress: () => void; right?: ReactNode }) {
   return (
-    <Pressable style={styles.menuRow} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}: ${body}`}>
+    <Pressable style={styles.menuRow} onPress={onPress} accessibilityRole="button">
       <IconTile icon={icon} tone={tone} size={46} radius={12} />
       <View style={styles.flex}>
         <Text style={styles.menuTitle} numberOfLines={2}>

@@ -87,7 +87,7 @@ export function FeedHero({ hero, phone = false, onTile }: { hero: Hero; phone?: 
 
 export function FeedCards({ cards, phone = false, onCard }: { cards: NonNullable<FeedHome['cards']>; phone?: boolean; onCard: (title: string) => void }) {
   const items = cards.map((c) => (
-    <Tap key={c.title} onPress={() => onCard(c.title)} label={c.sub ? `${c.title}: ${c.sub}` : c.title} style={[s.card, phone ? s.cardP : s.cardGrow, { backgroundColor: TONES[c.tone].bg }]} hoverStyle={s.tileHover}>
+    <Tap key={c.title} onPress={() => onCard(c.title)} style={[s.card, phone ? s.cardP : s.cardGrow, { backgroundColor: TONES[c.tone].bg }]} hoverStyle={s.tileHover}>
       <Icon name={c.icon} size={28} color={TONES[c.tone].fg} />
       <Text style={[s.cardTitle, { color: Maple.navy }]}>{c.title}</Text>
       {c.sub ? <Text style={s.cardSub}>{c.sub}</Text> : null}
@@ -131,7 +131,7 @@ export function FeedStrip({ strip, onOpen }: { strip: NonNullable<FeedHome['stri
       </View>
       <View style={s.stripRow}>
         {strip.items.map((it) => (
-          <Tap key={it.title} onPress={() => onOpen(it.title)} label={`${it.title}, ${it.sub}`} style={s.stripItem} hoverStyle={s.tabHover}>
+          <Tap key={it.title} onPress={() => onOpen(it.title)} style={s.stripItem} hoverStyle={s.tabHover}>
             <View style={s.stripIcon}>
               <Icon name={it.icon} size={20} color={Maple.blueText} />
             </View>

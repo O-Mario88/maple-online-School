@@ -147,8 +147,7 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
                 style={({ hovered }) => [styles.child, here && styles.childOn, hovered && !here && styles.itemHover]}
                 onPress={() => go(c.href, c.label)}
                 accessibilityRole="menuitem"
-                accessibilityState={{ selected: here }}
-                accessibilityLabel={c.count ? `${c.label}, ${c.count}` : c.label}>
+                accessibilityState={{ selected: here }}>
                 <Text style={styles.bullet}>•</Text>
                 <Text style={[styles.childText, here && styles.itemTextOn]} numberOfLines={1}>
                   {c.label}
@@ -170,7 +169,7 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
 function CommandSide({ active, sub, nav, home, platform, footer }: { active: string; sub?: string; nav: readonly NavGroup[]; home: string; platform: boolean; footer?: ReactNode }) {
   return (
     <View style={styles.side} accessibilityRole="menu">
-      <Pressable style={styles.logo} onPress={() => router.push(home as never)} accessibilityRole="link" accessibilityLabel="Maple home">
+      <Pressable style={styles.logo} onPress={() => router.push(home as never)} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} onDark />
       </Pressable>
       <View style={styles.items}>
@@ -217,7 +216,7 @@ export function LivePill({ small = false }: { small?: boolean }) {
 function CmdMeChip({ me }: { me: CmdMe }) {
   const switcher = useSwitcher();
   return (
-    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}, ${me.role}. Switch mode`}>
+    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
       <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
       <View>
         <Text style={styles.meName}>{me.name}</Text>

@@ -20,6 +20,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
 import { isServed } from '@/lib/served';
+import { HIDDEN } from '@/lib/hidden';
 
 
 /** The parent and school-admin desktop top bar's height at the designs' scale. */
@@ -29,7 +30,7 @@ export const PORTAL_TOP_HEIGHT = 86;
 export function Logo({ size = 'desk', markOnly = false }: { size?: 'desk' | 'phone'; markOnly?: boolean }) {
   const phone = size === 'phone';
   return (
-    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
       <MapleLogo markStyle={phone ? styles.leafPhone : styles.leaf} markOnly={markOnly} />
     </Pressable>
   );
@@ -107,8 +108,8 @@ export function SearchField({ placeholder, style }: { placeholder: string; style
 export function MeChip({ name, role, avatar, initial }: { name: string; role: string; avatar?: number; initial?: string }) {
   const switcher = useSwitcher();
   return (
-    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${name}, ${role}. Switch mode`}>
-      {avatar ? <Image decorative source={avatar} style={styles.meAvatar} contentFit="cover" /> : <Initial letter={initial ?? name[0]} size={46} />}
+    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
+      {avatar ? <Image decorative source={avatar} style={styles.meAvatar} contentFit="cover" /> : <View {...HIDDEN}><Initial letter={initial ?? name[0]} size={46} /></View>}
       <View>
         <Text style={styles.meName}>{name}</Text>
         <Text style={styles.meRole}>{role}</Text>

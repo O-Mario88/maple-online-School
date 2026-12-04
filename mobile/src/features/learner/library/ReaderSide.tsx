@@ -47,7 +47,7 @@ export function ShelfTiles({ hub, current }: { hub: Hub; current: string }) {
       {hub.reader.shelf.map((t, i) => {
         const on = t.name === current;
         return (
-          <Pressable key={t.name} style={[styles.tile, i === 0 && styles.tileFirst, on && styles.tileOn]} onPress={() => toLibrary(i < 5 ? { subject: t.name } : {})} accessibilityRole="link" accessibilityLabel={`${t.name}, ${t.count}`}>
+          <Pressable key={t.name} style={[styles.tile, i === 0 && styles.tileFirst, on && styles.tileOn]} onPress={() => toLibrary(i < 5 ? { subject: t.name } : {})} accessibilityRole="link">
             <Image decorative source={t.icon} style={styles.tileIcon} contentFit="contain" />
             <View>
               <Text style={styles.tileName}>{t.name}</Text>

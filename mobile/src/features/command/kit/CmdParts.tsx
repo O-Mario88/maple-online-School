@@ -149,8 +149,7 @@ export function CountTabs({ tabs, active, onChange, size = 13.5, style, dense = 
             style={[styles.tab, dense && styles.tabDense, on && styles.tabOn]}
             onPress={() => onChange(t.label)}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={t.count !== undefined ? `${t.label}, ${t.count}` : t.label}>
+            accessibilityState={{ selected: on }}>
             <Text style={[styles.tabText, { fontSize: size }, on && styles.tabTextOn]} numberOfLines={1}>
               {t.label}
             </Text>

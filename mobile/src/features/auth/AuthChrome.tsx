@@ -16,7 +16,7 @@ export const AUTH_SKY = Maple.blueSelected;
 
 function Logo({ small = false }: { small?: boolean }) {
   return (
-    <Pressable style={styles.logo} onPress={() => router.push(isServed('/welcome') ? '/welcome' : '/')} accessibilityRole="link" accessibilityLabel="Maple home">
+    <Pressable style={styles.logo} onPress={() => router.push(isServed('/welcome') ? '/welcome' : '/')} accessibilityRole="link">
       <MapleLogo markStyle={small ? styles.leafSmall : styles.leaf} />
     </Pressable>
   );

@@ -76,8 +76,7 @@ export function Tabs<K extends string>({ items, active, onChange, scroll = false
               focused && s.tabFocus,
             ]}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={t.count !== undefined ? `${t.label}, ${t.count}` : t.label}>
+            accessibilityState={{ selected: on }}>
             {t.icon ? <Icon name={t.icon} size={IconSize.standard} color={on ? Maple.blue : Maple.secondary} /> : null}
             <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1}>
               {t.label}
@@ -212,6 +211,8 @@ interface TapProps {
   onPress: () => void;
   /** What it does, read out and shown on hover; give one whenever the contents aren't a plain label. */
   label?: string;
+  /** What happens when it is pressed, read after its name on iOS and Android. */
+  hint?: string;
   role?: 'button' | 'link' | 'tab';
   selected?: boolean;
   disabled?: boolean;
@@ -225,7 +226,7 @@ interface TapProps {
  * Anything tappable that isn't a Button or IconButton: a card, a tile, a menu row, a chip. It brings
  * the focus ring, hover state and screen-reader role every tappable needs, so pages never hand-build them.
  */
-export function Tap({ onPress, label, role = 'button', selected, disabled = false, style, hoverStyle, children }: TapProps) {
+export function Tap({ onPress, label, hint, role = 'button', selected, disabled = false, style, hoverStyle, children }: TapProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -237,6 +238,7 @@ export function Tap({ onPress, label, role = 'button', selected, disabled = fals
       ]}
       accessibilityRole={role}
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ disabled, selected }}>
       {children}
     </Pressable>
