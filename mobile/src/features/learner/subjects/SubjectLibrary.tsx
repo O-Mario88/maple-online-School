@@ -2,7 +2,7 @@
  * The Subject Library (/learn/subjects): what Subjects in the menu opens. It follows the learner's own
  * classes and curriculum, from their classes and their set-up, and gathers each subject's books and other
  * resources from the main library, its past papers from the past papers page and its recorded lessons, all
- * opened on the pages Maple already has for them. A hero names the class; a strip counts what the class holds
+ * opened on the pages Maple already has for them. A hero names the class beside the reference's art; a strip counts what the class holds
  * and searches the main library for it; on a desk the class, its subjects and the learner's progress sit on
  * the left, the chosen subject in the middle and Continue Learning with the subject's topics on the right. On
  * a phone a subject opens on its own page. The class, subject, tab, topic and search sit in the address
@@ -15,18 +15,30 @@ import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Image, type Tone } from '@/components/picture';
 import { Button, EmptyState, ErrorText, Loading, Screen, SearchField, Tap, Type, useShell } from '@/components/ui';
-import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 import { usePracticePapers } from '@/lib/learning/queries';
 
 import { type ClassStats, classStats, levelLabel, type LibrarySubject, papersFor, pickLevel, pickSubject, type SubjectLevel, type SubjectLibrary as Library, subjectTotal } from './subject-library';
 import { type PaperIndex, SubjectPanel } from './SubjectPanel';
-import { Panel, ResourceRow, RowList, SubjectRow, ToneTile } from './SubjectParts';
+import { Heading, Panel, ResourceRow, RowList, SubjectRow, ToneTile } from './SubjectParts';
 import { SubjectSide } from './SubjectSide';
 import { openResource, useClassResources, useSubjectLibrary } from './subjects-api';
 
 const PAGE_SIZE = 20;
+/** The reference's measures at 1440 wide: the banner's height, the strip's overlap of it, the stat and class tiles, the art. */
+const HERO_HEIGHT = 164;
+const STRIP_OVERLAP = 35;
+const STAT_TILE = 30;
+const SEARCH_WIDTH = 364;
+const CLASS_TILE = 36;
+const ART_WIDTH = 508;
+const ART_RIGHT = 90;
+const HERO_TEXT_WIDTH = 650;
+const LEFT_WIDTH = 264;
+const RIGHT_WIDTH = 306;
 /** From this width the subject's topics and Continue Learning get a column of their own. */
 const THREE_COLUMNS = 1180;
 
@@ -85,61 +97,61 @@ function Ready({ library }: { library: Library }) {
   };
   const columns: ColumnsProps = { library, level, subjects: atLevel, selected, papers, search: search.trim(), page: pageOf(params.page) };
   return (
-    <Screen width="wide">
-      <Hero level={level} wide={wide} />
-      <StatsStrip stats={classStats(atLevel, papers.list)} search={search} onSearch={onSearch} wide={wide} />
+    <Screen
+      width="full"
+      hero={
+        <View style={st.heroBlock}>
+          <Hero level={level} wide={wide} />
+          <StatsStrip stats={classStats(atLevel, papers.list)} search={search} onSearch={onSearch} wide={wide} />
+        </View>
+      }>
       {wide ? <Desk {...columns} /> : <Phone {...columns} />}
     </Screen>
   );
 }
 
-const HERO_ART: readonly IconName[] = ['book', 'video', 'doc', 'globe'];
+const HERO_ART = require('@/assets/images/subject-library-hero.png') as number;
+/** The art's width over its height (748 × 156): books, a video lesson, past papers and a globe. */
+const HERO_ART_RATIO = 748 / 156;
 
 function Hero({ level, wide }: { level: SubjectLevel | null; wide: boolean }) {
   return (
-    <View style={[st.hero, wide && st.heroWide]}>
+    <View style={wide ? st.heroWide : st.heroPhone}>
       <LinearGradient colors={[Maple.blue, Maple.navy]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={st.heroText}>
-        <Type role="eyebrow" tone="onDark">
-          {level ? `YOUR CLASS · ${levelLabel(level.name).toUpperCase()}` : 'YOUR CLASS'}
+      {wide ? <Image decorative source={HERO_ART} style={st.artWide} contentFit="contain" /> : null}
+      <View style={wide ? st.heroTextWide : st.heroText}>
+        <Type role="label" tone="onDark">
+          {level ? `YOUR CLASS • ${levelLabel(level.name).toUpperCase()}` : 'YOUR CLASS'}
         </Type>
-        <Type role="pageTitle" tone="onDark">
+        <Type role="pageTitle" tone="onDark" style={wide ? st.heroTitle : undefined}>
           Subject Library
         </Type>
-        <Type role="body" tone="onDark">
-          All your learning resources, organized by subject. Open digital books, past papers, video lessons, notes, worksheets and more.
+        <Type role={wide ? 'bodySecondary' : 'body'} tone="onDark">
+          All your learning resources, organized by subject. Access digital books, past papers, video lessons, notes, worksheets and more.
         </Type>
       </View>
-      {wide ? (
-        <View style={st.art}>
-          {HERO_ART.map((icon) => (
-            <View key={icon} style={st.artTile}>
-              <Icon name={icon} size={IconSize.feature} color={Maple.white} />
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {wide ? null : <Image decorative source={HERO_ART} style={st.artPhone} contentFit="contain" />}
     </View>
   );
 }
 
-const STATS: readonly { key: keyof ClassStats; label: string; icon: IconName }[] = [
-  { key: 'subjects', label: 'Subjects', icon: 'layers' },
-  { key: 'resources', label: 'Total Resources', icon: 'library' },
-  { key: 'videos', label: 'Video Lessons', icon: 'video' },
-  { key: 'papers', label: 'Past Papers', icon: 'doc' },
-  { key: 'books', label: 'Digital Books', icon: 'book' },
+const STATS: readonly { key: keyof ClassStats; label: string; icon: IconName; tone: Tone }[] = [
+  { key: 'subjects', label: 'Subjects', icon: 'book', tone: 'blue' },
+  { key: 'resources', label: 'Total Resources', icon: 'layers', tone: 'blue' },
+  { key: 'videos', label: 'Video Lessons', icon: 'play', tone: 'slate' },
+  { key: 'papers', label: 'Past Papers', icon: 'doc', tone: 'blue' },
+  { key: 'books', label: 'Digital Books', icon: 'book', tone: 'green' },
 ];
 
 function StatsStrip({ stats, search, onSearch, wide }: { stats: ClassStats; search: string; onSearch: (t: string) => void; wide: boolean }) {
   return (
     <View style={[st.strip, wide && st.stripWide]}>
-      <View style={st.stats}>
+      <View style={[st.stats, wide && st.statsWide]}>
         {STATS.map((s, i) => (
-          <View key={s.key} style={[st.stat, wide && i > 0 && st.statRule]} accessible accessibilityLabel={`${s.label}: ${stats[s.key]}`}>
-            <Icon name={s.icon} size={IconSize.section} color={Maple.blue} />
+          <View key={s.key} style={[st.stat, wide && st.statWide, wide && i > 0 && st.statRule]} accessible accessibilityLabel={`${s.label}: ${stats[s.key]}`}>
+            <ToneTile icon={s.icon} tone={s.tone} size={STAT_TILE} />
             <View>
-              <Type role="kpi">{String(stats[s.key])}</Type>
+              <Type role="sectionTitle">{String(stats[s.key])}</Type>
               <Type role="meta">{s.label}</Type>
             </View>
           </View>
@@ -172,12 +184,19 @@ function Desk({ library, level, subjects, selected, papers, search, page }: Colu
   return (
     <View style={st.columns}>
       <View style={st.left}>
-        <ClassPicker library={library} level={level} />
-        <Panel title={`Subjects (${subjects.length})`} icon="layers">
+        <Panel>
+          <ClassPicker library={library} level={level} />
+          <View style={st.listHead}>
+            <Heading icon="layers" title={`Subjects (${subjects.length})`} />
+          </View>
           {subjects.length === 0 ? <Type role="bodySecondary">No subjects at this level yet.</Type> : null}
-          {subjects.map((s) => (
-            <SubjectRow key={s.key} subject={s} total={totalOf(s, papers)} selected={s.key === selected?.key} asLink={false} onPress={() => choose(s)} />
-          ))}
+          {subjects.length > 0 ? (
+            <RowList>
+              {subjects.map((s, i) => (
+                <SubjectRow key={s.key} subject={s} total={totalOf(s, papers)} selected={s.key === selected?.key} asLink={false} divided={i > 0} onPress={() => choose(s)} />
+              ))}
+            </RowList>
+          ) : null}
         </Panel>
         <LearningProgress subjects={subjects} />
       </View>
@@ -222,7 +241,7 @@ function ClassPicker({ library, level }: { library: Library; level: SubjectLevel
   };
   const face = (
     <>
-      <ToneTile icon="cap" />
+      <ToneTile icon="cap" size={CLASS_TILE} />
       <View style={st.grow}>
         <Type role="meta">My Class</Type>
         <Type role="cardTitle">{name}</Type>
@@ -230,7 +249,7 @@ function ClassPicker({ library, level }: { library: Library; level: SubjectLevel
     </>
   );
   return (
-    <View style={st.card}>
+    <View style={st.classCard}>
       {levels.length > 1 ? (
         <Tap role="button" label={`Class ${level?.name ?? ''}, change class`} onPress={() => setOpen(!open)} style={st.picker} hoverStyle={st.hover}>
           {face}
@@ -257,10 +276,14 @@ function LearningProgress({ subjects }: { subjects: readonly LibrarySubject[] })
   if (lessons === 0) return null;
   const share = done / lessons;
   return (
-    <Panel title="My Learning Progress" icon="chart">
+    <Panel>
+      <View style={st.progressHead}>
+        <ToneTile icon="chart" size={STAT_TILE} />
+        <Type role="cardTitle">My Learning Progress</Type>
+      </View>
       <View style={st.progressRow}>
         <Type role="kpi">{`${Math.round(share * 100)}%`}</Type>
-        <Type role="bodySecondary">{`Lessons attended (${done} of ${lessons})`}</Type>
+        <Type role="bodySecondary">Lessons attended</Type>
       </View>
       <View style={st.track} accessible accessibilityLabel={`${done} of ${lessons} recorded lessons attended`}>
         <View style={[st.fill, { width: `${Math.round(share * 100)}%` }]} />
@@ -301,27 +324,35 @@ function SearchResults({ level, search, page }: { level: SubjectLevel; search: s
 
 const st = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  hero: { borderRadius: Radii.panel, overflow: 'hidden', padding: Space.xl, paddingBottom: Space.huge + Space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.xl },
-  heroWide: { paddingHorizontal: Space.huge, paddingTop: Space.xl },
-  heroText: { flex: 1, minWidth: 0, gap: Space.xs, maxWidth: 680 },
-  art: { flexDirection: 'row', gap: Space.sm },
-  artTile: { width: 72, height: 72, borderRadius: Radii.card, backgroundColor: Maple.onBlueTint, borderWidth: 1, borderColor: Maple.onBlueLine, alignItems: 'center', justifyContent: 'center' },
-  strip: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, padding: Space.md, gap: Space.md, marginTop: -Space.huge, marginHorizontal: Space.sm },
-  stripWide: { flexDirection: 'row', alignItems: 'center', marginHorizontal: Space.xl, paddingHorizontal: Space.lg },
+  heroBlock: { marginBottom: Space.xxs },
+  heroWide: { height: HERO_HEIGHT, overflow: 'hidden', paddingHorizontal: Space.huge, paddingTop: Space.md },
+  heroPhone: { overflow: 'hidden', padding: Space.md, paddingBottom: STRIP_OVERLAP + Space.md, gap: Space.md },
+  heroText: { gap: Space.xxs },
+  heroTextWide: { width: '48%', maxWidth: HERO_TEXT_WIDTH, gap: Space.xxs },
+  heroTitle: { ...TypeScale.heroTitlePhone },
+  artWide: { position: 'absolute', right: ART_RIGHT, top: Space.md, width: '36%', maxWidth: ART_WIDTH, aspectRatio: HERO_ART_RATIO },
+  artPhone: { width: '100%', aspectRatio: HERO_ART_RATIO },
+  strip: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, padding: Space.md, gap: Space.md, marginTop: -STRIP_OVERLAP, marginHorizontal: Space.md },
+  stripWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: Space.xxxl, paddingVertical: Space.sm, paddingLeft: Space.lg, paddingRight: Space.sm },
+  /** On a desk the five stats keep one row; the search drops under them when the strip is too narrow for both. */
+  statsWide: { flex: 0, flexBasis: 'auto', flexWrap: 'nowrap', gap: 0 },
   stats: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: Space.md },
   stat: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, flexBasis: 120, flexGrow: 1 },
-  statRule: { borderLeftWidth: 1, borderLeftColor: Maple.border, paddingLeft: Space.md },
-  searchWide: { flexGrow: 1, flexBasis: 280, maxWidth: 480 },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md },
-  left: { width: 240, gap: Space.md },
-  middle: { flex: 1, minWidth: 0, gap: Space.md },
-  right: { width: 280, gap: Space.md },
-  card: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, padding: Space.xs, gap: Space.xxs },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, flexWrap: 'wrap' },
+  statWide: { flexBasis: 'auto', flexGrow: 0, flexShrink: 1, paddingRight: Space.lg },
+  statRule: { borderLeftWidth: 1, borderLeftColor: Maple.border, paddingLeft: Space.lg },
+  searchWide: { flexGrow: 0, flexShrink: 1, flexBasis: SEARCH_WIDTH },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
+  left: { width: LEFT_WIDTH, gap: Space.sm },
+  middle: { flex: 1, minWidth: 0, gap: Space.xs },
+  right: { width: RIGHT_WIDTH, gap: Space.md },
+  classCard: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.controlLarge, gap: Space.xxs },
+  listHead: { paddingTop: Space.xs, paddingHorizontal: Space.xxs },
+  progressHead: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  progressRow: { flexDirection: 'row', alignItems: 'baseline', gap: Space.md, flexWrap: 'wrap' },
   track: { height: 8, borderRadius: Radii.pill, backgroundColor: Maple.blueSoft, overflow: 'hidden' },
   fill: { height: 8, backgroundColor: Maple.blue },
   phone: { gap: Space.md },
-  picker: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.sm, borderRadius: Radii.control },
+  picker: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.xs, borderRadius: Radii.controlLarge },
   option: { padding: Space.sm, borderRadius: Radii.control },
   optionOn: { backgroundColor: Maple.blueSoft },
   hover: { backgroundColor: Maple.blueSoft },

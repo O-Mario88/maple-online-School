@@ -51,18 +51,18 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
   const course = subject.class;
   const look = subjectLook(subject.name);
   return (
-    <View style={st.panel}>
-      <View style={st.head}>
-        <View style={st.badge}>
-          <Icon name={look.icon} size={IconSize.feature} color={Maple.white} />
+    <View style={st.stack}>
+      <View style={st.panel}>
+        <View style={st.head}>
+          <View style={st.badge}>
+            <Icon name={look.icon} size={IconSize.feature} color={Maple.white} />
+          </View>
+          <View style={st.grow}>
+            <Type role="displayCard">{subject.name}</Type>
+            <Type role="bodySecondary">{[`${levelLabel(subject.level.name)} Curriculum`, `${total} ${total === 1 ? 'Resource' : 'Resources'}`].join(' • ')}</Type>
+          </View>
+          {course === null ? null : <Button label="Subject Overview" variant="secondary" size="compact" icon="info" onPress={() => router.push({ pathname: '/learn/course', params: { id: String(course) } })} />}
         </View>
-        <View style={st.grow}>
-          <Type role="sectionTitle">{subject.name}</Type>
-          <Type role="bodySecondary">{[`${levelLabel(subject.level.name)} Curriculum`, `${total} ${total === 1 ? 'Resource' : 'Resources'}`].join(' · ')}</Type>
-        </View>
-        {course === null ? null : <Button label="Subject Overview" variant="secondary" size="compact" icon="info" onPress={() => router.push({ pathname: '/learn/course', params: { id: String(course) } })} />}
-      </View>
-      <View style={st.body}>
         <View style={st.chips}>
           {CHIPS.map((c) => {
             const n = counts[c.key];
@@ -83,7 +83,11 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
             );
           })}
         </View>
-        <Tabs items={TABS} active={shelf} onChange={pick} scroll label={`${subject.name} resources`} />
+        <View style={st.tabs}>
+          <Tabs items={TABS} active={shelf} onChange={pick} scroll label={`${subject.name} resources`} />
+        </View>
+      </View>
+      <View style={[st.panel, st.shelf]}>
         {page.isPending ? <Loading label="Loading the subject" /> : null}
         {page.isError ? (
           <View style={st.grow}>
@@ -99,16 +103,21 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
   );
 }
 
+/** The subject's badge beside its name, as the reference draws it at 1440 wide. */
+const BADGE = 54;
+
 const st = StyleSheet.create({
+  stack: { gap: Space.xs },
   panel: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, overflow: 'hidden' },
-  head: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md, padding: Space.lg, backgroundColor: Maple.blueSoft },
-  badge: { width: 64, height: 64, borderRadius: Radii.card, backgroundColor: Maple.blue, alignItems: 'center', justifyContent: 'center' },
-  body: { padding: Space.md, gap: Space.md },
+  head: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md, paddingVertical: Space.sm, paddingHorizontal: Space.lg, backgroundColor: Maple.blueSoft },
+  badge: { width: BADGE, height: BADGE, borderRadius: Radii.card, backgroundColor: Maple.blue, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: 200, gap: Space.xxs },
   row: { flexDirection: 'row' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
-  chip: { flexGrow: 1, flexBasis: 112, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingVertical: Space.sm, paddingHorizontal: Space.xs, borderRadius: Radii.card },
-  chipIcon: { width: IconSize.feature, height: IconSize.feature, borderRadius: Radii.control, backgroundColor: Maple.white, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs, paddingTop: Space.sm, paddingHorizontal: Space.md },
+  chip: { flexGrow: 1, flexBasis: 112, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingVertical: Space.xxs, paddingHorizontal: Space.xs, borderRadius: Radii.card },
+  chipIcon: { width: Space.xl, height: Space.xl, borderRadius: Radii.control, backgroundColor: Maple.white, alignItems: 'center', justifyContent: 'center' },
   chipText: { flex: 1, minWidth: 0 },
   chipHover: { opacity: 0.85 },
+  tabs: { paddingHorizontal: Space.md, paddingTop: Space.xs },
+  shelf: { padding: Space.lg, gap: Space.md },
 });

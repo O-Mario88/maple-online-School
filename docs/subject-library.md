@@ -58,10 +58,15 @@ Maple keeps no record for these, so they are not shown (no invented figures):
 - **Add to My Plan**: there is no API to add a subject to a learner's plan.
 - A book's page count, "Last read: Page X of Y", the "…" menu and the download icons on files. Downloads wait
   for Secure Offline Learning, which is held.
-- The video thumbnail in Continue Learning, and the hero's illustration (icon tiles stand in for it).
+- The video thumbnail in Continue Learning (a tile of the same size stands in for it).
 - "Overall Progress": the figure Maple has is the share of the class's recorded lessons attended, so it is
   labelled **Lessons attended**.
 - The reference's top bar (My Plan, Videos, Progress) differs from the learner top bar, which is unchanged.
+- The reference's colours: it is drawn in a brighter royal blue with purple tints. The page keeps Maple Blue and
+  Maple's tile tones (decided Dec 2026); its layout, sizes and spacing follow the reference at 1440 wide, and the
+  hero's illustration is the reference's own, lifted off its background (`mobile/assets/images/subject-library-hero.png`).
+- Chip labels: the reference sets them smaller than Maple's smallest text (13px), so a long label such as
+  "Other Resources" takes two lines on a 1440 screen.
 
 ## 4. Left for later, and why
 

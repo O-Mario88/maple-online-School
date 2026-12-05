@@ -30,6 +30,11 @@ const TYPE_ICON: Readonly<Record<string, IconName>> = {
 };
 export const typeIcon = (contentType: string): IconName => TYPE_ICON[contentType] ?? 'doc';
 
+/** A subject's tile in the list and a digital book's cover, as the reference draws them at 1440 wide. */
+const SUBJECT_TILE = 36;
+const COVER_WIDTH = 104;
+const COVER_HEIGHT = 120;
+
 const SUBJECT_LOOKS: readonly (readonly [RegExp, IconName, Tone])[] = [
   [/math/i, 'calculator', 'blue'],
   [/physic|chemis/i, 'atom', 'green'],
@@ -60,9 +65,11 @@ interface SubjectRowProps {
   /** On a desk a row picks the subject beside the list; on a phone it opens the subject's page. */
   onPress: () => void;
   asLink: boolean;
+  /** A rule above the row, between the rows of a list. */
+  divided?: boolean;
 }
 
-export function SubjectRow({ subject, total, selected, onPress, asLink }: SubjectRowProps) {
+export function SubjectRow({ subject, total, selected, onPress, asLink, divided = false }: SubjectRowProps) {
   const look = subjectLook(subject.name);
   return (
     <Tap
@@ -71,11 +78,11 @@ export function SubjectRow({ subject, total, selected, onPress, asLink }: Subjec
       label={`${subject.name}, ${subject.level.name}`}
       hint={asLink ? 'Opens the subject' : 'Shows the subject'}
       onPress={onPress}
-      style={[s.subject, selected && s.subjectOn]}
+      style={[s.subject, divided && s.divided, selected && s.subjectOn]}
       hoverStyle={s.hover}>
-      <ToneTile icon={look.icon} tone={look.tone} size={Space.xxl} />
+      <ToneTile icon={look.icon} tone={look.tone} size={SUBJECT_TILE} />
       <View style={s.grow}>
-        <Type role="cardTitle" lines={2}>
+        <Type role="button" lines={2}>
           {subject.name}
         </Type>
         <Type role="meta">{plural(total, 'resource', 'resources')}</Type>
@@ -223,11 +230,21 @@ export function Heading({ icon, title, action }: { icon?: IconName; title: strin
   );
 }
 
+interface PanelProps {
+  title?: string;
+  icon?: IconName;
+  action?: ReactNode;
+  /** The heading on a tinted band across the top of the card (Continue Learning in the reference). */
+  band?: boolean;
+  children: ReactNode;
+}
+
 /** A white card with a heading, for the columns beside the subject. */
-export function Panel({ title, icon, action, children }: { title?: string; icon?: IconName; action?: ReactNode; children: ReactNode }) {
+export function Panel({ title, icon, action, band = false, children }: PanelProps) {
+  const heading = title ? <Heading icon={icon} title={title} action={action} /> : null;
   return (
     <View style={s.panel}>
-      {title ? <Heading icon={icon} title={title} action={action} /> : null}
+      {band && heading ? <View style={s.band}>{heading}</View> : heading}
       {children}
     </View>
   );
@@ -236,11 +253,12 @@ export function Panel({ title, icon, action, children }: { title?: string; icon?
 const s = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: Space.xxs },
   hover: { backgroundColor: Maple.blueSoft },
-  subject: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.sm, paddingHorizontal: Space.xs, borderRadius: Radii.control, borderLeftWidth: 3, borderLeftColor: 'transparent' },
+  subject: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.xs, paddingHorizontal: Space.sm, borderLeftWidth: 2, borderLeftColor: 'transparent' },
+  divided: { borderTopWidth: 1, borderTopColor: Maple.border },
   subjectOn: { backgroundColor: Maple.blueSoft, borderLeftColor: Maple.blue },
   book: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md, padding: Space.md, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, backgroundColor: Maple.white },
   bookText: { flex: 1, minWidth: 200, gap: Space.xxs },
-  cover: { width: 96, height: 128, borderRadius: Radii.control },
+  cover: { width: COVER_WIDTH, height: COVER_HEIGHT, borderRadius: Radii.control },
   coverBlank: { backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' },
   meter: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, marginTop: Space.xs },
   track: { flex: 1, height: 6, borderRadius: Radii.pill, backgroundColor: Maple.blueSoft, overflow: 'hidden' },
@@ -250,5 +268,6 @@ const s = StyleSheet.create({
   list: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.sm, paddingHorizontal: Space.md, borderBottomWidth: 1, borderBottomColor: Maple.border },
   heading: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
-  panel: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, padding: Space.md, gap: Space.sm },
+  panel: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, padding: Space.md, gap: Space.sm, overflow: 'hidden' },
+  band: { backgroundColor: Maple.blueSoft, marginTop: -Space.md, marginHorizontal: -Space.md, paddingHorizontal: Space.md, paddingVertical: Space.sm },
 });

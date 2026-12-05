@@ -89,7 +89,7 @@ test('a learner with no class or set-up is asked to set up their learning', asyn
 test("on a phone the library counts the class's resources, papers and lessons, and a subject opens on its page", async () => {
   answer(LIBRARY);
   await show(<SubjectLibraryScreen />);
-  expect(await screen.findByText('YOUR CLASS · PRIMARY 5')).toBeTruthy();
+  expect(await screen.findByText('YOUR CLASS • PRIMARY 5')).toBeTruthy();
   expect(await screen.findByLabelText('Past Papers: 1')).toBeTruthy();
   expect(screen.getByLabelText('Total Resources: 4')).toBeTruthy();
   expect(screen.getByLabelText('Video Lessons: 2')).toBeTruthy();

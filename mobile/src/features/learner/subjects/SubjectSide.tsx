@@ -13,11 +13,14 @@ import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { typeLabel } from '@/lib/library/library';
 
 import { continueFor, type LibrarySubject, minutes, type SubjectPage, topicStatus } from './subject-library';
-import { Panel, ToneTile, typeIcon } from './SubjectParts';
+import { Panel, typeIcon } from './SubjectParts';
 import { StatusMark, statusLabel } from './SubjectShelves';
 import { openResource, useProgress, useSubjectPage } from './subjects-api';
 
 const TOPICS_SHOWN = 5;
+/** Continue Learning's thumbnail, as the reference draws it at 1440 wide. */
+const THUMB_WIDTH = 106;
+const THUMB_HEIGHT = 70;
 
 export function SubjectSide({ subject }: { subject: LibrarySubject }) {
   const page = useSubjectPage(subject.key);
@@ -37,9 +40,11 @@ function ContinueCard({ page, progress }: { page: SubjectPage; progress: Readonl
   if (next.kind === 'lesson') {
     const l = next.lesson;
     return (
-      <Panel title="Continue Learning" icon="play">
+      <Panel title="Continue Learning" icon="play" band>
         <View style={st.item}>
-          <ToneTile icon="play" size={64} />
+          <View style={st.thumbBlank}>
+            <Icon name="play" size={IconSize.section} color={Maple.blue} />
+          </View>
           <View style={st.grow}>
             <Type role="label" lines={2}>
               {l.title}
@@ -53,9 +58,15 @@ function ContinueCard({ page, progress }: { page: SubjectPage; progress: Readonl
   }
   const r = next.resource;
   return (
-    <Panel title="Continue Learning" icon="play">
+    <Panel title="Continue Learning" icon="play" band>
       <View style={st.item}>
-        {r.cover ? <Image decorative source={{ uri: r.cover }} style={st.thumb} contentFit="cover" /> : <ToneTile icon={typeIcon(r.content_type)} size={64} />}
+        {r.cover ? (
+          <Image decorative source={{ uri: r.cover }} style={st.thumb} contentFit="cover" />
+        ) : (
+          <View style={st.thumbBlank}>
+            <Icon name={typeIcon(r.content_type)} size={IconSize.section} color={Maple.blue} />
+          </View>
+        )}
         <View style={st.grow}>
           <Type role="label" lines={2}>
             {r.title}
@@ -81,7 +92,7 @@ function TopicsCard({ page }: { page: SubjectPage }) {
             <View style={[st.number, status === 'done' && st.numberDone]}>
               <Type role="label">{String(i + 1)}</Type>
             </View>
-            <Type role="label" lines={2} style={st.grow}>
+            <Type role="body" lines={2} style={st.grow}>
               {t.name}
             </Type>
             <StatusMark status={status} />
@@ -102,11 +113,12 @@ const st = StyleSheet.create({
   stack: { gap: Space.md },
   grow: { flex: 1, minWidth: 0, gap: Space.xxs },
   item: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
-  thumb: { width: 56, height: 72, borderRadius: Radii.control },
-  topic: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.sm, paddingHorizontal: Space.xs, borderRadius: Radii.control },
+  thumb: { width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: Radii.control },
+  thumbBlank: { width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: Radii.control, backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  topic: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.xs, paddingHorizontal: Space.xs, borderRadius: Radii.control },
   topicDone: { backgroundColor: Maple.successSoft },
   divided: { borderTopWidth: 1, borderTopColor: Maple.border },
-  number: { width: 28, height: 28, borderRadius: Radii.control, backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  number: { width: Space.xl, height: Space.xl, borderRadius: Radii.control, backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' },
   numberDone: { backgroundColor: Maple.white },
   hover: { backgroundColor: Maple.blueSoft },
   more: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
