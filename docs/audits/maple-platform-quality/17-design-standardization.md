@@ -226,6 +226,17 @@ applications waiting, approved and declined, and approves one (which verifies th
 the teacher sees on the form and on `/teach/verification`; the teacher is told in their inbox either way. Checked on a
 real build against the design database: save and reload, submit, decline with a reason, resubmit and approve.
 
+The queue (`/command/trust-queue`) now draws the design's Trust, Safety & Teacher Verification Queue on those
+applications rather than a generic list: counts of all, waiting, approved and declined applications with each one's
+share; tabs; a search by name, email, country or subject; a table with each teacher's photo, flag, subjects and levels,
+the documents they sent (government ID and academic certificate needed, teaching license optional), status and when
+they sent it; and the applicant panel with the application checklist, bio, details, documents by kind, qualifications,
+subjects and history, and Approve & Verify or Decline with a reason the teacher will read (up to 500 characters). On a
+phone the cards open the review and Back returns to the list. The design's AI checks, quality scores, safeguarding
+screening, trends and export are left out, as Maple keeps no record of them; the account and school checks by ID stay
+below the queue. `e2e/real/teacher-onboarding.spec.ts` runs the whole journey on the real build: a new teacher applies,
+the queue declines it on a desk, the teacher sends it again, and the queue approves it on a phone.
+
 The public past paper page `/past-papers/[board]/[subject]/[year]` follows (db018a7 API and seed, 18d81e0 app).
 `GET /api/v1/site/past-papers/{board}/{subject}/{year}/` needs no sign-in and serves one published paper
 (`past_papers`, migration 00041): its facts, its crest as a site image (or its flag), and Question 1 with its figure,
@@ -537,7 +548,7 @@ from the Library, not the More menu.
 | 98 | `/command/security/data-requests` | Staff | Generic screen on the API (not the design) | To wire |
 | 99 | `/command/security/support` | Staff | Generic screen on the API (not the design) | To wire |
 | 100 | `/command/trust` | Staff | Generic screen on the API (not the design) | To wire |
-| 101 | `/command/trust-queue` | Staff | Generic screen on the API (not the design) | To wire |
+| 101 | `/command/trust-queue` | Staff | Design on the API: the Teacher Verification Queue on real applications | Wired |
 
 ## 7. Route inventory
 
