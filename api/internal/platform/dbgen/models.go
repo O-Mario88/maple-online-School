@@ -798,6 +798,17 @@ type LibraryFile struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type LibraryHighlight struct {
+	ID        pgtype.UUID
+	ItemID    pgtype.UUID
+	UserID    int64
+	Page      int32
+	Quote     string
+	Color     string
+	Rects     []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type LibraryNote struct {
 	ID        pgtype.UUID
 	ItemID    pgtype.UUID

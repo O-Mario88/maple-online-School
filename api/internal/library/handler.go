@@ -50,6 +50,9 @@ type Store interface {
 	Bookmarks(ctx context.Context, user int64, item pgtype.UUID) ([]Bookmark, error)
 	AddBookmark(ctx context.Context, user int64, item pgtype.UUID, page int32) (Bookmark, error)
 	DeleteBookmark(ctx context.Context, user int64, item pgtype.UUID, page int32) error
+	Highlights(ctx context.Context, user int64, item pgtype.UUID) ([]Highlight, error)
+	AddHighlight(ctx context.Context, user int64, item pgtype.UUID, h Highlight) (Highlight, error)
+	DeleteHighlight(ctx context.Context, user int64, highlight pgtype.UUID) error
 }
 
 // Handler serves the library.
@@ -83,6 +86,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"study-next/", h.studyNext)
 		r.Put(itemsPrefix+"{id}/file/", h.putFile)
 		h.mountNotes(r)
+		h.mountHighlights(r)
 	})
 	// The signed link is the key to a file, so a browser can open it without a session.
 	r.Get(itemsPrefix+"{id}/file/", h.serveFile)

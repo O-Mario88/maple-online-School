@@ -6,7 +6,10 @@ import (
 	"testing"
 )
 
-const notesURL = "/api/v1/library/notes/"
+const (
+	notesURL      = "/api/v1/library/notes/"
+	highlightsURL = "/api/v1/library/highlights/"
+)
 
 func results(page map[string]any) []map[string]any {
 	raw, _ := page["results"].([]any)
@@ -97,5 +100,56 @@ func TestALearnerBookmarksPagesOfABook(t *testing.T) {
 	}
 	if _, page = s.w.Call(s.student, http.MethodGet, marks, nil); len(results(page)) != 1 {
 		t.Errorf("the removed bookmark is gone: %v", page)
+	}
+}
+
+func TestALearnerHighlightsTextInABook(t *testing.T) {
+	s := newShelf(t)
+	id := idOf(s.add(t, s.teacher, map[string]any{"title": "Our Changing Earth", "content_type": "textbook", "external_url": "https://example.org/earth", "visibility_scope": "institution", "owner_institution": s.school}))
+	marks := itemsURL + id + "/highlights/"
+	box := []any{[]any{0.1, 0.2, 0.5, 0.03}}
+
+	if code, _ := s.w.Call(s.outsider, http.MethodPost, marks, map[string]any{"page": 4, "quote": "Plates move", "color": "yellow", "rects": box}); code != http.StatusNotFound {
+		t.Errorf("someone who can't see the book: %d", code)
+	}
+	for name, body := range map[string]map[string]any{
+		"no words":                   {"page": 4, "quote": "  ", "color": "yellow", "rects": box},
+		"no page":                    {"quote": "Plates move", "color": "yellow", "rects": box},
+		"a colour Maple doesn't use": {"page": 4, "quote": "Plates move", "color": "purple", "rects": box},
+		"no boxes":                   {"page": 4, "quote": "Plates move", "color": "yellow", "rects": []any{}},
+		"off the page":               {"page": 4, "quote": "Plates move", "color": "yellow", "rects": []any{[]any{0.9, 0.2, 0.5, 0.03}}},
+		"a box of three":             {"page": 4, "quote": "Plates move", "color": "yellow", "rects": []any{[]any{0.1, 0.2, 0.5}}},
+		"too many words":             {"page": 4, "quote": strings.Repeat("a", maxQuoteChars+1), "color": "yellow", "rects": box},
+	} {
+		if code, _ := s.w.Call(s.student, http.MethodPost, marks, body); code != http.StatusBadRequest {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+
+	code, first := s.w.Call(s.student, http.MethodPost, marks, map[string]any{"page": 4, "quote": "  Tectonic plates move.  ", "color": "green", "rects": []any{[]any{0.1, 0.2, 0.5, 0.03}, []any{0.1, 0.24, 0.2, 0.03}}})
+	if code != http.StatusCreated || first["page"] != float64(4) || first["quote"] != "Tectonic plates move." || first["color"] != "green" || first["created_at"] == nil {
+		t.Fatalf("highlight: %d %v", code, first)
+	}
+	if rects, _ := first["rects"].([]any); len(rects) != 2 {
+		t.Fatalf("the highlight keeps where it is on the page: %v", first)
+	}
+	_, _ = s.w.Call(s.student, http.MethodPost, marks, map[string]any{"page": 2, "quote": "Earth has layers.", "color": "yellow", "rects": box})
+	_, _ = s.w.Call(s.colleague, http.MethodPost, marks, map[string]any{"page": 4, "quote": "A teacher's own", "color": "blue", "rects": box})
+
+	_, page := s.w.Call(s.student, http.MethodGet, marks, nil)
+	got := results(page)
+	if len(got) != 2 || got[0]["page"] != float64(2) || got[1]["page"] != float64(4) {
+		t.Fatalf("a learner sees only their own highlights, by page: %v", page)
+	}
+
+	one := highlightsURL + idOf(first) + "/"
+	if code, _ := s.w.Call(s.colleague, http.MethodDelete, one, nil); code != http.StatusNotFound {
+		t.Errorf("someone else can't remove a highlight: %d", code)
+	}
+	if code, _ := s.w.Call(s.student, http.MethodDelete, one, nil); code != http.StatusNoContent {
+		t.Fatalf("remove a highlight: %d", code)
+	}
+	if _, page = s.w.Call(s.student, http.MethodGet, marks, nil); len(results(page)) != 1 {
+		t.Errorf("the removed highlight is gone: %v", page)
 	}
 }

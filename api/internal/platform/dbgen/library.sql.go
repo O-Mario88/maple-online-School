@@ -36,6 +36,55 @@ func (q *Queries) AddLibraryBookmark(ctx context.Context, arg AddLibraryBookmark
 	return i, err
 }
 
+const addLibraryHighlight = `-- name: AddLibraryHighlight :one
+INSERT INTO library_highlights (item_id, user_id, page, quote, color, rects)
+SELECT $1::uuid, $2::bigint, $3::int, $4::text, $5::text, $6::jsonb
+WHERE (SELECT count(*) FROM library_highlights h WHERE h.user_id = $2::bigint AND h.item_id = $1::uuid) < $7::bigint
+RETURNING id, page, quote, color, rects, created_at
+`
+
+type AddLibraryHighlightParams struct {
+	ItemID        pgtype.UUID
+	UserID        int64
+	Page          int32
+	Quote         string
+	Color         string
+	Rects         []byte
+	MaxHighlights int64
+}
+
+type AddLibraryHighlightRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Quote     string
+	Color     string
+	Rects     []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+// A new highlight, unless the person already has the most a book may hold.
+func (q *Queries) AddLibraryHighlight(ctx context.Context, arg AddLibraryHighlightParams) (AddLibraryHighlightRow, error) {
+	row := q.db.QueryRow(ctx, addLibraryHighlight,
+		arg.ItemID,
+		arg.UserID,
+		arg.Page,
+		arg.Quote,
+		arg.Color,
+		arg.Rects,
+		arg.MaxHighlights,
+	)
+	var i AddLibraryHighlightRow
+	err := row.Scan(
+		&i.ID,
+		&i.Page,
+		&i.Quote,
+		&i.Color,
+		&i.Rects,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const addLibraryNote = `-- name: AddLibraryNote :one
 INSERT INTO library_notes (item_id, user_id, page, body)
 SELECT $1::uuid, $2::bigint, $3::int, $4::text
@@ -455,6 +504,23 @@ func (q *Queries) DeleteLibraryBookmark(ctx context.Context, arg DeleteLibraryBo
 	return err
 }
 
+const deleteLibraryHighlight = `-- name: DeleteLibraryHighlight :execrows
+DELETE FROM library_highlights WHERE id = $1 AND user_id = $2
+`
+
+type DeleteLibraryHighlightParams struct {
+	ID     pgtype.UUID
+	UserID int64
+}
+
+func (q *Queries) DeleteLibraryHighlight(ctx context.Context, arg DeleteLibraryHighlightParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteLibraryHighlight, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteLibraryNote = `-- name: DeleteLibraryNote :execrows
 DELETE FROM library_notes WHERE id = $1 AND user_id = $2
 `
@@ -735,6 +801,56 @@ func (q *Queries) LibraryFile(ctx context.Context, itemID pgtype.UUID) (LibraryF
 		&i.StorageKey,
 	)
 	return i, err
+}
+
+const libraryHighlights = `-- name: LibraryHighlights :many
+SELECT id, page, quote, color, rects, created_at FROM library_highlights
+WHERE user_id = $1 AND item_id = $2
+ORDER BY page, created_at
+LIMIT $3
+`
+
+type LibraryHighlightsParams struct {
+	UserID  int64
+	ItemID  pgtype.UUID
+	MaxRows int32
+}
+
+type LibraryHighlightsRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Quote     string
+	Color     string
+	Rects     []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+// One person's highlights in one book, by page then when they were made.
+func (q *Queries) LibraryHighlights(ctx context.Context, arg LibraryHighlightsParams) ([]LibraryHighlightsRow, error) {
+	rows, err := q.db.Query(ctx, libraryHighlights, arg.UserID, arg.ItemID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LibraryHighlightsRow{}
+	for rows.Next() {
+		var i LibraryHighlightsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Page,
+			&i.Quote,
+			&i.Color,
+			&i.Rects,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const libraryNotes = `-- name: LibraryNotes :many

@@ -304,3 +304,20 @@ RETURNING page, created_at;
 
 -- name: DeleteLibraryBookmark :exec
 DELETE FROM library_bookmarks WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id) AND page = sqlc.arg(page);
+
+-- name: LibraryHighlights :many
+-- One person's highlights in one book, by page then when they were made.
+SELECT id, page, quote, color, rects, created_at FROM library_highlights
+WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id)
+ORDER BY page, created_at
+LIMIT sqlc.arg(max_rows);
+
+-- name: AddLibraryHighlight :one
+-- A new highlight, unless the person already has the most a book may hold.
+INSERT INTO library_highlights (item_id, user_id, page, quote, color, rects)
+SELECT sqlc.arg(item_id)::uuid, sqlc.arg(user_id)::bigint, sqlc.arg(page)::int, sqlc.arg(quote)::text, sqlc.arg(color)::text, sqlc.arg(rects)::jsonb
+WHERE (SELECT count(*) FROM library_highlights h WHERE h.user_id = sqlc.arg(user_id)::bigint AND h.item_id = sqlc.arg(item_id)::uuid) < sqlc.arg(max_highlights)::bigint
+RETURNING id, page, quote, color, rects, created_at;
+
+-- name: DeleteLibraryHighlight :execrows
+DELETE FROM library_highlights WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);

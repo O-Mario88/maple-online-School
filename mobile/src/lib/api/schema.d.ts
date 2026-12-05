@@ -6270,6 +6270,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/items/{id}/highlights/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** The signed-in person's own highlights in a book they can see, by page then when made (up to 2,000) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {count, results: LibraryHighlight[]} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            results: components["schemas"]["LibraryHighlight"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /** Highlight words on a page of a book the person can see; only they see it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        page: number;
+                        /** @description The words highlighted; trimmed */
+                        quote: string;
+                        /** @enum {string} */
+                        color: "yellow" | "green" | "blue";
+                        rects: components["schemas"]["HighlightRect"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The highlight */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryHighlight"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The person already keeps 2 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/highlights/{highlight}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                highlight: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one of your own highlights */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    highlight: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/items/{id}/moderate/": {
         parameters: {
             query?: never;
@@ -12885,6 +13010,20 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description Words a reader highlighted on a page of a book, with where they sit on the page */
+        LibraryHighlight: {
+            /** Format: uuid */
+            id: string;
+            page: number;
+            quote: string;
+            /** @enum {string} */
+            color: "yellow" | "green" | "blue";
+            rects: components["schemas"]["HighlightRect"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description One box of a highlight on its page: [x, y, width, height], each a fraction (0 to 1) of the page's width or height from its top left corner */
+        HighlightRect: number[];
         ContinueItem: {
             /** Format: uuid */
             item: string;
