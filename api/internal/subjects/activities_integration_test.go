@@ -7,8 +7,9 @@ import (
 	"testing"
 )
 
-// activityWorld is the library world with a curriculum to write an Activity of Integration against: an approved
-// version for the class's level, an outcome on each topic, a generic skill, a value and a subject teacher.
+// activityWorld is the library world with a curriculum to write an Activity of Integration against: an active
+// version for the class's level (the newest active one, so it is the class's curriculum even beside the framework
+// migration 00051 seeds), an outcome on each topic, a generic skill, a value and a subject teacher.
 type activityWorld struct {
 	libraryWorld
 	version  int64
@@ -25,7 +26,7 @@ func newActivityWorld(t *testing.T) activityWorld {
 	l := aw.libraryWorld
 	education := l.scalar(`SELECT level_id FROM curriculum_classlevel WHERE id = $1`, l.level)
 	aw.version = l.scalar(`INSERT INTO curriculum_curriculumversion (version_label, is_active, track_id, education_level_id, status)
-		VALUES ($1, false, $2, $3, 'approved') RETURNING id`, fmt.Sprintf("aoi-%d", l.learner), l.track, education)
+		VALUES ($1, false, $2, $3, 'active') RETURNING id`, fmt.Sprintf("aoi-%d", l.learner), l.track, education)
 	aw.outcomes[0] = l.scalar(`INSERT INTO curriculum_topiccompetency (description, code, curriculum_version_id, topic_id)
 		VALUES ('Compares fractions in a real situation', 'F2', $1, $2) RETURNING id`, aw.version, l.topics[0])
 	aw.outcomes[1] = l.scalar(`INSERT INTO curriculum_topiccompetency (description, code, curriculum_version_id, topic_id)

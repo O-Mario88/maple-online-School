@@ -28,10 +28,12 @@ var evidenceNames = map[string]string{
 	"data_calculations":    "data and calculations",
 	"observations":         "supporting observations",
 	"recommended_solution": "recommended solution",
+	"analysis":             "analysis",
+	"conclusion":           "conclusion",
 }
 
 // evidenceOrder is the order the kinds are shown in.
-var evidenceOrder = []string{"written_report", "data_calculations", "observations", "recommended_solution"}
+var evidenceOrder = []string{"written_report", "observations", "data_calculations", "analysis", "conclusion", "recommended_solution"}
 
 const (
 	maxTitle        = 200
@@ -92,30 +94,32 @@ type RubricInput struct {
 // ActivityInput is what a teacher or platform admin sends to write an activity. SchoolID chooses the school for a
 // teacher in several; Publish asks for it to go to learners now.
 type ActivityInput struct {
-	// Kind is "integration" (the default) or "project"; a project carries its brief in Project.
-	Kind           string        `json:"kind"`
-	Project        *ProjectInput `json:"project"`
-	SchoolID       *int64        `json:"school_id"`
-	Title          string        `json:"title"`
-	Framing        string        `json:"framing"`
-	ClassLevelID   int64         `json:"class_level_id"`
-	SubjectID      int64         `json:"subject_id"`
-	TermID         *int64        `json:"term_id"`
-	Scenario       string        `json:"scenario"`
-	SupportingInfo string        `json:"supporting_info"`
-	Tasks          []string      `json:"tasks"`
-	ExpectedOutput string        `json:"expected_output"`
-	Materials      string        `json:"materials"`
-	Minutes        *int32        `json:"minutes"`
-	EvidenceKinds  []string      `json:"evidence_kinds"`
-	TeacherNotes   string        `json:"teacher_notes"`
-	AllowRevision  *bool         `json:"allow_revision"`
-	DueAt          *time.Time    `json:"due_at"`
-	TopicIDs       []int64       `json:"topic_ids"`
-	CompetencyIDs  []int64       `json:"competency_ids"`
-	ElementIDs     []int64       `json:"element_ids"`
-	Rubric         RubricInput   `json:"rubric"`
-	Publish        bool          `json:"publish"`
+	// Kind is "integration" (the default), "project" or "practical"; a project carries its brief in Project and a
+	// practical in Practical.
+	Kind           string          `json:"kind"`
+	Project        *ProjectInput   `json:"project"`
+	Practical      *PracticalInput `json:"practical"`
+	SchoolID       *int64          `json:"school_id"`
+	Title          string          `json:"title"`
+	Framing        string          `json:"framing"`
+	ClassLevelID   int64           `json:"class_level_id"`
+	SubjectID      int64           `json:"subject_id"`
+	TermID         *int64          `json:"term_id"`
+	Scenario       string          `json:"scenario"`
+	SupportingInfo string          `json:"supporting_info"`
+	Tasks          []string        `json:"tasks"`
+	ExpectedOutput string          `json:"expected_output"`
+	Materials      string          `json:"materials"`
+	Minutes        *int32          `json:"minutes"`
+	EvidenceKinds  []string        `json:"evidence_kinds"`
+	TeacherNotes   string          `json:"teacher_notes"`
+	AllowRevision  *bool           `json:"allow_revision"`
+	DueAt          *time.Time      `json:"due_at"`
+	TopicIDs       []int64         `json:"topic_ids"`
+	CompetencyIDs  []int64         `json:"competency_ids"`
+	ElementIDs     []int64         `json:"element_ids"`
+	Rubric         RubricInput     `json:"rubric"`
+	Publish        bool            `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
@@ -158,6 +162,17 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		}
 		return in, nil
 	}
+	if kind == KindPractical {
+		practical, err := checkPractical(*in.Practical)
+		if err != nil {
+			return in, err
+		}
+		in.Practical = &practical
+		if in.Publish {
+			return in, publishablePractical(in)
+		}
+		return in, nil
+	}
 	if in.Publish {
 		return in, publishable(in)
 	}
@@ -194,12 +209,7 @@ func checkFields(in ActivityInput) error {
 			return bad("Keep each task step under %d characters.", maxTask)
 		}
 	}
-	for _, k := range in.EvidenceKinds {
-		if _, ok := evidenceNames[k]; !ok {
-			return bad("Choose the evidence from the list: written report, data and calculations, observations or a recommended solution.")
-		}
-	}
-	return nil
+	return checkEvidenceKinds(in.Kind, in.EvidenceKinds)
 }
 
 func checkRubric(in RubricInput, activityTitle string, outcomes []int64) (RubricInput, error) {
@@ -346,11 +356,13 @@ type CriterionResult struct {
 	Comment     string `json:"comment"`
 }
 
-// AssessmentInput is a teacher's assessment of an attempt: assessed, or returned for improvement.
+// AssessmentInput is a teacher's assessment of an attempt: assessed, or returned for improvement. A practical's
+// assessment may record how the teacher saw it done (CheckVerification).
 type AssessmentInput struct {
-	Outcome  string            `json:"outcome"`
-	Feedback string            `json:"feedback"`
-	Criteria []CriterionResult `json:"criteria"`
+	Outcome      string             `json:"outcome"`
+	Feedback     string             `json:"feedback"`
+	Criteria     []CriterionResult  `json:"criteria"`
+	Verification *VerificationInput `json:"verification"`
 }
 
 // CheckAssessment needs a level for every criterion of the rubric, marks only where the criterion has them, and

@@ -1369,6 +1369,24 @@ type PastPaper struct {
 	PaperLabel   string
 }
 
+type PracticalBrief struct {
+	ActivityID  int64
+	Objectives  []string
+	Preparation string
+	Safety      string
+	Supervision string
+	Alternative string
+}
+
+type PracticalVerification struct {
+	AttemptID       int64
+	Method          string
+	AlternativeUsed bool
+	Note            string
+	VerifiedBy      pgtype.Int8
+	VerifiedAt      pgtype.Timestamptz
+}
+
 type PracticeAttempt struct {
 	ID        int64
 	UserID    int64

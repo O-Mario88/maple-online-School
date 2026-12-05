@@ -161,12 +161,12 @@ ORDER BY a.updated_at DESC, a.id DESC
 LIMIT 200;
 
 -- name: LearnerActivities :many
--- A class and subject's activities the learner may see, with their attempt's status ('' before they start).
+-- A class and subject's activities of one kind the learner may see, with their attempt's status ('' before they start).
 SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, cardinality(a.tasks)::int AS steps,
        coalesce(at.status, '')::text AS attempt_status
 FROM learning_activities a
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id)
-WHERE a.kind = 'integration' AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
+WHERE a.kind = sqlc.arg(kind) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC;
@@ -174,7 +174,7 @@ ORDER BY a.published_at DESC NULLS LAST, a.id DESC;
 -- name: LearnerMayOpen :one
 SELECT EXISTS (
     SELECT 1 FROM learning_activities a
-    WHERE a.id = sqlc.arg(id) AND a.kind = sqlc.arg(kind) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
+    WHERE a.id = sqlc.arg(id) AND a.kind = ANY(sqlc.arg(kinds)::text[]) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id))))
       AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
@@ -211,15 +211,16 @@ WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1;
 SELECT criterion_id, level, marks, comment FROM activity_assessment_criteria WHERE assessment_id = $1;
 
 -- name: WaitingAttempts :many
--- Submitted attempts of Activities of Integration a teacher may assess, oldest first (a project's wait by team).
-SELECT at.id, at.activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
+-- Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
+-- wait by team).
+SELECT at.id, at.activity_id, a.kind, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
        u.full_name::text AS learner_name, at.submitted_at, at.submissions
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 JOIN accounts_user u ON u.id = at.learner_id
-WHERE at.status = 'submitted' AND a.kind = 'integration'
+WHERE at.status = 'submitted' AND a.kind IN ('integration', 'practical')
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
               WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))

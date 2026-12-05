@@ -21,8 +21,11 @@ func groupsNeedASchool(in ActivityInput, who owner) error {
 	return nil
 }
 
-// writeBrief stores a project's brief and milestones (an Activity of Integration has none).
+// writeBrief stores a project's brief and milestones, or a practical's brief (an Activity of Integration has none).
 func writeBrief(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInput) error {
+	if in.Kind == KindPractical {
+		return writePracticalBrief(ctx, q, id, in.Practical)
+	}
 	if in.Kind != KindProject {
 		return nil
 	}

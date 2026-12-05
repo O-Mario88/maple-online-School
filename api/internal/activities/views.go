@@ -92,8 +92,10 @@ type Activity struct {
 	Outcomes         []Outcome  `json:"outcomes"`
 	Elements         []Element  `json:"elements"`
 	Rubric           Rubric     `json:"rubric"`
-	// Project is a project's brief and milestones; null for an Activity of Integration.
+	// Project is a project's brief and milestones; null for any other kind.
 	Project *ProjectBrief `json:"project"`
+	// Practical is a practical's brief; null for any other kind.
+	Practical *PracticalBrief `json:"practical"`
 }
 
 // Summary is an activity in a subject's list, with the learner's status ("" before they start). An archived activity
@@ -132,6 +134,8 @@ type Attempt struct {
 	SavedAt        time.Time                `json:"saved_at"`
 	SubmittedAt    *time.Time               `json:"submitted_at"`
 	Assessment     *Assessment              `json:"assessment"`
+	// Verification is how a teacher saw a practical done; null until one is recorded, and for any other kind.
+	Verification *Verification `json:"verification"`
 }
 
 // LearnerView is an activity as a learner opens it, with their attempt (null before they start).
@@ -154,10 +158,11 @@ type StaffSummary struct {
 	Waiting     int64     `json:"waiting"`
 }
 
-// WaitingAttempt is submitted work a teacher may assess.
+// WaitingAttempt is submitted work a teacher may assess: an Activity of Integration or a practical.
 type WaitingAttempt struct {
 	ID          int64      `json:"id"`
 	Activity    int64      `json:"activity"`
+	Kind        string     `json:"kind"`
 	Title       string     `json:"title"`
 	ClassName   string     `json:"class_name"`
 	SubjectName string     `json:"subject_name"`
@@ -274,10 +279,14 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	for _, e := range elements {
 		out.Elements = append(out.Elements, Element{ID: e.ID, Kind: e.Kind, Code: e.Code, Name: e.Name})
 	}
-	if out.Kind == KindProject {
-		if out.Project, err = loadBrief(ctx, q, id); err != nil {
-			return Activity{}, err
-		}
+	switch out.Kind {
+	case KindProject:
+		out.Project, err = loadBrief(ctx, q, id)
+	case KindPractical:
+		out.Practical, err = loadPracticalBrief(ctx, q, id)
+	}
+	if err != nil {
+		return Activity{}, err
 	}
 	return out, nil
 }
@@ -324,6 +333,11 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 	if err := json.Unmarshal(a.SelfAssessment, &out.SelfAssessment); err != nil {
 		return Attempt{}, fmt.Errorf("attempt self-assessment: %w", err)
 	}
+	verification, err := loadVerification(ctx, q, a.ID)
+	if err != nil {
+		return Attempt{}, err
+	}
+	out.Verification = verification
 	if a.Status != "returned" && a.Status != "assessed" {
 		return out, nil
 	}

@@ -1,3 +1,4 @@
+import { emptyPractical } from './practical-form';
 import { emptyProject } from './project-form';
 import { addCriterion, emptyForm, formFromActivity, formProblems, type ActivityForm, toActivityInput } from './activity-form';
 
@@ -31,6 +32,7 @@ describe('the Activity of Integration form', () => {
     expect(toActivityInput(filled(), true, null)).toEqual({
       kind: 'integration',
       project: null,
+      practical: null,
       school_id: null,
       title: 'Sharing water fairly',
       framing: 'Use fractions',
@@ -100,6 +102,7 @@ describe('the Activity of Integration form', () => {
     const form = formFromActivity({
       kind: 'integration',
       project: null,
+      practical: null,
       title: 'T',
       framing: 'F',
       class_level_id: 6,
@@ -128,6 +131,7 @@ describe('the Activity of Integration form', () => {
     expect(form).toEqual({
       kind: 'integration',
       project: emptyProject(),
+      practical: emptyPractical(),
       title: 'T',
       framing: 'F',
       classLevel: 6,

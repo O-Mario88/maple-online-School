@@ -65,14 +65,28 @@ export const SHELVES = [
   { key: 'worksheets', label: 'Worksheets' },
   { key: 'topics', label: 'Topic Explorer' },
   { key: 'activities', label: 'Activities of Integration' },
+  { key: 'practicals', label: 'Practicals' },
   { key: 'projects', label: 'Project Work' },
 ] as const;
 export type ShelfKey = (typeof SHELVES)[number]['key'];
 type Shelf = (typeof SHELVES)[number];
 
-/** The subject's tabs: Activities of Integration and Project Work only once it has some (docs/curriculum-cbc.md §9, 5a and 5b). */
-export function shelvesFor(activities: number, projects = 0): readonly Shelf[] {
-  return SHELVES.filter((s) => (s.key !== 'activities' || activities > 0) && (s.key !== 'projects' || projects > 0));
+/** How many Activities of Integration, practicals and projects a subject's class has. */
+export interface WorkCounts {
+  activities?: number;
+  practicals?: number;
+  projects?: number;
+}
+
+/** Tabs a subject has only once it has some of that work (docs/curriculum-cbc.md §9, 5a to 5c). */
+const ONLY_WITH_WORK: Readonly<Partial<Record<ShelfKey, keyof WorkCounts>>> = { activities: 'activities', practicals: 'practicals', projects: 'projects' };
+
+/** The subject's tabs: Activities of Integration, Practicals and Project Work only once it has some. */
+export function shelvesFor(work: WorkCounts = {}): readonly Shelf[] {
+  return SHELVES.filter((s) => {
+    const needs = ONLY_WITH_WORK[s.key];
+    return !needs || (work[needs] ?? 0) > 0;
+  });
 }
 
 const SHELF_OF: Readonly<Record<string, ShelfKey>> = { video: 'videos', notes: 'notes', worksheet: 'worksheets', assignment: 'worksheets' };
@@ -86,10 +100,10 @@ export const isDigitalBook = (contentType: string) => contentType === 'textbook'
 type Param = string | string[] | undefined;
 const one = (p: Param) => (typeof p === 'string' ? p : undefined);
 
-/** The tab in the address, when it is one of the subject's shelves (Activities of Integration and Project Work only once it has some). */
-export function parseShelf(param: Param, activities = 0, projects = 0): ShelfKey | null {
+/** The tab in the address, when it is one of the subject's shelves (its work's tabs only once it has some). */
+export function parseShelf(param: Param, work: WorkCounts = {}): ShelfKey | null {
   const key = one(param);
-  return shelvesFor(activities, projects).find((s) => s.key === key)?.key ?? null;
+  return shelvesFor(work).find((s) => s.key === key)?.key ?? null;
 }
 
 /** The topic in the address, when it is one of the subject's. */

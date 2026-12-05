@@ -1,7 +1,8 @@
 /**
  * Create Assignment for an Activity of Integration (`/teach/assignments/new?type=integration`, docs/curriculum-cbc.md
- * §9, part 5a) or a project (`?type=project`, part 5b): the class and subject from Maple's programme, the situation
- * and what learners do (for a project, its problem, brief and milestones), the topics and outcomes it integrates with
+ * §9, part 5a), a project (`?type=project`, part 5b) or a practical (`?type=practical`, part 5c): the class and subject
+ * from Maple's programme, the situation and what learners do (for a project, its problem, brief and milestones; for a
+ * practical, its objectives, safety, supervision and procedure), the topics and outcomes it integrates with
  * the framework's generic skills and cross-cutting issues, and the rubric. A draft keeps what is there so far;
  * publishing needs the whole brief, and a published group project gains its Groups. `&activity=ID` reopens one.
  */
@@ -24,6 +25,7 @@ import { EVIDENCE_KINDS, emptyForm, formFromActivity, formProblems, toActivityIn
 import { useActivityWriting, useStaffActivity, useTopicOutcomes, type Outcome } from './activities-api';
 import { Pick, TextList } from './FormParts';
 import { ProjectPlanCard, ProjectProblemCard, ProjectWorkingCard } from './ProjectBriefCards';
+import { PracticalAimCard, PracticalProcedureCard, PracticalSafetyCard } from './PracticalBriefCards';
 import { ProjectGroupsCard } from './ProjectGroupsCard';
 import { RubricEditor } from './RubricEditor';
 
@@ -33,13 +35,15 @@ const TITLE = 'Create Assignment';
 const SUBTITLES: Readonly<Record<ActivityKind, string>> = {
   integration: 'Activity of Integration: a real-life situation learners work through using what a topic taught them',
   project: 'Project: an extended investigation learners plan, carry out in milestones and report on',
+  practical: 'Practical: hands-on work learners carry out safely, record and explain, verified by a teacher who saw it done',
 };
 /** Where publishing or archiving takes the teacher: Marking's tab for the kind. */
 const MARKING: Readonly<Record<ActivityKind, Href>> = {
   integration: '/teach/grading?tab=activities' as Href,
   project: '/teach/grading?tab=projects' as Href,
+  practical: '/teach/grading?tab=activities&kind=practical' as Href,
 };
-const NOUN: Readonly<Record<ActivityKind, string>> = { integration: 'Activity', project: 'Project' };
+const NOUN: Readonly<Record<ActivityKind, string>> = { integration: 'Activity', project: 'Project', practical: 'Practical' };
 
 export function ActivityBuilder({ editing, kind }: { editing: number | null; kind: ActivityKind }) {
   const existing = useStaffActivity(editing);
@@ -133,6 +137,12 @@ function BuilderForm({ saved, kind }: { saved: StaffActivity | null; kind: Activ
           <ProjectProblemCard form={form} set={set} />
           <ProjectPlanCard form={form} set={set} />
           <ProjectWorkingCard form={form} set={set} />
+        </>
+      ) : kind === 'practical' ? (
+        <>
+          <PracticalAimCard form={form} set={set} />
+          <PracticalSafetyCard form={form} set={set} />
+          <PracticalProcedureCard form={form} set={set} />
         </>
       ) : (
         <IntegrationCards form={form} set={set} />

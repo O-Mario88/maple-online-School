@@ -26,9 +26,14 @@ func New(pool *pgxpool.Pool) *Service { return &Service{store: &store{pool: pool
 // Resolve answers a learner's request for one of their subjects, or has answered it (404) when it is not theirs.
 type Resolve func(w http.ResponseWriter, r *http.Request) (Place, bool)
 
-// ForSubject is the subject's activities the learner may see.
+// ForSubject is the subject's Activities of Integration the learner may see.
 func (s *Service) ForSubject(ctx context.Context, p Place) ([]Summary, error) {
-	return s.store.forSubject(ctx, p)
+	return s.store.forSubject(ctx, p, KindIntegration)
+}
+
+// PracticalsFor is the subject's practicals the learner may see.
+func (s *Service) PracticalsFor(ctx context.Context, p Place) ([]Summary, error) {
+	return s.store.forSubject(ctx, p, KindPractical)
 }
 
 // MountStaff registers the routes teachers and platform admins use. r already requires a signed-in person.

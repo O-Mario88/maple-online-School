@@ -710,14 +710,15 @@ SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, c
        coalesce(at.status, '')::text AS attempt_status
 FROM learning_activities a
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = $1
-WHERE a.kind = 'integration' AND a.class_level_id = $2 AND a.subject_id = $3
+WHERE a.kind = $2 AND a.class_level_id = $3 AND a.subject_id = $4
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
-  AND (a.origin = 'maple' OR a.institution_id = ANY($4::bigint[]))
+  AND (a.origin = 'maple' OR a.institution_id = ANY($5::bigint[]))
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC
 `
 
 type LearnerActivitiesParams struct {
 	LearnerID    int64
+	Kind         string
 	ClassLevelID int64
 	SubjectID    int64
 	Schools      []int64
@@ -735,10 +736,11 @@ type LearnerActivitiesRow struct {
 	AttemptStatus string
 }
 
-// A class and subject's activities the learner may see, with their attempt's status (” before they start).
+// A class and subject's activities of one kind the learner may see, with their attempt's status (” before they start).
 func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesParams) ([]LearnerActivitiesRow, error) {
 	rows, err := q.db.Query(ctx, learnerActivities,
 		arg.LearnerID,
+		arg.Kind,
 		arg.ClassLevelID,
 		arg.SubjectID,
 		arg.Schools,
@@ -804,7 +806,7 @@ func (q *Queries) LearnerAttempt(ctx context.Context, arg LearnerAttemptParams) 
 const learnerMayOpen = `-- name: LearnerMayOpen :one
 SELECT EXISTS (
     SELECT 1 FROM learning_activities a
-    WHERE a.id = $1 AND a.kind = $2 AND a.class_level_id = $3 AND a.subject_id = $4
+    WHERE a.id = $1 AND a.kind = ANY($2::text[]) AND a.class_level_id = $3 AND a.subject_id = $4
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5)))
       AND (a.origin = 'maple' OR a.institution_id = ANY($6::bigint[]))
@@ -813,7 +815,7 @@ SELECT EXISTS (
 
 type LearnerMayOpenParams struct {
 	ID           int64
-	Kind         string
+	Kinds        []string
 	ClassLevelID int64
 	SubjectID    int64
 	LearnerID    int64
@@ -823,7 +825,7 @@ type LearnerMayOpenParams struct {
 func (q *Queries) LearnerMayOpen(ctx context.Context, arg LearnerMayOpenParams) (bool, error) {
 	row := q.db.QueryRow(ctx, learnerMayOpen,
 		arg.ID,
-		arg.Kind,
+		arg.Kinds,
 		arg.ClassLevelID,
 		arg.SubjectID,
 		arg.LearnerID,
@@ -1252,14 +1254,14 @@ func (q *Queries) UpdateRubric(ctx context.Context, arg UpdateRubricParams) erro
 }
 
 const waitingAttempts = `-- name: WaitingAttempts :many
-SELECT at.id, at.activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
+SELECT at.id, at.activity_id, a.kind, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
        u.full_name::text AS learner_name, at.submitted_at, at.submissions
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 JOIN accounts_user u ON u.id = at.learner_id
-WHERE at.status = 'submitted' AND a.kind = 'integration'
+WHERE at.status = 'submitted' AND a.kind IN ('integration', 'practical')
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
               WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY($1::bigint[])
                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
@@ -1270,6 +1272,7 @@ LIMIT 200
 type WaitingAttemptsRow struct {
 	ID          int64
 	ActivityID  int64
+	Kind        string
 	Title       string
 	ClassName   string
 	SubjectName string
@@ -1279,7 +1282,8 @@ type WaitingAttemptsRow struct {
 	Submissions int32
 }
 
-// Submitted attempts of Activities of Integration a teacher may assess, oldest first (a project's wait by team).
+// Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
+// wait by team).
 func (q *Queries) WaitingAttempts(ctx context.Context, schools []int64) ([]WaitingAttemptsRow, error) {
 	rows, err := q.db.Query(ctx, waitingAttempts, schools)
 	if err != nil {
@@ -1292,6 +1296,7 @@ func (q *Queries) WaitingAttempts(ctx context.Context, schools []int64) ([]Waiti
 		if err := rows.Scan(
 			&i.ID,
 			&i.ActivityID,
+			&i.Kind,
 			&i.Title,
 			&i.ClassName,
 			&i.SubjectName,

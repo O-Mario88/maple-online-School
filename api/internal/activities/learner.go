@@ -25,13 +25,16 @@ func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, err
 	return ids, nil
 }
 
-// forSubject is the subject's activities the learner may see, with their status in each.
-func (s *store) forSubject(ctx context.Context, p Place) ([]Summary, error) {
+// workKinds are the kinds a learner works on alone through the activity endpoints; a project has its own.
+var workKinds = []string{KindIntegration, KindPractical}
+
+// forSubject is the subject's activities of a kind the learner may see, with their status in each.
+func (s *store) forSubject(ctx context.Context, p Place, kind string) ([]Summary, error) {
 	schools, err := s.learnerSchools(ctx, p.Learner)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).LearnerActivities(ctx, dbgen.LearnerActivitiesParams{LearnerID: p.Learner, ClassLevelID: p.ClassLevel,
+	rows, err := dbgen.New(s.pool).LearnerActivities(ctx, dbgen.LearnerActivitiesParams{Kind: kind, LearnerID: p.Learner, ClassLevelID: p.ClassLevel,
 		SubjectID: p.Subject, Schools: schools})
 	if err != nil {
 		return nil, fmt.Errorf("learner activities: %w", err)
@@ -44,13 +47,13 @@ func (s *store) forSubject(ctx context.Context, p Place) ([]Summary, error) {
 	return out, nil
 }
 
-// mayOpen says whether the learner may open the activity of this kind in this subject.
-func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64, kind string) error {
+// mayOpen says whether the learner may open the activity, of one of these kinds, in this subject.
+func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64, kinds ...string) error {
 	schools, err := s.learnerSchools(ctx, p.Learner)
 	if err != nil {
 		return err
 	}
-	ok, err := q.LearnerMayOpen(ctx, dbgen.LearnerMayOpenParams{ID: id, Kind: kind, ClassLevelID: p.ClassLevel, SubjectID: p.Subject,
+	ok, err := q.LearnerMayOpen(ctx, dbgen.LearnerMayOpenParams{ID: id, Kinds: kinds, ClassLevelID: p.ClassLevel, SubjectID: p.Subject,
 		LearnerID: p.Learner, Schools: schools})
 	if err != nil {
 		return fmt.Errorf("learner may open: %w", err)
@@ -86,7 +89,7 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 
 func (s *store) open(ctx context.Context, p Place, id int64) (LearnerView, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayOpen(ctx, q, p, id, KindIntegration); err != nil {
+	if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
 		return LearnerView{}, err
 	}
 	return s.view(ctx, q, p, id)
@@ -97,7 +100,7 @@ func (s *store) change(ctx context.Context, p Place, id int64, fn func(q *dbgen.
 	var out LearnerView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id, KindIntegration); err != nil {
+		if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
 			return err
 		}
 		a, err := loadActivity(ctx, q, id)
@@ -186,7 +189,7 @@ func (s *store) reflect(ctx context.Context, p Place, id int64, text string) (Le
 	var out LearnerView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id, KindIntegration); err != nil {
+		if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
 			return err
 		}
 		if err := saveReflection(ctx, q, id, p.Learner, text); err != nil {

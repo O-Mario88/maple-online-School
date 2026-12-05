@@ -10,6 +10,7 @@ import (
 const (
 	KindIntegration = "integration"
 	KindProject     = "project"
+	KindPractical   = "practical"
 )
 
 // projectTypes are the kinds of project a teacher chooses from (§29).
@@ -80,17 +81,27 @@ func (p ProjectInput) NeedsProposal() bool { return p.ProposalRequired == nil ||
 func checkKind(in ActivityInput) (string, error) {
 	switch in.Kind {
 	case "", KindIntegration:
+		if in.Practical != nil {
+			return "", bad("Only a practical has a practical's brief.")
+		}
 		return KindIntegration, nil
 	case KindProject:
 		switch {
 		case in.Project == nil:
 			return "", bad("Give the project's brief.")
+		case in.Practical != nil:
+			return "", bad("Only a practical has a practical's brief.")
 		case len(nonBlank(in.Tasks)) > 0 || len(in.EvidenceKinds) > 0 || in.Minutes != nil:
 			return "", bad("A project has milestones, not task steps, evidence kinds or minutes.")
 		}
 		return KindProject, nil
+	case KindPractical:
+		if in.Practical == nil || in.Project != nil {
+			return "", bad("Give the practical's brief, and no project brief.")
+		}
+		return KindPractical, nil
 	}
-	return "", bad("Choose an Activity of Integration or a project.")
+	return "", bad("Choose an Activity of Integration, a project or a practical.")
 }
 
 func checkProject(p ProjectInput) (ProjectInput, error) {

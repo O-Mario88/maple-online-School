@@ -20,6 +20,7 @@ const activity: Activity = {
   id: ID,
   kind: 'integration',
   project: null,
+  practical: null,
   title: 'Sharing the borehole water fairly',
   framing: 'Use fractions to decide how a village shares its water each day.',
   class_level_id: 6,
@@ -151,7 +152,7 @@ export function sampleActivityResponse(rest: string, method: string, body: BodyI
   const tail = m[2];
   if (tail === '' && method === 'GET') return view();
   if (tail === 'attempt/' && method === 'POST') {
-    attempt ??= { id: 1, status: 'in_progress', plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), submitted_at: null, assessment: null };
+    attempt ??= { id: 1, status: 'in_progress', verification: null, plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), submitted_at: null, assessment: null };
     return view();
   }
   return attempt ? change(tail, method, body, attempt) : notHere();

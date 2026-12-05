@@ -11,7 +11,7 @@ import (
 )
 
 // evidenceSource is how competency evidence names the kind of activity it came from.
-var evidenceSource = map[string]string{KindIntegration: "activity_of_integration", KindProject: "project"}
+var evidenceSource = map[string]string{KindIntegration: "activity_of_integration", KindProject: "project", KindPractical: "practical"}
 
 // Milestone is one of a project's milestones.
 type Milestone struct {

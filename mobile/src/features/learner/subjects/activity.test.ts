@@ -1,4 +1,4 @@
-import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, missingEvidence, parseActivity, toAttemptInput, type ActivitySummary } from './activity';
+import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, missingEvidence, parseActivity, toAttemptInput, type ActivitySummary, verificationLine } from './activity';
 
 const summary = (over: Partial<ActivitySummary> = {}): ActivitySummary => ({
   id: 7,
@@ -27,6 +27,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   id: 7,
   kind: 'integration',
   project: null,
+  practical: null,
   title: 'Sharing water fairly',
   framing: '',
   class_level_id: 6,
@@ -63,6 +64,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
 const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   id: 3,
   status: 'in_progress',
+  verification: null,
   plan: 'Count people first.',
   response: '',
   evidence: { data_calculations: { text: '600 ÷ 40 = 15' } },
@@ -82,6 +84,16 @@ describe('words for an Activity of Integration', () => {
     expect(EVIDENCE_LABELS.recommended_solution).toBe('Recommended solution');
     expect(LEVEL_LABELS.further_practice).toBe('Further practice recommended');
     expect(LEVEL_LABELS.demonstrating).toBe('Demonstrating competency');
+  });
+  it('names what a practical records, with what each asks', () => {
+    expect(EVIDENCE_LABELS.analysis).toBe('Analysis');
+    expect(EVIDENCE_LABELS.conclusion).toBe('Conclusion');
+  });
+  it('says how and by whom a practical was verified, and nothing before it is', () => {
+    expect(verificationLine(null)).toBe('');
+    const seen = { method: 'in_person' as const, alternative_used: false, note: '', verified_by: 'Ms Nakato', verified_at: '2026-12-03T09:00:00Z' };
+    expect(verificationLine(seen)).toBe('Verified in person by Ms Nakato, 3 Dec 2026');
+    expect(verificationLine({ ...seen, method: 'live_lesson', verified_by: '' })).toBe('Verified in a live lesson by your teacher, 3 Dec 2026');
   });
 
   it('badges where the learner is, and nothing before they start', () => {

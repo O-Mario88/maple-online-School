@@ -13047,6 +13047,8 @@ export interface components {
         };
         LearnerSubjectPage: {
             subject: components["schemas"]["LearnerSubject"];
+            /** @description The subject's practical activities the learner may see, newest first */
+            practicals: components["schemas"]["LearnerActivitySummary"][];
             /** @description The subject's Activities of Integration the learner may see, newest first */
             activities: components["schemas"]["LearnerActivitySummary"][];
             /** @description The subject's projects the learner may see, newest first */
@@ -13086,8 +13088,48 @@ export interface components {
          * @enum {string}
          */
         ActivityLevel: "further_practice" | "developing" | "demonstrating";
-        /** @enum {string} */
-        ActivityEvidenceKind: "written_report" | "data_calculations" | "observations" | "recommended_solution";
+        /**
+         * @description An Activity of Integration asks for written_report, data_calculations, observations or recommended_solution; a practical for observations, data_calculations, analysis or conclusion.
+         * @enum {string}
+         */
+        ActivityEvidenceKind: "written_report" | "data_calculations" | "observations" | "recommended_solution" | "analysis" | "conclusion";
+        /** @description A practical's brief (§30). On the activity, tasks are the procedure and materials what learners need. A supervised practical is assessed only once a teacher records how they saw it done. */
+        PracticalBrief: {
+            objectives: string[];
+            preparation: string;
+            safety: string;
+            /** @enum {string} */
+            supervision: "supervised" | "independent";
+            /** @description Another way to do it for a learner who cannot do it as written */
+            alternative: string;
+        };
+        PracticalBriefInput: {
+            objectives?: string[];
+            preparation?: string;
+            safety?: string;
+            /**
+             * @description Defaults to supervised
+             * @enum {string}
+             */
+            supervision?: "supervised" | "independent";
+            alternative?: string;
+        };
+        /** @description How a teacher saw a learner carry out a practical. A video alone is never proof. */
+        PracticalVerification: {
+            /** @enum {string} */
+            method: "in_person" | "live_lesson";
+            alternative_used: boolean;
+            note: string;
+            verified_by: string;
+            /** Format: date-time */
+            verified_at: string;
+        };
+        PracticalVerificationInput: {
+            /** @enum {string} */
+            method: "in_person" | "live_lesson";
+            alternative_used?: boolean;
+            note?: string;
+        };
         ActivityDescriptors: {
             further_practice: string;
             developing: string;
@@ -13106,13 +13148,14 @@ export interface components {
             descriptors: components["schemas"]["ActivityDescriptors"];
             max_marks: number | null;
         };
-        /** @description An Activity of Integration or a project (kind), a project with its brief in project (null otherwise). outcomes_verified stays false until the outcomes come from a syllabus Maple holds; a Maple activity is illustrative, and only an official rubric is a national one. */
+        /** @description An Activity of Integration, a project or a practical (kind), a project with its brief in project and a practical in practical (null otherwise). outcomes_verified stays false until the outcomes come from a syllabus Maple holds; a Maple activity is illustrative, and only an official rubric is a national one. */
         Activity: {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "integration" | "project";
+            kind: "integration" | "project" | "practical";
             project: components["schemas"]["ProjectBrief"] | null;
+            practical: components["schemas"]["PracticalBrief"] | null;
             title: string;
             framing: string;
             /** Format: int64 */
@@ -13186,9 +13229,11 @@ export interface components {
              * @description Defaults to integration; can't change once written
              * @enum {string}
              */
-            kind?: "integration" | "project";
-            /** @description A project's brief; needed for a project, ignored otherwise. A group project belongs to a school. */
+            kind?: "integration" | "project" | "practical";
+            /** @description A project's brief; needed for a project, ignored for an Activity of Integration. A group project belongs to a school. */
             project?: components["schemas"]["ProjectBriefInput"] | null;
+            /** @description A practical's brief; needed for a practical and refused for any other kind. */
+            practical?: components["schemas"]["PracticalBriefInput"] | null;
             /**
              * Format: int64
              * @description For a teacher in several schools
@@ -13235,7 +13280,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "integration" | "project";
+            kind: "integration" | "project" | "practical";
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -13282,6 +13327,8 @@ export interface components {
             id: number;
             /** @enum {string} */
             status: "in_progress" | "submitted" | "returned" | "assessed";
+            /** @description How a teacher saw a practical done; null until one is recorded, and for any other kind */
+            verification: components["schemas"]["PracticalVerification"] | null;
             plan: string;
             response: string;
             /** @description Keyed by evidence kind */
@@ -13333,6 +13380,8 @@ export interface components {
             id: number;
             /** Format: int64 */
             activity: number;
+            /** @enum {string} */
+            kind: "integration" | "practical";
             title: string;
             class_name: string;
             subject_name: string;
@@ -13354,6 +13403,8 @@ export interface components {
             outcome: "assessed" | "returned";
             feedback?: string;
             criteria: components["schemas"]["ActivityCriterionResult"][];
+            /** @description How the teacher saw a practical done, refused for any other kind. A supervised practical needs one, now or before, to be assessed. */
+            verification?: components["schemas"]["PracticalVerificationInput"] | null;
         };
         /** @enum {string} */
         ProjectType: "research" | "community" | "scientific_investigation" | "entrepreneurship" | "agricultural" | "technology_design" | "creative_arts" | "environmental";

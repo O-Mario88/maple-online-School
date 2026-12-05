@@ -6,6 +6,11 @@
  * in. Once a teacher returns or assesses it, their feedback and levels sit beside the learner's own view, returned
  * work can be improved and handed in again, and the learner writes a reflection. The activity sits in the address
  * (?activity=), so Back returns here.
+ *
+ * A practical (part 5c, spec §30) opens here too, from the subject's Practicals tab (?practical=): its objectives,
+ * preparation, safety precautions, procedure, what learners need and another way to do it come first, and the
+ * learner records their observations, data, analysis and conclusion. A teacher who saw it done verifies it, and
+ * the learner reads how and by whom.
  */
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
@@ -30,6 +35,7 @@ import {
   LEVELS,
   missingEvidence,
   toAttemptInput,
+  verificationLine,
 } from './activity';
 import { Heading } from './SubjectParts';
 import { useActivityWork, useLearnerActivity } from './subjects-api';
@@ -37,16 +43,20 @@ import { useActivityWork, useLearnerActivity } from './subjects-api';
 interface ActivityWorkspaceProps {
   subjectKey: string;
   activity: number;
+  /** Opened from the Practicals tab (?practical=) rather than Activities of Integration (?activity=). */
+  practical?: boolean;
 }
 
-export function ActivityWorkspace({ subjectKey, activity }: ActivityWorkspaceProps) {
+export function ActivityWorkspace({ subjectKey, activity, practical = false }: ActivityWorkspaceProps) {
   const view = useLearnerActivity(subjectKey, activity);
-  const back = <Button label="All activities" variant="tertiary" size="compact" onPress={() => router.setParams({ activity: undefined })} />;
-  if (view.isPending) return <Loading label="Loading the activity" />;
+  const leave = () => router.setParams(practical ? { practical: undefined } : { activity: undefined });
+  const back = <Button label={practical ? 'All practicals' : 'All activities'} variant="tertiary" size="compact" onPress={leave} />;
+  const icon = practical ? 'flask' : 'bulb';
+  if (view.isPending) return <Loading label={practical ? 'Loading the practical' : 'Loading the activity'} />;
   if (view.isError) {
     return (
       <View style={st.stack}>
-        <Heading icon="bulb" title="Activity of Integration" action={back} />
+        <Heading icon={icon} title={practical ? 'Practical' : 'Activity of Integration'} action={back} />
         <ErrorText message={view.error.message} />
         <View style={st.row}>
           <Button label="Try again" variant="secondary" size="compact" onPress={() => void view.refetch()} />
@@ -57,8 +67,8 @@ export function ActivityWorkspace({ subjectKey, activity }: ActivityWorkspacePro
   const { activity: a, attempt } = view.data;
   return (
     <View style={st.stack}>
-      <Heading icon="bulb" title={a.title} action={back} />
-      <Brief activity={a} attempt={attempt} />
+      <Heading icon={icon} title={a.title} action={back} />
+      {a.practical ? <PracticalBrief activity={a} brief={a.practical} attempt={attempt} /> : <Brief activity={a} attempt={attempt} />}
       <Rubric activity={a} />
       <Work key={`${attempt?.id ?? 0}-${attempt?.status ?? ''}`} subjectKey={subjectKey} activity={a} attempt={attempt} />
     </View>
@@ -134,6 +144,68 @@ function Brief({ activity: a, attempt }: { activity: ActivityDetail; attempt: Ac
   );
 }
 
+type PracticalDetail = NonNullable<ActivityDetail['practical']>;
+
+/** What a practical asks, in the order a learner meets it: why, getting ready, staying safe, then the procedure. */
+function PracticalBrief({ activity: a, brief, attempt }: { activity: ActivityDetail; brief: PracticalDetail; attempt: ActivityAttempt | null }) {
+  const badge = attemptBadge(attempt?.status ?? '');
+  const facts = [a.subject_name, a.class_name, a.minutes ? `About ${a.minutes} minutes` : '', a.due_at ? `Due ${dayMonthYear(a.due_at)}` : '', a.origin === 'school' ? a.school_name : ''].filter(Boolean).join(' · ');
+  return (
+    <View style={st.stack}>
+      <View style={st.band}>
+        <View style={st.badges}>
+          <Badge label="Practical" tone="info" />
+          <Badge label={brief.supervision === 'supervised' ? 'With your teacher' : 'On your own'} tone="neutral" />
+          {a.origin === 'maple' ? <Badge label="Illustrative Maple practical" tone="neutral" /> : null}
+          {a.status === 'archived' ? <Badge label="Closed" tone="neutral" /> : null}
+          {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+        </View>
+        {a.framing ? <Type role="body">{a.framing}</Type> : null}
+        <Type role="meta">{facts}</Type>
+      </View>
+      <Block title="What you will find out">
+        {brief.objectives.map((o, i) => (
+          <Bullet key={i} text={o} />
+        ))}
+        {a.scenario ? <Type role="bodySecondary">{a.scenario}</Type> : null}
+      </Block>
+      <Banner tone="warning" title="Stay safe" body={brief.safety} />
+      {brief.supervision === 'supervised' ? <Type role="meta">Carry this out with your teacher watching, in class or in a live lesson. They record that they saw it done.</Type> : null}
+      {a.materials || brief.preparation ? (
+        <Block title="Before you start">
+          {a.materials ? <Answer label="You will need" text={a.materials} /> : null}
+          {brief.preparation ? <Answer label="Preparation" text={brief.preparation} /> : null}
+        </Block>
+      ) : null}
+      <Block title="Procedure">
+        {a.tasks.map((task, i) => (
+          <View key={i} style={st.step}>
+            <View style={st.stepNumber}>
+              <Type role="label" tone="onDark">
+                {String(i + 1)}
+              </Type>
+            </View>
+            <Type role="body" style={st.grow}>
+              {task}
+            </Type>
+          </View>
+        ))}
+      </Block>
+      {brief.alternative ? (
+        <Block title="Another way to do it">
+          <Type role="bodySecondary">{brief.alternative}</Type>
+          <Type role="meta">If you cannot do the practical as written, do it this way and tell your teacher.</Type>
+        </Block>
+      ) : null}
+      <Block title="What to record">
+        {a.evidence_kinds.map((k) => (
+          <Bullet key={k} text={`${EVIDENCE_LABELS[k]}: ${EVIDENCE_PROMPTS[k]}`} />
+        ))}
+      </Block>
+    </View>
+  );
+}
+
 /** How the work is assessed: each criterion with what to look for at each of Maple's levels. */
 export function Rubric({ activity: a }: { activity: ActivityDetail }) {
   if (a.rubric.criteria.length === 0) return null;
@@ -143,7 +215,7 @@ export function Rubric({ activity: a }: { activity: ActivityDetail }) {
       {a.rubric.criteria.map((c) => (
         <View key={c.id} style={st.criterion}>
           <View style={st.badges}>
-            <Type role="label" style={st.grow}>
+            <Type role="label" style={st.name}>
               {c.name}
             </Type>
             {c.max_marks ? <Type role="meta">{`${c.max_marks} marks`}</Type> : null}
@@ -177,15 +249,19 @@ function Work({ subjectKey, activity: a, attempt }: WorkProps) {
   const [draft, setDraft] = useState<ActivityDraft>(() => draftOf(a, attempt));
   const editable = canChange(a, attempt);
   const failed = [work.start, work.save, work.submit, work.reflect].find((m) => m.isError)?.error?.message ?? null;
+  const practical = a.kind === 'practical';
+  const yours = practical ? 'Your record' : 'Your work';
 
   if (!attempt) {
-    if (!editable) return <Type role="bodySecondary">This activity is closed.</Type>;
+    if (!editable) return <Type role="bodySecondary">{practical ? 'This practical is closed.' : 'This activity is closed.'}</Type>;
     return (
-      <Block title="Your work">
-        <Type role="bodySecondary">Read the situation and the rubric, then start. Your work saves as a draft until you hand it in.</Type>
+      <Block title={yours}>
+        <Type role="bodySecondary">
+          {practical ? 'Read the safety precautions, the procedure and the rubric, then start. Your record saves as a draft until you hand it in.' : 'Read the situation and the rubric, then start. Your work saves as a draft until you hand it in.'}
+        </Type>
         <ErrorText message={failed} />
         <View style={st.row}>
-          <Button label="Start Activity" icon="arrowRight" onPress={() => work.start.mutateAsync()} />
+          <Button label={practical ? 'Start Practical' : 'Start Activity'} icon="arrowRight" onPress={() => work.start.mutateAsync()} />
         </View>
       </Block>
     );
@@ -199,11 +275,12 @@ function Work({ subjectKey, activity: a, attempt }: WorkProps) {
   };
   return (
     <View style={st.stack}>
+      {attempt.verification ? <Banner tone="good" title={verificationLine(attempt.verification)} body={[attempt.verification.alternative_used ? 'You did it the other way.' : '', attempt.verification.note].filter(Boolean).join(' ') || undefined} /> : null}
       <Feedback activity={a} attempt={attempt} />
       {editable ? (
-        <Block title={attempt.status === 'returned' ? 'Improve and hand in again' : 'Your work'}>
-          <Field label="Your plan" hint="How you will tackle the steps." multiline value={draft.plan} onChangeText={(plan) => setDraft({ ...draft, plan })} />
-          <Field label="Your response" hint="Work through the steps here." multiline value={draft.response} onChangeText={(response) => setDraft({ ...draft, response })} />
+        <Block title={attempt.status === 'returned' ? 'Improve and hand in again' : yours}>
+          {practical ? null : <Field label="Your plan" hint="How you will tackle the steps." multiline value={draft.plan} onChangeText={(plan) => setDraft({ ...draft, plan })} />}
+          {practical ? null : <Field label="Your response" hint="Work through the steps here." multiline value={draft.response} onChangeText={(response) => setDraft({ ...draft, response })} />}
           {a.evidence_kinds.map((k) => (
             <Field key={k} label={EVIDENCE_LABELS[k]} hint={EVIDENCE_PROMPTS[k]} multiline value={draft.evidence[k] ?? ''} onChangeText={(text) => setDraft({ ...draft, evidence: { ...draft.evidence, [k]: text } })} />
           ))}
@@ -258,8 +335,8 @@ function Submitted({ activity: a, attempt }: { activity: ActivityDetail; attempt
   return (
     <View style={st.stack}>
       {attempt.status === 'submitted' ? <Banner tone="info" title={when ? `Handed in ${when}` : 'Handed in'} body="Your teacher assesses it against the rubric above. You can read your work here meanwhile." /> : null}
-      {attempt.status === 'in_progress' && a.status !== 'published' ? <Banner tone="warning" title="This activity is closed" body="Your work stays here to read." /> : null}
-      <Block title="Your work">
+      {attempt.status === 'in_progress' && a.status !== 'published' ? <Banner tone="warning" title={a.kind === 'practical' ? 'This practical is closed' : 'This activity is closed'} body="Your work stays here to read." /> : null}
+      <Block title={a.kind === 'practical' ? 'Your record' : 'Your work'}>
         {attempt.plan ? <Answer label="Your plan" text={attempt.plan} /> : null}
         {attempt.response ? <Answer label="Your response" text={attempt.response} /> : null}
         {a.evidence_kinds.map((k) => (attempt.evidence[k]?.text ? <Answer key={k} label={EVIDENCE_LABELS[k]} text={attempt.evidence[k]?.text ?? ''} /> : null))}
@@ -280,7 +357,7 @@ export function Feedback({ activity: a, attempt }: { activity: ActivityDetail; a
       {results.map((r) => (
         <View key={r.id} style={st.criterion}>
           <View style={st.badges}>
-            <Type role="label" style={st.grow}>
+            <Type role="label" style={st.name}>
               {r.name}
             </Type>
             <Badge label={r.level} tone={returned ? 'warning' : 'good'} />
@@ -349,12 +426,16 @@ export function Answer({ label, text }: { label: string; text: string }) {
 /** The circle holding a step's number, and the dot before a bullet. */
 const STEP = 28;
 const DOT = 6;
+/** The width a criterion's name keeps before its level and marks wrap under it. */
+const NAME = 180;
 
 export const st = StyleSheet.create({
   stack: { gap: Space.md },
   stackTight: { gap: Space.xs },
   row: { flexDirection: 'row' },
   grow: { flex: 1, minWidth: 0 },
+  /** A criterion's name beside its level and marks: on a phone they wrap under it rather than squeeze it. */
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: NAME },
   band: { gap: Space.xs, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.blueSoft },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   block: { gap: Space.sm, padding: Space.md, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, backgroundColor: Maple.white },

@@ -98,8 +98,8 @@ export function subjectLibraryResponse(path: string, method = 'GET', body?: Body
   if (!key) return null;
   const found = SUBJECTS.find((s) => s.key === key);
   if (!found) return json({ detail: "That subject isn't one of yours." }, 404);
-  if (found.subject === MATHS) return json({ ...mathsPage, activities: sampleActivities(), projects: [] });
-  return json({ subject: found, topics: [], lessons: [], resources: [], activities: [], projects: [] });
+  if (found.subject === MATHS) return json({ ...mathsPage, activities: sampleActivities(), practicals: [], projects: [] });
+  return json({ subject: found, topics: [], lessons: [], resources: [], activities: [], practicals: [], projects: [] });
 }
 
 /** One of the sample Mathematics class's topics, with its lessons and books and nothing reviewed. */

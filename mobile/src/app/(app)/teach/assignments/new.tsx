@@ -23,8 +23,8 @@ function idParam(raw: string | undefined): number | null {
 
 /**
  * Inventory 44: Assignment & AI Rubric Builder (`/(teacher)/assignments/new`). In a real build `?type=integration`
- * writes an Activity of Integration and `?type=project` a project (`&activity=ID` edits one), and anything else the
- * plain assignment.
+ * writes an Activity of Integration, `?type=project` a project and `?type=practical` a practical (`&activity=ID` edits
+ * one), and anything else the plain assignment.
  */
 export default function NewAssignmentScreen() {
   const mock = useMemo(() => mockData(), []);
@@ -32,7 +32,7 @@ export default function NewAssignmentScreen() {
   const { width } = useWindowDimensions();
   const { type, activity } = useLocalSearchParams<{ type?: string; activity?: string }>();
   if (!mock) {
-    if (type === 'integration' || type === 'project') return <ActivityBuilder editing={idParam(activity)} kind={type} />;
+    if (type === 'integration' || type === 'project' || type === 'practical') return <ActivityBuilder editing={idParam(activity)} kind={type} />;
     return <LiveTeacherNewAssignment />;
   }
   const me = mock.teacher.teacherHome.me;

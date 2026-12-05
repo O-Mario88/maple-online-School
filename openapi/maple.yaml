@@ -4572,9 +4572,13 @@ components:
             lessons: { type: integer, format: int64 }
     LearnerSubjectPage:
       type: object
-      required: [subject, topics, lessons, resources, activities, projects]
+      required: [subject, topics, lessons, resources, activities, projects, practicals]
       properties:
         subject: { $ref: "#/components/schemas/LearnerSubject" }
+        practicals:
+          type: array
+          description: The subject's practical activities the learner may see, newest first
+          items: { $ref: "#/components/schemas/LearnerActivitySummary" }
         activities:
           type: array
           description: The subject's Activities of Integration the learner may see, newest first
@@ -4623,7 +4627,47 @@ components:
       enum: [further_practice, developing, demonstrating]
     ActivityEvidenceKind:
       type: string
-      enum: [written_report, data_calculations, observations, recommended_solution]
+      description: >-
+        An Activity of Integration asks for written_report, data_calculations, observations or recommended_solution;
+        a practical for observations, data_calculations, analysis or conclusion.
+      enum: [written_report, data_calculations, observations, recommended_solution, analysis, conclusion]
+    PracticalBrief:
+      type: object
+      description: >-
+        A practical's brief (§30). On the activity, tasks are the procedure and materials what learners need. A
+        supervised practical is assessed only once a teacher records how they saw it done.
+      required: [objectives, preparation, safety, supervision, alternative]
+      properties:
+        objectives: { type: array, items: { type: string } }
+        preparation: { type: string }
+        safety: { type: string }
+        supervision: { type: string, enum: [supervised, independent] }
+        alternative: { type: string, description: Another way to do it for a learner who cannot do it as written }
+    PracticalBriefInput:
+      type: object
+      properties:
+        objectives: { type: array, maxItems: 8, items: { type: string, maxLength: 300 } }
+        preparation: { type: string, maxLength: 2000 }
+        safety: { type: string, maxLength: 2000 }
+        supervision: { type: string, enum: [supervised, independent], description: Defaults to supervised }
+        alternative: { type: string, maxLength: 2000 }
+    PracticalVerification:
+      type: object
+      description: How a teacher saw a learner carry out a practical. A video alone is never proof.
+      required: [method, alternative_used, note, verified_by, verified_at]
+      properties:
+        method: { type: string, enum: [in_person, live_lesson] }
+        alternative_used: { type: boolean }
+        note: { type: string }
+        verified_by: { type: string }
+        verified_at: { type: string, format: date-time }
+    PracticalVerificationInput:
+      type: object
+      required: [method]
+      properties:
+        method: { type: string, enum: [in_person, live_lesson] }
+        alternative_used: { type: boolean }
+        note: { type: string, maxLength: 1000 }
     ActivityDescriptors:
       type: object
       required: [further_practice, developing, demonstrating]
@@ -4646,18 +4690,21 @@ components:
     Activity:
       type: object
       description: >-
-        An Activity of Integration or a project (kind), a project with its brief in project (null otherwise). outcomes_verified stays false until the outcomes come from a syllabus Maple holds;
+        An Activity of Integration, a project or a practical (kind), a project with its brief in project and a practical in practical (null otherwise). outcomes_verified stays false until the outcomes come from a syllabus Maple holds;
         a Maple activity is illustrative, and only an official rubric is a national one.
       required: [id, kind, title, framing, class_level_id, class_name, subject_id, subject_name, term_id, term_name,
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
-        outcomes_verified, topics, outcomes, elements, rubric, project]
+        outcomes_verified, topics, outcomes, elements, rubric, project, practical]
       properties:
         id: { type: integer, format: int64 }
-        kind: { type: string, enum: [integration, project] }
+        kind: { type: string, enum: [integration, project, practical] }
         project:
           nullable: true
           allOf: [{ $ref: "#/components/schemas/ProjectBrief" }]
+        practical:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/PracticalBrief" }]
         title: { type: string }
         framing: { type: string }
         class_level_id: { type: integer, format: int64 }
@@ -4725,11 +4772,15 @@ components:
       type: object
       required: [title, class_level_id, subject_id]
       properties:
-        kind: { type: string, enum: [integration, project], description: Defaults to integration; can't change once written }
+        kind: { type: string, enum: [integration, project, practical], description: Defaults to integration; can't change once written }
         project:
           nullable: true
-          description: A project's brief; needed for a project, ignored otherwise. A group project belongs to a school.
+          description: A project's brief; needed for a project, ignored for an Activity of Integration. A group project belongs to a school.
           allOf: [{ $ref: "#/components/schemas/ProjectBriefInput" }]
+        practical:
+          nullable: true
+          description: A practical's brief; needed for a practical and refused for any other kind.
+          allOf: [{ $ref: "#/components/schemas/PracticalBriefInput" }]
         school_id: { type: integer, format: int64, nullable: true, description: For a teacher in several schools }
         title: { type: string, maxLength: 200 }
         framing: { type: string }
@@ -4772,7 +4823,7 @@ components:
       required: [id, kind, title, status, origin, class_name, subject_name, school_name, updated_at, waiting]
       properties:
         id: { type: integer, format: int64 }
-        kind: { type: string, enum: [integration, project] }
+        kind: { type: string, enum: [integration, project, practical] }
         title: { type: string }
         status: { type: string, enum: [draft, published, archived] }
         origin: { type: string, enum: [maple, school] }
@@ -4804,10 +4855,14 @@ components:
     ActivityAttempt:
       type: object
       required: [id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at,
-        submitted_at, assessment]
+        submitted_at, assessment, verification]
       properties:
         id: { type: integer, format: int64 }
         status: { type: string, enum: [in_progress, submitted, returned, assessed] }
+        verification:
+          nullable: true
+          description: How a teacher saw a practical done; null until one is recorded, and for any other kind
+          allOf: [{ $ref: "#/components/schemas/PracticalVerification" }]
         plan: { type: string }
         response: { type: string }
         evidence:
@@ -4862,10 +4917,11 @@ components:
           additionalProperties: { $ref: "#/components/schemas/ActivityLevel" }
     WaitingActivityAttempt:
       type: object
-      required: [id, activity, title, class_name, subject_name, learner, learner_name, submitted_at, submissions]
+      required: [id, activity, kind, title, class_name, subject_name, learner, learner_name, submitted_at, submissions]
       properties:
         id: { type: integer, format: int64 }
         activity: { type: integer, format: int64 }
+        kind: { type: string, enum: [integration, practical] }
         title: { type: string }
         class_name: { type: string }
         subject_name: { type: string }
@@ -4889,6 +4945,12 @@ components:
         outcome: { type: string, enum: [assessed, returned] }
         feedback: { type: string, maxLength: 5000 }
         criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
+        verification:
+          nullable: true
+          description: >-
+            How the teacher saw a practical done, refused for any other kind. A supervised practical needs one, now or
+            before, to be assessed.
+          allOf: [{ $ref: "#/components/schemas/PracticalVerificationInput" }]
     ProjectType:
       type: string
       enum: [research, community, scientific_investigation, entrepreneurship, agricultural, technology_design,

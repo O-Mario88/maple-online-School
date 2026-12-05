@@ -10,6 +10,7 @@ describe('assessing an Activity of Integration', () => {
     expect(emptyAssessment(criteria)).toEqual({
       feedback: '',
       criteria: { 11: { level: null, marks: '', comment: '' }, 12: { level: null, marks: '', comment: '' } },
+      verification: { method: null, alternativeUsed: false, note: '' },
     });
   });
 
@@ -50,6 +51,7 @@ describe('assessing an Activity of Integration', () => {
         { criterion_id: 11, level: 'demonstrating', marks: 9, comment: 'Right.' },
         { criterion_id: 12, level: 'developing', marks: null, comment: '' },
       ],
+      verification: null,
     });
     expect(toAssessmentInput(setCriterion(d, 11, { marks: '' }), criteria, 'assessed').criteria[0].marks).toBeNull();
   });

@@ -1,18 +1,63 @@
 /**
- * Marking's Activities of Integration tab: handed-in work waiting for the teacher, oldest first and one at a time
- * (`&work=ID` opens one first), then the activities they write, each opening in Create Assignment to edit.
+ * Marking's activities tab: Activities of Integration and practicals (`&kind=practical`), each kind on its own with
+ * how much waits. Handed-in work waits for the teacher, oldest first and one at a time (`&work=ID` opens one first),
+ * then the activities or practicals they write, each opening in Create Assignment to edit.
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorText, Loading, Row, useShell } from '@/components/ui';
+import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorText, Loading, Row, Segmented, useShell } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import type { IconName } from '@/lib/icons';
 
-import { useStaffActivities, useWaitingActivityWork, type StaffActivitySummary } from './activities-api';
+import { useStaffActivities, useWaitingActivityWork, type StaffActivitySummary, type WaitingAttempt } from './activities-api';
 import { AssessWork } from './AssessWork';
 
-const NEW_ACTIVITY = '/teach/assignments/new?type=integration';
+type WorkKind = WaitingAttempt['kind'];
+
+interface KindCopy {
+  tab: string;
+  icon: IconName;
+  write: string;
+  href: string;
+  yours: string;
+  about: string;
+  none: string;
+  noneBody: string;
+  loading: string;
+  empty: string;
+  emptyBody: string;
+}
+
+const COPY: Readonly<Record<WorkKind, KindCopy>> = {
+  integration: {
+    tab: 'Activities of Integration',
+    icon: 'bulb',
+    write: 'Write an Activity',
+    href: '/teach/assignments/new?type=integration',
+    yours: 'Your Activities of Integration',
+    about: 'Real-life situations learners work through, assessed against a rubric',
+    none: 'No activities yet',
+    noneBody: 'Write one for a class: the situation, the steps, the evidence and a rubric.',
+    loading: 'Loading activity work',
+    empty: 'No activity work waiting',
+    emptyBody: 'When learners hand in an Activity of Integration, it appears here, oldest first.',
+  },
+  practical: {
+    tab: 'Practicals',
+    icon: 'flask',
+    write: 'Write a Practical',
+    href: '/teach/assignments/new?type=practical',
+    yours: 'Your practicals',
+    about: 'Hands-on work learners carry out safely and record, verified by a teacher who saw it done',
+    none: 'No practicals yet',
+    noneBody: 'Write one for a class: the objectives, safety, procedure, what learners record and a rubric.',
+    loading: 'Loading practical work',
+    empty: 'No practicals waiting',
+    emptyBody: 'When learners hand in a practical, it appears here, oldest first, for you to verify and assess.',
+  },
+};
 
 const STATUS: Readonly<Record<StaffActivitySummary['status'], { label: string; tone: BadgeTone }>> = {
   draft: { label: 'Draft', tone: 'neutral' },
@@ -21,50 +66,63 @@ const STATUS: Readonly<Record<StaffActivitySummary['status'], { label: string; t
 };
 
 export function ActivityMarking() {
-  const { work } = useLocalSearchParams<{ work?: string }>();
+  const params = useLocalSearchParams<{ work?: string; kind?: string }>();
+  const kind: WorkKind = params.kind === 'practical' ? 'practical' : 'integration';
   const waiting = useWaitingActivityWork();
   const [skip, setSkip] = useState(0);
-  const queue = waiting.data ?? [];
-  const start = Math.max(0, queue.findIndex((w) => String(w.id) === work));
+  const all = waiting.data ?? [];
+  const queue = all.filter((w) => w.kind === kind);
+  const start = Math.max(0, queue.findIndex((w) => String(w.id) === params.work));
   const current = queue.length > 0 ? queue[(start + skip) % queue.length] : undefined;
+  const count = (k: WorkKind) => all.filter((w) => w.kind === k).length;
+  const copy = COPY[kind];
+  const choose = (next: WorkKind) => {
+    setSkip(0);
+    router.setParams({ kind: next === 'practical' ? next : undefined, work: undefined });
+  };
 
   return (
     <>
-      {waiting.isPending ? <Loading label="Loading activity work" /> : null}
+      <Segmented<WorkKind>
+        label="Kind of work"
+        options={(['integration', 'practical'] as const).map((k) => ({ value: k, label: count(k) > 0 ? `${COPY[k].tab} (${count(k)})` : COPY[k].tab }))}
+        value={kind}
+        onChange={choose}
+      />
+      {waiting.isPending ? <Loading label={copy.loading} /> : null}
       <ErrorText message={waiting.error?.message} />
-      {!waiting.isPending && !current ? (
-        <EmptyState icon="check" title="No activity work waiting" body="When learners hand in an Activity of Integration, it appears here, oldest first." />
-      ) : null}
+      {!waiting.isPending && !current ? <EmptyState icon={kind === 'practical' ? 'flask' : 'check'} title={copy.empty} body={copy.emptyBody} /> : null}
       {current ? <AssessWork key={current.id} id={current.id} waiting={queue.length} onDone={() => setSkip(0)} /> : null}
       {queue.length > 1 ? <Button label="Skip to the next one" variant="secondary" onPress={() => setSkip((n) => n + 1)} /> : null}
-      <YourActivities />
+      <YourActivities kind={kind} />
     </>
   );
 }
 
-function YourActivities() {
+function YourActivities({ kind }: { kind: WorkKind }) {
   const mine = useStaffActivities();
   const { wide } = useShell();
-  const activities = (mine.data ?? []).filter((a) => a.kind === 'integration');
-  const write = <Button label="Write an Activity" icon="plus" compact onPress={() => router.push(NEW_ACTIVITY as Href)} />;
+  const copy = COPY[kind];
+  const activities = (mine.data ?? []).filter((a) => a.kind === kind);
+  const write = <Button label={copy.write} icon="plus" compact onPress={() => router.push(copy.href as Href)} />;
   return (
     // On a phone the button sits under the title, which would otherwise be squeezed beside it.
-    <Card title="Your Activities of Integration" subtitle="Real-life situations learners work through, assessed against a rubric" icon="bulb" action={wide ? write : undefined}>
+    <Card title={copy.yours} subtitle={copy.about} icon={copy.icon} action={wide ? write : undefined}>
       {wide ? null : <View style={styles.start}>{write}</View>}
       {mine.isPending ? <Loading label="Loading your activities" /> : null}
       <ErrorText message={mine.error?.message} />
-      {mine.data && activities.length === 0 ? <EmptyState icon="bulb" title="No activities yet" body="Write one for a class: the situation, the steps, the evidence and a rubric." /> : null}
+      {mine.data && activities.length === 0 ? <EmptyState icon={copy.icon} title={copy.none} body={copy.noneBody} /> : null}
       {activities.map((a) => {
         const s = STATUS[a.status];
         const where = [a.class_name, a.subject_name, a.school_name || 'Maple'].join(' · ');
         return (
           <Row
             key={a.id}
-            icon="bulb"
+            icon={copy.icon}
             title={a.title}
             detail={a.waiting > 0 ? `${where} · ${a.waiting} waiting` : where}
             badge={<Badge label={s.label} tone={s.tone} />}
-            onPress={() => router.push(`${NEW_ACTIVITY}&activity=${a.id}` as Href)}
+            onPress={() => router.push(`${copy.href}&activity=${a.id}` as Href)}
           />
         );
       })}

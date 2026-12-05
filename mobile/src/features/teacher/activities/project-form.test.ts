@@ -125,6 +125,7 @@ describe('the project form', () => {
       elements: [],
       rubric: { id: 1, title: '', objective: '', origin: 'school_formative', moderation_status: 'not_moderated', criteria: [] },
       kind: 'project',
+      practical: null,
       project: {
         type: 'agricultural',
         grouping: 'group',

@@ -1,11 +1,13 @@
 /**
- * The teacher's Activity of Integration or project form (docs/curriculum-cbc.md §9, parts 5a and 5b) as the screen
- * edits it, what it sends (POST/PUT /api/v1/activities/), and what is missing before it can be saved or published, in
- * the API's own words so a teacher hears the same thing either way. A project keeps its brief in project-form.ts.
+ * The teacher's Activity of Integration, project or practical form (docs/curriculum-cbc.md §9, parts 5a to 5c) as the
+ * screen edits it, what it sends (POST/PUT /api/v1/activities/), and what is missing before it can be saved or
+ * published, in the API's own words so a teacher hears the same thing either way. A project keeps its brief in
+ * project-form.ts and a practical in practical-form.ts.
  * The API checks it all again against the curriculum.
  */
 import type { components } from '@/lib/api/schema';
 
+import { emptyPractical, missingFromPractical, PRACTICAL_EVIDENCE, practicalFromBrief, practicalProblems, toPracticalInput, type PracticalPart } from './practical-form';
 import { briefProblems, emptyProject, missingFromBrief, projectFromBrief, toProjectInput, wholeNumber, type ProjectPart } from './project-form';
 
 export type ActivityInput = components['schemas']['ActivityInput'];
@@ -14,6 +16,9 @@ type EvidenceKind = components['schemas']['ActivityEvidenceKind'];
 export type ActivityKind = StaffActivity['kind'];
 
 export const EVIDENCE_KINDS: readonly EvidenceKind[] = ['written_report', 'data_calculations', 'observations', 'recommended_solution'];
+
+/** The evidence a kind of activity may ask for; a project's milestones have their own. */
+export const evidenceKindsFor = (kind: ActivityKind): readonly EvidenceKind[] => (kind === 'practical' ? PRACTICAL_EVIDENCE : EVIDENCE_KINDS);
 
 /** The longest an activity may take, in minutes: a week. */
 const MAX_MINUTES = 10080;
@@ -33,8 +38,10 @@ export interface CriterionForm {
 
 export interface ActivityForm {
   kind: ActivityKind;
-  /** A project's brief; an Activity of Integration keeps an empty one it never sends. */
+  /** A project's brief; any other kind keeps an empty one it never sends. */
   project: ProjectPart;
+  /** A practical's brief; any other kind keeps an empty one it never sends. */
+  practical: PracticalPart;
   title: string;
   framing: string;
   classLevel: number | null;
@@ -62,6 +69,7 @@ export function emptyForm(kind: ActivityKind = 'integration'): ActivityForm {
   return {
     kind,
     project: emptyProject(),
+    practical: emptyPractical(),
     title: '',
     framing: '',
     classLevel: null,
@@ -97,9 +105,10 @@ const written = (f: ActivityForm) => f.criteria.filter((c) => !isBlank(c));
 /** What is missing or wrong, in the order the form shows it; empty when it can be saved (or published). */
 export function formProblems(f: ActivityForm, publish: boolean): string[] {
   const out: string[] = [];
-  if (!f.title.trim()) out.push(f.kind === 'project' ? 'Give the project a title.' : 'Give the activity a title.');
+  if (!f.title.trim()) out.push(f.kind === 'project' ? 'Give the project a title.' : f.kind === 'practical' ? 'Give the practical a title.' : 'Give the activity a title.');
   if (f.classLevel === null || f.subject === null) out.push('Choose the class and subject.');
   if (f.kind === 'project') out.push(...briefProblems(f.project), ...(publish ? unpublishableProject(f) : []));
+  else if (f.kind === 'practical') out.push(...minutesProblems(f), ...practicalProblems(f.practical), ...(publish ? unpublishablePractical(f) : []));
   else out.push(...integrationProblems(f, publish));
   if (publish && written(f).length === 0) out.push('Add at least one rubric criterion.');
   f.criteria.forEach((c, i) => {
@@ -113,9 +122,11 @@ export function formProblems(f: ActivityForm, publish: boolean): string[] {
   return out;
 }
 
+const minutesProblems = (f: ActivityForm) =>
+  Number.isNaN(wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES)) ? [`Minutes are a whole number from ${MIN_MINUTES} to ${MAX_MINUTES}.`] : [];
+
 function integrationProblems(f: ActivityForm, publish: boolean): string[] {
-  const out: string[] = [];
-  if (Number.isNaN(wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES))) out.push(`Minutes are a whole number from ${MIN_MINUTES} to ${MAX_MINUTES}.`);
+  const out = minutesProblems(f);
   if (!publish) return out;
   if (!f.scenario.trim()) out.push('Describe the situation learners work in.');
   if (steps(f).length === 0) out.push('Add at least one step.');
@@ -137,12 +148,29 @@ function unpublishableProject(f: ActivityForm): string[] {
   ].filter((p): p is string => p !== null);
 }
 
-/** What the API reads. Call it once formProblems is empty. A project sends its brief and no steps, evidence or minutes. */
+/** What a published practical lacks, in the API's order (publishablePractical). */
+function unpublishablePractical(f: ActivityForm): string[] {
+  const missing = missingFromPractical(f.practical);
+  return [
+    missing.objectives,
+    f.materials.trim() ? null : 'List the materials learners need.',
+    missing.safety,
+    steps(f).length === 0 ? 'Add at least one procedure step.' : null,
+    f.evidence.length === 0 ? 'Choose what learners record.' : null,
+    f.topics.length === 0 ? 'Choose at least one topic.' : null,
+  ].filter((p): p is string => p !== null);
+}
+
+/**
+ * What the API reads. Call it once formProblems is empty. A project sends its brief and no steps, evidence or minutes;
+ * a practical sends its brief beside its procedure (the steps) and what learners record.
+ */
 export function toActivityInput(f: ActivityForm, publish: boolean, school: number | null): ActivityInput {
   const project = f.kind === 'project';
   return {
     kind: f.kind,
     project: project ? toProjectInput(f.project) : null,
+    practical: f.kind === 'practical' ? toPracticalInput(f.practical) : null,
     school_id: school,
     title: f.title.trim(),
     framing: f.framing.trim(),
@@ -179,6 +207,7 @@ type Loadable = Pick<
   StaffActivity,
   | 'kind'
   | 'project'
+  | 'practical'
   | 'title'
   | 'framing'
   | 'class_level_id'
@@ -203,6 +232,7 @@ export function formFromActivity(a: Loadable): ActivityForm {
   return {
     kind: a.kind,
     project: a.project ? projectFromBrief(a.project) : emptyProject(),
+    practical: a.practical ? practicalFromBrief(a.practical) : emptyPractical(),
     title: a.title,
     framing: a.framing,
     classLevel: a.class_level_id,

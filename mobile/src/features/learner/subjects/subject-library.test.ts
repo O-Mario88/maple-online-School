@@ -70,7 +70,7 @@ const resource = (id: string, content_type: string, topic: number | null = null)
 
 const lesson = (id: number, topic: number | null, done: boolean) => ({ id, title: `Lesson ${id}`, topic, seconds: 600, done });
 
-const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], activities: [], projects: [], ...over });
+const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], activities: [], practicals: [], projects: [], ...over });
 
 describe('resourceHref, the one rule for where anything opens', () => {
   it('opens a catalogue item in the reader', () => {
@@ -92,20 +92,26 @@ describe('resourceHref, the one rule for where anything opens', () => {
 });
 
 describe('shelves', () => {
-  it('lists the six tabs in the order of the design, then Activities of Integration and Project Work', () => {
-    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer', 'Activities of Integration', 'Project Work']);
+  it('lists the six tabs in the order of the design, then Activities of Integration, Practicals and Project Work', () => {
+    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer', 'Activities of Integration', 'Practicals', 'Project Work']);
   });
   it('shows Project Work only when the subject has projects', () => {
-    expect(shelvesFor(0, 0).map((s) => s.key)).not.toContain('projects');
-    expect(shelvesFor(0, 1).map((s) => s.key)).toEqual(['books', 'papers', 'videos', 'notes', 'worksheets', 'topics', 'projects']);
-    expect(parseShelf('projects', 3, 0)).toBeNull();
-    expect(parseShelf('projects', 0, 2)).toBe('projects');
+    expect(shelvesFor({}).map((s) => s.key)).not.toContain('projects');
+    expect(shelvesFor({ projects: 1 }).map((s) => s.key)).toEqual(['books', 'papers', 'videos', 'notes', 'worksheets', 'topics', 'projects']);
+    expect(parseShelf('projects', { activities: 3 })).toBeNull();
+    expect(parseShelf('projects', { projects: 2 })).toBe('projects');
   });
   it('shows Activities of Integration only when the subject has some, and keeps its tab out of the address otherwise', () => {
-    expect(shelvesFor(0).map((s) => s.key)).toEqual(['books', 'papers', 'videos', 'notes', 'worksheets', 'topics']);
-    expect(shelvesFor(2).map((s) => s.key)).toContain('activities');
-    expect(parseShelf('activities', 0)).toBeNull();
-    expect(parseShelf('activities', 1)).toBe('activities');
+    expect(shelvesFor().map((s) => s.key)).toEqual(['books', 'papers', 'videos', 'notes', 'worksheets', 'topics']);
+    expect(shelvesFor({ activities: 2 }).map((s) => s.key)).toContain('activities');
+    expect(parseShelf('activities', {})).toBeNull();
+    expect(parseShelf('activities', { activities: 1 })).toBe('activities');
+  });
+  it('shows Practicals only when the subject has some, between its activities and its projects', () => {
+    expect(shelvesFor({ activities: 1, projects: 1 }).map((s) => s.key)).not.toContain('practicals');
+    expect(shelvesFor({ activities: 1, practicals: 2, projects: 1 }).slice(-3).map((s) => s.label)).toEqual(['Activities of Integration', 'Practicals', 'Project Work']);
+    expect(parseShelf('practicals', { activities: 4 })).toBeNull();
+    expect(parseShelf('practicals', { practicals: 1 })).toBe('practicals');
   });
   it('puts each content type on its shelf, anything else with the books', () => {
     expect(['textbook', 'pdf', 'slides', 'video', 'notes', 'worksheet', 'assignment', 'project'].map(shelfOf)).toEqual(['books', 'books', 'books', 'videos', 'notes', 'worksheets', 'worksheets', 'books']);

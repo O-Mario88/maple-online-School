@@ -65,7 +65,7 @@ function MilestoneItem({ row, work, editable }: { row: MilestoneRow; work: Proje
   return (
     <View style={st.criterion}>
       <View style={st.badges}>
-        <Type role="label" style={st.grow}>
+        <Type role="label" style={st.name}>
           {`${m.position}. ${m.title}`}
         </Type>
         {badge ? <Badge label={badge.label} tone={badge.tone} /> : <Badge label="Not started" tone="neutral" />}

@@ -209,11 +209,13 @@ export function QuestionRow({ question }: { question: TopicQuestion }) {
 }
 
 /** An Activity of Integration in its subject's list; it opens in place (?activity=). */
-export function ActivityRow({ activity }: { activity: ActivitySummary }) {
+/** An Activity of Integration, or a practical on the Practicals tab (?practical=). */
+export function ActivityRow({ activity, practical = false }: { activity: ActivitySummary; practical?: boolean }) {
   const line = activityLine(activity);
   const badge = attemptBadge(activity.attempt_status);
+  const open = () => router.setParams(practical ? { practical: String(activity.id) } : { activity: String(activity.id) });
   return (
-    <Row label={[`${activity.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint="Opens the activity" icon="bulb" title={activity.title} line={line} onPress={() => router.setParams({ activity: String(activity.id) })}>
+    <Row label={[`${activity.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint={practical ? 'Opens the practical' : 'Opens the activity'} icon={practical ? 'flask' : 'bulb'} title={activity.title} line={line} onPress={open}>
       {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );

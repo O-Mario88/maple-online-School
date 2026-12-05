@@ -355,7 +355,7 @@ func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttem
 	}
 	out := make([]WaitingAttempt, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, WaitingAttempt{ID: r.ID, Activity: r.ActivityID, Title: r.Title, ClassName: r.ClassName, SubjectName: r.SubjectName,
+		out = append(out, WaitingAttempt{ID: r.ID, Activity: r.ActivityID, Kind: r.Kind, Title: r.Title, ClassName: r.ClassName, SubjectName: r.SubjectName,
 			Learner: r.LearnerID, LearnerName: r.LearnerName, SubmittedAt: timePtr(r.SubmittedAt), Submissions: r.Submissions})
 	}
 	return out, nil
@@ -421,6 +421,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 			return err
 		}
 		assessor := pgtype.Int8{Int64: user.ID, Valid: true}
+		if err := verify(ctx, q, work, in, assessor); err != nil {
+			return err
+		}
 		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: in.Outcome, Feedback: in.Feedback})
 		if err != nil {
 			return fmt.Errorf("add assessment: %w", err)

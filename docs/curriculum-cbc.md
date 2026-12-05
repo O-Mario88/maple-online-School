@@ -93,7 +93,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 2b. Syllabus import | §12–14, 83 | Subtopics, competencies and learning outcomes per class and subject, each with source, page, verification status, reviewer and date; an import a platform admin runs from a verified syllabus | Waits for the syllabuses (§3) |
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
-| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | In parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, and 5b, Project Work, built. Official rules wait for §3's guidance |
+| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | In parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, and 5c, practicals with teacher verification, built. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
@@ -258,8 +258,8 @@ designs. Phase 5 lands in parts, each its own change:
 |---|---|---|---|
 | 5a | The rubric engine, Activities of Integration (authoring, the learner's workspace, assessment against the rubric) and competency evidence | Learners: the subject page's *Activities of Integration* tab. Teachers: Create Assignment (a type) and Marking | Built |
 | 5b | Project Work: proposal, approval, milestones, evidence, journal, feedback, groups with individual contributions | Learners: Projects (`/learn/projects`) and the subject page's *Project Work* tab. Teachers: Create Assignment and Marking | Built |
-| 5c | Practical activities: objectives, materials, safety, procedure, observations, teacher verification | The same pages as 5a | Next |
-| 5d | Exercises identified by topic, outcome, difficulty and question type, with feedback after the attempt | Practice and the topic workspace | After 5c |
+| 5c | Practical activities: objectives, materials, safety, procedure, observations, teacher verification | Learners: the subject page's *Practicals* tab. Teachers: Create Assignment and Marking's activities tab | Built |
+| 5d | Exercises identified by topic, outcome, difficulty and question type, with feedback after the attempt | Practice and the topic workspace | Next |
 
 ### 5a: what this change builds
 
@@ -449,6 +449,69 @@ designs. Phase 5 lands in parts, each its own change:
   milestones, the learner handed in the final report, the teacher assessed them, and the learner read the levels
   and reflected on the teacher's question. The phone layout of the project was checked too.
 
+### 5c: what this change builds
+
+1. **Migration 00060** (`api/db/migrations/00060_practical_activities.sql`). A practical is a `learning_activities`
+   row of kind `practical`: it keeps the activity's class, subject, curriculum mapping, rubric, status and attempts.
+   Its steps are the procedure, its materials what learners need and its situation (optional) why it matters. It
+   adds:
+   - `practical_briefs`: up to eight learning objectives, the preparation, the safety precautions, whether a teacher
+     must watch it done (*supervised*, the default) or learners may do it on their own, and another way to do it
+     for a learner who cannot do it as written (§30's alternative for learners with special educational needs).
+     Every learner sees the other way, and it names nobody.
+   - `practical_verifications`: one per attempt, saying how a teacher saw the learner carry it out (in person or in
+     a live lesson), whether the learner used the other way, a note the learner reads, who and when. A video is
+     not a way: on its own it is never proof (§30).
+   - Two more kinds of evidence, *analysis* and *conclusion*, beside observations and data and calculations; a
+     practical records only those four, and an Activity of Integration keeps its own.
+   - Competency evidence now also comes from practicals (`source_kind` `practical`).
+2. **Who does what.**
+   - **Writing practicals.** As for Activities of Integration (5a). A practical is published once it also has an
+     objective, its materials, its safety precautions, a procedure step and what learners record. It has no
+     recommended solution, and only a practical has a practical's brief.
+   - **Doing it.** A learner starts it from their subject, records each kind of evidence, gives their own view of
+     each criterion and hands it in, as for 5a.
+   - **Verifying and assessing.** A teacher assesses a supervised practical only once they have recorded how they
+     saw it done; they may return it for improvement without. Recording a verification on an independent practical
+     is optional, and on any other kind of work it is refused. Only an assessed criterion that assesses an outcome
+     becomes competency evidence.
+3. **The API** (`internal/activities/practical_*.go`; OpenAPI *Practical…* schemas). The activity routes serve
+   practicals too. `Activity.practical` carries the brief, the learner's subject page lists its practicals apart
+   (`practicals`), a waiting attempt says its kind, an attempt carries its `verification`, and
+   `POST /api/v1/activities/attempts/{id}/assessment/` takes one.
+4. **The apps** (real builds; design builds keep drawing the design pages).
+   - **Learners.** The subject page shows a *Practicals* tab once the subject has one. A practical opens in place
+     (`?practical=`): its labels (and whether it is done with the teacher), *What you will find out*, the *Stay
+     safe* warning, *Before you start* (what you need and the preparation), the numbered *Procedure*, *Another way
+     to do it*, *What to record* and the rubric. Then *Start Practical* and *Your record*: a box for each kind of
+     evidence and the learner's own view, *Save Draft* and *Hand In*. Once verified, the learner reads how and by
+     whom, with the teacher's note, above their assessment.
+   - **Teachers.** Create Assignment writes a practical at `/teach/assignments/new?type=practical`: *The practical*
+     (title, objectives, why it matters, preparation), *Safety and supervision* (precautions, who watches, another
+     way to do it) and *Procedure and record* (steps, what learners need, minutes, what they record), with 5a's
+     curriculum and rubric cards. Marking's activities tab switches between *Activities of Integration* and
+     *Practicals* (`&kind=practical`), each with how many wait. A practical's work shows its supervision, and
+     *Verify the practical* asks how the teacher saw it done, whether the learner used the other way, and a note,
+     before *Mark as Assessed*. *Your practicals* lists theirs below.
+   - A criterion's name beside its level and marks, and a milestone's title beside its stage, now keep their width
+     on a phone and let the badges wrap under them.
+
+### 5c: checks
+
+- `internal/subjects/practicals_integration_test.go`: publishing refuses a practical without its objectives, safety,
+  procedure or materials, with a recommended solution, or with an unknown supervision; a practical is listed apart
+  from activities and opens for the learner with its other way; a supervised practical is not assessed until a
+  teacher records how they saw it, a video is refused, and once verified its assessment becomes competency
+  evidence and both learner and teacher read the verification; a verification on other work is refused; an
+  independent practical is assessed without one.
+- `internal/activities/practical_model_test.go` checks the input rules; the mobile helpers have tests beside them
+  (`practical-form.test.ts`, `activity.test.ts`, `subject-library.test.ts`).
+- Checked in a browser on a copy of the design database: a teacher's published practical appeared under the
+  learner's *Practicals* tab; the learner started it, recorded all four kinds of evidence and handed it in; in
+  Marking the teacher was stopped from assessing before verifying, then verified it in person with the other way
+  and a note and assessed it; the learner read the verification and levels on a phone. Create Assignment reopened
+  the practical with its brief.
+
 ## 10. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
@@ -461,5 +524,9 @@ designs. Phase 5 lands in parts, each its own change:
   milestone's date is typed as YYYY-MM-DD.
 - Photographs, sketches and video as project evidence: they wait for upload signing, like an activity's photos;
   until then a team describes them in words.
+- A practical's demonstration video and photographs of the learner's set-up: the video needs a picker for the
+  library's videos, and photographs wait for upload signing; a verification never rests on a video alone.
+- Marking's tab is still called *Activities of Integration* though it also holds practicals: the tab bar belongs to
+  the teacher pages' redesign in progress, which should name it for both.
 - Curriculum coverage figures: the coverage matrix is built in phase 7 from real mappings; the reference's
   percentages are illustrative and are not shown.

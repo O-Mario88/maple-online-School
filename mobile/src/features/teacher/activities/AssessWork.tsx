@@ -1,8 +1,9 @@
 /**
- * One learner's handed-in Activity of Integration in Marking: their plan, response and evidence beside the
- * rubric, where the teacher picks each criterion's level from its descriptors, gives marks where it has them and a
- * comment, then marks the work assessed or returns it for improvement. Only "assessed" records competency
- * evidence, for criteria that assess a learning outcome.
+ * One learner's handed-in Activity of Integration or practical in Marking: their plan, response and evidence (for a
+ * practical, their record) beside the rubric, where the teacher picks each criterion's level from its descriptors,
+ * gives marks where it has them and a comment, then marks the work assessed or returns it for improvement. A
+ * practical also records how the teacher saw it done, which a supervised one needs before it is assessed. Only
+ * "assessed" records competency evidence, for criteria that assess a learning outcome.
  */
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -15,6 +16,8 @@ import { toast } from '@/lib/toast';
 
 import { useActivityWork, useAssessActivityWork, type StaffAttempt } from './activities-api';
 import { assessmentProblems, emptyAssessment, setCriterion, toAssessmentInput, type AssessmentDraft, type AssessmentOutcome, type RubricCriterion } from './assessment';
+import { SUPERVISION_LABELS } from './practical-form';
+import { VerifyPractical } from './VerifyPractical';
 
 export function AssessWork({ id, waiting, onDone }: { id: number; waiting: number; onDone: () => void }) {
   const work = useActivityWork(id);
@@ -33,13 +36,17 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
     setProblems([]);
   };
 
+  const practical = a.kind === 'practical' ? a.practical : null;
+  const needsVerification = practical?.supervision === 'supervised' && !work.verification;
+  const noun = practical ? 'practical' : 'work';
+
   const send = async (outcome: AssessmentOutcome) => {
-    const wrong = assessmentProblems(draft, criteria, outcome, a.allow_revision);
+    const wrong = assessmentProblems(draft, criteria, outcome, a.allow_revision, needsVerification);
     setProblems(wrong);
     if (wrong.length > 0) return;
     try {
       await assess.mutateAsync(toAssessmentInput(draft, criteria, outcome));
-      toast(outcome === 'assessed' ? `Assessed ${work.learner_name}’s work.` : `Returned ${work.learner_name}’s work for improvement.`);
+      toast(outcome === 'assessed' ? `Assessed ${work.learner_name}’s ${noun}.` : `Returned ${work.learner_name}’s ${noun} for improvement.`);
       onDone();
     } catch {
       // The API's reason shows under the buttons.
@@ -52,7 +59,8 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
     <Grid min={360}>
       <Card title={work.learner_name} subtitle={`${a.title}${handedIn}${again}`} action={<Avatar name={work.learner_name} size={36} />}>
         <View style={st.badges}>
-          <Badge label="Activity of Integration" tone="accent" />
+          <Badge label={practical ? 'Practical' : 'Activity of Integration'} tone="accent" />
+          {practical ? <Badge label={SUPERVISION_LABELS[practical.supervision]} tone={practical.supervision === 'supervised' ? 'warning' : 'neutral'} /> : null}
           <Badge label={`${a.class_name} · ${a.subject_name}`} />
         </View>
         {work.plan ? <Answer label="Plan" text={work.plan} /> : null}
@@ -64,13 +72,14 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
         {criteria.map((c) => (
           <CriterionAssess key={c.id} c={c} own={work.self_assessment[String(c.id)]} draft={draft} onChange={edit} />
         ))}
+        {practical ? <VerifyPractical work={work} draft={draft.verification} onChange={(verification) => edit({ ...draft, verification })} /> : null}
         <Field label="Feedback to the learner" hint={a.allow_revision ? 'Needed when you return the work for improvement.' : undefined} value={draft.feedback} onChangeText={(feedback) => edit({ ...draft, feedback })} multiline maxLength={5000} />
         <ErrorText message={problems.length > 0 ? problems.join(' ') : assess.error?.message} />
         <View style={st.actions}>
           {a.allow_revision ? <Button label="Return for Improvement" variant="secondary" icon="undo" onPress={() => send('returned')} busyLabel="Returning…" /> : null}
           <Button label="Mark as Assessed" icon="check" onPress={() => send('assessed')} busyLabel="Saving…" />
         </View>
-        <Type role="meta">{waiting === 1 ? 'This is the only activity waiting.' : `${waiting} activities waiting, oldest first.`}</Type>
+        <Type role="meta">{waiting === 1 ? `This is the only ${practical ? 'practical' : 'activity'} waiting.` : `${waiting} ${practical ? 'practicals' : 'activities'} waiting, oldest first.`}</Type>
       </Card>
     </Grid>
   );

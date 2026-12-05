@@ -1,12 +1,12 @@
 /**
- * An Activity of Integration in learners' words (docs/curriculum-cbc.md §9, part 5a): the kinds of evidence and
+ * An Activity of Integration or a practical in learners' words (docs/curriculum-cbc.md §9, parts 5a and 5c): the kinds of evidence and
  * Maple's formative levels (not an NCDC scale), where the learner is, the activity in the address (?activity=),
  * and the learner's work as a draft they edit, check and send. A learner's own view of each criterion is theirs:
  * only a teacher's assessment becomes competency evidence, and that happens on the server.
  */
 import type { BadgeTone } from '@/components/ui';
 import type { components } from '@/lib/api/schema';
-import { shortDate } from '@/lib/format/dates';
+import { dayMonthYear, shortDate } from '@/lib/format/dates';
 
 export type ActivitySummary = components['schemas']['LearnerActivitySummary'];
 export type ActivityDetail = components['schemas']['Activity'];
@@ -15,6 +15,7 @@ export type LearnerActivity = components['schemas']['LearnerActivity'];
 export type ActivityAttemptInput = components['schemas']['ActivityAttemptInput'];
 export type ActivityLevel = components['schemas']['ActivityLevel'];
 export type EvidenceKind = components['schemas']['ActivityEvidenceKind'];
+export type PracticalVerification = components['schemas']['PracticalVerification'];
 type AttemptStatus = ActivitySummary['attempt_status'];
 
 export const EVIDENCE_LABELS: Readonly<Record<EvidenceKind, string>> = {
@@ -22,6 +23,8 @@ export const EVIDENCE_LABELS: Readonly<Record<EvidenceKind, string>> = {
   data_calculations: 'Data and calculations',
   observations: 'Observations',
   recommended_solution: 'Recommended solution',
+  analysis: 'Analysis',
+  conclusion: 'Conclusion',
 };
 
 /** What each kind of evidence asks the learner to write. */
@@ -30,7 +33,17 @@ export const EVIDENCE_PROMPTS: Readonly<Record<EvidenceKind, string>> = {
   data_calculations: 'Show the figures you used and your working, step by step.',
   observations: 'Describe what you saw, heard or measured, and where.',
   recommended_solution: 'Say what should be done and why it solves the problem.',
+  analysis: 'Explain what your results show and why.',
+  conclusion: 'Answer the aim: what did you find out?',
 };
+
+const SEEN: Readonly<Record<PracticalVerification['method'], string>> = { in_person: 'in person', live_lesson: 'in a live lesson' };
+
+/** How and by whom a teacher saw a practical done (spec §30), once they have; a video alone never counts. */
+export function verificationLine(v: PracticalVerification | null): string {
+  if (!v) return '';
+  return `Verified ${SEEN[v.method]} by ${v.verified_by || 'your teacher'}, ${dayMonthYear(v.verified_at)}`;
+}
 
 export const LEVELS: readonly ActivityLevel[] = ['further_practice', 'developing', 'demonstrating'];
 

@@ -38,11 +38,13 @@ interface ShelfProps {
   activity: number | null;
   /** The project open in the address, when it is one of the subject's. */
   project: number | null;
+  /** The practical open in the address, when it is one of the subject's. */
+  practical: number | null;
   /** The learner's curriculum, named on each digital book. */
   curriculum: string;
 }
 
-export function Shelf({ shelf, page, papers, progress, topic, activity, project, curriculum }: ShelfProps) {
+export function Shelf({ shelf, page, papers, progress, topic, activity, project, practical, curriculum }: ShelfProps) {
   const on = (key: ShelfKey) => page.resources.filter((r) => shelfOf(r.content_type) === key);
   switch (shelf) {
     case 'books':
@@ -59,6 +61,8 @@ export function Shelf({ shelf, page, papers, progress, topic, activity, project,
       return <TopicExplorer page={page} topic={topic} progress={progress} />;
     case 'activities':
       return <Activities page={page} activity={activity} />;
+    case 'practicals':
+      return <Practicals page={page} practical={practical} />;
     case 'projects':
       return <Projects page={page} project={project} />;
   }
@@ -73,6 +77,21 @@ function Projects({ page, project }: { page: SubjectPage; project: number | null
       <RowList>
         {page.projects.map((p) => (
           <ProjectRow key={p.id} project={p} />
+        ))}
+      </RowList>
+    </View>
+  );
+}
+
+function Practicals({ page, practical }: { page: SubjectPage; practical: number | null }) {
+  if (practical !== null) return <ActivityWorkspace subjectKey={page.subject.key} activity={practical} practical />;
+  return (
+    <View style={st.stack}>
+      <Heading icon="flask" title={`Practicals (${page.practicals.length})`} />
+      <Type role="bodySecondary">Hands-on work you carry out safely and record: what you observed, your data, your analysis and your conclusion. A teacher who saw you do it verifies it and assesses your record against the rubric.</Type>
+      <RowList>
+        {page.practicals.map((p) => (
+          <ActivityRow key={p.id} activity={p} practical />
         ))}
       </RowList>
     </View>
