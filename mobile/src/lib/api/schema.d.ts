@@ -4585,6 +4585,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/exercises/{exercise}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An exercise in one of the signed-in learner's subjects
+         * @description A published exercise of the learner's class and subject (docs/curriculum-cbc.md, phase 5d), Maple's or their school's, with their latest try (null before they try), how many tries they made and their best percentage. Before the first try no question carries its answer, accepted answers, model answer, explanation or matching pairs; a matching question offers its left-hand items in order and its right-hand items alphabetically. An archived exercise opens only to a learner who tried it, to read. 404 when the subject or exercise isn't theirs. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    exercise: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The exercise */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExercisePractice"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check an exercise
+         * @description Marks an answer to every question: multiple choice, short answer (case, outer and repeated spaces and a final full stop don't count), calculation (within its tolerance) and matching (every pair right) are marked by Maple; a written answer waits for the learner's self-check. Refused when a question is unanswered or the exercise is archived. A learner may try an exercise as often as they like; practice is never competency evidence.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    exercise: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Each question's answer, by question id */
+                        answers: {
+                            [key: string]: components["schemas"]["ExerciseAnswer"];
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The exercise with the try */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExercisePractice"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/self-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say how close written answers came to the model answers
+         * @description On the learner's latest try, for written questions only: got it earns the question's marks, partly half of them (rounded down), not yet none. The try's status is check until every written question has one, then secure from 80%, developing from 50%, otherwise gap.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    exercise: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The self-check of each written question, by question id */
+                        checks: {
+                            [key: string]: "got_it" | "partly" | "not_yet";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The exercise with the try */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExercisePractice"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/": {
         parameters: {
             query?: never;
@@ -5197,6 +5349,193 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/exercises/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The exercises the signed-in teacher or platform admin writes
+         * @description Their schools' exercises, and Maple's for a platform admin, newest first (at most 200), with how many tries and learners each has, the average of each learner's latest checked try (null before any) and how many learners' latest checked try shows a gap (under half the marks).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The exercises */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ExerciseRow"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * Write an exercise
+         * @description For one topic of a class's subject and, to publish, one of the topic's learning outcomes, at a difficulty, with up to 20 questions. A teacher at more than one school chooses the school; a platform admin writes Maple's own. Every question must be whole: a multiple choice question its 2 to 6 options and the right one, a short answer up to 10 answers it accepts, a calculation its answer, a matching question 2 to 8 pairs, and a written question its model answer (a data interpretation question also its data).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExerciseInput"];
+                };
+            };
+            responses: {
+                /** @description The exercise */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exercise"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/exercises/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An exercise the signed-in teacher or platform admin writes, with its answer key */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The exercise */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exercise"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Rewrite an exercise
+         * @description Replaces the exercise and its questions; refused once a learner has tried it. It keeps its school.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExerciseInput"];
+                };
+            };
+            responses: {
+                /** @description The exercise */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exercise"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/exercises/{id}/archive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive an exercise
+         * @description Takes it out of practice; learners who tried it still read their tries.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The exercise */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exercise"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -13047,6 +13386,8 @@ export interface components {
         };
         LearnerSubjectPage: {
             subject: components["schemas"]["LearnerSubject"];
+            /** @description The subject's exercises the learner may practise, by topic and easiest first */
+            exercises: components["schemas"]["ExerciseSummary"][];
             /** @description The subject's practical activities the learner may see, newest first */
             practicals: components["schemas"]["LearnerActivitySummary"][];
             /** @description The subject's Activities of Integration the learner may see, newest first */
@@ -13314,6 +13655,261 @@ export interface components {
             due_at: string | null;
             /** @enum {string} */
             attempt_status: "" | "in_progress" | "submitted" | "returned" | "assessed";
+        };
+        /**
+         * @description How a question is answered. Maple marks the first four; the others are compared with the model answer. Diagram interpretation waits for uploads.
+         * @enum {string}
+         */
+        ExerciseQuestionType: "multiple_choice" | "short_answer" | "calculation" | "matching" | "structured" | "written_explanation" | "problem_solving" | "data_interpretation" | "practical_observation";
+        /** @enum {string} */
+        ExerciseDifficulty: "foundation" | "standard" | "advanced";
+        ExercisePair: {
+            left: string;
+            right: string;
+        };
+        ExerciseQuestionInput: {
+            type: components["schemas"]["ExerciseQuestionType"];
+            prompt: string;
+            /** @description The data */
+            stimulus?: string;
+            options?: string[];
+            /** @description The right option of a multiple choice question */
+            answer?: number | null;
+            pairs?: components["schemas"]["ExercisePair"][];
+            accepted?: string[];
+            /**
+             * Format: double
+             * @description A calculation's answer
+             */
+            number?: number | null;
+            /** Format: double */
+            tolerance?: number;
+            unit?: string;
+            model_answer?: string;
+            explanation?: string;
+            /** @description 1 when left out */
+            marks?: number;
+        };
+        /** @description A question with its answer key, as its writers see it */
+        ExerciseQuestion: {
+            /** Format: int64 */
+            id: number;
+            type: components["schemas"]["ExerciseQuestionType"];
+            prompt: string;
+            stimulus: string;
+            options: string[];
+            answer: number | null;
+            pairs: components["schemas"]["ExercisePair"][];
+            accepted: string[];
+            /** Format: double */
+            number: number | null;
+            /** Format: double */
+            tolerance: number;
+            unit: string;
+            model_answer: string;
+            explanation: string;
+            marks: number;
+        };
+        ExerciseInput: {
+            title: string;
+            instructions?: string;
+            /** Format: int64 */
+            class_level_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /** Format: int64 */
+            topic_id: number;
+            /**
+             * Format: int64
+             * @description One of the topic's outcomes; needed to publish
+             */
+            outcome_id?: number | null;
+            difficulty: components["schemas"]["ExerciseDifficulty"];
+            /** Format: int64 */
+            school_id?: number | null;
+            questions: components["schemas"]["ExerciseQuestionInput"][];
+            publish?: boolean;
+        };
+        Exercise: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            instructions: string;
+            /** Format: int64 */
+            class_level_id: number;
+            class_name: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject_name: string;
+            /** Format: int64 */
+            topic_id: number;
+            topic_name: string;
+            /** Format: int64 */
+            outcome_id: number | null;
+            outcome: string;
+            difficulty: components["schemas"]["ExerciseDifficulty"];
+            /** @enum {string} */
+            origin: "maple" | "school";
+            /** Format: int64 */
+            school_id: number | null;
+            school_name: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            author_name: string;
+            /** @description A learner has tried it */
+            tried: boolean;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            published_at: string | null;
+            questions: components["schemas"]["ExerciseQuestion"][];
+        };
+        ExerciseRow: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /** @enum {string} */
+            origin: "maple" | "school";
+            difficulty: components["schemas"]["ExerciseDifficulty"];
+            class_name: string;
+            subject_name: string;
+            topic_name: string;
+            school_name: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            questions: number;
+            /** Format: int64 */
+            attempts: number;
+            /** Format: int64 */
+            learners: number;
+            /** @description The average percentage of each learner's latest checked try */
+            average: number | null;
+            /**
+             * Format: int64
+             * @description Learners whose latest checked try is under half the marks
+             */
+            gaps: number;
+        };
+        ExerciseSummary: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: int64 */
+            topic: number;
+            topic_name: string;
+            /** @description The learning outcome it practises */
+            outcome: string;
+            difficulty: components["schemas"]["ExerciseDifficulty"];
+            /**
+             * @description An archived one is listed only to a learner who tried it
+             * @enum {string}
+             */
+            status: "published" | "archived";
+            /** Format: int64 */
+            questions: number;
+            /** Format: int64 */
+            attempts: number;
+            /** @description The learner's best percentage of a checked try */
+            best: number | null;
+        };
+        ExerciseAnswer: {
+            /** @description The option chosen */
+            choice?: number;
+            text?: string;
+            /** Format: double */
+            number?: number;
+            /** @description The right-hand item chosen for each left-hand item */
+            matches?: string[];
+        };
+        ExerciseResult: {
+            /** Format: int64 */
+            question: number;
+            /** @description Null for a written question */
+            correct: boolean | null;
+            marks: number;
+            max: number;
+        };
+        LearnerExerciseQuestion: {
+            /** Format: int64 */
+            id: number;
+            type: components["schemas"]["ExerciseQuestionType"];
+            prompt: string;
+            stimulus: string;
+            options: string[];
+            lefts: string[];
+            /** @description In alphabetical order */
+            rights: string[];
+            unit: string;
+            marks: number;
+            /** @description After the first try */
+            answer?: number;
+            /** @description After the first try */
+            accepted?: string[];
+            /**
+             * Format: double
+             * @description After the first try
+             */
+            number?: number;
+            /**
+             * Format: double
+             * @description After the first try
+             */
+            tolerance?: number;
+            /** @description After the first try */
+            pairs?: components["schemas"]["ExercisePair"][];
+            /** @description After the first try */
+            model_answer?: string;
+            /** @description After the first try */
+            explanation?: string;
+        };
+        ExerciseAttempt: {
+            /** Format: int64 */
+            id: number;
+            answers: {
+                [key: string]: components["schemas"]["ExerciseAnswer"];
+            };
+            results: components["schemas"]["ExerciseResult"][];
+            self_checks: {
+                [key: string]: "got_it" | "partly" | "not_yet";
+            };
+            score: number;
+            max_score: number;
+            percent: number;
+            /** @enum {string} */
+            status: "check" | "secure" | "developing" | "gap";
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        ExercisePractice: {
+            exercise: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                instructions: string;
+                subject_name: string;
+                /** Format: int64 */
+                topic_id: number;
+                topic_name: string;
+                /** Format: int64 */
+                outcome_id: number | null;
+                outcome: string;
+                difficulty: components["schemas"]["ExerciseDifficulty"];
+                /** @enum {string} */
+                origin: "maple" | "school";
+                school_name: string;
+                /** @enum {string} */
+                status: "published" | "archived";
+                max_score: number;
+                questions: components["schemas"]["LearnerExerciseQuestion"][];
+            };
+            attempt: components["schemas"]["ExerciseAttempt"] | null;
+            /** Format: int64 */
+            attempts: number;
+            /** @description The learner's best percentage of a checked try */
+            best: number | null;
         };
         ActivityCriterionResult: {
             /** Format: int64 */
@@ -13624,6 +14220,8 @@ export interface components {
             }[];
         };
         LearnerTopicPage: {
+            /** @description The topic's exercises the learner may practise, easiest first */
+            exercises: components["schemas"]["ExerciseSummary"][];
             subject: components["schemas"]["LearnerSubject"];
             topic: {
                 /** Format: int64 */

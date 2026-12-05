@@ -70,7 +70,7 @@ const resource = (id: string, content_type: string, topic: number | null = null)
 
 const lesson = (id: number, topic: number | null, done: boolean) => ({ id, title: `Lesson ${id}`, topic, seconds: 600, done });
 
-const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], activities: [], practicals: [], projects: [], ...over });
+const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], activities: [], practicals: [], projects: [], exercises: [], ...over });
 
 describe('resourceHref, the one rule for where anything opens', () => {
   it('opens a catalogue item in the reader', () => {
@@ -92,8 +92,14 @@ describe('resourceHref, the one rule for where anything opens', () => {
 });
 
 describe('shelves', () => {
-  it('lists the six tabs in the order of the design, then Activities of Integration, Practicals and Project Work', () => {
-    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer', 'Activities of Integration', 'Practicals', 'Project Work']);
+  it('lists the six tabs in the order of the design, then Exercises, Activities of Integration, Practicals and Project Work', () => {
+    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer', 'Exercises', 'Activities of Integration', 'Practicals', 'Project Work']);
+  });
+  it('shows Exercises only when the subject has some, beside the Topic Explorer', () => {
+    expect(shelvesFor({ activities: 1 }).map((s) => s.key)).not.toContain('exercises');
+    expect(shelvesFor({ exercises: 3, activities: 1 }).slice(5, 8).map((s) => s.key)).toEqual(['topics', 'exercises', 'activities']);
+    expect(parseShelf('exercises', {})).toBeNull();
+    expect(parseShelf('exercises', { exercises: 1 })).toBe('exercises');
   });
   it('shows Project Work only when the subject has projects', () => {
     expect(shelvesFor({}).map((s) => s.key)).not.toContain('projects');

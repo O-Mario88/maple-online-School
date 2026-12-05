@@ -124,6 +124,8 @@ type Page struct {
 	Projects []activities.ProjectSummary `json:"projects"`
 	// Practicals are the subject's practical activities the learner may see (phase 5c).
 	Practicals []activities.Summary `json:"practicals"`
+	// Exercises are the subject's exercises the learner may practise (phase 5d).
+	Exercises []activities.ExerciseSummary `json:"exercises"`
 }
 
 // LearnerProject is a project in the learner's Projects list, with the subject it belongs to.
@@ -422,7 +424,7 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 		return Page{}, err
 	}
 	p := Page{Subject: s, Topics: topics, Lessons: lessons, Resources: []Resource{}, Activities: []activities.Summary{},
-		Projects: []activities.ProjectSummary{}, Practicals: []activities.Summary{}}
+		Projects: []activities.ProjectSummary{}, Practicals: []activities.Summary{}, Exercises: []activities.ExerciseSummary{}}
 	if s.Subject != nil {
 		place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
 		if p.Activities, err = h.activities.ForSubject(ctx, place); err != nil {
@@ -433,6 +435,9 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 		}
 		if p.Practicals, err = h.activities.PracticalsFor(ctx, place); err != nil {
 			return Page{}, fmt.Errorf("practicals: %w", err)
+		}
+		if p.Exercises, err = h.activities.ExercisesFor(ctx, place); err != nil {
+			return Page{}, fmt.Errorf("exercises: %w", err)
 		}
 	}
 	f, ok := filter(s)

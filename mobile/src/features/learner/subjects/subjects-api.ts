@@ -3,7 +3,8 @@
  * (GET /api/v1/learner/subjects/{key}/) with its items from the main library, one of its topics
  * (GET /api/v1/learner/subjects/{key}/topics/{topic}/) as the curriculum review placed things on it, one of its Activities
  * of Integration with the learner's work on it (…/activities/{activity}/, which they start, save, hand in and reflect on
- * there), and a search of their class's
+ * there), one of its exercises with the learner's latest try (…/exercises/{exercise}/, which they check and
+ * self-check there), and a search of their class's
  * library items (GET /api/v1/library/items/), which the server filters to what the learner may see. The past
  * papers come from the past papers page's own read (usePracticePapers) and the reading progress from the
  * library's (useContinue). Opening anything goes through openResource.
@@ -17,6 +18,7 @@ import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 
 import type { ActivityAttemptInput, LearnerActivity } from './activity';
+import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
 
@@ -122,6 +124,51 @@ export function useActivityWork(key: string, activity: number) {
     onSuccess: settle,
   });
   return { start, save, submit, reflect };
+}
+
+export function useLearnerExercise(key: string, exercise: number) {
+  return useQuery({
+    queryKey: ['learner', 'subjects', key, 'exercises', exercise],
+    queryFn: async (): Promise<ExercisePractice> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/exercises/{exercise}/', { params: { path: { key, exercise } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load this exercise.'));
+      return data;
+    },
+    staleTime: STALE_MS,
+  });
+}
+
+/**
+ * Checking an exercise and self-checking its written answers. Each answers with the exercise and the latest try,
+ * which replace the cached read; the subject and its topics are refetched for their best scores.
+ */
+export function useExerciseTries(key: string, exercise: number) {
+  const client = useQueryClient();
+  const path = { key, exercise };
+  const settle = (view: ExercisePractice) => {
+    client.setQueryData(['learner', 'subjects', key, 'exercises', exercise], view);
+    return Promise.all([
+      client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true }),
+      client.invalidateQueries({ queryKey: ['learner', 'subjects', key, 'topics'] }),
+    ]);
+  };
+  const check = useMutation({
+    mutationFn: async (answers: Record<string, ExerciseAnswer>): Promise<ExercisePractice> => {
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/', { params: { path }, body: { answers } });
+      if (error || !data) throw new Error(problem(error, 'Could not check your work.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  const selfCheck = useMutation({
+    mutationFn: async (checks: Record<string, SelfCheck>): Promise<ExercisePractice> => {
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/self-check/', { params: { path }, body: { checks } });
+      if (error || !data) throw new Error(problem(error, 'Could not save how close you came.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  return { check, selfCheck };
 }
 
 export interface ClassResources {

@@ -47,6 +47,7 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Put(staffPrefix+"{id}/", s.replace)
 	r.Post(staffPrefix+"{id}/archive/", s.archive)
 	s.mountProjectStaff(r)
+	s.mountExerciseStaff(r)
 }
 
 // MountLearner registers the learner's activity and project routes under prefix (a subject's address ending in "/"); resolve checks the
@@ -73,6 +74,7 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 		return s.store.reflect(r.Context(), p, id, in.Reflection)
 	}))
 	s.mountProjectLearner(r, prefix, resolve)
+	s.mountExerciseLearner(r, prefix, resolve)
 }
 
 func (s *Service) learner(resolve Resolve, fn func(*http.Request, Place, int64) (any, error)) http.HandlerFunc {

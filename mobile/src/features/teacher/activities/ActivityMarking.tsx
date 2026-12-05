@@ -1,7 +1,8 @@
 /**
- * Marking's activities tab: Activities of Integration and practicals (`&kind=practical`), each kind on its own with
- * how much waits. Handed-in work waits for the teacher, oldest first and one at a time (`&work=ID` opens one first),
- * then the activities or practicals they write, each opening in Create Assignment to edit.
+ * Marking's activities tab: Activities of Integration, practicals (`&kind=practical`) and exercises (`&kind=exercise`),
+ * each kind on its own with how much waits. Handed-in work waits for the teacher, oldest first and one at a time
+ * (`&work=ID` opens one first), then the activities or practicals they write, each opening in Create Assignment to
+ * edit. Exercises mark themselves, so their segment shows how learners are doing on each and who has a gap.
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -13,8 +14,10 @@ import type { IconName } from '@/lib/icons';
 
 import { useStaffActivities, useWaitingActivityWork, type StaffActivitySummary, type WaitingAttempt } from './activities-api';
 import { AssessWork } from './AssessWork';
+import { ExerciseOverview } from './ExerciseOverview';
 
 type WorkKind = WaitingAttempt['kind'];
+type MarkingKind = WorkKind | 'exercise';
 
 interface KindCopy {
   tab: string;
@@ -67,7 +70,8 @@ const STATUS: Readonly<Record<StaffActivitySummary['status'], { label: string; t
 
 export function ActivityMarking() {
   const params = useLocalSearchParams<{ work?: string; kind?: string }>();
-  const kind: WorkKind = params.kind === 'practical' ? 'practical' : 'integration';
+  const chosen: MarkingKind = params.kind === 'practical' || params.kind === 'exercise' ? params.kind : 'integration';
+  const kind: WorkKind = chosen === 'practical' ? 'practical' : 'integration';
   const waiting = useWaitingActivityWork();
   const [skip, setSkip] = useState(0);
   const all = waiting.data ?? [];
@@ -76,19 +80,33 @@ export function ActivityMarking() {
   const current = queue.length > 0 ? queue[(start + skip) % queue.length] : undefined;
   const count = (k: WorkKind) => all.filter((w) => w.kind === k).length;
   const copy = COPY[kind];
-  const choose = (next: WorkKind) => {
+  const choose = (next: MarkingKind) => {
     setSkip(0);
-    router.setParams({ kind: next === 'practical' ? next : undefined, work: undefined });
+    router.setParams({ kind: next === 'integration' ? undefined : next, work: undefined });
   };
+  const kinds = (
+    <Segmented<MarkingKind>
+      label="Kind of work"
+      options={[
+        ...(['integration', 'practical'] as const).map((k) => ({ value: k, label: count(k) > 0 ? `${COPY[k].tab} (${count(k)})` : COPY[k].tab })),
+        { value: 'exercise' as const, label: 'Exercises' },
+      ]}
+      value={chosen}
+      onChange={choose}
+    />
+  );
+  if (chosen === 'exercise') {
+    return (
+      <>
+        {kinds}
+        <ExerciseOverview />
+      </>
+    );
+  }
 
   return (
     <>
-      <Segmented<WorkKind>
-        label="Kind of work"
-        options={(['integration', 'practical'] as const).map((k) => ({ value: k, label: count(k) > 0 ? `${COPY[k].tab} (${count(k)})` : COPY[k].tab }))}
-        value={kind}
-        onChange={choose}
-      />
+      {kinds}
       {waiting.isPending ? <Loading label={copy.loading} /> : null}
       <ErrorText message={waiting.error?.message} />
       {!waiting.isPending && !current ? <EmptyState icon={kind === 'practical' ? 'flask' : 'check'} title={copy.empty} body={copy.emptyBody} /> : null}

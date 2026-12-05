@@ -2,9 +2,9 @@
  * One subject, as the middle of the Subject Library shows it on a desk and its own page shows it on a
  * phone: its name, class and curriculum with everything it holds, a count of each kind of resource (each
  * opens its tab), and the tabs Books, Past Papers, Video Lessons, Notes, Worksheets and Topic Explorer, with
- * Activities of Integration, Practicals and Project Work once the subject has some. The tab, topic, activity, practical
- * and project sit in the address (?tab=, ?topic=, ?activity=, ?practical=, ?project=), so Back from a reader, paper or
- * lesson returns to them.
+ * Exercises, Activities of Integration, Practicals and Project Work once the subject has some. The tab, topic, exercise,
+ * activity, practical and project sit in the address (?tab=, ?topic=, ?exercise=, ?activity=, ?practical=, ?project=),
+ * so Back from a reader, paper or lesson returns to them.
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -17,6 +17,7 @@ import type { IconName } from '@/lib/icons';
 
 import { type ChipCounts, chipCounts, defaultShelf, levelLabel, type LibrarySubject, papersFor, parseShelf, parseTopic, type PracticePaper, type ShelfKey, shelvesFor, subjectTotal, type WorkCounts } from './subject-library';
 import { parseActivity } from './activity';
+import { parseExercise } from './exercise';
 import { parseProject } from './project';
 import { subjectLook } from './SubjectParts';
 import { Shelf } from './SubjectShelves';
@@ -38,19 +39,20 @@ const CHIPS: readonly { key: keyof ChipCounts; one: string; many: string; icon: 
   { key: 'other', one: 'Other Resource', many: 'Other Resources', icon: 'layers', tone: 'teal', shelf: 'books' },
 ];
 
-const SHELF_ICONS: Readonly<Record<ShelfKey, IconName>> = { books: 'book', papers: 'doc', videos: 'play', notes: 'notes', worksheets: 'list', topics: 'share', activities: 'bulb', practicals: 'flask', projects: 'target' };
+const SHELF_ICONS: Readonly<Record<ShelfKey, IconName>> = { books: 'book', papers: 'doc', videos: 'play', notes: 'notes', worksheets: 'list', topics: 'share', exercises: 'edit', activities: 'bulb', practicals: 'flask', projects: 'target' };
 const tabsFor = (work: WorkCounts): TabItem<ShelfKey>[] => shelvesFor(work).map((t) => ({ ...t, icon: SHELF_ICONS[t.key] }));
 
-const pick = (tab: ShelfKey) => router.setParams({ tab, topic: undefined, activity: undefined, practical: undefined, project: undefined });
+const pick = (tab: ShelfKey) => router.setParams({ tab, topic: undefined, exercise: undefined, activity: undefined, practical: undefined, project: undefined });
 
 export function SubjectPanel({ subject, curriculum, papers }: { subject: LibrarySubject; curriculum: string; papers: PaperIndex }) {
   const page = useSubjectPage(subject.key);
   const progress = useProgress();
-  const params = useLocalSearchParams<{ tab?: string; topic?: string; activity?: string; practical?: string; project?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; topic?: string; exercise?: string; activity?: string; practical?: string; project?: string }>();
   const activities = page.data?.activities ?? [];
   const practicals = page.data?.practicals ?? [];
   const projects = page.data?.projects ?? [];
-  const work: WorkCounts = { activities: activities.length, practicals: practicals.length, projects: projects.length };
+  const exercises = page.data?.exercises ?? [];
+  const work: WorkCounts = { exercises: exercises.length, activities: activities.length, practicals: practicals.length, projects: projects.length };
   const mine = papersFor(subject, papers.list);
   const counts = chipCounts(page.data?.subject ?? subject, mine.length);
   const shelf = parseShelf(params.tab, work) ?? defaultShelf(counts);
@@ -104,7 +106,7 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
             </View>
           </View>
         ) : null}
-        {page.data ? <Shelf shelf={shelf} page={page.data} papers={{ papers: mine, pending: papers.pending, error: papers.error }} progress={progress} topic={parseTopic(params.topic, page.data.topics)} activity={parseActivity(params.activity, activities)} practical={parseActivity(params.practical, practicals)} project={parseProject(params.project, projects)} curriculum={curriculum} /> : null}
+        {page.data ? <Shelf shelf={shelf} page={page.data} papers={{ papers: mine, pending: papers.pending, error: papers.error }} progress={progress} topic={parseTopic(params.topic, page.data.topics)} exercise={parseExercise(params.exercise, exercises)} activity={parseActivity(params.activity, activities)} practical={parseActivity(params.practical, practicals)} project={parseProject(params.project, projects)} curriculum={curriculum} /> : null}
       </View>
     </View>
   );

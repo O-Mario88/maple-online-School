@@ -64,6 +64,7 @@ export const SHELVES = [
   { key: 'notes', label: 'Notes' },
   { key: 'worksheets', label: 'Worksheets' },
   { key: 'topics', label: 'Topic Explorer' },
+  { key: 'exercises', label: 'Exercises' },
   { key: 'activities', label: 'Activities of Integration' },
   { key: 'practicals', label: 'Practicals' },
   { key: 'projects', label: 'Project Work' },
@@ -71,17 +72,18 @@ export const SHELVES = [
 export type ShelfKey = (typeof SHELVES)[number]['key'];
 type Shelf = (typeof SHELVES)[number];
 
-/** How many Activities of Integration, practicals and projects a subject's class has. */
+/** How many exercises, Activities of Integration, practicals and projects a subject's class has. */
 export interface WorkCounts {
+  exercises?: number;
   activities?: number;
   practicals?: number;
   projects?: number;
 }
 
-/** Tabs a subject has only once it has some of that work (docs/curriculum-cbc.md §9, 5a to 5c). */
-const ONLY_WITH_WORK: Readonly<Partial<Record<ShelfKey, keyof WorkCounts>>> = { activities: 'activities', practicals: 'practicals', projects: 'projects' };
+/** Tabs a subject has only once it has some of that work (docs/curriculum-cbc.md §9, 5a to 5d). */
+const ONLY_WITH_WORK: Readonly<Partial<Record<ShelfKey, keyof WorkCounts>>> = { exercises: 'exercises', activities: 'activities', practicals: 'practicals', projects: 'projects' };
 
-/** The subject's tabs: Activities of Integration, Practicals and Project Work only once it has some. */
+/** The subject's tabs: Exercises, Activities of Integration, Practicals and Project Work only once it has some. */
 export function shelvesFor(work: WorkCounts = {}): readonly Shelf[] {
   return SHELVES.filter((s) => {
     const needs = ONLY_WITH_WORK[s.key];

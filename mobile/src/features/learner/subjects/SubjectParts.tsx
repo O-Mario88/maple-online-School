@@ -17,6 +17,7 @@ import { paperKind } from '@/lib/curriculum/alignment';
 import { typeLabel } from '@/lib/library/library';
 
 import { activityLine, type ActivitySummary, attemptBadge } from './activity';
+import { exerciseBadge, exerciseLine, type ExerciseSummary } from './exercise';
 import { type LibrarySubject, minutes, plural, type PracticePaper, type SubjectLesson, type SubjectResource } from './subject-library';
 import { type ProjectSummary, projectLine, teamBadge } from './project';
 import { openResource } from './subjects-api';
@@ -216,6 +217,16 @@ export function ActivityRow({ activity, practical = false }: { activity: Activit
   const open = () => router.setParams(practical ? { practical: String(activity.id) } : { activity: String(activity.id) });
   return (
     <Row label={[`${activity.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint={practical ? 'Opens the practical' : 'Opens the activity'} icon={practical ? 'flask' : 'bulb'} title={activity.title} line={line} onPress={open}>
+      {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+    </Row>
+  );
+}
+
+export function ExerciseRow({ exercise }: { exercise: ExerciseSummary }) {
+  const line = exerciseLine(exercise);
+  const badge = exerciseBadge(exercise);
+  return (
+    <Row label={[`${exercise.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint="Opens the exercise" icon="edit" title={exercise.title} line={line} onPress={() => router.setParams({ exercise: String(exercise.id) })}>
       {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );

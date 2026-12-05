@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
@@ -83,6 +84,8 @@ type TopicPage struct {
 	Lessons   []Lesson        `json:"lessons"`
 	Resources []TopicResource `json:"resources"`
 	Questions []Question      `json:"questions"`
+	// Exercises are the topic's exercises the learner may practise (phase 5d).
+	Exercises []activities.ExerciseSummary `json:"exercises"`
 }
 
 func (h *Handler) topic(w http.ResponseWriter, r *http.Request) {
@@ -115,7 +118,7 @@ func (h *Handler) topic(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.Viewer, s Subject, t Topic) (TopicPage, error) {
-	p := TopicPage{Subject: s, Topic: t, Verified: outcomesVerified, Outcomes: []Outcome{}, Lessons: []Lesson{}}
+	p := TopicPage{Subject: s, Topic: t, Verified: outcomesVerified, Outcomes: []Outcome{}, Lessons: []Lesson{}, Exercises: []activities.ExerciseSummary{}}
 	outcomes, err := h.q.TopicOutcomes(ctx, t.ID)
 	if err != nil {
 		return p, fmt.Errorf("outcomes: %w", err)
@@ -137,6 +140,12 @@ func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.V
 	}
 	if p.Questions, err = h.topicQuestions(ctx, t.ID); err != nil {
 		return p, err
+	}
+	if s.Subject != nil {
+		place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
+		if p.Exercises, err = h.activities.ExercisesOnTopic(ctx, place, t.ID); err != nil {
+			return p, fmt.Errorf("exercises: %w", err)
+		}
 	}
 	return p, nil
 }

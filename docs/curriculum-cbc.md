@@ -93,7 +93,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 2b. Syllabus import | §12–14, 83 | Subtopics, competencies and learning outcomes per class and subject, each with source, page, verification status, reviewer and date; an import a platform admin runs from a verified syllabus | Waits for the syllabuses (§3) |
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
-| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | In parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, and 5c, practicals with teacher verification, built. Official rules wait for §3's guidance |
+| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
@@ -259,7 +259,7 @@ designs. Phase 5 lands in parts, each its own change:
 | 5a | The rubric engine, Activities of Integration (authoring, the learner's workspace, assessment against the rubric) and competency evidence | Learners: the subject page's *Activities of Integration* tab. Teachers: Create Assignment (a type) and Marking | Built |
 | 5b | Project Work: proposal, approval, milestones, evidence, journal, feedback, groups with individual contributions | Learners: Projects (`/learn/projects`) and the subject page's *Project Work* tab. Teachers: Create Assignment and Marking | Built |
 | 5c | Practical activities: objectives, materials, safety, procedure, observations, teacher verification | Learners: the subject page's *Practicals* tab. Teachers: Create Assignment and Marking's activities tab | Built |
-| 5d | Exercises identified by topic, outcome, difficulty and question type, with feedback after the attempt | Practice and the topic workspace | Next |
+| 5d | Exercises identified by topic, outcome, difficulty and question type, with feedback after the attempt | Learners: the subject page's *Exercises* tab and the topic workspace. Teachers: Create Assignment and Marking's activities tab | Built |
 
 ### 5a: what this change builds
 
@@ -512,6 +512,76 @@ designs. Phase 5 lands in parts, each its own change:
   and a note and assessed it; the learner read the verification and levels on a phone. Create Assignment reopened
   the practical with its brief.
 
+### 5d: what this change builds
+
+Exercises are short practice on one learning outcome (§26). Maple marks what has one right answer as soon as the
+learner checks their work; a written answer the learner compares with the teacher's model answer. Practice is never
+competency evidence: only an assessed rubric criterion is (5a).
+
+1. **Migration 00061** (`api/db/migrations/00061_exercises.sql`).
+   - `exercises`: title, instructions, class, subject, curriculum version, one topic and (to publish) one of its
+     learning outcomes, a difficulty (*foundation*, *standard* or *advanced*), who wrote it (a school, or Maple for a
+     platform admin), and a status (draft, published or archived).
+   - `exercise_questions`: up to 20 in order. Each has a type, the prompt, optional data or a passage it works from,
+     marks (1 to 10) and an explanation, with its answer key: the right option of up to six (*multiple choice*), up
+     to ten accepted answers (*short answer*), a number with an allowed difference and a unit (*calculation*), up
+     to eight pairs (*matching*), or a model answer (*structured*, *written explanation*, *problem solving*, *data
+     interpretation*, *practical observation*).
+   - `exercise_attempts`: every try a learner makes, with their answers, how Maple marked each question, the
+     learner's own check of each written answer, the score out of the exercise's marks and whether every written
+     answer is checked.
+2. **Who does what.**
+   - **Writing exercises.** A teacher writes one for a class and subject they teach, at the school they choose when
+     they teach at more than one; a platform admin writes Maple's own. It is published once it has an outcome and
+     at least one question with its full answer key. Once a learner has tried it, it can no longer be rewritten,
+     only archived.
+   - **Practising.** A learner sees the published exercises of their class and subject (and archived ones they
+     tried). The answer key, model answers and explanations stay hidden until their first try. They answer every
+     question and check their work; Maple marks multiple choice, short answers (ignoring capital letters, extra
+     spaces and a final full stop), calculations (within the allowed difference) and matching (every pair right).
+     For each written answer they say *Got it* (the marks), *Partly* (half, rounded down) or *Not yet* (none).
+   - **What a try says.** Until every written answer is checked a try asks the learner to check them; then 80% or
+     more is *Secure*, 50% or more *Developing*, and below that a *Gap*. A learner's best counts checked tries only,
+     so an unchecked written answer never reads as wrong. They may try again as often as they like.
+3. **The API** (`internal/activities/exercise_*.go`; OpenAPI *Exercise…* schemas).
+   - Staff: `GET`/`POST /api/v1/activities/exercises/`, `GET`/`PUT …/exercises/{id}/` and
+     `POST …/exercises/{id}/archive/`. The list gives each exercise's tries, learners, the average of each learner's
+     latest checked try, and how many learners' latest checked try shows a gap.
+   - Learners: `GET /api/v1/learner/subjects/{key}/exercises/{id}/`, `POST …/attempts/` and
+     `PUT …/attempts/latest/self-check/`. The subject page and the topic workspace carry `exercises`.
+4. **The apps** (real builds; design builds keep drawing the design pages).
+   - **Learners.** The subject page shows an *Exercises* tab once the subject has one, easiest first within each
+     topic, each with the learner's best as a badge. A topic's workspace lists its exercises under its resources.
+     An exercise opens in place (`?exercise=`, so *Back to the topic* or *All exercises* returns): what it
+     practises, its difficulty and marks, then the questions and *Check my work*. The marked try shows the score
+     and what it says, and for each question the learner's answer, whether it was right, what was expected and
+     why; a written answer shows the model answer and *How close did you come?*. On *Developing* or a *Gap*,
+     *Revisit the topic* lists up to three of the topic's resources that cover the outcome. *Try again* starts a
+     fresh try, and *Back to my last try* returns to the marked one.
+   - **Teachers.** Create Assignment writes an exercise at `/teach/assignments/new?type=exercise`: the class and
+     subject, *The exercise* (title, instructions, difficulty), *Topic and outcome*, and *Questions*, a card per
+     question whose answer key follows its type, with move up, move down and remove. Marking's activities tab gains
+     an *Exercises* segment (`&kind=exercise`): nothing waits there, since exercises mark themselves, so it lists
+     *Your exercises* with how learners are doing, those with a gap first under a banner.
+
+### 5d: checks
+
+- `internal/subjects/exercises_integration_test.go`: publishing refuses an exercise without an outcome of its topic,
+  questions or a full answer key; a draft never reaches learners and a teacher at another school cannot open it;
+  the exercise is listed on its own topic only; a learner reads no answers before trying, cannot check with
+  questions unanswered, reads what was expected afterwards, checks a written answer, has no best until a try is
+  checked, and tries again; a learner cannot self-check a question Maple marks; a tried exercise cannot be
+  rewritten; a teacher sees tries, learners and gaps.
+- `internal/activities/exercise_model_test.go` checks the input and marking rules; the mobile helpers have tests
+  beside them (`exercise-form.test.ts`, `exercise.test.ts`, `subject-library.test.ts`).
+- Checked in a browser on a copy of the design database, with the primary level given a curriculum version and
+  one book placed on *Equivalent Fractions* there: the teacher's published exercise appeared in Marking's
+  *Exercises* segment and reopened in Create Assignment; the learner found it under *Exercises* and in the topic
+  workspace, answered all five types, was marked 4 of 9 with the matching wrong, said *Partly* for the written
+  answer and moved to 5 of 9, *Developing*, with the placed book under *Revisit the topic* on a phone. *Try again*
+  opened a fresh try, the teacher's row then read one learner, one try and an average of 56%, and Create
+  Assignment refused to rewrite the tried exercise.
+
 ## 10. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
@@ -526,7 +596,9 @@ designs. Phase 5 lands in parts, each its own change:
   until then a team describes them in words.
 - A practical's demonstration video and photographs of the learner's set-up: the video needs a picker for the
   library's videos, and photographs wait for upload signing; a verification never rests on a video alone.
-- Marking's tab is still called *Activities of Integration* though it also holds practicals: the tab bar belongs to
-  the teacher pages' redesign in progress, which should name it for both.
+- Marking's tab is still called *Activities of Integration* though it also holds practicals and exercises: the tab
+  bar belongs to the teacher pages' redesign in progress, which should name it for all three.
+- Diagram interpretation questions and pictures in an exercise: they wait for upload signing; until then a question
+  gives its data in words or a table typed as text.
 - Curriculum coverage figures: the coverage matrix is built in phase 7 from real mappings; the reference's
   percentages are illustrative and are not shown.

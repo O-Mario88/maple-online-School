@@ -494,6 +494,57 @@ type EducationLevelExam struct {
 	Board            string
 }
 
+type Exercise struct {
+	ID                  int64
+	Title               string
+	Instructions        string
+	CurriculumVersionID int64
+	ClassLevelID        int64
+	SubjectID           int64
+	TopicID             int64
+	OutcomeID           pgtype.Int8
+	Difficulty          string
+	Origin              string
+	InstitutionID       pgtype.Int8
+	Status              string
+	CreatedBy           pgtype.Int8
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+	PublishedAt         pgtype.Timestamptz
+}
+
+type ExerciseAttempt struct {
+	ID          int64
+	ExerciseID  int64
+	LearnerID   int64
+	Answers     []byte
+	Results     []byte
+	SelfChecks  []byte
+	Score       int16
+	MaxScore    int16
+	Checked     bool
+	SubmittedAt pgtype.Timestamptz
+}
+
+type ExerciseQuestion struct {
+	ID          int64
+	ExerciseID  int64
+	Position    int16
+	Type        string
+	Prompt      string
+	Stimulus    string
+	Options     []string
+	Answer      pgtype.Int2
+	Pairs       []byte
+	Accepted    []string
+	Number      pgtype.Float8
+	Tolerance   float64
+	Unit        string
+	ModelAnswer string
+	Explanation string
+	Marks       int16
+}
+
 type FamilyLinkDecision struct {
 	ID        int64
 	LinkID    int64

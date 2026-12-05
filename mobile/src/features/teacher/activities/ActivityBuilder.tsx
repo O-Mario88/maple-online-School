@@ -59,7 +59,7 @@ export function ActivityBuilder({ editing, kind }: { editing: number | null; kin
   return <BuilderForm saved={saved} kind={saved?.kind ?? kind} />;
 }
 
-function levelOfClass(levels: readonly ProgrammeLevel[], classId: number | null): number | null {
+export function levelOfClass(levels: readonly ProgrammeLevel[], classId: number | null): number | null {
   return levels.find((l) => l.classes.some((c) => c.id === classId))?.id ?? null;
 }
 
@@ -202,8 +202,8 @@ function resetCurriculum(patch: Partial<ActivityForm>, f: ActivityForm): Partial
   return { ...patch, topics: [], outcomes: [], criteria: f.criteria.map((c) => ({ ...c, outcome: null })) };
 }
 
-/** The school a new activity is for, asked only of a teacher at more than one; Maple's admins write Maple's own. */
-function useSchoolChoice(saved: StaffActivity | null) {
+/** The school a new activity or exercise is for, asked only of a teacher at more than one; Maple's admins write Maple's own. */
+export function useSchoolChoice(saved: { id: number } | null) {
   const schools = useSchools();
   const me = useMe();
   const [id, setId] = useState<number | null>(null);
@@ -216,7 +216,8 @@ function useSchoolChoice(saved: StaffActivity | null) {
   };
 }
 
-function SubjectPick({ level, form, onPick }: { level?: ProgrammeLevel; form: ActivityForm; onPick: (subject: number) => void }) {
+/** The subjects of the chosen class. */
+export function SubjectPick({ level, form, onPick }: { level?: ProgrammeLevel; form: { classLevel: number | null; subject: number | null }; onPick: (subject: number) => void }) {
   const chosen = level?.classes.find((c) => c.id === form.classLevel);
   if (!chosen) return null;
   return (

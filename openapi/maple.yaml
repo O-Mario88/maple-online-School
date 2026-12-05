@@ -1597,6 +1597,79 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/exercises/{exercise}/:
+    get:
+      summary: An exercise in one of the signed-in learner's subjects
+      description: >-
+        A published exercise of the learner's class and subject (docs/curriculum-cbc.md, phase 5d), Maple's or their
+        school's, with their latest try (null before they try), how many tries they made and their best percentage.
+        Before the first try no question carries its answer, accepted answers, model answer, explanation or matching
+        pairs; a matching question offers its left-hand items in order and its right-hand items alphabetically. An
+        archived exercise opens only to a learner who tried it, to read. 404 when the subject or exercise isn't theirs.
+        Learners only.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: exercise, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The exercise, content: { application/json: { schema: { $ref: "#/components/schemas/ExercisePractice" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/:
+    post:
+      summary: Check an exercise
+      description: >-
+        Marks an answer to every question: multiple choice, short answer (case, outer and repeated spaces and a final
+        full stop don't count), calculation (within its tolerance) and matching (every pair right) are marked by
+        Maple; a written answer waits for the learner's self-check. Refused when a question is unanswered or the
+        exercise is archived. A learner may try an exercise as often as they like; practice is never competency
+        evidence.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: exercise, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers:
+                  type: object
+                  description: Each question's answer, by question id
+                  additionalProperties: { $ref: "#/components/schemas/ExerciseAnswer" }
+      responses:
+        "200": { description: The exercise with the try, content: { application/json: { schema: { $ref: "#/components/schemas/ExercisePractice" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/self-check/:
+    put:
+      summary: Say how close written answers came to the model answers
+      description: >-
+        On the learner's latest try, for written questions only: got it earns the question's marks, partly half of
+        them (rounded down), not yet none. The try's status is check until every written question has one, then
+        secure from 80%, developing from 50%, otherwise gap.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: exercise, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [checks]
+              properties:
+                checks:
+                  type: object
+                  description: The self-check of each written question, by question id
+                  additionalProperties: { type: string, enum: [got_it, partly, not_yet] }
+      responses:
+        "200": { description: The exercise with the try, content: { application/json: { schema: { $ref: "#/components/schemas/ExercisePractice" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/:
     get:
       summary: The Activities of Integration and projects the signed-in teacher or platform admin writes
@@ -1831,6 +1904,72 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/ProjectGroups" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/exercises/:
+    get:
+      summary: The exercises the signed-in teacher or platform admin writes
+      description: >-
+        Their schools' exercises, and Maple's for a platform admin, newest first (at most 200), with how many tries
+        and learners each has, the average of each learner's latest checked try (null before any) and how many
+        learners' latest checked try shows a gap (under half the marks).
+      responses:
+        "200":
+          description: The exercises
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ExerciseRow" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: Write an exercise
+      description: >-
+        For one topic of a class's subject and, to publish, one of the topic's learning outcomes, at a difficulty,
+        with up to 20 questions. A teacher at more than one school chooses the school; a platform admin writes
+        Maple's own. Every question must be whole: a multiple choice question its 2 to 6 options and the right one,
+        a short answer up to 10 answers it accepts, a calculation its answer, a matching question 2 to 8 pairs, and a
+        written question its model answer (a data interpretation question also its data).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExerciseInput" } } }
+      responses:
+        "201": { description: The exercise, content: { application/json: { schema: { $ref: "#/components/schemas/Exercise" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activities/exercises/{id}/:
+    get:
+      summary: An exercise the signed-in teacher or platform admin writes, with its answer key
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The exercise, content: { application/json: { schema: { $ref: "#/components/schemas/Exercise" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Rewrite an exercise
+      description: Replaces the exercise and its questions; refused once a learner has tried it. It keeps its school.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExerciseInput" } } }
+      responses:
+        "200": { description: The exercise, content: { application/json: { schema: { $ref: "#/components/schemas/Exercise" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/exercises/{id}/archive/:
+    post:
+      summary: Archive an exercise
+      description: Takes it out of practice; learners who tried it still read their tries.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The exercise, content: { application/json: { schema: { $ref: "#/components/schemas/Exercise" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/video-lessons/:
@@ -4572,9 +4711,13 @@ components:
             lessons: { type: integer, format: int64 }
     LearnerSubjectPage:
       type: object
-      required: [subject, topics, lessons, resources, activities, projects, practicals]
+      required: [subject, topics, lessons, resources, activities, projects, practicals, exercises]
       properties:
         subject: { $ref: "#/components/schemas/LearnerSubject" }
+        exercises:
+          type: array
+          description: The subject's exercises the learner may practise, by topic and easiest first
+          items: { $ref: "#/components/schemas/ExerciseSummary" }
         practicals:
           type: array
           description: The subject's practical activities the learner may see, newest first
@@ -4844,6 +4987,198 @@ components:
         steps: { type: integer }
         due_at: { type: string, format: date-time, nullable: true }
         attempt_status: { type: string, enum: ["", in_progress, submitted, returned, assessed] }
+    ExerciseQuestionType:
+      type: string
+      description: How a question is answered. Maple marks the first four; the others are compared with the model answer. Diagram interpretation waits for uploads.
+      enum: [multiple_choice, short_answer, calculation, matching, structured, written_explanation, problem_solving, data_interpretation, practical_observation]
+    ExerciseDifficulty: { type: string, enum: [foundation, standard, advanced] }
+    ExercisePair:
+      type: object
+      required: [left, right]
+      properties:
+        left: { type: string }
+        right: { type: string }
+    ExerciseQuestionInput:
+      type: object
+      required: [type, prompt]
+      properties:
+        type: { $ref: "#/components/schemas/ExerciseQuestionType" }
+        prompt: { type: string, maxLength: 2000 }
+        stimulus: { type: string, maxLength: 4000, description: The data, table or passage the question works from }
+        options: { type: array, maxItems: 6, items: { type: string, maxLength: 200 } }
+        answer: { type: integer, nullable: true, description: The right option of a multiple choice question, from 0 }
+        pairs: { type: array, maxItems: 8, items: { $ref: "#/components/schemas/ExercisePair" } }
+        accepted: { type: array, maxItems: 10, items: { type: string, maxLength: 200 } }
+        number: { type: number, format: double, nullable: true, description: A calculation's answer }
+        tolerance: { type: number, format: double, minimum: 0 }
+        unit: { type: string, maxLength: 20 }
+        model_answer: { type: string, maxLength: 2000 }
+        explanation: { type: string, maxLength: 2000 }
+        marks: { type: integer, minimum: 1, maximum: 10, description: 1 when left out }
+    ExerciseQuestion:
+      type: object
+      description: A question with its answer key, as its writers see it
+      required: [id, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks]
+      properties:
+        id: { type: integer, format: int64 }
+        type: { $ref: "#/components/schemas/ExerciseQuestionType" }
+        prompt: { type: string }
+        stimulus: { type: string }
+        options: { type: array, items: { type: string } }
+        answer: { type: integer, nullable: true }
+        pairs: { type: array, items: { $ref: "#/components/schemas/ExercisePair" } }
+        accepted: { type: array, items: { type: string } }
+        number: { type: number, format: double, nullable: true }
+        tolerance: { type: number, format: double }
+        unit: { type: string }
+        model_answer: { type: string }
+        explanation: { type: string }
+        marks: { type: integer }
+    ExerciseInput:
+      type: object
+      required: [title, class_level_id, subject_id, topic_id, difficulty, questions]
+      properties:
+        title: { type: string, maxLength: 200 }
+        instructions: { type: string, maxLength: 2000 }
+        class_level_id: { type: integer, format: int64 }
+        subject_id: { type: integer, format: int64 }
+        topic_id: { type: integer, format: int64 }
+        outcome_id: { type: integer, format: int64, nullable: true, description: One of the topic's outcomes; needed to publish }
+        difficulty: { $ref: "#/components/schemas/ExerciseDifficulty" }
+        school_id: { type: integer, format: int64, nullable: true }
+        questions: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/ExerciseQuestionInput" } }
+        publish: { type: boolean }
+    Exercise:
+      type: object
+      required: [id, title, instructions, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_id, school_name, status, author_name, tried, updated_at, published_at, questions]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        instructions: { type: string }
+        class_level_id: { type: integer, format: int64 }
+        class_name: { type: string }
+        subject_id: { type: integer, format: int64 }
+        subject_name: { type: string }
+        topic_id: { type: integer, format: int64 }
+        topic_name: { type: string }
+        outcome_id: { type: integer, format: int64, nullable: true }
+        outcome: { type: string }
+        difficulty: { $ref: "#/components/schemas/ExerciseDifficulty" }
+        origin: { type: string, enum: [maple, school] }
+        school_id: { type: integer, format: int64, nullable: true }
+        school_name: { type: string }
+        status: { type: string, enum: [draft, published, archived] }
+        author_name: { type: string }
+        tried: { type: boolean, description: A learner has tried it, so it can't be rewritten }
+        updated_at: { type: string, format: date-time }
+        published_at: { type: string, format: date-time, nullable: true }
+        questions: { type: array, items: { $ref: "#/components/schemas/ExerciseQuestion" } }
+    ExerciseRow:
+      type: object
+      required: [id, title, status, origin, difficulty, class_name, subject_name, topic_name, school_name, updated_at, questions, attempts, learners, average, gaps]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        status: { type: string, enum: [draft, published, archived] }
+        origin: { type: string, enum: [maple, school] }
+        difficulty: { $ref: "#/components/schemas/ExerciseDifficulty" }
+        class_name: { type: string }
+        subject_name: { type: string }
+        topic_name: { type: string }
+        school_name: { type: string }
+        updated_at: { type: string, format: date-time }
+        questions: { type: integer, format: int64 }
+        attempts: { type: integer, format: int64 }
+        learners: { type: integer, format: int64 }
+        average: { type: integer, nullable: true, description: The average percentage of each learner's latest checked try }
+        gaps: { type: integer, format: int64, description: Learners whose latest checked try is under half the marks }
+    ExerciseSummary:
+      type: object
+      required: [id, title, topic, topic_name, outcome, difficulty, status, questions, attempts, best]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        topic: { type: integer, format: int64 }
+        topic_name: { type: string }
+        outcome: { type: string, description: The learning outcome it practises, or empty }
+        difficulty: { $ref: "#/components/schemas/ExerciseDifficulty" }
+        status: { type: string, enum: [published, archived], description: An archived one is listed only to a learner who tried it }
+        questions: { type: integer, format: int64 }
+        attempts: { type: integer, format: int64 }
+        best: { type: integer, nullable: true, description: The learner's best percentage of a checked try, null until a try is checked }
+    ExerciseAnswer:
+      type: object
+      properties:
+        choice: { type: integer, description: The option chosen, from 0 }
+        text: { type: string, maxLength: 4000 }
+        number: { type: number, format: double }
+        matches: { type: array, items: { type: string }, description: The right-hand item chosen for each left-hand item, in order }
+    ExerciseResult:
+      type: object
+      required: [question, correct, marks, max]
+      properties:
+        question: { type: integer, format: int64 }
+        correct: { type: boolean, nullable: true, description: Null for a written question, which the learner checks }
+        marks: { type: integer }
+        max: { type: integer }
+    LearnerExerciseQuestion:
+      type: object
+      required: [id, type, prompt, stimulus, options, lefts, rights, unit, marks]
+      properties:
+        id: { type: integer, format: int64 }
+        type: { $ref: "#/components/schemas/ExerciseQuestionType" }
+        prompt: { type: string }
+        stimulus: { type: string }
+        options: { type: array, items: { type: string } }
+        lefts: { type: array, items: { type: string } }
+        rights: { type: array, items: { type: string }, description: In alphabetical order }
+        unit: { type: string }
+        marks: { type: integer }
+        answer: { type: integer, description: After the first try }
+        accepted: { type: array, items: { type: string }, description: After the first try }
+        number: { type: number, format: double, description: After the first try }
+        tolerance: { type: number, format: double, description: After the first try }
+        pairs: { type: array, items: { $ref: "#/components/schemas/ExercisePair" }, description: After the first try }
+        model_answer: { type: string, description: After the first try }
+        explanation: { type: string, description: After the first try }
+    ExerciseAttempt:
+      type: object
+      required: [id, answers, results, self_checks, score, max_score, percent, status, submitted_at]
+      properties:
+        id: { type: integer, format: int64 }
+        answers: { type: object, additionalProperties: { $ref: "#/components/schemas/ExerciseAnswer" } }
+        results: { type: array, items: { $ref: "#/components/schemas/ExerciseResult" } }
+        self_checks: { type: object, additionalProperties: { type: string, enum: [got_it, partly, not_yet] } }
+        score: { type: integer }
+        max_score: { type: integer }
+        percent: { type: integer }
+        status: { type: string, enum: [check, secure, developing, gap] }
+        submitted_at: { type: string, format: date-time }
+    ExercisePractice:
+      type: object
+      required: [exercise, attempt, attempts, best]
+      properties:
+        exercise:
+          type: object
+          required: [id, title, instructions, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_name, status, max_score, questions]
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            instructions: { type: string }
+            subject_name: { type: string }
+            topic_id: { type: integer, format: int64 }
+            topic_name: { type: string }
+            outcome_id: { type: integer, format: int64, nullable: true }
+            outcome: { type: string }
+            difficulty: { $ref: "#/components/schemas/ExerciseDifficulty" }
+            origin: { type: string, enum: [maple, school] }
+            school_name: { type: string }
+            status: { type: string, enum: [published, archived] }
+            max_score: { type: integer }
+            questions: { type: array, items: { $ref: "#/components/schemas/LearnerExerciseQuestion" } }
+        attempt: { allOf: [{ $ref: "#/components/schemas/ExerciseAttempt" }], nullable: true }
+        attempts: { type: integer, format: int64 }
+        best: { type: integer, nullable: true, description: The learner's best percentage of a checked try, null until a try is checked }
     ActivityCriterionResult:
       type: object
       required: [criterion_id, level]
@@ -5204,8 +5539,12 @@ components:
               group: { type: integer, format: int64, nullable: true }
     LearnerTopicPage:
       type: object
-      required: [subject, topic, outcomes, verified, lessons, resources, questions]
+      required: [subject, topic, outcomes, verified, lessons, resources, questions, exercises]
       properties:
+        exercises:
+          type: array
+          description: The topic's exercises the learner may practise, easiest first
+          items: { $ref: "#/components/schemas/ExerciseSummary" }
         subject: { $ref: "#/components/schemas/LearnerSubject" }
         topic:
           type: object

@@ -3,7 +3,8 @@
  * subject and class, opened in its reader; past papers are the past papers page's own papers of the class's
  * exam in the subject, opened in its exam simulator; videos are the class's recorded lessons (the lesson
  * player) and the library's videos, with the Video Lessons page a tap away; and the Topic Explorer lists the
- * curriculum's topics with what is on each, each opening its topic workspace; Activities of Integration lists the
+ * curriculum's topics with what is on each, each opening its topic workspace; Exercises lists the subject's exercises
+ * by topic, each opening where it is listed to be practised; Activities of Integration lists the
  * subject's activities, each opening where it is listed to be read, done and handed in; Project Work lists the
  * subject's projects, each opening where it is listed to be planned, carried out and reported on.
  */
@@ -17,8 +18,9 @@ import type { IconName } from '@/lib/icons';
 
 import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
 import { ActivityWorkspace } from './ActivityWorkspace';
+import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { ProjectWorkspace } from './ProjectWorkspace';
-import { ActivityRow, BookCard, FileTile, Heading, LessonRow, PaperRow, ProjectRow, ResourceRow, RowList } from './SubjectParts';
+import { ActivityRow, BookCard, ExerciseRow, FileTile, Heading, LessonRow, PaperRow, ProjectRow, ResourceRow, RowList } from './SubjectParts';
 import { openResource } from './subjects-api';
 import { TopicWorkspace } from './TopicWorkspace';
 
@@ -34,6 +36,8 @@ interface ShelfProps {
   papers: PapersState;
   progress: ReadonlyMap<string, number>;
   topic: number | null;
+  /** The exercise open in the address, when it is one of the subject's. */
+  exercise: number | null;
   /** The Activity of Integration open in the address, when it is one of the subject's. */
   activity: number | null;
   /** The project open in the address, when it is one of the subject's. */
@@ -44,7 +48,7 @@ interface ShelfProps {
   curriculum: string;
 }
 
-export function Shelf({ shelf, page, papers, progress, topic, activity, project, practical, curriculum }: ShelfProps) {
+export function Shelf({ shelf, page, papers, progress, topic, exercise, activity, project, practical, curriculum }: ShelfProps) {
   const on = (key: ShelfKey) => page.resources.filter((r) => shelfOf(r.content_type) === key);
   switch (shelf) {
     case 'books':
@@ -58,7 +62,9 @@ export function Shelf({ shelf, page, papers, progress, topic, activity, project,
     case 'worksheets':
       return <Items title="Worksheets" icon="list" items={on('worksheets')} progress={progress} empty="No worksheets for this subject yet." />;
     case 'topics':
-      return <TopicExplorer page={page} topic={topic} progress={progress} />;
+      return <TopicExplorer page={page} topic={topic} exercise={exercise} progress={progress} />;
+    case 'exercises':
+      return <Exercises page={page} exercise={exercise} />;
     case 'activities':
       return <Activities page={page} activity={activity} />;
     case 'practicals':
@@ -77,6 +83,21 @@ function Projects({ page, project }: { page: SubjectPage; project: number | null
       <RowList>
         {page.projects.map((p) => (
           <ProjectRow key={p.id} project={p} />
+        ))}
+      </RowList>
+    </View>
+  );
+}
+
+function Exercises({ page, exercise }: { page: SubjectPage; exercise: number | null }) {
+  if (exercise !== null) return <ExerciseWorkspace subjectKey={page.subject.key} exercise={exercise} />;
+  return (
+    <View style={st.stack}>
+      <Heading icon="edit" title={`Exercises (${page.exercises.length})`} />
+      <Type role="bodySecondary">Short practice on one learning outcome at a time. Maple marks your answers as soon as you check your work, and shows what was expected and why. Try them as often as you like: practice never counts towards your record.</Type>
+      <RowList>
+        {page.exercises.map((e) => (
+          <ExerciseRow key={e.id} exercise={e} />
         ))}
       </RowList>
     </View>
@@ -226,11 +247,11 @@ export function StatusMark({ status }: { status: TopicStatus }) {
 
 export const statusLabel = (status: TopicStatus) => STATUS_LABEL[status];
 
-function TopicExplorer({ page, topic, progress }: { page: SubjectPage; topic: number | null; progress: ReadonlyMap<string, number> }) {
+function TopicExplorer({ page, topic, exercise, progress }: { page: SubjectPage; topic: number | null; exercise: number | null; progress: ReadonlyMap<string, number> }) {
   if (page.topics.length === 0) return <Type role="bodySecondary">The curriculum lists no topics for this subject and class yet.</Type>;
   if (topic !== null) {
     const name = page.topics.find((t) => t.id === topic)?.name ?? '';
-    return <TopicWorkspace subjectKey={page.subject.key} topic={topic} name={name} progress={progress} />;
+    return <TopicWorkspace subjectKey={page.subject.key} topic={topic} name={name} exercise={exercise} progress={progress} />;
   }
   return (
     <RowList>

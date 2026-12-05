@@ -44,6 +44,7 @@ func newActivityWorld(t *testing.T) activityWorld {
 	// Registered after the library world's, so it runs first: activities go before their curriculum.
 	t.Cleanup(func() {
 		ctx := context.Background()
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM exercises WHERE subject_id = $1`, l.maths)
 		_, _ = l.w.Pool.Exec(ctx, `WITH gone AS (DELETE FROM learning_activities WHERE subject_id = $1 RETURNING rubric_id)
 			DELETE FROM assessment_rubrics WHERE id IN (SELECT rubric_id FROM gone)`, l.maths)
 		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, aw.outcomes[:])
