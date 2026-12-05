@@ -3,7 +3,8 @@
  * subject and class, opened in its reader; past papers are the past papers page's own papers of the class's
  * exam in the subject, opened in its exam simulator; videos are the class's recorded lessons (the lesson
  * player) and the library's videos, with the Video Lessons page a tap away; and the Topic Explorer lists the
- * curriculum's topics with what is on each, each opening its topic workspace.
+ * curriculum's topics with what is on each, each opening its topic workspace; Activities of Integration lists the
+ * subject's activities, each opening where it is listed to be read, done and handed in.
  */
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +15,8 @@ import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
 import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
-import { BookCard, FileTile, Heading, LessonRow, PaperRow, ResourceRow, RowList } from './SubjectParts';
+import { ActivityWorkspace } from './ActivityWorkspace';
+import { ActivityRow, BookCard, FileTile, Heading, LessonRow, PaperRow, ResourceRow, RowList } from './SubjectParts';
 import { openResource } from './subjects-api';
 import { TopicWorkspace } from './TopicWorkspace';
 
@@ -30,11 +32,13 @@ interface ShelfProps {
   papers: PapersState;
   progress: ReadonlyMap<string, number>;
   topic: number | null;
+  /** The Activity of Integration open in the address, when it is one of the subject's. */
+  activity: number | null;
   /** The learner's curriculum, named on each digital book. */
   curriculum: string;
 }
 
-export function Shelf({ shelf, page, papers, progress, topic, curriculum }: ShelfProps) {
+export function Shelf({ shelf, page, papers, progress, topic, activity, curriculum }: ShelfProps) {
   const on = (key: ShelfKey) => page.resources.filter((r) => shelfOf(r.content_type) === key);
   switch (shelf) {
     case 'books':
@@ -49,7 +53,24 @@ export function Shelf({ shelf, page, papers, progress, topic, curriculum }: Shel
       return <Items title="Worksheets" icon="list" items={on('worksheets')} progress={progress} empty="No worksheets for this subject yet." />;
     case 'topics':
       return <TopicExplorer page={page} topic={topic} progress={progress} />;
+    case 'activities':
+      return <Activities page={page} activity={activity} />;
   }
+}
+
+function Activities({ page, activity }: { page: SubjectPage; activity: number | null }) {
+  if (activity !== null) return <ActivityWorkspace subjectKey={page.subject.key} activity={activity} />;
+  return (
+    <View style={st.stack}>
+      <Heading icon="bulb" title={`Activities of Integration (${page.activities.length})`} />
+      <Type role="bodySecondary">Real situations that bring together what you have learnt. Read the situation, work through the steps and hand in your evidence; your teacher assesses it against the rubric.</Type>
+      <RowList>
+        {page.activities.map((a) => (
+          <ActivityRow key={a.id} activity={a} />
+        ))}
+      </RowList>
+    </View>
+  );
 }
 
 const progressOf = (progress: ReadonlyMap<string, number>, id: string) => progress.get(id) ?? null;

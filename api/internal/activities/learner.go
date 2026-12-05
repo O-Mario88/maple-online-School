@@ -1,0 +1,210 @@
+package activities
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+// Place is a subject of the learner's that the Subject Library has already checked is theirs.
+type Place struct {
+	Learner    int64
+	ClassLevel int64
+	Subject    int64
+}
+
+func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, error) {
+	ids, err := dbgen.New(s.pool).LearnerSchoolIDs(ctx, learner)
+	if err != nil {
+		return nil, fmt.Errorf("learner schools: %w", err)
+	}
+	return ids, nil
+}
+
+// forSubject is the subject's activities the learner may see, with their status in each.
+func (s *store) forSubject(ctx context.Context, p Place) ([]Summary, error) {
+	schools, err := s.learnerSchools(ctx, p.Learner)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := dbgen.New(s.pool).LearnerActivities(ctx, dbgen.LearnerActivitiesParams{LearnerID: p.Learner, ClassLevelID: p.ClassLevel,
+		SubjectID: p.Subject, Schools: schools})
+	if err != nil {
+		return nil, fmt.Errorf("learner activities: %w", err)
+	}
+	out := make([]Summary, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, Summary{ID: r.ID, Title: r.Title, Framing: r.Framing, Origin: r.Origin, Status: r.Status, Steps: r.Steps,
+			DueAt: timePtr(r.DueAt), AttemptStatus: r.AttemptStatus})
+	}
+	return out, nil
+}
+
+// mayOpen says whether the learner may open the activity in this subject.
+func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64) error {
+	schools, err := s.learnerSchools(ctx, p.Learner)
+	if err != nil {
+		return err
+	}
+	ok, err := q.LearnerMayOpen(ctx, dbgen.LearnerMayOpenParams{ID: id, ClassLevelID: p.ClassLevel, SubjectID: p.Subject,
+		LearnerID: p.Learner, Schools: schools})
+	if err != nil {
+		return fmt.Errorf("learner may open: %w", err)
+	}
+	if !ok {
+		return errNotFound
+	}
+	return nil
+}
+
+// view is the activity as the learner opens it (never the teacher instructions) with their attempt.
+func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (LearnerView, error) {
+	a, err := loadActivity(ctx, q, id)
+	if err != nil {
+		return LearnerView{}, err
+	}
+	a.TeacherNotes = ""
+	out := LearnerView{Activity: a}
+	row, err := q.LearnerAttempt(ctx, dbgen.LearnerAttemptParams{ActivityID: id, LearnerID: p.Learner})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, nil
+	}
+	if err != nil {
+		return LearnerView{}, fmt.Errorf("learner attempt: %w", err)
+	}
+	work, err := attemptOf(ctx, q, row)
+	if err != nil {
+		return LearnerView{}, err
+	}
+	out.Attempt = &work
+	return out, nil
+}
+
+func (s *store) open(ctx context.Context, p Place, id int64) (LearnerView, error) {
+	q := dbgen.New(s.pool)
+	if err := s.mayOpen(ctx, q, p, id); err != nil {
+		return LearnerView{}, err
+	}
+	return s.view(ctx, q, p, id)
+}
+
+// change runs fn on the learner's locked attempt of an activity they may open, starting it if they have not.
+func (s *store) change(ctx context.Context, p Place, id int64, fn func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error) (LearnerView, error) {
+	var out LearnerView
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		if err := s.mayOpen(ctx, q, p, id); err != nil {
+			return err
+		}
+		a, err := loadActivity(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if a.Status != "published" {
+			return bad("This activity is closed. Your work stays here to read.")
+		}
+		if err := q.StartAttempt(ctx, dbgen.StartAttemptParams{ActivityID: id, LearnerID: p.Learner}); err != nil {
+			return fmt.Errorf("start attempt: %w", err)
+		}
+		work, err := q.LockAttempt(ctx, dbgen.LockAttemptParams{ActivityID: id, LearnerID: p.Learner})
+		if err != nil {
+			return fmt.Errorf("lock attempt: %w", err)
+		}
+		if err := fn(q, a, work); err != nil {
+			return err
+		}
+		out, err = s.view(ctx, q, p, id)
+		return err
+	})
+	return out, err
+}
+
+// editable is work the learner may still change: before handing it in, or once returned for improvement.
+func editable(work dbgen.ActivityAttempt) error {
+	if work.Status != "in_progress" && work.Status != "returned" {
+		return bad("You've handed this in. You can change it if your teacher returns it for improvement.")
+	}
+	return nil
+}
+
+// start begins the learner's attempt; starting again changes nothing.
+func (s *store) start(ctx context.Context, p Place, id int64) (LearnerView, error) {
+	return s.change(ctx, p, id, func(*dbgen.Queries, Activity, dbgen.ActivityAttempt) error { return nil })
+}
+
+// save keeps the learner's draft.
+func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput) (LearnerView, error) {
+	return s.change(ctx, p, id, func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error {
+		if err := editable(work); err != nil {
+			return err
+		}
+		in, err := CheckAttempt(in, a.EvidenceKinds, criterionIDs(a.Rubric.Criteria))
+		if err != nil {
+			return err
+		}
+		evidence, err := marshal(in.Evidence)
+		if err != nil {
+			return err
+		}
+		views, err := marshal(in.SelfAssessment)
+		if err != nil {
+			return err
+		}
+		if err := q.SaveAttempt(ctx, dbgen.SaveAttemptParams{ID: work.ID, Plan: in.Plan, Response: in.Response, Evidence: evidence, SelfAssessment: views}); err != nil {
+			return fmt.Errorf("save attempt: %w", err)
+		}
+		return nil
+	})
+}
+
+// submit hands in the saved work once it holds every expected kind of evidence.
+func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, error) {
+	return s.change(ctx, p, id, func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error {
+		if err := editable(work); err != nil {
+			return err
+		}
+		saved, err := attemptOf(ctx, q, work)
+		if err != nil {
+			return err
+		}
+		if err := ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds); err != nil {
+			return err
+		}
+		if err := q.SubmitAttempt(ctx, work.ID); err != nil {
+			return fmt.Errorf("submit attempt: %w", err)
+		}
+		return nil
+	})
+}
+
+// reflect keeps the learner's reflection once a teacher has given feedback.
+func (s *store) reflect(ctx context.Context, p Place, id int64, text string) (LearnerView, error) {
+	var out LearnerView
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		if err := s.mayOpen(ctx, q, p, id); err != nil {
+			return err
+		}
+		work, err := q.LockAttempt(ctx, dbgen.LockAttemptParams{ActivityID: id, LearnerID: p.Learner})
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && work.Status != "returned" && work.Status != "assessed") {
+			return bad("You can reflect once your teacher has given feedback.")
+		}
+		if err != nil {
+			return fmt.Errorf("lock attempt: %w", err)
+		}
+		text, err := CheckReflection(text)
+		if err != nil {
+			return err
+		}
+		if err := q.SaveReflection(ctx, dbgen.SaveReflectionParams{ID: work.ID, Reflection: text}); err != nil {
+			return fmt.Errorf("save reflection: %w", err)
+		}
+		out, err = s.view(ctx, q, p, id)
+		return err
+	})
+	return out, err
+}

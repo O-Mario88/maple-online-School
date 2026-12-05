@@ -1,0 +1,253 @@
+-- Activities of Integration and their rubrics (migration 00053, docs/curriculum-cbc.md phase 5a). Go owns every write.
+--
+-- Who sees what: a learner sees published activities of a class and subject of theirs that are Maple's or one of
+-- their schools'. A school's activity belongs to its teaching staff; a Maple activity to Maple's platform admins. A
+-- teacher assesses an attempt when the learner is active in one of the teacher's schools (and, for a school's
+-- activity, in that school).
+
+-- name: TeachingSchoolIDs :many
+SELECT DISTINCT institution_id FROM institutions_institutionmembership
+WHERE user_id = $1 AND status = 'active' AND role = ANY(sqlc.arg(roles)::text[]);
+
+-- name: LearnerSchoolIDs :many
+SELECT DISTINCT institution_id FROM institutions_institutionmembership WHERE user_id = $1 AND status = 'active';
+
+-- name: ActivityClassFit :one
+-- The class's curriculum version (the active one of its level, else the newest approved; 0 without one) and whether
+-- the class offers the subject.
+SELECT coalesce((
+    SELECT cv.id FROM curriculum_curriculumversion cv
+    WHERE cv.education_level_id = cl.level_id AND cv.status IN ('approved', 'active')
+    ORDER BY (cv.status = 'active') DESC, cv.id DESC LIMIT 1), 0)::bigint AS version_id,
+    EXISTS (SELECT 1 FROM curriculum_subjectcombination sc
+            WHERE sc.class_level_id = cl.id AND sc.subject_id = sqlc.arg(subject_id))::bool AS offers
+FROM curriculum_classlevel cl WHERE cl.id = sqlc.arg(class_level_id);
+
+-- name: CountActivityTopicsFit :one
+SELECT count(*)::bigint FROM curriculum_topic
+WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND class_level_id = sqlc.arg(class_level_id) AND subject_id = sqlc.arg(subject_id);
+
+-- name: CountActivityCompetenciesFit :one
+SELECT count(*)::bigint FROM curriculum_topiccompetency
+WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND topic_id = ANY(sqlc.arg(topic_ids)::bigint[]);
+
+-- name: CountActivityElementsFit :one
+-- Generic skills and cross-cutting issues of the version; values are never assessed.
+SELECT count(*)::bigint FROM curriculum_framework_elements
+WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND version_id = sqlc.arg(version_id) AND kind IN ('generic_skill', 'cross_cutting_issue');
+
+-- name: ActivityTermFits :one
+SELECT EXISTS (SELECT 1 FROM scheduling_academicterm WHERE id = sqlc.arg(term_id) AND institution_id = sqlc.arg(institution_id))::bool;
+
+-- name: CreateRubric :one
+INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by)
+VALUES (sqlc.arg(title), sqlc.arg(objective), sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(created_by))
+RETURNING id;
+
+-- name: UpdateRubric :exec
+UPDATE assessment_rubrics SET title = sqlc.arg(title), objective = sqlc.arg(objective) WHERE id = sqlc.arg(id);
+
+-- name: DeleteRubricCriteria :exec
+DELETE FROM assessment_rubric_criteria WHERE rubric_id = $1;
+
+-- name: AddRubricCriterion :exec
+INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
+    descriptor_developing, descriptor_demonstrating, max_marks)
+VALUES (sqlc.arg(rubric_id), sqlc.arg(position), sqlc.arg(name), sqlc.narg(competency_id), sqlc.arg(evidence),
+    sqlc.arg(further_practice), sqlc.arg(developing), sqlc.arg(demonstrating), sqlc.narg(max_marks));
+
+-- name: RubricCriteria :many
+SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks
+FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
+WHERE c.rubric_id = $1 ORDER BY c.position;
+
+-- name: CreateActivity :one
+INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
+    supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
+    institution_id, allow_revision, due_at, status, published_at, created_by)
+VALUES ('integration', sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
+    sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
+    sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
+    sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(allow_revision), sqlc.narg(due_at), sqlc.arg(status),
+    CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by))
+RETURNING id;
+
+-- name: UpdateActivity :exec
+UPDATE learning_activities SET title = sqlc.arg(title), framing = sqlc.arg(framing), curriculum_version_id = sqlc.arg(version_id),
+    class_level_id = sqlc.arg(class_level_id), subject_id = sqlc.arg(subject_id), term_id = sqlc.narg(term_id),
+    scenario = sqlc.arg(scenario), supporting_info = sqlc.arg(supporting_info), tasks = sqlc.arg(tasks),
+    expected_output = sqlc.arg(expected_output), materials = sqlc.arg(materials), minutes = sqlc.narg(minutes),
+    evidence_kinds = sqlc.arg(evidence_kinds), teacher_notes = sqlc.arg(teacher_notes), allow_revision = sqlc.arg(allow_revision),
+    due_at = sqlc.narg(due_at), status = sqlc.arg(status),
+    published_at = CASE WHEN sqlc.arg(status)::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
+WHERE id = sqlc.arg(id);
+
+-- name: SetActivityStatus :exec
+UPDATE learning_activities SET status = sqlc.arg(status), updated_at = now(),
+    published_at = CASE WHEN sqlc.arg(status)::text = 'draft' THEN NULL ELSE coalesce(published_at, now()) END
+WHERE id = sqlc.arg(id);
+
+-- name: ClearActivityTopics :exec
+DELETE FROM learning_activity_topics WHERE activity_id = $1;
+
+-- name: ClearActivityCompetencies :exec
+DELETE FROM learning_activity_competencies WHERE activity_id = $1;
+
+-- name: ClearActivityElements :exec
+DELETE FROM learning_activity_elements WHERE activity_id = $1;
+
+-- name: AddActivityTopics :exec
+INSERT INTO learning_activity_topics (activity_id, topic_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
+
+-- name: AddActivityCompetencies :exec
+INSERT INTO learning_activity_competencies (activity_id, competency_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
+
+-- name: AddActivityElements :exec
+INSERT INTO learning_activity_elements (activity_id, element_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
+
+-- name: LockActivity :one
+SELECT a.status, a.origin, a.institution_id, a.rubric_id,
+       EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
+FROM learning_activities a WHERE a.id = $1 FOR UPDATE;
+
+-- name: ActivityByID :one
+SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_id, cl.name::text AS class_name, a.subject_id,
+       s.name::text AS subject_name, a.term_id, coalesce(tm.name, '')::text AS term_name, a.scenario, a.supporting_info, a.tasks,
+       a.expected_output, a.materials, a.minutes, a.evidence_kinds, a.teacher_notes, a.origin, a.institution_id,
+       coalesce(i.name, '')::text AS school_name, a.allow_revision, a.due_at, a.status, a.created_at, a.updated_at, a.published_at,
+       coalesce(u.full_name, '')::text AS author_name,
+       r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
+       r.moderation_status AS rubric_moderation
+FROM learning_activities a
+JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
+JOIN curriculum_subject s ON s.id = a.subject_id
+JOIN assessment_rubrics r ON r.id = a.rubric_id
+LEFT JOIN scheduling_academicterm tm ON tm.id = a.term_id
+LEFT JOIN institutions_institution i ON i.id = a.institution_id
+LEFT JOIN accounts_user u ON u.id = a.created_by
+WHERE a.id = $1;
+
+-- name: ActivityTopicsOf :many
+SELECT t.id, t.name::text AS name FROM learning_activity_topics lt JOIN curriculum_topic t ON t.id = lt.topic_id
+WHERE lt.activity_id = $1 ORDER BY t."order", t.id;
+
+-- name: ActivityCompetenciesOf :many
+SELECT tc.id, tc.description::text AS description, tc.topic_id FROM learning_activity_competencies lc
+JOIN curriculum_topiccompetency tc ON tc.id = lc.competency_id WHERE lc.activity_id = $1 ORDER BY tc.topic_id, tc.id;
+
+-- name: ActivityElementsOf :many
+SELECT e.id, e.kind, e.code, e.name FROM learning_activity_elements le JOIN curriculum_framework_elements e ON e.id = le.element_id
+WHERE le.activity_id = $1 ORDER BY e.kind, e.position;
+
+-- name: StaffActivities :many
+-- A school's activities for its teaching staff, Maple's for platform admins, newest first, with how many attempts
+-- wait to be assessed.
+SELECT a.id, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
+       coalesce(i.name, '')::text AS school_name, a.updated_at,
+       (SELECT count(*) FROM activity_attempts at WHERE at.activity_id = a.id AND at.status = 'submitted')::bigint AS waiting
+FROM learning_activities a
+JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
+JOIN curriculum_subject s ON s.id = a.subject_id
+LEFT JOIN institutions_institution i ON i.id = a.institution_id
+WHERE (a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+   OR (a.origin = 'maple' AND sqlc.arg(platform_admin)::bool)
+ORDER BY a.updated_at DESC, a.id DESC
+LIMIT 200;
+
+-- name: LearnerActivities :many
+-- A class and subject's activities the learner may see, with their attempt's status ('' before they start).
+SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, cardinality(a.tasks)::int AS steps,
+       coalesce(at.status, '')::text AS attempt_status
+FROM learning_activities a
+LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id)
+WHERE a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
+  AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
+  AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+ORDER BY a.published_at DESC NULLS LAST, a.id DESC;
+
+-- name: LearnerMayOpen :one
+SELECT EXISTS (
+    SELECT 1 FROM learning_activities a
+    WHERE a.id = sqlc.arg(id) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
+      AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
+          SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id))))
+      AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+)::bool;
+
+-- name: LearnerAttempt :one
+SELECT * FROM activity_attempts WHERE activity_id = sqlc.arg(activity_id) AND learner_id = sqlc.arg(learner_id);
+
+-- name: StartAttempt :exec
+INSERT INTO activity_attempts (activity_id, learner_id) VALUES (sqlc.arg(activity_id), sqlc.arg(learner_id))
+ON CONFLICT (activity_id, learner_id) DO NOTHING;
+
+-- name: LockAttempt :one
+SELECT * FROM activity_attempts WHERE activity_id = sqlc.arg(activity_id) AND learner_id = sqlc.arg(learner_id) FOR UPDATE;
+
+-- name: SaveAttempt :exec
+UPDATE activity_attempts SET plan = sqlc.arg(plan), response = sqlc.arg(response), evidence = sqlc.arg(evidence),
+    self_assessment = sqlc.arg(self_assessment), saved_at = now()
+WHERE id = sqlc.arg(id);
+
+-- name: SubmitAttempt :exec
+UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_at = now(), submissions = submissions + 1
+WHERE id = $1;
+
+-- name: SaveReflection :exec
+UPDATE activity_attempts SET reflection = sqlc.arg(reflection), saved_at = now() WHERE id = sqlc.arg(id);
+
+-- name: LatestAssessment :one
+SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name
+FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
+WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1;
+
+-- name: AssessmentCriteria :many
+SELECT criterion_id, level, marks, comment FROM activity_assessment_criteria WHERE assessment_id = $1;
+
+-- name: WaitingAttempts :many
+-- Submitted attempts a teacher may assess, oldest first.
+SELECT at.id, at.activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
+       u.full_name::text AS learner_name, at.submitted_at, at.submissions
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
+JOIN curriculum_subject s ON s.id = a.subject_id
+JOIN accounts_user u ON u.id = at.learner_id
+WHERE at.status = 'submitted'
+  AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
+              WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
+                AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+ORDER BY at.submitted_at, at.id
+LIMIT 200;
+
+-- name: AssessableAttempt :one
+-- An attempt the teacher may assess, whatever its status, with its learner's name.
+SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
+       at.submissions, at.started_at, at.saved_at, at.submitted_at, u.full_name::text AS learner_name
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN accounts_user u ON u.id = at.learner_id
+WHERE at.id = sqlc.arg(id)
+  AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
+              WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
+                AND (a.origin = 'maple' OR a.institution_id = lm.institution_id));
+
+-- name: LockAttemptByID :one
+SELECT status FROM activity_attempts WHERE id = $1 FOR UPDATE;
+
+-- name: AddAssessment :one
+INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback)
+VALUES (sqlc.arg(attempt_id), sqlc.arg(assessor_id), sqlc.arg(outcome), sqlc.arg(feedback))
+RETURNING id;
+
+-- name: AddAssessmentCriterion :exec
+INSERT INTO activity_assessment_criteria (assessment_id, criterion_id, level, marks, comment)
+VALUES (sqlc.arg(assessment_id), sqlc.arg(criterion_id), sqlc.arg(level), sqlc.narg(marks), sqlc.arg(comment));
+
+-- name: SetAttemptStatus :exec
+UPDATE activity_attempts SET status = sqlc.arg(status) WHERE id = sqlc.arg(id);
+
+-- name: AddCompetencyEvidence :exec
+INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
+VALUES (sqlc.arg(learner_id), sqlc.arg(competency_id), sqlc.arg(level), 'activity_of_integration', sqlc.arg(source_id), sqlc.arg(verified_by));

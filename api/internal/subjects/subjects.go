@@ -1,7 +1,8 @@
 // Package subjects serves a learner's Subject Library (/learn/subjects): their academic context and their
 // subjects, then one subject's topics, recorded lessons and catalogue items. The classes a learner is enrolled
 // in come first; their own set-up (/get-started) adds the subjects no class covers. Catalogue items come from
-// the library's own store, so who may see what is decided in one place. Read-only.
+// the library's own store, so who may see what is decided in one place. A subject's Activities of Integration come
+// from the activities package, whose learner routes sit under the subject's address.
 package subjects
 
 import (
@@ -19,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
@@ -114,6 +116,8 @@ type Page struct {
 	Topics    []Topic    `json:"topics"`
 	Lessons   []Lesson   `json:"lessons"`
 	Resources []Resource `json:"resources"`
+	// Activities are the subject's Activities of Integration the learner may see (phase 5a).
+	Activities []activities.Summary `json:"activities"`
 }
 
 // Catalogue is the library's store: who may see what, and the items they may see.
@@ -125,11 +129,12 @@ type Catalogue interface {
 type Handler struct {
 	q           *dbgen.Queries
 	catalogue   Catalogue
+	activities  *activities.Service
 	requireUser func(http.Handler) http.Handler
 }
 
 func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{q: dbgen.New(pool), catalogue: catalogue, requireUser: requireUser}
+	return &Handler{q: dbgen.New(pool), catalogue: catalogue, activities: activities.New(pool), requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -138,6 +143,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathLibrary, h.library)
 		r.Get(pathLibrary+"{key}/", h.subject)
 		r.Get(pathLibrary+"{key}/topics/{topic}/", h.topic)
+		// Activities of Integration: the learner's under their subject, and the staff routes (docs/curriculum-cbc.md, 5a).
+		h.activities.MountLearner(r, pathLibrary+"{key}/", h.place)
+		h.activities.MountStaff(r)
 	})
 }
 
@@ -193,6 +201,19 @@ func (h *Handler) ownSubject(w http.ResponseWriter, r *http.Request) (identity.U
 	}
 	notFound(w)
 	return user, viewer, Subject{}, false
+}
+
+// place is the learner's subject the address names, for its activities; one with no curriculum subject has none.
+func (h *Handler) place(w http.ResponseWriter, r *http.Request) (activities.Place, bool) {
+	user, _, s, ok := h.ownSubject(w, r)
+	if !ok {
+		return activities.Place{}, false
+	}
+	if s.Subject == nil {
+		notFound(w)
+		return activities.Place{}, false
+	}
+	return activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}, true
 }
 
 // build is the learner's context and subjects; with counts, each subject's catalogue items they may see.
@@ -352,7 +373,14 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 	if err != nil {
 		return Page{}, err
 	}
-	p := Page{Subject: s, Topics: topics, Lessons: lessons, Resources: []Resource{}}
+	p := Page{Subject: s, Topics: topics, Lessons: lessons, Resources: []Resource{}, Activities: []activities.Summary{}}
+	if s.Subject != nil {
+		acts, err := h.activities.ForSubject(ctx, activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject})
+		if err != nil {
+			return Page{}, fmt.Errorf("activities: %w", err)
+		}
+		p.Activities = acts
+	}
 	f, ok := filter(s)
 	if !ok {
 		return p, nil

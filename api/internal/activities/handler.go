@@ -1,0 +1,205 @@
+package activities
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+)
+
+const staffPrefix = "/api/v1/activities/"
+
+// Service serves activities: staff routes of their own, and a learner's routes under the Subject Library, which
+// first checks that the subject is the learner's.
+type Service struct{ store *store }
+
+// New wires the service to the database.
+func New(pool *pgxpool.Pool) *Service { return &Service{store: &store{pool: pool}} }
+
+// Resolve answers a learner's request for one of their subjects, or has answered it (404) when it is not theirs.
+type Resolve func(w http.ResponseWriter, r *http.Request) (Place, bool)
+
+// ForSubject is the subject's activities the learner may see.
+func (s *Service) ForSubject(ctx context.Context, p Place) ([]Summary, error) {
+	return s.store.forSubject(ctx, p)
+}
+
+// MountStaff registers the routes teachers and platform admins use. r already requires a signed-in person.
+func (s *Service) MountStaff(r chi.Router) {
+	r.Get(staffPrefix, s.list)
+	r.Post(staffPrefix, s.create)
+	r.Get(staffPrefix+"attempts/", s.waiting)
+	r.Get(staffPrefix+"attempts/{id}/", s.attempt)
+	r.Post(staffPrefix+"attempts/{id}/assessment/", s.assess)
+	r.Get(staffPrefix+"{id}/", s.get)
+	r.Put(staffPrefix+"{id}/", s.replace)
+	r.Post(staffPrefix+"{id}/archive/", s.archive)
+}
+
+// MountLearner registers the learner's routes under prefix (a subject's address ending in "/"); resolve checks the
+// subject is theirs.
+func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
+	base := prefix + "activities/{activity}/"
+	r.Get(base, s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) { return s.store.open(r.Context(), p, id) }))
+	r.Post(base+"attempt/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) { return s.store.start(r.Context(), p, id) }))
+	r.Put(base+"attempt/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		var in AttemptInput
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send your plan, response, evidence and your view of each criterion.")
+		}
+		return s.store.save(r.Context(), p, id, in)
+	}))
+	r.Post(base+"attempt/submit/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) { return s.store.submit(r.Context(), p, id) }))
+	r.Put(base+"attempt/reflection/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		var in struct {
+			Reflection string `json:"reflection"`
+		}
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send your reflection.")
+		}
+		return s.store.reflect(r.Context(), p, id, in.Reflection)
+	}))
+}
+
+func (s *Service) learner(resolve Resolve, fn func(*http.Request, Place, int64) (any, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(r, "activity")
+		if !ok {
+			notFound(w)
+			return
+		}
+		p, ok := resolve(w, r)
+		if !ok {
+			return
+		}
+		out, err := fn(r, p, id)
+		write(w, http.StatusOK, out, err)
+	}
+}
+
+func pathID(r *http.Request, name string) (int64, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, name), 10, 64)
+	return id, err == nil && id > 0
+}
+
+func (s *Service) list(w http.ResponseWriter, r *http.Request) {
+	out, err := s.store.list(r.Context(), identity.UserFrom(r.Context()))
+	write(w, http.StatusOK, map[string]any{"results": out}, err)
+}
+
+func (s *Service) create(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeActivity(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.store.create(r.Context(), identity.UserFrom(r.Context()), in)
+	write(w, http.StatusCreated, out, err)
+}
+
+func (s *Service) get(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		notFound(w)
+		return
+	}
+	out, err := s.store.get(r.Context(), identity.UserFrom(r.Context()), id)
+	write(w, http.StatusOK, out, err)
+}
+
+func (s *Service) replace(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		notFound(w)
+		return
+	}
+	in, ok := decodeActivity(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.store.replace(r.Context(), identity.UserFrom(r.Context()), id, in)
+	write(w, http.StatusOK, out, err)
+}
+
+func (s *Service) archive(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		notFound(w)
+		return
+	}
+	out, err := s.store.archive(r.Context(), identity.UserFrom(r.Context()), id)
+	write(w, http.StatusOK, out, err)
+}
+
+func (s *Service) waiting(w http.ResponseWriter, r *http.Request) {
+	out, err := s.store.waiting(r.Context(), identity.UserFrom(r.Context()))
+	write(w, http.StatusOK, map[string]any{"results": out}, err)
+}
+
+func (s *Service) attempt(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		notFound(w)
+		return
+	}
+	out, err := s.store.attempt(r.Context(), identity.UserFrom(r.Context()), id)
+	write(w, http.StatusOK, out, err)
+}
+
+func (s *Service) assess(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		notFound(w)
+		return
+	}
+	var in AssessmentInput
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the outcome, feedback and a level for each criterion.")
+		return
+	}
+	out, err := s.store.assess(r.Context(), identity.UserFrom(r.Context()), id, in)
+	write(w, http.StatusCreated, out, err)
+}
+
+// decodeActivity reads and cleans an activity; it has answered when ok is false.
+func decodeActivity(w http.ResponseWriter, r *http.Request) (ActivityInput, bool) {
+	var in ActivityInput
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the activity's title, class, subject and the rest of its fields.")
+		return in, false
+	}
+	in, err := CheckActivity(in)
+	if err != nil {
+		write(w, http.StatusBadRequest, nil, err)
+		return in, false
+	}
+	return in, true
+}
+
+func notFound(w http.ResponseWriter) {
+	httpx.WriteError(w, http.StatusNotFound, "not_found", "That activity isn't here, or isn't yours to open.")
+}
+
+// write sends v with status, or the error's response.
+func write(w http.ResponseWriter, status int, v any, err error) {
+	var refused ErrBad
+	switch {
+	case errors.As(err, &refused):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", refused.Msg)
+	case errors.Is(err, errNotFound):
+		notFound(w)
+	case errors.Is(err, errForbidden):
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only a school's teachers and Maple's platform admins write activities.")
+	case err != nil:
+		slog.Error("activities", "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+	default:
+		httpx.WriteJSON(w, status, v)
+	}
+}

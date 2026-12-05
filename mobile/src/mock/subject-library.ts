@@ -5,9 +5,10 @@
  * (/{key}/topics/{topic}/) has the sample's lessons and books on it; nobody has reviewed them and the sample
  * curriculum holds no outcomes, so it shows no alignment, outcome or past paper question. The past papers
  * (GET /api/v1/learner/practice-papers/) are the sample's own past papers, so a subject lists those of the
- * PLE in it.
+ * PLE in it. The Mathematics class has one illustrative Activity of Integration (./subject-activities).
  */
 import { learnerAccount } from './learner-account';
+import { sampleActivities, sampleActivityResponse } from './subject-activities';
 import { pastPapers } from './learner';
 
 const P6 = { id: 6, name: 'P6', board: 'uneb-ple' };
@@ -86,8 +87,10 @@ const practicePapers = {
 };
 
 /** The sample's answer for a Subject Library address, or null for any other address. */
-export function subjectLibraryResponse(path: string): Response | null {
+export function subjectLibraryResponse(path: string, method = 'GET', body?: BodyInit | null): Response | null {
   if (path === '/api/v1/learner/subjects/') return json(library);
+  const work = /^\/api\/v1\/learner\/subjects\/([a-z]+-\d+)\/(activities\/.*)$/.exec(path);
+  if (work) return work[1] === mathsPage.subject.key ? sampleActivityResponse(work[2], method, body) : json({ detail: "That subject isn't one of yours." }, 404);
   if (path === '/api/v1/learner/practice-papers/') return json(practicePapers);
   const topic = /^\/api\/v1\/learner\/subjects\/([a-z]+-\d+)\/topics\/(\d+)\/$/.exec(path);
   if (topic) return topicResponse(topic[1], Number(topic[2]));
@@ -95,8 +98,8 @@ export function subjectLibraryResponse(path: string): Response | null {
   if (!key) return null;
   const found = SUBJECTS.find((s) => s.key === key);
   if (!found) return json({ detail: "That subject isn't one of yours." }, 404);
-  if (found.subject === MATHS) return json(mathsPage);
-  return json({ subject: found, topics: [], lessons: [], resources: [] });
+  if (found.subject === MATHS) return json({ ...mathsPage, activities: sampleActivities() });
+  return json({ subject: found, topics: [], lessons: [], resources: [], activities: [] });
 }
 
 /** One of the sample Mathematics class's topics, with its lessons and books and nothing reviewed. */

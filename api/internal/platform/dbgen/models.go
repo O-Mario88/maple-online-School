@@ -106,6 +106,64 @@ type AccountsUser struct {
 	GuardianStatus  string
 }
 
+type ActivityAssessment struct {
+	ID         int64
+	AttemptID  int64
+	AssessorID pgtype.Int8
+	Outcome    string
+	Feedback   string
+	AssessedAt pgtype.Timestamptz
+}
+
+type ActivityAssessmentCriterium struct {
+	AssessmentID int64
+	CriterionID  int64
+	Level        string
+	Marks        pgtype.Int2
+	Comment      string
+}
+
+type ActivityAttempt struct {
+	ID             int64
+	ActivityID     int64
+	LearnerID      int64
+	Status         string
+	Plan           string
+	Response       string
+	Evidence       []byte
+	SelfAssessment []byte
+	Reflection     string
+	Submissions    int32
+	StartedAt      pgtype.Timestamptz
+	SavedAt        pgtype.Timestamptz
+	SubmittedAt    pgtype.Timestamptz
+}
+
+type AssessmentRubric struct {
+	ID               int64
+	Title            string
+	Objective        string
+	Origin           string
+	SourceDocumentID pgtype.Int8
+	ModerationStatus string
+	InstitutionID    pgtype.Int8
+	CreatedBy        pgtype.Int8
+	CreatedAt        pgtype.Timestamptz
+}
+
+type AssessmentRubricCriterium struct {
+	ID                        int64
+	RubricID                  int64
+	Position                  int16
+	Name                      string
+	CompetencyID              pgtype.Int8
+	Evidence                  string
+	DescriptorFurtherPractice string
+	DescriptorDeveloping      string
+	DescriptorDemonstrating   string
+	MaxMarks                  pgtype.Int2
+}
+
 type AssessmentsAssessment struct {
 	ID            int64
 	Type          string
@@ -313,6 +371,17 @@ type ClassesClassenrollment struct {
 	EnrolledAt      pgtype.Timestamptz
 	EnrolledClassID int64
 	StudentID       int64
+}
+
+type CompetencyEvidence struct {
+	ID           int64
+	LearnerID    int64
+	CompetencyID int64
+	Level        string
+	SourceKind   string
+	SourceID     int64
+	VerifiedBy   pgtype.Int8
+	RecordedAt   pgtype.Timestamptz
 }
 
 type CurriculumClasslevel struct {
@@ -760,6 +829,50 @@ type LearnerReminder struct {
 	SendAt    pgtype.Timestamptz
 	SentAt    pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
+}
+
+type LearningActivity struct {
+	ID                  int64
+	Kind                string
+	Title               string
+	Framing             string
+	CurriculumVersionID int64
+	ClassLevelID        int64
+	SubjectID           int64
+	TermID              pgtype.Int8
+	Scenario            string
+	SupportingInfo      string
+	Tasks               []string
+	ExpectedOutput      string
+	Materials           string
+	Minutes             pgtype.Int4
+	EvidenceKinds       []string
+	TeacherNotes        string
+	RubricID            int64
+	Origin              string
+	InstitutionID       pgtype.Int8
+	AllowRevision       bool
+	DueAt               pgtype.Timestamptz
+	Status              string
+	CreatedBy           pgtype.Int8
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+	PublishedAt         pgtype.Timestamptz
+}
+
+type LearningActivityCompetency struct {
+	ActivityID   int64
+	CompetencyID int64
+}
+
+type LearningActivityElement struct {
+	ActivityID int64
+	ElementID  int64
+}
+
+type LearningActivityTopic struct {
+	ActivityID int64
+	TopicID    int64
 }
 
 type LessonsLesson struct {

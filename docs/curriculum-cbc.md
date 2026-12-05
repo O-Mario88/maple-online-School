@@ -93,7 +93,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 2b. Syllabus import | §12–14, 83 | Subtopics, competencies and learning outcomes per class and subject, each with source, page, verification status, reviewer and date; an import a platform admin runs from a verified syllabus | Waits for the syllabuses (§3) |
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
-| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | After 4; official rules wait for §3's guidance |
+| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | In parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, building. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
@@ -248,11 +248,128 @@ library's rule. No migration: it reads phase 3's tables.
   workspace itself follows the review's mappings.
 - Outcome-level progress for a learner (evidence, not activity) is phase 7.
 
-## 9. Held, and why
+## 9. Phase 5: competency-based activities
+
+Each activity type keeps its own workflow, evidence and assessment (§25): an Activity of Integration is not a quiz
+under another name. Everything goes into pages Maple already has; no page is added for any of the reference
+designs. Phase 5 lands in parts, each its own change:
+
+| Part | Scope | Where it lives | Status |
+|---|---|---|---|
+| 5a | The rubric engine, Activities of Integration (authoring, the learner's workspace, assessment against the rubric) and competency evidence | Learners: the subject page's *Activities of Integration* tab. Teachers: Create Assignment (a type) and Marking | Built |
+| 5b | Project Work: proposal, approval, milestones, evidence, journal, feedback, groups with individual contributions | Learners: Projects (`/learn/projects`) and the subject page's *Project Work* tab. Teachers: Create Assignment and Marking | Next |
+| 5c | Practical activities: objectives, materials, safety, procedure, observations, teacher verification | The same pages as 5a | After 5b |
+| 5d | Exercises identified by topic, outcome, difficulty and question type, with feedback after the attempt | Practice and the topic workspace | After 5c |
+
+### 5a: what this change builds
+
+1. **Migration 00053** (`api/db/migrations/00053_activities_of_integration.sql`):
+   - `assessment_rubrics` and `assessment_rubric_criteria`: a rubric has an assessment objective and an origin:
+     *Maple formative*, *school formative* or *official*. An official rubric must name the source document it comes
+     from, and none can be made until NCDC or UNEB assessment guidance is held (§3); Maple and school rubrics say
+     they are formative. A rubric also has a moderation status. Each criterion has its name, the outcome it assesses
+     (optional), the evidence to look for, an observable descriptor for each of Maple's three formative levels and,
+     where marks apply, its marks.
+     The three levels are *Further practice recommended*, *Developing* and *Demonstrating competency*; *Not yet
+     assessed* is the absence of an assessment. They are Maple's formative labels (§36), not an NCDC scale.
+   - `learning_activities` (kind `integration`; 5b and 5c add theirs): title, a one-line framing, class, subject and
+     the class level's curriculum version, the school's academic term, the situation, supporting information, the
+     task's steps, the expected output, available materials, time, the expected evidence, teacher instructions
+     (never sent to learners), the rubric, who wrote it (Maple or a school), status (draft, published, archived),
+     whether learners may improve and resubmit, and an optional due date. A cover picture waits for uploads (§10).
+     An archived activity stays readable to a learner who started it, and can't be changed. `learning_activity_topics`, `…_competencies` and `…_elements` record its topics, outcomes, generic skills
+     and cross-cutting issues.
+   - `activity_attempts`: one per learner and activity: their plan, response, evidence for each expected kind in
+     their own words (photos wait for uploads, §10), their own view of each criterion, their reflection, status (in
+     progress, submitted, returned for improvement, assessed), how many times they handed it in, and times.
+   - `activity_assessments` and `activity_assessment_criteria`: every assessment a teacher makes, kept: the level,
+     marks and comment for each criterion, the overall feedback, and whether the work was returned for improvement.
+   - `competency_evidence`: a teacher's level for a criterion that assesses an outcome, recorded against the learner
+     and the outcome with who verified it. A learner's own view never becomes evidence, nor does opening, starting
+     or submitting an activity (§31, §36). Phase 7 reports it.
+2. **Who does what.**
+   - **Writing activities.** A school's teachers write activities for their school's learners. Maple's platform
+     admins write Maple activities for every learner in the class.
+   - **Publishing.** An activity can be published once it has a topic of its class and subject, the situation, at
+     least one task step, at least one kind of evidence and a rubric with at least one criterion. Its outcomes must be
+     those topics', and its skills and issues must be generic skills or cross-cutting issues of the class's version.
+     Values are never assessed.
+   - **Who sees it.** A learner sees published activities for a class and subject of theirs that are either Maple's
+     or their own school's.
+   - **Assessing.** A teacher or school leader may assess an attempt when the learner is active in their school. A
+     school's activity is assessed only in that school. A learner with no school can submit, give their own view
+     and reflect; nothing they do is counted as evidence.
+   - **Labelling.** Until outcomes come from a syllabus Maple holds (phase 2b), a Maple activity is shown as an
+     *Illustrative Maple activity* and its outcomes as awaiting verification (§28).
+3. **The API** (`internal/activities/`; OpenAPI *Activity…* schemas):
+   - **Learner** (routes under the Subject Library, for the learner's own subjects only):
+     - The subject page lists its activities, with the learner's status for each.
+     - `GET /api/v1/learner/subjects/{key}/activities/{id}/` gives the activity, its rubric and the learner's
+       attempt.
+     - `PUT …/attempt/` starts the attempt or saves a draft.
+     - `POST …/attempt/submit/` submits the work.
+     - `PUT …/attempt/reflection/` saves the learner's reflection.
+   - **Staff** (under `/api/v1/activities/`):
+     - Create, read, replace (only until a learner starts the activity), publish and archive an activity.
+     - List the activities of their school.
+     - List the attempts waiting to be assessed.
+     - Read an attempt.
+     - `POST …/attempts/{id}/assessment/` assesses an attempt.
+4. **The apps.**
+   - **Learner.** The subject page shows its *Activities of Integration* tab once the subject has one (as the
+     Topic Explorer opens a topic, the tab opens an activity in place). The activity follows the Dec 2026 design:
+     - its label, title and framing, the learning outcomes marked *Awaiting verification*;
+     - *The situation*, *What to do* as numbered steps, *Skills and issues it builds*, then *What to hand in*;
+     - *How your work is assessed*: the criteria and what each level looks like, with the line that these are
+       Maple's formative levels and not a national grade;
+     - *Start Activity*.
+     Once started, it adds:
+     - the learner's plan and response;
+     - each kind of evidence, in their own words, with a prompt for each kind;
+     - their own view of each criterion;
+     - *Save Draft* and *Hand In*, which names any evidence still missing.
+     After the teacher assesses it, it shows who assessed it and when, the overall feedback, each criterion's level,
+     marks and comment beside the learner's own view, and the learner's reflection; work returned for improvement
+     opens again for changes. The model answer is never shown, and nothing about it is AI-generated.
+   - **Teachers** (real builds; design builds keep drawing the design pages there).
+     - Create Assignment opens the *Activity of Integration* form at `/teach/assignments/new?type=integration`
+       (`&activity=ID` edits one). It takes the school (only for a teacher at more than one), the level, class and
+       subject from Maple's programme, the situation, steps, expected output, materials, time and evidence, whether
+       learners may improve and resubmit, notes for teachers, the topics with their outcomes, the generic skills and
+       cross-cutting issues, and the rubric's criteria. It names everything still missing before it saves.
+       *Save Draft* keeps what is there; *Publish to Class* needs the whole brief; a published activity offers
+       *Save Changes* (until a learner starts it) and *Archive*.
+     - Marking has two tabs, *Assignments* and *Activities of Integration* (`?tab=activities`), each with its count.
+       The activities tab shows handed-in work oldest first: the learner's plan, response, evidence and reflection
+       beside the rubric, where the teacher picks each criterion's level from its descriptors (with the learner's own
+       view shown), gives marks where it has them and a comment, writes feedback, then *Mark as Assessed* or *Return
+       for Improvement* (only when resubmitting is allowed, and with feedback). Below it, *Your Activities of
+       Integration* lists theirs with status and how many are waiting, and *Write an Activity* opens the form.
+       The plain assignment form doesn't offer the type yet; that waits for its file to be free of other work.
+   - **Design build.** The learner's Mathematics (P6 sample) has one illustrative Maple activity, "Sharing the
+     borehole water fairly" on Fractions, answered from the app's own sample data. Its work is kept until reload,
+     and the sample teacher, Ms. Sarah N., assesses it at once so the feedback can be seen.
+
+### 5a: checks
+
+- `internal/subjects/activities_integration_test.go`: a teacher writes, publishes and archives an activity against
+  the curriculum (refusing an unoffered subject, another topic's outcome, a value, and publishing without evidence);
+  a learner does it, is returned for improvement, reflects, resubmits and is assessed, which records exactly one
+  piece of competency evidence; an independent learner sees Maple's activities only and is never assessed.
+- `internal/activities/model_test.go` checks the input rules; the mobile helpers have tests beside them
+  (`activity.test.ts`, `activity-form.test.ts`, `assessment.test.ts`).
+- Checked in a browser on the design database: a teacher wrote, saved, published and moved an activity; a learner
+  handed it in; the teacher returned it, the learner reflected and resubmitted, and the teacher assessed it; the
+  learner saw the assessment.
+
+## 10. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
 - UCE weightings, Activity of Integration frequency and project rules: no UNEB or NCDC assessment guidance is held.
 - Approving General Science or Sign Language for a learner: needs the school accommodation workflow (phase 6) and
   must stay visible only to authorised staff.
+- Photos as activity evidence and an activity's cover picture: they need the API's upload signing, which is being
+  changed by other work; until then evidence is the learner's own words.
+- A due date on an Activity of Integration: the API keeps one, but the form has no date picker yet.
 - Curriculum coverage figures: the coverage matrix is built in phase 7 from real mappings; the reference's
   percentages are illustrative and are not shown.

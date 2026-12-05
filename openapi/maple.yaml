@@ -1327,6 +1327,199 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/:
+    get:
+      summary: An Activity of Integration in one of the signed-in learner's subjects
+      description: >-
+        A published Activity of Integration of the learner's class and subject (docs/curriculum-cbc.md §9, part 5a),
+        Maple's or their school's, without the teacher's notes, with the learner's attempt (null before they start)
+        and its latest assessment once a teacher has returned or assessed it. An archived activity opens only to a
+        learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/:
+    post:
+      summary: Start an Activity of Integration
+      description: Starts the learner's attempt; starting again changes nothing. 400 when the activity is closed.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity with the attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Save the learner's work on an Activity of Integration
+      description: >-
+        Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each
+        criterion (further_practice, developing or demonstrating). The learner's own view is never competency
+        evidence. Only work in progress or returned for improvement can change.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityAttemptInput" }
+      responses:
+        "200": { description: The activity with the saved attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/:
+    post:
+      summary: Hand in the learner's work on an Activity of Integration
+      description: Hands in the saved work once it holds every expected kind of evidence.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity with the submitted attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/reflection/:
+    put:
+      summary: Keep the learner's reflection on an Activity of Integration
+      description: Only once a teacher has returned or assessed the work.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reflection]
+              properties:
+                reflection: { type: string, maxLength: 4000 }
+      responses:
+        "200": { description: The activity with the attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/:
+    get:
+      summary: The Activities of Integration the signed-in teacher or platform admin writes
+      description: >-
+        A school's teachers and leaders see their schools' activities; a platform admin sees Maple's. Each has how
+        much submitted work waits to be assessed.
+      responses:
+        "200":
+          description: The activities
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ActivitySummary" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: Write an Activity of Integration
+      description: >-
+        Writes an activity and its rubric against the class's curriculum version: the class must offer the subject,
+        topics must be the subject's at that class, outcomes the topics', and elements the version's generic skills
+        and cross-cutting issues (values are never assessed). A criterion's outcome must be one of the activity's.
+        Publishing needs a situation, a task, expected evidence, a topic and a criterion. A platform admin writes
+        Maple's activities; a teacher writes their school's. 403 for anyone else.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityInput" }
+      responses:
+        "201": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activities/attempts/:
+    get:
+      summary: Submitted work on Activities of Integration waiting for the signed-in teacher
+      description: >-
+        Work handed in by learners of the teacher's schools, on their schools' activities or Maple's, oldest first.
+        An independent learner's work is never here.
+      responses:
+        "200":
+          description: The waiting work
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/WaitingActivityAttempt" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/activities/attempts/{id}/:
+    get:
+      summary: A learner's work on an Activity of Integration, to assess
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The work, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/assessment/:
+    post:
+      summary: Assess a learner's work against the activity's rubric
+      description: >-
+        A level for every criterion, marks only up to a criterion's maximum. Assessed work records competency
+        evidence at the teacher's level for each criterion that assesses an outcome; work returned for improvement
+        records none, needs feedback and the activity's allow_revision.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityAssessmentInput" }
+      responses:
+        "201": { description: The assessed work, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/:
+    get:
+      summary: An Activity of Integration the signed-in teacher or platform admin writes
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Rewrite an Activity of Integration
+      description: Replaces the activity and its rubric; refused once a learner has started it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityInput" }
+      responses:
+        "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/archive/:
+    post:
+      summary: Archive an Activity of Integration
+      description: Closes it to new work; learners who started keep their work to read.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/video-lessons/:
     get:
       summary: The signed-in learner's video lessons
@@ -4037,9 +4230,13 @@ components:
             lessons: { type: integer, format: int64 }
     LearnerSubjectPage:
       type: object
-      required: [subject, topics, lessons, resources]
+      required: [subject, topics, lessons, resources, activities]
       properties:
         subject: { $ref: "#/components/schemas/LearnerSubject" }
+        activities:
+          type: array
+          description: The subject's Activities of Integration the learner may see, newest first
+          items: { $ref: "#/components/schemas/LearnerActivitySummary" }
         topics:
           type: array
           items:
@@ -4074,6 +4271,269 @@ components:
               duration_seconds: { type: integer, format: int32, nullable: true }
               cover: { type: string, nullable: true }
               published_at: { type: string, format: date-time, nullable: true }
+    ActivityLevel:
+      type: string
+      description: Maple's formative levels, not an NCDC scale.
+      enum: [further_practice, developing, demonstrating]
+    ActivityEvidenceKind:
+      type: string
+      enum: [written_report, data_calculations, observations, recommended_solution]
+    ActivityDescriptors:
+      type: object
+      required: [further_practice, developing, demonstrating]
+      properties:
+        further_practice: { type: string, maxLength: 500 }
+        developing: { type: string, maxLength: 500 }
+        demonstrating: { type: string, maxLength: 500 }
+    ActivityCriterion:
+      type: object
+      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks]
+      properties:
+        id: { type: integer, format: int64 }
+        position: { type: integer }
+        name: { type: string }
+        competency_id: { type: integer, format: int64, nullable: true }
+        competency: { type: string, description: "The outcome's words, or \"\" without one" }
+        evidence: { type: string }
+        descriptors: { $ref: "#/components/schemas/ActivityDescriptors" }
+        max_marks: { type: integer, nullable: true }
+    Activity:
+      type: object
+      description: >-
+        An Activity of Integration. outcomes_verified stays false until the outcomes come from a syllabus Maple holds;
+        a Maple activity is illustrative, and only an official rubric is a national one.
+      required: [id, kind, title, framing, class_level_id, class_name, subject_id, subject_name, term_id, term_name,
+        scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
+        school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
+        outcomes_verified, topics, outcomes, elements, rubric]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { type: string, enum: [integration] }
+        title: { type: string }
+        framing: { type: string }
+        class_level_id: { type: integer, format: int64 }
+        class_name: { type: string }
+        subject_id: { type: integer, format: int64 }
+        subject_name: { type: string }
+        term_id: { type: integer, format: int64, nullable: true }
+        term_name: { type: string }
+        scenario: { type: string }
+        supporting_info: { type: string }
+        tasks: { type: array, items: { type: string } }
+        expected_output: { type: string }
+        materials: { type: string }
+        minutes: { type: integer, nullable: true }
+        evidence_kinds: { type: array, items: { $ref: "#/components/schemas/ActivityEvidenceKind" } }
+        teacher_notes: { type: string, description: "Always \"\" for a learner" }
+        origin: { type: string, enum: [maple, school] }
+        school_id: { type: integer, format: int64, nullable: true }
+        school_name: { type: string }
+        author_name: { type: string }
+        allow_revision: { type: boolean }
+        due_at: { type: string, format: date-time, nullable: true }
+        status: { type: string, enum: [draft, published, archived] }
+        published_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time }
+        outcomes_verified: { type: boolean }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+        outcomes:
+          type: array
+          items:
+            type: object
+            required: [id, description, topic]
+            properties:
+              id: { type: integer, format: int64 }
+              description: { type: string }
+              topic: { type: integer, format: int64 }
+        elements:
+          type: array
+          items:
+            type: object
+            required: [id, kind, code, name]
+            properties:
+              id: { type: integer, format: int64 }
+              kind: { type: string, enum: [generic_skill, cross_cutting_issue] }
+              code: { type: string }
+              name: { type: string }
+        rubric:
+          type: object
+          required: [id, title, objective, origin, moderation_status, criteria]
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            objective: { type: string }
+            origin: { type: string, enum: [maple_formative, school_formative, official] }
+            moderation_status: { type: string, enum: [not_moderated, moderated] }
+            criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterion" } }
+    ActivityInput:
+      type: object
+      required: [title, class_level_id, subject_id]
+      properties:
+        school_id: { type: integer, format: int64, nullable: true, description: For a teacher in several schools }
+        title: { type: string, maxLength: 200 }
+        framing: { type: string }
+        class_level_id: { type: integer, format: int64 }
+        subject_id: { type: integer, format: int64 }
+        term_id: { type: integer, format: int64, nullable: true }
+        scenario: { type: string }
+        supporting_info: { type: string }
+        tasks: { type: array, maxItems: 10, items: { type: string } }
+        expected_output: { type: string }
+        materials: { type: string }
+        minutes: { type: integer, minimum: 10, maximum: 10080, nullable: true }
+        evidence_kinds: { type: array, items: { $ref: "#/components/schemas/ActivityEvidenceKind" } }
+        teacher_notes: { type: string }
+        allow_revision: { type: boolean, nullable: true, description: Defaults to true }
+        due_at: { type: string, format: date-time, nullable: true }
+        topic_ids: { type: array, items: { type: integer, format: int64 } }
+        competency_ids: { type: array, items: { type: integer, format: int64 } }
+        element_ids: { type: array, items: { type: integer, format: int64 } }
+        rubric:
+          type: object
+          properties:
+            title: { type: string }
+            objective: { type: string }
+            criteria:
+              type: array
+              maxItems: 12
+              items:
+                type: object
+                required: [name, descriptors]
+                properties:
+                  name: { type: string, maxLength: 120 }
+                  competency_id: { type: integer, format: int64, nullable: true }
+                  evidence: { type: string, maxLength: 500 }
+                  descriptors: { $ref: "#/components/schemas/ActivityDescriptors" }
+                  max_marks: { type: integer, minimum: 1, maximum: 100, nullable: true }
+        publish: { type: boolean }
+    ActivitySummary:
+      type: object
+      required: [id, title, status, origin, class_name, subject_name, school_name, updated_at, waiting]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        status: { type: string, enum: [draft, published, archived] }
+        origin: { type: string, enum: [maple, school] }
+        class_name: { type: string }
+        subject_name: { type: string }
+        school_name: { type: string }
+        updated_at: { type: string, format: date-time }
+        waiting: { type: integer, format: int64 }
+    LearnerActivitySummary:
+      type: object
+      required: [id, title, framing, origin, status, steps, due_at, attempt_status]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        framing: { type: string }
+        origin: { type: string, enum: [maple, school] }
+        status: { type: string, enum: [published, archived], description: An archived one is listed only to a learner who started it }
+        steps: { type: integer }
+        due_at: { type: string, format: date-time, nullable: true }
+        attempt_status: { type: string, enum: ["", in_progress, submitted, returned, assessed] }
+    ActivityCriterionResult:
+      type: object
+      required: [criterion_id, level]
+      properties:
+        criterion_id: { type: integer, format: int64 }
+        level: { $ref: "#/components/schemas/ActivityLevel" }
+        marks: { type: integer, nullable: true }
+        comment: { type: string, maxLength: 1000 }
+    ActivityAttempt:
+      type: object
+      required: [id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at,
+        submitted_at, assessment]
+      properties:
+        id: { type: integer, format: int64 }
+        status: { type: string, enum: [in_progress, submitted, returned, assessed] }
+        plan: { type: string }
+        response: { type: string }
+        evidence:
+          type: object
+          description: Keyed by evidence kind
+          additionalProperties:
+            type: object
+            required: [text]
+            properties:
+              text: { type: string }
+        self_assessment:
+          type: object
+          description: The learner's own view, keyed by criterion id; never competency evidence
+          additionalProperties: { $ref: "#/components/schemas/ActivityLevel" }
+        reflection: { type: string }
+        submissions: { type: integer }
+        started_at: { type: string, format: date-time }
+        saved_at: { type: string, format: date-time }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        assessment:
+          type: object
+          nullable: true
+          required: [outcome, feedback, assessed_at, assessor_name, criteria]
+          properties:
+            outcome: { type: string, enum: [assessed, returned] }
+            feedback: { type: string }
+            assessed_at: { type: string, format: date-time }
+            assessor_name: { type: string }
+            criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
+    LearnerActivity:
+      type: object
+      required: [activity, attempt]
+      properties:
+        activity: { $ref: "#/components/schemas/Activity" }
+        attempt:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/ActivityAttempt" }]
+    ActivityAttemptInput:
+      type: object
+      properties:
+        plan: { type: string, maxLength: 4000 }
+        response: { type: string, maxLength: 20000 }
+        evidence:
+          type: object
+          additionalProperties:
+            type: object
+            required: [text]
+            properties:
+              text: { type: string }
+        self_assessment:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/ActivityLevel" }
+    WaitingActivityAttempt:
+      type: object
+      required: [id, activity, title, class_name, subject_name, learner, learner_name, submitted_at, submissions]
+      properties:
+        id: { type: integer, format: int64 }
+        activity: { type: integer, format: int64 }
+        title: { type: string }
+        class_name: { type: string }
+        subject_name: { type: string }
+        learner: { type: integer, format: int64 }
+        learner_name: { type: string }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        submissions: { type: integer }
+    StaffActivityAttempt:
+      allOf:
+        - { $ref: "#/components/schemas/ActivityAttempt" }
+        - type: object
+          required: [learner, learner_name, activity]
+          properties:
+            learner: { type: integer, format: int64 }
+            learner_name: { type: string }
+            activity: { $ref: "#/components/schemas/Activity" }
+    ActivityAssessmentInput:
+      type: object
+      required: [outcome, criteria]
+      properties:
+        outcome: { type: string, enum: [assessed, returned] }
+        feedback: { type: string, maxLength: 5000 }
+        criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
     LearnerTopicPage:
       type: object
       required: [subject, topic, outcomes, verified, lessons, resources, questions]

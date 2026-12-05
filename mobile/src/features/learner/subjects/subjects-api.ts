@@ -1,12 +1,14 @@
 /**
  * The Subject Library's reads: the learner's subjects (GET /api/v1/learner/subjects/), one subject
  * (GET /api/v1/learner/subjects/{key}/) with its items from the main library, one of its topics
- * (GET /api/v1/learner/subjects/{key}/topics/{topic}/) as the curriculum review placed things on it, and a search of their class's
+ * (GET /api/v1/learner/subjects/{key}/topics/{topic}/) as the curriculum review placed things on it, one of its Activities
+ * of Integration with the learner's work on it (…/activities/{activity}/, which they start, save, hand in and reflect on
+ * there), and a search of their class's
  * library items (GET /api/v1/library/items/), which the server filters to what the learner may see. The past
  * papers come from the past papers page's own read (usePracticePapers) and the reading progress from the
  * library's (useContinue). Opening anything goes through openResource.
  */
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 
@@ -14,6 +16,7 @@ import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 
+import type { ActivityAttemptInput, LearnerActivity } from './activity';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
 
@@ -61,6 +64,64 @@ export function useSubjectTopic(key: string, topic: number) {
     },
     staleTime: STALE_MS,
   });
+}
+
+export function useLearnerActivity(key: string, activity: number) {
+  return useQuery({
+    queryKey: ['learner', 'subjects', key, 'activities', activity],
+    queryFn: async (): Promise<LearnerActivity> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/activities/{activity}/', { params: { path: { key, activity } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load this activity.'));
+      return data;
+    },
+    staleTime: STALE_MS,
+  });
+}
+
+/**
+ * The learner's work on an activity: start, save, hand in and reflect. Each answers with the activity and the work
+ * as they now stand, which replace the cached read; the subject's list is refetched for its status badges.
+ */
+export function useActivityWork(key: string, activity: number) {
+  const client = useQueryClient();
+  const path = { key, activity };
+  const settle = (view: LearnerActivity) => {
+    client.setQueryData(['learner', 'subjects', key, 'activities', activity], view);
+    return client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true });
+  };
+  const start = useMutation({
+    mutationFn: async (): Promise<LearnerActivity> => {
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path } });
+      if (error || !data) throw new Error(problem(error, 'Could not start the activity.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  const save = useMutation({
+    mutationFn: async (body: ActivityAttemptInput): Promise<LearnerActivity> => {
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path }, body });
+      if (error || !data) throw new Error(problem(error, 'Could not save your work.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  const submit = useMutation({
+    mutationFn: async (): Promise<LearnerActivity> => {
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/', { params: { path } });
+      if (error || !data) throw new Error(problem(error, 'Could not hand in your work.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  const reflect = useMutation({
+    mutationFn: async (reflection: string): Promise<LearnerActivity> => {
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/reflection/', { params: { path }, body: { reflection } });
+      if (error || !data) throw new Error(problem(error, 'Could not save your reflection.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  return { start, save, submit, reflect };
 }
 
 export interface ClassResources {

@@ -1,0 +1,207 @@
+/**
+ * The teacher's Activity of Integration form (docs/curriculum-cbc.md §9, part 5a) as the screen edits it, what it
+ * sends (POST/PUT /api/v1/activities/), and what is missing before it can be saved or published, in the API's own
+ * words so a teacher hears the same thing either way. The API checks it all again against the curriculum.
+ */
+import type { components } from '@/lib/api/schema';
+
+export type ActivityInput = components['schemas']['ActivityInput'];
+export type StaffActivity = components['schemas']['Activity'];
+type EvidenceKind = components['schemas']['ActivityEvidenceKind'];
+
+export const EVIDENCE_KINDS: readonly EvidenceKind[] = ['written_report', 'data_calculations', 'observations', 'recommended_solution'];
+
+/** The longest an activity may take, in minutes: a week. */
+const MAX_MINUTES = 10080;
+const MIN_MINUTES = 10;
+const MAX_MARKS = 100;
+
+export interface CriterionForm {
+  name: string;
+  /** The learning outcome the criterion assesses, if any; only then does its level become competency evidence. */
+  outcome: number | null;
+  evidence: string;
+  furtherPractice: string;
+  developing: string;
+  demonstrating: string;
+  maxMarks: string;
+}
+
+export interface ActivityForm {
+  title: string;
+  framing: string;
+  classLevel: number | null;
+  subject: number | null;
+  scenario: string;
+  supportingInfo: string;
+  tasks: string[];
+  expectedOutput: string;
+  materials: string;
+  minutes: string;
+  evidence: EvidenceKind[];
+  teacherNotes: string;
+  allowRevision: boolean;
+  topics: number[];
+  outcomes: number[];
+  elements: number[];
+  rubricTitle: string;
+  objective: string;
+  criteria: CriterionForm[];
+}
+
+export const emptyCriterion = (): CriterionForm => ({ name: '', outcome: null, evidence: '', furtherPractice: '', developing: '', demonstrating: '', maxMarks: '' });
+
+export function emptyForm(): ActivityForm {
+  return {
+    title: '',
+    framing: '',
+    classLevel: null,
+    subject: null,
+    scenario: '',
+    supportingInfo: '',
+    tasks: [''],
+    expectedOutput: '',
+    materials: '',
+    minutes: '',
+    evidence: [],
+    teacherNotes: '',
+    allowRevision: true,
+    topics: [],
+    outcomes: [],
+    elements: [],
+    rubricTitle: '',
+    objective: '',
+    criteria: [emptyCriterion()],
+  };
+}
+
+export const addCriterion = (f: ActivityForm): ActivityForm => ({ ...f, criteria: [...f.criteria, emptyCriterion()] });
+
+/** A whole number in [min, max] from what was typed, null for nothing, NaN for anything else. */
+function wholeNumber(raw: string, min: number, max: number): number | null {
+  const text = raw.trim();
+  if (!text) return null;
+  const n = Number(text);
+  return /^\d+$/.test(text) && n >= min && n <= max ? n : Number.NaN;
+}
+
+const steps = (f: ActivityForm) => f.tasks.map((t) => t.trim()).filter(Boolean);
+
+/** A criterion with nothing typed in it, like the one a new form starts with: left out rather than refused. */
+const isBlank = (c: CriterionForm) =>
+  c.outcome === null && [c.name, c.evidence, c.furtherPractice, c.developing, c.demonstrating, c.maxMarks].every((t) => !t.trim());
+
+const written = (f: ActivityForm) => f.criteria.filter((c) => !isBlank(c));
+
+/** What is missing or wrong, in the order the form shows it; empty when it can be saved (or published). */
+export function formProblems(f: ActivityForm, publish: boolean): string[] {
+  const out: string[] = [];
+  if (!f.title.trim()) out.push('Give the activity a title.');
+  if (f.classLevel === null || f.subject === null) out.push('Choose the class and subject.');
+  if (Number.isNaN(wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES))) out.push(`Minutes are a whole number from ${MIN_MINUTES} to ${MAX_MINUTES}.`);
+  if (publish) {
+    if (!f.scenario.trim()) out.push('Describe the situation learners work in.');
+    if (steps(f).length === 0) out.push('Add at least one step.');
+    if (f.evidence.length === 0) out.push('Choose the evidence learners hand in.');
+    if (f.topics.length === 0) out.push('Choose at least one topic.');
+    if (written(f).length === 0) out.push('Add at least one rubric criterion.');
+  }
+  f.criteria.forEach((c, i) => {
+    if (isBlank(c)) return;
+    const n = i + 1;
+    if (!c.name.trim()) out.push(`Criterion ${n} needs a name.`);
+    if (![c.furtherPractice, c.developing, c.demonstrating].every((d) => d.trim())) out.push(`Criterion ${n} needs words for all three levels.`);
+    if (Number.isNaN(wholeNumber(c.maxMarks, 1, MAX_MARKS))) out.push(`Criterion ${n}’s marks are a whole number from 1 to ${MAX_MARKS}.`);
+    if (c.outcome !== null && !f.outcomes.includes(c.outcome)) out.push(`Criterion ${n} assesses an outcome the activity doesn’t list.`);
+  });
+  return out;
+}
+
+/** What the API reads. Call it once formProblems is empty. */
+export function toActivityInput(f: ActivityForm, publish: boolean, school: number | null): ActivityInput {
+  return {
+    school_id: school,
+    title: f.title.trim(),
+    framing: f.framing.trim(),
+    class_level_id: f.classLevel ?? 0,
+    subject_id: f.subject ?? 0,
+    scenario: f.scenario.trim(),
+    supporting_info: f.supportingInfo.trim(),
+    tasks: steps(f),
+    expected_output: f.expectedOutput.trim(),
+    materials: f.materials.trim(),
+    minutes: wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES),
+    evidence_kinds: f.evidence,
+    teacher_notes: f.teacherNotes.trim(),
+    allow_revision: f.allowRevision,
+    topic_ids: f.topics,
+    competency_ids: f.outcomes,
+    element_ids: f.elements,
+    rubric: {
+      title: f.rubricTitle.trim(),
+      objective: f.objective.trim(),
+      criteria: written(f).map((c) => ({
+        name: c.name.trim(),
+        competency_id: c.outcome,
+        evidence: c.evidence.trim(),
+        descriptors: { further_practice: c.furtherPractice.trim(), developing: c.developing.trim(), demonstrating: c.demonstrating.trim() },
+        max_marks: wholeNumber(c.maxMarks, 1, MAX_MARKS),
+      })),
+    },
+    publish,
+  };
+}
+
+type Loadable = Pick<
+  StaffActivity,
+  | 'title'
+  | 'framing'
+  | 'class_level_id'
+  | 'subject_id'
+  | 'scenario'
+  | 'supporting_info'
+  | 'tasks'
+  | 'expected_output'
+  | 'materials'
+  | 'minutes'
+  | 'evidence_kinds'
+  | 'teacher_notes'
+  | 'allow_revision'
+  | 'topics'
+  | 'outcomes'
+  | 'elements'
+  | 'rubric'
+>;
+
+/** A saved activity back in the form, to edit a draft. */
+export function formFromActivity(a: Loadable): ActivityForm {
+  return {
+    title: a.title,
+    framing: a.framing,
+    classLevel: a.class_level_id,
+    subject: a.subject_id,
+    scenario: a.scenario,
+    supportingInfo: a.supporting_info,
+    tasks: a.tasks.length > 0 ? [...a.tasks] : [''],
+    expectedOutput: a.expected_output,
+    materials: a.materials,
+    minutes: a.minutes === null ? '' : String(a.minutes),
+    evidence: [...a.evidence_kinds],
+    teacherNotes: a.teacher_notes,
+    allowRevision: a.allow_revision,
+    topics: a.topics.map((t) => t.id),
+    outcomes: a.outcomes.map((o) => o.id),
+    elements: a.elements.map((e) => e.id),
+    rubricTitle: a.rubric.title,
+    objective: a.rubric.objective,
+    criteria: a.rubric.criteria.map((c) => ({
+      name: c.name,
+      outcome: c.competency_id,
+      evidence: c.evidence,
+      furtherPractice: c.descriptors.further_practice,
+      developing: c.descriptors.developing,
+      demonstrating: c.descriptors.demonstrating,
+      maxMarks: c.max_marks === null ? '' : String(c.max_marks),
+    })),
+  };
+}

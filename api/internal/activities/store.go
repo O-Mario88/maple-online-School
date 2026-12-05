@@ -1,0 +1,450 @@
+package activities
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+)
+
+const platformAdminRole = "admin"
+
+var (
+	// errNotFound is an activity or attempt that does not exist or is not the person's to see.
+	errNotFound = errors.New("not found")
+	// errForbidden is a person who may not write activities at all.
+	errForbidden = errors.New("forbidden")
+)
+
+// assessorRoles are the school roles that write and assess activities: leaders and teachers, not the registrar.
+var assessorRoles = append(append([]string{}, roles.Leaders...), roles.Teachers...)
+
+type store struct{ pool *pgxpool.Pool }
+
+func (s *store) teachingSchools(ctx context.Context, user int64) ([]int64, error) {
+	ids, err := dbgen.New(s.pool).TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: assessorRoles})
+	if err != nil {
+		return nil, fmt.Errorf("teaching schools: %w", err)
+	}
+	return ids, nil
+}
+
+// owner is who an activity belongs to: a school, or Maple (school 0).
+type owner struct {
+	origin string
+	school int64
+}
+
+// ownerFor decides whose a new activity is: the school asked for, Maple for a platform admin, else the teacher's
+// one school.
+func (s *store) ownerFor(ctx context.Context, user identity.User, asked *int64) (owner, error) {
+	schools, err := s.teachingSchools(ctx, user.ID)
+	if err != nil {
+		return owner{}, err
+	}
+	switch {
+	case asked != nil && slices.Contains(schools, *asked):
+		return owner{"school", *asked}, nil
+	case asked != nil:
+		return owner{}, bad("You don't teach at that school.")
+	case user.Role == platformAdminRole:
+		return owner{origin: "maple"}, nil
+	case len(schools) == 1:
+		return owner{"school", schools[0]}, nil
+	case len(schools) == 0:
+		return owner{}, errForbidden
+	}
+	return owner{}, bad("Choose the school the activity is for.")
+}
+
+// mayManage says whether the person writes for an activity's owner.
+func (s *store) mayManage(ctx context.Context, user identity.User, origin string, school pgtype.Int8) (bool, error) {
+	if origin == "maple" {
+		return user.Role == platformAdminRole, nil
+	}
+	schools, err := s.teachingSchools(ctx, user.ID)
+	return err == nil && school.Valid && slices.Contains(schools, school.Int64), err
+}
+
+// checkCurriculum checks the activity's class, subject, topics, outcomes, skills and term against the curriculum
+// and returns the class's curriculum version.
+func checkCurriculum(ctx context.Context, q *dbgen.Queries, in ActivityInput, who owner) (int64, error) {
+	fit, err := q.ActivityClassFit(ctx, dbgen.ActivityClassFitParams{ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, bad("Choose a class from the curriculum.")
+	}
+	if err != nil {
+		return 0, fmt.Errorf("class fit: %w", err)
+	}
+	switch {
+	case fit.VersionID == 0:
+		return 0, bad("That class has no curriculum version to map an activity to yet.")
+	case !fit.Offers:
+		return 0, bad("That class doesn't offer the subject.")
+	}
+	n, err := q.CountActivityTopicsFit(ctx, dbgen.CountActivityTopicsFitParams{Ids: in.TopicIDs, ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID})
+	if err != nil || n != int64(len(in.TopicIDs)) {
+		return 0, orBad(err, "Choose topics of the class's subject.")
+	}
+	n, err = q.CountActivityCompetenciesFit(ctx, dbgen.CountActivityCompetenciesFitParams{Ids: in.CompetencyIDs, TopicIds: in.TopicIDs})
+	if err != nil || n != int64(len(in.CompetencyIDs)) {
+		return 0, orBad(err, "Choose learning outcomes of the activity's topics.")
+	}
+	n, err = q.CountActivityElementsFit(ctx, dbgen.CountActivityElementsFitParams{Ids: in.ElementIDs, VersionID: fit.VersionID})
+	if err != nil || n != int64(len(in.ElementIDs)) {
+		return 0, orBad(err, "Choose generic skills and cross-cutting issues of the class's curriculum. Values are never assessed.")
+	}
+	if in.TermID == nil {
+		return fit.VersionID, nil
+	}
+	if who.origin != "school" {
+		return 0, bad("A Maple activity has no school term.")
+	}
+	ok, err := q.ActivityTermFits(ctx, dbgen.ActivityTermFitsParams{TermID: *in.TermID, InstitutionID: who.school})
+	if err != nil || !ok {
+		return 0, orBad(err, "Choose one of your school's terms.")
+	}
+	return fit.VersionID, nil
+}
+
+func orBad(err error, msg string) error {
+	if err != nil {
+		return fmt.Errorf("curriculum check: %w", err)
+	}
+	return bad("%s", msg)
+}
+
+func statusOf(in ActivityInput) string {
+	if in.Publish {
+		return "published"
+	}
+	return "draft"
+}
+
+// create writes a new activity and its rubric in one transaction.
+func (s *store) create(ctx context.Context, user identity.User, in ActivityInput) (Activity, error) {
+	who, err := s.ownerFor(ctx, user, in.SchoolID)
+	if err != nil {
+		return Activity{}, err
+	}
+	var out Activity
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		version, err := checkCurriculum(ctx, q, in, who)
+		if err != nil {
+			return err
+		}
+		school := pgtype.Int8{Int64: who.school, Valid: who.origin == "school"}
+		rubricOrigin := map[string]string{"maple": "maple_formative", "school": "school_formative"}[who.origin]
+		rubric, err := q.CreateRubric(ctx, dbgen.CreateRubricParams{Title: in.Rubric.Title, Objective: in.Rubric.Objective,
+			Origin: rubricOrigin, InstitutionID: school, CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}})
+		if err != nil {
+			return fmt.Errorf("create rubric: %w", err)
+		}
+		if err := addCriteria(ctx, q, rubric, in.Rubric.Criteria); err != nil {
+			return err
+		}
+		id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Title: in.Title, Framing: in.Framing, VersionID: version,
+			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
+			SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
+			Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
+			Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
+			Status: statusOf(in), CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}})
+		if err != nil {
+			return fmt.Errorf("create activity: %w", err)
+		}
+		if err := linkCurriculum(ctx, q, id, in); err != nil {
+			return err
+		}
+		out, err = loadActivity(ctx, q, id)
+		return err
+	})
+	return out, err
+}
+
+// replace rewrites an activity while no learner has started it.
+func (s *store) replace(ctx context.Context, user identity.User, id int64, in ActivityInput) (Activity, error) {
+	var out Activity
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		cur, err := s.lockManaged(ctx, q, user, id)
+		if err != nil {
+			return err
+		}
+		if cur.Started {
+			return bad("Learners have started this activity, so it can't be rewritten. Archive it and write a new one.")
+		}
+		who := owner{origin: cur.Origin, school: cur.InstitutionID.Int64}
+		version, err := checkCurriculum(ctx, q, in, who)
+		if err != nil {
+			return err
+		}
+		if err := q.UpdateRubric(ctx, dbgen.UpdateRubricParams{ID: cur.RubricID, Title: in.Rubric.Title, Objective: in.Rubric.Objective}); err != nil {
+			return fmt.Errorf("update rubric: %w", err)
+		}
+		if err := q.DeleteRubricCriteria(ctx, cur.RubricID); err != nil {
+			return fmt.Errorf("clear criteria: %w", err)
+		}
+		if err := addCriteria(ctx, q, cur.RubricID, in.Rubric.Criteria); err != nil {
+			return err
+		}
+		if err := q.UpdateActivity(ctx, dbgen.UpdateActivityParams{ID: id, Title: in.Title, Framing: in.Framing, VersionID: version,
+			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
+			SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
+			Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
+			AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in)}); err != nil {
+			return fmt.Errorf("update activity: %w", err)
+		}
+		if err := clearCurriculum(ctx, q, id); err != nil {
+			return err
+		}
+		if err := linkCurriculum(ctx, q, id, in); err != nil {
+			return err
+		}
+		out, err = loadActivity(ctx, q, id)
+		return err
+	})
+	return out, err
+}
+
+// archive takes a published activity away from learners who have not started it; their work stays.
+func (s *store) archive(ctx context.Context, user identity.User, id int64) (Activity, error) {
+	var out Activity
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		if _, err := s.lockManaged(ctx, q, user, id); err != nil {
+			return err
+		}
+		if err := q.SetActivityStatus(ctx, dbgen.SetActivityStatusParams{ID: id, Status: "archived"}); err != nil {
+			return fmt.Errorf("archive activity: %w", err)
+		}
+		var err error
+		out, err = loadActivity(ctx, q, id)
+		return err
+	})
+	return out, err
+}
+
+// lockManaged locks an activity the person manages; anything else is not found.
+func (s *store) lockManaged(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockActivityRow, error) {
+	cur, err := q.LockActivity(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return cur, errNotFound
+	}
+	if err != nil {
+		return cur, fmt.Errorf("lock activity: %w", err)
+	}
+	ok, err := s.mayManage(ctx, user, cur.Origin, cur.InstitutionID)
+	if err != nil {
+		return cur, err
+	}
+	if !ok {
+		return cur, errNotFound
+	}
+	return cur, nil
+}
+
+func addCriteria(ctx context.Context, q *dbgen.Queries, rubric int64, criteria []CriterionInput) error {
+	for i, c := range criteria {
+		if err := q.AddRubricCriterion(ctx, dbgen.AddRubricCriterionParams{RubricID: rubric, Position: int16(i + 1), Name: c.Name,
+			CompetencyID: pgInt8(c.CompetencyID), Evidence: c.Evidence, FurtherPractice: c.Descriptors.FurtherPractice,
+			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks)}); err != nil {
+			return fmt.Errorf("add criterion: %w", err)
+		}
+	}
+	return nil
+}
+
+func linkCurriculum(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInput) error {
+	if err := q.AddActivityTopics(ctx, dbgen.AddActivityTopicsParams{ActivityID: id, Ids: in.TopicIDs}); err != nil {
+		return fmt.Errorf("activity topics: %w", err)
+	}
+	if err := q.AddActivityCompetencies(ctx, dbgen.AddActivityCompetenciesParams{ActivityID: id, Ids: in.CompetencyIDs}); err != nil {
+		return fmt.Errorf("activity outcomes: %w", err)
+	}
+	if err := q.AddActivityElements(ctx, dbgen.AddActivityElementsParams{ActivityID: id, Ids: in.ElementIDs}); err != nil {
+		return fmt.Errorf("activity elements: %w", err)
+	}
+	return nil
+}
+
+func clearCurriculum(ctx context.Context, q *dbgen.Queries, id int64) error {
+	if err := q.ClearActivityTopics(ctx, id); err != nil {
+		return fmt.Errorf("clear topics: %w", err)
+	}
+	if err := q.ClearActivityCompetencies(ctx, id); err != nil {
+		return fmt.Errorf("clear outcomes: %w", err)
+	}
+	if err := q.ClearActivityElements(ctx, id); err != nil {
+		return fmt.Errorf("clear elements: %w", err)
+	}
+	return nil
+}
+
+// get is one activity the person manages, with the teacher instructions.
+func (s *store) get(ctx context.Context, user identity.User, id int64) (Activity, error) {
+	q := dbgen.New(s.pool)
+	a, err := loadActivity(ctx, q, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Activity{}, errNotFound
+	}
+	if err != nil {
+		return Activity{}, err
+	}
+	ok, err := s.mayManage(ctx, user, a.Origin, pgInt8(a.SchoolID))
+	if err != nil {
+		return Activity{}, err
+	}
+	if !ok {
+		return Activity{}, errNotFound
+	}
+	return a, nil
+}
+
+// list is the activities the person manages, newest first.
+func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, error) {
+	schools, err := s.teachingSchools(ctx, user.ID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := dbgen.New(s.pool).StaffActivities(ctx, dbgen.StaffActivitiesParams{Schools: schools, PlatformAdmin: user.Role == platformAdminRole})
+	if err != nil {
+		return nil, fmt.Errorf("staff activities: %w", err)
+	}
+	out := make([]StaffSummary, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, StaffSummary{ID: r.ID, Title: r.Title, Status: r.Status, Origin: r.Origin, ClassName: r.ClassName,
+			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting})
+	}
+	return out, nil
+}
+
+// waiting is the submitted work the teacher may assess, oldest first.
+func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttempt, error) {
+	schools, err := s.teachingSchools(ctx, user.ID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := dbgen.New(s.pool).WaitingAttempts(ctx, schools)
+	if err != nil {
+		return nil, fmt.Errorf("waiting attempts: %w", err)
+	}
+	out := make([]WaitingAttempt, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, WaitingAttempt{ID: r.ID, Activity: r.ActivityID, Title: r.Title, ClassName: r.ClassName, SubjectName: r.SubjectName,
+			Learner: r.LearnerID, LearnerName: r.LearnerName, SubmittedAt: timePtr(r.SubmittedAt), Submissions: r.Submissions})
+	}
+	return out, nil
+}
+
+// attempt is one learner's work the teacher may assess.
+func (s *store) attempt(ctx context.Context, user identity.User, id int64) (StaffAttempt, error) {
+	schools, err := s.teachingSchools(ctx, user.ID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	return staffAttempt(ctx, dbgen.New(s.pool), id, schools)
+}
+
+func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int64) (StaffAttempt, error) {
+	r, err := q.AssessableAttempt(ctx, dbgen.AssessableAttemptParams{ID: id, Schools: schools})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StaffAttempt{}, errNotFound
+	}
+	if err != nil {
+		return StaffAttempt{}, fmt.Errorf("assessable attempt: %w", err)
+	}
+	work, err := attemptOf(ctx, q, dbgen.ActivityAttempt{ID: r.ID, ActivityID: r.ActivityID, LearnerID: r.LearnerID, Status: r.Status,
+		Plan: r.Plan, Response: r.Response, Evidence: r.Evidence, SelfAssessment: r.SelfAssessment, Reflection: r.Reflection,
+		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt})
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	activity, err := loadActivity(ctx, q, r.ActivityID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	return StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity}, nil
+}
+
+// assess records a teacher's assessment of submitted work. Assessed work records competency evidence for each
+// criterion that assesses an outcome; work returned for improvement records none.
+func (s *store) assess(ctx context.Context, user identity.User, id int64, in AssessmentInput) (StaffAttempt, error) {
+	schools, err := s.teachingSchools(ctx, user.ID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	var out StaffAttempt
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		work, err := staffAttempt(ctx, q, id, schools)
+		if err != nil {
+			return err
+		}
+		status, err := q.LockAttemptByID(ctx, id)
+		if err != nil {
+			return fmt.Errorf("lock attempt: %w", err)
+		}
+		if status != "submitted" {
+			return bad("This work isn't waiting to be assessed.")
+		}
+		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision)
+		if err != nil {
+			return err
+		}
+		assessor := pgtype.Int8{Int64: user.ID, Valid: true}
+		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: in.Outcome, Feedback: in.Feedback})
+		if err != nil {
+			return fmt.Errorf("add assessment: %w", err)
+		}
+		if err := recordResults(ctx, q, x, work, in, assessor); err != nil {
+			return err
+		}
+		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {
+			return fmt.Errorf("attempt status: %w", err)
+		}
+		out, err = staffAttempt(ctx, q, id, schools)
+		return err
+	})
+	return out, err
+}
+
+func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work StaffAttempt, in AssessmentInput, assessor pgtype.Int8) error {
+	outcomeOf := make(map[int64]*int64, len(work.Activity.Rubric.Criteria))
+	for _, c := range work.Activity.Rubric.Criteria {
+		outcomeOf[c.ID] = c.CompetencyID
+	}
+	for _, r := range in.Criteria {
+		if err := q.AddAssessmentCriterion(ctx, dbgen.AddAssessmentCriterionParams{AssessmentID: assessment, CriterionID: r.CriterionID,
+			Level: r.Level, Marks: pgInt2(r.Marks), Comment: r.Comment}); err != nil {
+			return fmt.Errorf("assessment criterion: %w", err)
+		}
+		outcome := outcomeOf[r.CriterionID]
+		if in.Outcome != "assessed" || outcome == nil {
+			continue
+		}
+		if err := q.AddCompetencyEvidence(ctx, dbgen.AddCompetencyEvidenceParams{LearnerID: work.Learner, CompetencyID: *outcome,
+			Level: r.Level, SourceID: assessment, VerifiedBy: assessor}); err != nil {
+			return fmt.Errorf("competency evidence: %w", err)
+		}
+	}
+	return nil
+}
+
+// marshal stores a learner's evidence or view as JSON.
+func marshal(v any) ([]byte, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, fmt.Errorf("encode attempt: %w", err)
+	}
+	return b, nil
+}

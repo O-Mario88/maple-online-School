@@ -1,0 +1,336 @@
+package activities
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+// outcomesVerified says whether outcomes come from a syllabus Maple holds. None does until the NCDC syllabuses are
+// imported (phase 2b); until then a Maple activity is shown as illustrative.
+const outcomesVerified = false
+
+// Criterion is one criterion of a rubric.
+type Criterion struct {
+	ID           int64       `json:"id"`
+	Position     int16       `json:"position"`
+	Name         string      `json:"name"`
+	CompetencyID *int64      `json:"competency_id"`
+	Competency   string      `json:"competency"`
+	Evidence     string      `json:"evidence"`
+	Descriptors  Descriptors `json:"descriptors"`
+	MaxMarks     *int16      `json:"max_marks"`
+}
+
+// Rubric is an activity's rubric. Origin says whose it is; only an official one is a national rubric.
+type Rubric struct {
+	ID         int64       `json:"id"`
+	Title      string      `json:"title"`
+	Objective  string      `json:"objective"`
+	Origin     string      `json:"origin"`
+	Moderation string      `json:"moderation_status"`
+	Criteria   []Criterion `json:"criteria"`
+}
+
+// Named is a topic.
+type Named struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// Outcome is one of an activity's learning outcomes.
+type Outcome struct {
+	ID          int64  `json:"id"`
+	Description string `json:"description"`
+	Topic       int64  `json:"topic"`
+}
+
+// Element is a generic skill or cross-cutting issue the activity develops.
+type Element struct {
+	ID   int64  `json:"id"`
+	Kind string `json:"kind"`
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+// Activity is an activity as staff read it; learners get it without the teacher instructions.
+type Activity struct {
+	ID               int64      `json:"id"`
+	Kind             string     `json:"kind"`
+	Title            string     `json:"title"`
+	Framing          string     `json:"framing"`
+	ClassLevelID     int64      `json:"class_level_id"`
+	ClassName        string     `json:"class_name"`
+	SubjectID        int64      `json:"subject_id"`
+	SubjectName      string     `json:"subject_name"`
+	TermID           *int64     `json:"term_id"`
+	TermName         string     `json:"term_name"`
+	Scenario         string     `json:"scenario"`
+	SupportingInfo   string     `json:"supporting_info"`
+	Tasks            []string   `json:"tasks"`
+	ExpectedOutput   string     `json:"expected_output"`
+	Materials        string     `json:"materials"`
+	Minutes          *int32     `json:"minutes"`
+	EvidenceKinds    []string   `json:"evidence_kinds"`
+	TeacherNotes     string     `json:"teacher_notes"`
+	Origin           string     `json:"origin"`
+	SchoolID         *int64     `json:"school_id"`
+	SchoolName       string     `json:"school_name"`
+	AuthorName       string     `json:"author_name"`
+	AllowRevision    bool       `json:"allow_revision"`
+	DueAt            *time.Time `json:"due_at"`
+	Status           string     `json:"status"`
+	PublishedAt      *time.Time `json:"published_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+	OutcomesVerified bool       `json:"outcomes_verified"`
+	Topics           []Named    `json:"topics"`
+	Outcomes         []Outcome  `json:"outcomes"`
+	Elements         []Element  `json:"elements"`
+	Rubric           Rubric     `json:"rubric"`
+}
+
+// Summary is an activity in a subject's list, with the learner's status ("" before they start). An archived activity
+// is listed only to a learner who started it, to read.
+type Summary struct {
+	ID            int64      `json:"id"`
+	Title         string     `json:"title"`
+	Framing       string     `json:"framing"`
+	Origin        string     `json:"origin"`
+	Status        string     `json:"status"`
+	Steps         int32      `json:"steps"`
+	DueAt         *time.Time `json:"due_at"`
+	AttemptStatus string     `json:"attempt_status"`
+}
+
+// Assessment is the latest assessment of an attempt.
+type Assessment struct {
+	Outcome      string            `json:"outcome"`
+	Feedback     string            `json:"feedback"`
+	AssessedAt   time.Time         `json:"assessed_at"`
+	AssessorName string            `json:"assessor_name"`
+	Criteria     []CriterionResult `json:"criteria"`
+}
+
+// Attempt is a learner's work on an activity and, once assessed, the latest assessment.
+type Attempt struct {
+	ID             int64                    `json:"id"`
+	Status         string                   `json:"status"`
+	Plan           string                   `json:"plan"`
+	Response       string                   `json:"response"`
+	Evidence       map[string]EvidenceEntry `json:"evidence"`
+	SelfAssessment map[string]string        `json:"self_assessment"`
+	Reflection     string                   `json:"reflection"`
+	Submissions    int32                    `json:"submissions"`
+	StartedAt      time.Time                `json:"started_at"`
+	SavedAt        time.Time                `json:"saved_at"`
+	SubmittedAt    *time.Time               `json:"submitted_at"`
+	Assessment     *Assessment              `json:"assessment"`
+}
+
+// LearnerView is an activity as a learner opens it, with their attempt (null before they start).
+type LearnerView struct {
+	Activity Activity `json:"activity"`
+	Attempt  *Attempt `json:"attempt"`
+}
+
+// StaffSummary is an activity in a teacher's or platform admin's list.
+type StaffSummary struct {
+	ID          int64     `json:"id"`
+	Title       string    `json:"title"`
+	Status      string    `json:"status"`
+	Origin      string    `json:"origin"`
+	ClassName   string    `json:"class_name"`
+	SubjectName string    `json:"subject_name"`
+	SchoolName  string    `json:"school_name"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	Waiting     int64     `json:"waiting"`
+}
+
+// WaitingAttempt is submitted work a teacher may assess.
+type WaitingAttempt struct {
+	ID          int64      `json:"id"`
+	Activity    int64      `json:"activity"`
+	Title       string     `json:"title"`
+	ClassName   string     `json:"class_name"`
+	SubjectName string     `json:"subject_name"`
+	Learner     int64      `json:"learner"`
+	LearnerName string     `json:"learner_name"`
+	SubmittedAt *time.Time `json:"submitted_at"`
+	Submissions int32      `json:"submissions"`
+}
+
+// StaffAttempt is a learner's work as a teacher assesses it, beside the activity and its rubric.
+type StaffAttempt struct {
+	Attempt
+	Learner     int64    `json:"learner"`
+	LearnerName string   `json:"learner_name"`
+	Activity    Activity `json:"activity"`
+}
+
+func int64Ptr(v pgtype.Int8) *int64 {
+	if !v.Valid {
+		return nil
+	}
+	return &v.Int64
+}
+
+func int32Ptr(v pgtype.Int4) *int32 {
+	if !v.Valid {
+		return nil
+	}
+	return &v.Int32
+}
+
+func int16Ptr(v pgtype.Int2) *int16 {
+	if !v.Valid {
+		return nil
+	}
+	return &v.Int16
+}
+
+func timePtr(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	return &t.Time
+}
+
+func pgInt8(v *int64) pgtype.Int8 {
+	if v == nil {
+		return pgtype.Int8{}
+	}
+	return pgtype.Int8{Int64: *v, Valid: true}
+}
+
+func pgInt4(v *int32) pgtype.Int4 {
+	if v == nil {
+		return pgtype.Int4{}
+	}
+	return pgtype.Int4{Int32: *v, Valid: true}
+}
+
+func pgInt2(v *int16) pgtype.Int2 {
+	if v == nil {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: *v, Valid: true}
+}
+
+func pgTime(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: *t, Valid: true}
+}
+
+// loadActivity reads an activity with its curriculum and rubric through q (the pool or a transaction).
+func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, error) {
+	a, err := q.ActivityByID(ctx, id)
+	if err != nil {
+		return Activity{}, err
+	}
+	out := Activity{
+		ID: a.ID, Kind: a.Kind, Title: a.Title, Framing: a.Framing, ClassLevelID: a.ClassLevelID, ClassName: a.ClassName,
+		SubjectID: a.SubjectID, SubjectName: a.SubjectName, TermID: int64Ptr(a.TermID), TermName: a.TermName,
+		Scenario: a.Scenario, SupportingInfo: a.SupportingInfo, Tasks: a.Tasks, ExpectedOutput: a.ExpectedOutput,
+		Materials: a.Materials, Minutes: int32Ptr(a.Minutes), EvidenceKinds: a.EvidenceKinds, TeacherNotes: a.TeacherNotes,
+		Origin: a.Origin, SchoolID: int64Ptr(a.InstitutionID), SchoolName: a.SchoolName, AuthorName: a.AuthorName,
+		AllowRevision: a.AllowRevision, DueAt: timePtr(a.DueAt), Status: a.Status, PublishedAt: timePtr(a.PublishedAt),
+		UpdatedAt: a.UpdatedAt.Time, OutcomesVerified: outcomesVerified,
+		Rubric: Rubric{ID: a.RubricID, Title: a.RubricTitle, Objective: a.RubricObjective, Origin: a.RubricOrigin, Moderation: a.RubricModeration},
+	}
+	if out.Rubric.Criteria, err = loadCriteria(ctx, q, a.RubricID); err != nil {
+		return Activity{}, err
+	}
+	topics, err := q.ActivityTopicsOf(ctx, id)
+	if err != nil {
+		return Activity{}, fmt.Errorf("activity topics: %w", err)
+	}
+	outcomes, err := q.ActivityCompetenciesOf(ctx, id)
+	if err != nil {
+		return Activity{}, fmt.Errorf("activity outcomes: %w", err)
+	}
+	elements, err := q.ActivityElementsOf(ctx, id)
+	if err != nil {
+		return Activity{}, fmt.Errorf("activity elements: %w", err)
+	}
+	out.Topics = make([]Named, 0, len(topics))
+	for _, t := range topics {
+		out.Topics = append(out.Topics, Named{ID: t.ID, Name: t.Name})
+	}
+	out.Outcomes = make([]Outcome, 0, len(outcomes))
+	for _, o := range outcomes {
+		out.Outcomes = append(out.Outcomes, Outcome{ID: o.ID, Description: o.Description, Topic: o.TopicID})
+	}
+	out.Elements = make([]Element, 0, len(elements))
+	for _, e := range elements {
+		out.Elements = append(out.Elements, Element{ID: e.ID, Kind: e.Kind, Code: e.Code, Name: e.Name})
+	}
+	return out, nil
+}
+
+func loadCriteria(ctx context.Context, q *dbgen.Queries, rubric int64) ([]Criterion, error) {
+	rows, err := q.RubricCriteria(ctx, rubric)
+	if err != nil {
+		return nil, fmt.Errorf("rubric criteria: %w", err)
+	}
+	out := make([]Criterion, 0, len(rows))
+	for _, c := range rows {
+		out = append(out, Criterion{ID: c.ID, Position: c.Position, Name: c.Name, CompetencyID: int64Ptr(c.CompetencyID),
+			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), Descriptors: Descriptors{
+				FurtherPractice: c.DescriptorFurtherPractice, Developing: c.DescriptorDeveloping, Demonstrating: c.DescriptorDemonstrating,
+			}})
+	}
+	return out, nil
+}
+
+// stored is what the assessment needs of each criterion.
+func stored(criteria []Criterion) []RubricCriterion {
+	out := make([]RubricCriterion, 0, len(criteria))
+	for _, c := range criteria {
+		out = append(out, RubricCriterion{ID: c.ID, CompetencyID: c.CompetencyID, MaxMarks: c.MaxMarks})
+	}
+	return out
+}
+
+func criterionIDs(criteria []Criterion) []int64 {
+	out := make([]int64, 0, len(criteria))
+	for _, c := range criteria {
+		out = append(out, c.ID)
+	}
+	return out
+}
+
+// attemptOf turns a stored attempt into its view, with the latest assessment once there is one.
+func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (Attempt, error) {
+	out := Attempt{ID: a.ID, Status: a.Status, Plan: a.Plan, Response: a.Response, Reflection: a.Reflection,
+		Submissions: a.Submissions, StartedAt: a.StartedAt.Time, SavedAt: a.SavedAt.Time, SubmittedAt: timePtr(a.SubmittedAt)}
+	if err := json.Unmarshal(a.Evidence, &out.Evidence); err != nil {
+		return Attempt{}, fmt.Errorf("attempt evidence: %w", err)
+	}
+	if err := json.Unmarshal(a.SelfAssessment, &out.SelfAssessment); err != nil {
+		return Attempt{}, fmt.Errorf("attempt self-assessment: %w", err)
+	}
+	if a.Status != "returned" && a.Status != "assessed" {
+		return out, nil
+	}
+	x, err := q.LatestAssessment(ctx, a.ID)
+	if err != nil {
+		return Attempt{}, fmt.Errorf("latest assessment: %w", err)
+	}
+	rows, err := q.AssessmentCriteria(ctx, x.ID)
+	if err != nil {
+		return Attempt{}, fmt.Errorf("assessment criteria: %w", err)
+	}
+	results := make([]CriterionResult, 0, len(rows))
+	for _, r := range rows {
+		results = append(results, CriterionResult{CriterionID: r.CriterionID, Level: r.Level, Marks: int16Ptr(r.Marks), Comment: r.Comment})
+	}
+	out.Assessment = &Assessment{Outcome: x.Outcome, Feedback: x.Feedback, AssessedAt: x.AssessedAt.Time, AssessorName: x.AssessorName, Criteria: results}
+	return out, nil
+}

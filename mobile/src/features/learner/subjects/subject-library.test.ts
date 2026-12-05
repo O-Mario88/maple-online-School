@@ -14,6 +14,7 @@ import {
   resourceHref,
   shelfOf,
   SHELVES,
+  shelvesFor,
   type LibrarySubject,
   type PracticePaper,
   type SubjectPage,
@@ -69,7 +70,7 @@ const resource = (id: string, content_type: string, topic: number | null = null)
 
 const lesson = (id: number, topic: number | null, done: boolean) => ({ id, title: `Lesson ${id}`, topic, seconds: 600, done });
 
-const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], ...over });
+const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], activities: [], ...over });
 
 describe('resourceHref, the one rule for where anything opens', () => {
   it('opens a catalogue item in the reader', () => {
@@ -91,8 +92,14 @@ describe('resourceHref, the one rule for where anything opens', () => {
 });
 
 describe('shelves', () => {
-  it('lists the six tabs in the order of the design', () => {
-    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer']);
+  it('lists the six tabs in the order of the design, then Activities of Integration', () => {
+    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer', 'Activities of Integration']);
+  });
+  it('shows Activities of Integration only when the subject has some, and keeps its tab out of the address otherwise', () => {
+    expect(shelvesFor(0).map((s) => s.key)).toEqual(['books', 'papers', 'videos', 'notes', 'worksheets', 'topics']);
+    expect(shelvesFor(2).map((s) => s.key)).toContain('activities');
+    expect(parseShelf('activities', 0)).toBeNull();
+    expect(parseShelf('activities', 1)).toBe('activities');
   });
   it('puts each content type on its shelf, anything else with the books', () => {
     expect(['textbook', 'pdf', 'slides', 'video', 'notes', 'worksheet', 'assignment', 'project'].map(shelfOf)).toEqual(['books', 'books', 'books', 'videos', 'notes', 'worksheets', 'worksheets', 'books']);

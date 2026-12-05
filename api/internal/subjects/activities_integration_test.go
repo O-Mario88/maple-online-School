@@ -1,0 +1,314 @@
+package subjects
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+)
+
+// activityWorld is the library world with a curriculum to write an Activity of Integration against: an approved
+// version for the class's level, an outcome on each topic, a generic skill, a value and a subject teacher.
+type activityWorld struct {
+	libraryWorld
+	version  int64
+	outcomes [2]int64
+	skill    int64
+	value    int64
+	teacher2 int64 // a subject teacher of the learner's school
+	outsider int64 // a subject teacher of another school
+}
+
+func newActivityWorld(t *testing.T) activityWorld {
+	t.Helper()
+	aw := activityWorld{libraryWorld: newLibraryWorld(t)}
+	l := aw.libraryWorld
+	education := l.scalar(`SELECT level_id FROM curriculum_classlevel WHERE id = $1`, l.level)
+	aw.version = l.scalar(`INSERT INTO curriculum_curriculumversion (version_label, is_active, track_id, education_level_id, status)
+		VALUES ($1, false, $2, $3, 'approved') RETURNING id`, fmt.Sprintf("aoi-%d", l.learner), l.track, education)
+	aw.outcomes[0] = l.scalar(`INSERT INTO curriculum_topiccompetency (description, code, curriculum_version_id, topic_id)
+		VALUES ('Compares fractions in a real situation', 'F2', $1, $2) RETURNING id`, aw.version, l.topics[0])
+	aw.outcomes[1] = l.scalar(`INSERT INTO curriculum_topiccompetency (description, code, curriculum_version_id, topic_id)
+		VALUES ('Rounds decimals sensibly', 'D2', $1, $2) RETURNING id`, aw.version, l.topics[1])
+	element := func(kind, code, name string) int64 {
+		return l.scalar(`INSERT INTO curriculum_framework_elements (version_id, kind, code, name, assessed, position, pages)
+			VALUES ($1, $2, $3, $4, $5, 1, '12') RETURNING id`, aw.version, kind, code, name, kind != "value")
+	}
+	aw.skill = element("generic_skill", "critical-thinking", "Critical thinking and problem solving")
+	aw.value = element("value", "respect", "Respect")
+	l.exec(`INSERT INTO curriculum_subjectcombination (is_core, class_level_id, subject_id) VALUES (true, $1, $2)`, l.level, l.maths)
+	aw.teacher2 = l.w.Person("teacher", "subject_teacher", l.school)
+	aw.outsider = l.w.Person("teacher", "subject_teacher", l.w.School("A school the learner isn't in"))
+
+	// Registered after the library world's, so it runs first: activities go before their curriculum.
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = l.w.Pool.Exec(ctx, `WITH gone AS (DELETE FROM learning_activities WHERE subject_id = $1 RETURNING rubric_id)
+			DELETE FROM assessment_rubrics WHERE id IN (SELECT rubric_id FROM gone)`, l.maths)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, aw.outcomes[:])
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM curriculum_curriculumversion WHERE id = $1`, aw.version)
+	})
+	return aw
+}
+
+// water is a complete Activity of Integration on Fractions with two criteria: one assessing an outcome, one not.
+func (aw activityWorld) water(publish bool) map[string]any {
+	criterion := func(name string, outcome any, max int) map[string]any {
+		return map[string]any{"name": name, "competency_id": outcome, "evidence": "Their table and working",
+			"descriptors": map[string]string{"further_practice": "Compares with help", "developing": "Compares most fractions",
+				"demonstrating": "Compares and explains every fraction"}, "max_marks": max}
+	}
+	return map[string]any{
+		"title": "Sharing water fairly", "framing": "Use fractions to share a village's water.",
+		"class_level_id": aw.level, "subject_id": aw.maths,
+		"scenario":        "A village borehole gives 600 litres a day to 8 families of different sizes.",
+		"tasks":           []string{"Work out each family's share", "Compare the shares as fractions", "Recommend a fair plan"},
+		"expected_output": "A short report with your table", "materials": "Paper and a pencil", "minutes": 80,
+		"evidence_kinds": []string{"data_calculations", "recommended_solution"}, "teacher_notes": "Watch for unlike denominators.",
+		"topic_ids": []int64{aw.topics[0]}, "competency_ids": []int64{aw.outcomes[0]}, "element_ids": []int64{aw.skill},
+		"rubric": map[string]any{"objective": "Uses fractions to make a fair decision",
+			"criteria": []any{criterion("Compares fractions", aw.outcomes[0], 10), criterion("Communicates the plan", nil, 5)}},
+		"publish": publish,
+	}
+}
+
+func (aw activityWorld) staff(user int64, method, path string, body any) (int, map[string]any) {
+	return aw.w.Call(user, method, "/api/v1/activities/"+path, body)
+}
+
+func (aw activityWorld) learnerCall(method, path string, body any) (int, map[string]any) {
+	return aw.w.Call(aw.learner, method, fmt.Sprintf("/api/v1/learner/subjects/class-%d/%s", aw.class, path), body)
+}
+
+func (aw activityWorld) subjectActivities() []map[string]any {
+	_, page := aw.get(aw.learner, fmt.Sprintf("class-%d/", aw.class))
+	return list(page["activities"])
+}
+
+func num(v any) int64 {
+	f, _ := v.(float64)
+	return int64(f)
+}
+
+func TestATeacherWritesAnActivityOfIntegrationAgainstTheCurriculum(t *testing.T) {
+	aw := newActivityWorld(t)
+
+	code, body := aw.staff(aw.teacher2, http.MethodPost, "", aw.water(false))
+	if code != http.StatusCreated {
+		t.Fatalf("create = %d %v", code, body)
+	}
+	if body["status"] != "draft" || body["origin"] != "school" || body["outcomes_verified"] != false {
+		t.Fatalf("a new activity = %v", body)
+	}
+	rubric, _ := body["rubric"].(map[string]any)
+	if criteria := list(rubric["criteria"]); len(criteria) != 2 || rubric["title"] != "Sharing water fairly" {
+		t.Fatalf("rubric = %v", rubric)
+	}
+	id := num(body["id"])
+
+	if got := aw.subjectActivities(); len(got) != 0 {
+		t.Fatalf("a draft reached the learner: %v", got)
+	}
+
+	refusals := []struct {
+		name   string
+		change func(map[string]any)
+	}{
+		{"a subject the class doesn't offer", func(b map[string]any) { b["subject_id"] = aw.science; b["topic_ids"] = []int64{} }},
+		{"an outcome of another topic", func(b map[string]any) { b["competency_ids"] = []int64{aw.outcomes[1]} }},
+		{"a value, which is never assessed", func(b map[string]any) { b["element_ids"] = []int64{aw.value} }},
+		{"publishing with no evidence", func(b map[string]any) { b["evidence_kinds"] = []string{} }},
+	}
+	for _, r := range refusals {
+		b := aw.water(true)
+		r.change(b)
+		if code, body := aw.staff(aw.teacher2, http.MethodPost, "", b); code != http.StatusBadRequest {
+			t.Errorf("%s = %d %v", r.name, code, body)
+		}
+	}
+	if code, _ := aw.staff(aw.learner, http.MethodPost, "", aw.water(false)); code != http.StatusForbidden {
+		t.Errorf("a learner writing an activity = %d", code)
+	}
+	if code, _ := aw.staff(aw.outsider, http.MethodGet, fmt.Sprintf("%d/", id), nil); code != http.StatusNotFound {
+		t.Errorf("another school's teacher opening it = %d", code)
+	}
+
+	code, body = aw.staff(aw.teacher2, http.MethodPut, fmt.Sprintf("%d/", id), aw.water(true))
+	if code != http.StatusOK || body["status"] != "published" {
+		t.Fatalf("publish = %d %v", code, body)
+	}
+	_, mine := aw.staff(aw.teacher2, http.MethodGet, "", nil)
+	if rows := list(mine["results"]); len(rows) != 1 || num(rows[0]["id"]) != id {
+		t.Fatalf("the teacher's activities = %v", mine)
+	}
+	if _, theirs := aw.staff(aw.outsider, http.MethodGet, "", nil); len(list(theirs["results"])) != 0 {
+		t.Fatalf("another school's teacher sees it: %v", theirs)
+	}
+
+	// Once a learner starts, the activity can no longer be rewritten, only archived.
+	if code, body := aw.learnerCall(http.MethodPost, fmt.Sprintf("activities/%d/attempt/", id), nil); code != http.StatusOK {
+		t.Fatalf("start = %d %v", code, body)
+	}
+	if code, _ := aw.staff(aw.teacher2, http.MethodPut, fmt.Sprintf("%d/", id), aw.water(true)); code != http.StatusBadRequest {
+		t.Errorf("rewriting a started activity = %d", code)
+	}
+	if code, body := aw.staff(aw.teacher2, http.MethodPost, fmt.Sprintf("%d/archive/", id), nil); code != http.StatusOK || body["status"] != "archived" {
+		t.Fatalf("archive = %d %v", code, body)
+	}
+	// The learner who started keeps their work to read, but can no longer change it.
+	if got := aw.subjectActivities(); len(got) != 1 || got[0]["status"] != "archived" || got[0]["attempt_status"] != "in_progress" {
+		t.Fatalf("an archived activity the learner started = %v", got)
+	}
+	if code, _ := aw.learnerCall(http.MethodPut, fmt.Sprintf("activities/%d/attempt/", id), map[string]any{"plan": "More"}); code != http.StatusBadRequest {
+		t.Errorf("saving work on an archived activity = %d", code)
+	}
+}
+
+func TestALearnerDoesAnActivityAndATeacherAssessesItAgainstTheRubric(t *testing.T) {
+	aw := newActivityWorld(t)
+	_, created := aw.staff(aw.teacher2, http.MethodPost, "", aw.water(true))
+	id := num(created["id"])
+	rubric, _ := created["rubric"].(map[string]any)
+	criteria := list(rubric["criteria"])
+	if id == 0 || len(criteria) != 2 {
+		t.Fatalf("create = %v", created)
+	}
+	withOutcome, without := num(criteria[0]["id"]), num(criteria[1]["id"])
+
+	listed := aw.subjectActivities()
+	if len(listed) != 1 || num(listed[0]["id"]) != id || listed[0]["attempt_status"] != "" || num(listed[0]["steps"]) != 3 {
+		t.Fatalf("the subject's activities = %v", listed)
+	}
+	path := fmt.Sprintf("activities/%d/", id)
+	code, view := aw.learnerCall(http.MethodGet, path, nil)
+	activity, _ := view["activity"].(map[string]any)
+	if code != http.StatusOK || activity["teacher_notes"] != "" || view["attempt"] != nil {
+		t.Fatalf("open = %d %v", code, view)
+	}
+	if code, _ := aw.w.Call(aw.learner, http.MethodGet, fmt.Sprintf("/api/v1/learner/subjects/class-%d/activities/%d/", aw.class+1000000, id), nil); code != http.StatusNotFound {
+		t.Errorf("opening it under a subject that isn't theirs = %d", code)
+	}
+
+	calculations := map[string]string{"text": "600 ÷ 40 people = 15 litres each"}
+	draft := map[string]any{"plan": "Count people per family first.", "response": "Shares by family size.",
+		"evidence":        map[string]any{"data_calculations": calculations},
+		"self_assessment": map[string]string{fmt.Sprint(withOutcome): "developing"}}
+	if code, body := aw.learnerCall(http.MethodPut, path+"attempt/", draft); code != http.StatusOK {
+		t.Fatalf("save = %d %v", code, body)
+	}
+	if code, body := aw.learnerCall(http.MethodPost, path+"attempt/submit/", nil); code != http.StatusBadRequest {
+		t.Fatalf("submitting without every kind of evidence = %d %v", code, body)
+	}
+	if code, _ := aw.learnerCall(http.MethodPut, path+"attempt/reflection/", map[string]string{"reflection": "Too soon"}); code != http.StatusBadRequest {
+		t.Errorf("reflecting before feedback = %d", code)
+	}
+	draft["evidence"] = map[string]any{"data_calculations": calculations,
+		"recommended_solution": map[string]string{"text": "Share by the number of people."}}
+	aw.learnerCall(http.MethodPut, path+"attempt/", draft)
+	code, view = aw.learnerCall(http.MethodPost, path+"attempt/submit/", nil)
+	if work, _ := view["attempt"].(map[string]any); code != http.StatusOK || work["status"] != "submitted" {
+		t.Fatalf("submit = %d %v", code, view)
+	}
+	if code, _ := aw.learnerCall(http.MethodPut, path+"attempt/", draft); code != http.StatusBadRequest {
+		t.Errorf("changing handed-in work = %d", code)
+	}
+
+	_, waiting := aw.staff(aw.teacher2, http.MethodGet, "attempts/", nil)
+	rows := list(waiting["results"])
+	if len(rows) != 1 || num(rows[0]["learner"]) != aw.learner {
+		t.Fatalf("waiting = %v", waiting)
+	}
+	attempt := num(rows[0]["id"])
+	if _, theirs := aw.staff(aw.outsider, http.MethodGet, "attempts/", nil); len(list(theirs["results"])) != 0 {
+		t.Fatalf("another school's teacher sees the work: %v", theirs)
+	}
+	if code, _ := aw.staff(aw.outsider, http.MethodGet, fmt.Sprintf("attempts/%d/", attempt), nil); code != http.StatusNotFound {
+		t.Errorf("another school's teacher opening the work = %d", code)
+	}
+
+	levels := func(a, b string) []map[string]any {
+		return []map[string]any{{"criterion_id": withOutcome, "level": a, "marks": 6}, {"criterion_id": without, "level": b}}
+	}
+	assess := func(outcome, feedback string, results []map[string]any) (int, map[string]any) {
+		return aw.staff(aw.teacher2, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", attempt),
+			map[string]any{"outcome": outcome, "feedback": feedback, "criteria": results})
+	}
+	if code, _ := assess("assessed", "", levels("developing", "")); code != http.StatusBadRequest {
+		t.Errorf("assessing without a level for every criterion = %d", code)
+	}
+	if code, body := assess("returned", "Show how you split the 600 litres.", levels("developing", "developing")); code != http.StatusCreated {
+		t.Fatalf("return = %d %v", code, body)
+	}
+	evidence := func() int64 {
+		return aw.scalar(`SELECT count(*) FROM competency_evidence WHERE learner_id = $1`, aw.learner)
+	}
+	if n := evidence(); n != 0 {
+		t.Fatalf("returned work recorded %d competency evidence", n)
+	}
+
+	code, view = aw.learnerCall(http.MethodGet, path, nil)
+	work, _ := view["attempt"].(map[string]any)
+	feedback, _ := work["assessment"].(map[string]any)
+	if work["status"] != "returned" || feedback["feedback"] != "Show how you split the 600 litres." {
+		t.Fatalf("returned work = %d %v", code, view)
+	}
+	if code, _ := aw.learnerCall(http.MethodPut, path+"attempt/reflection/", map[string]string{"reflection": "I forgot the working."}); code != http.StatusOK {
+		t.Errorf("reflecting after feedback = %d", code)
+	}
+	aw.learnerCall(http.MethodPut, path+"attempt/", draft)
+	if code, body := aw.learnerCall(http.MethodPost, path+"attempt/submit/", nil); code != http.StatusOK {
+		t.Fatalf("resubmit = %d %v", code, body)
+	}
+
+	code, assessed := assess("assessed", "A fair plan, well explained.", levels("demonstrating", "developing"))
+	if code != http.StatusCreated || assessed["status"] != "assessed" || num(assessed["submissions"]) != 2 {
+		t.Fatalf("assess = %d %v", code, assessed)
+	}
+	// Only the criterion that assesses an outcome becomes evidence, at the teacher's level, never the learner's own view.
+	if n := evidence(); n != 1 {
+		t.Fatalf("competency evidence = %d, want 1", n)
+	}
+	recorded := aw.scalar(`SELECT competency_id FROM competency_evidence WHERE learner_id = $1 AND level = 'demonstrating' AND verified_by = $2`,
+		aw.learner, aw.teacher2)
+	if recorded != aw.outcomes[0] {
+		t.Fatalf("evidence was for outcome %d", recorded)
+	}
+	if code, _ := assess("assessed", "Again", levels("demonstrating", "developing")); code != http.StatusBadRequest {
+		t.Errorf("assessing work twice = %d", code)
+	}
+}
+
+func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T) {
+	aw := newActivityWorld(t)
+	admin := aw.w.Person("admin", "", 0)
+	_, created := aw.staff(admin, http.MethodPost, "", aw.water(true))
+	if created["origin"] != "maple" {
+		t.Fatalf("a platform admin's activity = %v", created)
+	}
+	id := num(created["id"])
+	_, school := aw.staff(aw.teacher2, http.MethodPost, "", aw.water(true))
+
+	// The library world's learner is in the school, so they see both.
+	if n := len(aw.subjectActivities()); n != 2 {
+		t.Fatalf("the school's learner sees %d activities, want 2", n)
+	}
+	if code, _ := aw.staff(aw.outsider, http.MethodGet, fmt.Sprintf("%d/", num(school["id"])), nil); code != http.StatusNotFound {
+		t.Errorf("another school's teacher opening the school's activity = %d", code)
+	}
+
+	// Without a school, Maple's activity stays, the school's goes, and their work is nobody's to assess.
+	aw.exec(`UPDATE institutions_institutionmembership SET status = 'inactive' WHERE user_id = $1`, aw.learner)
+	listed := aw.subjectActivities()
+	if len(listed) != 1 || num(listed[0]["id"]) != id {
+		t.Fatalf("an independent learner's activities = %v", listed)
+	}
+	path := fmt.Sprintf("activities/%d/attempt/", id)
+	aw.learnerCall(http.MethodPut, path, map[string]any{"evidence": map[string]any{
+		"data_calculations": map[string]string{"text": "15 litres each"}, "recommended_solution": map[string]string{"text": "By people"}}})
+	if code, body := aw.learnerCall(http.MethodPost, path+"submit/", nil); code != http.StatusOK {
+		t.Fatalf("an independent learner submitting = %d %v", code, body)
+	}
+	if _, waiting := aw.staff(aw.teacher2, http.MethodGet, "attempts/", nil); len(list(waiting["results"])) != 0 {
+		t.Fatalf("an independent learner's work is waiting for a school: %v", waiting)
+	}
+}

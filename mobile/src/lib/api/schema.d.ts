@@ -3878,6 +3878,541 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An Activity of Integration in one of the signed-in learner's subjects
+         * @description A published Activity of Integration of the learner's class and subject (docs/curriculum-cbc.md §9, part 5a), Maple's or their school's, without the teacher's notes, with the learner's attempt (null before they start) and its latest assessment once a teacher has returned or assessed it. An archived activity opens only to a learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the learner's work on an Activity of Integration
+         * @description Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each criterion (further_practice, developing or demonstrating). The learner's own view is never competency evidence. Only work in progress or returned for improvement can change.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityAttemptInput"];
+                };
+            };
+            responses: {
+                /** @description The activity with the saved attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Start an Activity of Integration
+         * @description Starts the learner's attempt; starting again changes nothing. 400 when the activity is closed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity with the attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in the learner's work on an Activity of Integration
+         * @description Hands in the saved work once it holds every expected kind of evidence.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity with the submitted attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/reflection/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep the learner's reflection on an Activity of Integration
+         * @description Only once a teacher has returned or assessed the work.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reflection: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The activity with the attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Activities of Integration the signed-in teacher or platform admin writes
+         * @description A school's teachers and leaders see their schools' activities; a platform admin sees Maple's. Each has how much submitted work waits to be assessed.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activities */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivitySummary"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * Write an Activity of Integration
+         * @description Writes an activity and its rubric against the class's curriculum version: the class must offer the subject, topics must be the subject's at that class, outcomes the topics', and elements the version's generic skills and cross-cutting issues (values are never assessed). A criterion's outcome must be one of the activity's. Publishing needs a situation, a task, expected evidence, a topic and a criterion. A platform admin writes Maple's activities; a teacher writes their school's. 403 for anyone else.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityInput"];
+                };
+            };
+            responses: {
+                /** @description The activity */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Activity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Submitted work on Activities of Integration waiting for the signed-in teacher
+         * @description Work handed in by learners of the teacher's schools, on their schools' activities or Maple's, oldest first. An independent learner's work is never here.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The waiting work */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["WaitingActivityAttempt"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A learner's work on an Activity of Integration, to assess */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The work */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/assessment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assess a learner's work against the activity's rubric
+         * @description A level for every criterion, marks only up to a criterion's maximum. Assessed work records competency evidence at the teacher's level for each criterion that assesses an outcome; work returned for improvement records none, needs feedback and the activity's allow_revision.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityAssessmentInput"];
+                };
+            };
+            responses: {
+                /** @description The assessed work */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An Activity of Integration the signed-in teacher or platform admin writes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Activity"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Rewrite an Activity of Integration
+         * @description Replaces the activity and its rubric; refused once a learner has started it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityInput"];
+                };
+            };
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Activity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/archive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive an Activity of Integration
+         * @description Closes it to new work; learners who started keep their work to read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Activity"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/video-lessons/": {
         parameters: {
             query?: never;
@@ -11722,6 +12257,8 @@ export interface components {
         };
         LearnerSubjectPage: {
             subject: components["schemas"]["LearnerSubject"];
+            /** @description The subject's Activities of Integration the learner may see, newest first */
+            activities: components["schemas"]["LearnerActivitySummary"][];
             topics: {
                 /** Format: int64 */
                 id: number;
@@ -11751,6 +12288,267 @@ export interface components {
                 /** Format: date-time */
                 published_at: string | null;
             }[];
+        };
+        /**
+         * @description Maple's formative levels, not an NCDC scale.
+         * @enum {string}
+         */
+        ActivityLevel: "further_practice" | "developing" | "demonstrating";
+        /** @enum {string} */
+        ActivityEvidenceKind: "written_report" | "data_calculations" | "observations" | "recommended_solution";
+        ActivityDescriptors: {
+            further_practice: string;
+            developing: string;
+            demonstrating: string;
+        };
+        ActivityCriterion: {
+            /** Format: int64 */
+            id: number;
+            position: number;
+            name: string;
+            /** Format: int64 */
+            competency_id: number | null;
+            /** @description The outcome's words, or "" without one */
+            competency: string;
+            evidence: string;
+            descriptors: components["schemas"]["ActivityDescriptors"];
+            max_marks: number | null;
+        };
+        /** @description An Activity of Integration. outcomes_verified stays false until the outcomes come from a syllabus Maple holds; a Maple activity is illustrative, and only an official rubric is a national one. */
+        Activity: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "integration";
+            title: string;
+            framing: string;
+            /** Format: int64 */
+            class_level_id: number;
+            class_name: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject_name: string;
+            /** Format: int64 */
+            term_id: number | null;
+            term_name: string;
+            scenario: string;
+            supporting_info: string;
+            tasks: string[];
+            expected_output: string;
+            materials: string;
+            minutes: number | null;
+            evidence_kinds: components["schemas"]["ActivityEvidenceKind"][];
+            /** @description Always "" for a learner */
+            teacher_notes: string;
+            /** @enum {string} */
+            origin: "maple" | "school";
+            /** Format: int64 */
+            school_id: number | null;
+            school_name: string;
+            author_name: string;
+            allow_revision: boolean;
+            /** Format: date-time */
+            due_at: string | null;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            outcomes_verified: boolean;
+            topics: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+            outcomes: {
+                /** Format: int64 */
+                id: number;
+                description: string;
+                /** Format: int64 */
+                topic: number;
+            }[];
+            elements: {
+                /** Format: int64 */
+                id: number;
+                /** @enum {string} */
+                kind: "generic_skill" | "cross_cutting_issue";
+                code: string;
+                name: string;
+            }[];
+            rubric: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                objective: string;
+                /** @enum {string} */
+                origin: "maple_formative" | "school_formative" | "official";
+                /** @enum {string} */
+                moderation_status: "not_moderated" | "moderated";
+                criteria: components["schemas"]["ActivityCriterion"][];
+            };
+        };
+        ActivityInput: {
+            /**
+             * Format: int64
+             * @description For a teacher in several schools
+             */
+            school_id?: number | null;
+            title: string;
+            framing?: string;
+            /** Format: int64 */
+            class_level_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /** Format: int64 */
+            term_id?: number | null;
+            scenario?: string;
+            supporting_info?: string;
+            tasks?: string[];
+            expected_output?: string;
+            materials?: string;
+            minutes?: number | null;
+            evidence_kinds?: components["schemas"]["ActivityEvidenceKind"][];
+            teacher_notes?: string;
+            /** @description Defaults to true */
+            allow_revision?: boolean | null;
+            /** Format: date-time */
+            due_at?: string | null;
+            topic_ids?: number[];
+            competency_ids?: number[];
+            element_ids?: number[];
+            rubric?: {
+                title?: string;
+                objective?: string;
+                criteria?: {
+                    name: string;
+                    /** Format: int64 */
+                    competency_id?: number | null;
+                    evidence?: string;
+                    descriptors: components["schemas"]["ActivityDescriptors"];
+                    max_marks?: number | null;
+                }[];
+            };
+            publish?: boolean;
+        };
+        ActivitySummary: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /** @enum {string} */
+            origin: "maple" | "school";
+            class_name: string;
+            subject_name: string;
+            school_name: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            waiting: number;
+        };
+        LearnerActivitySummary: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            framing: string;
+            /** @enum {string} */
+            origin: "maple" | "school";
+            /**
+             * @description An archived one is listed only to a learner who started it
+             * @enum {string}
+             */
+            status: "published" | "archived";
+            steps: number;
+            /** Format: date-time */
+            due_at: string | null;
+            /** @enum {string} */
+            attempt_status: "" | "in_progress" | "submitted" | "returned" | "assessed";
+        };
+        ActivityCriterionResult: {
+            /** Format: int64 */
+            criterion_id: number;
+            level: components["schemas"]["ActivityLevel"];
+            marks?: number | null;
+            comment?: string;
+        };
+        ActivityAttempt: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "in_progress" | "submitted" | "returned" | "assessed";
+            plan: string;
+            response: string;
+            /** @description Keyed by evidence kind */
+            evidence: {
+                [key: string]: {
+                    text: string;
+                };
+            };
+            /** @description The learner's own view, keyed by criterion id; never competency evidence */
+            self_assessment: {
+                [key: string]: components["schemas"]["ActivityLevel"];
+            };
+            reflection: string;
+            submissions: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            saved_at: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            assessment: {
+                /** @enum {string} */
+                outcome: "assessed" | "returned";
+                feedback: string;
+                /** Format: date-time */
+                assessed_at: string;
+                assessor_name: string;
+                criteria: components["schemas"]["ActivityCriterionResult"][];
+            } | null;
+        };
+        LearnerActivity: {
+            activity: components["schemas"]["Activity"];
+            attempt: components["schemas"]["ActivityAttempt"] | null;
+        };
+        ActivityAttemptInput: {
+            plan?: string;
+            response?: string;
+            evidence?: {
+                [key: string]: {
+                    text: string;
+                };
+            };
+            self_assessment?: {
+                [key: string]: components["schemas"]["ActivityLevel"];
+            };
+        };
+        WaitingActivityAttempt: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            activity: number;
+            title: string;
+            class_name: string;
+            subject_name: string;
+            /** Format: int64 */
+            learner: number;
+            learner_name: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            submissions: number;
+        };
+        StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** Format: int64 */
+            learner: number;
+            learner_name: string;
+            activity: components["schemas"]["Activity"];
+        };
+        ActivityAssessmentInput: {
+            /** @enum {string} */
+            outcome: "assessed" | "returned";
+            feedback?: string;
+            criteria: components["schemas"]["ActivityCriterionResult"][];
         };
         LearnerTopicPage: {
             subject: components["schemas"]["LearnerSubject"];

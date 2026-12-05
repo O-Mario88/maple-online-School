@@ -16,6 +16,7 @@ import type { IconName } from '@/lib/icons';
 import { paperKind } from '@/lib/curriculum/alignment';
 import { typeLabel } from '@/lib/library/library';
 
+import { activityLine, type ActivitySummary, attemptBadge } from './activity';
 import { type LibrarySubject, minutes, plural, type PracticePaper, type SubjectLesson, type SubjectResource } from './subject-library';
 import { openResource } from './subjects-api';
 import { paperHref, questionLine, questionTitle, type TopicQuestion } from './topic-workspace';
@@ -202,6 +203,17 @@ export function QuestionRow({ question }: { question: TopicQuestion }) {
   return (
     <Row label={[`${title}, ${line}`, kind].filter(Boolean).join(', ')} hint="Opens the past paper" icon="doc" title={title} line={line} onPress={() => router.push(paperHref(question.paper))}>
       {kind ? <Badge label={kind} tone="neutral" /> : null}
+    </Row>
+  );
+}
+
+/** An Activity of Integration in its subject's list; it opens in place (?activity=). */
+export function ActivityRow({ activity }: { activity: ActivitySummary }) {
+  const line = activityLine(activity);
+  const badge = attemptBadge(activity.attempt_status);
+  return (
+    <Row label={[`${activity.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint="Opens the activity" icon="bulb" title={activity.title} line={line} onPress={() => router.setParams({ activity: String(activity.id) })}>
+      {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );
 }

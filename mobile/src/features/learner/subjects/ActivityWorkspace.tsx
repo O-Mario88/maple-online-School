@@ -1,0 +1,365 @@
+/**
+ * An Activity of Integration as a learner does it, inside the subject's Activities of Integration tab
+ * (docs/curriculum-cbc.md §9, part 5a). The brief comes first: the situation, the steps, the skills it builds,
+ * what to hand in and how the work is assessed. Then the learner's own work: they start it, write a plan, their
+ * response and each kind of evidence, say where they think they are on each criterion, save a draft and hand it
+ * in. Once a teacher returns or assesses it, their feedback and levels sit beside the learner's own view, returned
+ * work can be improved and handed in again, and the learner writes a reflection. The activity sits in the address
+ * (?activity=), so Back returns here.
+ */
+import { router } from 'expo-router';
+import { type ReactNode, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Badge, Banner, Button, ErrorText, Field, Loading, Tap, Type } from '@/components/ui';
+import { Maple, Radii, Space } from '@/constants/maple';
+import { dayMonthYear, timeOfDay } from '@/lib/format/dates';
+
+import {
+  type ActivityAttempt,
+  type ActivityDetail,
+  type ActivityDraft,
+  type ActivityLevel,
+  attemptBadge,
+  canChange,
+  criterionResults,
+  draftOf,
+  EVIDENCE_LABELS,
+  EVIDENCE_PROMPTS,
+  LEVEL_LABELS,
+  LEVELS,
+  missingEvidence,
+  toAttemptInput,
+} from './activity';
+import { Heading } from './SubjectParts';
+import { useActivityWork, useLearnerActivity } from './subjects-api';
+
+interface ActivityWorkspaceProps {
+  subjectKey: string;
+  activity: number;
+}
+
+export function ActivityWorkspace({ subjectKey, activity }: ActivityWorkspaceProps) {
+  const view = useLearnerActivity(subjectKey, activity);
+  const back = <Button label="All activities" variant="tertiary" size="compact" onPress={() => router.setParams({ activity: undefined })} />;
+  if (view.isPending) return <Loading label="Loading the activity" />;
+  if (view.isError) {
+    return (
+      <View style={st.stack}>
+        <Heading icon="bulb" title="Activity of Integration" action={back} />
+        <ErrorText message={view.error.message} />
+        <View style={st.row}>
+          <Button label="Try again" variant="secondary" size="compact" onPress={() => void view.refetch()} />
+        </View>
+      </View>
+    );
+  }
+  const { activity: a, attempt } = view.data;
+  return (
+    <View style={st.stack}>
+      <Heading icon="bulb" title={a.title} action={back} />
+      <Brief activity={a} attempt={attempt} />
+      <Rubric activity={a} />
+      <Work key={`${attempt?.id ?? 0}-${attempt?.status ?? ''}`} subjectKey={subjectKey} activity={a} attempt={attempt} />
+    </View>
+  );
+}
+
+/** What the activity asks: its framing, outcomes, situation, steps, skills and what to hand in. */
+function Brief({ activity: a, attempt }: { activity: ActivityDetail; attempt: ActivityAttempt | null }) {
+  const badge = attemptBadge(attempt?.status ?? '');
+  const facts = [a.subject_name, a.class_name, a.minutes ? `About ${a.minutes} minutes` : '', a.due_at ? `Due ${dayMonthYear(a.due_at)}` : '', a.origin === 'school' ? a.school_name : ''].filter(Boolean).join(' · ');
+  return (
+    <View style={st.stack}>
+      <View style={st.band}>
+        <View style={st.badges}>
+          <Badge label="Activity of Integration" tone="info" />
+          {a.origin === 'maple' ? <Badge label="Illustrative Maple activity" tone="neutral" /> : null}
+          {a.status === 'archived' ? <Badge label="Closed" tone="neutral" /> : null}
+          {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+        </View>
+        {a.framing ? <Type role="body">{a.framing}</Type> : null}
+        <Type role="meta">{facts}</Type>
+      </View>
+      {a.outcomes.length > 0 ? (
+        <Block title="Learning outcomes">
+          {a.outcomes_verified ? null : (
+            <View style={st.badges}>
+              <Badge label="Awaiting verification" tone="warning" />
+              <Type role="meta">Maple has not yet checked these against the NCDC syllabus.</Type>
+            </View>
+          )}
+          {a.outcomes.map((o) => (
+            <Bullet key={o.id} text={o.description} />
+          ))}
+        </Block>
+      ) : null}
+      <Block title="The situation">
+        <Type role="body">{a.scenario}</Type>
+        {a.supporting_info ? <Type role="bodySecondary">{a.supporting_info}</Type> : null}
+      </Block>
+      {a.tasks.length > 0 ? (
+        <Block title="What to do">
+          {a.tasks.map((task, i) => (
+            <View key={i} style={st.step}>
+              <View style={st.stepNumber}>
+                <Type role="label" tone="onDark">
+                  {String(i + 1)}
+                </Type>
+              </View>
+              <Type role="body" style={st.grow}>
+                {task}
+              </Type>
+            </View>
+          ))}
+        </Block>
+      ) : null}
+      {a.elements.length > 0 ? (
+        <Block title="Skills and issues it builds">
+          <View style={st.badges}>
+            {a.elements.map((e) => (
+              <Badge key={e.id} label={e.name} tone="neutral" />
+            ))}
+          </View>
+        </Block>
+      ) : null}
+      <Block title="What to hand in">
+        {a.expected_output ? <Type role="body">{a.expected_output}</Type> : null}
+        {a.evidence_kinds.map((k) => (
+          <Bullet key={k} text={`${EVIDENCE_LABELS[k]}: ${EVIDENCE_PROMPTS[k]}`} />
+        ))}
+        {a.materials ? <Type role="meta">{`You will need: ${a.materials}`}</Type> : null}
+      </Block>
+    </View>
+  );
+}
+
+/** How the work is assessed: each criterion with what to look for at each of Maple's levels. */
+function Rubric({ activity: a }: { activity: ActivityDetail }) {
+  if (a.rubric.criteria.length === 0) return null;
+  return (
+    <Block title="How your work is assessed">
+      {a.rubric.objective ? <Type role="bodySecondary">{a.rubric.objective}</Type> : null}
+      {a.rubric.criteria.map((c) => (
+        <View key={c.id} style={st.criterion}>
+          <View style={st.badges}>
+            <Type role="label" style={st.grow}>
+              {c.name}
+            </Type>
+            {c.max_marks ? <Type role="meta">{`${c.max_marks} marks`}</Type> : null}
+          </View>
+          {c.competency ? <Type role="meta">{`Outcome: ${c.competency}`}</Type> : null}
+          {c.evidence ? <Type role="meta">{`Look for: ${c.evidence}`}</Type> : null}
+          <View style={st.levels}>
+            {LEVELS.map((l) => (
+              <View key={l} style={st.level}>
+                <Type role="meta">{LEVEL_LABELS[l]}</Type>
+                <Type role="bodySecondary">{c.descriptors[l]}</Type>
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+      <Type role="meta">These are Maple’s formative levels, to guide your learning. They are not a national grade.</Type>
+    </Block>
+  );
+}
+
+interface WorkProps {
+  subjectKey: string;
+  activity: ActivityDetail;
+  attempt: ActivityAttempt | null;
+}
+
+/** The learner's work: start, write, save and hand in; then the feedback, improvement and reflection. */
+function Work({ subjectKey, activity: a, attempt }: WorkProps) {
+  const work = useActivityWork(subjectKey, a.id);
+  const [draft, setDraft] = useState<ActivityDraft>(() => draftOf(a, attempt));
+  const editable = canChange(a, attempt);
+  const failed = [work.start, work.save, work.submit, work.reflect].find((m) => m.isError)?.error?.message ?? null;
+
+  if (!attempt) {
+    if (!editable) return <Type role="bodySecondary">This activity is closed.</Type>;
+    return (
+      <Block title="Your work">
+        <Type role="bodySecondary">Read the situation and the rubric, then start. Your work saves as a draft until you hand it in.</Type>
+        <ErrorText message={failed} />
+        <View style={st.row}>
+          <Button label="Start Activity" icon="arrowRight" onPress={() => work.start.mutateAsync()} />
+        </View>
+      </Block>
+    );
+  }
+
+  const missing = missingEvidence(a, draft);
+  const save = () => work.save.mutateAsync(toAttemptInput(a, draft));
+  const handIn = async () => {
+    await save();
+    await work.submit.mutateAsync();
+  };
+  return (
+    <View style={st.stack}>
+      <Feedback activity={a} attempt={attempt} />
+      {editable ? (
+        <Block title={attempt.status === 'returned' ? 'Improve and hand in again' : 'Your work'}>
+          <Field label="Your plan" hint="How you will tackle the steps." multiline value={draft.plan} onChangeText={(plan) => setDraft({ ...draft, plan })} />
+          <Field label="Your response" hint="Work through the steps here." multiline value={draft.response} onChangeText={(response) => setDraft({ ...draft, response })} />
+          {a.evidence_kinds.map((k) => (
+            <Field key={k} label={EVIDENCE_LABELS[k]} hint={EVIDENCE_PROMPTS[k]} multiline value={draft.evidence[k] ?? ''} onChangeText={(text) => setDraft({ ...draft, evidence: { ...draft.evidence, [k]: text } })} />
+          ))}
+          <OwnView activity={a} views={draft.views} onChange={(views) => setDraft({ ...draft, views })} />
+          {missing.length > 0 ? <Type role="meta">{`To hand in, add: ${missing.map((k) => EVIDENCE_LABELS[k].toLowerCase()).join(', ')}.`}</Type> : null}
+          <ErrorText message={failed} />
+          <View style={st.actions}>
+            <Button label="Save Draft" variant="secondary" icon="check" busyLabel="Saving…" onPress={save} />
+            <Button label="Hand In" icon="send" busyLabel="Handing in…" disabled={missing.length > 0} onPress={handIn} />
+            {attempt.saved_at !== attempt.started_at ? <Type role="meta">{`Draft saved ${dayMonthYear(attempt.saved_at)}, ${timeOfDay(attempt.saved_at)}`}</Type> : null}
+          </View>
+        </Block>
+      ) : (
+        <Submitted activity={a} attempt={attempt} />
+      )}
+      {attempt.status === 'returned' || attempt.status === 'assessed' ? <Reflection attempt={attempt} save={(text) => work.reflect.mutateAsync(text)} error={work.reflect.error?.message ?? null} /> : null}
+    </View>
+  );
+}
+
+/** The learner's own view of each criterion; it guides them and their teacher, and is never their grade. */
+function OwnView({ activity: a, views, onChange }: { activity: ActivityDetail; views: ActivityDraft['views']; onChange: (views: ActivityDraft['views']) => void }) {
+  if (a.rubric.criteria.length === 0) return null;
+  return (
+    <View style={st.stackTight}>
+      <Type role="label">Where do you think you are?</Type>
+      <Type role="meta">Your own view of each criterion. Your teacher decides the level.</Type>
+      {a.rubric.criteria.map((c) => (
+        <View key={c.id} style={st.stackTight} accessibilityRole="radiogroup" accessibilityLabel={c.name}>
+          <Type role="bodySecondary">{c.name}</Type>
+          <View style={st.options}>
+            {LEVELS.map((l) => {
+              const on = views[String(c.id)] === l;
+              return (
+                <Tap key={l} role="radio" checked={on} label={`${c.name}: ${LEVEL_LABELS[l]}`} onPress={() => onChange({ ...views, [String(c.id)]: l as ActivityLevel })} style={[st.option, on && st.optionOn]} hoverStyle={st.optionHover}>
+                  <Type role={on ? 'label' : 'meta'}>
+                    {LEVEL_LABELS[l]}
+                  </Type>
+                </Tap>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Work that can no longer change: handed in, assessed, or on a closed activity. */
+function Submitted({ activity: a, attempt }: { activity: ActivityDetail; attempt: ActivityAttempt }) {
+  const when = attempt.submitted_at ? `${dayMonthYear(attempt.submitted_at)}, ${timeOfDay(attempt.submitted_at)}` : '';
+  return (
+    <View style={st.stack}>
+      {attempt.status === 'submitted' ? <Banner tone="info" title={when ? `Handed in ${when}` : 'Handed in'} body="Your teacher assesses it against the rubric above. You can read your work here meanwhile." /> : null}
+      {attempt.status === 'in_progress' && a.status !== 'published' ? <Banner tone="warning" title="This activity is closed" body="Your work stays here to read." /> : null}
+      <Block title="Your work">
+        {attempt.plan ? <Answer label="Your plan" text={attempt.plan} /> : null}
+        {attempt.response ? <Answer label="Your response" text={attempt.response} /> : null}
+        {a.evidence_kinds.map((k) => (attempt.evidence[k]?.text ? <Answer key={k} label={EVIDENCE_LABELS[k]} text={attempt.evidence[k]?.text ?? ''} /> : null))}
+      </Block>
+    </View>
+  );
+}
+
+/** The teacher's feedback and levels, beside the learner's own view. */
+function Feedback({ activity: a, attempt }: { activity: ActivityDetail; attempt: ActivityAttempt }) {
+  const assessment = attempt.assessment;
+  if (!assessment) return null;
+  const results = criterionResults(a, attempt);
+  const returned = assessment.outcome === 'returned';
+  return (
+    <Block title={returned ? 'Returned for improvement' : 'Your assessment'}>
+      <Banner tone={returned ? 'warning' : 'good'} title={`${assessment.assessor_name || 'Your teacher'}, ${dayMonthYear(assessment.assessed_at)}`} body={assessment.feedback || undefined} />
+      {results.map((r) => (
+        <View key={r.id} style={st.criterion}>
+          <View style={st.badges}>
+            <Type role="label" style={st.grow}>
+              {r.name}
+            </Type>
+            <Badge label={r.level} tone={returned ? 'warning' : 'good'} />
+            {r.marks ? <Type role="meta">{r.marks}</Type> : null}
+          </View>
+          {r.comment ? <Type role="bodySecondary">{r.comment}</Type> : null}
+          {r.own ? <Type role="meta">{`Your own view: ${r.own}`}</Type> : null}
+        </View>
+      ))}
+    </Block>
+  );
+}
+
+function Reflection({ attempt, save, error }: { attempt: ActivityAttempt; save: (text: string) => Promise<unknown>; error: string | null }) {
+  const [text, setText] = useState(attempt.reflection);
+  const changed = text.trim() !== attempt.reflection;
+  return (
+    <Block title="Your reflection">
+      <Field label="What did you learn, and what would you do differently?" multiline value={text} onChangeText={setText} />
+      <ErrorText message={error} />
+      <View style={st.actions}>
+        <Button label="Save Reflection" variant="secondary" busyLabel="Saving…" disabled={!changed} onPress={() => save(text.trim())} />
+        {attempt.reflection && !changed ? <Type role="meta">Saved</Type> : null}
+      </View>
+    </Block>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={st.block}>
+      <Type role="cardTitle">{title}</Type>
+      {children}
+    </View>
+  );
+}
+
+function Bullet({ text }: { text: string }) {
+  return (
+    <View style={st.bullet}>
+      <View style={st.dot} />
+      <Type role="bodySecondary" style={st.grow}>
+        {text}
+      </Type>
+    </View>
+  );
+}
+
+function Answer({ label, text }: { label: string; text: string }) {
+  return (
+    <View style={st.stackTight}>
+      <Type role="label">{label}</Type>
+      <Type role="body">{text}</Type>
+    </View>
+  );
+}
+
+/** The circle holding a step's number, and the dot before a bullet. */
+const STEP = 28;
+const DOT = 6;
+
+const st = StyleSheet.create({
+  stack: { gap: Space.md },
+  stackTight: { gap: Space.xs },
+  row: { flexDirection: 'row' },
+  grow: { flex: 1, minWidth: 0 },
+  band: { gap: Space.xs, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.blueSoft },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  block: { gap: Space.sm, padding: Space.md, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, backgroundColor: Maple.white },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
+  stepNumber: { width: STEP, height: STEP, borderRadius: STEP / 2, backgroundColor: Maple.blue, alignItems: 'center', justifyContent: 'center' },
+  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xs },
+  dot: { width: DOT, height: DOT, marginTop: Space.xs, borderRadius: DOT / 2, backgroundColor: Maple.blue },
+  criterion: { gap: Space.xs, paddingTop: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
+  levels: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  level: { flexGrow: 1, flexBasis: 180, gap: Space.xxs, padding: Space.sm, borderRadius: Radii.control, backgroundColor: Maple.blueSoft },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  option: { paddingVertical: Space.xs, paddingHorizontal: Space.sm, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.control, backgroundColor: Maple.white },
+  optionOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSoft },
+  optionHover: { borderColor: Maple.blue },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.sm },
+});

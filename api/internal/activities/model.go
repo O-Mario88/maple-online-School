@@ -1,0 +1,402 @@
+// Package activities serves Activities of Integration and the rubrics they are assessed against (docs/curriculum-cbc.md,
+// phase 5a; specification §28, 35, 36). A teacher or Maple writes an activity for a class and subject, mapped to the
+// curriculum; a learner works on it and hands in evidence; a teacher assesses it against the rubric's criteria. Only a
+// teacher's level for a criterion that assesses an outcome is kept as competency evidence.
+package activities
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Maple's formative levels (§36). They are Maple's labels, not an NCDC scale; "not yet assessed" is no assessment.
+const (
+	LevelFurtherPractice = "further_practice"
+	LevelDeveloping      = "developing"
+	LevelDemonstrating   = "demonstrating"
+)
+
+var levels = []string{LevelFurtherPractice, LevelDeveloping, LevelDemonstrating}
+
+// evidenceNames are the kinds of evidence an activity can ask for, as a learner reads them. Photographs and sketches
+// come when uploads can be signed here.
+var evidenceNames = map[string]string{
+	"written_report":       "written report",
+	"data_calculations":    "data and calculations",
+	"observations":         "supporting observations",
+	"recommended_solution": "recommended solution",
+}
+
+// evidenceOrder is the order the kinds are shown in.
+var evidenceOrder = []string{"written_report", "data_calculations", "observations", "recommended_solution"}
+
+const (
+	maxTitle        = 200
+	maxFraming      = 200
+	maxScenario     = 4000
+	maxSupporting   = 8000
+	maxTasks        = 10
+	maxTask         = 400
+	maxOutput       = 1000
+	maxMaterials    = 2000
+	maxNotes        = 4000
+	minMinutes      = 10
+	maxMinutes      = 10080 // a week
+	maxObjective    = 1000
+	maxCriteria     = 12
+	maxCriterion    = 120
+	maxLookFor      = 500
+	maxDescriptor   = 500
+	maxCriterionMks = 100
+	maxPlan         = 4000
+	maxResponse     = 20000
+	maxEvidence     = 8000
+	maxReflection   = 4000
+	maxFeedback     = 5000
+	maxComment      = 1000
+)
+
+// ErrBad is a request the rules refuse; Msg is said to the person as it is.
+type ErrBad struct{ Msg string }
+
+func (e ErrBad) Error() string { return e.Msg }
+
+func bad(format string, args ...any) error { return ErrBad{fmt.Sprintf(format, args...)} }
+
+// Descriptors say what each level looks like for a criterion, as observable performance.
+type Descriptors struct {
+	FurtherPractice string `json:"further_practice"`
+	Developing      string `json:"developing"`
+	Demonstrating   string `json:"demonstrating"`
+}
+
+// CriterionInput is one criterion of a rubric as a teacher writes it.
+type CriterionInput struct {
+	Name         string      `json:"name"`
+	CompetencyID *int64      `json:"competency_id"`
+	Evidence     string      `json:"evidence"`
+	Descriptors  Descriptors `json:"descriptors"`
+	MaxMarks     *int16      `json:"max_marks"`
+}
+
+// RubricInput is an activity's rubric as a teacher writes it.
+type RubricInput struct {
+	Title     string           `json:"title"`
+	Objective string           `json:"objective"`
+	Criteria  []CriterionInput `json:"criteria"`
+}
+
+// ActivityInput is what a teacher or platform admin sends to write an activity. SchoolID chooses the school for a
+// teacher in several; Publish asks for it to go to learners now.
+type ActivityInput struct {
+	SchoolID       *int64      `json:"school_id"`
+	Title          string      `json:"title"`
+	Framing        string      `json:"framing"`
+	ClassLevelID   int64       `json:"class_level_id"`
+	SubjectID      int64       `json:"subject_id"`
+	TermID         *int64      `json:"term_id"`
+	Scenario       string      `json:"scenario"`
+	SupportingInfo string      `json:"supporting_info"`
+	Tasks          []string    `json:"tasks"`
+	ExpectedOutput string      `json:"expected_output"`
+	Materials      string      `json:"materials"`
+	Minutes        *int32      `json:"minutes"`
+	EvidenceKinds  []string    `json:"evidence_kinds"`
+	TeacherNotes   string      `json:"teacher_notes"`
+	AllowRevision  *bool       `json:"allow_revision"`
+	DueAt          *time.Time  `json:"due_at"`
+	TopicIDs       []int64     `json:"topic_ids"`
+	CompetencyIDs  []int64     `json:"competency_ids"`
+	ElementIDs     []int64     `json:"element_ids"`
+	Rubric         RubricInput `json:"rubric"`
+	Publish        bool        `json:"publish"`
+}
+
+// Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
+func (in ActivityInput) Revision() bool { return in.AllowRevision == nil || *in.AllowRevision }
+
+// CheckActivity cleans an activity. A draft needs its title, class and subject; publishing needs the rest (§28). The
+// curriculum ids are checked against the database by the store.
+func CheckActivity(in ActivityInput) (ActivityInput, error) {
+	in.Title, in.Framing = strings.TrimSpace(in.Title), strings.TrimSpace(in.Framing)
+	in.Scenario, in.SupportingInfo = strings.TrimSpace(in.Scenario), strings.TrimSpace(in.SupportingInfo)
+	in.ExpectedOutput, in.Materials = strings.TrimSpace(in.ExpectedOutput), strings.TrimSpace(in.Materials)
+	in.TeacherNotes = strings.TrimSpace(in.TeacherNotes)
+	in.Tasks = nonBlank(in.Tasks)
+	in.EvidenceKinds = uniqueStrings(in.EvidenceKinds)
+	in.TopicIDs, in.CompetencyIDs, in.ElementIDs = uniqueIDs(in.TopicIDs), uniqueIDs(in.CompetencyIDs), uniqueIDs(in.ElementIDs)
+	if err := checkFields(in); err != nil {
+		return in, err
+	}
+	rubric, err := checkRubric(in.Rubric, in.Title, in.CompetencyIDs)
+	if err != nil {
+		return in, err
+	}
+	in.Rubric = rubric
+	if in.Publish {
+		return in, publishable(in)
+	}
+	return in, nil
+}
+
+func checkFields(in ActivityInput) error {
+	switch {
+	case in.Title == "" || len(in.Title) > maxTitle:
+		return bad("Give the activity a title, under %d characters.", maxTitle)
+	case in.ClassLevelID <= 0 || in.SubjectID <= 0:
+		return bad("Choose the class and subject the activity is for.")
+	case len(in.Framing) > maxFraming:
+		return bad("Keep the one-line description under %d characters.", maxFraming)
+	case len(in.Scenario) > maxScenario:
+		return bad("Keep the situation under %d characters.", maxScenario)
+	case len(in.SupportingInfo) > maxSupporting:
+		return bad("Keep the supporting information under %d characters.", maxSupporting)
+	case len(in.Tasks) > maxTasks:
+		return bad("An activity has at most %d task steps.", maxTasks)
+	case len(in.ExpectedOutput) > maxOutput:
+		return bad("Keep the expected output under %d characters.", maxOutput)
+	case len(in.Materials) > maxMaterials:
+		return bad("Keep the materials under %d characters.", maxMaterials)
+	case len(in.TeacherNotes) > maxNotes:
+		return bad("Keep the teacher instructions under %d characters.", maxNotes)
+	case in.Minutes != nil && (*in.Minutes < minMinutes || *in.Minutes > maxMinutes):
+		return bad("Give the time as between %d minutes and a week.", minMinutes)
+	case len(in.CompetencyIDs) > 0 && len(in.TopicIDs) == 0:
+		return bad("Choose the topics before their learning outcomes.")
+	}
+	for _, t := range in.Tasks {
+		if len(t) > maxTask {
+			return bad("Keep each task step under %d characters.", maxTask)
+		}
+	}
+	for _, k := range in.EvidenceKinds {
+		if _, ok := evidenceNames[k]; !ok {
+			return bad("Choose the evidence from the list: written report, data and calculations, observations or a recommended solution.")
+		}
+	}
+	return nil
+}
+
+func checkRubric(in RubricInput, activityTitle string, outcomes []int64) (RubricInput, error) {
+	in.Title, in.Objective = strings.TrimSpace(in.Title), strings.TrimSpace(in.Objective)
+	if in.Title == "" {
+		in.Title = activityTitle
+	}
+	switch {
+	case len(in.Title) > maxTitle:
+		return in, bad("Keep the rubric's title under %d characters.", maxTitle)
+	case len(in.Objective) > maxObjective:
+		return in, bad("Keep the assessment objective under %d characters.", maxObjective)
+	case len(in.Criteria) > maxCriteria:
+		return in, bad("A rubric has at most %d criteria.", maxCriteria)
+	}
+	criteria := make([]CriterionInput, 0, len(in.Criteria))
+	for _, c := range in.Criteria {
+		c, err := checkCriterion(c, outcomes)
+		if err != nil {
+			return in, err
+		}
+		criteria = append(criteria, c)
+	}
+	in.Criteria = criteria
+	return in, nil
+}
+
+func checkCriterion(c CriterionInput, outcomes []int64) (CriterionInput, error) {
+	c.Name, c.Evidence = strings.TrimSpace(c.Name), strings.TrimSpace(c.Evidence)
+	d := &c.Descriptors
+	d.FurtherPractice, d.Developing, d.Demonstrating = strings.TrimSpace(d.FurtherPractice), strings.TrimSpace(d.Developing), strings.TrimSpace(d.Demonstrating)
+	switch {
+	case c.Name == "" || len(c.Name) > maxCriterion:
+		return c, bad("Name each criterion, under %d characters.", maxCriterion)
+	case len(c.Evidence) > maxLookFor:
+		return c, bad("Keep what to look for under %d characters.", maxLookFor)
+	case d.FurtherPractice == "" || d.Developing == "" || d.Demonstrating == "":
+		return c, bad("Say what each level looks like for “%s”.", c.Name)
+	case len(d.FurtherPractice) > maxDescriptor || len(d.Developing) > maxDescriptor || len(d.Demonstrating) > maxDescriptor:
+		return c, bad("Keep each level's description under %d characters.", maxDescriptor)
+	case c.MaxMarks != nil && (*c.MaxMarks < 1 || *c.MaxMarks > maxCriterionMks):
+		return c, bad("Marks for a criterion run from 1 to %d.", maxCriterionMks)
+	case c.CompetencyID != nil && !slices.Contains(outcomes, *c.CompetencyID):
+		return c, bad("A criterion can assess only one of the activity's learning outcomes.")
+	}
+	return c, nil
+}
+
+// publishable says what a published activity still lacks (§28).
+func publishable(in ActivityInput) error {
+	switch {
+	case in.Scenario == "":
+		return bad("Describe the situation before publishing.")
+	case len(in.Tasks) == 0:
+		return bad("Add at least one task step before publishing.")
+	case len(in.EvidenceKinds) == 0:
+		return bad("Choose the evidence learners hand in before publishing.")
+	case len(in.TopicIDs) == 0:
+		return bad("Choose the topic the activity integrates before publishing.")
+	case len(in.Rubric.Criteria) == 0:
+		return bad("Add at least one assessment criterion before publishing.")
+	}
+	return nil
+}
+
+// EvidenceEntry is a learner's evidence of one kind, in their own words.
+type EvidenceEntry struct {
+	Text string `json:"text"`
+}
+
+// AttemptInput is the learner's work: plan, response, evidence and their own view of each criterion.
+type AttemptInput struct {
+	Plan           string                   `json:"plan"`
+	Response       string                   `json:"response"`
+	Evidence       map[string]EvidenceEntry `json:"evidence"`
+	SelfAssessment map[string]string        `json:"self_assessment"`
+}
+
+// CheckAttempt cleans a learner's work: evidence only of the activity's kinds, a view only of its criteria.
+func CheckAttempt(in AttemptInput, kinds []string, criteria []int64) (AttemptInput, error) {
+	in.Plan, in.Response = strings.TrimSpace(in.Plan), strings.TrimSpace(in.Response)
+	switch {
+	case len(in.Plan) > maxPlan:
+		return in, bad("Keep your plan under %d characters.", maxPlan)
+	case len(in.Response) > maxResponse:
+		return in, bad("Keep your response under %d characters.", maxResponse)
+	}
+	evidence := make(map[string]EvidenceEntry, len(in.Evidence))
+	for kind, e := range in.Evidence {
+		if !slices.Contains(kinds, kind) {
+			return in, bad("This activity doesn't ask for that evidence.")
+		}
+		text := strings.TrimSpace(e.Text)
+		if len(text) > maxEvidence {
+			return in, bad("Keep your %s under %d characters.", evidenceNames[kind], maxEvidence)
+		}
+		if text != "" {
+			evidence[kind] = EvidenceEntry{Text: text}
+		}
+	}
+	views := make(map[string]string, len(in.SelfAssessment))
+	for key, level := range in.SelfAssessment {
+		id, err := strconv.ParseInt(key, 10, 64)
+		if err != nil || !slices.Contains(criteria, id) || !slices.Contains(levels, level) {
+			return in, bad("Choose a level for one of this activity's criteria.")
+		}
+		views[key] = level
+	}
+	in.Evidence, in.SelfAssessment = evidence, views
+	return in, nil
+}
+
+// ReadyToSubmit says which expected evidence the work still lacks.
+func ReadyToSubmit(work AttemptInput, kinds []string) error {
+	for _, k := range evidenceOrder {
+		if slices.Contains(kinds, k) && strings.TrimSpace(work.Evidence[k].Text) == "" {
+			return bad("Add your %s before you submit.", evidenceNames[k])
+		}
+	}
+	return nil
+}
+
+// CheckReflection cleans a learner's reflection.
+func CheckReflection(text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if len(text) > maxReflection {
+		return text, bad("Keep your reflection under %d characters.", maxReflection)
+	}
+	return text, nil
+}
+
+// RubricCriterion is a criterion as stored: what the assessment needs to know of it.
+type RubricCriterion struct {
+	ID           int64
+	CompetencyID *int64
+	MaxMarks     *int16
+}
+
+// CriterionResult is a teacher's judgement of one criterion.
+type CriterionResult struct {
+	CriterionID int64  `json:"criterion_id"`
+	Level       string `json:"level"`
+	Marks       *int16 `json:"marks"`
+	Comment     string `json:"comment"`
+}
+
+// AssessmentInput is a teacher's assessment of an attempt: assessed, or returned for improvement.
+type AssessmentInput struct {
+	Outcome  string            `json:"outcome"`
+	Feedback string            `json:"feedback"`
+	Criteria []CriterionResult `json:"criteria"`
+}
+
+// CheckAssessment needs a level for every criterion of the rubric, marks only where the criterion has them, and
+// words for work returned for improvement, which the activity must allow.
+func CheckAssessment(in AssessmentInput, rubric []RubricCriterion, allowRevision bool) (AssessmentInput, error) {
+	in.Feedback = strings.TrimSpace(in.Feedback)
+	switch {
+	case in.Outcome != "assessed" && in.Outcome != "returned":
+		return in, bad("Say whether the work is assessed or returned for improvement.")
+	case in.Outcome == "returned" && !allowRevision:
+		return in, bad("This activity doesn't let learners improve and resubmit.")
+	case in.Outcome == "returned" && in.Feedback == "":
+		return in, bad("Say what the learner should improve.")
+	case len(in.Feedback) > maxFeedback:
+		return in, bad("Keep the feedback under %d characters.", maxFeedback)
+	case len(in.Criteria) != len(rubric):
+		return in, bad("Choose a level for every criterion.")
+	}
+	byID := make(map[int64]RubricCriterion, len(rubric))
+	for _, c := range rubric {
+		byID[c.ID] = c
+	}
+	results := make([]CriterionResult, 0, len(in.Criteria))
+	seen := make(map[int64]bool, len(in.Criteria))
+	for _, r := range in.Criteria {
+		c, ok := byID[r.CriterionID]
+		r.Comment = strings.TrimSpace(r.Comment)
+		switch {
+		case !ok || seen[r.CriterionID]:
+			return in, bad("Choose a level for every criterion, once each.")
+		case !slices.Contains(levels, r.Level):
+			return in, bad("Choose Further practice recommended, Developing or Demonstrating competency.")
+		case r.Marks != nil && c.MaxMarks == nil:
+			return in, bad("That criterion has no marks.")
+		case r.Marks != nil && (*r.Marks < 0 || *r.Marks > *c.MaxMarks):
+			return in, bad("Marks for that criterion run from 0 to %d.", *c.MaxMarks)
+		case len(r.Comment) > maxComment:
+			return in, bad("Keep each comment under %d characters.", maxComment)
+		}
+		seen[r.CriterionID] = true
+		results = append(results, r)
+	}
+	in.Criteria = results
+	return in, nil
+}
+
+func nonBlank(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func uniqueStrings(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		if !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func uniqueIDs(ids []int64) []int64 {
+	out := slices.Clone(ids)
+	slices.Sort(out)
+	return slices.Compact(out)
+}

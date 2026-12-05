@@ -1,7 +1,9 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Avatar, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen } from '@/components/ui';
+import { Avatar, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Tabs } from '@/components/ui';
+import { ActivityMarking } from '@/features/teacher/activities/ActivityMarking';
+import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
 import { useAssignment, useGrades, useGradeSubmission, useSubmissions } from '@/lib/learning/queries';
 import type { Submission } from '@/lib/learning/types';
 import { scoreProblem, submittedAnswer, toMark, trimDecimal } from '@/lib/learning/work';
@@ -44,25 +46,46 @@ function MarkOne({ s, waiting, onDone }: { s: Submission; waiting: number; onDon
   );
 }
 
-/** Marking on the real API: work waiting to be marked, oldest first, one at a time. */
+type MarkingTab = 'assignments' | 'activities';
+
+/**
+ * Marking on the real API: work waiting to be marked, oldest first, one at a time. Assignments and Activities of
+ * Integration each have a tab (`?tab=activities`), with what is waiting in each.
+ */
 export function LiveMarking() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const submissions = useSubmissions();
   const grades = useGrades();
-  const [skip, setSkip] = useState(0);
-  const pending = submissions.isPending || grades.isPending;
+  const activityWork = useWaitingActivityWork();
   const queue = submissions.data && grades.data ? toMark(submissions.data, grades.data) : [];
-  // A link to one submission (?id=) opens it first.
+  const active: MarkingTab = tab === 'activities' ? 'activities' : 'assignments';
+  const items = [
+    { key: 'assignments' as const, label: 'Assignments', icon: 'clipboard' as const, count: queue.length || undefined },
+    { key: 'activities' as const, label: 'Activities of Integration', icon: 'bulb' as const, count: activityWork.data?.length || undefined },
+  ];
+
+  return (
+    <Screen width="wide" title="Marking" subtitle="Work waiting for you, oldest first">
+      <Tabs items={items} active={active} onChange={(t) => router.setParams({ tab: t === 'activities' ? 'activities' : undefined, id: undefined, work: undefined })} label="What to mark" scroll />
+      {active === 'activities' ? <ActivityMarking /> : <AssignmentMarking queue={queue} pending={submissions.isPending || grades.isPending} error={submissions.error?.message ?? grades.error?.message} />}
+    </Screen>
+  );
+}
+
+/** Assignment submissions waiting to be marked; a link to one (?id=) opens it first. */
+function AssignmentMarking({ queue, pending, error }: { queue: Submission[]; pending: boolean; error?: string }) {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const [skip, setSkip] = useState(0);
   const start = Math.max(0, queue.findIndex((s) => String(s.id) === id));
   const current = queue.length > 0 ? queue[(start + skip) % queue.length] : undefined;
 
   return (
-    <Screen width="wide" title="Marking" subtitle="Work waiting for you, oldest first">
+    <>
       {pending ? <Loading label="Loading work to mark" /> : null}
-      <ErrorText message={submissions.error?.message ?? grades.error?.message} />
+      <ErrorText message={error} />
       {!pending && !current ? <EmptyState icon="check" title="All marked" body="New work from your learners appears here as they hand it in." /> : null}
       {current ? <MarkOne key={current.id} s={current} waiting={queue.length} onDone={() => setSkip(0)} /> : null}
       {queue.length > 1 ? <Button label="Skip to the next one" variant="secondary" onPress={() => setSkip((n) => n + 1)} /> : null}
-    </Screen>
+    </>
   );
 }

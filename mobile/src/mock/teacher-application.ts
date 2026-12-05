@@ -165,7 +165,8 @@ function review(path: string, url: URL, body: BodyInit | null | undefined, who: 
 }
 
 /** The request's body, whether it came in init or inside a Request (as the typed API client sends it). */
-async function bodyOf(input: RequestInfo | URL, init?: RequestInit): Promise<BodyInit | null | undefined> {
+/** A request's body, whether it came in init or in a Request (as openapi-fetch sends it). */
+export async function bodyOf(input: RequestInfo | URL, init?: RequestInit): Promise<BodyInit | null | undefined> {
   if (init?.body !== undefined) return init.body;
   if (typeof Request === 'undefined' || !(input instanceof Request)) return undefined;
   const type = input.headers.get('Content-Type') ?? '';
