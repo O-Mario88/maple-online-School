@@ -39,6 +39,9 @@ const TONES: Readonly<Record<Tone, { fg: string; bg: string }>> = {
   slate: { fg: Maple.secondary, bg: Palette.blue100 },
 };
 
+/** A tone's glyph and tile colours, for a tinted surface that sits with these tiles (a count chip, say). */
+export const toneColors = (tone: Tone): { fg: string; bg: string } => TONES[tone];
+
 /** The icon glyph fills about this much of its tile. */
 const GLYPH_RATIO = 0.55;
 const FALLBACK_SIZE = 24;

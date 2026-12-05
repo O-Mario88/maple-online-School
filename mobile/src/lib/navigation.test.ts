@@ -307,6 +307,11 @@ describe('the learner menu', () => {
     expect(activeKey(items, '/learn/apply')).toBe('schools');
     expect(activeKey(items, '/learn/lesson')).toBe('video-lessons');
     expect(activeKey(items, '/learn/course')).toBe('subjects');
+    expect(activeKey(items, '/learn/subjects/class-12')).toBe('subjects');
+  });
+
+  test('Subjects opens the Subject Library, never a single subject', () => {
+    expect(items.find((i) => i.key === 'subjects')?.href).toBe('/learn/subjects');
   });
 });
 

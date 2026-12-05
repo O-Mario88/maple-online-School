@@ -95,8 +95,9 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   learner: [
     tab(1, home),
     p('plan', 'My Plan', '/learn/plan', 'target'),
-    // The course page is on the API in every build, so its tab shows in real builds too.
-    tab(2, item('subjects', 'Subjects', '/learn/course', 'book')),
+    // The Subject Library: every subject of the learner's class, on the API in every build. A class's course
+    // page opens from it, so it lights Subjects too.
+    tab(2, { ...item('subjects', 'Subjects', '/learn/subjects', 'book'), also: ['/learn/course'] }),
     { ...p('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson'] },
     tab(3, { ...lessons, label: 'Live Classes', short: 'Classes', icon: 'live', also: ['/learn/live', '/learn/live-room'] }),
     // Ported to the API: the designed page in every build.

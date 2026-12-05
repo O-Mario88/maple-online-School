@@ -44,7 +44,7 @@ interface Live {
 
 function back() {
   if (router.canGoBack()) router.back();
-  else router.push('/learn/explore');
+  else router.push('/learn/subjects');
 }
 
 function useCourseState(c: Course) {

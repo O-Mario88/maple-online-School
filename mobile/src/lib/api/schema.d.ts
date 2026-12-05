@@ -3748,6 +3748,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's Subject Library
+         * @description The learner's academic context and subjects. The classes they are actively enrolled in come first (key class-{id}), then the subjects of their own set-up from /get-started that no class at the set-up's level covers (key subject-{id}); with neither, context.ready is false. Each subject has the curriculum's topics for it at its class level, the catalogue items for its curriculum subject and class level the learner may see (the library's own rule), its class's recorded lessons (not drafts) and how many of them the learner attended. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Subject Library */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerSubjectLibrary"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One subject of the signed-in learner's Subject Library
+         * @description One of the learner's subjects by its key, with its topics in the curriculum's order, its class's recorded lessons (not drafts; done when attended) and up to 200 catalogue items the learner may see. 404 when the subject isn't one of theirs. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subject */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerSubjectPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/video-lessons/": {
         parameters: {
             query?: never;
@@ -10676,6 +10761,94 @@ export interface components {
                     seconds: number;
                     done: boolean;
                 }[];
+            }[];
+        };
+        LearnerSubjectLevel: {
+            /** Format: int64 */
+            id: number;
+            /** @description The class level's curriculum name */
+            name: string;
+            /** @description The past paper board of the exam the level prepares for (uneb-ple), empty when Maple knows none. */
+            board: string;
+        };
+        LearnerSubject: {
+            /** @description class-{id} for a class, subject-{id} for a subject of the set-up. */
+            key: string;
+            name: string;
+            /** @description The curriculum subject's name as the past papers spell it (mathematics), empty without one. */
+            slug: string;
+            /**
+             * Format: int64
+             * @description The curriculum subject
+             */
+            subject: number | null;
+            /** Format: int64 */
+            class: number | null;
+            level: components["schemas"]["LearnerSubjectLevel"];
+            /** Format: int64 */
+            topics: number;
+            /** Format: int64 */
+            resources: number;
+            /** @description The subject's catalogue items by content type (textbook, notes, video, pdf, slides, worksheet, ...). */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            lessons: number;
+            /**
+             * Format: int64
+             * @description Recorded lessons the learner attended.
+             */
+            done: number;
+        };
+        LearnerSubjectLibrary: {
+            context: {
+                /** @description False when the learner has neither a class nor a set-up. */
+                ready: boolean;
+                curriculum: string;
+                country: string;
+                levels: components["schemas"]["LearnerSubjectLevel"][];
+                schools: string[];
+            };
+            subjects: components["schemas"]["LearnerSubject"][];
+            totals: {
+                subjects: number;
+                /** Format: int64 */
+                resources: number;
+                /** Format: int64 */
+                lessons: number;
+            };
+        };
+        LearnerSubjectPage: {
+            subject: components["schemas"]["LearnerSubject"];
+            topics: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+            lessons: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** Format: int64 */
+                topic: number | null;
+                /** Format: int64 */
+                seconds: number;
+                done: boolean;
+            }[];
+            resources: {
+                id: string;
+                title: string;
+                description: string;
+                content_type: string;
+                /** Format: int64 */
+                topic: number | null;
+                topic_name: string;
+                /** Format: int32 */
+                duration_seconds: number | null;
+                cover: string | null;
+                /** Format: date-time */
+                published_at: string | null;
             }[];
         };
         LearnerVideoLessons: {

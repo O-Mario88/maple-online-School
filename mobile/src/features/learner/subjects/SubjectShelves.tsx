@@ -1,0 +1,221 @@
+/**
+ * What each tab of a subject shows. Books, notes and worksheets are the main library's items for the
+ * subject and class, opened in its reader; past papers are the past papers page's own papers of the class's
+ * exam in the subject, opened in its exam simulator; videos are the class's recorded lessons (the lesson
+ * player) and the library's videos, with the Video Lessons page a tap away; and the Topic Explorer lists the
+ * curriculum's topics with what is on each.
+ */
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
+import { Button, ErrorText, Grid, Loading, Tap, Type } from '@/components/ui';
+import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import type { IconName } from '@/lib/icons';
+
+import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
+import { BookCard, FileTile, Heading, LessonRow, PaperRow, ResourceRow, RowList } from './SubjectParts';
+import { openResource } from './subjects-api';
+
+export interface PapersState {
+  papers: readonly PracticePaper[];
+  pending: boolean;
+  error: string | null;
+}
+
+interface ShelfProps {
+  shelf: ShelfKey;
+  page: SubjectPage;
+  papers: PapersState;
+  progress: ReadonlyMap<string, number>;
+  topic: number | null;
+  /** The learner's curriculum, named on each digital book. */
+  curriculum: string;
+}
+
+export function Shelf({ shelf, page, papers, progress, topic, curriculum }: ShelfProps) {
+  const on = (key: ShelfKey) => page.resources.filter((r) => shelfOf(r.content_type) === key);
+  switch (shelf) {
+    case 'books':
+      return <Books items={on('books')} progress={progress} curriculum={curriculum} />;
+    case 'papers':
+      return <Papers page={page} state={papers} />;
+    case 'videos':
+      return <Videos page={page} videos={on('videos')} progress={progress} />;
+    case 'notes':
+      return <Items title="Notes" icon="notes" items={on('notes')} progress={progress} empty="No notes for this subject yet." />;
+    case 'worksheets':
+      return <Items title="Worksheets" icon="list" items={on('worksheets')} progress={progress} empty="No worksheets for this subject yet." />;
+    case 'topics':
+      return <TopicExplorer page={page} topic={topic} progress={progress} />;
+  }
+}
+
+const progressOf = (progress: ReadonlyMap<string, number>, id: string) => progress.get(id) ?? null;
+
+function Books({ items, progress, curriculum }: { items: readonly SubjectResource[]; progress: ReadonlyMap<string, number>; curriculum: string }) {
+  const books = items.filter((r) => isDigitalBook(r.content_type));
+  const files = items.filter((r) => !isDigitalBook(r.content_type));
+  if (items.length === 0) return <Type role="bodySecondary">No books for this subject yet. When your teachers and Maple add them to the library, they appear here.</Type>;
+  return (
+    <View style={st.stack}>
+      {books.length > 0 ? (
+        <View style={st.stack}>
+          <Heading icon="book" title={`Digital Books (${books.length})`} />
+          {books.map((b) => (
+            <BookCard key={b.id} book={b} percent={progressOf(progress, b.id)} curriculum={curriculum} />
+          ))}
+        </View>
+      ) : null}
+      {files.length > 0 ? (
+        <View style={st.stack}>
+          <Heading icon="layers" title={`Other Book Resources (${files.length})`} />
+          <Grid min={220}>
+            {files.map((f) => (
+              <FileTile key={f.id} item={f} />
+            ))}
+          </Grid>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Papers({ page, state }: { page: SubjectPage; state: PapersState }) {
+  const s = page.subject;
+  const all = <Button label="All past papers" variant="secondary" size="compact" icon="doc" onPress={() => openResource({ kind: 'papers' })} />;
+  if (state.pending) return <Loading label="Loading past papers" />;
+  if (state.error) return <ErrorText message={state.error} />;
+  if (state.papers.length === 0) {
+    return (
+      <View style={st.stack}>
+        <Type role="bodySecondary">{s.level.board ? `No ${s.name} past papers for ${s.level.name} yet.` : `Maple has no past papers for ${s.level.name} yet.`}</Type>
+        <View style={st.row}>{all}</View>
+      </View>
+    );
+  }
+  return (
+    <View style={st.stack}>
+      <Heading icon="doc" title={`Past Papers (${state.papers.length})`} action={all} />
+      <RowList>
+        {state.papers.map((p) => (
+          <PaperRow key={p.id} paper={p} />
+        ))}
+      </RowList>
+    </View>
+  );
+}
+
+function Videos({ page, videos, progress }: { page: SubjectPage; videos: readonly SubjectResource[]; progress: ReadonlyMap<string, number> }) {
+  const names = new Map(page.topics.map((t) => [t.id, t.name]));
+  const s = page.subject;
+  const hub = s.lessons > 0 ? <Button label="Open Video Lessons" variant="secondary" size="compact" icon="video" onPress={() => openResource({ kind: 'videos', subject: s.name })} /> : undefined;
+  if (page.lessons.length === 0 && videos.length === 0) return <Type role="bodySecondary">No video lessons for this subject yet.</Type>;
+  return (
+    <View style={st.stack}>
+      {page.lessons.length > 0 ? (
+        <View style={st.stack}>
+          <Heading icon="play" title={`Recorded Lessons (${page.lessons.length})`} />
+          {hub ? <View style={st.row}>{hub}</View> : null}
+          <RowList>
+            {page.lessons.map((l) => (
+              <LessonRow key={l.id} lesson={l} topic={l.topic === null ? undefined : names.get(l.topic)} />
+            ))}
+          </RowList>
+        </View>
+      ) : null}
+      {videos.length > 0 ? <Items title="Videos" icon="video" items={videos} progress={progress} empty="" /> : null}
+    </View>
+  );
+}
+
+interface ItemsProps {
+  title: string;
+  icon: IconName;
+  items: readonly SubjectResource[];
+  progress: ReadonlyMap<string, number>;
+  empty: string;
+}
+
+function Items({ title, icon, items, progress, empty }: ItemsProps) {
+  if (items.length === 0) return empty ? <Type role="bodySecondary">{empty}</Type> : null;
+  return (
+    <View style={st.stack}>
+      <Heading icon={icon} title={`${title} (${items.length})`} />
+      <RowList>
+        {items.map((r) => (
+          <ResourceRow key={r.id} id={r.id} title={r.title} contentType={r.content_type} detail={r.topic_name} percent={progressOf(progress, r.id)} />
+        ))}
+      </RowList>
+    </View>
+  );
+}
+
+const STATUS_LABEL: Readonly<Record<TopicStatus, string>> = { done: 'lessons attended', partial: 'in progress', none: 'not started' };
+
+/** Where the learner is on a topic: a green tick when done, a part-filled ring in progress, an empty ring before. */
+export function StatusMark({ status }: { status: TopicStatus }) {
+  return (
+    <View style={[st.mark, status === 'done' && st.markDone, status === 'partial' && st.markPartial]} accessibilityLabel={STATUS_LABEL[status]}>
+      {status === 'done' ? <Icon name="check" size={IconSize.inline - 4} color={Maple.white} /> : null}
+    </View>
+  );
+}
+
+export const statusLabel = (status: TopicStatus) => STATUS_LABEL[status];
+
+function TopicExplorer({ page, topic, progress }: { page: SubjectPage; topic: number | null; progress: ReadonlyMap<string, number> }) {
+  if (page.topics.length === 0) return <Type role="bodySecondary">The curriculum lists no topics for this subject and class yet.</Type>;
+  if (topic !== null) {
+    const name = page.topics.find((t) => t.id === topic)?.name ?? '';
+    const on = onTopic(page, topic);
+    return (
+      <View style={st.stack}>
+        <Heading icon="target" title={name} action={<Button label="All topics" variant="tertiary" size="compact" onPress={() => router.setParams({ topic: undefined })} />} />
+        {on.lessons.length + on.resources.length === 0 ? <Type role="bodySecondary">Nothing on this topic yet.</Type> : null}
+        {on.lessons.length > 0 ? (
+          <RowList>
+            {on.lessons.map((l) => (
+              <LessonRow key={l.id} lesson={l} />
+            ))}
+          </RowList>
+        ) : null}
+        {on.resources.length > 0 ? <Items title="Resources" icon="layers" items={on.resources} progress={progress} empty="" /> : null}
+      </View>
+    );
+  }
+  return (
+    <RowList>
+      {page.topics.map((t, i) => {
+        const on = onTopic(page, t.id);
+        const count = on.lessons.length + on.resources.length;
+        const status = topicStatus(page, t.id);
+        return (
+          <Tap key={t.id} role="link" label={`Topic ${i + 1}: ${t.name}`} hint={statusLabel(status)} onPress={() => router.setParams({ topic: String(t.id) })} style={st.topic} hoverStyle={st.hover}>
+            <View style={st.number}>
+              <Type role="label">{String(i + 1)}</Type>
+            </View>
+            <View style={st.grow}>
+              <Type role="label">{t.name}</Type>
+              <Type role="meta">{count === 0 ? 'Nothing added yet' : plural(count, 'item', 'items')}</Type>
+            </View>
+            <StatusMark status={status} />
+            <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} />
+          </Tap>
+        );
+      })}
+    </RowList>
+  );
+}
+
+const st = StyleSheet.create({
+  stack: { gap: Space.md },
+  row: { flexDirection: 'row' },
+  grow: { flex: 1, minWidth: 0, gap: Space.xxs },
+  topic: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.sm, paddingHorizontal: Space.md, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  hover: { backgroundColor: Maple.blueSoft },
+  number: { width: 32, height: 32, borderRadius: Radii.control, backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 22, height: 22, borderRadius: Radii.pill, borderWidth: 2, borderColor: Maple.border, alignItems: 'center', justifyContent: 'center' },
+  markDone: { backgroundColor: Maple.success, borderColor: Maple.success },
+  markPartial: { borderColor: Maple.blue, borderBottomColor: Maple.blueLine, borderLeftColor: Maple.blueLine },
+});

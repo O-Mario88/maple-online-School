@@ -510,6 +510,11 @@
   "role": "STUDENT"
  },
  {
+  "route": "/learn/subjects",
+  "url": "/learn/subjects",
+  "role": "STUDENT"
+ },
+ {
   "route": "/learn/explore",
   "url": "/learn/explore",
   "role": "STUDENT"

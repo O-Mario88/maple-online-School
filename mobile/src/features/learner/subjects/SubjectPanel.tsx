@@ -1,0 +1,114 @@
+/**
+ * One subject, as the middle of the Subject Library shows it on a desk and its own page shows it on a
+ * phone: its name, class and curriculum with everything it holds, a count of each kind of resource (each
+ * opens its tab), and the tabs Books, Past Papers, Video Lessons, Notes, Worksheets and Topic Explorer.
+ * The tab and topic sit in the address (?tab=, ?topic=), so Back from a reader, paper or lesson returns to
+ * them.
+ */
+import { router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
+import { type Tone, toneColors } from '@/components/picture';
+import { Button, ErrorText, Loading, type TabItem, Tabs, Tap, Type } from '@/components/ui';
+import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import type { IconName } from '@/lib/icons';
+
+import { type ChipCounts, chipCounts, defaultShelf, levelLabel, type LibrarySubject, papersFor, parseShelf, parseTopic, type PracticePaper, SHELVES, type ShelfKey, subjectTotal } from './subject-library';
+import { subjectLook } from './SubjectParts';
+import { Shelf } from './SubjectShelves';
+import { useProgress, useSubjectPage } from './subjects-api';
+
+/** Every past paper the past papers page offers, as it loads. */
+export interface PaperIndex {
+  list: readonly PracticePaper[];
+  pending: boolean;
+  error: string | null;
+}
+
+const CHIPS: readonly { key: keyof ChipCounts; one: string; many: string; icon: IconName; tone: Tone; shelf: ShelfKey }[] = [
+  { key: 'books', one: 'Digital Book', many: 'Digital Books', icon: 'book', tone: 'blue', shelf: 'books' },
+  { key: 'videos', one: 'Video Lesson', many: 'Video Lessons', icon: 'play', tone: 'slate', shelf: 'videos' },
+  { key: 'papers', one: 'Past Paper', many: 'Past Papers', icon: 'doc', tone: 'green', shelf: 'papers' },
+  { key: 'notes', one: 'Note', many: 'Notes', icon: 'notes', tone: 'amber', shelf: 'notes' },
+  { key: 'worksheets', one: 'Worksheet', many: 'Worksheets', icon: 'clipboard', tone: 'red', shelf: 'worksheets' },
+  { key: 'other', one: 'Other Resource', many: 'Other Resources', icon: 'layers', tone: 'teal', shelf: 'books' },
+];
+
+const SHELF_ICONS: Readonly<Record<ShelfKey, IconName>> = { books: 'book', papers: 'doc', videos: 'play', notes: 'notes', worksheets: 'list', topics: 'share' };
+const TABS: readonly TabItem<ShelfKey>[] = SHELVES.map((t) => ({ ...t, icon: SHELF_ICONS[t.key] }));
+
+const pick = (tab: ShelfKey) => router.setParams({ tab, topic: undefined });
+
+export function SubjectPanel({ subject, curriculum, papers }: { subject: LibrarySubject; curriculum: string; papers: PaperIndex }) {
+  const page = useSubjectPage(subject.key);
+  const progress = useProgress();
+  const params = useLocalSearchParams<{ tab?: string; topic?: string }>();
+  const mine = papersFor(subject, papers.list);
+  const counts = chipCounts(page.data?.subject ?? subject, mine.length);
+  const shelf = parseShelf(params.tab) ?? defaultShelf(counts);
+  const total = subjectTotal(page.data?.subject ?? subject, mine.length);
+  const course = subject.class;
+  const look = subjectLook(subject.name);
+  return (
+    <View style={st.panel}>
+      <View style={st.head}>
+        <View style={st.badge}>
+          <Icon name={look.icon} size={IconSize.feature} color={Maple.white} />
+        </View>
+        <View style={st.grow}>
+          <Type role="sectionTitle">{subject.name}</Type>
+          <Type role="bodySecondary">{[`${levelLabel(subject.level.name)} Curriculum`, `${total} ${total === 1 ? 'Resource' : 'Resources'}`].join(' · ')}</Type>
+        </View>
+        {course === null ? null : <Button label="Subject Overview" variant="secondary" size="compact" icon="info" onPress={() => router.push({ pathname: '/learn/course', params: { id: String(course) } })} />}
+      </View>
+      <View style={st.body}>
+        <View style={st.chips}>
+          {CHIPS.map((c) => {
+            const n = counts[c.key];
+            const label = n === 1 ? c.one : c.many;
+            const colors = toneColors(c.tone);
+            return (
+              <Tap key={c.key} role="button" label={`${c.many}: ${n}`} hint="Opens its tab" onPress={() => pick(c.shelf)} style={[st.chip, { backgroundColor: colors.bg }]} hoverStyle={st.chipHover}>
+                <View style={st.chipIcon}>
+                  <Icon name={c.icon} size={IconSize.inline} color={colors.fg} />
+                </View>
+                <View style={st.chipText}>
+                  <Type role="cardTitle">{String(n)}</Type>
+                  <Type role="meta" lines={2}>
+                    {label}
+                  </Type>
+                </View>
+              </Tap>
+            );
+          })}
+        </View>
+        <Tabs items={TABS} active={shelf} onChange={pick} scroll label={`${subject.name} resources`} />
+        {page.isPending ? <Loading label="Loading the subject" /> : null}
+        {page.isError ? (
+          <View style={st.grow}>
+            <ErrorText message={page.error.message} />
+            <View style={st.row}>
+              <Button label="Try again" variant="secondary" size="compact" onPress={() => void page.refetch()} />
+            </View>
+          </View>
+        ) : null}
+        {page.data ? <Shelf shelf={shelf} page={page.data} papers={{ papers: mine, pending: papers.pending, error: papers.error }} progress={progress} topic={parseTopic(params.topic, page.data.topics)} curriculum={curriculum} /> : null}
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  panel: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md, padding: Space.lg, backgroundColor: Maple.blueSoft },
+  badge: { width: 64, height: 64, borderRadius: Radii.card, backgroundColor: Maple.blue, alignItems: 'center', justifyContent: 'center' },
+  body: { padding: Space.md, gap: Space.md },
+  grow: { flex: 1, minWidth: 200, gap: Space.xxs },
+  row: { flexDirection: 'row' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  chip: { flexGrow: 1, flexBasis: 112, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingVertical: Space.sm, paddingHorizontal: Space.xs, borderRadius: Radii.card },
+  chipIcon: { width: IconSize.feature, height: IconSize.feature, borderRadius: Radii.control, backgroundColor: Maple.white, alignItems: 'center', justifyContent: 'center' },
+  chipText: { flex: 1, minWidth: 0 },
+  chipHover: { opacity: 0.85 },
+});

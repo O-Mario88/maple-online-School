@@ -1,0 +1,95 @@
+/**
+ * The design build's Subject Library (GET /api/v1/learner/subjects/ and /{key}/) for the sample learner,
+ * Amina (Primary 6, Kampala Hill School): her Mathematics class, then the other subjects she chose. Lesson
+ * and book ids are the sample's, so a card opens the sample lesson player or reader. The past papers
+ * (GET /api/v1/learner/practice-papers/) are the sample's own past papers, so a subject lists those of the
+ * PLE in it.
+ */
+import { learnerAccount } from './learner-account';
+import { pastPapers } from './learner';
+
+const P6 = { id: 6, name: 'P6', board: 'uneb-ple' };
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const CLASS = 12;
+const MATHS = 1;
+
+const subject = (name: string, i: number) => ({
+  key: i === 0 ? `class-${CLASS}` : `subject-${i + 1}`,
+  name,
+  slug: slug(name),
+  subject: i + 1,
+  class: i === 0 ? CLASS : null,
+  level: P6,
+  topics: i === 0 ? 3 : 0,
+  resources: i === 0 ? 2 : 0,
+  kinds: i === 0 ? { textbook: 2 } : {},
+  lessons: i === 0 ? 3 : 0,
+  done: i === 0 ? 1 : 0,
+});
+
+const SUBJECTS = learnerAccount.chosen.map(subject);
+
+const library = {
+  context: { ready: true, curriculum: 'UNEB', country: 'UG', levels: [P6], schools: [learnerAccount.profile.school] },
+  subjects: SUBJECTS,
+  totals: { subjects: SUBJECTS.length, resources: 2, lessons: 3 },
+};
+
+const resource = (id: string, title: string, content_type: string, topic: number, topic_name: string) => ({
+  id,
+  title,
+  description: '',
+  content_type,
+  topic,
+  topic_name,
+  duration_seconds: null,
+  cover: null,
+  published_at: '2026-11-20T08:00:00Z',
+});
+
+const mathsPage = {
+  subject: SUBJECTS[0],
+  topics: [
+    { id: 61, name: 'Fractions' },
+    { id: 62, name: 'Decimals' },
+    { id: 63, name: 'Measurement' },
+  ],
+  lessons: [
+    { id: 1, title: 'Adding Fractions with Unlike Denominators', topic: 61, seconds: 1080, done: true },
+    { id: 2, title: 'Converting Fractions to Decimals', topic: 62, seconds: 960, done: false },
+    { id: 3, title: 'Perimeter and Area', topic: 63, seconds: 1200, done: false },
+  ],
+  resources: [resource('fractions', 'Fractions and Decimals', 'textbook', 61, 'Fractions'), resource('p6-maths', 'Primary Mathematics Learner’s Book 6', 'textbook', 62, 'Decimals')],
+};
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+/** The sample's past papers as the practice papers list gives them; every one opens the sample exam. */
+const practicePapers = {
+  papers: pastPapers.map((p, i) => ({
+    id: i + 1,
+    board: `uneb-${p.exam.toLowerCase()}`,
+    subject: slug(p.subject),
+    year: p.year,
+    paper: p.paper,
+    exam: p.exam,
+    subject_name: p.subject,
+    title: `${p.exam} ${p.subject} ${p.year}`,
+    section: '',
+    minutes: p.minutes,
+    questions: p.questions.length,
+    saved: false,
+  })),
+};
+
+/** The sample's answer for a Subject Library address, or null for any other address. */
+export function subjectLibraryResponse(path: string): Response | null {
+  if (path === '/api/v1/learner/subjects/') return json(library);
+  if (path === '/api/v1/learner/practice-papers/') return json(practicePapers);
+  const key = /^\/api\/v1\/learner\/subjects\/([a-z]+-\d+)\/$/.exec(path)?.[1];
+  if (!key) return null;
+  const found = SUBJECTS.find((s) => s.key === key);
+  if (!found) return json({ detail: "That subject isn't one of yours." }, 404);
+  if (found.subject === MATHS) return json(mathsPage);
+  return json({ subject: found, topics: [], lessons: [], resources: [] });
+}

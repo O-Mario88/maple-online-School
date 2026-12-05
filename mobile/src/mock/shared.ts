@@ -3,6 +3,7 @@
 import type { MicState } from '@/lib/classroom';
 
 import { photos } from './photos';
+import { subjectLibraryResponse } from './subject-library';
 import { teacherApplicationResponse } from './teacher-application';
 import { Maple } from '@/constants/maple';
 
@@ -724,6 +725,8 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
   const me = getActiveDemoAccount().me;
   const application = await teacherApplicationResponse(input, init, parsed, method, { user: me.id, fullName: me.full_name, email: me.email });
   if (application) return application;
+  const subjects = subjectLibraryResponse(path);
+  if (subjects) return subjects;
 
   if (path === '/api/v1/auth/token/' || path === '/api/v1/auth/token/refresh/') {
     try {

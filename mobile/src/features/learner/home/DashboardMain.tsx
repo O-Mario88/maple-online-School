@@ -188,7 +188,7 @@ export function SubjectsCard({ d, wide }: { d: D; wide: boolean }) {
   });
   return (
     <Panel style={wide && s.subjectsCard}>
-      <PanelHead title="My Subjects" icon="layers" link={{ label: 'All subjects', href: '/learn/course' }} />
+      <PanelHead title="My Subjects" icon="layers" link={{ label: 'All subjects', href: '/learn/subjects' }} />
       {d.subjects.length === 0 ? (
         <Type role="bodySecondary">Your subjects appear here once a teacher marks your work.</Type>
       ) : wide ? (
