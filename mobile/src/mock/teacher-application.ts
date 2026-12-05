@@ -106,7 +106,20 @@ function uploaded(body: BodyInit | null | undefined, kind: string): ApiDocument 
 }
 
 function summary(a: ApiApplication) {
-  return { user: a.user, full_name: a.full_name, email: a.email, status: a.status, subjects: a.answers.subjects ?? [], country: a.answers.country ?? '', submitted_at: a.submitted_at, decided_at: a.decided_at };
+  const documents = Array.from(new Set(a.documents.map((d) => d.kind))).sort();
+  return {
+    user: a.user,
+    full_name: a.full_name,
+    email: a.email,
+    status: a.status,
+    subjects: a.answers.subjects ?? [],
+    levels: a.answers.levels ?? [],
+    country: a.answers.country ?? '',
+    photo_url: a.photo_url,
+    documents,
+    submitted_at: a.submitted_at,
+    decided_at: a.decided_at,
+  };
 }
 
 /** The teacher's own application routes. */

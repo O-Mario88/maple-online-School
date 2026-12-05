@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
-import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
+import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat, useShell } from '@/components/ui';
 import { API_URL, api } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useProgramme } from '@/lib/curriculum/queries';
@@ -15,7 +15,7 @@ import { useClassLevels, useClasses, useSchools } from '@/lib/school/queries';
 import { useMembers } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
 
-import { TeacherApplications } from './TeacherApplications';
+import { TeacherQueueDesk, TeacherQueuePhone } from './TeacherQueue';
 
 function useApiHealth() {
   return useQuery({
@@ -112,6 +112,7 @@ export function LiveCommandVerificationQueue() {
   const [busy, setBusy] = useState(false);
   const schools = useNetworkSchools();
   const members = useMembers();
+  const { wide } = useShell();
 
   async function verifyAccountById() {
     const id = Number(accountId.trim());
@@ -138,9 +139,9 @@ export function LiveCommandVerificationQueue() {
     }
   }
 
-  return (
-    <Screen title="Verification Queue" subtitle="Verify self-registered teacher/founder accounts and schools (T-11 / D4)">
-      <TeacherApplications />
+  // Teachers who apply are verified from the queue; founders' accounts and schools are verified by ID below it.
+  const byId = (
+    <>
       <Card title="Verify an educator or founder account" icon="verified">
         <Field label="Account ID" value={accountId} onChangeText={setAccountId} keyboardType="numeric" placeholder="e.g. 42" />
         <Button label="Verify account" icon="check" busy={busy} onPress={() => void verifyAccountById()} />
@@ -169,8 +170,9 @@ export function LiveCommandVerificationQueue() {
           />
         ))}
       </Card>
-    </Screen>
+    </>
   );
+  return <Screen width="wide">{wide ? <TeacherQueueDesk below={byId} /> : <TeacherQueuePhone below={byId} />}</Screen>;
 }
 
 export function LiveCommandInstitutions() {

@@ -176,9 +176,9 @@ export function DetailRow({ label, value, children, valueColor }: { label: strin
 }
 
 /** A plain white outlined control: date range, refresh, columns, filters. */
-export function OutlineBtn({ label, icon, onPress, chevron = false, style, small = false }: { label?: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; small?: boolean }) {
+export function OutlineBtn({ label, icon, onPress, chevron = false, style, small = false, spoken }: { label?: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; /** What a screen reader says, when the label alone is ambiguous ("Review" → "Review Ruth Kato"). */ spoken?: string }) {
   return (
-    <Pressable style={({ hovered }) => [styles.outline, small && styles.outlineSmall, !label && styles.outlineSquare, hovered && styles.outlineHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? icon}>
+    <Pressable style={({ hovered }) => [styles.outline, small && styles.outlineSmall, !label && styles.outlineSquare, hovered && styles.outlineHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken ?? label ?? icon}>
       {icon ? <Icon name={icon} size={small ? 15 : 18} color={label ? BLUE : NAVY} /> : null}
       {label ? (
         <Text style={[styles.outlineText, small && styles.outlineTextSmall]} numberOfLines={2}>
@@ -387,10 +387,10 @@ export function PageStrip({ label, page, pages, onPage }: { label: string; page:
 }
 
 /** A two-line person cell: photo, name, and a second line (email or country). */
-export function PersonCell({ avatar, name, sub, flag, size = 32 }: { avatar?: number; name: string; sub?: string; flag?: string; size?: number }) {
+export function PersonCell({ avatar, name, sub, flag, size = 32 }: { avatar?: number | string | null; name: string; sub?: string; flag?: string; size?: number }) {
   return (
     <View style={styles.person}>
-      {avatar !== undefined ? <PhotoDot source={avatar} size={size} /> : <Initials name={name} size={size} />}
+      {avatar !== undefined && avatar !== null ? <PhotoDot source={avatar} size={size} /> : <Initials name={name} size={size} />}
       <View style={styles.flex}>
         <Text style={styles.personName} numberOfLines={2}>
           {name}
@@ -408,8 +408,9 @@ export function PersonCell({ avatar, name, sub, flag, size = 32 }: { avatar?: nu
   );
 }
 
-export function PhotoDot({ source, size = 32 }: { source: number; size?: number }) {
-  return <Image decorative source={source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
+/** A round photo: a bundled picture, or a link to one (a profile photo). */
+export function PhotoDot({ source, size = 32 }: { source: number | string; size?: number }) {
+  return <Image decorative source={typeof source === 'string' ? { uri: source } : source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
 }
 
 /** Initials in a blue circle, for people without a photo. */

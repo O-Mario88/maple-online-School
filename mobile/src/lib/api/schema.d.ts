@@ -11391,7 +11391,12 @@ export interface components {
             /** @enum {string} */
             status: "draft" | "submitted" | "approved" | "declined";
             subjects: string[];
+            levels: string[];
             country: string;
+            /** @description A signed link to the teacher's profile photo */
+            photo_url: string | null;
+            /** @description The kinds of document the application carries, each once */
+            documents: ("government_id" | "academic" | "teaching_license" | "other")[];
             /** Format: date-time */
             submitted_at: string | null;
             /** Format: date-time */

@@ -14,6 +14,10 @@ export interface ReasonAsk {
   placeholder?: string;
   /** Whether the reason can be left empty. */
   optional?: boolean;
+  /** The longest reason accepted. */
+  maxLength?: number;
+  /** What the line under a too-short reason says, in place of the audit-log note. */
+  hint?: string;
   onConfirm: (note: string) => void;
 }
 
@@ -53,8 +57,9 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk | null; onClose: 
             placeholder={ask?.placeholder ?? 'Write what you checked and why'}
             placeholderTextColor={MUTED}
             accessibilityLabel={ask?.optional ? 'Note' : 'Reason'}
+            maxLength={ask?.maxLength}
           />
-          {!ready ? <Text style={styles.hint}>{`At least ${MIN_REASON} characters. It is saved in the audit log and cannot be edited later.`}</Text> : null}
+          {!ready ? <Text style={styles.hint}>{ask?.hint ?? `At least ${MIN_REASON} characters. It is saved in the audit log and cannot be edited later.`}</Text> : null}
           <View style={styles.btns}>
             <Btn label="Cancel" kind="outline" onPress={close} height={44} style={styles.flex} />
             <Pressable
