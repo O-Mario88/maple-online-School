@@ -43,9 +43,8 @@ interface ScreenProps {
   /** Shows a Back link above the title. */
   back?: boolean;
   actions?: ReactNode;
-  /** `full` runs the content the whole width of the window with a narrow gutter, as the designed library pages do. */
-  width?: 'narrow' | 'wide' | 'full';
-  /** Drawn edge to edge under the top bar, above the page's content box (a designed page's banner). */
+  width?: 'narrow' | 'wide';
+  /** Drawn edge to edge under the top bar, above the page's content box (a designed page's banner); it lines its own content up with the top bar's. */
   hero?: ReactNode;
   children: ReactNode;
 }
@@ -58,8 +57,8 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
   // In the shell the tab bar owns the bottom inset and the sidebar the left.
   const edges: Edge[] = shell.inShell ? (shell.wide ? ['top', 'right'] : ['top', 'left', 'right']) : ['top', 'left', 'right', 'bottom'];
   // Wide pages share the platform's page width (lib/layout); narrow ones are forms and lists.
-  const maxWidth = width === 'full' ? undefined : width === 'wide' ? PAGE_MAX_WIDTH : NARROW_WIDTH;
-  const box = [styles.container, shell.wide && styles.containerWide, width === 'full' && styles.containerFull, maxWidth === undefined ? null : { maxWidth }];
+  const maxWidth = width === 'wide' ? PAGE_MAX_WIDTH : NARROW_WIDTH;
+  const box = [styles.container, shell.wide && styles.containerWide, hero ? styles.underHero : null, { maxWidth }];
   const content = (
     <>
       {back || title ? <PageHeader title={title} subtitle={subtitle} eyebrow={eyebrow} back={back} actions={actions} /> : null}
@@ -152,7 +151,7 @@ function makeStyles(t: Theme) {
       alignSelf: 'center',
     },
     containerWide: { paddingHorizontal: PAGE_GUTTER, paddingTop: Spacing.five },
-    containerFull: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
+    underHero: { paddingTop: Spacing.three },
     header: { gap: Spacing.two },
     back: {
       flexDirection: 'row',

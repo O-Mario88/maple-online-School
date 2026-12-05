@@ -19,6 +19,7 @@ import { Image, type Tone } from '@/components/picture';
 import { Button, EmptyState, ErrorText, Loading, Screen, SearchField, Tap, Type, useShell } from '@/components/ui';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
+import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { usePracticePapers } from '@/lib/learning/queries';
 
 import { type ClassStats, classStats, levelLabel, type LibrarySubject, papersFor, pickLevel, pickSubject, type SubjectLevel, type SubjectLibrary as Library, subjectTotal } from './subject-library';
@@ -35,7 +36,6 @@ const STAT_TILE = 30;
 const SEARCH_WIDTH = 364;
 const CLASS_TILE = 36;
 const ART_WIDTH = 508;
-const ART_RIGHT = 90;
 const HERO_TEXT_WIDTH = 650;
 const LEFT_WIDTH = 264;
 const RIGHT_WIDTH = 306;
@@ -98,11 +98,13 @@ function Ready({ library }: { library: Library }) {
   const columns: ColumnsProps = { library, level, subjects: atLevel, selected, papers, search: search.trim(), page: pageOf(params.page) };
   return (
     <Screen
-      width="full"
+      width="wide"
       hero={
         <View style={st.heroBlock}>
           <Hero level={level} wide={wide} />
-          <StatsStrip stats={classStats(atLevel, papers.list)} search={search} onSearch={onSearch} wide={wide} />
+          <View style={[st.stripRow, wide && st.alongTopBar]}>
+            <StatsStrip stats={classStats(atLevel, papers.list)} search={search} onSearch={onSearch} wide={wide} />
+          </View>
         </View>
       }>
       {wide ? <Desk {...columns} /> : <Phone {...columns} />}
@@ -118,17 +120,20 @@ function Hero({ level, wide }: { level: SubjectLevel | null; wide: boolean }) {
   return (
     <View style={wide ? st.heroWide : st.heroPhone}>
       <LinearGradient colors={[Maple.blue, Maple.navy]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {wide ? <Image decorative source={HERO_ART} style={st.artWide} contentFit="contain" /> : null}
-      <View style={wide ? st.heroTextWide : st.heroText}>
-        <Type role="label" tone="onDark">
-          {level ? `YOUR CLASS • ${levelLabel(level.name).toUpperCase()}` : 'YOUR CLASS'}
-        </Type>
-        <Type role="pageTitle" tone="onDark" style={wide ? st.heroTitle : undefined}>
-          Subject Library
-        </Type>
-        <Type role={wide ? 'bodySecondary' : 'body'} tone="onDark">
-          All your learning resources, organized by subject. Access digital books, past papers, video lessons, notes, worksheets and more.
-        </Type>
+      {/* The banner runs edge to edge; its words and art line up with the top bar's logo and account menu. */}
+      <View style={wide ? [st.alongTopBar, st.heroInner] : st.heroText}>
+        {wide ? <Image decorative source={HERO_ART} style={st.artWide} contentFit="contain" /> : null}
+        <View style={wide ? st.heroTextWide : st.heroText}>
+          <Type role="label" tone="onDark">
+            {level ? `YOUR CLASS • ${levelLabel(level.name).toUpperCase()}` : 'YOUR CLASS'}
+          </Type>
+          <Type role="pageTitle" tone="onDark" style={wide ? st.heroTitle : undefined}>
+            Subject Library
+          </Type>
+          <Type role={wide ? 'bodySecondary' : 'body'} tone="onDark">
+            All your learning resources, organized by subject. Access digital books, past papers, video lessons, notes, worksheets and more.
+          </Type>
+        </View>
       </View>
       {wide ? null : <Image decorative source={HERO_ART} style={st.artPhone} contentFit="contain" />}
     </View>
@@ -325,15 +330,19 @@ function SearchResults({ level, search, page }: { level: SubjectLevel; search: s
 const st = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   heroBlock: { marginBottom: Space.xxs },
-  heroWide: { height: HERO_HEIGHT, overflow: 'hidden', paddingHorizontal: Space.huge, paddingTop: Space.md },
+  heroWide: { height: HERO_HEIGHT, overflow: 'hidden' },
+  /** The top bar's box: its width and gutter, centred. */
+  alongTopBar: { width: '100%', maxWidth: PAGE_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: PAGE_GUTTER },
+  heroInner: { flex: 1, paddingTop: Space.md },
   heroPhone: { overflow: 'hidden', padding: Space.md, paddingBottom: STRIP_OVERLAP + Space.md, gap: Space.md },
   heroText: { gap: Space.xxs },
   heroTextWide: { width: '48%', maxWidth: HERO_TEXT_WIDTH, gap: Space.xxs },
   heroTitle: { ...TypeScale.heroTitlePhone },
-  artWide: { position: 'absolute', right: ART_RIGHT, top: Space.md, width: '36%', maxWidth: ART_WIDTH, aspectRatio: HERO_ART_RATIO },
+  artWide: { position: 'absolute', right: PAGE_GUTTER, top: Space.md, width: '36%', maxWidth: ART_WIDTH, aspectRatio: HERO_ART_RATIO },
   artPhone: { width: '100%', aspectRatio: HERO_ART_RATIO },
-  strip: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, padding: Space.md, gap: Space.md, marginTop: -STRIP_OVERLAP, marginHorizontal: Space.md },
-  stripWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: Space.xxxl, paddingVertical: Space.sm, paddingLeft: Space.lg, paddingRight: Space.sm },
+  stripRow: { marginTop: -STRIP_OVERLAP, paddingHorizontal: Space.md },
+  strip: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, padding: Space.md, gap: Space.md },
+  stripWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingVertical: Space.sm, paddingLeft: Space.lg, paddingRight: Space.sm },
   /** On a desk the five stats keep one row; the search drops under them when the strip is too narrow for both. */
   statsWide: { flex: 0, flexBasis: 'auto', flexWrap: 'nowrap', gap: 0 },
   stats: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: Space.md },

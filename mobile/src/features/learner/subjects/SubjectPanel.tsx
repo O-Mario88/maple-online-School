@@ -114,7 +114,7 @@ const st = StyleSheet.create({
   grow: { flex: 1, minWidth: 200, gap: Space.xxs },
   row: { flexDirection: 'row' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs, paddingTop: Space.sm, paddingHorizontal: Space.md },
-  chip: { flexGrow: 1, flexBasis: 112, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingVertical: Space.xxs, paddingHorizontal: Space.xs, borderRadius: Radii.card },
+  chip: { flexGrow: 1, flexBasis: 112, flexDirection: 'row', alignItems: 'center', gap: Space.xxs, paddingVertical: Space.xxs, paddingHorizontal: Space.xs, borderRadius: Radii.card },
   chipIcon: { width: Space.xl, height: Space.xl, borderRadius: Radii.control, backgroundColor: Maple.white, alignItems: 'center', justifyContent: 'center' },
   chipText: { flex: 1, minWidth: 0 },
   chipHover: { opacity: 0.85 },
