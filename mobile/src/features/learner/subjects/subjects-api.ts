@@ -1,6 +1,7 @@
 /**
  * The Subject Library's reads: the learner's subjects (GET /api/v1/learner/subjects/), one subject
- * (GET /api/v1/learner/subjects/{key}/) with its items from the main library, and a search of their class's
+ * (GET /api/v1/learner/subjects/{key}/) with its items from the main library, one of its topics
+ * (GET /api/v1/learner/subjects/{key}/topics/{topic}/) as the curriculum review placed things on it, and a search of their class's
  * library items (GET /api/v1/library/items/), which the server filters to what the learner may see. The past
  * papers come from the past papers page's own read (usePracticePapers) and the reading progress from the
  * library's (useContinue). Opening anything goes through openResource.
@@ -14,6 +15,7 @@ import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
+import type { TopicPage } from './topic-workspace';
 
 const STALE_MS = 60_000;
 
@@ -46,6 +48,18 @@ export function useSubjectPage(key: string) {
     },
     staleTime: STALE_MS,
     retry: (count, error) => count < 2 && !/isn't one of yours/.test(error.message),
+  });
+}
+
+export function useSubjectTopic(key: string, topic: number) {
+  return useQuery({
+    queryKey: ['learner', 'subjects', key, 'topics', topic],
+    queryFn: async (): Promise<TopicPage> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/topics/{topic}/', { params: { path: { key, topic } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load this topic.'));
+      return data;
+    },
+    staleTime: STALE_MS,
   });
 }
 

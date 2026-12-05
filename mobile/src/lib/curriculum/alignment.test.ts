@@ -4,6 +4,7 @@ import {
   emptyDraft,
   mappingInput,
   mappingParts,
+  paperKind,
   mappingPlace,
   reviewLevels,
   STATUS_LABELS,
@@ -89,6 +90,12 @@ describe('statuses and history', () => {
     expect(statusTone('partially_aligned')).toBe('info');
     expect(statusTone('misclassified')).toBe('danger');
     expect(statusTone('unverified')).toBe('neutral');
+  });
+
+  it("names a paper's kind for learners only once a reviewer labelled it", () => {
+    expect(paperKind('official_uneb')).toBe('Official UNEB');
+    expect(paperKind('legacy')).toBe('Legacy paper');
+    expect(paperKind('unclassified')).toBeNull();
   });
 
   it('says what a resource is in one line', () => {

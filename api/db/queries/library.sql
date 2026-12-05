@@ -42,7 +42,8 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
   AND (sqlc.narg(topic_id)::bigint IS NULL OR i.topic_id = sqlc.narg(topic_id))
   AND (sqlc.narg(class_level_id)::bigint IS NULL OR i.class_level_id = sqlc.narg(class_level_id))
   AND (sqlc.narg(status)::text IS NULL OR i.publication_status = sqlc.narg(status))
-  AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id));
+  AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id))
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR i.id = ANY(sqlc.narg(ids)::uuid[]));
 
 -- name: ListLibraryItems :many
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
@@ -73,6 +74,7 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
   AND (sqlc.narg(class_level_id)::bigint IS NULL OR i.class_level_id = sqlc.narg(class_level_id))
   AND (sqlc.narg(status)::text IS NULL OR i.publication_status = sqlc.narg(status))
   AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id))
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR i.id = ANY(sqlc.narg(ids)::uuid[]))
 ORDER BY i.is_featured DESC, i.published_at DESC NULLS LAST, i.created_at DESC, i.id
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
@@ -321,3 +323,40 @@ RETURNING id, page, quote, color, rects, created_at;
 
 -- name: DeleteLibraryHighlight :execrows
 DELETE FROM library_highlights WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
+
+-- name: CurriculumRelatedItems :many
+-- Other catalogue items that share an outcome or a topic with an item (docs/curriculum-cbc.md phase 4): where each
+-- sits is its curriculum review mappings or, for an item no reviewer has mapped, the catalogue's one topic. Most
+-- shared outcomes first, then most shared topics; misclassified and archived items are left out. Who may see them
+-- is the caller's to decide.
+WITH mine AS (
+    SELECT m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id = sqlc.arg(item_id)::uuid AND m.topic_id IS NOT NULL
+    UNION
+    SELECT i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id = sqlc.arg(item_id)::uuid AND i.topic_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+), theirs AS (
+    SELECT m.content_item_id AS item_id, m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id IS NOT NULL AND m.content_item_id <> sqlc.arg(item_id)::uuid
+      AND (m.topic_id IN (SELECT topic_id FROM mine) OR mc.competency_id IN (SELECT competency_id FROM mine))
+    UNION ALL
+    SELECT i.id, i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id <> sqlc.arg(item_id)::uuid AND i.topic_id IN (SELECT topic_id FROM mine)
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+)
+SELECT t.item_id::text AS item_id,
+       count(DISTINCT t.competency_id) FILTER (WHERE t.competency_id IN (SELECT competency_id FROM mine))::bigint AS outcomes,
+       count(DISTINCT t.topic_id) FILTER (WHERE t.topic_id IN (SELECT topic_id FROM mine))::bigint AS topics
+FROM theirs t
+LEFT JOIN resource_alignments a ON a.content_item_id = t.item_id
+WHERE COALESCE(a.status, 'unverified') NOT IN ('misclassified', 'archived')
+GROUP BY t.item_id
+ORDER BY outcomes DESC, topics DESC, t.item_id
+LIMIT sqlc.arg(page_limit);

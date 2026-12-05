@@ -17,6 +17,7 @@ const paper = (over: Partial<ApiSummary>): ApiSummary => ({
   minutes: 90,
   questions: 40,
   saved: false,
+  label: 'unclassified',
   ...over,
 });
 
@@ -32,7 +33,13 @@ const ids = (rows: readonly { id: string }[]) => rows.map((r) => r.id);
 describe('the past papers list from the practice papers the API serves', () => {
   it('names each paper as the design does, its marks one per question', () => {
     const [row] = pastPaperRows([paper({})]);
-    expect(row).toEqual({ id: '7', exam: 'UCE', subject: 'Mathematics', year: 2023, paper: 'Paper 1', minutes: 90, marks: 40, board: 'UNEB', saved: false });
+    expect(row).toEqual({ id: '7', exam: 'UCE', subject: 'Mathematics', year: 2023, paper: 'Paper 1', minutes: 90, marks: 40, board: 'UNEB', saved: false, kind: null });
+  });
+
+  it('names what kind of paper it is once the curriculum review labelled its sitting', () => {
+    expect(pastPaperRows([paper({ label: 'official_uneb' })])[0].kind).toBe('Official UNEB');
+    expect(pastPaperRows([paper({ label: 'cbc' })])[0].kind).toBe('CBC paper');
+    expect(pastPaperRows([paper({ label: 'unclassified' })])[0].kind).toBeNull();
   });
 
   it('reads the examining body from the board in the address', () => {

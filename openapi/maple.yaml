@@ -1305,6 +1305,28 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/topics/{topic}/:
+    get:
+      summary: A topic workspace in the signed-in learner's Subject Library
+      description: >-
+        One topic of one of the learner's subjects (docs/curriculum-cbc.md, phase 4): its outcomes in the active
+        curriculum version, with verified false until the outcomes come from a syllabus Maple holds; the class's
+        recorded lessons on it; the catalogue items the curriculum review placed on it that the learner may see,
+        each with its review's status (unverified when nobody has reviewed it), the parts mapped here and the
+        outcomes they cover, aligned first and legacy last; and the parts of published past papers mapped to it,
+        with the paper's label. An item a reviewer has mapped sits where its mappings say, not under the
+        catalogue's one topic. Misclassified and archived resources are never shown. 404 when the subject isn't
+        one of theirs or the topic isn't the subject's. Learners only.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: topic, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The topic
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerTopicPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/video-lessons/:
     get:
       summary: The signed-in learner's video lessons
@@ -2162,6 +2184,29 @@ paths:
       responses:
         "204": { description: Removed }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/library/items/{id}/related/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: Items that share an outcome or topic with one the person can see (up to 12)
+      description: >-
+        Where each item sits in the curriculum is its curriculum review mappings or, for one no reviewer has
+        mapped, the catalogue's one topic (docs/curriculum-cbc.md, phase 4). The items the person may see that
+        share the most outcomes come first, then those sharing the most topics; misclassified and archived items
+        are left out. Empty when the item sits nowhere.
+      responses:
+        "200":
+          description: "{count, next, previous, results: LibraryItem[]}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  results: { type: array, items: { $ref: "#/components/schemas/LibraryItem" } }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/library/items/{id}/highlights/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
@@ -4029,6 +4074,90 @@ components:
               duration_seconds: { type: integer, format: int32, nullable: true }
               cover: { type: string, nullable: true }
               published_at: { type: string, format: date-time, nullable: true }
+    LearnerTopicPage:
+      type: object
+      required: [subject, topic, outcomes, verified, lessons, resources, questions]
+      properties:
+        subject: { $ref: "#/components/schemas/LearnerSubject" }
+        topic:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+        outcomes:
+          type: array
+          items:
+            type: object
+            required: [id, description, code]
+            properties:
+              id: { type: integer, format: int64 }
+              description: { type: string }
+              code: { type: string, description: "The outcome's code, or empty without one." }
+        verified: { type: boolean, description: "Whether the outcomes come from a syllabus Maple holds; false until the NCDC syllabuses are imported." }
+        lessons:
+          type: array
+          items:
+            type: object
+            required: [id, title, topic, seconds, done]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              topic: { type: integer, format: int64, nullable: true }
+              seconds: { type: integer, format: int64 }
+              done: { type: boolean }
+        resources:
+          type: array
+          items:
+            type: object
+            required: [id, title, description, content_type, topic, topic_name, duration_seconds, cover, published_at, alignment, parts, outcomes]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              content_type: { type: string }
+              topic: { type: integer, format: int64, nullable: true }
+              topic_name: { type: string }
+              duration_seconds: { type: integer, format: int32, nullable: true }
+              cover: { type: string, nullable: true }
+              published_at: { type: string, format: date-time, nullable: true }
+              alignment:
+                type: string
+                description: The review's status; never misclassified or archived here.
+                enum: [aligned, partially_aligned, supplementary, legacy, unverified]
+              parts:
+                type: array
+                description: The parts a reviewer mapped to the topic; empty for an item only the catalogue files here.
+                items:
+                  type: object
+                  required: [kind, label, pages]
+                  properties:
+                    kind: { type: string, enum: [whole, chapter, section, question] }
+                    label: { type: string }
+                    pages: { type: string }
+              outcomes: { type: array, description: "The topic's outcomes the mapped parts cover.", items: { type: integer, format: int64 } }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [id, paper, kind, label, pages, marks, outcomes]
+            properties:
+              id: { type: integer, format: int64 }
+              paper:
+                type: object
+                required: [board, subject, year, title, exam, label]
+                properties:
+                  board: { type: string }
+                  subject: { type: string }
+                  year: { type: integer }
+                  title: { type: string }
+                  exam: { type: string }
+                  label: { $ref: "#/components/schemas/PaperLabel" }
+              kind: { type: string, enum: [whole, chapter, section, question] }
+              label: { type: string }
+              pages: { type: string }
+              marks: { type: integer, nullable: true }
+              outcomes: { type: array, items: { type: integer, format: int64 } }
     LearnerVideoLessons:
       type: object
       required: [hero, lessons]
@@ -4057,7 +4186,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions, saved]
+            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions, saved, label]
             properties:
               id: { type: integer, format: int64 }
               board: { type: string }
@@ -4071,6 +4200,7 @@ components:
               minutes: { type: integer }
               questions: { type: integer }
               saved: { type: boolean, description: Whether the signed-in learner saved the paper. }
+              label: { $ref: "#/components/schemas/PaperLabel" }
     PracticeAttempt:
       type: object
       required: [id, paper_id, title, answered, correct, total, percent, completed, at]

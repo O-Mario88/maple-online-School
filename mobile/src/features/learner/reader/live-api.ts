@@ -1,7 +1,8 @@
 /**
  * One library item for the book reader: the item (GET /api/v1/library/items/{id}/), the learner's
- * progress on it (GET …/progress/), and the library list for related resources. The list is optional:
- * without it the side panel simply lists nothing.
+ * progress on it (GET …/progress/), the items the curriculum review places beside it (GET …/related/) and
+ * the library list, whose same-subject items stand in when nothing is placed beside it. Both are optional:
+ * without them the side panel simply lists nothing.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -37,10 +38,19 @@ export function useLiveBook(id: string): { pending: boolean; error: Error | null
       return data;
     },
   });
+  const related = useQuery({
+    queryKey: ['library', 'related', id],
+    enabled: item.isSuccess,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/library/items/{id}/related/', { params: { path: { id } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load related resources.'));
+      return data.results;
+    },
+  });
   const library = useLibrary('');
   const book = useMemo(
-    () => (item.data && progress.data ? liveBookFrom({ item: item.data, progress: progress.data, library: library.data ?? [], apiBase: API_URL }) : null),
-    [item.data, progress.data, library.data],
+    () => (item.data && progress.data ? liveBookFrom({ item: item.data, progress: progress.data, library: library.data ?? [], related: related.data, apiBase: API_URL }) : null),
+    [item.data, progress.data, library.data, related.data],
   );
   return {
     pending: item.isPending || progress.isPending,

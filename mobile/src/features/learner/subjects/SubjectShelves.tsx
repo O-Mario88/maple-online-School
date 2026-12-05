@@ -3,7 +3,7 @@
  * subject and class, opened in its reader; past papers are the past papers page's own papers of the class's
  * exam in the subject, opened in its exam simulator; videos are the class's recorded lessons (the lesson
  * player) and the library's videos, with the Video Lessons page a tap away; and the Topic Explorer lists the
- * curriculum's topics with what is on each.
+ * curriculum's topics with what is on each, each opening its topic workspace.
  */
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -16,6 +16,7 @@ import type { IconName } from '@/lib/icons';
 import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
 import { BookCard, FileTile, Heading, LessonRow, PaperRow, ResourceRow, RowList } from './SubjectParts';
 import { openResource } from './subjects-api';
+import { TopicWorkspace } from './TopicWorkspace';
 
 export interface PapersState {
   papers: readonly PracticePaper[];
@@ -168,21 +169,7 @@ function TopicExplorer({ page, topic, progress }: { page: SubjectPage; topic: nu
   if (page.topics.length === 0) return <Type role="bodySecondary">The curriculum lists no topics for this subject and class yet.</Type>;
   if (topic !== null) {
     const name = page.topics.find((t) => t.id === topic)?.name ?? '';
-    const on = onTopic(page, topic);
-    return (
-      <View style={st.stack}>
-        <Heading icon="target" title={name} action={<Button label="All topics" variant="tertiary" size="compact" onPress={() => router.setParams({ topic: undefined })} />} />
-        {on.lessons.length + on.resources.length === 0 ? <Type role="bodySecondary">Nothing on this topic yet.</Type> : null}
-        {on.lessons.length > 0 ? (
-          <RowList>
-            {on.lessons.map((l) => (
-              <LessonRow key={l.id} lesson={l} />
-            ))}
-          </RowList>
-        ) : null}
-        {on.resources.length > 0 ? <Items title="Resources" icon="layers" items={on.resources} progress={progress} empty="" /> : null}
-      </View>
-    );
+    return <TopicWorkspace subjectKey={page.subject.key} topic={topic} name={name} progress={progress} />;
   }
   return (
     <RowList>

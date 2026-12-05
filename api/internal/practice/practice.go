@@ -47,6 +47,8 @@ type Summary struct {
 	Questions   int    `json:"questions"`
 	// Saved is whether the signed-in learner saved the paper.
 	Saved bool `json:"saved"`
+	// Label is what kind of paper its sitting is, as the curriculum review labelled the past paper.
+	Label string `json:"label"`
 }
 
 // Paper is GET /api/v1/learner/practice-papers/{id}/.
@@ -134,7 +136,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		papers = append(papers, Summary{
 			ID: p.ID, Board: p.Board, Subject: p.Subject, Year: int(p.Year), Paper: p.Paper, Exam: p.Exam,
 			SubjectName: p.SubjectName, Title: Title(p.Exam, p.SubjectName, int(p.Year), p.Paper), Section: p.Section,
-			Minutes: int(p.Minutes), Questions: int(p.Questions), Saved: p.Saved,
+			Minutes: int(p.Minutes), Questions: int(p.Questions), Saved: p.Saved, Label: p.Label,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, List{Papers: papers})

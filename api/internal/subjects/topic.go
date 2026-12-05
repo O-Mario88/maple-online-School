@@ -1,0 +1,202 @@
+package subjects
+
+// The topic workspace (GET /api/v1/learner/subjects/{key}/topics/{topic}/, docs/curriculum-cbc.md phase 4): one
+// topic of a learner's subject with its outcomes, its lessons, the catalogue items the curriculum review placed on
+// it and the past paper questions mapped to it. Who may see an item is the library's to decide; misclassified and
+// archived resources are never shown; nothing counts as aligned until a reviewer says so.
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/library"
+)
+
+// outcomesVerified says whether a topic's outcomes come from a syllabus Maple holds. None does until the NCDC
+// syllabuses are imported (phase 2b), which records it for each outcome.
+const outcomesVerified = false
+
+// alignmentRank orders a topic's resources: reviewed and aligned first, legacy last.
+var alignmentRank = map[string]int{"aligned": 0, "partially_aligned": 1, "supplementary": 2, "unverified": 3, "legacy": 4}
+
+var topicPattern = regexp.MustCompile(`^[1-9][0-9]{0,17}$`)
+
+// Outcome is one of a topic's outcomes.
+type Outcome struct {
+	ID          int64  `json:"id"`
+	Description string `json:"description"`
+	Code        string `json:"code"`
+}
+
+// Part is the part of a resource a reviewer placed on the topic: a chapter, section or question, or the whole.
+type Part struct {
+	Kind  string `json:"kind"`
+	Label string `json:"label"`
+	Pages string `json:"pages"`
+}
+
+// TopicResource is a catalogue item on the topic, with its review's status, the parts placed here and the
+// topic's outcomes they cover. One the catalogue files here that no reviewer has mapped has no parts.
+type TopicResource struct {
+	Resource
+	Alignment string  `json:"alignment"`
+	Parts     []Part  `json:"parts"`
+	Outcomes  []int64 `json:"outcomes"`
+}
+
+// QuestionPaper is the past paper a question comes from; Label is what kind of paper it is.
+type QuestionPaper struct {
+	Board   string `json:"board"`
+	Subject string `json:"subject"`
+	Year    int32  `json:"year"`
+	Title   string `json:"title"`
+	Exam    string `json:"exam"`
+	Label   string `json:"label"`
+}
+
+// Question is a part of a past paper mapped to the topic.
+type Question struct {
+	ID       int64         `json:"id"`
+	Paper    QuestionPaper `json:"paper"`
+	Kind     string        `json:"kind"`
+	Label    string        `json:"label"`
+	Pages    string        `json:"pages"`
+	Marks    *int32        `json:"marks"`
+	Outcomes []int64       `json:"outcomes"`
+}
+
+// TopicPage is GET /api/v1/learner/subjects/{key}/topics/{topic}/.
+type TopicPage struct {
+	Subject   Subject         `json:"subject"`
+	Topic     Topic           `json:"topic"`
+	Outcomes  []Outcome       `json:"outcomes"`
+	Verified  bool            `json:"verified"`
+	Lessons   []Lesson        `json:"lessons"`
+	Resources []TopicResource `json:"resources"`
+	Questions []Question      `json:"questions"`
+}
+
+func (h *Handler) topic(w http.ResponseWriter, r *http.Request) {
+	user, viewer, s, ok := h.ownSubject(w, r)
+	if !ok {
+		return
+	}
+	raw := chi.URLParam(r, "topic")
+	if !topicPattern.MatchString(raw) {
+		notFound(w)
+		return
+	}
+	id, _ := strconv.ParseInt(raw, 10, 64)
+	topics, err := h.topics(r.Context(), s)
+	if err != nil {
+		serverError(w, "topic", err)
+		return
+	}
+	i := slices.IndexFunc(topics, func(t Topic) bool { return t.ID == id })
+	if i < 0 {
+		notFound(w)
+		return
+	}
+	page, err := h.topicPage(r.Context(), user, viewer, s, topics[i])
+	if err != nil {
+		serverError(w, "topic page", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, page)
+}
+
+func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.Viewer, s Subject, t Topic) (TopicPage, error) {
+	p := TopicPage{Subject: s, Topic: t, Verified: outcomesVerified, Outcomes: []Outcome{}, Lessons: []Lesson{}}
+	outcomes, err := h.q.TopicOutcomes(ctx, t.ID)
+	if err != nil {
+		return p, fmt.Errorf("outcomes: %w", err)
+	}
+	for _, o := range outcomes {
+		p.Outcomes = append(p.Outcomes, Outcome{ID: o.ID, Description: o.Description, Code: o.Code})
+	}
+	lessons, err := h.lessons(ctx, user.ID, s)
+	if err != nil {
+		return p, err
+	}
+	for _, l := range lessons {
+		if l.Topic != nil && *l.Topic == t.ID {
+			p.Lessons = append(p.Lessons, l)
+		}
+	}
+	if p.Resources, err = h.topicResources(ctx, v, t.ID); err != nil {
+		return p, err
+	}
+	if p.Questions, err = h.topicQuestions(ctx, t.ID); err != nil {
+		return p, err
+	}
+	return p, nil
+}
+
+// topicResources is the items placed on the topic that the learner may see, in the catalogue's order within each
+// status, each item once with every part placed here.
+func (h *Handler) topicResources(ctx context.Context, v library.Viewer, topic int64) ([]TopicResource, error) {
+	rows, err := h.q.TopicItemPlacements(ctx, pgtype.Int8{Int64: topic, Valid: true})
+	if err != nil {
+		return nil, fmt.Errorf("placements: %w", err)
+	}
+	placed := map[string]*TopicResource{}
+	ids := []string{}
+	for _, row := range rows {
+		tr, seen := placed[row.ItemID]
+		if !seen {
+			tr = &TopicResource{Alignment: row.Status, Parts: []Part{}, Outcomes: []int64{}}
+			placed[row.ItemID] = tr
+			ids = append(ids, row.ItemID)
+		}
+		if row.MappingID != 0 {
+			tr.Parts = append(tr.Parts, Part{Kind: row.PartKind, Label: row.PartLabel, Pages: row.Pages})
+		}
+		for _, o := range row.Outcomes {
+			if !slices.Contains(tr.Outcomes, o) {
+				tr.Outcomes = append(tr.Outcomes, o)
+			}
+		}
+	}
+	out := []TopicResource{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	items, _, err := h.catalogue.List(ctx, v, library.Filter{IDs: ids}, httpx.Page{Number: 1, Limit: maxResources})
+	if err != nil {
+		return nil, fmt.Errorf("topic resources: %w", err)
+	}
+	for _, it := range items {
+		tr := *placed[it.ID]
+		tr.Resource = resourceOf(it)
+		out = append(out, tr)
+	}
+	slices.SortStableFunc(out, func(a, b TopicResource) int { return alignmentRank[a.Alignment] - alignmentRank[b.Alignment] })
+	return out, nil
+}
+
+func (h *Handler) topicQuestions(ctx context.Context, topic int64) ([]Question, error) {
+	rows, err := h.q.TopicPaperQuestions(ctx, pgtype.Int8{Int64: topic, Valid: true})
+	if err != nil {
+		return nil, fmt.Errorf("questions: %w", err)
+	}
+	out := make([]Question, 0, len(rows))
+	for _, row := range rows {
+		q := Question{ID: row.ID, Kind: row.PartKind, Label: row.PartLabel, Pages: row.Pages, Outcomes: row.Outcomes,
+			Paper: QuestionPaper{Board: row.Board, Subject: row.Subject, Year: row.Year, Title: row.Title, Exam: row.Exam, Label: row.PaperLabel}}
+		if row.Marks.Valid {
+			marks := row.Marks.Int32
+			q.Marks = &marks
+		}
+		out = append(out, q)
+	}
+	return out, nil
+}

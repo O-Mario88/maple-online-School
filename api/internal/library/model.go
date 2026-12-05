@@ -143,6 +143,8 @@ type Filter struct {
 	Search, ContentType, Status *string
 	Subject, Topic, ClassLevel  *int64
 	MineOnly                    bool
+	// IDs, when not nil, keeps only these items (an id that isn't a UUID matches nothing).
+	IDs []string
 }
 
 // field is a JSON value that may be absent, null, or set, so PATCH can clear it.

@@ -53,6 +53,7 @@ type Store interface {
 	Highlights(ctx context.Context, user int64, item pgtype.UUID) ([]Highlight, error)
 	AddHighlight(ctx context.Context, user int64, item pgtype.UUID, h Highlight) (Highlight, error)
 	DeleteHighlight(ctx context.Context, user int64, highlight pgtype.UUID) error
+	Related(ctx context.Context, v Viewer, item pgtype.UUID) ([]Item, error)
 }
 
 // Handler serves the library.
@@ -87,6 +88,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(itemsPrefix+"{id}/file/", h.putFile)
 		h.mountNotes(r)
 		h.mountHighlights(r)
+		h.mountRelated(r)
 	})
 	// The signed link is the key to a file, so a browser can open it without a session.
 	r.Get(itemsPrefix+"{id}/file/", h.serveFile)

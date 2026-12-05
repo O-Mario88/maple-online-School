@@ -105,6 +105,15 @@ describe('a library item as the reader draws it', () => {
     expect(book.related[0]).toEqual({ id: 'maps', title: 'Maps', meta: 'Notes  •  Primary 6', icon: 'notes' });
   });
 
+  test('related resources: those the curriculum review places beside it come first, in their order', () => {
+    const library = [item('env'), item('c1'), item('c2')];
+    const curriculum = [item('far', { title: 'Shares two outcomes', subject_name: 'Geography' }), item('near')];
+    const book = liveBookFrom({ item: item('env'), progress: progress(), library, related: curriculum, ...bases });
+    expect(book.related.map((r) => r.id)).toEqual(['far', 'near']);
+    const none = liveBookFrom({ item: item('env'), progress: progress(), library, related: [], ...bases });
+    expect(none.related.map((r) => r.id)).toEqual(['c1', 'c2']);
+  });
+
   test('an item on no subject has no related resources', () => {
     const library = [item('a', { subject_name: '' }), item('b', { subject_name: '' })];
     expect(liveBookFrom({ item: library[0], progress: progress(), library, ...bases }).related).toEqual([]);

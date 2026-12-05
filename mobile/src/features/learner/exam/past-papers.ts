@@ -5,6 +5,7 @@
  * mark, so a paper's marks are its question count. Downloads wait for Premium's offline learning.
  */
 import type { components } from '@/lib/api/schema';
+import { paperKind } from '@/lib/curriculum/alignment';
 import type { IconName } from '@/lib/icons';
 
 type ApiSummary = components['schemas']['PracticePaperList']['papers'][number];
@@ -21,6 +22,8 @@ export interface PastPaperRow {
   board: string;
   /** Whether the learner saved it. */
   saved: boolean;
+  /** What kind of paper its sitting is, once the curriculum review labelled it ("Official UNEB"); null before. */
+  kind: string | null;
 }
 
 /** What the learner has narrowed the list to; null is All. */
@@ -60,6 +63,7 @@ export function pastPaperRows(papers: readonly ApiSummary[]): PastPaperRow[] {
     marks: p.questions,
     board: boardOf(p.board),
     saved: p.saved,
+    kind: paperKind(p.label),
   }));
 }
 

@@ -382,6 +382,7 @@ WHERE (i.uploaded_by_id = $1
   AND ($10::bigint IS NULL OR i.class_level_id = $10)
   AND ($11::text IS NULL OR i.publication_status = $11)
   AND (NOT $12::boolean OR i.uploaded_by_id = $1)
+  AND ($13::uuid[] IS NULL OR i.id = ANY($13::uuid[]))
 `
 
 type CountLibraryItemsParams struct {
@@ -397,6 +398,7 @@ type CountLibraryItemsParams struct {
 	ClassLevelID  pgtype.Int8
 	Status        pgtype.Text
 	MineOnly      bool
+	Ids           []pgtype.UUID
 }
 
 func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsParams) (int64, error) {
@@ -413,6 +415,7 @@ func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsPa
 		arg.ClassLevelID,
 		arg.Status,
 		arg.MineOnly,
+		arg.Ids,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -472,6 +475,75 @@ func (q *Queries) CreateLibraryItem(ctx context.Context, arg CreateLibraryItemPa
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const curriculumRelatedItems = `-- name: CurriculumRelatedItems :many
+WITH mine AS (
+    SELECT m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id = $2::uuid AND m.topic_id IS NOT NULL
+    UNION
+    SELECT i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id = $2::uuid AND i.topic_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+), theirs AS (
+    SELECT m.content_item_id AS item_id, m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id IS NOT NULL AND m.content_item_id <> $2::uuid
+      AND (m.topic_id IN (SELECT topic_id FROM mine) OR mc.competency_id IN (SELECT competency_id FROM mine))
+    UNION ALL
+    SELECT i.id, i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id <> $2::uuid AND i.topic_id IN (SELECT topic_id FROM mine)
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+)
+SELECT t.item_id::text AS item_id,
+       count(DISTINCT t.competency_id) FILTER (WHERE t.competency_id IN (SELECT competency_id FROM mine))::bigint AS outcomes,
+       count(DISTINCT t.topic_id) FILTER (WHERE t.topic_id IN (SELECT topic_id FROM mine))::bigint AS topics
+FROM theirs t
+LEFT JOIN resource_alignments a ON a.content_item_id = t.item_id
+WHERE COALESCE(a.status, 'unverified') NOT IN ('misclassified', 'archived')
+GROUP BY t.item_id
+ORDER BY outcomes DESC, topics DESC, t.item_id
+LIMIT $1
+`
+
+type CurriculumRelatedItemsParams struct {
+	PageLimit int32
+	ItemID    pgtype.UUID
+}
+
+type CurriculumRelatedItemsRow struct {
+	ItemID   string
+	Outcomes int64
+	Topics   int64
+}
+
+// Other catalogue items that share an outcome or a topic with an item (docs/curriculum-cbc.md phase 4): where each
+// sits is its curriculum review mappings or, for an item no reviewer has mapped, the catalogue's one topic. Most
+// shared outcomes first, then most shared topics; misclassified and archived items are left out. Who may see them
+// is the caller's to decide.
+func (q *Queries) CurriculumRelatedItems(ctx context.Context, arg CurriculumRelatedItemsParams) ([]CurriculumRelatedItemsRow, error) {
+	rows, err := q.db.Query(ctx, curriculumRelatedItems, arg.PageLimit, arg.ItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CurriculumRelatedItemsRow{}
+	for rows.Next() {
+		var i CurriculumRelatedItemsRow
+		if err := rows.Scan(&i.ItemID, &i.Outcomes, &i.Topics); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deactivateClassAssignments = `-- name: DeactivateClassAssignments :exec
@@ -932,8 +1004,9 @@ WHERE (i.uploaded_by_id = $1
   AND ($10::bigint IS NULL OR i.class_level_id = $10)
   AND ($11::text IS NULL OR i.publication_status = $11)
   AND (NOT $12::boolean OR i.uploaded_by_id = $1)
+  AND ($13::uuid[] IS NULL OR i.id = ANY($13::uuid[]))
 ORDER BY i.is_featured DESC, i.published_at DESC NULLS LAST, i.created_at DESC, i.id
-LIMIT $14 OFFSET $13
+LIMIT $15 OFFSET $14
 `
 
 type ListLibraryItemsParams struct {
@@ -949,6 +1022,7 @@ type ListLibraryItemsParams struct {
 	ClassLevelID  pgtype.Int8
 	Status        pgtype.Text
 	MineOnly      bool
+	Ids           []pgtype.UUID
 	PageOffset    int32
 	PageLimit     int32
 }
@@ -997,6 +1071,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 		arg.ClassLevelID,
 		arg.Status,
 		arg.MineOnly,
+		arg.Ids,
 		arg.PageOffset,
 		arg.PageLimit,
 	)

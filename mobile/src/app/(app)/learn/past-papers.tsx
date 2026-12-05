@@ -52,7 +52,7 @@ function status(papers: { isPending: boolean; error: Error | null; data?: unknow
 /** The design preview: the sample papers, saved on this screen only, and the sample record. */
 function SamplePastPapers({ m }: { m: MockData }) {
   const [saved, setSaved] = useState<readonly string[]>(m.learner.savedPastPapers);
-  const rows = m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: p.board, saved: saved.includes(p.id) }));
+  const rows = m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: p.board, saved: saved.includes(p.id), kind: null }));
   const onSave = (row: PastPaperRow) => setSaved((was) => (row.saved ? was.filter((id) => id !== row.id) : [...was, row.id]));
   return (
     <>

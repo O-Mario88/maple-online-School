@@ -92,7 +92,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 2a. Framework foundation | §3–8, 10, 14–18, 49, 69 | Lower Secondary as a versioned curriculum with its source; Key Learning Outcomes, generic skills, values (not assessed) and cross-cutting issues with pages; S1–S2 and S3–S4 elective rules and groups; time allocations; the learner's subjects checked by the server; the curriculum page and set-up showing them | Built 2026-12-05 (§6) |
 | 2b. Syllabus import | §12–14, 83 | Subtopics, competencies and learning outcomes per class and subject, each with source, page, verification status, reviewer and date; an import a platform admin runs from a verified syllabus | Waits for the syllabuses (§3) |
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
-| 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | After 3 |
+| 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels. The Activities of Integration and Project Work tabs wait for phase 5's records; moving the sample reader waits for a decision |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | After 4; official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
@@ -188,11 +188,67 @@ them. Only Maple's platform admins (role `admin`) review; everyone else gets 403
 ### Left for later phases
 
 - Learners do not see statuses, labels or mappings yet: related resources by shared outcome and paper labels on the
-  Past Papers page are phase 4; the coverage matrix and content queue built from mappings are phase 7.
+  Past Papers page are phase 4 (built, §8); the coverage matrix and content queue built from mappings are phase 7.
 - Teachers proposing mappings for a reviewer, and school-level review, are phase 6.
 - Topics and outcomes to map to come from the syllabuses (phase 2b); until then most mappings stop at the subject.
 
-## 8. Held, and why
+## 8. Phase 4: what this change builds
+
+What the curriculum review decided, put in front of learners where they already study. Nothing is shown as aligned
+unless a reviewer said so, misclassified and archived resources are never shown, and who may see a resource stays the
+library's rule. No migration: it reads phase 3's tables.
+
+1. **The topic workspace.** `GET /api/v1/learner/subjects/{key}/topics/{topic}/` (`internal/subjects/topic.go`,
+   `db/queries/topic_workspace.sql`; OpenAPI `LearnerTopicPage`), for the learner's own subjects only:
+   - the topic's outcomes in the active curriculum version, with `verified: false` until the outcomes come from a
+     syllabus Maple holds (phase 2b records that per outcome);
+   - the class's recorded lessons on the topic;
+   - the catalogue items placed on it that the learner may see: those a reviewer mapped to it (with the chapter,
+     section or question, its pages and the outcomes it covers), and those the catalogue files under it that no
+     reviewer has mapped anywhere. A reviewer's mappings replace the catalogue's one topic. Each carries its review's
+     status, unverified without one, and they come aligned first and legacy last;
+   - the parts of published past papers mapped to it, newest paper first, with the paper's label.
+
+   In the app the Topic Explorer tab opens a topic as this workspace (`TopicWorkspace.tsx`, `topic-workspace.ts`):
+   the outcomes under *Awaiting verification* ("Maple has not yet checked these against the NCDC syllabus"), the
+   lessons, the resources with a badge for what the reviewer decided (Matches the curriculum, Covers part of the
+   topic, Extra practice, Older syllabus; none while unreviewed), their parts and coverage ("Covers 1 of 2
+   outcomes"), and the past paper questions, each opening its paper's page with the paper's label beside it.
+2. **Related resources by shared outcome.** `GET /api/v1/library/items/{id}/related/` (`internal/library/related.go`,
+   `CurriculumRelatedItems`): up to 12 items the reader may see that share the most outcomes, then the most topics,
+   with the item, by the same placements. The library's list gained an id filter so the ranking goes through its
+   one visibility rule. The reader's Related Resources lists them first and falls back to the item's subject when
+   the item sits nowhere.
+3. **Paper labels for learners.** The practice papers list carries the label the review gave its sitting's past
+   paper (same board, subject and year), and the Past Papers page, the Subject Library's Past Papers tab and the
+   topic workspace show it once a reviewer has labelled it (*Official UNEB*, *CBC paper*, …); an unclassified paper
+   shows nothing.
+4. **The design build** answers the topic address with the sample's own lessons and books, unreviewed and with no
+   outcomes or questions, and gives its practice papers no label.
+
+### Checks
+
+- Go: `topic_integration_test.go` (outcomes, lessons, resources placed by mapping or by the catalogue's topic in
+  order, misclassified and unseen ones left out, past paper questions without unpublished or archived papers; only
+  the learner's own subject's topics), `library_related_integration_test.go` (shared outcomes before a shared topic;
+  never misclassified, unseen or unrelated items; nothing for an item the reader may not see),
+  `practice_integration_test.go` (a practice paper carries its sitting's label).
+- Apps: `topic-workspace.test.ts` (badges, pages, parts, coverage, question lines, the paper's page),
+  `alignment.test.ts` (`paperKind`), `past-papers.test.ts` (rows carry the kind), `live-book.test.ts` (curriculum
+  related first, the subject as fallback).
+
+### Left for later phases
+
+- **Activities of Integration and Project Work tabs** stay hidden: Maple has no activity or project records to show
+  until phase 5 builds them, and their rules wait for NCDC and UNEB guidance (§3).
+- **The design build's sample reader** still draws its own reader. Moving it to the new reader needs the mock API to
+  answer the library item, its file, highlights, notes, bookmarks and progress, with a sample PDF; that waits for
+  Edwin's go-ahead.
+- The Topic Explorer's list still counts each topic's lessons and catalogue items by the catalogue's topic; the
+  workspace itself follows the review's mappings.
+- Outcome-level progress for a learner (evidence, not activity) is phase 7.
+
+## 9. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
 - UCE weightings, Activity of Integration frequency and project rules: no UNEB or NCDC assessment guidance is held.

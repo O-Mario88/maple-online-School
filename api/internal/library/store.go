@@ -81,10 +81,11 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 	if f.Search != nil {
 		search = pgtype.Text{String: "%" + likeEscape(*f.Search) + "%", Valid: true}
 	}
+	ids := uuids(f.IDs)
 	count, err := s.q.CountLibraryItems(ctx, dbgen.CountLibraryItemsParams{
 		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
 		Search: search, ContentType: text(f.ContentType), SubjectID: id(f.Subject), TopicID: id(f.Topic),
-		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly,
+		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly, Ids: ids,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count items: %w", err)
@@ -92,7 +93,7 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 	rows, err := s.q.ListLibraryItems(ctx, dbgen.ListLibraryItemsParams{
 		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
 		Search: search, ContentType: text(f.ContentType), SubjectID: id(f.Subject), TopicID: id(f.Topic),
-		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly,
+		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly, Ids: ids,
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {
@@ -272,6 +273,21 @@ func parseID(s string) (pgtype.UUID, error) {
 		return u, ErrNotFound
 	}
 	return u, nil
+}
+
+// uuids is the filter's ids as UUIDs: nil (no filter) for nil, and never nil otherwise, so an empty or
+// unreadable list matches nothing rather than everything.
+func uuids(ids []string) []pgtype.UUID {
+	if ids == nil {
+		return nil
+	}
+	out := make([]pgtype.UUID, 0, len(ids))
+	for _, s := range ids {
+		if u, err := parseID(s); err == nil {
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 func uuidString(u pgtype.UUID) string {

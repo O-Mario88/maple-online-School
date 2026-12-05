@@ -137,6 +137,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathLibrary, h.library)
 		r.Get(pathLibrary+"{key}/", h.subject)
+		r.Get(pathLibrary+"{key}/topics/{topic}/", h.topic)
 	})
 }
 
@@ -157,33 +158,41 @@ func (h *Handler) library(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) subject(w http.ResponseWriter, r *http.Request) {
-	user, ok := learner(w, r)
+	user, viewer, s, ok := h.ownSubject(w, r)
 	if !ok {
 		return
+	}
+	page, err := h.page(r.Context(), user, viewer, s)
+	if err != nil {
+		serverError(w, "subject page", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, page)
+}
+
+// ownSubject is the signed-in learner and the subject of theirs the address names; it has answered otherwise.
+func (h *Handler) ownSubject(w http.ResponseWriter, r *http.Request) (identity.User, library.Viewer, Subject, bool) {
+	user, ok := learner(w, r)
+	if !ok {
+		return user, library.Viewer{}, Subject{}, false
 	}
 	key := chi.URLParam(r, "key")
 	if !keyPattern.MatchString(key) {
 		notFound(w)
-		return
+		return user, library.Viewer{}, Subject{}, false
 	}
 	lib, viewer, err := h.build(r.Context(), user, false)
 	if err != nil {
 		serverError(w, "subject", err)
-		return
+		return user, viewer, Subject{}, false
 	}
 	for _, s := range lib.Subjects {
-		if s.Key != key {
-			continue
+		if s.Key == key {
+			return user, viewer, s, true
 		}
-		page, err := h.page(r.Context(), user, viewer, s)
-		if err != nil {
-			serverError(w, "subject page", err)
-			return
-		}
-		httpx.WriteJSON(w, http.StatusOK, page)
-		return
 	}
 	notFound(w)
+	return user, viewer, Subject{}, false
 }
 
 // build is the learner's context and subjects; with counts, each subject's catalogue items they may see.
@@ -354,11 +363,14 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 	}
 	p.Subject.Resources, p.Subject.Kinds = n, kindsOf(items)
 	for _, it := range items {
-		p.Resources = append(p.Resources, Resource{ID: it.ID, Title: it.Title, Description: it.Description,
-			ContentType: it.ContentType, Topic: it.Topic, TopicName: it.TopicName, Duration: it.DurationSeconds,
-			Cover: it.Cover, PublishedAt: it.PublishedAt})
+		p.Resources = append(p.Resources, resourceOf(it))
 	}
 	return p, nil
+}
+
+func resourceOf(it library.Item) Resource {
+	return Resource{ID: it.ID, Title: it.Title, Description: it.Description, ContentType: it.ContentType, Topic: it.Topic,
+		TopicName: it.TopicName, Duration: it.DurationSeconds, Cover: it.Cover, PublishedAt: it.PublishedAt}
 }
 
 func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {

@@ -94,7 +94,10 @@ export function PaperTable({ rows, onStart, onSave }: ListProps) {
               <Text style={styles.title} numberOfLines={1}>
                 {titleOf(r)}
               </Text>
-              <Text style={styles.subject}>{r.subject}</Text>
+              <View style={styles.subjectLine}>
+                <Text style={styles.subject}>{r.subject}</Text>
+                {r.kind ? <Badge label={r.kind} /> : null}
+              </View>
             </View>
           </View>
           <View style={[styles.cell, { flex: COLUMNS.board }]}>
@@ -131,6 +134,7 @@ export function PaperCards({ rows, onStart, onSave }: ListProps) {
                 <View style={styles.tags}>
                   <Badge label={r.board} tone="accent" />
                   <Badge label={String(r.year)} />
+                  {r.kind ? <Badge label={r.kind} /> : null}
                 </View>
               </View>
             </Tap>
@@ -166,6 +170,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1, gap: Space.xxs },
   title: { ...TypeScale.cardTitle, color: Maple.navy },
   subject: { ...TypeScale.bodySecondary, color: Maple.secondary },
+  subjectLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
   cards: { gap: Space.sm },
   card: { gap: Space.sm, padding: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xs, paddingBottom: Space.sm, borderBottomWidth: 1, borderBottomColor: Maple.border },

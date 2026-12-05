@@ -3833,6 +3833,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/topics/{topic}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A topic workspace in the signed-in learner's Subject Library
+         * @description One topic of one of the learner's subjects (docs/curriculum-cbc.md, phase 4): its outcomes in the active curriculum version, with verified false until the outcomes come from a syllabus Maple holds; the class's recorded lessons on it; the catalogue items the curriculum review placed on it that the learner may see, each with its review's status (unverified when nobody has reviewed it), the parts mapped here and the outcomes they cover, aligned first and legacy last; and the parts of published past papers mapped to it, with the paper's label. An item a reviewer has mapped sits where its mappings say, not under the catalogue's one topic. Misclassified and archived resources are never shown. 404 when the subject isn't one of theirs or the topic isn't the subject's. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    topic: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The topic */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerTopicPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/video-lessons/": {
         parameters: {
             query?: never;
@@ -6526,6 +6571,55 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{id}/related/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Items that share an outcome or topic with one the person can see (up to 12)
+         * @description Where each item sits in the curriculum is its curriculum review mappings or, for one no reviewer has mapped, the catalogue's one topic (docs/curriculum-cbc.md, phase 4). The items the person may see that share the most outcomes come first, then those sharing the most topics; misclassified and archived items are left out. Empty when the item sits nowhere.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {count, next, previous, results: LibraryItem[]} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next?: string | null;
+                            previous?: string | null;
+                            results: components["schemas"]["LibraryItem"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -11658,6 +11752,79 @@ export interface components {
                 published_at: string | null;
             }[];
         };
+        LearnerTopicPage: {
+            subject: components["schemas"]["LearnerSubject"];
+            topic: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            };
+            outcomes: {
+                /** Format: int64 */
+                id: number;
+                description: string;
+                /** @description The outcome's code, or empty without one. */
+                code: string;
+            }[];
+            /** @description Whether the outcomes come from a syllabus Maple holds; false until the NCDC syllabuses are imported. */
+            verified: boolean;
+            lessons: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** Format: int64 */
+                topic: number | null;
+                /** Format: int64 */
+                seconds: number;
+                done: boolean;
+            }[];
+            resources: {
+                id: string;
+                title: string;
+                description: string;
+                content_type: string;
+                /** Format: int64 */
+                topic: number | null;
+                topic_name: string;
+                /** Format: int32 */
+                duration_seconds: number | null;
+                cover: string | null;
+                /** Format: date-time */
+                published_at: string | null;
+                /**
+                 * @description The review's status; never misclassified or archived here.
+                 * @enum {string}
+                 */
+                alignment: "aligned" | "partially_aligned" | "supplementary" | "legacy" | "unverified";
+                /** @description The parts a reviewer mapped to the topic; empty for an item only the catalogue files here. */
+                parts: {
+                    /** @enum {string} */
+                    kind: "whole" | "chapter" | "section" | "question";
+                    label: string;
+                    pages: string;
+                }[];
+                /** @description The topic's outcomes the mapped parts cover. */
+                outcomes: number[];
+            }[];
+            questions: {
+                /** Format: int64 */
+                id: number;
+                paper: {
+                    board: string;
+                    subject: string;
+                    year: number;
+                    title: string;
+                    exam: string;
+                    label: components["schemas"]["PaperLabel"];
+                };
+                /** @enum {string} */
+                kind: "whole" | "chapter" | "section" | "question";
+                label: string;
+                pages: string;
+                marks: number | null;
+                outcomes: number[];
+            }[];
+        };
         LearnerVideoLessons: {
             hero: string | null;
             lessons: {
@@ -11702,6 +11869,7 @@ export interface components {
                 questions: number;
                 /** @description Whether the signed-in learner saved the paper. */
                 saved: boolean;
+                label: components["schemas"]["PaperLabel"];
             }[];
         };
         PracticeAttempt: {

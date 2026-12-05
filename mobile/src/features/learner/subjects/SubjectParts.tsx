@@ -4,18 +4,21 @@
  * openResource, so a book lands in the library's reader, a lesson in the lesson player and a paper in the
  * past papers' exam simulator.
  */
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { iconArt, Image, type Tone } from '@/components/picture';
-import { Badge, Button, Tap, Type } from '@/components/ui';
+import { Badge, type BadgeTone, Button, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
+import { paperKind } from '@/lib/curriculum/alignment';
 import { typeLabel } from '@/lib/library/library';
 
 import { type LibrarySubject, minutes, plural, type PracticePaper, type SubjectLesson, type SubjectResource } from './subject-library';
 import { openResource } from './subjects-api';
+import { paperHref, questionLine, questionTitle, type TopicQuestion } from './topic-workspace';
 
 const TYPE_ICON: Readonly<Record<string, IconName>> = {
   textbook: 'book',
@@ -150,14 +153,19 @@ interface ResourceRowProps {
   detail?: string;
   /** How far the learner has read or watched, 0 to 100, from their saved progress. */
   percent?: number | null;
+  /** A badge beside it, such as what the curriculum review decided, and the words it reads as. */
+  badge?: { label: string; tone: BadgeTone } | null;
 }
 
-export function ResourceRow({ id, title, contentType, detail, percent }: ResourceRowProps) {
+export function ResourceRow({ id, title, contentType, detail, percent, badge }: ResourceRowProps) {
   const type = typeLabel(contentType);
   const done = percent === null || percent === undefined ? '' : `${Math.round(percent)}% done`;
   const line = [type, detail, done].filter(Boolean).join(' · ');
+  const label = [`${title}, ${line}`, badge?.label].filter(Boolean).join(', ');
   return (
-    <Row label={`${title}, ${line}`} hint={contentType === 'video' ? 'Plays the video' : 'Opens it in the reader'} icon={typeIcon(contentType)} title={title} line={line} onPress={() => openResource({ kind: 'item', id })} />
+    <Row label={label} hint={contentType === 'video' ? 'Plays the video' : 'Opens it in the reader'} icon={typeIcon(contentType)} title={title} line={line} onPress={() => openResource({ kind: 'item', id })}>
+      {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+    </Row>
   );
 }
 
@@ -177,9 +185,23 @@ export function paperLine(p: PracticePaper): string {
 
 export function PaperRow({ paper }: { paper: PracticePaper }) {
   const line = paperLine(paper);
+  const kind = paperKind(paper.label);
   return (
-    <Row label={`${paper.title}, Past paper · ${line}`} hint="Opens the paper to practise" icon="doc" title={paper.title} line={line} onPress={() => openResource({ kind: 'paper', id: paper.id })}>
+    <Row label={[`${paper.title}, Past paper · ${line}`, kind].filter(Boolean).join(', ')} hint="Opens the paper to practise" icon="doc" title={paper.title} line={line} onPress={() => openResource({ kind: 'paper', id: paper.id })}>
+      {kind ? <Badge label={kind} tone="neutral" /> : null}
       {paper.saved ? <Badge label="Saved" tone="info" /> : null}
+    </Row>
+  );
+}
+
+/** A past paper question mapped to a topic, opening the paper's own page. */
+export function QuestionRow({ question }: { question: TopicQuestion }) {
+  const title = questionTitle(question.paper);
+  const line = questionLine(question);
+  const kind = paperKind(question.paper.label);
+  return (
+    <Row label={[`${title}, ${line}`, kind].filter(Boolean).join(', ')} hint="Opens the past paper" icon="doc" title={title} line={line} onPress={() => router.push(paperHref(question.paper))}>
+      {kind ? <Badge label={kind} tone="neutral" /> : null}
     </Row>
   );
 }
@@ -198,15 +220,17 @@ function Row({ label, hint, icon, title, line, onPress, children }: RowProps) {
   return (
     <Tap role="link" label={label} hint={hint} onPress={onPress} style={s.row} hoverStyle={s.hover}>
       <ToneTile icon={icon} />
-      <View style={s.grow}>
-        <Type role="label" lines={2}>
-          {title}
-        </Type>
-        <Type role="meta" lines={1}>
-          {line}
-        </Type>
+      <View style={s.rowBody}>
+        <View style={s.rowText}>
+          <Type role="label" lines={2}>
+            {title}
+          </Type>
+          <Type role="meta" lines={1}>
+            {line}
+          </Type>
+        </View>
+        {children ? <View style={s.badges}>{children}</View> : null}
       </View>
-      {children}
       <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} />
     </Tap>
   );
@@ -250,6 +274,9 @@ export function Panel({ title, icon, action, band = false, children }: PanelProp
   );
 }
 
+/** The narrowest a row's title may get before its badges move under it, as on a phone. */
+const ROW_TEXT_MIN = 160;
+
 const s = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: Space.xxs },
   hover: { backgroundColor: Maple.blueSoft },
@@ -267,6 +294,9 @@ const s = StyleSheet.create({
   thumb: { width: 56, height: 72, borderRadius: Radii.control },
   list: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.sm, paddingHorizontal: Space.md, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  rowBody: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Space.sm, rowGap: Space.xs },
+  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: ROW_TEXT_MIN, minWidth: 0, gap: Space.xxs },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   heading: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   panel: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, padding: Space.md, gap: Space.sm, overflow: 'hidden' },
   band: { backgroundColor: Maple.blueSoft, marginTop: -Space.md, marginHorizontal: -Space.md, paddingHorizontal: Space.md, paddingVertical: Space.sm },

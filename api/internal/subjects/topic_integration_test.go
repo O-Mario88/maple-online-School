@@ -1,0 +1,170 @@
+package subjects
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+)
+
+// topicWorld adds to the library world what a topic workspace draws on: an outcome of Fractions, reviews and
+// mappings of catalogue items, and past paper questions mapped to Fractions.
+type topicWorld struct {
+	libraryWorld
+	book, notes, misplaced, hidden string
+	outcome                        int64
+	papers                         []int64
+}
+
+func newTopicWorld(t *testing.T) topicWorld {
+	t.Helper()
+	tw := topicWorld{libraryWorld: newLibraryWorld(t)}
+	l := tw.libraryWorld
+	tw.book, tw.notes, _ = l.catalogue()
+	version := l.scalar(`SELECT id FROM curriculum_curriculumversion WHERE is_active ORDER BY id LIMIT 1`)
+	tw.outcome = l.scalar(`INSERT INTO curriculum_topiccompetency (description, code, curriculum_version_id, topic_id)
+		VALUES ('Adds fractions with the same denominator', 'F1', $1, $2) RETURNING id`, version, l.topics[0])
+	l.scalar(`INSERT INTO curriculum_topiccompetency (description, code, curriculum_version_id, topic_id)
+		VALUES ('Orders decimals', '', $1, $2) RETURNING id`, version, l.topics[1])
+	tw.misplaced = l.item("Filed under Fractions by mistake", "notes", "global", "published", l.maths, l.level, l.topics[0], nil)
+	other := l.w.School("A school the learner isn't in")
+	tw.hidden = l.item("Another school's Fractions notes", "notes", "institution", "published", l.maths, l.level, nil, other)
+
+	review := func(item, status string) {
+		l.exec(`INSERT INTO resource_alignments (content_item_id, curriculum_version_id, status) VALUES ($1::uuid, $2, $3)`, item, version, status)
+	}
+	mapItem := func(item, kind, label, pages string, outcomes ...int64) {
+		id := l.scalar(`INSERT INTO resource_curriculum_mappings (content_item_id, curriculum_version_id, class_level_id, subject_id, topic_id,
+			part_kind, part_label, pages) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+			item, version, l.level, l.maths, l.topics[0], kind, label, pages)
+		for _, o := range outcomes {
+			l.exec(`INSERT INTO resource_mapping_competencies (mapping_id, competency_id) VALUES ($1, $2)`, id, o)
+		}
+	}
+	// The notes are on Decimals in the catalogue, but a reviewer mapped their second chapter to Fractions.
+	review(tw.notes, "partially_aligned")
+	mapItem(tw.notes, "chapter", "Chapter 2: Fractions as decimals", "10-14", tw.outcome)
+	review(tw.misplaced, "misclassified")
+	mapItem(tw.hidden, "whole", "", "")
+
+	paper := func(year int, published bool, label, status string) {
+		id := l.scalar(`INSERT INTO past_papers (board, subject, year, title, board_name, exam, subject_name, level, flag, total_marks,
+			duration, questions, files, formulae, free_question, published, updated_at, paper_label)
+			VALUES ('uneb-uce', $1, $2, 'Mathematics Paper 1', 'UNEB', 'UCE (S4)', 'Mathematics', 'UCE (S4)', '', 100,
+			'2 hours', 10, '', '{}', '{}', $3, now(), $4) RETURNING id`, fmt.Sprintf("topic-test-%d", l.learner), year, published, label)
+		tw.papers = append(tw.papers, id)
+		if status != "" {
+			l.exec(`INSERT INTO resource_alignments (past_paper_id, curriculum_version_id, status) VALUES ($1, $2, $3)`, id, version, status)
+		}
+		m := l.scalar(`INSERT INTO resource_curriculum_mappings (past_paper_id, curriculum_version_id, class_level_id, subject_id, topic_id,
+			part_kind, part_label, pages, marks) VALUES ($1, $2, $3, $4, $5, 'question', 'Question 3', '4', 6) RETURNING id`,
+			id, version, l.level, l.maths, l.topics[0])
+		l.exec(`INSERT INTO resource_mapping_competencies (mapping_id, competency_id) VALUES ($1, $2)`, m, tw.outcome)
+	}
+	paper(2019, true, "legacy", "aligned")
+	paper(2018, false, "legacy", "")
+	paper(2017, true, "unclassified", "archived")
+
+	// Registered after the library world's, so it runs first: the mappings go before their items and topics.
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM past_papers WHERE id = ANY($1)`, tw.papers)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM resource_alignments WHERE content_item_id IN (SELECT id FROM resources_contentitem WHERE subject_id = $1)`, l.maths)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM resource_curriculum_mappings WHERE subject_id = $1`, l.maths)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE topic_id = ANY($1)`, l.topics[:])
+	})
+	return tw
+}
+
+func (tw topicWorld) topicPath(topic int64) string {
+	return fmt.Sprintf("class-%d/topics/%d/", tw.class, topic)
+}
+
+func TestATopicWorkspaceGathersItsOutcomesLessonsResourcesAndPastPaperQuestions(t *testing.T) {
+	tw := newTopicWorld(t)
+
+	code, body := tw.get(tw.learner, tw.topicPath(tw.topics[0]))
+	if code != http.StatusOK {
+		t.Fatalf("GET topic = %d %v", code, body)
+	}
+	if topic, _ := body["topic"].(map[string]any); topic["name"] != "Fractions" {
+		t.Errorf("the topic: %v", body["topic"])
+	}
+	if subject, _ := body["subject"].(map[string]any); subject["key"] != fmt.Sprintf("class-%d", tw.class) {
+		t.Errorf("the subject it belongs to: %v", body["subject"])
+	}
+	outcomes := list(body["outcomes"])
+	if len(outcomes) != 1 || outcomes[0]["description"] != "Adds fractions with the same denominator" || outcomes[0]["code"] != "F1" {
+		t.Errorf("the topic's own outcomes, not Decimals': %v", outcomes)
+	}
+	if body["verified"] != false {
+		t.Errorf("no syllabus is held, so the outcomes await verification: %v", body["verified"])
+	}
+	lessons := list(body["lessons"])
+	if len(lessons) != 1 || lessons[0]["title"] != "Halves and Quarters" {
+		t.Errorf("only the topic's lessons: %v", lessons)
+	}
+
+	resources := list(body["resources"])
+	if len(resources) != 2 {
+		t.Fatalf("the notes mapped here and the book filed here; not the misclassified notes nor another school's: %v", resources)
+	}
+	notes, book := resources[0], resources[1]
+	if notes["id"] != tw.notes || notes["alignment"] != "partially_aligned" {
+		t.Errorf("a reviewed resource comes before an unreviewed one, with its status: %v", notes)
+	}
+	parts := list(notes["parts"])
+	if len(parts) != 1 || parts[0]["kind"] != "chapter" || parts[0]["label"] != "Chapter 2: Fractions as decimals" || parts[0]["pages"] != "10-14" {
+		t.Errorf("the part mapped to the topic: %v", parts)
+	}
+	if covers, _ := notes["outcomes"].([]any); len(covers) != 1 || covers[0] != float64(tw.outcome) {
+		t.Errorf("the outcomes it covers: %v", notes["outcomes"])
+	}
+	if book["id"] != tw.book || book["alignment"] != "unverified" || len(list(book["parts"])) != 0 {
+		t.Errorf("a resource filed under the topic but never reviewed is unverified: %v", book)
+	}
+
+	questions := list(body["questions"])
+	if len(questions) != 1 {
+		t.Fatalf("one question: not an unpublished paper's nor an archived paper's: %v", questions)
+	}
+	q := questions[0]
+	paper, _ := q["paper"].(map[string]any)
+	if paper["year"] != float64(2019) || paper["board"] != "uneb-uce" || paper["label"] != "legacy" || paper["title"] != "Mathematics Paper 1" {
+		t.Errorf("the paper it comes from, with its label: %v", paper)
+	}
+	if q["label"] != "Question 3" || q["pages"] != "4" || q["marks"] != float64(6) {
+		t.Errorf("the question, its page and marks: %v", q)
+	}
+	if covers, _ := q["outcomes"].([]any); len(covers) != 1 {
+		t.Errorf("the outcomes the question tests: %v", q["outcomes"])
+	}
+}
+
+func TestATopicWorkspaceIsOnlyForTheLearnersOwnSubjectsTopics(t *testing.T) {
+	tw := newTopicWorld(t)
+	stranger := tw.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Plants', 1, $1, $2) RETURNING id`, tw.level, tw.science)
+	t.Cleanup(func() {
+		_, _ = tw.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, stranger)
+	})
+
+	if code, body := tw.get(tw.learner, tw.topicPath(stranger)); code != http.StatusNotFound {
+		t.Errorf("another subject's topic is not this subject's: %d %v", code, body)
+	}
+	if code, body := tw.get(tw.learner, fmt.Sprintf("class-%d/topics/x/", tw.class)); code != http.StatusNotFound {
+		t.Errorf("a topic id is a number: %d %v", code, body)
+	}
+	if code, body := tw.get(tw.teacher, tw.topicPath(tw.topics[0])); code != http.StatusForbidden {
+		t.Errorf("the workspace is for learners: %d %v", code, body)
+	}
+	code, body := tw.get(tw.learner, tw.topicPath(tw.topics[1]))
+	if code != http.StatusOK {
+		t.Fatalf("GET Decimals = %d %v", code, body)
+	}
+	if r := list(body["resources"]); len(r) != 0 {
+		t.Errorf("the notes are filed under Decimals but a reviewer mapped them only to Fractions: %v", r)
+	}
+	if q := list(body["questions"]); len(q) != 0 {
+		t.Errorf("no question is mapped to Decimals: %v", q)
+	}
+}

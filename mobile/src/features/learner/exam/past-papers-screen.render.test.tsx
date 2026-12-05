@@ -29,6 +29,7 @@ const mockPaper = (id: number, exam: string, subject: string, year: number, pape
   minutes: 150,
   questions: 40,
   saved,
+  label: 'unclassified',
 });
 
 const attempt = (id: number, paperId: number, title: string, percent: number, completed: boolean, at: string) => ({ id, paper_id: paperId, title, answered: 40, correct: 30, total: 40, percent, completed, at });

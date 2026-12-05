@@ -52,6 +52,7 @@ const paper = (id: number, board: string, slug: string): PracticePaper => ({
   minutes: 60,
   questions: 20,
   saved: false,
+  label: 'unclassified',
 });
 
 const resource = (id: string, content_type: string, topic: number | null = null): SubjectPage['resources'][number] => ({

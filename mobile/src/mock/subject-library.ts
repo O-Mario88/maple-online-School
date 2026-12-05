@@ -1,7 +1,9 @@
 /**
  * The design build's Subject Library (GET /api/v1/learner/subjects/ and /{key}/) for the sample learner,
  * Amina (Primary 6, Kampala Hill School): her Mathematics class, then the other subjects she chose. Lesson
- * and book ids are the sample's, so a card opens the sample lesson player or reader. The past papers
+ * and book ids are the sample's, so a card opens the sample lesson player or reader. A topic
+ * (/{key}/topics/{topic}/) has the sample's lessons and books on it; nobody has reviewed them and the sample
+ * curriculum holds no outcomes, so it shows no alignment, outcome or past paper question. The past papers
  * (GET /api/v1/learner/practice-papers/) are the sample's own past papers, so a subject lists those of the
  * PLE in it.
  */
@@ -79,6 +81,7 @@ const practicePapers = {
     minutes: p.minutes,
     questions: p.questions.length,
     saved: false,
+    label: 'unclassified',
   })),
 };
 
@@ -86,10 +89,27 @@ const practicePapers = {
 export function subjectLibraryResponse(path: string): Response | null {
   if (path === '/api/v1/learner/subjects/') return json(library);
   if (path === '/api/v1/learner/practice-papers/') return json(practicePapers);
+  const topic = /^\/api\/v1\/learner\/subjects\/([a-z]+-\d+)\/topics\/(\d+)\/$/.exec(path);
+  if (topic) return topicResponse(topic[1], Number(topic[2]));
   const key = /^\/api\/v1\/learner\/subjects\/([a-z]+-\d+)\/$/.exec(path)?.[1];
   if (!key) return null;
   const found = SUBJECTS.find((s) => s.key === key);
   if (!found) return json({ detail: "That subject isn't one of yours." }, 404);
   if (found.subject === MATHS) return json(mathsPage);
   return json({ subject: found, topics: [], lessons: [], resources: [] });
+}
+
+/** One of the sample Mathematics class's topics, with its lessons and books and nothing reviewed. */
+function topicResponse(key: string, id: number): Response {
+  const found = mathsPage.topics.find((t) => t.id === id);
+  if (key !== mathsPage.subject.key || !found) return json({ detail: "That subject isn't one of yours." }, 404);
+  return json({
+    subject: mathsPage.subject,
+    topic: found,
+    outcomes: [],
+    verified: false,
+    lessons: mathsPage.lessons.filter((l) => l.topic === id),
+    resources: mathsPage.resources.filter((r) => r.topic === id).map((r) => ({ ...r, alignment: 'unverified', parts: [], outcomes: [] })),
+    questions: [],
+  });
 }

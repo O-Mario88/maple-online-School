@@ -1,7 +1,8 @@
 /**
  * A library item from the API as the book reader draws it: the item's head (cover, title, format, who
  * uploaded it and the learner's progress), the book's pages when Maple holds it as a PDF (or else its
- * web address to open), and other items in its subject.
+ * web address to open), and related items: those sharing its outcomes or topics as the curriculum review placed
+ * them (GET /api/v1/library/items/{id}/related/), or else other items in its subject.
  * The reader's own tools (contents, notes, bookmarks, highlights, search) come from the book and the
  * learner's own records, not from here.
  */
@@ -62,6 +63,8 @@ interface LiveBookSources {
   item: LibraryItem;
   progress: Progress;
   library: readonly LibraryItem[];
+  /** The items sharing its outcomes or topics, most shared first; when there are none, its subject's stand in. */
+  related?: readonly LibraryItem[];
   /** Where the API serves pictures and item files from. */
   apiBase: string;
 }
@@ -86,9 +89,14 @@ function percentOf(p: Progress): number {
   return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
 }
 
-export function liveBookFrom({ item, progress, library, apiBase }: LiveBookSources): LiveBook {
+function relatedTo(item: LibraryItem, library: readonly LibraryItem[], placed: readonly LibraryItem[]): readonly LibraryItem[] {
+  if (placed.length > 0) return placed.slice(0, RELATED);
+  return item.subject_name ? library.filter((i) => i.id !== item.id && i.subject_name === item.subject_name).slice(0, RELATED) : [];
+}
+
+export function liveBookFrom({ item, progress, library, related: placed = [], apiBase }: LiveBookSources): LiveBook {
   const format = typeLabel(item.content_type);
-  const related = item.subject_name ? library.filter((i) => i.id !== item.id && i.subject_name === item.subject_name).slice(0, RELATED) : [];
+  const related = relatedTo(item, library, placed);
   return {
     id: item.id,
     title: item.title,

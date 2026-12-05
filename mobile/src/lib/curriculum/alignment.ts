@@ -91,6 +91,11 @@ export function statusTone(status: AlignmentStatus): BadgeTone {
   }
 }
 
+/** What kind of paper it is, for learners: only once a reviewer labelled it, never "Not yet labelled". */
+export function paperKind(label: PaperLabel): string | null {
+  return label === 'unclassified' ? null : PAPER_LABEL_NAMES[label];
+}
+
 function paperLabelName(label: string): string {
   return PAPER_LABEL_NAMES[label as PaperLabel] ?? label;
 }

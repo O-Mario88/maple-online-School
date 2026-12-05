@@ -280,7 +280,9 @@ const publishedPracticePapers = `-- name: PublishedPracticePapers :many
 
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
-       EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = $1) AS saved
+       EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = $1) AS saved,
+       COALESCE((SELECT pp.paper_label FROM past_papers pp WHERE pp.board = p.board AND pp.subject = p.subject AND pp.year = p.year),
+                'unclassified')::text AS label
 FROM practice_papers p
 WHERE p.published AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id)
 ORDER BY p.year DESC, p.exam, p.subject_name, p.paper
@@ -298,11 +300,13 @@ type PublishedPracticePapersRow struct {
 	Minutes     int32
 	Questions   int64
 	Saved       bool
+	Label       string
 }
 
 // Practice papers for the learner's exam simulator (migration 00044). Only published papers that have
 // questions are offered.
-// Each with whether this learner saved it.
+// Each with whether this learner saved it, and the label the curriculum review gave its sitting's past paper
+// (migration 00052): unclassified when nobody has.
 func (q *Queries) PublishedPracticePapers(ctx context.Context, userID int64) ([]PublishedPracticePapersRow, error) {
 	rows, err := q.db.Query(ctx, publishedPracticePapers, userID)
 	if err != nil {
@@ -324,6 +328,7 @@ func (q *Queries) PublishedPracticePapers(ctx context.Context, userID int64) ([]
 			&i.Minutes,
 			&i.Questions,
 			&i.Saved,
+			&i.Label,
 		); err != nil {
 			return nil, err
 		}
