@@ -1269,6 +1269,38 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/:
+    get:
+      summary: The signed-in learner's Subject Library
+      description: >-
+        The learner's academic context and subjects. The classes they are actively enrolled in come first
+        (key class-{id}), then the subjects of their own set-up from /get-started that no class at the
+        set-up's level covers (key subject-{id}); with neither, context.ready is false. Each subject has
+        the curriculum's topics for it at its class level, the catalogue items for its curriculum subject
+        and class level the learner may see (the library's own rule), its class's recorded lessons (not
+        drafts) and how many of them the learner attended. Learners only.
+      responses:
+        "200":
+          description: The Subject Library
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerSubjectLibrary" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/subjects/{key}/:
+    get:
+      summary: One subject of the signed-in learner's Subject Library
+      description: >-
+        One of the learner's subjects by its key, with its topics in the curriculum's order, its class's
+        recorded lessons (not drafts; done when attended) and up to 200 catalogue items the learner may
+        see. 404 when the subject isn't one of theirs. Learners only.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+      responses:
+        "200":
+          description: The subject
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerSubjectPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/video-lessons/:
     get:
       summary: The signed-in learner's video lessons
@@ -3644,6 +3676,91 @@ components:
                     title: { type: string }
                     seconds: { type: integer, format: int64 }
                     done: { type: boolean }
+    LearnerSubjectLevel:
+      type: object
+      required: [id, name, board]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string, description: The class level's curriculum name, e.g. P5. }
+        board: { type: string, description: "The past paper board of the exam the level prepares for (uneb-ple), empty when Maple knows none." }
+    LearnerSubject:
+      type: object
+      required: [key, name, slug, subject, class, level, topics, resources, kinds, lessons, done]
+      properties:
+        key: { type: string, description: "class-{id} for a class, subject-{id} for a subject of the set-up." }
+        name: { type: string }
+        slug: { type: string, description: "The curriculum subject's name as the past papers spell it (mathematics), empty without one." }
+        subject: { type: integer, format: int64, nullable: true, description: The curriculum subject, when the class's maps to one. }
+        class: { type: integer, format: int64, nullable: true }
+        level: { $ref: "#/components/schemas/LearnerSubjectLevel" }
+        topics: { type: integer, format: int64 }
+        resources: { type: integer, format: int64 }
+        kinds:
+          type: object
+          description: The subject's catalogue items by content type (textbook, notes, video, pdf, slides, worksheet, ...).
+          additionalProperties: { type: integer, format: int64 }
+        lessons: { type: integer, format: int64 }
+        done: { type: integer, format: int64, description: Recorded lessons the learner attended. }
+    LearnerSubjectLibrary:
+      type: object
+      required: [context, subjects, totals]
+      properties:
+        context:
+          type: object
+          required: [ready, curriculum, country, levels, schools]
+          properties:
+            ready: { type: boolean, description: False when the learner has neither a class nor a set-up. }
+            curriculum: { type: string }
+            country: { type: string }
+            levels: { type: array, items: { $ref: "#/components/schemas/LearnerSubjectLevel" } }
+            schools: { type: array, items: { type: string } }
+        subjects: { type: array, items: { $ref: "#/components/schemas/LearnerSubject" } }
+        totals:
+          type: object
+          required: [subjects, resources, lessons]
+          properties:
+            subjects: { type: integer }
+            resources: { type: integer, format: int64 }
+            lessons: { type: integer, format: int64 }
+    LearnerSubjectPage:
+      type: object
+      required: [subject, topics, lessons, resources]
+      properties:
+        subject: { $ref: "#/components/schemas/LearnerSubject" }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+        lessons:
+          type: array
+          items:
+            type: object
+            required: [id, title, topic, seconds, done]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              topic: { type: integer, format: int64, nullable: true }
+              seconds: { type: integer, format: int64 }
+              done: { type: boolean }
+        resources:
+          type: array
+          items:
+            type: object
+            required: [id, title, description, content_type, topic, topic_name, duration_seconds, cover, published_at]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              description: { type: string }
+              content_type: { type: string }
+              topic: { type: integer, format: int64, nullable: true }
+              topic_name: { type: string }
+              duration_seconds: { type: integer, format: int32, nullable: true }
+              cover: { type: string, nullable: true }
+              published_at: { type: string, format: date-time, nullable: true }
     LearnerVideoLessons:
       type: object
       required: [hero, lessons]

@@ -1,0 +1,317 @@
+package subjects
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+// libraryWorld is a learner at a school with a class of Mathematics (two topics, recorded lessons), a
+// set-up of their own choosing Mathematics and Science, and catalogue items around them: some they may
+// see and some they may not.
+type libraryWorld struct {
+	w                                   *testkit.World
+	school, teacher, learner, class     int64
+	level, track                        int64
+	maths, science, english             int64
+	topics                              [2]int64
+	lessons                             [3]int64
+	mathsName, scienceName, englishName string
+}
+
+func (l libraryWorld) exec(q string, args ...any) {
+	l.w.T.Helper()
+	if _, err := l.w.Pool.Exec(context.Background(), q, args...); err != nil {
+		l.w.T.Fatalf("fixture: %v", err)
+	}
+}
+
+func (l libraryWorld) scalar(q string, args ...any) int64 {
+	l.w.T.Helper()
+	var id int64
+	if err := l.w.Pool.QueryRow(context.Background(), q, args...).Scan(&id); err != nil {
+		l.w.T.Fatalf("fixture: %v", err)
+	}
+	return id
+}
+
+func (l libraryWorld) scalarText(q string, args ...any) string {
+	l.w.T.Helper()
+	var v string
+	if err := l.w.Pool.QueryRow(context.Background(), q, args...).Scan(&v); err != nil {
+		l.w.T.Fatalf("fixture: %v", err)
+	}
+	return v
+}
+
+// item adds a catalogue item and returns its id.
+func (l libraryWorld) item(title, kind, scope, status string, subject, level, topic, school any) string {
+	var id string
+	err := l.w.Pool.QueryRow(context.Background(), `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type,
+		school_level, visibility_scope, publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id,
+		vimeo_upload_status, language, version, is_featured, created_at, updated_at, published_at, class_level_id, owner_institution_id,
+		subject_id, topic_id, uploaded_by_id)
+		VALUES (gen_random_uuid(), $1::text, 'About '||$1::text, $2, 'teacher', '', $3, $4::text, 'approved', '', 'https://example.com/x', '', '', 'none', 'en', 1,
+		        false, now(), now(), CASE WHEN $4::text = 'published' THEN now() END, $5, $6, $7, $8, $9)
+		RETURNING id::text`, title, kind, scope, status, level, school, subject, topic, l.teacher).Scan(&id)
+	if err != nil {
+		l.w.T.Fatalf("fixture item: %v", err)
+	}
+	return id
+}
+
+func newLibraryWorld(t *testing.T) libraryWorld {
+	t.Helper()
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, library.NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	school := w.School("Subjects School")
+	l := libraryWorld{w: w, school: school, teacher: w.Person("teacher", "teacher", school), learner: w.Person("student", "student", school)}
+	l.level = w.ClassLevel()
+	l.track = l.scalar(`SELECT e.track_id FROM curriculum_classlevel c JOIN curriculum_educationlevel e ON e.id = c.level_id WHERE c.id = $1`, l.level)
+	l.mathsName = fmt.Sprintf("Mathematics %d", l.learner)
+	l.scienceName = fmt.Sprintf("Science %d", l.learner)
+	l.englishName = fmt.Sprintf("English %d", l.learner)
+	l.maths = l.scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, l.mathsName)
+	l.science = l.scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, l.scienceName)
+	l.english = l.scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, l.englishName)
+	offered := l.scalar(`INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id) VALUES (true, $1, $2) RETURNING id`, school, l.maths)
+	l.topics[1] = l.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Decimals', 2, $1, $2) RETURNING id`, l.level, l.maths)
+	l.topics[0] = l.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Fractions', 1, $1, $2) RETURNING id`, l.level, l.maths)
+	l.class = w.Class(school, l.teacher)
+	l.exec(`UPDATE classes_class SET title = 'P5 Mathematics', class_level_id = $1, institution_subject_id = $2 WHERE id = $3`, l.level, offered, l.class)
+	w.Enrol(l.class, l.learner)
+	lesson := func(title, mode string, topic int64, day int) int64 {
+		return l.scalar(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id, topic_id)
+			VALUES ($1, $2, now() + make_interval(days => $3), now(), now(), $4, $5) RETURNING id`, title, mode, day, l.class, topic)
+	}
+	l.lessons[0] = lesson("Halves and Quarters", "published", l.topics[0], 1)
+	l.lessons[1] = lesson("Adding Decimals", "published", l.topics[1], 2)
+	l.lessons[2] = lesson("A draft no learner sees", "draft", l.topics[1], 3)
+	l.exec(`INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ('https://example.com/r', 600, now(), $1)`, l.lessons[0])
+	l.exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) VALUES ('present', 30, now(), $1, $2)`, l.lessons[0], l.learner)
+	l.exec(`INSERT INTO account_setups (account_id, track_id, class_level_id) VALUES ($1, $2, $3)`, l.learner, l.track, l.level)
+	l.exec(`INSERT INTO account_setup_subjects (account_id, subject_id) VALUES ($1, $2), ($1, $3)`, l.learner, l.maths, l.science)
+	t.Cleanup(func() {
+		ctx, subjects := context.Background(), []int64{l.maths, l.science, l.english}
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE subject_id = ANY($1)`, subjects)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM account_setup_subjects WHERE subject_id = ANY($1)`, subjects)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM account_setups WHERE account_id = $1`, l.learner)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subjectcombination WHERE subject_id = ANY($1)`, subjects)
+		_, _ = w.Pool.Exec(ctx, `UPDATE lessons_lesson SET topic_id = NULL WHERE topic_id = ANY($1)`, l.topics[:])
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = ANY($1)`, l.topics[:])
+		_, _ = w.Pool.Exec(ctx, `UPDATE classes_class SET institution_subject_id = NULL WHERE institution_subject_id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM institutions_institutionsubject WHERE id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = ANY($1)`, subjects)
+	})
+	return l
+}
+
+func (l libraryWorld) get(user int64, path string) (int, map[string]any) {
+	return l.w.Call(user, http.MethodGet, "/api/v1/learner/subjects/"+path, nil)
+}
+
+// catalogue adds the items the tests count: three the learner may see and four they may not.
+func (l libraryWorld) catalogue() (book, notes, video string) {
+	other := l.w.School("Another School")
+	otherLevel := l.scalar(`SELECT id FROM curriculum_classlevel WHERE id <> $1 ORDER BY id LIMIT 1`, l.level)
+	book = l.item("Fractions Made Easy", "textbook", "global", "published", l.maths, l.level, l.topics[0], nil)
+	notes = l.item("Decimals Notes", "notes", "institution", "published", l.maths, l.level, l.topics[1], l.school)
+	video = l.item("Living Things", "video", "global", "published", l.science, l.level, nil, nil)
+	l.item("A draft book", "textbook", "global", "draft", l.maths, l.level, nil, nil)
+	l.item("A book for another class", "textbook", "global", "published", l.maths, otherLevel, nil, nil)
+	l.item("Another school's notes", "notes", "institution", "published", l.science, l.level, nil, other)
+	l.item("An English book they didn't choose", "textbook", "global", "published", l.english, l.level, nil, nil)
+	return book, notes, video
+}
+
+func list(v any) []map[string]any {
+	raw, _ := v.([]any)
+	out := make([]map[string]any, len(raw))
+	for i, x := range raw {
+		out[i], _ = x.(map[string]any)
+	}
+	return out
+}
+
+func TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects(t *testing.T) {
+	l := newLibraryWorld(t)
+	l.catalogue()
+
+	code, body := l.get(l.learner, "")
+	if code != http.StatusOK {
+		t.Fatalf("GET subjects = %d %v", code, body)
+	}
+	ctx, _ := body["context"].(map[string]any)
+	if ctx["ready"] != true || ctx["curriculum"] == "" {
+		t.Errorf("a learner with a class and a set-up has an academic context: %v", ctx)
+	}
+	if levels := list(ctx["levels"]); len(levels) != 1 || testkit.ID(levels[0]) != l.level {
+		t.Errorf("one class level, the class's and the set-up's: %v", ctx["levels"])
+	}
+	school := l.scalarText(`SELECT name FROM institutions_institution WHERE id = $1`, l.school)
+	if schools, _ := ctx["schools"].([]any); len(schools) != 1 || schools[0] != school {
+		t.Errorf("the school of their classes: %v", ctx["schools"])
+	}
+	subjects := list(body["subjects"])
+	if len(subjects) != 2 {
+		t.Fatalf("the class's subject once, then Science from the set-up; English wasn't chosen: %v", subjects)
+	}
+	maths, science := subjects[0], subjects[1]
+	if maths["key"] != fmt.Sprintf("class-%d", l.class) || maths["name"] != l.mathsName || maths["class"] != float64(l.class) {
+		t.Errorf("the class's subject, keyed by the class: %v", maths)
+	}
+	if maths["topics"] != float64(2) || maths["resources"] != float64(2) || maths["lessons"] != float64(2) || maths["done"] != float64(1) {
+		t.Errorf("two topics, the two items they may see, two lessons (no draft), one attended: %v", maths)
+	}
+	if science["key"] != fmt.Sprintf("subject-%d", l.science) || science["class"] != nil || science["resources"] != float64(1) || science["lessons"] != float64(0) {
+		t.Errorf("Science from the set-up, without another school's notes: %v", science)
+	}
+	if kinds, _ := maths["kinds"].(map[string]any); len(kinds) != 2 || kinds["textbook"] != float64(1) || kinds["notes"] != float64(1) {
+		t.Errorf("the class's items counted by type: %v", maths["kinds"])
+	}
+	if maths["slug"] != fmt.Sprintf("mathematics-%d", l.learner) || science["slug"] != fmt.Sprintf("science-%d", l.learner) {
+		t.Errorf("each subject's curriculum name as a past paper subject: %v %v", maths["slug"], science["slug"])
+	}
+	board := l.scalarText(`SELECT COALESCE((SELECT x.board FROM education_level_exams x JOIN curriculum_classlevel c ON c.level_id = x.education_level_id WHERE c.id = $1), '')`, l.level)
+	if level, _ := maths["level"].(map[string]any); level["board"] != board {
+		t.Errorf("the class level's exam board %q: %v", board, level)
+	}
+	totals, _ := body["totals"].(map[string]any)
+	if totals["subjects"] != float64(2) || totals["resources"] != float64(3) || totals["lessons"] != float64(2) {
+		t.Errorf("the totals add up the subjects: %v", totals)
+	}
+}
+
+func TestAnEducationLevelsExamBoardReachesItsSubjects(t *testing.T) {
+	l := newLibraryWorld(t)
+	education := l.scalar(`SELECT level_id FROM curriculum_classlevel WHERE id = $1`, l.level)
+	var before string
+	_ = l.w.Pool.QueryRow(context.Background(), `SELECT board FROM education_level_exams WHERE education_level_id = $1`, education).Scan(&before)
+	l.exec(`INSERT INTO education_level_exams (education_level_id, board) VALUES ($1, 'test-exam') ON CONFLICT (education_level_id) DO UPDATE SET board = 'test-exam'`, education)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		if before == "" {
+			_, _ = l.w.Pool.Exec(ctx, `DELETE FROM education_level_exams WHERE education_level_id = $1`, education)
+			return
+		}
+		_, _ = l.w.Pool.Exec(ctx, `UPDATE education_level_exams SET board = $2 WHERE education_level_id = $1`, education, before)
+	})
+
+	_, body := l.get(l.learner, "")
+	ctx, _ := body["context"].(map[string]any)
+	for _, s := range list(body["subjects"]) {
+		if level, _ := s["level"].(map[string]any); level["board"] != "test-exam" {
+			t.Errorf("a class's and a set-up subject's level carry the exam board: %v", s)
+		}
+	}
+	if levels := list(ctx["levels"]); len(levels) != 1 || levels[0]["board"] != "test-exam" {
+		t.Errorf("the context's level carries it too: %v", ctx["levels"])
+	}
+}
+
+func TestASubjectPageHasItsTopicsLessonsAndResources(t *testing.T) {
+	l := newLibraryWorld(t)
+	book, notes, video := l.catalogue()
+
+	code, body := l.get(l.learner, fmt.Sprintf("class-%d/", l.class))
+	if code != http.StatusOK {
+		t.Fatalf("GET class subject = %d %v", code, body)
+	}
+	topics := list(body["topics"])
+	if len(topics) != 2 || topics[0]["name"] != "Fractions" || topics[1]["name"] != "Decimals" {
+		t.Errorf("the curriculum's topics in their order: %v", topics)
+	}
+	lessons := list(body["lessons"])
+	if len(lessons) != 2 || lessons[0]["title"] != "Halves and Quarters" || lessons[0]["seconds"] != float64(600) || lessons[0]["done"] != true ||
+		lessons[0]["topic"] != float64(l.topics[0]) || lessons[1]["done"] != false {
+		t.Errorf("the class's lessons, no draft, with length, topic and attendance: %v", lessons)
+	}
+	resources := list(body["resources"])
+	ids := map[any]map[string]any{}
+	for _, r := range resources {
+		ids[r["id"]] = r
+	}
+	if len(resources) != 2 || ids[book] == nil || ids[notes] == nil {
+		t.Fatalf("the two items the learner may see: %v", resources)
+	}
+	if ids[book]["content_type"] != "textbook" || ids[book]["topic"] != float64(l.topics[0]) || ids[book]["topic_name"] != "Fractions" {
+		t.Errorf("an item with its type and topic: %v", ids[book])
+	}
+
+	code, body = l.get(l.learner, fmt.Sprintf("subject-%d/", l.science))
+	if code != http.StatusOK {
+		t.Fatalf("GET set-up subject = %d %v", code, body)
+	}
+	if r := list(body["resources"]); len(r) != 1 || r[0]["id"] != video || len(list(body["lessons"])) != 0 {
+		t.Errorf("Science has its one item and no lessons: %v", body)
+	}
+	subject, _ := body["subject"].(map[string]any)
+	if subject["name"] != l.scienceName {
+		t.Errorf("the page names its subject: %v", subject)
+	}
+}
+
+func TestASubjectTheLearnerDoesNotHaveIsNotFound(t *testing.T) {
+	l := newLibraryWorld(t)
+	strangers := l.w.Class(l.school, l.teacher)
+	for _, path := range []string{fmt.Sprintf("subject-%d/", l.english), fmt.Sprintf("class-%d/", strangers), "class-0/", "maths/", "subject-x/"} {
+		if code, body := l.get(l.learner, path); code != http.StatusNotFound {
+			t.Errorf("GET %s = %d %v, want 404", path, code, body)
+		}
+	}
+}
+
+func TestALearnerWithNoClassOrSetUpIsAskedToSetUp(t *testing.T) {
+	l := newLibraryWorld(t)
+	alone := l.w.Person("student", "", 0)
+	code, body := l.get(alone, "")
+	if code != http.StatusOK {
+		t.Fatalf("GET subjects = %d %v", code, body)
+	}
+	ctx, _ := body["context"].(map[string]any)
+	if ctx["ready"] != false || len(list(body["subjects"])) != 0 {
+		t.Errorf("no context, no subjects: %v", body)
+	}
+}
+
+func TestASetUpWithoutChosenSubjectsHasEverySubjectItsClassOffers(t *testing.T) {
+	l := newLibraryWorld(t)
+	l.exec(`INSERT INTO curriculum_subjectcombination (is_core, class_level_id, subject_id) VALUES (true, $1, $2)`, l.level, l.english)
+	solo := l.w.Person("student", "", 0)
+	l.exec(`INSERT INTO account_setups (account_id, track_id, class_level_id) VALUES ($1, $2, $3)`, solo, l.track, l.level)
+	t.Cleanup(func() {
+		_, _ = l.w.Pool.Exec(context.Background(), `DELETE FROM account_setups WHERE account_id = $1`, solo)
+	})
+
+	code, body := l.get(solo, "")
+	if code != http.StatusOK {
+		t.Fatalf("GET subjects = %d %v", code, body)
+	}
+	found := false
+	for _, s := range list(body["subjects"]) {
+		if s["key"] == fmt.Sprintf("subject-%d", l.english) && s["name"] == l.englishName {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("the class offers English, so it is listed: %v", body["subjects"])
+	}
+	if code, _ := l.get(solo, fmt.Sprintf("subject-%d/", l.english)); code != http.StatusOK {
+		t.Errorf("and its page opens: %d", code)
+	}
+}
+
+func TestOnlyLearnersHaveASubjectLibrary(t *testing.T) {
+	l := newLibraryWorld(t)
+	if code, _ := l.get(l.teacher, ""); code != http.StatusForbidden {
+		t.Errorf("a teacher's GET subjects = %d, want 403", code)
+	}
+}

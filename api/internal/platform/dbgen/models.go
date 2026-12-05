@@ -385,6 +385,11 @@ type CurriculumTopiccompetency struct {
 	TopicID             int64
 }
 
+type EducationLevelExam struct {
+	EducationLevelID int64
+	Board            string
+}
+
 type FamilyLinkDecision struct {
 	ID        int64
 	LinkID    int64

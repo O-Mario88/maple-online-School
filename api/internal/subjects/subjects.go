@@ -1,0 +1,417 @@
+// Package subjects serves a learner's Subject Library (/learn/subjects): their academic context and their
+// subjects, then one subject's topics, recorded lessons and catalogue items. The classes a learner is enrolled
+// in come first; their own set-up (/get-started) adds the subjects no class covers. Catalogue items come from
+// the library's own store, so who may see what is decided in one place. Read-only.
+package subjects
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+const (
+	learnerRole = "student"
+	pathLibrary = "/api/v1/learner/subjects/"
+	// maxResources caps a subject page's catalogue items; one subject of one class holds far fewer.
+	maxResources = 200
+)
+
+// Level is a class level ("P5", "S2") and the past paper board of the exam it prepares for ("uneb-ple"),
+// empty when Maple knows none.
+type Level struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Board string `json:"board"`
+}
+
+// Context is the learner's academic context. Ready is false when they have neither a class nor a set-up.
+type Context struct {
+	Ready      bool     `json:"ready"`
+	Curriculum string   `json:"curriculum"`
+	Country    string   `json:"country"`
+	Levels     []Level  `json:"levels"`
+	Schools    []string `json:"schools"`
+}
+
+// Subject is one of the learner's subjects: a class they are in ("class-12"), or a subject of their set-up
+// that no class at its level covers ("subject-5"). Slug is its curriculum subject's name as the past papers
+// spell it ("mathematics"), empty without one; Kinds counts its catalogue items by content type.
+type Subject struct {
+	Key       string           `json:"key"`
+	Name      string           `json:"name"`
+	Slug      string           `json:"slug"`
+	Subject   *int64           `json:"subject"`
+	Class     *int64           `json:"class"`
+	Level     Level            `json:"level"`
+	Topics    int64            `json:"topics"`
+	Resources int64            `json:"resources"`
+	Kinds     map[string]int64 `json:"kinds"`
+	Lessons   int64            `json:"lessons"`
+	Done      int64            `json:"done"`
+}
+
+// Totals add up the subjects.
+type Totals struct {
+	Subjects  int   `json:"subjects"`
+	Resources int64 `json:"resources"`
+	Lessons   int64 `json:"lessons"`
+}
+
+// Library is GET /api/v1/learner/subjects/.
+type Library struct {
+	Context  Context   `json:"context"`
+	Subjects []Subject `json:"subjects"`
+	Totals   Totals    `json:"totals"`
+}
+
+// Topic is one of the curriculum's topics for a subject and class level, in the curriculum's order.
+type Topic struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// Lesson is one of a class's recorded lessons, opened in the lesson player.
+type Lesson struct {
+	ID      int64  `json:"id"`
+	Title   string `json:"title"`
+	Topic   *int64 `json:"topic"`
+	Seconds int64  `json:"seconds"`
+	Done    bool   `json:"done"`
+}
+
+// Resource is a catalogue item, opened by its id in the reader.
+type Resource struct {
+	ID          string     `json:"id"`
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	ContentType string     `json:"content_type"`
+	Topic       *int64     `json:"topic"`
+	TopicName   string     `json:"topic_name"`
+	Duration    *int32     `json:"duration_seconds"`
+	Cover       *string    `json:"cover"`
+	PublishedAt *time.Time `json:"published_at"`
+}
+
+// Page is GET /api/v1/learner/subjects/{key}/.
+type Page struct {
+	Subject   Subject    `json:"subject"`
+	Topics    []Topic    `json:"topics"`
+	Lessons   []Lesson   `json:"lessons"`
+	Resources []Resource `json:"resources"`
+}
+
+// Catalogue is the library's store: who may see what, and the items they may see.
+type Catalogue interface {
+	Viewer(ctx context.Context, userID int64, role string) (library.Viewer, error)
+	List(ctx context.Context, v library.Viewer, f library.Filter, page httpx.Page) ([]library.Item, int64, error)
+}
+
+type Handler struct {
+	q           *dbgen.Queries
+	catalogue   Catalogue
+	requireUser func(http.Handler) http.Handler
+}
+
+func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{q: dbgen.New(pool), catalogue: catalogue, requireUser: requireUser}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Get(pathLibrary, h.library)
+		r.Get(pathLibrary+"{key}/", h.subject)
+	})
+}
+
+// keyPattern is a subject's key: a class id or a curriculum subject id.
+var keyPattern = regexp.MustCompile(`^(class|subject)-[1-9][0-9]{0,17}$`)
+
+func (h *Handler) library(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	lib, _, err := h.build(r.Context(), user, true)
+	if err != nil {
+		serverError(w, "library", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, lib)
+}
+
+func (h *Handler) subject(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	key := chi.URLParam(r, "key")
+	if !keyPattern.MatchString(key) {
+		notFound(w)
+		return
+	}
+	lib, viewer, err := h.build(r.Context(), user, false)
+	if err != nil {
+		serverError(w, "subject", err)
+		return
+	}
+	for _, s := range lib.Subjects {
+		if s.Key != key {
+			continue
+		}
+		page, err := h.page(r.Context(), user, viewer, s)
+		if err != nil {
+			serverError(w, "subject page", err)
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, page)
+		return
+	}
+	notFound(w)
+}
+
+// build is the learner's context and subjects; with counts, each subject's catalogue items they may see.
+func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (Library, library.Viewer, error) {
+	viewer, err := h.catalogue.Viewer(ctx, user.ID, user.Role)
+	if err != nil {
+		return Library{}, viewer, fmt.Errorf("viewer: %w", err)
+	}
+	classes, err := h.q.LearnerSubjectClasses(ctx, user.ID)
+	if err != nil {
+		return Library{}, viewer, fmt.Errorf("classes: %w", err)
+	}
+	setup, hasSetup, chosen, err := h.setup(ctx, user.ID)
+	if err != nil {
+		return Library{}, viewer, err
+	}
+	subjects := subjectsOf(classes, setup, hasSetup, chosen)
+	if counts {
+		for i := range subjects {
+			if subjects[i].Resources, subjects[i].Kinds, err = h.count(ctx, viewer, subjects[i]); err != nil {
+				return Library{}, viewer, err
+			}
+		}
+	}
+	return Library{Context: contextOf(classes, setup, hasSetup), Subjects: subjects, Totals: totalsOf(subjects)}, viewer, nil
+}
+
+// setup is the learner's own set-up and its subjects, if they have one.
+func (h *Handler) setup(ctx context.Context, learnerID int64) (dbgen.LearnerSetupContextRow, bool, []dbgen.LearnerSetupSubjectsRow, error) {
+	setup, err := h.q.LearnerSetupContext(ctx, learnerID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return setup, false, nil, nil
+	}
+	if err != nil {
+		return setup, false, nil, fmt.Errorf("set-up: %w", err)
+	}
+	chosen, err := h.q.LearnerSetupSubjects(ctx, learnerID)
+	if err != nil {
+		return setup, false, nil, fmt.Errorf("set-up subjects: %w", err)
+	}
+	return setup, true, chosen, nil
+}
+
+// contextOf is the learner's context: their set-up's class first, then their classes' levels and schools.
+func contextOf(classes []dbgen.LearnerSubjectClassesRow, setup dbgen.LearnerSetupContextRow, hasSetup bool) Context {
+	c := Context{Ready: hasSetup || len(classes) > 0, Levels: []Level{}, Schools: []string{}}
+	seenLevel, seenSchool := map[int64]bool{}, map[string]bool{}
+	addLevel := func(l Level) {
+		if !seenLevel[l.ID] {
+			seenLevel[l.ID] = true
+			c.Levels = append(c.Levels, l)
+		}
+	}
+	if hasSetup {
+		c.Curriculum, c.Country = setup.Curriculum, setup.Country
+		addLevel(Level{ID: setup.LevelID, Name: setup.LevelName, Board: setup.Board})
+	}
+	for _, row := range classes {
+		if c.Curriculum == "" {
+			c.Curriculum, c.Country = row.Curriculum, row.Country
+		}
+		addLevel(Level{ID: row.LevelID, Name: row.LevelName, Board: row.Board})
+		if row.School != "" && !seenSchool[row.School] {
+			seenSchool[row.School] = true
+			c.Schools = append(c.Schools, row.School)
+		}
+	}
+	return c
+}
+
+// subjectsOf lists the classes as subjects, then the set-up's subjects no class at its level covers.
+func subjectsOf(classes []dbgen.LearnerSubjectClassesRow, setup dbgen.LearnerSetupContextRow, hasSetup bool, chosen []dbgen.LearnerSetupSubjectsRow) []Subject {
+	out := make([]Subject, 0, len(classes)+len(chosen))
+	covered := map[[2]int64]bool{}
+	for _, row := range classes {
+		class := row.ClassID
+		s := Subject{Key: "class-" + strconv.FormatInt(class, 10), Name: row.SubjectName, Slug: slug(row.CurriculumSubject),
+			Class: &class, Level: Level{ID: row.LevelID, Name: row.LevelName, Board: row.Board}, Topics: row.Topics,
+			Kinds: map[string]int64{}, Lessons: row.Lessons, Done: row.Done}
+		if row.SubjectID.Valid {
+			subject := row.SubjectID.Int64
+			s.Subject = &subject
+			covered[[2]int64{subject, row.LevelID}] = true
+		}
+		out = append(out, s)
+	}
+	if !hasSetup {
+		return out
+	}
+	for _, row := range chosen {
+		if covered[[2]int64{row.ID, setup.LevelID}] {
+			continue
+		}
+		subject := row.ID
+		out = append(out, Subject{Key: "subject-" + strconv.FormatInt(subject, 10), Name: row.Name, Slug: slug(row.Name),
+			Subject: &subject, Level: Level{ID: setup.LevelID, Name: setup.LevelName, Board: setup.Board}, Topics: row.Topics,
+			Kinds: map[string]int64{}})
+	}
+	return out
+}
+
+func totalsOf(subjects []Subject) Totals {
+	t := Totals{Subjects: len(subjects)}
+	for _, s := range subjects {
+		t.Resources += s.Resources
+		t.Lessons += s.Lessons
+	}
+	return t
+}
+
+// filter picks a subject's catalogue items: its curriculum subject at its class level. A class whose school
+// subject maps to no curriculum subject has none.
+func filter(s Subject) (library.Filter, bool) {
+	if s.Subject == nil {
+		return library.Filter{}, false
+	}
+	subject, level := *s.Subject, s.Level.ID
+	return library.Filter{Subject: &subject, ClassLevel: &level}, true
+}
+
+// count is how many catalogue items of a subject the learner may see, and how many of each content type
+// among the first maxResources (all of them for any one subject of one class).
+func (h *Handler) count(ctx context.Context, v library.Viewer, s Subject) (int64, map[string]int64, error) {
+	f, ok := filter(s)
+	if !ok {
+		return 0, map[string]int64{}, nil
+	}
+	items, n, err := h.catalogue.List(ctx, v, f, httpx.Page{Number: 1, Limit: maxResources})
+	if err != nil {
+		return 0, nil, fmt.Errorf("count %s: %w", s.Key, err)
+	}
+	return n, kindsOf(items), nil
+}
+
+func kindsOf(items []library.Item) map[string]int64 {
+	kinds := map[string]int64{}
+	for _, it := range items {
+		kinds[it.ContentType]++
+	}
+	return kinds
+}
+
+// nonSlug is a run of anything but lower-case letters and digits.
+var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
+
+// slug spells a subject's name as the past papers' addresses do: "Social Studies" is "social-studies".
+func slug(name string) string {
+	return strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(name), "-"), "-")
+}
+
+func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer, s Subject) (Page, error) {
+	topics, err := h.topics(ctx, s)
+	if err != nil {
+		return Page{}, err
+	}
+	lessons, err := h.lessons(ctx, user.ID, s)
+	if err != nil {
+		return Page{}, err
+	}
+	p := Page{Subject: s, Topics: topics, Lessons: lessons, Resources: []Resource{}}
+	f, ok := filter(s)
+	if !ok {
+		return p, nil
+	}
+	items, n, err := h.catalogue.List(ctx, v, f, httpx.Page{Number: 1, Limit: maxResources})
+	if err != nil {
+		return Page{}, fmt.Errorf("resources: %w", err)
+	}
+	p.Subject.Resources, p.Subject.Kinds = n, kindsOf(items)
+	for _, it := range items {
+		p.Resources = append(p.Resources, Resource{ID: it.ID, Title: it.Title, Description: it.Description,
+			ContentType: it.ContentType, Topic: it.Topic, TopicName: it.TopicName, Duration: it.DurationSeconds,
+			Cover: it.Cover, PublishedAt: it.PublishedAt})
+	}
+	return p, nil
+}
+
+func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {
+	out := []Topic{}
+	if s.Subject == nil {
+		return out, nil
+	}
+	rows, err := h.q.CourseTopics(ctx, dbgen.CourseTopicsParams{SubjectID: *s.Subject, ClassLevelID: s.Level.ID})
+	if err != nil {
+		return nil, fmt.Errorf("topics: %w", err)
+	}
+	for _, t := range rows {
+		out = append(out, Topic{ID: t.ID, Name: t.Name})
+	}
+	return out, nil
+}
+
+func (h *Handler) lessons(ctx context.Context, learnerID int64, s Subject) ([]Lesson, error) {
+	out := []Lesson{}
+	if s.Class == nil {
+		return out, nil
+	}
+	rows, err := h.q.CourseLessons(ctx, dbgen.CourseLessonsParams{LearnerID: learnerID, ClassID: *s.Class})
+	if err != nil {
+		return nil, fmt.Errorf("lessons: %w", err)
+	}
+	for _, l := range rows {
+		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: l.Done}
+		if l.TopicID.Valid {
+			topic := l.TopicID.Int64
+			lesson.Topic = &topic
+		}
+		out = append(out, lesson)
+	}
+	return out, nil
+}
+
+func learner(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
+	user := identity.UserFrom(r.Context())
+	if user.Role != learnerRole {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "The Subject Library is for learners.")
+		return user, false
+	}
+	return user, true
+}
+
+func notFound(w http.ResponseWriter) {
+	httpx.WriteError(w, http.StatusNotFound, "not_found", "That subject isn't one of yours.")
+}
+
+func serverError(w http.ResponseWriter, action string, err error) {
+	if !errors.Is(err, context.Canceled) {
+		slog.Error("subjects: "+action, "err", err)
+	}
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}
