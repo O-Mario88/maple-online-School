@@ -70,7 +70,7 @@ const resource = (id: string, content_type: string, topic: number | null = null)
 
 const lesson = (id: number, topic: number | null, done: boolean) => ({ id, title: `Lesson ${id}`, topic, seconds: 600, done });
 
-const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], activities: [], ...over });
+const page = (over: Partial<SubjectPage> = {}): SubjectPage => ({ subject: subject(), topics: [], lessons: [], resources: [], activities: [], projects: [], ...over });
 
 describe('resourceHref, the one rule for where anything opens', () => {
   it('opens a catalogue item in the reader', () => {
@@ -92,8 +92,14 @@ describe('resourceHref, the one rule for where anything opens', () => {
 });
 
 describe('shelves', () => {
-  it('lists the six tabs in the order of the design, then Activities of Integration', () => {
-    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer', 'Activities of Integration']);
+  it('lists the six tabs in the order of the design, then Activities of Integration and Project Work', () => {
+    expect(SHELVES.map((s) => s.label)).toEqual(['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer', 'Activities of Integration', 'Project Work']);
+  });
+  it('shows Project Work only when the subject has projects', () => {
+    expect(shelvesFor(0, 0).map((s) => s.key)).not.toContain('projects');
+    expect(shelvesFor(0, 1).map((s) => s.key)).toEqual(['books', 'papers', 'videos', 'notes', 'worksheets', 'topics', 'projects']);
+    expect(parseShelf('projects', 3, 0)).toBeNull();
+    expect(parseShelf('projects', 0, 2)).toBe('projects');
   });
   it('shows Activities of Integration only when the subject has some, and keeps its tab out of the address otherwise', () => {
     expect(shelvesFor(0).map((s) => s.key)).toEqual(['books', 'papers', 'videos', 'notes', 'worksheets', 'topics']);

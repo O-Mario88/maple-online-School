@@ -19,6 +19,7 @@ const descriptors = (further_practice: string, developing: string, demonstrating
 const activity: Activity = {
   id: ID,
   kind: 'integration',
+  project: null,
   title: 'Sharing the borehole water fairly',
   framing: 'Use fractions to decide how a village shares its water each day.',
   class_level_id: 6,

@@ -30,6 +30,8 @@ import (
 const (
 	learnerRole = "student"
 	pathLibrary = "/api/v1/learner/subjects/"
+	// pathProjects lists the learner's projects across their subjects (docs/curriculum-cbc.md, 5b).
+	pathProjects = "/api/v1/learner/projects/"
 	// maxResources caps a subject page's catalogue items; one subject of one class holds far fewer.
 	maxResources = 200
 )
@@ -118,6 +120,16 @@ type Page struct {
 	Resources []Resource `json:"resources"`
 	// Activities are the subject's Activities of Integration the learner may see (phase 5a).
 	Activities []activities.Summary `json:"activities"`
+	// Projects are the subject's projects the learner may see (phase 5b).
+	Projects []activities.ProjectSummary `json:"projects"`
+}
+
+// LearnerProject is a project in the learner's Projects list, with the subject it belongs to.
+type LearnerProject struct {
+	activities.ProjectSummary
+	SubjectKey  string `json:"subject_key"`
+	SubjectName string `json:"subject_name"`
+	LevelName   string `json:"level_name"`
 }
 
 // Catalogue is the library's store: who may see what, and the items they may see.
@@ -143,7 +155,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathLibrary, h.library)
 		r.Get(pathLibrary+"{key}/", h.subject)
 		r.Get(pathLibrary+"{key}/topics/{topic}/", h.topic)
-		// Activities of Integration: the learner's under their subject, and the staff routes (docs/curriculum-cbc.md, 5a).
+		r.Get(pathProjects, h.projects)
+		// Activities of Integration and projects: the learner's under their subject, and the staff routes
+		// (docs/curriculum-cbc.md, 5a and 5b).
 		h.activities.MountLearner(r, pathLibrary+"{key}/", h.place)
 		h.activities.MountStaff(r)
 	})
@@ -163,6 +177,38 @@ func (h *Handler) library(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, lib)
+}
+
+// projects is the learner's projects across their subjects, each once.
+func (h *Handler) projects(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	lib, _, err := h.build(r.Context(), user, false)
+	if err != nil {
+		serverError(w, "projects", err)
+		return
+	}
+	out := []LearnerProject{}
+	seen := map[int64]bool{}
+	for _, s := range lib.Subjects {
+		if s.Subject == nil {
+			continue
+		}
+		rows, err := h.activities.ProjectsFor(r.Context(), activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject})
+		if err != nil {
+			serverError(w, "projects", err)
+			return
+		}
+		for _, p := range rows {
+			if !seen[p.ID] {
+				seen[p.ID] = true
+				out = append(out, LearnerProject{ProjectSummary: p, SubjectKey: s.Key, SubjectName: s.Name, LevelName: s.Level.Name})
+			}
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
 }
 
 func (h *Handler) subject(w http.ResponseWriter, r *http.Request) {
@@ -373,13 +419,16 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 	if err != nil {
 		return Page{}, err
 	}
-	p := Page{Subject: s, Topics: topics, Lessons: lessons, Resources: []Resource{}, Activities: []activities.Summary{}}
+	p := Page{Subject: s, Topics: topics, Lessons: lessons, Resources: []Resource{}, Activities: []activities.Summary{},
+		Projects: []activities.ProjectSummary{}}
 	if s.Subject != nil {
-		acts, err := h.activities.ForSubject(ctx, activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject})
-		if err != nil {
+		place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
+		if p.Activities, err = h.activities.ForSubject(ctx, place); err != nil {
 			return Page{}, fmt.Errorf("activities: %w", err)
 		}
-		p.Activities = acts
+		if p.Projects, err = h.activities.ProjectsFor(ctx, place); err != nil {
+			return Page{}, fmt.Errorf("projects: %w", err)
+		}
 	}
 	f, ok := filter(s)
 	if !ok {

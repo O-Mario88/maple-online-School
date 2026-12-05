@@ -1,3 +1,4 @@
+import { emptyProject } from './project-form';
 import { addCriterion, emptyForm, formFromActivity, formProblems, type ActivityForm, toActivityInput } from './activity-form';
 
 const filled = (over: Partial<ActivityForm> = {}): ActivityForm => ({
@@ -28,6 +29,8 @@ describe('the Activity of Integration form', () => {
 
   it('sends what the API reads, trimmed, without blank steps', () => {
     expect(toActivityInput(filled(), true, null)).toEqual({
+      kind: 'integration',
+      project: null,
       school_id: null,
       title: 'Sharing water fairly',
       framing: 'Use fractions',
@@ -95,6 +98,8 @@ describe('the Activity of Integration form', () => {
 
   it('loads a draft back for editing', () => {
     const form = formFromActivity({
+      kind: 'integration',
+      project: null,
       title: 'T',
       framing: 'F',
       class_level_id: 6,
@@ -121,6 +126,8 @@ describe('the Activity of Integration form', () => {
       },
     });
     expect(form).toEqual({
+      kind: 'integration',
+      project: emptyProject(),
       title: 'T',
       framing: 'F',
       classLevel: 6,

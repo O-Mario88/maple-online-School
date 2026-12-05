@@ -45,6 +45,7 @@ export function ActivityMarking() {
 function YourActivities() {
   const mine = useStaffActivities();
   const { wide } = useShell();
+  const activities = (mine.data ?? []).filter((a) => a.kind === 'integration');
   const write = <Button label="Write an Activity" icon="plus" compact onPress={() => router.push(NEW_ACTIVITY as Href)} />;
   return (
     // On a phone the button sits under the title, which would otherwise be squeezed beside it.
@@ -52,8 +53,8 @@ function YourActivities() {
       {wide ? null : <View style={styles.start}>{write}</View>}
       {mine.isPending ? <Loading label="Loading your activities" /> : null}
       <ErrorText message={mine.error?.message} />
-      {mine.data?.length === 0 ? <EmptyState icon="bulb" title="No activities yet" body="Write one for a class: the situation, the steps, the evidence and a rubric." /> : null}
-      {(mine.data ?? []).map((a) => {
+      {mine.data && activities.length === 0 ? <EmptyState icon="bulb" title="No activities yet" body="Write one for a class: the situation, the steps, the evidence and a rubric." /> : null}
+      {activities.map((a) => {
         const s = STATUS[a.status];
         const where = [a.class_name, a.subject_name, a.school_name || 'Maple'].join(' · ');
         return (

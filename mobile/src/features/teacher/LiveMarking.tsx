@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Avatar, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Tabs } from '@/components/ui';
 import { ActivityMarking } from '@/features/teacher/activities/ActivityMarking';
 import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
+import { ProjectMarking } from '@/features/teacher/activities/ProjectMarking';
+import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
 import { useAssignment, useGrades, useGradeSubmission, useSubmissions } from '@/lib/learning/queries';
 import type { Submission } from '@/lib/learning/types';
 import { scoreProblem, submittedAnswer, toMark, trimDecimal } from '@/lib/learning/work';
@@ -46,28 +48,33 @@ function MarkOne({ s, waiting, onDone }: { s: Submission; waiting: number; onDon
   );
 }
 
-type MarkingTab = 'assignments' | 'activities';
+type MarkingTab = 'assignments' | 'activities' | 'projects';
+const TABS: readonly MarkingTab[] = ['assignments', 'activities', 'projects'];
 
 /**
- * Marking on the real API: work waiting to be marked, oldest first, one at a time. Assignments and Activities of
- * Integration each have a tab (`?tab=activities`), with what is waiting in each.
+ * Marking on the real API: work waiting to be marked, oldest first, one at a time. Assignments, Activities of
+ * Integration (`?tab=activities`) and Project Work (`?tab=projects`) each have a tab, with what is waiting in each.
  */
 export function LiveMarking() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const submissions = useSubmissions();
   const grades = useGrades();
   const activityWork = useWaitingActivityWork();
+  const teams = useWaitingTeams();
   const queue = submissions.data && grades.data ? toMark(submissions.data, grades.data) : [];
-  const active: MarkingTab = tab === 'activities' ? 'activities' : 'assignments';
+  const active: MarkingTab = TABS.find((t) => t === tab) ?? 'assignments';
   const items = [
     { key: 'assignments' as const, label: 'Assignments', icon: 'clipboard' as const, count: queue.length || undefined },
     { key: 'activities' as const, label: 'Activities of Integration', icon: 'bulb' as const, count: activityWork.data?.length || undefined },
+    { key: 'projects' as const, label: 'Project Work', icon: 'target' as const, count: teams.data?.length || undefined },
   ];
 
   return (
     <Screen width="wide" title="Marking" subtitle="Work waiting for you, oldest first">
-      <Tabs items={items} active={active} onChange={(t) => router.setParams({ tab: t === 'activities' ? 'activities' : undefined, id: undefined, work: undefined })} label="What to mark" scroll />
-      {active === 'activities' ? <ActivityMarking /> : <AssignmentMarking queue={queue} pending={submissions.isPending || grades.isPending} error={submissions.error?.message ?? grades.error?.message} />}
+      <Tabs items={items} active={active} onChange={(t) => router.setParams({ tab: t === 'assignments' ? undefined : t, id: undefined, work: undefined, team: undefined })} label="What to mark" scroll />
+      {active === 'projects' ? <ProjectMarking /> : null}
+      {active === 'activities' ? <ActivityMarking /> : null}
+      {active === 'assignments' ? <AssignmentMarking queue={queue} pending={submissions.isPending || grades.isPending} error={submissions.error?.message ?? grades.error?.message} /> : null}
     </Screen>
   );
 }

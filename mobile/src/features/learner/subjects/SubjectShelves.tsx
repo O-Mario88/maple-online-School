@@ -4,7 +4,8 @@
  * exam in the subject, opened in its exam simulator; videos are the class's recorded lessons (the lesson
  * player) and the library's videos, with the Video Lessons page a tap away; and the Topic Explorer lists the
  * curriculum's topics with what is on each, each opening its topic workspace; Activities of Integration lists the
- * subject's activities, each opening where it is listed to be read, done and handed in.
+ * subject's activities, each opening where it is listed to be read, done and handed in; Project Work lists the
+ * subject's projects, each opening where it is listed to be planned, carried out and reported on.
  */
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -16,7 +17,8 @@ import type { IconName } from '@/lib/icons';
 
 import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
 import { ActivityWorkspace } from './ActivityWorkspace';
-import { ActivityRow, BookCard, FileTile, Heading, LessonRow, PaperRow, ResourceRow, RowList } from './SubjectParts';
+import { ProjectWorkspace } from './ProjectWorkspace';
+import { ActivityRow, BookCard, FileTile, Heading, LessonRow, PaperRow, ProjectRow, ResourceRow, RowList } from './SubjectParts';
 import { openResource } from './subjects-api';
 import { TopicWorkspace } from './TopicWorkspace';
 
@@ -34,11 +36,13 @@ interface ShelfProps {
   topic: number | null;
   /** The Activity of Integration open in the address, when it is one of the subject's. */
   activity: number | null;
+  /** The project open in the address, when it is one of the subject's. */
+  project: number | null;
   /** The learner's curriculum, named on each digital book. */
   curriculum: string;
 }
 
-export function Shelf({ shelf, page, papers, progress, topic, activity, curriculum }: ShelfProps) {
+export function Shelf({ shelf, page, papers, progress, topic, activity, project, curriculum }: ShelfProps) {
   const on = (key: ShelfKey) => page.resources.filter((r) => shelfOf(r.content_type) === key);
   switch (shelf) {
     case 'books':
@@ -55,7 +59,24 @@ export function Shelf({ shelf, page, papers, progress, topic, activity, curricul
       return <TopicExplorer page={page} topic={topic} progress={progress} />;
     case 'activities':
       return <Activities page={page} activity={activity} />;
+    case 'projects':
+      return <Projects page={page} project={project} />;
   }
+}
+
+function Projects({ page, project }: { page: SubjectPage; project: number | null }) {
+  if (project !== null) return <ProjectWorkspace subjectKey={page.subject.key} project={project} />;
+  return (
+    <View style={st.stack}>
+      <Heading icon="target" title={`Project Work (${page.projects.length})`} />
+      <Type role="bodySecondary">Extended investigations you plan, carry out in milestones and report on, on your own or in a group. Your teacher approves your plan, follows each milestone and assesses your own part against the rubric.</Type>
+      <RowList>
+        {page.projects.map((p) => (
+          <ProjectRow key={p.id} project={p} />
+        ))}
+      </RowList>
+    </View>
+  );
 }
 
 function Activities({ page, activity }: { page: SubjectPage; activity: number | null }) {

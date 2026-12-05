@@ -135,7 +135,7 @@ function Brief({ activity: a, attempt }: { activity: ActivityDetail; attempt: Ac
 }
 
 /** How the work is assessed: each criterion with what to look for at each of Maple's levels. */
-function Rubric({ activity: a }: { activity: ActivityDetail }) {
+export function Rubric({ activity: a }: { activity: ActivityDetail }) {
   if (a.rubric.criteria.length === 0) return null;
   return (
     <Block title="How your work is assessed">
@@ -225,7 +225,7 @@ function Work({ subjectKey, activity: a, attempt }: WorkProps) {
 }
 
 /** The learner's own view of each criterion; it guides them and their teacher, and is never their grade. */
-function OwnView({ activity: a, views, onChange }: { activity: ActivityDetail; views: ActivityDraft['views']; onChange: (views: ActivityDraft['views']) => void }) {
+export function OwnView({ activity: a, views, onChange }: { activity: ActivityDetail; views: ActivityDraft['views']; onChange: (views: ActivityDraft['views']) => void }) {
   if (a.rubric.criteria.length === 0) return null;
   return (
     <View style={st.stackTight}>
@@ -269,7 +269,7 @@ function Submitted({ activity: a, attempt }: { activity: ActivityDetail; attempt
 }
 
 /** The teacher's feedback and levels, beside the learner's own view. */
-function Feedback({ activity: a, attempt }: { activity: ActivityDetail; attempt: ActivityAttempt }) {
+export function Feedback({ activity: a, attempt }: { activity: ActivityDetail; attempt: ActivityAttempt }) {
   const assessment = attempt.assessment;
   if (!assessment) return null;
   const results = criterionResults(a, attempt);
@@ -294,12 +294,20 @@ function Feedback({ activity: a, attempt }: { activity: ActivityDetail; attempt:
   );
 }
 
-function Reflection({ attempt, save, error }: { attempt: ActivityAttempt; save: (text: string) => Promise<unknown>; error: string | null }) {
+interface ReflectionProps {
+  attempt: ActivityAttempt;
+  save: (text: string) => Promise<unknown>;
+  error: string | null;
+  /** The teacher's own question, when they asked one. */
+  prompt?: string;
+}
+
+export function Reflection({ attempt, save, error, prompt }: ReflectionProps) {
   const [text, setText] = useState(attempt.reflection);
   const changed = text.trim() !== attempt.reflection;
   return (
     <Block title="Your reflection">
-      <Field label="What did you learn, and what would you do differently?" multiline value={text} onChangeText={setText} />
+      <Field label={prompt || 'What did you learn, and what would you do differently?'} multiline value={text} onChangeText={setText} />
       <ErrorText message={error} />
       <View style={st.actions}>
         <Button label="Save Reflection" variant="secondary" busyLabel="Saving…" disabled={!changed} onPress={() => save(text.trim())} />
@@ -309,7 +317,7 @@ function Reflection({ attempt, save, error }: { attempt: ActivityAttempt; save: 
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+export function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={st.block}>
       <Type role="cardTitle">{title}</Type>
@@ -318,7 +326,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Bullet({ text }: { text: string }) {
+export function Bullet({ text }: { text: string }) {
   return (
     <View style={st.bullet}>
       <View style={st.dot} />
@@ -329,7 +337,7 @@ function Bullet({ text }: { text: string }) {
   );
 }
 
-function Answer({ label, text }: { label: string; text: string }) {
+export function Answer({ label, text }: { label: string; text: string }) {
   return (
     <View style={st.stackTight}>
       <Type role="label">{label}</Type>
@@ -342,7 +350,7 @@ function Answer({ label, text }: { label: string; text: string }) {
 const STEP = 28;
 const DOT = 6;
 
-const st = StyleSheet.create({
+export const st = StyleSheet.create({
   stack: { gap: Space.md },
   stackTight: { gap: Space.xs },
   row: { flexDirection: 'row' },

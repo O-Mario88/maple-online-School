@@ -93,7 +93,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 2b. Syllabus import | §12–14, 83 | Subtopics, competencies and learning outcomes per class and subject, each with source, page, verification status, reviewer and date; an import a platform admin runs from a verified syllabus | Waits for the syllabuses (§3) |
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
-| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | In parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, building. Official rules wait for §3's guidance |
+| 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | In parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, and 5b, Project Work, built. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
@@ -257,8 +257,8 @@ designs. Phase 5 lands in parts, each its own change:
 | Part | Scope | Where it lives | Status |
 |---|---|---|---|
 | 5a | The rubric engine, Activities of Integration (authoring, the learner's workspace, assessment against the rubric) and competency evidence | Learners: the subject page's *Activities of Integration* tab. Teachers: Create Assignment (a type) and Marking | Built |
-| 5b | Project Work: proposal, approval, milestones, evidence, journal, feedback, groups with individual contributions | Learners: Projects (`/learn/projects`) and the subject page's *Project Work* tab. Teachers: Create Assignment and Marking | Next |
-| 5c | Practical activities: objectives, materials, safety, procedure, observations, teacher verification | The same pages as 5a | After 5b |
+| 5b | Project Work: proposal, approval, milestones, evidence, journal, feedback, groups with individual contributions | Learners: Projects (`/learn/projects`) and the subject page's *Project Work* tab. Teachers: Create Assignment and Marking | Built |
+| 5c | Practical activities: objectives, materials, safety, procedure, observations, teacher verification | The same pages as 5a | Next |
 | 5d | Exercises identified by topic, outcome, difficulty and question type, with feedback after the attempt | Practice and the topic workspace | After 5c |
 
 ### 5a: what this change builds
@@ -362,6 +362,93 @@ designs. Phase 5 lands in parts, each its own change:
   handed it in; the teacher returned it, the learner reflected and resubmitted, and the teacher assessed it; the
   learner saw the assessment.
 
+### 5b: what this change builds
+
+1. **Migration 00057** (`api/db/migrations/00057_project_work.sql`). A project is a `learning_activities` row of
+   kind `project`: it keeps the activity's class, subject, curriculum mapping, rubric and status. The activity's
+   situation is the project's problem statement, its supporting information the background, its expected output
+   what the project delivers and its materials the resources learners may use. It adds:
+   - `project_briefs`: the kind of project (research, community, scientific investigation, entrepreneurship,
+     agricultural, technology and design, creative arts or environmental), individual or group with the largest group (2 to 8), up to eight
+     objectives, the duration in weeks, safety notes, the teacher's reflection question, and whether a proposal is
+     needed.
+   - `project_milestones`: up to twelve, in order, each with a title, what to do, the kind of evidence (research
+     notes, observation records, design description, data tables and calculations, progress report, presentation
+     notes)
+     and an optional due date. Photographs, sketches and video wait for uploads (§10), so a team describes them in
+     words.
+   - `project_teams` and `project_team_members`: a team is one learner, or a group a teacher forms. The proposal
+     (title, aim, method, resources), the milestones' work, the journal and the final report are the team's. Each
+     member keeps their own attempt (their view of each criterion, their reflection, their assessment), their
+     responsibility and their own account of what they contributed. A team moves from planning, to proposal sent,
+     to in progress, to final report handed in, to assessed.
+   - `project_milestone_work`, `project_journal_entries` and `project_reviews`: the team's work on each milestone
+     (saved, handed in, accepted, more needed) with who saved it last; the journal; and every teacher decision on a
+     proposal, milestone or final report with its feedback, kept.
+   - Competency evidence now also comes from projects (`source_kind` `project`).
+2. **Who does what.**
+   - **Writing projects.** As for Activities of Integration (5a). A project is published once it also has its kind,
+     an objective, what it delivers, its duration and at least one milestone. A group project belongs to a school.
+   - **Starting.** A learner starts an individual project themselves. A teacher forms the groups for a group project
+     from the school's learners in the class, each in one group, with a responsibility each; a member leaves only
+     before the group hands in work together.
+   - **Reviewing.** A teacher at the team's school approves or returns the proposal (returning needs feedback),
+     accepts a milestone or asks for more, and returns the final report or assesses each member. A team with no
+     school member (an independent learner on a Maple project) is not reviewed: sending the proposal starts the
+     work, and nothing they do becomes evidence.
+   - **Assessing.** Each member is assessed on their own against the rubric, through 5a's assessment, beside their
+     own contribution and view; the team is assessed once every member is. A group's success never gives every
+     member the same achievement (§29).
+3. **The API** (`internal/activities/project_*.go`; OpenAPI *Project…* schemas):
+   - **Learner:** `GET /api/v1/learner/projects/` lists every project of the learner's subjects with their team's
+     stage; the subject page lists its projects. Under `/api/v1/learner/subjects/{key}/projects/{id}/`: the project
+     with the learner's team, attempt and their own id, `start/`, `proposal/` (save) and `proposal/submit/`,
+     `milestones/{m}/` (save) and `…/submit/`, `journal/`, `contribution/` (with their view of each criterion),
+     `final/` (save) and `final/submit/`, and `reflection/`.
+   - **Staff:** `GET /api/v1/activities/projects/` lists the teams waiting for them, oldest first; under
+     `…/projects/{team}/`: the team beside its project, `proposal/`, `milestones/{m}/` and `return/`. A member is
+     assessed with `POST /api/v1/activities/attempts/{id}/assessment/`. `…/activities/{id}/groups/` lists, forms and
+     changes a group project's groups.
+4. **The apps** (real builds; design builds keep drawing the design pages).
+   - **Learners.** The subject page shows a *Project Work* tab once the subject has a project, each row with its
+     kind, weeks, milestones handed in and stage. A project opens in place (`?project=`):
+     - the brief: its labels, framing, safety notes, learning outcomes awaiting verification, *The problem*,
+       *Objectives*, *Skills and issues it builds*, *What the project delivers* and the *Milestones*, then the
+       rubric;
+     - what to do next, then *Start Project* (or, for a group project, that the teacher forms the groups);
+     - the group and each member's responsibility; the proposal with *Save Draft* and *Send for Approval* (*Start
+       the Work* when nobody reviews the team), and the teacher's word on it;
+     - each milestone with the team's work, *Save* and *Hand In*, and the teacher's word on it;
+     - the final report once every milestone is handed in; the project journal; the learner's own contribution and
+       view of each criterion;
+     - after assessment, the feedback and levels beside their own view, and their reflection on the teacher's
+       question.
+     Projects (`/learn/projects`) shows how many projects are to start, in progress, with the teacher and assessed,
+     each opening in its subject's tab, above the School Network's posted projects.
+   - **Teachers.** Create Assignment writes a project at `/teach/assignments/new?type=project` (`&activity=ID` edits
+     one): *The problem*, *The project* (kind, objectives, what it delivers, weeks, resources, safety) and *How it
+     runs* (individual or group, largest group, whether a proposal is needed, the milestones, the reflection
+     question, notes for teachers), with 5a's curriculum and rubric cards. A published group project shows its
+     *Groups* card. Marking gains a *Project Work* tab (`?tab=projects`, `&team=ID` opens one) with its count: teams
+     waiting, oldest first, each with its members and contributions, proposal, milestones, journal and final report,
+     and the decision wherever one waits; once the final report is in, *Assess each member* picks a member at a time,
+     or *Return to the Team* before anyone is assessed. *Your Projects* lists theirs below.
+
+### 5b: checks
+
+- `internal/subjects/projects_integration_test.go`: a teacher writes a project against the curriculum; a learner
+  carries one from proposal (returned, then approved) through milestones (sent back, then accepted), journal,
+  contribution and a final report (returned, then handed in again) to assessment and reflection, with every review
+  kept; a teacher forms groups, members share the team's work, nobody leaves after shared work, and each member is
+  assessed on their own; an independent learner's proposal starts the work without review.
+- `internal/activities/project_model_test.go` checks the input rules; the mobile helpers have tests beside them
+  (`project.test.ts`, `project-form.test.ts`, `subject-library.test.ts`).
+- Checked in a browser on a copy of the design database: a teacher's published project appeared on the learner's
+  subject page and Projects; in the app the learner started it and sent a proposal, the teacher approved it, the
+  learner handed in both milestones, kept the journal and gave their contribution and view, the teacher accepted the
+  milestones, the learner handed in the final report, the teacher assessed them, and the learner read the levels
+  and reflected on the teacher's question. The phone layout of the project was checked too.
+
 ## 10. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
@@ -370,6 +457,9 @@ designs. Phase 5 lands in parts, each its own change:
   must stay visible only to authorised staff.
 - Photos as activity evidence and an activity's cover picture: they need the API's upload signing, which is being
   changed by other work; until then evidence is the learner's own words.
-- A due date on an Activity of Integration: the API keeps one, but the form has no date picker yet.
+- A due date on an Activity of Integration or project: the API keeps one, but the form has no date picker yet; a
+  milestone's date is typed as YYYY-MM-DD.
+- Photographs, sketches and video as project evidence: they wait for upload signing, like an activity's photos;
+  until then a team describes them in words.
 - Curriculum coverage figures: the coverage matrix is built in phase 7 from real mappings; the reference's
   percentages are illustrative and are not shown.

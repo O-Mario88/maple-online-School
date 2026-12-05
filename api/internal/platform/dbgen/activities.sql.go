@@ -344,13 +344,14 @@ func (q *Queries) AddAssessmentCriterion(ctx context.Context, arg AddAssessmentC
 
 const addCompetencyEvidence = `-- name: AddCompetencyEvidence :exec
 INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
-VALUES ($1, $2, $3, 'activity_of_integration', $4, $5)
+VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type AddCompetencyEvidenceParams struct {
 	LearnerID    int64
 	CompetencyID int64
 	Level        string
+	SourceKind   string
 	SourceID     int64
 	VerifiedBy   pgtype.Int8
 }
@@ -360,6 +361,7 @@ func (q *Queries) AddCompetencyEvidence(ctx context.Context, arg AddCompetencyEv
 		arg.LearnerID,
 		arg.CompetencyID,
 		arg.Level,
+		arg.SourceKind,
 		arg.SourceID,
 		arg.VerifiedBy,
 	)
@@ -577,15 +579,16 @@ const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by)
-VALUES ('integration', $1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15,
-    $16, $17, $18, $19, $20,
-    CASE WHEN $20::text = 'published' THEN now() END, $21)
+VALUES ($1, $2, $3, $4, $5, $6,
+    $7, $8, $9, $10, $11,
+    $12, $13, $14, $15, $16,
+    $17, $18, $19, $20, $21,
+    CASE WHEN $21::text = 'published' THEN now() END, $22)
 RETURNING id
 `
 
 type CreateActivityParams struct {
+	Kind           string
 	Title          string
 	Framing        string
 	VersionID      int64
@@ -611,6 +614,7 @@ type CreateActivityParams struct {
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
 	row := q.db.QueryRow(ctx, createActivity,
+		arg.Kind,
 		arg.Title,
 		arg.Framing,
 		arg.VersionID,
@@ -706,7 +710,7 @@ SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, c
        coalesce(at.status, '')::text AS attempt_status
 FROM learning_activities a
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = $1
-WHERE a.class_level_id = $2 AND a.subject_id = $3
+WHERE a.kind = 'integration' AND a.class_level_id = $2 AND a.subject_id = $3
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY($4::bigint[]))
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC
@@ -800,15 +804,16 @@ func (q *Queries) LearnerAttempt(ctx context.Context, arg LearnerAttemptParams) 
 const learnerMayOpen = `-- name: LearnerMayOpen :one
 SELECT EXISTS (
     SELECT 1 FROM learning_activities a
-    WHERE a.id = $1 AND a.class_level_id = $2 AND a.subject_id = $3
+    WHERE a.id = $1 AND a.kind = $2 AND a.class_level_id = $3 AND a.subject_id = $4
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
-          SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $4)))
-      AND (a.origin = 'maple' OR a.institution_id = ANY($5::bigint[]))
+          SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5)))
+      AND (a.origin = 'maple' OR a.institution_id = ANY($6::bigint[]))
 )::bool
 `
 
 type LearnerMayOpenParams struct {
 	ID           int64
+	Kind         string
 	ClassLevelID int64
 	SubjectID    int64
 	LearnerID    int64
@@ -818,6 +823,7 @@ type LearnerMayOpenParams struct {
 func (q *Queries) LearnerMayOpen(ctx context.Context, arg LearnerMayOpenParams) (bool, error) {
 	row := q.db.QueryRow(ctx, learnerMayOpen,
 		arg.ID,
+		arg.Kind,
 		arg.ClassLevelID,
 		arg.SubjectID,
 		arg.LearnerID,
@@ -853,12 +859,13 @@ func (q *Queries) LearnerSchoolIDs(ctx context.Context, userID int64) ([]int64, 
 }
 
 const lockActivity = `-- name: LockActivity :one
-SELECT a.status, a.origin, a.institution_id, a.rubric_id,
+SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id,
        EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
 FROM learning_activities a WHERE a.id = $1 FOR UPDATE
 `
 
 type LockActivityRow struct {
+	Kind          string
 	Status        string
 	Origin        string
 	InstitutionID pgtype.Int8
@@ -870,6 +877,7 @@ func (q *Queries) LockActivity(ctx context.Context, id int64) (LockActivityRow, 
 	row := q.db.QueryRow(ctx, lockActivity, id)
 	var i LockActivityRow
 	err := row.Scan(
+		&i.Kind,
 		&i.Status,
 		&i.Origin,
 		&i.InstitutionID,
@@ -1041,9 +1049,13 @@ func (q *Queries) SetAttemptStatus(ctx context.Context, arg SetAttemptStatusPara
 }
 
 const staffActivities = `-- name: StaffActivities :many
-SELECT a.id, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
+SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce(i.name, '')::text AS school_name, a.updated_at,
-       (SELECT count(*) FROM activity_attempts at WHERE at.activity_id = a.id AND at.status = 'submitted')::bigint AS waiting
+       (CASE a.kind WHEN 'project' THEN
+            (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
+               AND (t.status IN ('proposal_submitted', 'final_submitted')
+                    OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted')))
+        ELSE (SELECT count(*) FROM activity_attempts at WHERE at.activity_id = a.id AND at.status = 'submitted') END)::bigint AS waiting
 FROM learning_activities a
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
@@ -1061,6 +1073,7 @@ type StaffActivitiesParams struct {
 
 type StaffActivitiesRow struct {
 	ID          int64
+	Kind        string
 	Title       string
 	Status      string
 	Origin      string
@@ -1071,8 +1084,9 @@ type StaffActivitiesRow struct {
 	Waiting     int64
 }
 
-// A school's activities for its teaching staff, Maple's for platform admins, newest first, with how many attempts
-// wait to be assessed.
+// A school's activities and projects for its teaching staff, Maple's for platform admins, newest first, with how
+// much waits for a teacher: an activity's handed-in attempts; a project's teams with a proposal, milestones or a final
+// report waiting.
 func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams) ([]StaffActivitiesRow, error) {
 	rows, err := q.db.Query(ctx, staffActivities, arg.Schools, arg.PlatformAdmin)
 	if err != nil {
@@ -1084,6 +1098,7 @@ func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams
 		var i StaffActivitiesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Kind,
 			&i.Title,
 			&i.Status,
 			&i.Origin,
@@ -1244,7 +1259,7 @@ JOIN learning_activities a ON a.id = at.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 JOIN accounts_user u ON u.id = at.learner_id
-WHERE at.status = 'submitted'
+WHERE at.status = 'submitted' AND a.kind = 'integration'
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
               WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY($1::bigint[])
                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
@@ -1264,7 +1279,7 @@ type WaitingAttemptsRow struct {
 	Submissions int32
 }
 
-// Submitted attempts a teacher may assess, oldest first.
+// Submitted attempts of Activities of Integration a teacher may assess, oldest first (a project's wait by team).
 func (q *Queries) WaitingAttempts(ctx context.Context, schools []int64) ([]WaitingAttemptsRow, error) {
 	rows, err := q.db.Query(ctx, waitingAttempts, schools)
 	if err != nil {

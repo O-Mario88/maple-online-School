@@ -153,7 +153,10 @@ func (s *store) create(ctx context.Context, user identity.User, in ActivityInput
 		if err := addCriteria(ctx, q, rubric, in.Rubric.Criteria); err != nil {
 			return err
 		}
-		id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Title: in.Title, Framing: in.Framing, VersionID: version,
+		if err := groupsNeedASchool(in, who); err != nil {
+			return err
+		}
+		id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Kind: in.Kind, Title: in.Title, Framing: in.Framing, VersionID: version,
 			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 			SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 			Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
@@ -163,6 +166,9 @@ func (s *store) create(ctx context.Context, user identity.User, in ActivityInput
 			return fmt.Errorf("create activity: %w", err)
 		}
 		if err := linkCurriculum(ctx, q, id, in); err != nil {
+			return err
+		}
+		if err := writeBrief(ctx, q, id, in); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)
@@ -183,7 +189,13 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 		if cur.Started {
 			return bad("Learners have started this activity, so it can't be rewritten. Archive it and write a new one.")
 		}
+		if cur.Kind != in.Kind {
+			return bad("An activity keeps its kind. Write a new one instead.")
+		}
 		who := owner{origin: cur.Origin, school: cur.InstitutionID.Int64}
+		if err := groupsNeedASchool(in, who); err != nil {
+			return err
+		}
 		version, err := checkCurriculum(ctx, q, in, who)
 		if err != nil {
 			return err
@@ -208,6 +220,9 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 			return err
 		}
 		if err := linkCurriculum(ctx, q, id, in); err != nil {
+			return err
+		}
+		if err := writeBrief(ctx, q, id, in); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)
@@ -322,7 +337,7 @@ func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, e
 	}
 	out := make([]StaffSummary, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, StaffSummary{ID: r.ID, Title: r.Title, Status: r.Status, Origin: r.Origin, ClassName: r.ClassName,
+		out = append(out, StaffSummary{ID: r.ID, Kind: r.Kind, Title: r.Title, Status: r.Status, Origin: r.Origin, ClassName: r.ClassName,
 			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting})
 	}
 	return out, nil
@@ -397,6 +412,10 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if status != "submitted" {
 			return bad("This work isn't waiting to be assessed.")
 		}
+		project := work.Activity.Kind == KindProject
+		if project && in.Outcome != "assessed" {
+			return bad("Return a project's final report to its team from the team's page.")
+		}
 		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision)
 		if err != nil {
 			return err
@@ -411,6 +430,11 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		}
 		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {
 			return fmt.Errorf("attempt status: %w", err)
+		}
+		if project {
+			if err := completeIfAssessed(ctx, q, id); err != nil {
+				return err
+			}
 		}
 		out, err = staffAttempt(ctx, q, id, schools)
 		return err
@@ -433,7 +457,7 @@ func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work
 			continue
 		}
 		if err := q.AddCompetencyEvidence(ctx, dbgen.AddCompetencyEvidenceParams{LearnerID: work.Learner, CompetencyID: *outcome,
-			Level: r.Level, SourceID: assessment, VerifiedBy: assessor}); err != nil {
+			Level: r.Level, SourceKind: evidenceSource[work.Activity.Kind], SourceID: assessment, VerifiedBy: assessor}); err != nil {
 			return fmt.Errorf("competency evidence: %w", err)
 		}
 	}

@@ -4096,6 +4096,495 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/projects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's projects across their subjects
+         * @description Every published project (docs/curriculum-cbc.md §9, part 5b) of the learner's subjects that they may see, each once, with its subject and level, the learner's team status ("" before they have a team) and how many milestones the team has handed in. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The projects */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["LearnerProject"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A project in one of the signed-in learner's subjects
+         * @description A published project of the learner's class and subject, Maple's or their school's, without the teacher's notes, with the learner's team (null before they have one) and their own attempt. A group project's team is formed by a teacher. 404 when the subject or project isn't theirs. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an individual project
+         * @description A group project is started by the teacher forming the group, so this is refused for one.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/proposal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the team's proposal
+         * @description Until it is sent; again once a teacher returns it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectProposalInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/proposal/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the team's proposal for approval
+         * @description Needs an aim and a method. A team none of whose members is in a school isn't reviewed, so its proposal goes straight to active work.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectProposalInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/milestones/{milestone}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the team's work on a milestone
+         * @description Once the proposal is approved, until the milestone is handed in (again once a teacher asks for more).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                    milestone: components["parameters"]["ProjectMilestone"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/milestones/{milestone}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand in the team's work on a milestone */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                    milestone: components["parameters"]["ProjectMilestone"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/journal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an entry to the team's project journal
+         * @description Until the final report is handed in.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/contribution/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep the learner's own contribution and their view of each criterion
+         * @description Each member's own; the view is never competency evidence.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        contribution?: string;
+                        self_assessment?: {
+                            [key: string]: components["schemas"]["ActivityLevel"];
+                        };
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/final/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the team's final report
+         * @description Once the proposal is approved, until it is handed in (again once a teacher returns it).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/final/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in the team's final report
+         * @description Every milestone must be handed in first. Each member's work goes to the teacher to assess on its own.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/reflection/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep the learner's own reflection on the project
+         * @description Only once a teacher has returned the final report or assessed the learner.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/": {
         parameters: {
             query?: never;
@@ -4104,7 +4593,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Activities of Integration the signed-in teacher or platform admin writes
+         * The Activities of Integration and projects the signed-in teacher or platform admin writes
          * @description A school's teachers and leaders see their schools' activities; a platform admin sees Maple's. Each has how much submitted work waits to be assessed.
          */
         get: {
@@ -4407,6 +4896,307 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project teams waiting for the signed-in teacher
+         * @description Teams of the teacher's schools' learners with a proposal to approve, milestones to review or a final report to assess, on their schools' projects or Maple's, oldest first. A team with no member in a school is never here.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The waiting teams */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["WaitingProjectTeam"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A project team's work, to review
+         * @description The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the project.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/proposal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a team's proposal or return it
+         * @description Returning it needs feedback. Approval opens the milestones and the final report.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectReviewInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/milestones/{milestone}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a team's milestone or ask for more
+         * @description Decision accepted or needs_work; asking for more needs feedback.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                    milestone: components["parameters"]["ProjectMilestone"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectReviewInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/return/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return a team's final report for improvement
+         * @description Needs feedback, and only before any member is assessed. Every member's work is returned with it and records no competency evidence. Members are assessed one by one through /api/v1/activities/attempts/{id}/assessment/; the team is completed once every member is.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        feedback: string;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/groups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A group project's groups and the learners who may join them
+         * @description The learners are active learners of the project's school in one of its classes at the project's class level, each with the group they are in.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["ProjectGroups"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Form a group for a published group project
+         * @description One to the project's group size of members, each in no other group, each with an optional responsibility.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectGroupInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["ProjectGroups"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/groups/{team}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename a group and change its members
+         * @description A member leaves only before the group has handed in any milestone, and a group can't change once its final report is handed in.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectGroupInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["ProjectGroups"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12259,6 +13049,8 @@ export interface components {
             subject: components["schemas"]["LearnerSubject"];
             /** @description The subject's Activities of Integration the learner may see, newest first */
             activities: components["schemas"]["LearnerActivitySummary"][];
+            /** @description The subject's projects the learner may see, newest first */
+            projects: components["schemas"]["LearnerProjectSummary"][];
             topics: {
                 /** Format: int64 */
                 id: number;
@@ -12314,12 +13106,13 @@ export interface components {
             descriptors: components["schemas"]["ActivityDescriptors"];
             max_marks: number | null;
         };
-        /** @description An Activity of Integration. outcomes_verified stays false until the outcomes come from a syllabus Maple holds; a Maple activity is illustrative, and only an official rubric is a national one. */
+        /** @description An Activity of Integration or a project (kind), a project with its brief in project (null otherwise). outcomes_verified stays false until the outcomes come from a syllabus Maple holds; a Maple activity is illustrative, and only an official rubric is a national one. */
         Activity: {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "integration";
+            kind: "integration" | "project";
+            project: components["schemas"]["ProjectBrief"] | null;
             title: string;
             framing: string;
             /** Format: int64 */
@@ -12390,6 +13183,13 @@ export interface components {
         };
         ActivityInput: {
             /**
+             * @description Defaults to integration; can't change once written
+             * @enum {string}
+             */
+            kind?: "integration" | "project";
+            /** @description A project's brief; needed for a project, ignored otherwise. A group project belongs to a school. */
+            project?: components["schemas"]["ProjectBriefInput"] | null;
+            /**
              * Format: int64
              * @description For a teacher in several schools
              */
@@ -12434,6 +13234,8 @@ export interface components {
         ActivitySummary: {
             /** Format: int64 */
             id: number;
+            /** @enum {string} */
+            kind: "integration" | "project";
             title: string;
             /** @enum {string} */
             status: "draft" | "published" | "archived";
@@ -12444,7 +13246,10 @@ export interface components {
             school_name: string;
             /** Format: date-time */
             updated_at: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Work waiting to be assessed
+             */
             waiting: number;
         };
         LearnerActivitySummary: {
@@ -12549,6 +13354,223 @@ export interface components {
             outcome: "assessed" | "returned";
             feedback?: string;
             criteria: components["schemas"]["ActivityCriterionResult"][];
+        };
+        /** @enum {string} */
+        ProjectType: "research" | "community" | "scientific_investigation" | "entrepreneurship" | "agricultural" | "technology_design" | "creative_arts" | "environmental";
+        /**
+         * @description Photographs, sketches and video wait for uploads; until then the team describes them in words.
+         * @enum {string}
+         */
+        ProjectMilestoneEvidence: "research_notes" | "observation_records" | "design_description" | "data_calculations" | "progress_report" | "presentation_notes";
+        /** @enum {string} */
+        ProjectTeamStatus: "planning" | "proposal_submitted" | "active" | "final_submitted" | "completed";
+        ProjectMilestone: {
+            /** Format: int64 */
+            id: number;
+            position: number;
+            title: string;
+            description: string;
+            evidence_kind: components["schemas"]["ProjectMilestoneEvidence"];
+            /** Format: date */
+            due_on: string | null;
+        };
+        /** @description A project's brief (§29). On the activity, scenario is the problem statement, supporting_info the background, expected_output the deliverable and materials the resources; tasks, evidence_kinds and minutes stay empty. */
+        ProjectBrief: {
+            type: components["schemas"]["ProjectType"];
+            /** @enum {string} */
+            grouping: "individual" | "group";
+            /** @description The largest group */
+            group_size: number | null;
+            objectives: string[];
+            weeks: number | null;
+            safety: string;
+            reflection_prompt: string;
+            proposal_required: boolean;
+            milestones: components["schemas"]["ProjectMilestone"][];
+        };
+        ProjectBriefInput: {
+            type: components["schemas"]["ProjectType"];
+            /** @enum {string} */
+            grouping: "individual" | "group";
+            group_size?: number | null;
+            objectives?: string[];
+            weeks?: number | null;
+            safety?: string;
+            reflection_prompt?: string;
+            /** @description Defaults to true */
+            proposal_required?: boolean | null;
+            milestones?: {
+                title: string;
+                description?: string;
+                evidence_kind: components["schemas"]["ProjectMilestoneEvidence"];
+                /** Format: date */
+                due_on?: string | null;
+            }[];
+        };
+        LearnerProjectSummary: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            framing: string;
+            /** @enum {string} */
+            origin: "maple" | "school";
+            /** @enum {string} */
+            status: "published" | "archived";
+            type: components["schemas"]["ProjectType"];
+            /** @enum {string} */
+            grouping: "individual" | "group";
+            weeks: number | null;
+            /** Format: date-time */
+            due_at: string | null;
+            /**
+             * @description "" before the learner has a team
+             * @enum {string}
+             */
+            team_status: "" | "planning" | "proposal_submitted" | "active" | "final_submitted" | "completed";
+            milestones: number;
+            /** @description Milestones the team has handed in */
+            handed_in: number;
+        };
+        LearnerProject: components["schemas"]["LearnerProjectSummary"] & {
+            subject_key: string;
+            subject_name: string;
+            level_name: string;
+        };
+        ProjectTeamMember: {
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            responsibility: string;
+            contribution: string;
+            /** @enum {string} */
+            attempt_status: "in_progress" | "submitted" | "returned" | "assessed";
+            /** @description Staff only; null for a learner */
+            attempt: components["schemas"]["ActivityAttempt"] | null;
+        };
+        ProjectReview: {
+            /** @enum {string} */
+            stage: "proposal" | "milestone" | "final";
+            /** Format: int64 */
+            milestone_id: number | null;
+            /** @enum {string} */
+            decision: "approved" | "returned" | "accepted" | "needs_work";
+            feedback: string;
+            reviewer: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        /** @description A team's work on a project. reviewed is false when no member is in a school: the team carries on without approval and nothing it does is assessed. */
+        ProjectTeam: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            status: components["schemas"]["ProjectTeamStatus"];
+            reviewed: boolean;
+            proposal: {
+                title: string;
+                aim: string;
+                method: string;
+                resources: string;
+                /** Format: date-time */
+                submitted_at: string | null;
+                /** Format: date-time */
+                approved_at: string | null;
+            };
+            members: components["schemas"]["ProjectTeamMember"][];
+            work: {
+                /** Format: int64 */
+                milestone_id: number;
+                /** @enum {string} */
+                status: "in_progress" | "submitted" | "accepted" | "needs_work";
+                evidence: string;
+                saved_by: string;
+                /** Format: date-time */
+                saved_at: string;
+                /** Format: date-time */
+                submitted_at: string | null;
+            }[];
+            journal: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                learner_id: number;
+                author: string;
+                body: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            reviews: components["schemas"]["ProjectReview"][];
+            final_report: string;
+            /** Format: date-time */
+            final_submitted_at: string | null;
+            final_submissions: number;
+        };
+        LearnerProjectView: {
+            /**
+             * Format: int64
+             * @description The learner reading it, so they find themselves among the team's members
+             */
+            learner_id: number;
+            activity: components["schemas"]["Activity"];
+            team: components["schemas"]["ProjectTeam"] | null;
+            attempt: components["schemas"]["ActivityAttempt"] | null;
+        };
+        StaffProjectTeam: components["schemas"]["ProjectTeam"] & {
+            activity: components["schemas"]["Activity"];
+        };
+        WaitingProjectTeam: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            status: components["schemas"]["ProjectTeamStatus"];
+            /** Format: int64 */
+            activity: number;
+            title: string;
+            class_name: string;
+            subject_name: string;
+            /** @description The members' names */
+            members: string;
+            milestones_waiting: number;
+            /** Format: date-time */
+            waiting_since: string | null;
+        };
+        ProjectText: {
+            text: string;
+        };
+        ProjectProposalInput: {
+            title?: string;
+            aim?: string;
+            method?: string;
+            resources?: string;
+        };
+        ProjectReviewInput: {
+            /** @enum {string} */
+            decision: "approved" | "returned" | "accepted" | "needs_work";
+            feedback?: string;
+        };
+        ProjectGroupInput: {
+            name: string;
+            members: {
+                /** Format: int64 */
+                learner_id: number;
+                responsibility?: string;
+            }[];
+        };
+        ProjectGroups: {
+            groups: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                status: components["schemas"]["ProjectTeamStatus"];
+                members: components["schemas"]["ProjectTeamMember"][];
+            }[];
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: int64 */
+                group: number | null;
+            }[];
         };
         LearnerTopicPage: {
             subject: components["schemas"]["LearnerSubject"];
@@ -15633,12 +16655,43 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description The project with the learner's team and attempt */
+        LearnerProject: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["LearnerProjectView"];
+            };
+        };
+        /** @description The team beside its project */
+        StaffProjectTeam: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StaffProjectTeam"];
+            };
+        };
+        /** @description The project's groups and the learners who may join them */
+        ProjectGroups: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ProjectGroups"];
+            };
+        };
     };
     parameters: {
         /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
         IdempotencyKey: string;
         /** @description 1-based page number; 20 items per page */
         Page: number;
+        SubjectKey: string;
+        ProjectActivity: number;
+        ProjectMilestone: number;
+        ProjectTeam: number;
     };
     requestBodies: never;
     headers: never;

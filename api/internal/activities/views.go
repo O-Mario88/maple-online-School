@@ -92,6 +92,8 @@ type Activity struct {
 	Outcomes         []Outcome  `json:"outcomes"`
 	Elements         []Element  `json:"elements"`
 	Rubric           Rubric     `json:"rubric"`
+	// Project is a project's brief and milestones; null for an Activity of Integration.
+	Project *ProjectBrief `json:"project"`
 }
 
 // Summary is an activity in a subject's list, with the learner's status ("" before they start). An archived activity
@@ -141,6 +143,7 @@ type LearnerView struct {
 // StaffSummary is an activity in a teacher's or platform admin's list.
 type StaffSummary struct {
 	ID          int64     `json:"id"`
+	Kind        string    `json:"kind"`
 	Title       string    `json:"title"`
 	Status      string    `json:"status"`
 	Origin      string    `json:"origin"`
@@ -270,6 +273,11 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	out.Elements = make([]Element, 0, len(elements))
 	for _, e := range elements {
 		out.Elements = append(out.Elements, Element{ID: e.ID, Kind: e.Kind, Code: e.Code, Name: e.Name})
+	}
+	if out.Kind == KindProject {
+		if out.Project, err = loadBrief(ctx, q, id); err != nil {
+			return Activity{}, err
+		}
 	}
 	return out, nil
 }

@@ -92,35 +92,46 @@ type RubricInput struct {
 // ActivityInput is what a teacher or platform admin sends to write an activity. SchoolID chooses the school for a
 // teacher in several; Publish asks for it to go to learners now.
 type ActivityInput struct {
-	SchoolID       *int64      `json:"school_id"`
-	Title          string      `json:"title"`
-	Framing        string      `json:"framing"`
-	ClassLevelID   int64       `json:"class_level_id"`
-	SubjectID      int64       `json:"subject_id"`
-	TermID         *int64      `json:"term_id"`
-	Scenario       string      `json:"scenario"`
-	SupportingInfo string      `json:"supporting_info"`
-	Tasks          []string    `json:"tasks"`
-	ExpectedOutput string      `json:"expected_output"`
-	Materials      string      `json:"materials"`
-	Minutes        *int32      `json:"minutes"`
-	EvidenceKinds  []string    `json:"evidence_kinds"`
-	TeacherNotes   string      `json:"teacher_notes"`
-	AllowRevision  *bool       `json:"allow_revision"`
-	DueAt          *time.Time  `json:"due_at"`
-	TopicIDs       []int64     `json:"topic_ids"`
-	CompetencyIDs  []int64     `json:"competency_ids"`
-	ElementIDs     []int64     `json:"element_ids"`
-	Rubric         RubricInput `json:"rubric"`
-	Publish        bool        `json:"publish"`
+	// Kind is "integration" (the default) or "project"; a project carries its brief in Project.
+	Kind           string        `json:"kind"`
+	Project        *ProjectInput `json:"project"`
+	SchoolID       *int64        `json:"school_id"`
+	Title          string        `json:"title"`
+	Framing        string        `json:"framing"`
+	ClassLevelID   int64         `json:"class_level_id"`
+	SubjectID      int64         `json:"subject_id"`
+	TermID         *int64        `json:"term_id"`
+	Scenario       string        `json:"scenario"`
+	SupportingInfo string        `json:"supporting_info"`
+	Tasks          []string      `json:"tasks"`
+	ExpectedOutput string        `json:"expected_output"`
+	Materials      string        `json:"materials"`
+	Minutes        *int32        `json:"minutes"`
+	EvidenceKinds  []string      `json:"evidence_kinds"`
+	TeacherNotes   string        `json:"teacher_notes"`
+	AllowRevision  *bool         `json:"allow_revision"`
+	DueAt          *time.Time    `json:"due_at"`
+	TopicIDs       []int64       `json:"topic_ids"`
+	CompetencyIDs  []int64       `json:"competency_ids"`
+	ElementIDs     []int64       `json:"element_ids"`
+	Rubric         RubricInput   `json:"rubric"`
+	Publish        bool          `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
 func (in ActivityInput) Revision() bool { return in.AllowRevision == nil || *in.AllowRevision }
 
-// CheckActivity cleans an activity. A draft needs its title, class and subject; publishing needs the rest (§28). The
-// curriculum ids are checked against the database by the store.
+// CheckActivity cleans an activity. A draft needs its title, class and subject; publishing needs the rest (§28, §29).
+// The curriculum ids are checked against the database by the store.
 func CheckActivity(in ActivityInput) (ActivityInput, error) {
+	kind, err := checkKind(in)
+	if err != nil {
+		return in, err
+	}
+	in.Kind = kind
+	if kind == KindIntegration {
+		in.Project = nil
+	}
 	in.Title, in.Framing = strings.TrimSpace(in.Title), strings.TrimSpace(in.Framing)
 	in.Scenario, in.SupportingInfo = strings.TrimSpace(in.Scenario), strings.TrimSpace(in.SupportingInfo)
 	in.ExpectedOutput, in.Materials = strings.TrimSpace(in.ExpectedOutput), strings.TrimSpace(in.Materials)
@@ -136,6 +147,17 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, err
 	}
 	in.Rubric = rubric
+	if kind == KindProject {
+		project, err := checkProject(*in.Project)
+		if err != nil {
+			return in, err
+		}
+		in.Project = &project
+		if in.Publish {
+			return in, publishableProject(in)
+		}
+		return in, nil
+	}
 	if in.Publish {
 		return in, publishable(in)
 	}

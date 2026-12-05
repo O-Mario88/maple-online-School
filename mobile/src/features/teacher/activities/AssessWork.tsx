@@ -83,7 +83,7 @@ interface CriterionAssessProps {
   onChange: (d: AssessmentDraft) => void;
 }
 
-function CriterionAssess({ c, own, draft, onChange }: CriterionAssessProps) {
+export function CriterionAssess({ c, own, draft, onChange }: CriterionAssessProps) {
   const mark = draft.criteria[c.id];
   const ownLabel = own ? LEVEL_LABELS[own] : '';
   return (
@@ -117,7 +117,7 @@ function CriterionAssess({ c, own, draft, onChange }: CriterionAssessProps) {
   );
 }
 
-function Answer({ label, text }: { label: string; text: string }) {
+export function Answer({ label, text }: { label: string; text: string }) {
   return (
     <View style={st.answer}>
       <Type role="label">{label}</Type>

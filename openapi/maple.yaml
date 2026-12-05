@@ -1406,9 +1406,200 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/projects/:
+    get:
+      summary: The signed-in learner's projects across their subjects
+      description: >-
+        Every published project (docs/curriculum-cbc.md §9, part 5b) of the learner's subjects that they may see, each
+        once, with its subject and level, the learner's team status ("" before they have a team) and how many
+        milestones the team has handed in. Learners only.
+      responses:
+        "200":
+          description: The projects
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/LearnerProject" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/:
+    get:
+      summary: A project in one of the signed-in learner's subjects
+      description: >-
+        A published project of the learner's class and subject, Maple's or their school's, without the teacher's
+        notes, with the learner's team (null before they have one) and their own attempt. A group project's team is
+        formed by a teacher. 404 when the subject or project isn't theirs. Learners only.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/start/:
+    post:
+      summary: Start an individual project
+      description: A group project is started by the teacher forming the group, so this is refused for one.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/proposal/:
+    put:
+      summary: Save the team's proposal
+      description: Until it is sent; again once a teacher returns it.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectProposalInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/proposal/submit/:
+    post:
+      summary: Send the team's proposal for approval
+      description: >-
+        Needs an aim and a method. A team none of whose members is in a school isn't reviewed, so its proposal goes
+        straight to active work.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectProposalInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/milestones/{milestone}/:
+    put:
+      summary: Save the team's work on a milestone
+      description: Once the proposal is approved, until the milestone is handed in (again once a teacher asks for more).
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+        - { $ref: "#/components/parameters/ProjectMilestone" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/milestones/{milestone}/submit/:
+    post:
+      summary: Hand in the team's work on a milestone
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+        - { $ref: "#/components/parameters/ProjectMilestone" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/journal/:
+    post:
+      summary: Add an entry to the team's project journal
+      description: Until the final report is handed in.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/contribution/:
+    put:
+      summary: Keep the learner's own contribution and their view of each criterion
+      description: Each member's own; the view is never competency evidence.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contribution: { type: string, maxLength: 4000 }
+                self_assessment:
+                  type: object
+                  additionalProperties: { $ref: "#/components/schemas/ActivityLevel" }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/final/:
+    put:
+      summary: Save the team's final report
+      description: Once the proposal is approved, until it is handed in (again once a teacher returns it).
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/final/submit/:
+    post:
+      summary: Hand in the team's final report
+      description: Every milestone must be handed in first. Each member's work goes to the teacher to assess on its own.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/reflection/:
+    put:
+      summary: Keep the learner's own reflection on the project
+      description: Only once a teacher has returned the final report or assessed the learner.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/:
     get:
-      summary: The Activities of Integration the signed-in teacher or platform admin writes
+      summary: The Activities of Integration and projects the signed-in teacher or platform admin writes
       description: >-
         A school's teachers and leaders see their schools' activities; a platform admin sees Maple's. Each has how
         much submitted work waits to be assessed.
@@ -1518,6 +1709,128 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
         "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/:
+    get:
+      summary: Project teams waiting for the signed-in teacher
+      description: >-
+        Teams of the teacher's schools' learners with a proposal to approve, milestones to review or a final report
+        to assess, on their schools' projects or Maple's, oldest first. A team with no member in a school is never here.
+      responses:
+        "200":
+          description: The waiting teams
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/WaitingProjectTeam" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/activities/projects/{team}/:
+    get:
+      summary: A project team's work, to review
+      description: The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the project.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/{team}/proposal/:
+    post:
+      summary: Approve a team's proposal or return it
+      description: Returning it needs feedback. Approval opens the milestones and the final report.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectReviewInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/{team}/milestones/{milestone}/:
+    post:
+      summary: Accept a team's milestone or ask for more
+      description: Decision accepted or needs_work; asking for more needs feedback.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
+        - { $ref: "#/components/parameters/ProjectMilestone" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectReviewInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/{team}/return/:
+    post:
+      summary: Return a team's final report for improvement
+      description: >-
+        Needs feedback, and only before any member is assessed. Every member's work is returned with it and records no
+        competency evidence. Members are assessed one by one through /api/v1/activities/attempts/{id}/assessment/;
+        the team is completed once every member is.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [feedback]
+              properties:
+                feedback: { type: string, maxLength: 5000 }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/groups/:
+    get:
+      summary: A group project's groups and the learners who may join them
+      description: >-
+        The learners are active learners of the project's school in one of its classes at the project's class level,
+        each with the group they are in.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { $ref: "#/components/responses/ProjectGroups" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Form a group for a published group project
+      description: One to the project's group size of members, each in no other group, each with an optional responsibility.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroupInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ProjectGroups" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/groups/{team}/:
+    put:
+      summary: Rename a group and change its members
+      description: >-
+        A member leaves only before the group has handed in any milestone, and a group can't change once its final
+        report is handed in.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { $ref: "#/components/parameters/ProjectTeam" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroupInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ProjectGroups" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/video-lessons/:
@@ -3921,6 +4234,26 @@ components:
       required: false
       description: 1-based page number; 20 items per page
       schema: { type: integer, minimum: 1 }
+    SubjectKey:
+      name: key
+      in: path
+      required: true
+      schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" }
+    ProjectActivity:
+      name: activity
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    ProjectMilestone:
+      name: milestone
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    ProjectTeam:
+      name: team
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
   securitySchemes:
     bearer:
       type: http
@@ -3962,6 +4295,15 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    LearnerProject:
+      description: The project with the learner's team and attempt
+      content: { application/json: { schema: { $ref: "#/components/schemas/LearnerProjectView" } } }
+    StaffProjectTeam:
+      description: The team beside its project
+      content: { application/json: { schema: { $ref: "#/components/schemas/StaffProjectTeam" } } }
+    ProjectGroups:
+      description: The project's groups and the learners who may join them
+      content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
     CatalogueItem:
       type: object
@@ -4230,13 +4572,17 @@ components:
             lessons: { type: integer, format: int64 }
     LearnerSubjectPage:
       type: object
-      required: [subject, topics, lessons, resources, activities]
+      required: [subject, topics, lessons, resources, activities, projects]
       properties:
         subject: { $ref: "#/components/schemas/LearnerSubject" }
         activities:
           type: array
           description: The subject's Activities of Integration the learner may see, newest first
           items: { $ref: "#/components/schemas/LearnerActivitySummary" }
+        projects:
+          type: array
+          description: The subject's projects the learner may see, newest first
+          items: { $ref: "#/components/schemas/LearnerProjectSummary" }
         topics:
           type: array
           items:
@@ -4300,15 +4646,18 @@ components:
     Activity:
       type: object
       description: >-
-        An Activity of Integration. outcomes_verified stays false until the outcomes come from a syllabus Maple holds;
+        An Activity of Integration or a project (kind), a project with its brief in project (null otherwise). outcomes_verified stays false until the outcomes come from a syllabus Maple holds;
         a Maple activity is illustrative, and only an official rubric is a national one.
       required: [id, kind, title, framing, class_level_id, class_name, subject_id, subject_name, term_id, term_name,
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
-        outcomes_verified, topics, outcomes, elements, rubric]
+        outcomes_verified, topics, outcomes, elements, rubric, project]
       properties:
         id: { type: integer, format: int64 }
-        kind: { type: string, enum: [integration] }
+        kind: { type: string, enum: [integration, project] }
+        project:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/ProjectBrief" }]
         title: { type: string }
         framing: { type: string }
         class_level_id: { type: integer, format: int64 }
@@ -4376,6 +4725,11 @@ components:
       type: object
       required: [title, class_level_id, subject_id]
       properties:
+        kind: { type: string, enum: [integration, project], description: Defaults to integration; can't change once written }
+        project:
+          nullable: true
+          description: A project's brief; needed for a project, ignored otherwise. A group project belongs to a school.
+          allOf: [{ $ref: "#/components/schemas/ProjectBriefInput" }]
         school_id: { type: integer, format: int64, nullable: true, description: For a teacher in several schools }
         title: { type: string, maxLength: 200 }
         framing: { type: string }
@@ -4415,9 +4769,10 @@ components:
         publish: { type: boolean }
     ActivitySummary:
       type: object
-      required: [id, title, status, origin, class_name, subject_name, school_name, updated_at, waiting]
+      required: [id, kind, title, status, origin, class_name, subject_name, school_name, updated_at, waiting]
       properties:
         id: { type: integer, format: int64 }
+        kind: { type: string, enum: [integration, project] }
         title: { type: string }
         status: { type: string, enum: [draft, published, archived] }
         origin: { type: string, enum: [maple, school] }
@@ -4425,7 +4780,7 @@ components:
         subject_name: { type: string }
         school_name: { type: string }
         updated_at: { type: string, format: date-time }
-        waiting: { type: integer, format: int64 }
+        waiting: { type: integer, format: int64, description: Work waiting to be assessed, or for a project teams waiting for the teacher }
     LearnerActivitySummary:
       type: object
       required: [id, title, framing, origin, status, steps, due_at, attempt_status]
@@ -4534,6 +4889,257 @@ components:
         outcome: { type: string, enum: [assessed, returned] }
         feedback: { type: string, maxLength: 5000 }
         criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
+    ProjectType:
+      type: string
+      enum: [research, community, scientific_investigation, entrepreneurship, agricultural, technology_design,
+        creative_arts, environmental]
+    ProjectMilestoneEvidence:
+      type: string
+      description: Photographs, sketches and video wait for uploads; until then the team describes them in words.
+      enum: [research_notes, observation_records, design_description, data_calculations, progress_report, presentation_notes]
+    ProjectTeamStatus:
+      type: string
+      enum: [planning, proposal_submitted, active, final_submitted, completed]
+    ProjectMilestone:
+      type: object
+      required: [id, position, title, description, evidence_kind, due_on]
+      properties:
+        id: { type: integer, format: int64 }
+        position: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        evidence_kind: { $ref: "#/components/schemas/ProjectMilestoneEvidence" }
+        due_on: { type: string, format: date, nullable: true }
+    ProjectBrief:
+      type: object
+      description: >-
+        A project's brief (§29). On the activity, scenario is the problem statement, supporting_info the background,
+        expected_output the deliverable and materials the resources; tasks, evidence_kinds and minutes stay empty.
+      required: [type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, milestones]
+      properties:
+        type: { $ref: "#/components/schemas/ProjectType" }
+        grouping: { type: string, enum: [individual, group] }
+        group_size: { type: integer, nullable: true, description: The largest group, for a group project }
+        objectives: { type: array, items: { type: string } }
+        weeks: { type: integer, nullable: true }
+        safety: { type: string }
+        reflection_prompt: { type: string }
+        proposal_required: { type: boolean }
+        milestones: { type: array, items: { $ref: "#/components/schemas/ProjectMilestone" } }
+    ProjectBriefInput:
+      type: object
+      required: [type, grouping]
+      properties:
+        type: { $ref: "#/components/schemas/ProjectType" }
+        grouping: { type: string, enum: [individual, group] }
+        group_size: { type: integer, minimum: 2, maximum: 8, nullable: true }
+        objectives: { type: array, maxItems: 8, items: { type: string, maxLength: 300 } }
+        weeks: { type: integer, minimum: 1, maximum: 40, nullable: true }
+        safety: { type: string, maxLength: 2000 }
+        reflection_prompt: { type: string, maxLength: 1000 }
+        proposal_required: { type: boolean, nullable: true, description: Defaults to true }
+        milestones:
+          type: array
+          maxItems: 12
+          items:
+            type: object
+            required: [title, evidence_kind]
+            properties:
+              title: { type: string, maxLength: 160 }
+              description: { type: string, maxLength: 1000 }
+              evidence_kind: { $ref: "#/components/schemas/ProjectMilestoneEvidence" }
+              due_on: { type: string, format: date, nullable: true }
+    LearnerProjectSummary:
+      type: object
+      required: [id, title, framing, origin, status, type, grouping, weeks, due_at, team_status, milestones, handed_in]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        framing: { type: string }
+        origin: { type: string, enum: [maple, school] }
+        status: { type: string, enum: [published, archived] }
+        type: { $ref: "#/components/schemas/ProjectType" }
+        grouping: { type: string, enum: [individual, group] }
+        weeks: { type: integer, nullable: true }
+        due_at: { type: string, format: date-time, nullable: true }
+        team_status:
+          type: string
+          enum: ["", planning, proposal_submitted, active, final_submitted, completed]
+          description: '"" before the learner has a team'
+        milestones: { type: integer }
+        handed_in: { type: integer, description: Milestones the team has handed in }
+    LearnerProject:
+      allOf:
+        - { $ref: "#/components/schemas/LearnerProjectSummary" }
+        - type: object
+          required: [subject_key, subject_name, level_name]
+          properties:
+            subject_key: { type: string }
+            subject_name: { type: string }
+            level_name: { type: string }
+    ProjectTeamMember:
+      type: object
+      required: [learner_id, name, responsibility, contribution, attempt_status, attempt]
+      properties:
+        learner_id: { type: integer, format: int64 }
+        name: { type: string }
+        responsibility: { type: string }
+        contribution: { type: string }
+        attempt_status: { type: string, enum: [in_progress, submitted, returned, assessed] }
+        attempt:
+          nullable: true
+          description: Staff only; null for a learner
+          allOf: [{ $ref: "#/components/schemas/ActivityAttempt" }]
+    ProjectReview:
+      type: object
+      required: [stage, milestone_id, decision, feedback, reviewer, reviewed_at]
+      properties:
+        stage: { type: string, enum: [proposal, milestone, final] }
+        milestone_id: { type: integer, format: int64, nullable: true }
+        decision: { type: string, enum: [approved, returned, accepted, needs_work] }
+        feedback: { type: string }
+        reviewer: { type: string }
+        reviewed_at: { type: string, format: date-time }
+    ProjectTeam:
+      type: object
+      description: >-
+        A team's work on a project. reviewed is false when no member is in a school: the team carries on without
+        approval and nothing it does is assessed.
+      required: [id, name, status, reviewed, proposal, members, work, journal, reviews, final_report, final_submitted_at,
+        final_submissions]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/ProjectTeamStatus" }
+        reviewed: { type: boolean }
+        proposal:
+          type: object
+          required: [title, aim, method, resources, submitted_at, approved_at]
+          properties:
+            title: { type: string }
+            aim: { type: string }
+            method: { type: string }
+            resources: { type: string }
+            submitted_at: { type: string, format: date-time, nullable: true }
+            approved_at: { type: string, format: date-time, nullable: true }
+        members: { type: array, items: { $ref: "#/components/schemas/ProjectTeamMember" } }
+        work:
+          type: array
+          items:
+            type: object
+            required: [milestone_id, status, evidence, saved_by, saved_at, submitted_at]
+            properties:
+              milestone_id: { type: integer, format: int64 }
+              status: { type: string, enum: [in_progress, submitted, accepted, needs_work] }
+              evidence: { type: string }
+              saved_by: { type: string }
+              saved_at: { type: string, format: date-time }
+              submitted_at: { type: string, format: date-time, nullable: true }
+        journal:
+          type: array
+          items:
+            type: object
+            required: [id, learner_id, author, body, created_at]
+            properties:
+              id: { type: integer, format: int64 }
+              learner_id: { type: integer, format: int64 }
+              author: { type: string }
+              body: { type: string }
+              created_at: { type: string, format: date-time }
+        reviews: { type: array, items: { $ref: "#/components/schemas/ProjectReview" } }
+        final_report: { type: string }
+        final_submitted_at: { type: string, format: date-time, nullable: true }
+        final_submissions: { type: integer }
+    LearnerProjectView:
+      type: object
+      required: [learner_id, activity, team, attempt]
+      properties:
+        learner_id:
+          type: integer
+          format: int64
+          description: The learner reading it, so they find themselves among the team's members
+        activity: { $ref: "#/components/schemas/Activity" }
+        team:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/ProjectTeam" }]
+        attempt:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/ActivityAttempt" }]
+    StaffProjectTeam:
+      allOf:
+        - { $ref: "#/components/schemas/ProjectTeam" }
+        - type: object
+          required: [activity]
+          properties:
+            activity: { $ref: "#/components/schemas/Activity" }
+    WaitingProjectTeam:
+      type: object
+      required: [id, name, status, activity, title, class_name, subject_name, members, milestones_waiting, waiting_since]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/ProjectTeamStatus" }
+        activity: { type: integer, format: int64 }
+        title: { type: string }
+        class_name: { type: string }
+        subject_name: { type: string }
+        members: { type: string, description: The members' names }
+        milestones_waiting: { type: integer }
+        waiting_since: { type: string, format: date-time, nullable: true }
+    ProjectText:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+    ProjectProposalInput:
+      type: object
+      properties:
+        title: { type: string, maxLength: 200 }
+        aim: { type: string, maxLength: 2000 }
+        method: { type: string, maxLength: 4000 }
+        resources: { type: string, maxLength: 2000 }
+    ProjectReviewInput:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approved, returned, accepted, needs_work] }
+        feedback: { type: string, maxLength: 5000 }
+    ProjectGroupInput:
+      type: object
+      required: [name, members]
+      properties:
+        name: { type: string, maxLength: 80 }
+        members:
+          type: array
+          items:
+            type: object
+            required: [learner_id]
+            properties:
+              learner_id: { type: integer, format: int64 }
+              responsibility: { type: string, maxLength: 300 }
+    ProjectGroups:
+      type: object
+      required: [groups, learners]
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            required: [id, name, status, members]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              status: { $ref: "#/components/schemas/ProjectTeamStatus" }
+              members: { type: array, items: { $ref: "#/components/schemas/ProjectTeamMember" } }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, group]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              group: { type: integer, format: int64, nullable: true }
     LearnerTopicPage:
       type: object
       required: [subject, topic, outcomes, verified, lessons, resources, questions]

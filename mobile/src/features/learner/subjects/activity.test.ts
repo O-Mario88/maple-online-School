@@ -26,6 +26,7 @@ const criterion = (id: number, competency_id: number | null, max_marks: number |
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   id: 7,
   kind: 'integration',
+  project: null,
   title: 'Sharing water fairly',
   framing: '',
   class_level_id: 6,

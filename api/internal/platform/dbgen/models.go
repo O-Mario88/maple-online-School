@@ -1424,6 +1424,85 @@ type ProfilePhoto struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type ProjectBrief struct {
+	ActivityID       int64
+	ProjectType      string
+	Grouping         string
+	GroupSize        pgtype.Int2
+	Objectives       []string
+	Weeks            pgtype.Int2
+	Safety           string
+	ReflectionPrompt string
+	ProposalRequired bool
+}
+
+type ProjectJournalEntry struct {
+	ID        int64
+	TeamID    int64
+	LearnerID int64
+	Body      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type ProjectMilestone struct {
+	ID           int64
+	ActivityID   int64
+	Position     int16
+	Title        string
+	Description  string
+	EvidenceKind string
+	DueOn        pgtype.Date
+}
+
+type ProjectMilestoneWork struct {
+	TeamID      int64
+	MilestoneID int64
+	Status      string
+	Evidence    string
+	SavedBy     pgtype.Int8
+	SavedAt     pgtype.Timestamptz
+	SubmittedAt pgtype.Timestamptz
+}
+
+type ProjectReview struct {
+	ID          int64
+	TeamID      int64
+	Stage       string
+	MilestoneID pgtype.Int8
+	Decision    string
+	Feedback    string
+	ReviewerID  pgtype.Int8
+	ReviewedAt  pgtype.Timestamptz
+}
+
+type ProjectTeam struct {
+	ID                  int64
+	ActivityID          int64
+	Name                string
+	Status              string
+	ProposalTitle       string
+	ProposalAim         string
+	ProposalMethod      string
+	ProposalResources   string
+	ProposalSubmittedAt pgtype.Timestamptz
+	ProposalApprovedAt  pgtype.Timestamptz
+	FinalReport         string
+	FinalSubmittedAt    pgtype.Timestamptz
+	FinalSubmissions    int32
+	CreatedBy           pgtype.Int8
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}
+
+type ProjectTeamMember struct {
+	TeamID         int64
+	LearnerID      int64
+	AttemptID      int64
+	Responsibility string
+	Contribution   string
+	JoinedAt       pgtype.Timestamptz
+}
+
 type ResourceAlignment struct {
 	ID                  int64
 	ContentItemID       pgtype.UUID

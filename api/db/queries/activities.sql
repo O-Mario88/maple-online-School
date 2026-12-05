@@ -66,7 +66,7 @@ WHERE c.rubric_id = $1 ORDER BY c.position;
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by)
-VALUES ('integration', sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
+VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
     sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
     sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
     sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(allow_revision), sqlc.narg(due_at), sqlc.arg(status),
@@ -107,7 +107,7 @@ INSERT INTO learning_activity_competencies (activity_id, competency_id) SELECT s
 INSERT INTO learning_activity_elements (activity_id, element_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
 
 -- name: LockActivity :one
-SELECT a.status, a.origin, a.institution_id, a.rubric_id,
+SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id,
        EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
 FROM learning_activities a WHERE a.id = $1 FOR UPDATE;
 
@@ -141,11 +141,16 @@ SELECT e.id, e.kind, e.code, e.name FROM learning_activity_elements le JOIN curr
 WHERE le.activity_id = $1 ORDER BY e.kind, e.position;
 
 -- name: StaffActivities :many
--- A school's activities for its teaching staff, Maple's for platform admins, newest first, with how many attempts
--- wait to be assessed.
-SELECT a.id, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
+-- A school's activities and projects for its teaching staff, Maple's for platform admins, newest first, with how
+-- much waits for a teacher: an activity's handed-in attempts; a project's teams with a proposal, milestones or a final
+-- report waiting.
+SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce(i.name, '')::text AS school_name, a.updated_at,
-       (SELECT count(*) FROM activity_attempts at WHERE at.activity_id = a.id AND at.status = 'submitted')::bigint AS waiting
+       (CASE a.kind WHEN 'project' THEN
+            (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
+               AND (t.status IN ('proposal_submitted', 'final_submitted')
+                    OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted')))
+        ELSE (SELECT count(*) FROM activity_attempts at WHERE at.activity_id = a.id AND at.status = 'submitted') END)::bigint AS waiting
 FROM learning_activities a
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
@@ -161,7 +166,7 @@ SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, c
        coalesce(at.status, '')::text AS attempt_status
 FROM learning_activities a
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id)
-WHERE a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
+WHERE a.kind = 'integration' AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC;
@@ -169,7 +174,7 @@ ORDER BY a.published_at DESC NULLS LAST, a.id DESC;
 -- name: LearnerMayOpen :one
 SELECT EXISTS (
     SELECT 1 FROM learning_activities a
-    WHERE a.id = sqlc.arg(id) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
+    WHERE a.id = sqlc.arg(id) AND a.kind = sqlc.arg(kind) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id))))
       AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
@@ -206,7 +211,7 @@ WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1;
 SELECT criterion_id, level, marks, comment FROM activity_assessment_criteria WHERE assessment_id = $1;
 
 -- name: WaitingAttempts :many
--- Submitted attempts a teacher may assess, oldest first.
+-- Submitted attempts of Activities of Integration a teacher may assess, oldest first (a project's wait by team).
 SELECT at.id, at.activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
        u.full_name::text AS learner_name, at.submitted_at, at.submissions
 FROM activity_attempts at
@@ -214,7 +219,7 @@ JOIN learning_activities a ON a.id = at.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 JOIN accounts_user u ON u.id = at.learner_id
-WHERE at.status = 'submitted'
+WHERE at.status = 'submitted' AND a.kind = 'integration'
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
               WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
@@ -250,4 +255,4 @@ UPDATE activity_attempts SET status = sqlc.arg(status) WHERE id = sqlc.arg(id);
 
 -- name: AddCompetencyEvidence :exec
 INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
-VALUES (sqlc.arg(learner_id), sqlc.arg(competency_id), sqlc.arg(level), 'activity_of_integration', sqlc.arg(source_id), sqlc.arg(verified_by));
+VALUES (sqlc.arg(learner_id), sqlc.arg(competency_id), sqlc.arg(level), sqlc.arg(source_kind), sqlc.arg(source_id), sqlc.arg(verified_by));

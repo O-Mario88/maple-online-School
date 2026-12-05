@@ -65,13 +65,14 @@ export const SHELVES = [
   { key: 'worksheets', label: 'Worksheets' },
   { key: 'topics', label: 'Topic Explorer' },
   { key: 'activities', label: 'Activities of Integration' },
+  { key: 'projects', label: 'Project Work' },
 ] as const;
 export type ShelfKey = (typeof SHELVES)[number]['key'];
 type Shelf = (typeof SHELVES)[number];
 
-/** The subject's tabs: Activities of Integration only once it has some (docs/curriculum-cbc.md §9, 5a). */
-export function shelvesFor(activities: number): readonly Shelf[] {
-  return activities > 0 ? SHELVES : SHELVES.filter((s) => s.key !== 'activities');
+/** The subject's tabs: Activities of Integration and Project Work only once it has some (docs/curriculum-cbc.md §9, 5a and 5b). */
+export function shelvesFor(activities: number, projects = 0): readonly Shelf[] {
+  return SHELVES.filter((s) => (s.key !== 'activities' || activities > 0) && (s.key !== 'projects' || projects > 0));
 }
 
 const SHELF_OF: Readonly<Record<string, ShelfKey>> = { video: 'videos', notes: 'notes', worksheet: 'worksheets', assignment: 'worksheets' };
@@ -85,10 +86,10 @@ export const isDigitalBook = (contentType: string) => contentType === 'textbook'
 type Param = string | string[] | undefined;
 const one = (p: Param) => (typeof p === 'string' ? p : undefined);
 
-/** The tab in the address, when it is one of the subject's shelves (Activities of Integration only once it has some). */
-export function parseShelf(param: Param, activities = 0): ShelfKey | null {
+/** The tab in the address, when it is one of the subject's shelves (Activities of Integration and Project Work only once it has some). */
+export function parseShelf(param: Param, activities = 0, projects = 0): ShelfKey | null {
   const key = one(param);
-  return shelvesFor(activities).find((s) => s.key === key)?.key ?? null;
+  return shelvesFor(activities, projects).find((s) => s.key === key)?.key ?? null;
 }
 
 /** The topic in the address, when it is one of the subject's. */

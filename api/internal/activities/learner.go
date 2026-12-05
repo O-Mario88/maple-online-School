@@ -44,13 +44,13 @@ func (s *store) forSubject(ctx context.Context, p Place) ([]Summary, error) {
 	return out, nil
 }
 
-// mayOpen says whether the learner may open the activity in this subject.
-func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64) error {
+// mayOpen says whether the learner may open the activity of this kind in this subject.
+func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64, kind string) error {
 	schools, err := s.learnerSchools(ctx, p.Learner)
 	if err != nil {
 		return err
 	}
-	ok, err := q.LearnerMayOpen(ctx, dbgen.LearnerMayOpenParams{ID: id, ClassLevelID: p.ClassLevel, SubjectID: p.Subject,
+	ok, err := q.LearnerMayOpen(ctx, dbgen.LearnerMayOpenParams{ID: id, Kind: kind, ClassLevelID: p.ClassLevel, SubjectID: p.Subject,
 		LearnerID: p.Learner, Schools: schools})
 	if err != nil {
 		return fmt.Errorf("learner may open: %w", err)
@@ -86,7 +86,7 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 
 func (s *store) open(ctx context.Context, p Place, id int64) (LearnerView, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayOpen(ctx, q, p, id); err != nil {
+	if err := s.mayOpen(ctx, q, p, id, KindIntegration); err != nil {
 		return LearnerView{}, err
 	}
 	return s.view(ctx, q, p, id)
@@ -97,7 +97,7 @@ func (s *store) change(ctx context.Context, p Place, id int64, fn func(q *dbgen.
 	var out LearnerView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id); err != nil {
+		if err := s.mayOpen(ctx, q, p, id, KindIntegration); err != nil {
 			return err
 		}
 		a, err := loadActivity(ctx, q, id)
@@ -186,25 +186,34 @@ func (s *store) reflect(ctx context.Context, p Place, id int64, text string) (Le
 	var out LearnerView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id); err != nil {
+		if err := s.mayOpen(ctx, q, p, id, KindIntegration); err != nil {
 			return err
 		}
-		work, err := q.LockAttempt(ctx, dbgen.LockAttemptParams{ActivityID: id, LearnerID: p.Learner})
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && work.Status != "returned" && work.Status != "assessed") {
-			return bad("You can reflect once your teacher has given feedback.")
-		}
-		if err != nil {
-			return fmt.Errorf("lock attempt: %w", err)
-		}
-		text, err := CheckReflection(text)
-		if err != nil {
+		if err := saveReflection(ctx, q, id, p.Learner, text); err != nil {
 			return err
 		}
-		if err := q.SaveReflection(ctx, dbgen.SaveReflectionParams{ID: work.ID, Reflection: text}); err != nil {
-			return fmt.Errorf("save reflection: %w", err)
-		}
+		var err error
 		out, err = s.view(ctx, q, p, id)
 		return err
 	})
 	return out, err
+}
+
+// saveReflection keeps a learner's reflection on their attempt once a teacher has given feedback.
+func saveReflection(ctx context.Context, q *dbgen.Queries, activity, learner int64, text string) error {
+	work, err := q.LockAttempt(ctx, dbgen.LockAttemptParams{ActivityID: activity, LearnerID: learner})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && work.Status != "returned" && work.Status != "assessed") {
+		return bad("You can reflect once your teacher has given feedback.")
+	}
+	if err != nil {
+		return fmt.Errorf("lock attempt: %w", err)
+	}
+	text, err = CheckReflection(text)
+	if err != nil {
+		return err
+	}
+	if err := q.SaveReflection(ctx, dbgen.SaveReflectionParams{ID: work.ID, Reflection: text}); err != nil {
+		return fmt.Errorf("save reflection: %w", err)
+	}
+	return nil
 }

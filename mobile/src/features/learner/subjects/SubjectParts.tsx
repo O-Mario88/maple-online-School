@@ -18,6 +18,7 @@ import { typeLabel } from '@/lib/library/library';
 
 import { activityLine, type ActivitySummary, attemptBadge } from './activity';
 import { type LibrarySubject, minutes, plural, type PracticePaper, type SubjectLesson, type SubjectResource } from './subject-library';
+import { type ProjectSummary, projectLine, teamBadge } from './project';
 import { openResource } from './subjects-api';
 import { paperHref, questionLine, questionTitle, type TopicQuestion } from './topic-workspace';
 
@@ -213,6 +214,16 @@ export function ActivityRow({ activity }: { activity: ActivitySummary }) {
   const badge = attemptBadge(activity.attempt_status);
   return (
     <Row label={[`${activity.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint="Opens the activity" icon="bulb" title={activity.title} line={line} onPress={() => router.setParams({ activity: String(activity.id) })}>
+      {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+    </Row>
+  );
+}
+
+export function ProjectRow({ project }: { project: ProjectSummary }) {
+  const line = projectLine(project);
+  const badge = teamBadge(project.team_status);
+  return (
+    <Row label={[`${project.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint="Opens the project" icon="target" title={project.title} line={line} onPress={() => router.setParams({ project: String(project.id) })}>
       {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );

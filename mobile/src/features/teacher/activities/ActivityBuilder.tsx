@@ -1,14 +1,15 @@
 /**
  * Create Assignment for an Activity of Integration (`/teach/assignments/new?type=integration`, docs/curriculum-cbc.md
- * §9, part 5a): the class and subject from Maple's programme, the situation and what learners do, the topics and
- * outcomes it integrates with the framework's generic skills and cross-cutting issues, and the rubric. A draft
- * keeps what is there so far; publishing needs the whole brief. `&activity=ID` reopens one to edit.
+ * §9, part 5a) or a project (`?type=project`, part 5b): the class and subject from Maple's programme, the situation
+ * and what learners do (for a project, its problem, brief and milestones), the topics and outcomes it integrates with
+ * the framework's generic skills and cross-cutting issues, and the rubric. A draft keeps what is there so far;
+ * publishing needs the whole brief, and a published group project gains its Groups. `&activity=ID` reopens one.
  */
 import { type Href, router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Banner, Body, Button, Card, Chip, ChipRow, ErrorText, Field, IconButton, Loading, Screen, Segmented, Type } from '@/components/ui';
+import { Banner, Body, Button, Card, Chip, ErrorText, Field, Loading, Screen, Segmented } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { EVIDENCE_LABELS } from '@/features/learner/subjects/activity';
 import { useTopics } from '@/features/command/alignment/alignment-api';
@@ -19,37 +20,49 @@ import { useProgramme } from '@/lib/curriculum/queries';
 import { useSchools } from '@/lib/school/queries';
 import { toast } from '@/lib/toast';
 
-import { EVIDENCE_KINDS, emptyForm, formFromActivity, formProblems, toActivityInput, type ActivityForm, type StaffActivity } from './activity-form';
+import { EVIDENCE_KINDS, emptyForm, formFromActivity, formProblems, toActivityInput, type ActivityForm, type ActivityKind, type StaffActivity } from './activity-form';
 import { useActivityWriting, useStaffActivity, useTopicOutcomes, type Outcome } from './activities-api';
+import { Pick, TextList } from './FormParts';
+import { ProjectPlanCard, ProjectProblemCard, ProjectWorkingCard } from './ProjectBriefCards';
+import { ProjectGroupsCard } from './ProjectGroupsCard';
 import { RubricEditor } from './RubricEditor';
 
 const COUNTRY = 'UG';
 const MAX_STEPS = 12;
 const TITLE = 'Create Assignment';
-const SUBTITLE = 'Activity of Integration: a real-life situation learners work through using what a topic taught them';
+const SUBTITLES: Readonly<Record<ActivityKind, string>> = {
+  integration: 'Activity of Integration: a real-life situation learners work through using what a topic taught them',
+  project: 'Project: an extended investigation learners plan, carry out in milestones and report on',
+};
+/** Where publishing or archiving takes the teacher: Marking's tab for the kind. */
+const MARKING: Readonly<Record<ActivityKind, Href>> = {
+  integration: '/teach/grading?tab=activities' as Href,
+  project: '/teach/grading?tab=projects' as Href,
+};
+const NOUN: Readonly<Record<ActivityKind, string>> = { integration: 'Activity', project: 'Project' };
 
-export function ActivityBuilder({ editing }: { editing: number | null }) {
+export function ActivityBuilder({ editing, kind }: { editing: number | null; kind: ActivityKind }) {
   const existing = useStaffActivity(editing);
   if (editing !== null && !existing.data) {
     return (
-      <Screen back title={TITLE} subtitle={SUBTITLE}>
+      <Screen back title={TITLE} subtitle={SUBTITLES[kind]}>
         {existing.error ? <ErrorText message={existing.error.message} /> : <Loading label="Loading the activity" />}
       </Screen>
     );
   }
   const saved = existing.data ?? null;
   // Not keyed by id: a new draft's first save gives it an id, and the form keeps its place.
-  return <BuilderForm saved={saved} />;
+  return <BuilderForm saved={saved} kind={saved?.kind ?? kind} />;
 }
 
 function levelOfClass(levels: readonly ProgrammeLevel[], classId: number | null): number | null {
   return levels.find((l) => l.classes.some((c) => c.id === classId))?.id ?? null;
 }
 
-function BuilderForm({ saved }: { saved: StaffActivity | null }) {
+function BuilderForm({ saved, kind }: { saved: StaffActivity | null; kind: ActivityKind }) {
   const programme = useProgramme(COUNTRY);
   const levels = programme.data?.tracks.flatMap((t) => t.levels) ?? [];
-  const [form, setForm] = useState<ActivityForm>(() => (saved ? formFromActivity(saved) : emptyForm()));
+  const [form, setForm] = useState<ActivityForm>(() => (saved ? formFromActivity(saved) : emptyForm(kind)));
   const [levelId, setLevelId] = useState<number | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const { save, archive } = useActivityWriting();
@@ -68,8 +81,10 @@ function BuilderForm({ saved }: { saved: StaffActivity | null }) {
     if (wrong.length > 0) return;
     try {
       const a = await save.mutateAsync({ id: saved?.id ?? null, body: toActivityInput(form, publish, school.id) });
-      toast(saved?.status === 'published' ? 'Changes saved.' : publish ? 'Activity published to the class.' : 'Draft saved.');
-      if (publish) router.replace('/teach/grading?tab=activities' as Href);
+      toast(saved?.status === 'published' ? 'Changes saved.' : publish ? `${NOUN[kind]} published to the class.` : 'Draft saved.');
+      const grouped = kind === 'project' && form.project.grouping === 'group';
+      // A group project stays open after publishing: its groups are formed here next.
+      if (publish && !grouped) router.replace(MARKING[kind]);
       else if (!saved) router.setParams({ activity: String(a.id) });
     } catch {
       // The API's reason shows under the buttons.
@@ -80,16 +95,16 @@ function BuilderForm({ saved }: { saved: StaffActivity | null }) {
     if (!saved) return;
     try {
       await archive.mutateAsync(saved.id);
-      toast('Activity archived. Learners who started it can still read it.');
-      router.replace('/teach/grading?tab=activities' as Href);
+      toast(`${NOUN[kind]} archived. Learners who started it can still read it.`);
+      router.replace(MARKING[kind]);
     } catch {
       // The API's reason shows under the buttons.
     }
   };
 
   return (
-    <Screen back title={TITLE} subtitle={SUBTITLE}>
-      {archived ? <Banner tone="info" title="This activity is archived" body="Learners who started it can still read it. It can’t be changed." /> : null}
+    <Screen back title={TITLE} subtitle={SUBTITLES[kind]}>
+      {archived ? <Banner tone="info" title={`This ${NOUN[kind].toLowerCase()} is archived`} body="Learners who started it can still read it. It can’t be changed." /> : null}
       <Card title="Class and subject" icon="school">
         {school.options.length > 0 ? (
           <Pick title="School">
@@ -113,6 +128,34 @@ function BuilderForm({ saved }: { saved: StaffActivity | null }) {
         ) : null}
         <SubjectPick level={level} form={form} onPick={(subject) => set(resetCurriculum({ subject }, form))} />
       </Card>
+      {kind === 'project' ? (
+        <>
+          <ProjectProblemCard form={form} set={set} />
+          <ProjectPlanCard form={form} set={set} />
+          <ProjectWorkingCard form={form} set={set} />
+        </>
+      ) : (
+        <IntegrationCards form={form} set={set} />
+      )}
+      <Curriculum level={level} form={form} set={set} />
+      <RubricCard form={form} set={set} />
+      {saved?.status === 'published' && saved.project?.grouping === 'group' ? <ProjectGroupsCard activity={saved.id} size={saved.project.group_size ?? 2} /> : null}
+      {problems.length > 0 ? <Banner tone="warning" title="Before you save" body={problems.join('\n')} /> : null}
+      <ErrorText message={save.error?.message ?? archive.error?.message} />
+      {archived ? null : (
+        <View style={styles.actions}>
+          {saved?.status === 'published' ? <Button label="Archive" variant="tertiary" icon="folder" onPress={close} busyLabel="Archiving…" /> : <Button label="Save Draft" variant="secondary" icon="check" onPress={() => submit(false)} busyLabel="Saving…" />}
+          <Button label={saved?.status === 'published' ? 'Save Changes' : 'Publish to Class'} icon="send" onPress={() => submit(true)} busyLabel="Publishing…" />
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+/** An Activity of Integration's situation and what learners do. */
+function IntegrationCards({ form, set }: Omit<PartProps, 'level'>) {
+  return (
+    <>
       <Card title="The situation" icon="bulb">
         <Field label="Title" value={form.title} onChangeText={(title) => set({ title })} maxLength={200} placeholder="e.g. Sharing the borehole water fairly" />
         <Field label="In one line" hint="What learners will do, shown under the title." value={form.framing} onChangeText={(framing) => set({ framing })} maxLength={300} />
@@ -120,7 +163,7 @@ function BuilderForm({ saved }: { saved: StaffActivity | null }) {
         <Field label="Information they need" value={form.supportingInfo} onChangeText={(supportingInfo) => set({ supportingInfo })} multiline maxLength={4000} />
       </Card>
       <Card title="What learners do" icon="list">
-        <Steps tasks={form.tasks} onChange={(tasks) => set({ tasks })} />
+        <TextList title="Steps" item="Step" lines={form.tasks} max={MAX_STEPS} maxLength={1000} onChange={(tasks) => set({ tasks })} />
         <Field label="What they produce" value={form.expectedOutput} onChangeText={(expectedOutput) => set({ expectedOutput })} multiline maxLength={2000} />
         <Field label="Materials" value={form.materials} onChangeText={(materials) => set({ materials })} maxLength={1000} />
         <Field label="Minutes it takes" hint="Optional, 10 to 10080." value={form.minutes} onChangeText={(minutes) => set({ minutes })} keyboardType="number-pad" />
@@ -140,17 +183,7 @@ function BuilderForm({ saved }: { saved: StaffActivity | null }) {
         />
         <Field label="Notes for teachers" hint="Learners never see these." value={form.teacherNotes} onChangeText={(teacherNotes) => set({ teacherNotes })} multiline maxLength={4000} />
       </Card>
-      <Curriculum level={level} form={form} set={set} />
-      <RubricCard form={form} set={set} />
-      {problems.length > 0 ? <Banner tone="warning" title="Before you save" body={problems.join('\n')} /> : null}
-      <ErrorText message={save.error?.message ?? archive.error?.message} />
-      {archived ? null : (
-        <View style={styles.actions}>
-          {saved?.status === 'published' ? <Button label="Archive" variant="tertiary" icon="folder" onPress={close} busyLabel="Archiving…" /> : <Button label="Save Draft" variant="secondary" icon="check" onPress={() => submit(false)} busyLabel="Saving…" />}
-          <Button label={saved?.status === 'published' ? 'Save Changes' : 'Publish to Class'} icon="send" onPress={() => submit(true)} busyLabel="Publishing…" />
-        </View>
-      )}
-    </Screen>
+    </>
   );
 }
 
@@ -169,7 +202,7 @@ function useSchoolChoice(saved: StaffActivity | null) {
     options: asks ? (schools.data ?? []) : [],
     id: asks ? id : null,
     setId,
-    problem: asks && id === null ? 'Choose the school the activity is for.' : null,
+    problem: asks && id === null ? 'Choose the school it is for.' : null,
   };
 }
 
@@ -182,27 +215,6 @@ function SubjectPick({ level, form, onPick }: { level?: ProgrammeLevel; form: Ac
         <Chip key={s.id} label={s.name} selected={form.subject === s.id} onPress={() => onPick(s.id)} />
       ))}
     </Pick>
-  );
-}
-
-function Steps({ tasks, onChange }: { tasks: readonly string[]; onChange: (tasks: string[]) => void }) {
-  return (
-    <View style={styles.group}>
-      <Type role="label">Steps</Type>
-      {tasks.map((t, i) => (
-        <View key={i} style={styles.step}>
-          <View style={styles.grow}>
-            <Field label={`Step ${i + 1}`} value={t} onChangeText={(v) => onChange(tasks.map((x, j) => (j === i ? v : x)))} maxLength={1000} multiline />
-          </View>
-          {tasks.length > 1 ? <IconButton icon="trash" label={`Remove step ${i + 1}`} onPress={() => onChange(tasks.filter((_, j) => j !== i))} /> : null}
-        </View>
-      ))}
-      {tasks.length < MAX_STEPS ? (
-        <View style={styles.start}>
-          <Button label="Add a step" variant="secondary" icon="plus" compact onPress={() => onChange([...tasks, ''])} />
-        </View>
-      ) : null}
-    </View>
   );
 }
 
@@ -272,19 +284,6 @@ function RubricCard({ form, set }: Omit<PartProps, 'level'>) {
   );
 }
 
-function Pick({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.group}>
-      <Type role="label">{title}</Type>
-      <ChipRow>{children}</ChipRow>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  group: { gap: Spacing.two },
-  step: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
-  grow: { flex: 1 },
-  start: { alignItems: 'flex-start' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.two },
 });

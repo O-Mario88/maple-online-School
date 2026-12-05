@@ -16,6 +16,8 @@ import { mySubjects, termAverage } from '@/lib/reports/marks';
 import { useMySubjectMarks, useReports } from '@/lib/reports/queries';
 import { useClasses } from '@/lib/school/queries';
 import { toast } from '@/lib/toast';
+import { type LearnerProjectItem, projectLine, teamBadge } from '@/features/learner/subjects/project';
+import { useLearnerProjects } from '@/features/learner/subjects/project-api';
 
 async function openUrl(href: string | null) {
   if (!href) {
@@ -171,20 +173,59 @@ export function LivePassport() {
   );
 }
 
+/** Where a learner's projects stand, counted for the page's tiles. */
+function projectCounts(projects: readonly LearnerProjectItem[]) {
+  const count = (statuses: readonly string[]) => projects.filter((p) => statuses.includes(p.team_status)).length;
+  return { toStart: count(['']), going: count(['planning', 'active']), waiting: count(['proposal_submitted', 'final_submitted']), assessed: count(['completed']) };
+}
+
+/**
+ * The learner's projects (docs/curriculum-cbc.md §9, part 5b): every project of their subjects, each opening in its
+ * subject's Project Work tab, then the class and school projects posted on the School Network.
+ */
 export function LiveProjects() {
+  const mine = useLearnerProjects();
   const feed = useNetFeed('all');
   const react = useReact();
-  const projects = (feed.data ?? []).filter((p) => p.kind === 'project');
+  const projects = mine.data ?? [];
+  const posted = (feed.data ?? []).filter((p) => p.kind === 'project');
+  const n = projectCounts(projects);
 
   return (
-    <Screen title="Projects" subtitle="Interdisciplinary and class projects on the School Network">
-      {feed.isPending ? <Loading label="Loading projects" /> : null}
-      {feed.isError ? <ErrorText message={feed.error.message} /> : null}
-      <Card title="Active projects" icon="folder">
-        {projects.length === 0 && !feed.isPending ? (
-          <EmptyState icon="folder" title="No projects posted yet" body="When your teachers post class or school projects, you can join them here." />
+    <Screen title="Projects" subtitle="Real-world projects that build your NCDC competencies">
+      {mine.isPending ? <Loading label="Loading your projects" /> : null}
+      <ErrorText message={mine.error?.message} />
+      {projects.length > 0 ? (
+        <Grid min={140}>
+          <Stat label="To start" value={String(n.toStart)} icon="target" />
+          <Stat label="In progress" value={String(n.going)} icon="clock" tone="info" />
+          <Stat label="With your teacher" value={String(n.waiting)} icon="send" tone="accent" />
+          <Stat label="Assessed" value={String(n.assessed)} icon="check" tone="good" />
+        </Grid>
+      ) : null}
+      <Card title="Your projects" icon="target" subtitle="Plan, carry out in milestones and report; your teacher assesses your own part">
+        {mine.data && projects.length === 0 ? (
+          <EmptyState icon="target" title="No projects yet" body="When a teacher sets a project for your class, it appears here and under its subject." />
         ) : null}
-        {projects.map((p) => (
+        {projects.map((p) => {
+          const badge = teamBadge(p.team_status);
+          return (
+            <Row
+              key={p.id}
+              icon="target"
+              title={p.title}
+              detail={`${p.subject_name} · ${projectLine(p)}`}
+              badge={badge ? <Badge label={badge.label} tone={badge.tone} /> : undefined}
+              onPress={() => router.push({ pathname: '/learn/subjects/[key]', params: { key: p.subject_key, tab: 'projects', project: String(p.id) } })}
+            />
+          );
+        })}
+      </Card>
+      <Card title="School Network projects" icon="folder" subtitle="Class and school projects your teachers post">
+        {feed.isPending ? <Loading label="Loading posted projects" /> : null}
+        {feed.isError ? <ErrorText message={feed.error.message} /> : null}
+        {posted.length === 0 && !feed.isPending ? <Body muted>No projects posted on the School Network yet.</Body> : null}
+        {posted.map((p) => (
           <Row
             key={p.id}
             icon="folder"

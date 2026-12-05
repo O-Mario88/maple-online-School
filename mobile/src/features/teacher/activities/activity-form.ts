@@ -1,13 +1,17 @@
 /**
- * The teacher's Activity of Integration form (docs/curriculum-cbc.md §9, part 5a) as the screen edits it, what it
- * sends (POST/PUT /api/v1/activities/), and what is missing before it can be saved or published, in the API's own
- * words so a teacher hears the same thing either way. The API checks it all again against the curriculum.
+ * The teacher's Activity of Integration or project form (docs/curriculum-cbc.md §9, parts 5a and 5b) as the screen
+ * edits it, what it sends (POST/PUT /api/v1/activities/), and what is missing before it can be saved or published, in
+ * the API's own words so a teacher hears the same thing either way. A project keeps its brief in project-form.ts.
+ * The API checks it all again against the curriculum.
  */
 import type { components } from '@/lib/api/schema';
+
+import { briefProblems, emptyProject, missingFromBrief, projectFromBrief, toProjectInput, wholeNumber, type ProjectPart } from './project-form';
 
 export type ActivityInput = components['schemas']['ActivityInput'];
 export type StaffActivity = components['schemas']['Activity'];
 type EvidenceKind = components['schemas']['ActivityEvidenceKind'];
+export type ActivityKind = StaffActivity['kind'];
 
 export const EVIDENCE_KINDS: readonly EvidenceKind[] = ['written_report', 'data_calculations', 'observations', 'recommended_solution'];
 
@@ -28,6 +32,9 @@ export interface CriterionForm {
 }
 
 export interface ActivityForm {
+  kind: ActivityKind;
+  /** A project's brief; an Activity of Integration keeps an empty one it never sends. */
+  project: ProjectPart;
   title: string;
   framing: string;
   classLevel: number | null;
@@ -51,8 +58,10 @@ export interface ActivityForm {
 
 export const emptyCriterion = (): CriterionForm => ({ name: '', outcome: null, evidence: '', furtherPractice: '', developing: '', demonstrating: '', maxMarks: '' });
 
-export function emptyForm(): ActivityForm {
+export function emptyForm(kind: ActivityKind = 'integration'): ActivityForm {
   return {
+    kind,
+    project: emptyProject(),
     title: '',
     framing: '',
     classLevel: null,
@@ -77,14 +86,6 @@ export function emptyForm(): ActivityForm {
 
 export const addCriterion = (f: ActivityForm): ActivityForm => ({ ...f, criteria: [...f.criteria, emptyCriterion()] });
 
-/** A whole number in [min, max] from what was typed, null for nothing, NaN for anything else. */
-function wholeNumber(raw: string, min: number, max: number): number | null {
-  const text = raw.trim();
-  if (!text) return null;
-  const n = Number(text);
-  return /^\d+$/.test(text) && n >= min && n <= max ? n : Number.NaN;
-}
-
 const steps = (f: ActivityForm) => f.tasks.map((t) => t.trim()).filter(Boolean);
 
 /** A criterion with nothing typed in it, like the one a new form starts with: left out rather than refused. */
@@ -96,16 +97,11 @@ const written = (f: ActivityForm) => f.criteria.filter((c) => !isBlank(c));
 /** What is missing or wrong, in the order the form shows it; empty when it can be saved (or published). */
 export function formProblems(f: ActivityForm, publish: boolean): string[] {
   const out: string[] = [];
-  if (!f.title.trim()) out.push('Give the activity a title.');
+  if (!f.title.trim()) out.push(f.kind === 'project' ? 'Give the project a title.' : 'Give the activity a title.');
   if (f.classLevel === null || f.subject === null) out.push('Choose the class and subject.');
-  if (Number.isNaN(wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES))) out.push(`Minutes are a whole number from ${MIN_MINUTES} to ${MAX_MINUTES}.`);
-  if (publish) {
-    if (!f.scenario.trim()) out.push('Describe the situation learners work in.');
-    if (steps(f).length === 0) out.push('Add at least one step.');
-    if (f.evidence.length === 0) out.push('Choose the evidence learners hand in.');
-    if (f.topics.length === 0) out.push('Choose at least one topic.');
-    if (written(f).length === 0) out.push('Add at least one rubric criterion.');
-  }
+  if (f.kind === 'project') out.push(...briefProblems(f.project), ...(publish ? unpublishableProject(f) : []));
+  else out.push(...integrationProblems(f, publish));
+  if (publish && written(f).length === 0) out.push('Add at least one rubric criterion.');
   f.criteria.forEach((c, i) => {
     if (isBlank(c)) return;
     const n = i + 1;
@@ -117,9 +113,36 @@ export function formProblems(f: ActivityForm, publish: boolean): string[] {
   return out;
 }
 
-/** What the API reads. Call it once formProblems is empty. */
+function integrationProblems(f: ActivityForm, publish: boolean): string[] {
+  const out: string[] = [];
+  if (Number.isNaN(wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES))) out.push(`Minutes are a whole number from ${MIN_MINUTES} to ${MAX_MINUTES}.`);
+  if (!publish) return out;
+  if (!f.scenario.trim()) out.push('Describe the situation learners work in.');
+  if (steps(f).length === 0) out.push('Add at least one step.');
+  if (f.evidence.length === 0) out.push('Choose the evidence learners hand in.');
+  if (f.topics.length === 0) out.push('Choose at least one topic.');
+  return out;
+}
+
+/** What a published project lacks, in the API's order (publishableProject). */
+function unpublishableProject(f: ActivityForm): string[] {
+  const missing = missingFromBrief(f.project);
+  return [
+    f.scenario.trim() ? null : 'Describe the problem the project addresses.',
+    missing.objectives,
+    f.expectedOutput.trim() ? null : 'Say what the project delivers.',
+    missing.weeks,
+    missing.milestones,
+    f.topics.length === 0 ? 'Choose at least one topic.' : null,
+  ].filter((p): p is string => p !== null);
+}
+
+/** What the API reads. Call it once formProblems is empty. A project sends its brief and no steps, evidence or minutes. */
 export function toActivityInput(f: ActivityForm, publish: boolean, school: number | null): ActivityInput {
+  const project = f.kind === 'project';
   return {
+    kind: f.kind,
+    project: project ? toProjectInput(f.project) : null,
     school_id: school,
     title: f.title.trim(),
     framing: f.framing.trim(),
@@ -127,11 +150,11 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
     subject_id: f.subject ?? 0,
     scenario: f.scenario.trim(),
     supporting_info: f.supportingInfo.trim(),
-    tasks: steps(f),
+    tasks: project ? [] : steps(f),
     expected_output: f.expectedOutput.trim(),
     materials: f.materials.trim(),
-    minutes: wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES),
-    evidence_kinds: f.evidence,
+    minutes: project ? null : wholeNumber(f.minutes, MIN_MINUTES, MAX_MINUTES),
+    evidence_kinds: project ? [] : f.evidence,
     teacher_notes: f.teacherNotes.trim(),
     allow_revision: f.allowRevision,
     topic_ids: f.topics,
@@ -154,6 +177,8 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
 
 type Loadable = Pick<
   StaffActivity,
+  | 'kind'
+  | 'project'
   | 'title'
   | 'framing'
   | 'class_level_id'
@@ -176,6 +201,8 @@ type Loadable = Pick<
 /** A saved activity back in the form, to edit a draft. */
 export function formFromActivity(a: Loadable): ActivityForm {
   return {
+    kind: a.kind,
+    project: a.project ? projectFromBrief(a.project) : emptyProject(),
     title: a.title,
     framing: a.framing,
     classLevel: a.class_level_id,
