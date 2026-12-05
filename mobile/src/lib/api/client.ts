@@ -3,7 +3,8 @@ import createClient from 'openapi-fetch';
 import { apiUrlForThisBuild } from '@/lib/api/api-url';
 import { SessionManager } from '@/lib/auth/session';
 import { tokenStore } from '@/lib/auth/token-store';
-import { mockApi } from '@/lib/mock';
+import { sampleLibraryFetch } from '@/features/learner/reader/sample-api';
+import { mockApi, mockData } from '@/lib/mock';
 
 import type { components, paths } from './schema';
 
@@ -21,7 +22,11 @@ export function onSignedOut(listener: SignedOutListener): () => void {
   return () => signedOutListeners.delete(listener);
 }
 
-const clientFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+const clientFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  // A design build's sample books open in the one reader: their reader addresses are answered from the sample.
+  const design = mockData();
+  const sample = design && input instanceof Request ? await sampleLibraryFetch(design, input) : null;
+  if (sample) return sample;
   const mock = mockApi();
   if (mock) return mock.shared.mockApiFetch(input, init);
   return fetch(input, init);

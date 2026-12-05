@@ -40,14 +40,28 @@ Notes, Bookmark, Text and More (the other tools, Full Screen and Mark as Complet
   Offline.
 - **Selecting words on the phones**: the phone apps draw the same pages in a web view, so selection works where the
   web view allows it. Speech is hidden where the web view has none (Android).
-- **The design (sample data) build** still draws the older sample reader for its sample book. Moving it onto this
-  reader needs the sample API to answer the library item, highlights, notes, bookmarks and progress, and a sample PDF.
-  It is scheduled in phase 4 of the CBC programme ([curriculum-cbc.md](curriculum-cbc.md)).
+
+## Design builds
+
+The design builds (sample data, with or without the Go API) open their sample shelf's books in this same reader;
+the older sample reader is gone. `features/learner/reader/sample-api.ts` answers the reader's library addresses for a
+sample book id, in the API's own shapes, before a request leaves the app; every other address, and every real book on
+the design database, goes to the API as usual. A deployment build never calls it (`mockData()` is null there).
+
+- **The book** (`sample-book.ts`): the sample's title, subject, level, uploader and about, and for a book to read its
+  pages as a PDF made in the app (`lib/pdf/text-pdf.ts`, Helvetica, no pictures): a title page, then each chapter's
+  written pages, or its title and summary where the sample has none. The PDF's outline is the book's units and
+  chapters without their numbers (the reader numbers them), so Contents lists them. A sample video or audiobook has
+  no pages and nothing to open.
+- **The learner's place** starts at the chapter holding the sample learner's page, with how much of the book they read.
+- **Related Resources** are the other sample books in its subject.
+- **Notes, bookmarks, highlights and the place kept** last until the page is reloaded, then the sample starts afresh.
 
 ## Checks
 
 - Unit tests: `reader-view.test.ts` (reading line, search, contents tree, selection boxes, dictionary, share link,
-  speech), `useLiveReading.render.test.tsx`, `LiveNotes.render.test.tsx`, `live-book.test.ts`.
+  speech), `useLiveReading.render.test.tsx`, `LiveNotes.render.test.tsx`, `live-book.test.ts`; for design builds,
+  `sample-book.test.ts`, `sample-api.test.ts` and `lib/pdf/text-pdf.test.ts`.
 - On the real build: `e2e/real/reader.spec.ts` uploads a small textbook (`e2e/real/book-pdf.ts`) and checks scrolling,
   contents, search, a saved highlight, the 85–95% width, full-width reading, the place kept on reopening, and the
   phone layout. It deletes the book afterwards.

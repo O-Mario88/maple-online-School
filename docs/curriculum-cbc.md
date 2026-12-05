@@ -39,7 +39,7 @@ change with tests, and nothing below is marked done until it runs on the real bu
 | Topics and outcomes | `curriculum_topic` (class, subject, order) and `curriculum_topiccompetency` (text, code, version). The design database has 19 sample topics. | No subtopics, learning outcomes, source traceability or verification status. No NCDC syllabus has been imported. |
 | Framework elements | None. | Key Learning Outcomes, generic skills, values and cross-cutting issues are absent. |
 | Catalogue | `resources_contentitem` with class level, subject and one topic; publication and moderation status. | One topic only; no learning-outcome mapping, alignment status (aligned, partial, supplementary, legacy, unverified) or academic review. |
-| Reader | `/learn/library/[id]`: continuous vertical scrolling, contents, search, highlights, notes, bookmarks, place kept across devices, Save Offline ([library-reader.md](library-reader.md)). | Already meets §20's reader list; the design build's sample reader still to move. |
+| Reader | `/learn/library/[id]`: continuous vertical scrolling, contents, search, highlights, notes, bookmarks, place kept across devices, Save Offline ([library-reader.md](library-reader.md)). | Already meets §20's reader list; the design build's sample books open in it too (§8). |
 | Subject Library | `/learn/subjects` and `/learn/subjects/[key]` ([subject-library.md](subject-library.md)). | No topic workspace, no Activities of Integration or Project Work tabs, no outcome-based related resources. |
 | Assessment | Assignments, quizzes, practice papers and past papers exist as separate features. | No rubrics, criteria, competency evidence, Activities of Integration or project workspace. |
 
@@ -92,7 +92,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 2a. Framework foundation | §3–8, 10, 14–18, 49, 69 | Lower Secondary as a versioned curriculum with its source; Key Learning Outcomes, generic skills, values (not assessed) and cross-cutting issues with pages; S1–S2 and S3–S4 elective rules and groups; time allocations; the learner's subjects checked by the server; the curriculum page and set-up showing them | Built 2026-12-05 (§6) |
 | 2b. Syllabus import | §12–14, 83 | Subtopics, competencies and learning outcomes per class and subject, each with source, page, verification status, reviewer and date; an import a platform admin runs from a verified syllabus | Waits for the syllabuses (§3) |
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
-| 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels. The Activities of Integration and Project Work tabs wait for phase 5's records; moving the sample reader waits for a decision |
+| 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | After 4; official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
@@ -225,6 +225,9 @@ library's rule. No migration: it reads phase 3's tables.
    shows nothing.
 4. **The design build** answers the topic address with the sample's own lessons and books, unreviewed and with no
    outcomes or questions, and gives its practice papers no label.
+5. **One reader.** The design build's sample books now open in the library reader every real book uses, so a related
+   resource or a topic's book opens the same way in both builds; the older sample reader is gone
+   (docs/library-reader.md, *Design builds*).
 
 ### Checks
 
@@ -241,9 +244,6 @@ library's rule. No migration: it reads phase 3's tables.
 
 - **Activities of Integration and Project Work tabs** stay hidden: Maple has no activity or project records to show
   until phase 5 builds them, and their rules wait for NCDC and UNEB guidance (§3).
-- **The design build's sample reader** still draws its own reader. Moving it to the new reader needs the mock API to
-  answer the library item, its file, highlights, notes, bookmarks and progress, with a sample PDF; that waits for
-  Edwin's go-ahead.
 - The Topic Explorer's list still counts each topic's lessons and catalogue items by the catalogue's topic; the
   workspace itself follows the review's mappings.
 - Outcome-level progress for a learner (evidence, not activity) is phase 7.

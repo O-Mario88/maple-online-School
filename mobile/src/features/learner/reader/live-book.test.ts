@@ -64,6 +64,11 @@ describe('a library item as the reader draws it', () => {
     });
   });
 
+  test('a cover at a whole address (a design build’s sample picture) is drawn from there', () => {
+    const book = liveBookFrom({ item: item('env', { cover: 'http://localhost:8082/assets/env.png' }), progress: progress(), library: [], ...bases });
+    expect(book.cover).toEqual({ uri: 'http://localhost:8082/assets/env.png' });
+  });
+
   test('an item without a cover, subject or level draws its kind’s icon and only what it has', () => {
     const book = liveBookFrom({ item: item('v', { content_type: 'video', subject_name: '', class_level_name: '' }), progress: progress({ status: 'not_started', completion_percentage: '0.00', last_accessed: null }), library: [], ...bases });
     expect(book.cover).toBeNull();

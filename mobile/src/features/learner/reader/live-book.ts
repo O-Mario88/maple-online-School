@@ -8,7 +8,7 @@
  */
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
-import { itemHref, type LibraryItem, typeLabel } from '@/lib/library/library';
+import { apiAddress, itemHref, type LibraryItem, typeLabel } from '@/lib/library/library';
 import { shelfLevel } from '@/lib/library/hub-from-api';
 
 type Progress = components['schemas']['LibraryProgress'];
@@ -105,7 +105,7 @@ export function liveBookFrom({ item, progress, library, related: placed = [], ap
     format,
     uploader: item.uploader_name,
     about: item.description,
-    cover: item.cover ? { uri: `${apiBase}${item.cover}` } : null,
+    cover: item.cover ? { uri: apiAddress(item.cover, apiBase) } : null,
     icon: ICON[item.content_type] ?? 'doc',
     href: itemHref(item, apiBase),
     file: item.file_url ? itemHref({ file_url: item.file_url, external_url: '' }, apiBase) : null,

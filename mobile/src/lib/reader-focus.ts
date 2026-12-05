@@ -1,5 +1,5 @@
 /**
- * Whether a book reader holds the whole screen: the sample reader's Focus Reading Mode, or the phone
+ * Whether a book reader holds the whole screen: the reader's Full-width reading on a desk, or the phone
  * reader while a book is open. The reader sets it; the app shell reads it to hide its bars. It is not
  * in the URL: changing route params on native navigates away.
  */

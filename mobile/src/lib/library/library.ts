@@ -28,12 +28,17 @@ const WHERE: Readonly<Record<string, string>> = {
   global: 'Maple library',
 };
 
+/** A path the API serves, on the API; a whole address (with its scheme, as a design build's samples give) as it is. */
+export function apiAddress(path: string, apiBase: string): string {
+  return /^[a-z][a-z0-9+.-]*:/i.test(path) ? path : apiBase.replace(/\/+$/, '') + path;
+}
+
 /**
  * The address to open: the file Maple holds, by the short-lived signed link the API handed out with the item
  * (relative to the API), or else the item's web address.
  */
 export function itemHref(item: Pick<LibraryItem, 'external_url' | 'file_url'>, apiBase: string): string | null {
-  if (item.file_url) return apiBase.replace(/\/+$/, '') + item.file_url;
+  if (item.file_url) return apiAddress(item.file_url, apiBase);
   return item.external_url || null;
 }
 

@@ -1,7 +1,6 @@
 /**
- * The reader's head, drawn by both the sample reader (ReaderBody.tsx) and the reader on real data
- * (LiveBookOpen.tsx): cover, title, format, reading progress and the book's actions. It lives apart so a
- * deployment build that draws the head on real data doesn't carry the sample reader with it.
+ * The reader's head for an item with nothing to read inside the reader (LiveBookOpen.tsx): cover, title,
+ * format, reading progress and the book's actions.
  */
 import { Image, type Picture } from '@/components/picture';
 import type { ReactNode } from 'react';

@@ -7,7 +7,7 @@
  */
 import type { ImageProps } from 'expo-image';
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image as NativeImage, type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ImageView } from '@/components/image-view';
@@ -51,6 +51,18 @@ function artFor(source: Picture) {
   if (isIconArt(source)) return source.art;
   if (source === null || source === undefined || typeof source === 'string') return undefined;
   return mockData()?.iconArt.get(source);
+}
+
+/**
+ * A picture's whole address, for an API answer that names it (a design build's sample covers): a bundled asset's
+ * address on this device, or an { uri } as it is, made whole against the page on the web. None for icon art.
+ */
+export function pictureAddress(source: unknown): string | null {
+  let uri: string | null = null;
+  if (typeof source === 'number') uri = NativeImage.resolveAssetSource(source)?.uri ?? null;
+  else if (source && typeof source === 'object' && 'uri' in source && typeof source.uri === 'string') uri = source.uri;
+  if (!uri || /^[a-z][a-z0-9+.-]*:/i.test(uri)) return uri;
+  return typeof window !== 'undefined' && window.location?.origin ? new URL(uri, window.location.origin).href : uri;
 }
 
 /**

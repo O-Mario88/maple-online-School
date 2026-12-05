@@ -1,4 +1,4 @@
-import { checkNewLink, dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from './library';
+import { apiAddress, checkNewLink, dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from './library';
 
 const base: LibraryItem = {
   id: '6f1c2b1e-0000-4000-8000-000000000001',
@@ -31,6 +31,18 @@ describe('itemHref', () => {
     expect(itemHref({ ...base, external_url: '', file_url: signed }, 'http://api.test/')).toBe(`http://api.test${signed}`);
     expect(itemHref({ ...base, file_url: signed }, 'http://api.test')).toBe(`http://api.test${signed}`);
     expect(itemHref({ ...base, external_url: '' }, 'http://api.test')).toBeNull();
+  });
+});
+
+describe('apiAddress', () => {
+  it('puts a path on the API, and leaves a whole address alone', () => {
+    expect(apiAddress('/api/v1/site/assets/a.png', 'http://api.test/')).toBe('http://api.test/api/v1/site/assets/a.png');
+    expect(apiAddress('http://localhost:8082/assets/a.png', 'http://api.test')).toBe('http://localhost:8082/assets/a.png');
+    expect(apiAddress('data:application/pdf;base64,JVBERi0=', 'http://api.test')).toBe('data:application/pdf;base64,JVBERi0=');
+  });
+
+  it('opens a file whose link is a whole address as it is', () => {
+    expect(itemHref({ ...base, file_url: 'data:application/pdf;base64,JVBERi0=' }, 'http://api.test')).toBe('data:application/pdf;base64,JVBERi0=');
   });
 });
 
