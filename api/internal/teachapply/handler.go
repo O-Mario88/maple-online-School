@@ -295,7 +295,10 @@ type queueItem struct {
 	Email       string     `json:"email"`
 	Status      string     `json:"status"`
 	Subjects    []string   `json:"subjects"`
+	Levels      []string   `json:"levels"`
 	Country     string     `json:"country"`
+	PhotoURL    *string    `json:"photo_url"`
+	Documents   []string   `json:"documents"`
 	SubmittedAt *time.Time `json:"submitted_at"`
 	DecidedAt   *time.Time `json:"decided_at"`
 }
@@ -317,17 +320,50 @@ func (h *Handler) queue(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "application queue", err)
 		return
 	}
+	out, err := h.queueItems(r.Context(), rows)
+	if err != nil {
+		serverError(w, "application queue", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(out), "results": out})
+}
+
+// queueItems turns the listed applications into rows, with each one's photo and the kinds of document it
+// carries, looked up for the whole list at once.
+func (h *Handler) queueItems(ctx context.Context, rows []dbgen.TeacherApplicationQueueRow) ([]queueItem, error) {
+	users := make([]int64, len(rows))
+	for i, row := range rows {
+		users[i] = row.UserID
+	}
+	photos, err := h.photos.Links(ctx, users)
+	if err != nil {
+		return nil, fmt.Errorf("queue photos: %w", err)
+	}
+	found, err := h.q.TeacherApplicationDocumentKinds(ctx, users)
+	if err != nil {
+		return nil, fmt.Errorf("queue documents: %w", err)
+	}
+	kinds := make(map[int64][]string, len(rows))
+	for _, k := range found {
+		kinds[k.UserID] = append(kinds[k.UserID], k.Kind)
+	}
 	out := make([]queueItem, 0, len(rows))
 	for _, row := range rows {
 		a, err := decodeAnswers(row.Answers)
 		if err != nil {
-			serverError(w, "application queue", err)
-			return
+			return nil, err
 		}
-		out = append(out, queueItem{User: row.UserID, FullName: row.FullName, Email: row.Email, Status: row.Status, Subjects: a.Subjects,
-			Country: a.Country, SubmittedAt: timeOf(row.SubmittedAt), DecidedAt: timeOf(row.DecidedAt)})
+		item := queueItem{User: row.UserID, FullName: row.FullName, Email: row.Email, Status: row.Status, Subjects: a.Subjects, Levels: a.Levels,
+			Country: a.Country, Documents: kinds[row.UserID], SubmittedAt: timeOf(row.SubmittedAt), DecidedAt: timeOf(row.DecidedAt)}
+		if item.Documents == nil {
+			item.Documents = []string{}
+		}
+		if link, ok := photos[row.UserID]; ok {
+			item.PhotoURL = &link
+		}
+		out = append(out, item)
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(out), "results": out})
+	return out, nil
 }
 
 func applicant(w http.ResponseWriter, r *http.Request) (int64, bool) {

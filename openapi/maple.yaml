@@ -4376,14 +4376,20 @@ components:
         decline_reason: { type: string, description: Why it was last declined; empty otherwise }
     TeacherApplicationSummary:
       type: object
-      required: [user, full_name, email, status, subjects, country, submitted_at, decided_at]
+      required: [user, full_name, email, status, subjects, levels, country, photo_url, documents, submitted_at, decided_at]
       properties:
         user: { type: integer, format: int64 }
         full_name: { type: string }
         email: { type: string }
         status: { type: string, enum: [draft, submitted, approved, declined] }
         subjects: { type: array, items: { type: string } }
+        levels: { type: array, items: { type: string } }
         country: { type: string }
+        photo_url: { type: string, nullable: true, description: A signed link to the teacher's profile photo }
+        documents:
+          type: array
+          description: The kinds of document the application carries, each once
+          items: { type: string, enum: [government_id, academic, teaching_license, other] }
         submitted_at: { type: [string, "null"], format: date-time }
         decided_at: { type: [string, "null"], format: date-time }
     SiteTeachers:

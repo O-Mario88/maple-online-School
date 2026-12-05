@@ -32,6 +32,11 @@ WHERE a.status = $1
 ORDER BY a.submitted_at, a.user_id
 LIMIT 200;
 
+-- name: TeacherApplicationDocumentKinds :many
+SELECT DISTINCT user_id, kind FROM teacher_application_documents
+WHERE user_id = ANY(sqlc.arg(users)::bigint[])
+ORDER BY user_id, kind;
+
 -- name: HasProfilePhoto :one
 SELECT EXISTS (SELECT 1 FROM profile_photos WHERE user_id = $1);
 

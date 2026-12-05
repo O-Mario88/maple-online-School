@@ -207,6 +207,37 @@ func (q *Queries) TeacherApplicationDocument(ctx context.Context, id pgtype.UUID
 	return i, err
 }
 
+const teacherApplicationDocumentKinds = `-- name: TeacherApplicationDocumentKinds :many
+SELECT DISTINCT user_id, kind FROM teacher_application_documents
+WHERE user_id = ANY($1::bigint[])
+ORDER BY user_id, kind
+`
+
+type TeacherApplicationDocumentKindsRow struct {
+	UserID int64
+	Kind   string
+}
+
+func (q *Queries) TeacherApplicationDocumentKinds(ctx context.Context, users []int64) ([]TeacherApplicationDocumentKindsRow, error) {
+	rows, err := q.db.Query(ctx, teacherApplicationDocumentKinds, users)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TeacherApplicationDocumentKindsRow{}
+	for rows.Next() {
+		var i TeacherApplicationDocumentKindsRow
+		if err := rows.Scan(&i.UserID, &i.Kind); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const teacherApplicationDocuments = `-- name: TeacherApplicationDocuments :many
 SELECT id, kind, file_name, content_type, size_bytes, created_at
 FROM teacher_application_documents WHERE user_id = $1

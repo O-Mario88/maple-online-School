@@ -220,6 +220,12 @@ func TestATeacherSubmitsOnlyACompleteApplicationAndAnAdministratorDecides(t *tes
 		m := r.(map[string]any)
 		if int64(m["user"].(float64)) == d.teacher {
 			found = m["status"] == "submitted" && m["subjects"] != nil && m["country"] == "UG"
+			levels, _ := m["levels"].([]any)
+			kinds, _ := m["documents"].([]any)
+			photo, _ := m["photo_url"].(string)
+			if len(levels) == 0 || len(kinds) != 2 || kinds[0] != "academic" || kinds[1] != "government_id" || photo == "" {
+				t.Errorf("each row carries the levels, the kinds of document uploaded and the photo: %v", m)
+			}
 		}
 	}
 	if code != http.StatusOK || !found {
