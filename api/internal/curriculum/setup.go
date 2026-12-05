@@ -60,6 +60,7 @@ func (h *SetupHandler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get("/api/v1/curriculum/setup/", h.get)
 		r.Put("/api/v1/curriculum/setup/", h.put)
+		newAlignmentHandler(h.pool).mount(r)
 	})
 }
 

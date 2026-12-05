@@ -59,6 +59,7 @@ type CurriculumSource struct {
 
 // FrameworkElement is a Key Learning Outcome, generic skill, value or cross-cutting issue, with the source pages.
 type FrameworkElement struct {
+	ID         int64    `json:"id"`
 	Kind       string   `json:"kind"`
 	Code       string   `json:"code"`
 	Name       string   `json:"name"`
@@ -115,7 +116,7 @@ func attachCurricula(p *Programme, versions []dbgen.ProgrammeFrameworksRow, elem
 		if indicators == nil {
 			indicators = []string{}
 		}
-		byVersion[e.VersionID] = append(byVersion[e.VersionID], FrameworkElement{Kind: e.Kind, Code: e.Code, Name: e.Name,
+		byVersion[e.VersionID] = append(byVersion[e.VersionID], FrameworkElement{ID: e.ID, Kind: e.Kind, Code: e.Code, Name: e.Name,
 			Summary: e.Summary, Indicators: indicators, Assessed: e.Assessed, Pages: e.Pages})
 	}
 	chosen := map[int64]dbgen.ProgrammeFrameworksRow{}

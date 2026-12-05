@@ -164,7 +164,8 @@ describe('the Lower Secondary CBC rules', () => {
 });
 
 describe("a level's curriculum framework", () => {
-  const el = (kind: LevelCurriculum['elements'][number]['kind'], code: string, pages: string, assessed = true) => ({ kind, code, name: code, summary: '', indicators: [], assessed, pages });
+  let ids = 0;
+  const el = (kind: LevelCurriculum['elements'][number]['kind'], code: string, pages: string, assessed = true) => ({ id: ++ids, kind, code, name: code, summary: '', indicators: [], assessed, pages });
   const lsc: LevelCurriculum = {
     id: 1,
     name: 'Uganda Lower Secondary — Competency-Based Curriculum (CBC)',

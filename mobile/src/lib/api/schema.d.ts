@@ -4290,6 +4290,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/alignment/levels/{level}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A level's resources and past papers for curriculum review (platform admins)
+         * @description Every catalogue resource and past paper in an education level, with how each stands against the level's curriculum version (docs/curriculum-cbc.md, phase 3). A resource belongs to its own class's level (a paper to the level whose exam it is) and to every level it has been mapped to. One with no review is unverified: nothing is ever marked CBC or official on its own. 50 a page, by title.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["AlignmentStatus"];
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    level: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The level's review page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AlignmentLevelPage"];
+                    };
+                };
+                /** @description An unknown status or page */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/alignment/{kind}/{ref}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "items" | "papers";
+                /** @description The item's uuid or the paper's id */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** One resource's curriculum review (platform admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "items" | "papers";
+                    /** @description The item's uuid or the paper's id */
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Its status, note, mappings and history (the last 50 changes, newest first) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AlignmentReview"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Set a resource's review status, note and paper label (platform admins)
+         * @description Aligned and partially aligned need at least one mapping. Only past papers carry a paper label; leaving it out keeps the paper's label, and official_uneb needs a note saying how the paper was authenticated. Archiving here changes nothing about the resource itself. Every change is kept in the history.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "items" | "papers";
+                    /** @description The item's uuid or the paper's id */
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AlignmentReviewInput"];
+                };
+            };
+            responses: {
+                /** @description The review as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AlignmentReview"];
+                    };
+                };
+                /** @description A status */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/alignment/{kind}/{ref}/mappings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "items" | "papers";
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Map a resource, or a chapter, section or question of it, to the curriculum (platform admins)
+         * @description The class must be in the resource's level and offer the subject; the topic must be that class's and subject's, the outcomes that topic's, and the generic skills, values and cross-cutting issues the level's curriculum version's. A chapter, section or question needs its label. The resource is never copied.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "items" | "papers";
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AlignmentMappingInput"];
+                };
+            };
+            responses: {
+                /** @description The review with the new mapping */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AlignmentReview"];
+                    };
+                };
+                /** @description A mapping that doesn't fit the curriculum; the message says what to change */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/alignment/{kind}/{ref}/mappings/{mapping}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "items" | "papers";
+                ref: string;
+                mapping: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a mapping (platform admins)
+         * @description An aligned or partially aligned resource keeps at least one mapping. The removal is kept in the history.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "items" | "papers";
+                    ref: string;
+                    mapping: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The last mapping of an aligned resource */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/countries/": {
         parameters: {
             query?: never;
@@ -4461,12 +4717,17 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description {count, results: CurriculumTopic[]} */
+                /** @description The topics, in order */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            count: number;
+                            results: components["schemas"]["CurriculumTopic"][];
+                        };
+                    };
                 };
                 401: components["responses"]["Unauthorized"];
             };
@@ -12640,6 +12901,144 @@ export interface components {
                 name: string;
             }[];
         };
+        /** @enum {string} */
+        AlignmentStatus: "aligned" | "partially_aligned" | "supplementary" | "legacy" | "unverified" | "misclassified" | "archived";
+        /**
+         * @description What a past paper is. Unclassified until a reviewer labels it; official_uneb only with a note on how it was authenticated.
+         * @enum {string}
+         */
+        PaperLabel: "unclassified" | "cbc" | "legacy" | "topic_practice" | "school" | "maple_practice" | "official_uneb";
+        AlignmentLevel: {
+            /** Format: int64 */
+            id: number;
+            /** @example Lower Secondary */
+            name: string;
+            curriculum: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @example Uganda Lower Secondary CBC */
+                short_name: string;
+            };
+        };
+        AlignmentResource: {
+            /** @enum {string} */
+            kind: "items" | "papers";
+            id: string;
+            title: string;
+            /** @example textbook */
+            type: string;
+            /** @description The resource's own class; empty for papers and level-wide resources */
+            class_name: string;
+            subject_name: string;
+            status: components["schemas"]["AlignmentStatus"];
+            /** @description The PaperLabel for papers; empty for items */
+            paper_label: string;
+            /**
+             * Format: int64
+             * @description How many mappings it has
+             */
+            mappings: number;
+            /** Format: date-time */
+            reviewed_at: string | null;
+        };
+        AlignmentLevelPage: {
+            level: components["schemas"]["AlignmentLevel"];
+            /** @description How many of the level's resources have each status (every status, 0 when none) */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Format: int64
+             * @description How many match the status filter
+             */
+            total: number;
+            page: number;
+            page_size: number;
+            resources: components["schemas"]["AlignmentResource"][];
+        };
+        AlignmentMapping: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            class_level_id: number;
+            class_name: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject_name: string;
+            /** Format: int64 */
+            topic_id: number | null;
+            topic_name: string;
+            /** @enum {string} */
+            part_kind: "whole" | "chapter" | "section" | "question";
+            /** @example Chapter 3: Cells */
+            part_label: string;
+            /** @example 12–30 */
+            pages: string;
+            marks: number | null;
+            competencies: {
+                /** Format: int64 */
+                id: number;
+                description: string;
+            }[];
+            elements: {
+                /** Format: int64 */
+                id: number;
+                kind: string;
+                code: string;
+                name: string;
+            }[];
+        };
+        AlignmentEvent: {
+            /** @enum {string} */
+            action: "status" | "mapping_added" | "mapping_removed";
+            detail: {
+                [key: string]: unknown;
+            };
+            actor_name: string;
+            /** Format: date-time */
+            at: string;
+        };
+        AlignmentReview: {
+            /** @enum {string} */
+            kind: "items" | "papers";
+            id: string;
+            title: string;
+            type: string;
+            class_name: string;
+            subject_name: string;
+            status: components["schemas"]["AlignmentStatus"];
+            paper_label: string;
+            /** Format: date-time */
+            reviewed_at: string | null;
+            note: string;
+            reviewed_by_name: string;
+            level: components["schemas"]["AlignmentLevel"];
+            mappings: components["schemas"]["AlignmentMapping"][];
+            history: components["schemas"]["AlignmentEvent"][];
+        };
+        AlignmentReviewInput: {
+            status: components["schemas"]["AlignmentStatus"];
+            note?: string;
+            paper_label?: components["schemas"]["PaperLabel"];
+        };
+        AlignmentMappingInput: {
+            /** Format: int64 */
+            class_level_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /** Format: int64 */
+            topic_id?: number | null;
+            /** @enum {string} */
+            part_kind: "whole" | "chapter" | "section" | "question";
+            /** @description Needed unless part_kind is whole, e.g. Chapter 3: Cells or Question 4 */
+            part_label?: string;
+            /** @example 12–30 */
+            pages?: string;
+            marks?: number | null;
+            competency_ids?: number[];
+            element_ids?: number[];
+        };
         /** @description An education level's curriculum version (docs/curriculum-cbc.md). Dates stay null until a document gives them. */
         LevelCurriculum: {
             /** Format: int64 */
@@ -12669,6 +13068,8 @@ export interface components {
                 status: "verified" | "awaiting";
             } | null;
             elements: {
+                /** Format: int64 */
+                id: number;
                 /** @enum {string} */
                 kind: "key_learning_outcome" | "generic_skill" | "value" | "cross_cutting_issue";
                 code: string;

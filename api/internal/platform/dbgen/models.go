@@ -1253,6 +1253,7 @@ type PastPaper struct {
 	FreeQuestion []byte
 	Published    bool
 	UpdatedAt    pgtype.Timestamptz
+	PaperLabel   string
 }
 
 type PracticeAttempt struct {
@@ -1308,6 +1309,67 @@ type ProfilePhoto struct {
 	UserID    int64
 	MediaID   pgtype.UUID
 	UpdatedAt pgtype.Timestamptz
+}
+
+type ResourceAlignment struct {
+	ID                  int64
+	ContentItemID       pgtype.UUID
+	PastPaperID         pgtype.Int8
+	CurriculumVersionID int64
+	Status              string
+	Note                string
+	ReviewedBy          pgtype.Int8
+	ReviewedAt          pgtype.Timestamptz
+}
+
+type ResourceAlignmentEvent struct {
+	ID           int64
+	ResourceKind string
+	ResourceRef  string
+	Action       string
+	Detail       []byte
+	ActorID      pgtype.Int8
+	CreatedAt    pgtype.Timestamptz
+}
+
+type ResourceAlignmentScope struct {
+	LevelID     int64
+	Kind        string
+	Ref         string
+	Title       string
+	Type        string
+	ClassName   string
+	SubjectName string
+	Status      string
+	PaperLabel  string
+	ReviewedAt  pgtype.Timestamptz
+	Mappings    int64
+}
+
+type ResourceCurriculumMapping struct {
+	ID                  int64
+	ContentItemID       pgtype.UUID
+	PastPaperID         pgtype.Int8
+	CurriculumVersionID int64
+	ClassLevelID        int64
+	SubjectID           int64
+	TopicID             pgtype.Int8
+	PartKind            string
+	PartLabel           string
+	Pages               string
+	Marks               pgtype.Int4
+	CreatedBy           pgtype.Int8
+	CreatedAt           pgtype.Timestamptz
+}
+
+type ResourceMappingCompetency struct {
+	MappingID    int64
+	CompetencyID int64
+}
+
+type ResourceMappingElement struct {
+	MappingID int64
+	ElementID int64
 }
 
 type ResourcesContentassignment struct {

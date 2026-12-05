@@ -1,0 +1,121 @@
+/**
+ * Maple Command › Curriculum review (/command/alignment): how every catalogue resource and past paper in a
+ * level stands against its curriculum version (docs/curriculum-cbc.md, phase 3). Platform admins only; the
+ * API refuses everyone else. Nothing is marked aligned, CBC or official until a reviewer says so here.
+ */
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Badge, Banner, Body, Button, Card, Chip, ChipRow, EmptyState, Grid, Loading, Row, Screen, Segmented, Stat, useShell } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { STATUS_LABELS, STATUSES, reviewLevels, statusTone, summaryDetail, type AlignmentLevelPage, type AlignmentStatus } from '@/lib/curriculum/alignment';
+import { useProgramme } from '@/lib/curriculum/queries';
+
+import { useAlignmentLevel, type ResourceRef } from './alignment-api';
+import { ReviewSheet } from './ReviewSheet';
+
+const COUNTRY = 'UG';
+
+export function AlignmentScreen() {
+  const programme = useProgramme(COUNTRY);
+  const levels = reviewLevels(programme.data);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const level = chosen ?? levels[0]?.id ?? null;
+  const [status, setStatus] = useState<AlignmentStatus | null>(null);
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<ResourceRef | null>(null);
+  const list = useAlignmentLevel(level, status, page);
+  const { wide } = useShell();
+
+  const pick = (next: { level?: number; status?: AlignmentStatus | null }) => {
+    if (next.level !== undefined) setChosen(next.level);
+    if (next.status !== undefined) setStatus(next.status);
+    setPage(1);
+  };
+
+  return (
+    <Screen
+      width="wide"
+      eyebrow="Maple Command"
+      title="Curriculum review"
+      subtitle="How each resource and past paper lines up with its level's curriculum. Nothing counts as aligned, CBC or official until a reviewer marks it here.">
+      {programme.isPending ? <Loading label="Loading the curriculum" /> : null}
+      {programme.isError ? <Banner tone="danger" title="Could not load the curriculum" body={programme.error.message} /> : null}
+      {programme.data && levels.length === 0 ? (
+        <EmptyState icon="map" title="No curriculum version to review against" body="A level needs an approved curriculum version before its resources can be reviewed." />
+      ) : null}
+      {levels.length > 1 ? (
+        <Segmented
+          label="Level"
+          options={levels.map((l) => ({ value: String(l.id), label: l.name }))}
+          value={String(level)}
+          onChange={(v) => pick({ level: Number(v) })}
+        />
+      ) : null}
+      {list.isError ? <Banner tone="danger" title="Could not load the review" body={list.error.message} /> : null}
+      {list.data ? (
+        <View style={styles.stack}>
+          <Body muted>
+            {list.data.level.name} is reviewed against {list.data.level.curriculum.short_name}.
+          </Body>
+          {/* The tiles on wide screens; on phones the counts sit in the filter chips, so the list stays in view. */}
+          {wide ? (
+            <Grid min={150}>
+              {STATUSES.map((s) => (
+                <Stat key={s} label={STATUS_LABELS[s]} value={String(list.data.counts[s] ?? 0)} tone={statusTone(s)} />
+              ))}
+            </Grid>
+          ) : null}
+          <ChipRow>
+            <Chip label="All" selected={status === null} onPress={() => pick({ status: null })} />
+            {STATUSES.map((s) => (
+              <Chip key={s} label={`${STATUS_LABELS[s]} · ${list.data.counts[s] ?? 0}`} selected={status === s} onPress={() => pick({ status: s })} />
+            ))}
+          </ChipRow>
+          <ResourceList page={list.data} onOpen={setOpen} onPage={setPage} />
+        </View>
+      ) : level !== null && list.isPending ? (
+        <Loading label="Loading the review" />
+      ) : null}
+      {open ? <ReviewSheet target={open} onClose={() => setOpen(null)} /> : null}
+    </Screen>
+  );
+}
+
+interface ResourceListProps {
+  page: AlignmentLevelPage;
+  onOpen: (ref: ResourceRef) => void;
+  onPage: (page: number) => void;
+}
+
+function ResourceList({ page, onOpen, onPage }: ResourceListProps) {
+  const pages = Math.max(1, Math.ceil(page.total / page.page_size));
+  const shown = page.total === 1 ? '1 resource' : `${page.total} resources`;
+  return (
+    <Card title={shown} subtitle={pages > 1 ? `Page ${page.page} of ${pages}` : undefined} icon="book">
+      {page.resources.length === 0 ? <EmptyState icon="search" title="Nothing here" body="No resource in this level has this status." /> : null}
+      {page.resources.map((r) => (
+        <Row
+          key={`${r.kind}:${r.id}`}
+          icon={r.kind === 'papers' ? 'doc' : 'book'}
+          title={r.title}
+          detail={summaryDetail(r)}
+          badge={<Badge label={STATUS_LABELS[r.status]} tone={statusTone(r.status)} />}
+          onPress={() => onOpen({ kind: r.kind, id: r.id })}
+          accessibilityHint="Opens its review"
+        />
+      ))}
+      {pages > 1 ? (
+        <View style={styles.pager}>
+          <Button label="Previous" variant="secondary" compact disabled={page.page <= 1} onPress={() => onPage(page.page - 1)} />
+          <Button label="Next" variant="secondary" compact disabled={page.page >= pages} onPress={() => onPage(page.page + 1)} />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: Spacing.three },
+  pager: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, paddingTop: Spacing.three },
+});

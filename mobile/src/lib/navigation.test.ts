@@ -120,7 +120,8 @@ describe('navFor', () => {
     ]) {
       expect(hrefs).toContain(page);
     }
-    expect(navFor('command', false).some((i) => i.href.startsWith('/command/'))).toBe(false);
+    // Real builds keep only the live Maple Command pages: the curriculum review is on the API.
+    expect(navFor('command', false).filter((i) => i.href.startsWith('/command/')).map((i) => i.href)).toEqual(['/command/alignment']);
   });
 
   it('keeps the school menu of real builds on its live pages', () => {

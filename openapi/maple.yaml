@@ -1470,6 +1470,91 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/SetupPage" } } }
         "400": { description: A choice that isn't in the curriculum }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/curriculum/alignment/levels/{level}/:
+    get:
+      summary: A level's resources and past papers for curriculum review (platform admins)
+      description: >-
+        Every catalogue resource and past paper in an education level, with how each stands against the level's
+        curriculum version (docs/curriculum-cbc.md, phase 3). A resource belongs to its own class's level (a paper to
+        the level whose exam it is) and to every level it has been mapped to. One with no review is unverified:
+        nothing is ever marked CBC or official on its own. 50 a page, by title.
+      parameters:
+        - { name: level, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/AlignmentStatus" } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: The level's review page
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlignmentLevelPage" } } }
+        "400": { description: An unknown status or page }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/alignment/{kind}/{ref}/:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [items, papers] } }
+      - { name: ref, in: path, required: true, description: "The item's uuid or the paper's id", schema: { type: string } }
+    get:
+      summary: One resource's curriculum review (platform admins)
+      responses:
+        "200":
+          description: Its status, note, mappings and history (the last 50 changes, newest first)
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlignmentReview" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Set a resource's review status, note and paper label (platform admins)
+      description: >-
+        Aligned and partially aligned need at least one mapping. Only past papers carry a paper label; leaving it out
+        keeps the paper's label, and official_uneb needs a note saying how the paper was authenticated. Archiving here
+        changes nothing about the resource itself. Every change is kept in the history.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AlignmentReviewInput" } } }
+      responses:
+        "200":
+          description: The review as it now stands
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlignmentReview" } } }
+        "400": { description: A status, label or note that isn't allowed; the message says what to change }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/alignment/{kind}/{ref}/mappings/:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [items, papers] } }
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Map a resource, or a chapter, section or question of it, to the curriculum (platform admins)
+      description: >-
+        The class must be in the resource's level and offer the subject; the topic must be that class's and
+        subject's, the outcomes that topic's, and the generic skills, values and cross-cutting issues the level's
+        curriculum version's. A chapter, section or question needs its label. The resource is never copied.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AlignmentMappingInput" } } }
+      responses:
+        "201":
+          description: The review with the new mapping
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlignmentReview" } } }
+        "400": { description: A mapping that doesn't fit the curriculum; the message says what to change }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/alignment/{kind}/{ref}/mappings/{mapping}/:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [items, papers] } }
+      - { name: ref, in: path, required: true, schema: { type: string } }
+      - { name: mapping, in: path, required: true, schema: { type: integer, format: int64 } }
+    delete:
+      summary: Remove a mapping (platform admins)
+      description: An aligned or partially aligned resource keeps at least one mapping. The removal is kept in the history.
+      responses:
+        "204": { description: Removed }
+        "400": { description: The last mapping of an aligned resource }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/countries/:
     get:
       summary: Countries
@@ -1513,7 +1598,18 @@ paths:
       parameters:
         - { name: subject, in: query, schema: { type: integer, format: int64 } }
         - { name: class_level, in: query, schema: { type: integer, format: int64 } }
-      responses: { "200": { description: "{count, results: CurriculumTopic[]}" }, "401": { $ref: "#/components/responses/Unauthorized" } }
+      responses:
+        "200":
+          description: The topics, in order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  results: { type: array, items: { $ref: "#/components/schemas/CurriculumTopic" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/curriculum/topics/{id}/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -5178,6 +5274,132 @@ components:
             properties:
               code: { type: string }
               name: { type: string }
+    AlignmentStatus:
+      type: string
+      enum: [aligned, partially_aligned, supplementary, legacy, unverified, misclassified, archived]
+    PaperLabel:
+      type: string
+      description: What a past paper is. Unclassified until a reviewer labels it; official_uneb only with a note on how it was authenticated.
+      enum: [unclassified, cbc, legacy, topic_practice, school, maple_practice, official_uneb]
+    AlignmentLevel:
+      type: object
+      required: [id, name, curriculum]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string, example: Lower Secondary }
+        curriculum:
+          type: object
+          required: [id, name, short_name]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            short_name: { type: string, example: Uganda Lower Secondary CBC }
+    AlignmentResource:
+      type: object
+      required: [kind, id, title, type, class_name, subject_name, status, paper_label, mappings, reviewed_at]
+      properties:
+        kind: { type: string, enum: [items, papers] }
+        id: { type: string }
+        title: { type: string }
+        type: { type: string, example: textbook }
+        class_name: { type: string, description: "The resource's own class; empty for papers and level-wide resources" }
+        subject_name: { type: string }
+        status: { $ref: "#/components/schemas/AlignmentStatus" }
+        paper_label: { type: string, description: "The PaperLabel for papers; empty for items" }
+        mappings: { type: integer, format: int64, description: How many mappings it has }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+    AlignmentLevelPage:
+      type: object
+      required: [level, counts, total, page, page_size, resources]
+      properties:
+        level: { $ref: "#/components/schemas/AlignmentLevel" }
+        counts:
+          type: object
+          description: How many of the level's resources have each status (every status, 0 when none)
+          additionalProperties: { type: integer, format: int64 }
+        total: { type: integer, format: int64, description: How many match the status filter }
+        page: { type: integer }
+        page_size: { type: integer }
+        resources: { type: array, items: { $ref: "#/components/schemas/AlignmentResource" } }
+    AlignmentMapping:
+      type: object
+      required: [id, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, part_kind, part_label, pages, marks, competencies, elements]
+      properties:
+        id: { type: integer, format: int64 }
+        class_level_id: { type: integer, format: int64 }
+        class_name: { type: string }
+        subject_id: { type: integer, format: int64 }
+        subject_name: { type: string }
+        topic_id: { type: integer, format: int64, nullable: true }
+        topic_name: { type: string }
+        part_kind: { type: string, enum: [whole, chapter, section, question] }
+        part_label: { type: string, example: "Chapter 3: Cells" }
+        pages: { type: string, example: "12–30" }
+        marks: { type: integer, nullable: true }
+        competencies:
+          type: array
+          items:
+            type: object
+            required: [id, description]
+            properties:
+              id: { type: integer, format: int64 }
+              description: { type: string }
+        elements:
+          type: array
+          items:
+            type: object
+            required: [id, kind, code, name]
+            properties:
+              id: { type: integer, format: int64 }
+              kind: { type: string }
+              code: { type: string }
+              name: { type: string }
+    AlignmentEvent:
+      type: object
+      required: [action, detail, actor_name, at]
+      properties:
+        action: { type: string, enum: [status, mapping_added, mapping_removed] }
+        detail: { type: object, additionalProperties: true }
+        actor_name: { type: string }
+        at: { type: string, format: date-time }
+    AlignmentReview:
+      type: object
+      required: [kind, id, title, type, class_name, subject_name, status, paper_label, reviewed_at, note, reviewed_by_name, level, mappings, history]
+      properties:
+        kind: { type: string, enum: [items, papers] }
+        id: { type: string }
+        title: { type: string }
+        type: { type: string }
+        class_name: { type: string }
+        subject_name: { type: string }
+        status: { $ref: "#/components/schemas/AlignmentStatus" }
+        paper_label: { type: string }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        note: { type: string }
+        reviewed_by_name: { type: string }
+        level: { $ref: "#/components/schemas/AlignmentLevel" }
+        mappings: { type: array, items: { $ref: "#/components/schemas/AlignmentMapping" } }
+        history: { type: array, items: { $ref: "#/components/schemas/AlignmentEvent" } }
+    AlignmentReviewInput:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/AlignmentStatus" }
+        note: { type: string, maxLength: 2000 }
+        paper_label: { $ref: "#/components/schemas/PaperLabel" }
+    AlignmentMappingInput:
+      type: object
+      required: [class_level_id, subject_id, part_kind]
+      properties:
+        class_level_id: { type: integer, format: int64 }
+        subject_id: { type: integer, format: int64 }
+        topic_id: { type: integer, format: int64, nullable: true }
+        part_kind: { type: string, enum: [whole, chapter, section, question] }
+        part_label: { type: string, maxLength: 200, description: "Needed unless part_kind is whole, e.g. Chapter 3: Cells or Question 4" }
+        pages: { type: string, pattern: "^([0-9]{1,4}([–-][0-9]{1,4})?)?$", example: "12–30" }
+        marks: { type: integer, minimum: 1, maximum: 500, nullable: true }
+        competency_ids: { type: array, items: { type: integer, format: int64 } }
+        element_ids: { type: array, items: { type: integer, format: int64 } }
     LevelCurriculum:
       type: object
       description: An education level's curriculum version (docs/curriculum-cbc.md). Dates stay null until a document gives them.
@@ -5206,8 +5428,9 @@ components:
           type: array
           items:
             type: object
-            required: [kind, code, name, summary, indicators, assessed, pages]
+            required: [id, kind, code, name, summary, indicators, assessed, pages]
             properties:
+              id: { type: integer, format: int64 }
               kind: { type: string, enum: [key_learning_outcome, generic_skill, value, cross_cutting_issue] }
               code: { type: string }
               name: { type: string }

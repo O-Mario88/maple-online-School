@@ -207,6 +207,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     p('pf-profitability', 'Profitability', '/command/finance/profitability', 'chart'),
     p('pf-integrations', 'Integrations', '/command/finance/integrations', 'link'),
     { ...curriculum, designHref: '/command/curricula' },
+    // Phase 3 of docs/curriculum-cbc.md: on the API in every build, for platform admins.
+    { ...item('alignment', 'Curriculum review', '/command/alignment', 'check'), short: 'Review' },
     library,
     p('ops', 'Operations', '/command/ops', 'live'),
     p('security', 'Security', '/command/security', 'alert'),

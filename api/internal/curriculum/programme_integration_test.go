@@ -153,6 +153,9 @@ func TestLowerSecondaryCarriesItsCompetencyBasedFramework(t *testing.T) {
 		if el["pages"] == "" || el["name"] == "" {
 			t.Errorf("every element names its page: %v", el)
 		}
+		if id, _ := el["id"].(float64); id <= 0 {
+			t.Errorf("every element has its id, for mapping resources to it: %v", el)
+		}
 		if el["kind"] == "value" && el["assessed"] != false {
 			t.Errorf("values shape learning and are never assessed (p. 7): %v", el)
 		}

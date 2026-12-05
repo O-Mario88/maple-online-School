@@ -122,7 +122,7 @@ ORDER BY v.education_level_id, v.id;
 
 -- name: ProgrammeFrameworkElements :many
 -- The Key Learning Outcomes, generic skills, values and cross-cutting issues of a country's approved versions.
-SELECT e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages
+SELECT e.id, e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages
 FROM curriculum_framework_elements e
 JOIN curriculum_curriculumversion v ON v.id = e.version_id AND v.status IN ('approved', 'active')
 JOIN curriculum_educationlevel el ON el.id = v.education_level_id

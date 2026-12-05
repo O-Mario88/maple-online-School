@@ -91,7 +91,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 1. Audit and sources | §2–4, 63, 66, 82 | This note: audit, sources, review register | Done 2026-12-05 |
 | 2a. Framework foundation | §3–8, 10, 14–18, 49, 69 | Lower Secondary as a versioned curriculum with its source; Key Learning Outcomes, generic skills, values (not assessed) and cross-cutting issues with pages; S1–S2 and S3–S4 elective rules and groups; time allocations; the learner's subjects checked by the server; the curriculum page and set-up showing them | Built 2026-12-05 (§6) |
 | 2b. Syllabus import | §12–14, 83 | Subtopics, competencies and learning outcomes per class and subject, each with source, page, verification status, reviewer and date; an import a platform admin runs from a verified syllabus | Waits for the syllabuses (§3) |
-| 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Next after 2a |
+| 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | After 3 |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | After 4; official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
@@ -138,7 +138,61 @@ Each phase maps to the specification's parts. A phase is done only when its test
 - Apps: `programme.test.ts` (elective wording, learner rules, time allocation, pages, framework sections) and
   `wizard.test.ts` (locked compulsory subjects, elective swapping and limits, the note, class changes, what is sent).
 
-## 7. Held, and why
+## 7. Phase 3: what this change builds
+
+Reviewing where each catalogue resource and past paper fits the curriculum, without copying or rewriting any of
+them. Only Maple's platform admins (role `admin`) review; everyone else gets 403. Go makes every change.
+
+1. **Migration 00052** (`api/db/migrations/00052_resource_alignment.sql`):
+   - `resource_alignments`: one review per library item or past paper, against the curriculum version of its level,
+     with a status (aligned, partially aligned, supplementary, legacy, unverified, misclassified, archived), a note,
+     the reviewer and the time. A resource without one is **unverified**: nothing is marked aligned, CBC or official
+     on its own, and the existing catalogue is not rewritten.
+   - `resource_curriculum_mappings`: many per resource. Each maps the whole resource, or a chapter, section or
+     question of it (with its label, pages and, for a question, marks), to a class, subject and optionally a topic;
+     `resource_mapping_competencies` and `resource_mapping_elements` add the topic's outcomes and the framework's
+     generic skills, values, cross-cutting issues and Key Learning Outcomes it covers.
+   - `resource_alignment_events`: every status change, mapping added and mapping removed, with who and when. It keeps
+     the resource's id as text, with no foreign key, so the history outlives the resource.
+   - `past_papers.paper_label` (§24): unclassified, CBC, legacy, topic practice, school, Maple practice or official
+     UNEB. Every existing paper starts unclassified; official UNEB needs a note saying how it was authenticated.
+   - `resource_alignment_scope`: the resources a level's review covers, by the resource's own class (a paper by its
+     exam board's level, `education_level_exams`) and every level it is mapped to.
+2. **The API** (`internal/curriculum/alignment.go`, `alignment_store.go`; OpenAPI *Alignment…* schemas):
+   - `GET /api/v1/curriculum/alignment/levels/{level}/?status=&page=`: the level's curriculum, a count for every
+     status and 50 resources a page.
+   - `GET` and `PUT /api/v1/curriculum/alignment/{items|papers}/{id}/`: one review with its mappings and its last 50
+     changes; setting the status, note and paper label. Aligned and partially aligned need a mapping; leaving the
+     label out keeps it; archiving here never unpublishes the resource.
+   - `POST …/mappings/` and `DELETE …/mappings/{mapping}/`: the class must be in the resource's level and offer the
+     subject, the topic must be that class's and subject's, the outcomes that topic's and the elements the version's;
+     an aligned resource keeps at least one mapping.
+   - The programme's framework elements now carry their ids, so a mapping can name them.
+3. **Maple Command › Curriculum review** (`/command/alignment`, `features/command/alignment/`): the level's
+   curriculum, a tile per status on wide screens (the counts sit in the filter chips on phones), a status filter and
+   the resources with their status badge, type, class, subject, paper label and mapping count. A resource opens in a
+   sheet: status (with what each means), paper label for papers, note, its mappings with Remove, a form to add one
+   (class, subject, topic or the whole subject, outcomes, part, label, pages, marks for questions, framework
+   elements) and its history. It is in the Maple Command menu of every build.
+
+### Checks
+
+- Go: `alignment_integration_test.go` (admins only; every resource and paper starts unverified; a book and its
+  chapter mapped then aligned, with the refusals; history newest first; paper labels, kept on a status change, and
+  official UNEB only with a note; archiving keeps the resource published), `programme_integration_test.go` (element
+  ids).
+- Apps: `alignment.test.ts` (mapping wording, draft checks and the API input, status tones, one-line summaries, the
+  history's wording, the levels that can be reviewed) and `navigation.test.ts` (the review is the one live Maple
+  Command page in real builds).
+
+### Left for later phases
+
+- Learners do not see statuses, labels or mappings yet: related resources by shared outcome and paper labels on the
+  Past Papers page are phase 4; the coverage matrix and content queue built from mappings are phase 7.
+- Teachers proposing mappings for a reviewer, and school-level review, are phase 6.
+- Topics and outcomes to map to come from the syllabuses (phase 2b); until then most mappings stop at the subject.
+
+## 8. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
 - UCE weightings, Activity of Integration frequency and project rules: no UNEB or NCDC assessment guidance is held.

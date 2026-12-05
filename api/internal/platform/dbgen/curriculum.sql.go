@@ -354,7 +354,7 @@ func (q *Queries) ProgrammeCountries(ctx context.Context) ([]ProgrammeCountriesR
 }
 
 const programmeFrameworkElements = `-- name: ProgrammeFrameworkElements :many
-SELECT e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages
+SELECT e.id, e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages
 FROM curriculum_framework_elements e
 JOIN curriculum_curriculumversion v ON v.id = e.version_id AND v.status IN ('approved', 'active')
 JOIN curriculum_educationlevel el ON el.id = v.education_level_id
@@ -366,6 +366,7 @@ ORDER BY e.version_id,
 `
 
 type ProgrammeFrameworkElementsRow struct {
+	ID         int64
 	VersionID  int64
 	Kind       string
 	Code       string
@@ -387,6 +388,7 @@ func (q *Queries) ProgrammeFrameworkElements(ctx context.Context, country string
 	for rows.Next() {
 		var i ProgrammeFrameworkElementsRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.VersionID,
 			&i.Kind,
 			&i.Code,
