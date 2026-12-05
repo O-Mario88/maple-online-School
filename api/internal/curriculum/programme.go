@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -27,6 +28,44 @@ type ProgrammeLevel struct {
 	ID      int64            `json:"id"`
 	Name    string           `json:"name"`
 	Classes []ProgrammeClass `json:"classes"`
+	// Curriculum is the level's approved curriculum version and its framework, null when none is recorded.
+	Curriculum *LevelCurriculum `json:"curriculum"`
+}
+
+// LevelCurriculum is an education level's curriculum version (migration 00051): what learners call it, who sets
+// and examines it, how far it is approved, the document it comes from and its framework elements.
+type LevelCurriculum struct {
+	ID                  int64              `json:"id"`
+	Name                string             `json:"name"`
+	ShortName           string             `json:"short_name"`
+	VersionLabel        string             `json:"version_label"`
+	Status              string             `json:"status"`
+	CurriculumAuthority string             `json:"curriculum_authority"`
+	ExamAuthority       string             `json:"exam_authority"`
+	Qualification       string             `json:"qualification"`
+	EffectiveDate       *string            `json:"effective_date"`
+	Source              *CurriculumSource  `json:"source"`
+	Elements            []FrameworkElement `json:"elements"`
+}
+
+// CurriculumSource is the document a curriculum version comes from.
+type CurriculumSource struct {
+	Title     string `json:"title"`
+	Authority string `json:"authority"`
+	Year      *int32 `json:"year"`
+	ISBN      string `json:"isbn"`
+	Status    string `json:"status"`
+}
+
+// FrameworkElement is a Key Learning Outcome, generic skill, value or cross-cutting issue, with the source pages.
+type FrameworkElement struct {
+	Kind       string   `json:"kind"`
+	Code       string   `json:"code"`
+	Name       string   `json:"name"`
+	Summary    string   `json:"summary"`
+	Indicators []string `json:"indicators"`
+	Assessed   bool     `json:"assessed"`
+	Pages      string   `json:"pages"`
 }
 
 type ProgrammeClass struct {
@@ -55,7 +94,65 @@ func (s *PostgresStore) Programme(ctx context.Context, country string) (Programm
 	if err != nil {
 		return Programme{}, fmt.Errorf("programme rules: %w", err)
 	}
-	return buildProgramme(country, rows, rules), nil
+	p := buildProgramme(country, rows, rules)
+	versions, err := s.q.ProgrammeFrameworks(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme frameworks: %w", err)
+	}
+	elements, err := s.q.ProgrammeFrameworkElements(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme framework elements: %w", err)
+	}
+	attachCurricula(&p, versions, elements)
+	return p, nil
+}
+
+// attachCurricula gives each level its curriculum version: the active one, else the newest approved one.
+func attachCurricula(p *Programme, versions []dbgen.ProgrammeFrameworksRow, elements []dbgen.ProgrammeFrameworkElementsRow) {
+	byVersion := map[int64][]FrameworkElement{}
+	for _, e := range elements {
+		indicators := e.Indicators
+		if indicators == nil {
+			indicators = []string{}
+		}
+		byVersion[e.VersionID] = append(byVersion[e.VersionID], FrameworkElement{Kind: e.Kind, Code: e.Code, Name: e.Name,
+			Summary: e.Summary, Indicators: indicators, Assessed: e.Assessed, Pages: e.Pages})
+	}
+	chosen := map[int64]dbgen.ProgrammeFrameworksRow{}
+	for _, v := range versions {
+		if cur, ok := chosen[v.LevelID]; !ok || cur.Status != "active" {
+			chosen[v.LevelID] = v
+		}
+	}
+	for ti := range p.Tracks {
+		for li := range p.Tracks[ti].Levels {
+			level := &p.Tracks[ti].Levels[li]
+			if v, ok := chosen[level.ID]; ok {
+				level.Curriculum = levelCurriculum(v, byVersion[v.ID])
+			}
+		}
+	}
+}
+
+func levelCurriculum(v dbgen.ProgrammeFrameworksRow, elements []FrameworkElement) *LevelCurriculum {
+	if elements == nil {
+		elements = []FrameworkElement{}
+	}
+	c := &LevelCurriculum{ID: v.ID, Name: v.DisplayName, ShortName: v.ShortName, VersionLabel: v.VersionLabel, Status: v.Status,
+		CurriculumAuthority: v.CurriculumAuthority, ExamAuthority: v.ExamAuthority, Qualification: v.Qualification, Elements: elements}
+	if v.EffectiveDate.Valid {
+		d := v.EffectiveDate.Time.Format(time.DateOnly)
+		c.EffectiveDate = &d
+	}
+	if v.SourceTitle != "" {
+		src := &CurriculumSource{Title: v.SourceTitle, Authority: v.SourceAuthority, ISBN: v.SourceIsbn, Status: v.SourceStatus}
+		if v.SourceYear.Valid {
+			y := v.SourceYear.Int32
+			src.Year = &y
+		}
+		c.Source = src
+	}
+	return c
 }
 
 // buildProgramme groups rows (ordered by track, then grade) into tracks,

@@ -9,15 +9,20 @@ import {
   combinationsFor,
   describeRule,
   groupsFor,
+  type LevelCurriculum,
+  periodsFor,
   type ProgrammeClass,
   type ProgrammeRule,
   type ProgrammeTrack,
+  rulePages,
   rulesFor,
   subjectCounts,
   subjectNames,
 } from '@/lib/curriculum/programme';
 import { useProgramme } from '@/lib/curriculum/queries';
 import type { IconName } from '@/lib/icons';
+
+import { FrameworkView, PeriodsCard, ruleSource } from './FrameworkView';
 
 const RULE_ICONS: Partial<Record<string, IconName>> = {
   exam: 'flag',
@@ -88,7 +93,8 @@ function TrackView({ track }: { track: ProgrammeTrack }) {
         ) : null}
       </Section>
 
-      {current ? <ClassView key={current.id} cls={current} rules={track.rules} names={names} /> : null}
+      {current ? <ClassView key={current.id} cls={current} rules={track.rules} names={names} curriculum={level?.curriculum ?? null} /> : null}
+      {level?.curriculum ? <FrameworkView curriculum={level.curriculum} /> : null}
     </>
   );
 }
@@ -97,14 +103,25 @@ interface ClassViewProps {
   cls: ProgrammeClass;
   rules: readonly ProgrammeRule[];
   names: ReadonlyMap<string, string>;
+  /** The level's competency-based curriculum, when it has one: its source names the rules' pages. */
+  curriculum: LevelCurriculum | null;
 }
 
-function ClassView({ cls, rules, names }: ClassViewProps) {
+/** A rule's sentence, and the framework pages it comes from when it names them. */
+function ruleDetail(rule: ProgrammeRule, names: ReadonlyMap<string, string>, curriculum: LevelCurriculum | null): string {
+  const source = ruleSource(rulePages(rule), curriculum?.source ?? undefined);
+  const sentence = describeRule(rule, names);
+  return source ? `${sentence} (${source})` : sentence;
+}
+
+function ClassView({ cls, rules, names, curriculum }: ClassViewProps) {
   const { styles } = useStyles(makeStyles);
   const counts = subjectCounts(cls);
   const classRules = rulesFor(rules, cls.name).filter((r) => describeRule(r, names) !== '');
   const groups = groupsFor(rules, cls.name, names);
+  const groupsNote = rulesFor(rules, cls.name).find((r) => r.kind === 'subject_groups')?.note;
   const combos = combinationsFor(rules, cls.name, names);
+  const periods = periodsFor(rules, cls.name, names, new Set(cls.subjects.filter((s) => !s.compulsory).map((s) => s.code)));
   const compulsory = cls.subjects.filter((s) => s.compulsory);
   const electives = cls.subjects.filter((s) => !s.compulsory);
 
@@ -144,13 +161,13 @@ function ClassView({ cls, rules, names }: ClassViewProps) {
       {classRules.length > 0 ? (
         <Card title="How this class works" icon="info">
           {classRules.map((r) => (
-            <Row key={r.key} icon={RULE_ICONS[r.kind] ?? 'info'} title={ruleTitle(r)} detail={describeRule(r, names)} />
+            <Row key={r.key} icon={RULE_ICONS[r.kind] ?? 'info'} title={ruleTitle(r)} detail={ruleDetail(r, names, curriculum)} />
           ))}
         </Card>
       ) : null}
 
       {groups.length > 0 ? (
-        <Card title="Subject groups" subtitle="A-Level subjects by discipline" icon="library">
+        <Card title="Subject groups" subtitle={groupsNote ?? 'Subjects by discipline'} icon="library">
           {groups.map((g) => (
             <View key={g.code} style={styles.group}>
               <View style={styles.groupHead}>
@@ -162,6 +179,8 @@ function ClassView({ cls, rules, names }: ClassViewProps) {
           ))}
         </Card>
       ) : null}
+
+      {periods ? <PeriodsCard periods={periods} source={curriculum?.source ?? undefined} /> : null}
 
       {combos.length > 0 ? (
         <Card title="Common combinations" subtitle="Three principal subjects; schools may set their own" icon="people">
@@ -184,7 +203,7 @@ function ruleTitle(rule: ProgrammeRule): string {
     case 'exam':
       return 'National examination';
     case 'elective_limit':
-      return 'Elective limit';
+      return 'Electives';
     case 'alternative':
       return 'Alternative subject';
     case 'approach':

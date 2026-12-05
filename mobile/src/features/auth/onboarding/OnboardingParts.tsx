@@ -119,13 +119,20 @@ export function CountryFlag({ country, size = 26 }: { country: Onboarding['count
 
 /**
  * The class's subjects as chips. Desktop draws a page of them, with "Others" paging to the rest when the
- * class offers more than fit; phones draw them all (or the first `limit`).
+ * class offers more than fit; phones draw them all (or the first `limit`). For a learner where the class has
+ * CBC rules the chips are its electives, under a line saying what is included and how many to choose.
  */
 export function SubjectChips({ o, phone = false, limit }: { o: Onboarding; phone?: boolean; limit?: number }) {
   const shown = phone ? o.offered.slice(0, limit) : o.chips;
   const wide = !phone && o.wideChips;
   return (
-    <View style={[styles.chips, phone && styles.chipsP]}>
+    <>
+      {o.note ? (
+        <Text style={[styles.tipText, styles.note]} accessibilityRole="text">
+          {o.note.text}
+        </Text>
+      ) : null}
+      <View style={[styles.chips, phone && styles.chipsP]}>
       {shown.map((s) => {
         const on = o.subjects.includes(s.name);
         return (
@@ -144,7 +151,8 @@ export function SubjectChips({ o, phone = false, limit }: { o: Onboarding; phone
           <Text style={styles.chipText}>Others</Text>
         </Pressable>
       ) : null}
-    </View>
+      </View>
+    </>
   );
 }
 
@@ -214,6 +222,7 @@ const styles = StyleSheet.create({
   roleTickP: { top: 6, right: 6 },
   select: { height: 37, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 13, borderRadius: 7, borderWidth: 1, borderColor: Maple.border, backgroundColor: Brand.surface },
   selectP: { height: 36 },
+  note: { flex: 0, marginBottom: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   chipsP: { gap: 8 },
   chip: { width: 133, height: 37, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderRadius: 6, borderWidth: 1, borderColor: Maple.border, backgroundColor: Brand.surface },

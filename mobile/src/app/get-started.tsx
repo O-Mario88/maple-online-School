@@ -119,7 +119,13 @@ function Desktop({ w, o, onContinue, busy }: ScreenProps) {
             </View>
             <View style={styles.flex}>
               <Text style={styles.label}>
-                Target Subjects <Text style={styles.muted}>(Select all that apply)</Text>
+                {o.note ? (
+                  'Electives'
+                ) : (
+                  <>
+                    Target Subjects <Text style={styles.muted}>(Select all that apply)</Text>
+                  </>
+                )}
               </Text>
               <SubjectChips o={o} />
             </View>

@@ -3507,7 +3507,7 @@ export interface paths {
         };
         /**
          * A country's national curriculum
-         * @description Public and cacheable. Levels in grade order, each class level's offered subjects (compulsory first), and the track's selection rules (elective limits, alternatives, components, exams, A-Level groups and combinations).
+         * @description Public and cacheable. Levels in grade order, each class level's offered subjects (compulsory first), and the track's selection rules (elective limits, alternatives, components, exams, A-Level groups and combinations, time allocations). A level with a recorded curriculum version carries it: its name, authorities, status, source document and framework elements (Key Learning Outcomes, generic skills, values, cross-cutting issues), each with its source pages.
          */
         get: {
             parameters: {
@@ -4249,7 +4249,7 @@ export interface paths {
         };
         /**
          * Save the account's set-up
-         * @description The class must belong to the country's curriculum and the subjects to the class. The subjects replace the old ones.
+         * @description The class must belong to the country's curriculum and the subjects to the class. For a learner, a class with subject rules (Uganda Lower Secondary) also needs every compulsory subject, the class's number of electives (one at S1–S2, one or two at S3–S4) and no alternative such as General Science that a school hasn't arranged; the 400 says what to change. The subjects replace the old ones.
          */
         put: {
             parameters: {
@@ -12606,6 +12606,7 @@ export interface components {
                     /** Format: int64 */
                     id: number;
                     name: string;
+                    curriculum: components["schemas"]["LevelCurriculum"] | null;
                     classes: {
                         /** Format: int64 */
                         id: number;
@@ -12639,10 +12640,51 @@ export interface components {
                 name: string;
             }[];
         };
+        /** @description An education level's curriculum version (docs/curriculum-cbc.md). Dates stay null until a document gives them. */
+        LevelCurriculum: {
+            /** Format: int64 */
+            id: number;
+            /** @example Uganda Lower Secondary — Competency-Based Curriculum (CBC) */
+            name: string;
+            /** @example Uganda Lower Secondary CBC */
+            short_name: string;
+            /** @example Framework 2019 */
+            version_label: string;
+            /** @enum {string} */
+            status: "approved" | "active";
+            /** @example NCDC */
+            curriculum_authority: string;
+            /** @example UNEB */
+            exam_authority: string;
+            /** @example Uganda Certificate of Education (UCE) */
+            qualification: string;
+            /** Format: date */
+            effective_date: string | null;
+            source: {
+                title: string;
+                authority: string;
+                year: number | null;
+                isbn: string;
+                /** @enum {string} */
+                status: "verified" | "awaiting";
+            } | null;
+            elements: {
+                /** @enum {string} */
+                kind: "key_learning_outcome" | "generic_skill" | "value" | "cross_cutting_issue";
+                code: string;
+                name: string;
+                summary: string;
+                indicators: string[];
+                /** @description Values shape teaching and are never assessed. */
+                assessed: boolean;
+                /** @description The source document's printed pages, e.g. 7–8. */
+                pages: string;
+            }[];
+        };
         ProgrammeRule: {
             key: string;
             /** @enum {string} */
-            kind: "approach" | "components" | "exam" | "alternative" | "elective_limit" | "principal_subjects" | "subject_groups" | "combinations";
+            kind: "approach" | "components" | "exam" | "alternative" | "elective_limit" | "principal_subjects" | "subject_groups" | "combinations" | "periods";
             classes: string[];
             note?: string;
         } & {

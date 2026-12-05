@@ -207,7 +207,7 @@ func findCourseClass(ctx context.Context, tx pgx.Tx, c learnerCourseSeed, learne
 		ORDER BY isub.id LIMIT 1`, c.subject, k.learner).Scan(&k.subject, &k.offered, &k.school); err != nil {
 		return k, fmt.Errorf("no school of the design learner offers %s: %w", c.subject, err)
 	}
-	err := tx.QueryRow(ctx, `SELECT id FROM curriculum_curriculumversion WHERE track_id = $1 AND is_active ORDER BY id LIMIT 1`, k.track).Scan(&k.version)
+	err := tx.QueryRow(ctx, `SELECT id FROM curriculum_curriculumversion WHERE track_id = $1 AND is_active AND education_level_id IS NULL ORDER BY id LIMIT 1`, k.track).Scan(&k.version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = tx.QueryRow(ctx, `INSERT INTO curriculum_curriculumversion (version_label, is_active, release_date, track_id)
 			VALUES ($1, true, current_date, $2) RETURNING id`, sampleCurriculum, k.track).Scan(&k.version)

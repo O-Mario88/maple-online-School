@@ -4,6 +4,9 @@ Status: audit and build, 2026-12-05. This note follows the Learner Subject Libra
 (Dec 2026) and its two diagrams: the learner navigation workflow, and how Home, Subjects and Library feed one
 catalogue, one access check, the viewers and one record of progress.
 
+The Uganda Lower Secondary competency-based curriculum programme ([curriculum-cbc.md](curriculum-cbc.md)) adds the
+topic workspace and the Activities of Integration and Project Work tabs to these pages in its phases 4 and 5.
+
 ## 1. Why Subjects opened one subject
 
 The learner menu (`mobile/src/lib/navigation.ts`) sent **Subjects** to `/learn/course`. That is one class's course

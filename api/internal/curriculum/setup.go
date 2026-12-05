@@ -2,6 +2,7 @@ package curriculum
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -77,7 +78,8 @@ func (h *SetupHandler) put(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send country, track_id, class_level_id and subject_ids.")
 		return
 	}
-	err := h.save(r.Context(), identity.UserFrom(r.Context()).ID, in)
+	user := identity.UserFrom(r.Context())
+	err := h.save(r.Context(), user.ID, user.Role == learnerRole, in)
 	var bad errBadSetup
 	if errors.As(err, &bad) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", bad.msg)
@@ -111,9 +113,12 @@ func (h *SetupHandler) page(ctx context.Context, user identity.User) (SetupPage,
 	return page, nil
 }
 
-// save checks the class belongs to the country's curriculum and the subjects to the class, then
-// replaces the account's set-up.
-func (h *SetupHandler) save(ctx context.Context, account int64, in Setup) error {
+// learnerRole is the role whose subjects follow the class's subject rules; teachers and parents choose any.
+const learnerRole = "student"
+
+// save checks the class belongs to the country's curriculum and the subjects to the class (and, for a learner,
+// that they make a combination the class allows), then replaces the account's set-up.
+func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in Setup) error {
 	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		ok, err := q.ClassInCurriculum(ctx, dbgen.ClassInCurriculumParams{Country: in.Country, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID})
@@ -133,6 +138,11 @@ func (h *SetupHandler) save(ctx context.Context, account int64, in Setup) error 
 				return errBadSetup{"Choose subjects that class offers."}
 			}
 		}
+		if learner {
+			if err := checkLearnerCombination(ctx, q, in, subjects); err != nil {
+				return err
+			}
+		}
 		if err := q.SaveAccountSetup(ctx, dbgen.SaveAccountSetupParams{AccountID: account, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID}); err != nil {
 			return fmt.Errorf("save setup: %w", err)
 		}
@@ -144,4 +154,32 @@ func (h *SetupHandler) save(ctx context.Context, account int64, in Setup) error 
 		}
 		return nil
 	})
+}
+
+// checkLearnerCombination applies the class's subject rules (combination.go) to a learner's chosen subjects.
+func checkLearnerCombination(ctx context.Context, q *dbgen.Queries, in Setup, subjects []int64) error {
+	rows, err := q.ProgrammeRows(ctx, in.Country)
+	if err != nil {
+		return fmt.Errorf("programme rows: %w", err)
+	}
+	var className string
+	var offered []ClassSubject
+	for _, r := range rows {
+		if r.TrackID != in.TrackID || r.ClassID != in.ClassLevelID || r.SubjectID == 0 {
+			continue
+		}
+		className = r.ClassName
+		offered = append(offered, ClassSubject{ID: r.SubjectID, Code: r.SubjectCode, Name: r.SubjectName, Compulsory: r.Compulsory})
+	}
+	ruleRows, err := q.ProgrammeRules(ctx, in.Country)
+	if err != nil {
+		return fmt.Errorf("programme rules: %w", err)
+	}
+	payloads := make([]json.RawMessage, 0, len(ruleRows))
+	for _, r := range ruleRows {
+		if r.TrackID == in.TrackID {
+			payloads = append(payloads, json.RawMessage(r.RulePayload))
+		}
+	}
+	return CheckLearnerSubjects(className, offered, ClassRulesFor(className, payloads), subjects)
 }

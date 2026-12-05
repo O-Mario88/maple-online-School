@@ -129,7 +129,7 @@ func storeScheme(ctx context.Context, tx pgx.Tx, sc exportedScheme) error {
 	err := tx.QueryRow(ctx, `SELECT cl.id, v.id FROM curriculum_classlevel cl
 		JOIN curriculum_educationlevel el ON el.id = cl.level_id
 		JOIN curriculum_curriculumtrack tr ON tr.id = el.track_id
-		JOIN curriculum_curriculumversion v ON v.track_id = tr.id AND v.is_active
+		JOIN curriculum_curriculumversion v ON v.track_id = tr.id AND v.is_active AND v.education_level_id IS NULL
 		WHERE cl.name = $1 AND el.name = $2 AND tr.name = $3 ORDER BY cl.id, v.id LIMIT 1`, sc.ClassName, sc.Level, sc.Track).Scan(&level, &version)
 	if err != nil {
 		return fmt.Errorf("the class %s (%s, %s) with an active curriculum version: %w", sc.ClassName, sc.Level, sc.Track, err)

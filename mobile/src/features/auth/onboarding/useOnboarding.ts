@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { chipPage, type Wizard, type WizardPick } from './wizard';
+import { chipPage, electiveNote, subjectsOnMove, toggleSubject, type Wizard, type WizardPick } from './wizard';
 
 export type { Wizard } from './wizard';
 
@@ -9,7 +9,8 @@ const next = (i: number, length: number) => (i + 1) % length;
 
 /**
  * The wizard's choices: role, country, curriculum, class and subjects. Selects step to the next option on
- * each tap; a select with one option can't be tapped. Changing the class keeps only the subjects it offers.
+ * each tap; a select with one option can't be tapped. Changing the class keeps only the subjects it offers and
+ * ticks the compulsory ones a learner's class locks in.
  */
 export function useOnboarding(w: Wizard) {
   const [role, setRole] = useState(w.fixedRole ?? w.roles[0].key);
@@ -24,8 +25,8 @@ export function useOnboarding(w: Wizard) {
   /** Moves to another country, curriculum or class, keeping the subjects the new class offers. */
   const move = (to: Omit<WizardPick, 'subjects'>) => {
     const c = w.countries[to.country].curricula[clamp(to.curriculum, w.countries[to.country].curricula.length)];
-    const offered = c.classes[clamp(to.cls, c.classes.length)].subjects.map((s) => s.name);
-    setPick((p) => ({ ...to, subjects: p.subjects.filter((s) => offered.includes(s)) }));
+    const cls = c.classes[clamp(to.cls, c.classes.length)];
+    setPick((p) => ({ ...to, subjects: subjectsOnMove(cls, p.subjects) }));
     setChips(0);
   };
   const stepper = (length: number, go: () => void) => (length > 1 ? go : undefined);
@@ -40,8 +41,10 @@ export function useOnboarding(w: Wizard) {
     curriculum,
     grade: cls.name,
     subjects: pick.subjects,
-    /** Every subject the class offers. */
+    /** Every subject there is to choose: for a learner where the class has CBC rules, its electives. */
     offered: cls.subjects,
+    /** What the class includes and how many electives to choose, for a learner where the class has CBC rules. */
+    note: electiveNote(cls, pick.subjects),
     /** The subject chips on this page, and whether "Others" pages to more. */
     chips: page.shown,
     morePages: page.pages > 1,
@@ -51,7 +54,7 @@ export function useOnboarding(w: Wizard) {
     nextCountry: stepper(w.countries.length, () => move({ country: next(pick.country, w.countries.length), curriculum: 0, cls: pick.cls })),
     nextCurriculum: stepper(country.curricula.length, () => move({ ...pick, curriculum: next(pick.curriculum, country.curricula.length) })),
     nextGrade: stepper(curriculum.classes.length, () => move({ ...pick, cls: next(clamp(pick.cls, curriculum.classes.length), curriculum.classes.length) })),
-    toggleSubject: (name: string) => setPick((p) => ({ ...p, subjects: p.subjects.includes(name) ? p.subjects.filter((x) => x !== name) : [...p.subjects, name] })),
+    toggleSubject: (name: string) => setPick((p) => ({ ...p, subjects: toggleSubject(cls, p.subjects, name) })),
     roleTitle: w.roles.find((r) => r.key === role)?.title ?? '',
   };
 }

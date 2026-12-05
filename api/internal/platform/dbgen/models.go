@@ -336,11 +336,20 @@ type CurriculumCurriculumtrack struct {
 }
 
 type CurriculumCurriculumversion struct {
-	ID           int64
-	VersionLabel string
-	IsActive     bool
-	ReleaseDate  pgtype.Date
-	TrackID      int64
+	ID                  int64
+	VersionLabel        string
+	IsActive            bool
+	ReleaseDate         pgtype.Date
+	TrackID             int64
+	EducationLevelID    pgtype.Int8
+	DisplayName         string
+	ShortName           string
+	CurriculumAuthority string
+	ExamAuthority       string
+	Qualification       string
+	Status              string
+	SourceDocumentID    pgtype.Int8
+	EffectiveDate       pgtype.Date
 }
 
 type CurriculumEducationlevel struct {
@@ -348,6 +357,32 @@ type CurriculumEducationlevel struct {
 	Name      string
 	TrackID   int64
 	IsPrimary bool
+}
+
+type CurriculumFrameworkElement struct {
+	ID               int64
+	VersionID        int64
+	Kind             string
+	Code             string
+	Name             string
+	Summary          string
+	Indicators       []string
+	Assessed         bool
+	Position         int32
+	SourceDocumentID pgtype.Int8
+	Pages            string
+}
+
+type CurriculumSourceDocument struct {
+	ID         int64
+	TrackID    int64
+	Code       string
+	Title      string
+	Authority  string
+	Year       pgtype.Int4
+	Isbn       string
+	Status     string
+	ReviewedOn pgtype.Date
 }
 
 type CurriculumSubject struct {
@@ -1453,10 +1488,25 @@ type SchedulingTimetableslot struct {
 	SubjectID       pgtype.Int8
 }
 
+type SeedCbcRule struct {
+	Payload []byte
+}
+
 type SeedClass struct {
 	Level pgtype.Text
 	Name  pgtype.Text
 	Grade pgtype.Int4
+}
+
+type SeedElement struct {
+	Kind       pgtype.Text
+	Code       pgtype.Text
+	Name       pgtype.Text
+	Summary    pgtype.Text
+	Indicators []string
+	Assessed   pgtype.Bool
+	Position   pgtype.Int4
+	Pages      pgtype.Text
 }
 
 type SeedLevel struct {

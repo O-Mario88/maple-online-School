@@ -124,3 +124,77 @@ func TestASetupMustComeFromTheCurriculum(t *testing.T) {
 		t.Errorf("nothing refused was saved: %d %v", code, b)
 	}
 }
+
+// classSubjects is a Uganda class's offered subject ids by code, from the seeded curriculum.
+func classSubjects(t *testing.T, w *testkit.World, class string) (track, level int64, byCode map[string]int64, compulsory []int64) {
+	t.Helper()
+	track, level, _ = ugandaClass(t, w, class)
+	rows, err := w.Pool.Query(context.Background(), `SELECT s.code, s.id, sc.is_core FROM curriculum_subjectcombination sc
+		JOIN curriculum_subject s ON s.id = sc.subject_id WHERE sc.class_level_id = $1`, level)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	byCode = map[string]int64{}
+	for rows.Next() {
+		var code string
+		var id int64
+		var core bool
+		if err := rows.Scan(&code, &id, &core); err != nil {
+			t.Fatal(err)
+		}
+		byCode[code] = id
+		if core {
+			compulsory = append(compulsory, id)
+		}
+	}
+	return track, level, byCode, compulsory
+}
+
+// A learner's own set-up follows the framework's subject rules (NCDC 2019, pp. 11–12), checked by the server.
+func TestALearnersSubjectsFollowTheLowerSecondaryRules(t *testing.T) {
+	w := setupWorld(t)
+	learner := w.Person("student", "", 0)
+	track, s1, s1Subjects, s1Core := classSubjects(t, w, "S1")
+	if len(s1Core) != 11 {
+		t.Fatalf("S1 has eleven compulsory subjects, got %d", len(s1Core))
+	}
+	save := func(level int64, ids ...int64) (int, map[string]any) {
+		return w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", map[string]any{"country": "UG", "track_id": track, "class_level_id": level, "subject_ids": ids})
+	}
+	plus := func(core []int64, extra ...int64) []int64 { return append(append([]int64{}, core...), extra...) }
+
+	if code, b := save(s1, plus(s1Core, s1Subjects["FRE"])...); code != http.StatusOK {
+		t.Fatalf("eleven compulsory subjects and one elective (CBC-02): %d %v", code, b)
+	}
+	refused := []struct {
+		name string
+		ids  []int64
+	}{
+		{"a compulsory subject left out", plus(s1Core[1:], s1Subjects["FRE"])},
+		{"two electives at S1", plus(s1Core, s1Subjects["FRE"], s1Subjects["AGR"])},
+		{"General Science without an approved accommodation (CBC-07)", plus(s1Core, s1Subjects["FRE"], s1Subjects["GSC"])},
+	}
+	for _, tc := range refused {
+		if code, b := save(s1, tc.ids...); code != http.StatusBadRequest {
+			t.Errorf("%s is refused (CBC-06): %d %v", tc.name, code, b)
+		}
+	}
+
+	_, s3, s3Subjects, s3Core := classSubjects(t, w, "S3")
+	if len(s3Core) != 7 {
+		t.Fatalf("S3 has seven compulsory subjects, got %d", len(s3Core))
+	}
+	if code, b := save(s3, plus(s3Core, s3Subjects["ICT"], s3Subjects["KIS"])...); code != http.StatusOK {
+		t.Errorf("seven compulsory subjects and two electives at S3 (CBC-04): %d %v", code, b)
+	}
+	if code, b := save(s3, plus(s3Core, s3Subjects["ICT"], s3Subjects["KIS"], s3Subjects["AGR"])...); code != http.StatusBadRequest {
+		t.Errorf("three electives at S3 are refused: %d %v", code, b)
+	}
+
+	// Teachers choose the subjects they teach; the learner rules don't apply to them.
+	teacher := w.Person("teacher", "", 0)
+	if code, b := w.Call(teacher, http.MethodPut, "/api/v1/curriculum/setup/", map[string]any{"country": "UG", "track_id": track, "class_level_id": s1, "subject_ids": []int64{s1Subjects["MATH"]}}); code != http.StatusOK {
+		t.Errorf("a teacher's set-up is any offered subjects: %d %v", code, b)
+	}
+}

@@ -1,4 +1,16 @@
-import { combinationsFor, describeRule, rulesFor, subjectCounts, type ProgrammeClass, type ProgrammeRule } from './programme';
+import {
+  combinationsFor,
+  describeRule,
+  frameworkSections,
+  learnerRules,
+  pagesLabel,
+  periodsFor,
+  rulesFor,
+  subjectCounts,
+  type LevelCurriculum,
+  type ProgrammeClass,
+  type ProgrammeRule,
+} from './programme';
 
 const s1: ProgrammeClass = {
   id: 8,
@@ -86,5 +98,99 @@ describe('combinationsFor', () => {
       { code: 'PCM', subjects: 'Physics, Chemistry and Principal Mathematics' },
     ]);
     expect(combinationsFor(rules, 'S3', names)).toEqual([]);
+  });
+});
+
+describe('the Lower Secondary CBC rules', () => {
+  const cbc: ProgrammeRule[] = [
+    { key: 'electives-s1-s2', kind: 'elective_limit', classes: ['S1', 'S2'], min_electives: 1, max_electives: 1 },
+    { key: 'electives-s3-s4', kind: 'elective_limit', classes: ['S3', 'S4'], min_electives: 1, max_electives: 2, source: { document: 'ncdc-lsc-framework-2019', pages: '11–12' } },
+    { key: 'alt-general-science', kind: 'alternative', classes: ['S1', 'S2', 'S3', 'S4'], subject: 'GSC', replaces: ['BIO', 'CHE', 'PHY'], requires: 'approved_accommodation' },
+    { key: 'alt-open', kind: 'alternative', classes: ['S1'], subject: 'XYZ', replaces: ['ENG'] },
+    {
+      key: 'periods-s3-s4',
+      kind: 'periods',
+      classes: ['S3', 'S4'],
+      minutes: 40,
+      total: 40,
+      subjects: { MATH: 5, ENG: 6, PHY: 4, GSC: 6 },
+      electives: 3,
+      practical_electives: 4,
+      other: [{ name: 'Library period', periods: 1 }],
+      note: 'The framework\'s recommendation.',
+    },
+  ];
+  const cbcNames = new Map([...names, ['GSC', 'General Science']]);
+
+  it('words an elective rule with a minimum', () => {
+    expect(describeRule(cbc[0], names)).toBe('Learners choose exactly one elective.');
+    expect(describeRule(cbc[1], names)).toBe('Learners choose one or two electives.');
+  });
+
+  it('gives a learner the elective range and the alternatives only a school can arrange', () => {
+    expect(learnerRules(cbc, 'S1')).toEqual({ electives: { min: 1, max: 1 }, approvalOnly: ['GSC'] });
+    expect(learnerRules(cbc, 'S3')).toEqual({ electives: { min: 1, max: 2 }, approvalOnly: ['GSC'] });
+    // Without a minimum (the older rule) a learner's combination is not checked.
+    expect(learnerRules(rules, 'S3')).toEqual({ electives: null, approvalOnly: [] });
+  });
+
+  it("lays out a class's time allocation, most periods first, alternatives marked", () => {
+    expect(periodsFor(cbc, 'S3', cbcNames)).toEqual({
+      minutes: 40,
+      total: 40,
+      note: 'The framework\'s recommendation.',
+      pages: '',
+      rows: [
+        { name: 'English', periods: 6 },
+        { name: 'General Science (alternative)', periods: 6 },
+        { name: 'Mathematics', periods: 5 },
+        { name: 'Physics', periods: 4 },
+        { name: 'Each elective', periods: 3 },
+        { name: 'A practical elective', periods: 4 },
+        { name: 'Library period', periods: 1 },
+      ],
+    });
+    expect(periodsFor(cbc, 'S1', cbcNames)).toBeNull();
+    // A subject the framework times that the class offers as an elective is marked as one (review register R2).
+    expect(periodsFor(cbc, 'S3', cbcNames, new Set(['PHY']))?.rows.find((r) => r.periods === 4)?.name).toBe('Physics (elective)');
+  });
+
+  it("names a rule's source pages", () => {
+    expect(pagesLabel('12')).toBe('p. 12');
+    expect(pagesLabel('11–12')).toBe('pp. 11–12');
+    expect(pagesLabel('11, 15')).toBe('pp. 11, 15');
+    expect(pagesLabel('')).toBe('');
+  });
+});
+
+describe("a level's curriculum framework", () => {
+  const el = (kind: LevelCurriculum['elements'][number]['kind'], code: string, pages: string, assessed = true) => ({ kind, code, name: code, summary: '', indicators: [], assessed, pages });
+  const lsc: LevelCurriculum = {
+    id: 1,
+    name: 'Uganda Lower Secondary — Competency-Based Curriculum (CBC)',
+    short_name: 'Uganda Lower Secondary CBC',
+    version_label: 'Framework 2019',
+    status: 'active',
+    curriculum_authority: 'NCDC',
+    exam_authority: 'UNEB',
+    qualification: 'Uganda Certificate of Education (UCE)',
+    effective_date: null,
+    source: null,
+    elements: [
+      el('key_learning_outcome', 'KLO1', '6'),
+      el('generic_skill', 'GS1', '7–8'),
+      el('generic_skill', 'GS2', '7–8'),
+      el('value', 'V1', '7', false),
+      el('cross_cutting_issue', 'CC1', '10'),
+    ],
+  };
+
+  it('groups the elements in the framework\'s order, with their pages', () => {
+    expect(frameworkSections(lsc).map((s) => [s.title, s.pages, s.items.map((i) => i.code), s.assessed])).toEqual([
+      ['Key Learning Outcomes', 'p. 6', ['KLO1'], true],
+      ['Generic skills', 'pp. 7–8', ['GS1', 'GS2'], true],
+      ['Values', 'p. 7', ['V1'], false],
+      ['Cross-cutting issues', 'p. 10', ['CC1'], true],
+    ]);
   });
 });

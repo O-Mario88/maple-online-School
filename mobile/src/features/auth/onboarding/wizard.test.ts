@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema';
 
 import { onboardingWizard } from '@/mock/public';
 
-import { chipPage, choiceOf, flagOf, wizardFromApi, wizardFromSample } from './wizard';
+import { chipPage, choiceOf, electiveNote, flagOf, subjectsOnMove, toggleSubject, wizardFromApi, wizardFromSample } from './wizard';
 
 type SetupPage = components['schemas']['SetupPage'];
 type Programme = components['schemas']['Programme'];
@@ -17,10 +17,11 @@ const uganda: Programme = {
       name: 'NCDC',
       rules: [],
       levels: [
-        { id: 1, name: 'Nursery', classes: [{ id: 3, name: 'Top Class', grade: 0, subjects: [] }] },
+        { id: 1, name: 'Nursery', curriculum: null, classes: [{ id: 3, name: 'Top Class', grade: 0, subjects: [] }] },
         {
           id: 2,
           name: 'Primary',
+          curriculum: null,
           classes: [
             { id: 9, name: 'P6', grade: 6, subjects: [subject(21, 'English'), subject(22, 'Mathematics')] },
             { id: 10, name: 'P7', grade: 7, subjects: [subject(21, 'English'), subject(22, 'Mathematics'), subject(23, 'Integrated Science')] },
@@ -81,6 +82,74 @@ describe('the set-up wizard from the API', () => {
   it('draws a flag from a country code', () => {
     expect(flagOf('ke')).toBe('🇰🇪');
     expect(flagOf('')).toBe('');
+  });
+});
+
+describe("a learner's subjects where the class has CBC rules", () => {
+  const lowerSecondary: Programme = {
+    country: 'UG',
+    tracks: [
+      {
+        id: 1,
+        name: 'NCDC',
+        rules: [
+          { key: 'electives-s1-s2', kind: 'elective_limit', classes: ['S1'], min_electives: 1, max_electives: 1 },
+          { key: 'electives-s3-s4', kind: 'elective_limit', classes: ['S3'], min_electives: 1, max_electives: 2 },
+          { key: 'alt-general-science', kind: 'alternative', classes: ['S1', 'S3'], subject: 'GEN', replaces: ['BIO'], requires: 'approved_accommodation' },
+        ],
+        levels: [
+          {
+            id: 3,
+            name: 'Lower Secondary',
+            curriculum: null,
+            classes: [
+              { id: 11, name: 'S1', grade: 8, subjects: [subject(31, 'English'), subject(32, 'Biology'), subject(33, 'General Science', false), subject(34, 'French', false), subject(35, 'ICT', false)] },
+              { id: 13, name: 'S3', grade: 10, subjects: [subject(31, 'English'), subject(34, 'French', false), subject(35, 'ICT', false), subject(36, 'Art', false)] },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const learner = () => wizardFromApi(page({ setup: { country: 'UG', track_id: 1, class_level_id: 11, subject_ids: [34] } }), [lowerSecondary]);
+  const s1 = () => learner().countries[0].curricula[0].classes[0];
+  const s3 = () => learner().countries[0].curricula[0].classes[1];
+
+  it('locks the compulsory subjects in, leaves electives to choose and hides what only a school arranges', () => {
+    expect(s1().compulsory?.map((s) => s.name)).toEqual(['English', 'Biology']);
+    expect(s1().subjects.map((s) => s.name)).toEqual(['French', 'ICT']);
+    expect(s1().electives).toEqual({ min: 1, max: 1 });
+    expect(learner().start.subjects).toEqual(['English', 'Biology', 'French']);
+  });
+
+  it('lets a teacher pick any offered subject', () => {
+    const cls = wizardFromApi(page({ role: 'teacher' }), [lowerSecondary]).countries[0].curricula[0].classes[0];
+    expect(cls.compulsory).toBeUndefined();
+    expect(cls.electives).toBeUndefined();
+    expect(cls.subjects.map((s) => s.name)).toContain('General Science');
+  });
+
+  it('keeps compulsory subjects ticked, swaps the one elective and stops at the most electives', () => {
+    expect(toggleSubject(s1(), ['English', 'Biology', 'French'], 'English')).toEqual(['English', 'Biology', 'French']);
+    expect(toggleSubject(s1(), ['English', 'Biology', 'French'], 'ICT')).toEqual(['English', 'Biology', 'ICT']);
+    expect(toggleSubject(s1(), ['English', 'Biology', 'French'], 'French')).toEqual(['English', 'Biology']);
+    expect(toggleSubject(s3(), ['English', 'French', 'ICT'], 'Art')).toEqual(['English', 'French', 'ICT']);
+    expect(toggleSubject(s3(), ['English', 'French'], 'Art')).toEqual(['English', 'French', 'Art']);
+  });
+
+  it('says what is included and how many electives to choose', () => {
+    expect(electiveNote(s1(), ['English', 'Biology'])).toEqual({ text: '2 compulsory subjects are included. Choose exactly one elective.', ready: false });
+    expect(electiveNote(s3(), ['English', 'French'])).toEqual({ text: '1 compulsory subject is included. Choose one or two electives.', ready: true });
+    expect(electiveNote(wizardFromApi(page(), [uganda]).countries[0].curricula[0].classes[0], [])).toBeNull();
+  });
+
+  it("ticks the new class's compulsory subjects when the class changes", () => {
+    expect(subjectsOnMove(s3(), ['English', 'Biology', 'French'])).toEqual(['English', 'French']);
+    expect(subjectsOnMove(s1(), ['French', 'Art'])).toEqual(['English', 'Biology', 'French']);
+  });
+
+  it('sends the compulsory subjects with the electives', () => {
+    expect(choiceOf(learner(), { country: 0, curriculum: 0, cls: 0, subjects: ['English', 'Biology', 'ICT'] })?.subject_ids).toEqual([31, 32, 35]);
   });
 });
 

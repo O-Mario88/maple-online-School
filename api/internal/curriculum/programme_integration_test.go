@@ -105,3 +105,89 @@ func TestUgandaCurriculumIsRegisteredByDefault(t *testing.T) {
 		t.Errorf("unknown country: want 404, got %d", code)
 	}
 }
+
+// Lower Secondary is a versioned competency-based curriculum with its framework, each part traceable to the NCDC
+// framework's pages (migration 00051).
+func TestLowerSecondaryCarriesItsCompetencyBasedFramework(t *testing.T) {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
+	w.Router = r
+
+	_, body := w.Call(0, http.MethodGet, "/api/v1/curriculum/programmes/UG/", nil)
+	track := body["tracks"].([]any)[0].(map[string]any)
+	var lower, primary map[string]any
+	for _, l := range track["levels"].([]any) {
+		level := l.(map[string]any)
+		switch level["name"] {
+		case "Lower Secondary":
+			lower = level
+		case "Primary":
+			primary = level
+		}
+	}
+	if primary["curriculum"] != nil {
+		t.Errorf("Primary has no framework recorded yet: %v", primary["curriculum"])
+	}
+	cur, ok := lower["curriculum"].(map[string]any)
+	if !ok {
+		t.Fatalf("Lower Secondary names its curriculum (CBC-01): %v", lower["curriculum"])
+	}
+	for field, want := range map[string]any{
+		"name": "Uganda Lower Secondary — Competency-Based Curriculum (CBC)", "curriculum_authority": "NCDC",
+		"exam_authority": "UNEB", "qualification": "Uganda Certificate of Education (UCE)", "status": "active", "effective_date": nil,
+	} {
+		if cur[field] != want {
+			t.Errorf("%s: want %v, got %v", field, want, cur[field])
+		}
+	}
+	source := cur["source"].(map[string]any)
+	if source["authority"] != "NCDC" || source["year"] != float64(2019) || source["isbn"] != "978-9970-00-130-9" {
+		t.Errorf("the framework is its source (CBC-10): %v", source)
+	}
+
+	counts := map[string]int{}
+	for _, e := range cur["elements"].([]any) {
+		el := e.(map[string]any)
+		counts[el["kind"].(string)]++
+		if el["pages"] == "" || el["name"] == "" {
+			t.Errorf("every element names its page: %v", el)
+		}
+		if el["kind"] == "value" && el["assessed"] != false {
+			t.Errorf("values shape learning and are never assessed (p. 7): %v", el)
+		}
+		if el["kind"] == "generic_skill" && len(el["indicators"].([]any)) != 5 {
+			t.Errorf("each generic skill has the framework's five indicators (p. 8): %v", el)
+		}
+	}
+	want := map[string]int{"key_learning_outcome": 4, "generic_skill": 5, "value": 10, "cross_cutting_issue": 6}
+	for kind, n := range want {
+		if counts[kind] != n {
+			t.Errorf("%s: want %d, got %d", kind, n, counts[kind])
+		}
+	}
+
+	rules := map[string]map[string]any{}
+	for _, r := range track["rules"].([]any) {
+		rule := r.(map[string]any)
+		rules[rule["key"].(string)] = rule
+	}
+	if r := rules["electives-s1-s2"]; r == nil || r["min_electives"] != float64(1) || r["max_electives"] != float64(1) {
+		t.Errorf("S1–S2 take one elective: %v", r)
+	}
+	if r := rules["electives-s3-s4"]; r["min_electives"] != float64(1) || r["max_electives"] != float64(2) {
+		t.Errorf("S3–S4 take one or two electives: %v", r)
+	}
+	if r := rules["alt-general-science"]; r["requires"] != "approved_accommodation" {
+		t.Errorf("General Science needs an approved accommodation: %v", r)
+	}
+	periods := rules["periods-s1-s2"]
+	if periods == nil || periods["total"] != float64(40) || periods["minutes"] != float64(40) {
+		t.Errorf("S1–S2 time allocation is forty 40-minute periods (p. 13): %v", periods)
+	}
+	for _, key := range []string{"electives-s1-s2", "electives-s3-s4", "periods-s1-s2", "periods-s3-s4", "groups-s3-s4"} {
+		if src, _ := rules[key]["source"].(map[string]any); src == nil || src["pages"] == "" {
+			t.Errorf("%s names its source pages: %v", key, rules[key])
+		}
+	}
+}

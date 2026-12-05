@@ -21,6 +21,7 @@ const uganda: Programme = {
         {
           id: 2,
           name: 'Primary',
+          curriculum: null,
           classes: [
             { id: 9, name: 'P6', grade: 6, subjects: [subject(21, 'English'), subject(22, 'Mathematics')] },
             { id: 10, name: 'P7', grade: 7, subjects: [subject(21, 'English'), subject(22, 'Mathematics'), subject(23, 'Integrated Science')] },

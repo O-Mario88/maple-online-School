@@ -8,6 +8,7 @@ import type { Picture } from '@/components/picture';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import type { components } from '@/lib/api/schema';
+import { electiveRange, learnerRules } from '@/lib/curriculum/programme';
 import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 
@@ -25,7 +26,12 @@ export interface WizardSubject {
 export interface WizardClass {
   id?: number;
   name: string;
+  /** The subjects to choose from: for a learner where the class has CBC rules, its electives only. */
   subjects: readonly WizardSubject[];
+  /** A learner's compulsory subjects where the class has CBC rules: always ticked, never chips. */
+  compulsory?: readonly WizardSubject[];
+  /** How many electives a learner takes there (docs/curriculum-cbc.md §6). */
+  electives?: { min: number; max: number };
 }
 
 export interface WizardCurriculum {
@@ -108,7 +114,23 @@ export function flagOf(code: string): string {
   return String.fromCodePoint(...[...letters].map((c) => REGIONAL_A + c.charCodeAt(0) - LETTER_A));
 }
 
-function curriculaOf(p: Programme): WizardCurriculum[] {
+type Track = Programme['tracks'][number];
+type ApiClass = Track['levels'][number]['classes'][number];
+
+const toSubject = (s: ApiClass['subjects'][number]): WizardSubject => ({ id: s.id, name: s.name, icon: iconOf(s.name) });
+
+/**
+ * A class as the wizard offers it. A learner's subjects follow the class's CBC rules, as the server checks them:
+ * compulsory subjects are locked in, only electives are chips, and an alternative a school must arrange is not offered.
+ */
+function classOf(track: Track, c: ApiClass, learner: boolean): WizardClass {
+  const rules = learner ? learnerRules(track.rules, c.name) : null;
+  if (!rules?.electives) return { id: c.id, name: c.name, subjects: c.subjects.map(toSubject) };
+  const choosable = c.subjects.filter((s) => !s.compulsory && !rules.approvalOnly.includes(s.code));
+  return { id: c.id, name: c.name, subjects: choosable.map(toSubject), compulsory: c.subjects.filter((s) => s.compulsory).map(toSubject), electives: rules.electives };
+}
+
+function curriculaOf(p: Programme, learner: boolean): WizardCurriculum[] {
   return p.tracks.map((t) => ({
     id: t.id,
     code: t.name,
@@ -116,15 +138,46 @@ function curriculaOf(p: Programme): WizardCurriculum[] {
     classes: t.levels
       .flatMap((l) => l.classes)
       .filter((c) => c.subjects.length > 0)
-      .map((c) => ({ id: c.id, name: c.name, subjects: c.subjects.map((s) => ({ id: s.id, name: s.name, icon: iconOf(s.name) })) })),
+      .map((c) => classOf(t, c, learner)),
   }));
+}
+
+const namesOf = (subjects: readonly WizardSubject[] | undefined) => (subjects ?? []).map((s) => s.name);
+
+/** The subjects ticked on moving to a class: the ones it offers, and every compulsory one it locks in. */
+export function subjectsOnMove(cls: WizardClass, picked: readonly string[]): string[] {
+  const locked = namesOf(cls.compulsory);
+  const offered = namesOf(cls.subjects);
+  return [...locked, ...picked.filter((s) => offered.includes(s) && !locked.includes(s))];
+}
+
+/** Ticks or unticks a subject. Compulsory subjects stay; with one elective a new one replaces it; past the most, nothing changes. */
+export function toggleSubject(cls: WizardClass, picked: readonly string[], name: string): readonly string[] {
+  if (namesOf(cls.compulsory).includes(name)) return picked;
+  if (picked.includes(name)) return picked.filter((s) => s !== name);
+  if (!cls.electives) return [...picked, name];
+  const electives = namesOf(cls.subjects);
+  const chosen = picked.filter((s) => electives.includes(s));
+  if (chosen.length < cls.electives.max) return [...picked, name];
+  if (cls.electives.max === 1) return [...picked.filter((s) => !electives.includes(s)), name];
+  return picked;
+}
+
+/** What a learner's class includes and how many electives to choose; null where the class has no rules. */
+export function electiveNote(cls: WizardClass, picked: readonly string[]): { text: string; ready: boolean } | null {
+  if (!cls.electives || !cls.compulsory) return null;
+  const n = cls.compulsory.length;
+  const chosen = picked.filter((s) => namesOf(cls.subjects).includes(s)).length;
+  const included = n === 1 ? '1 compulsory subject is included' : `${n} compulsory subjects are included`;
+  return { text: `${included}. Choose ${electiveRange(cls.electives.min, cls.electives.max)}.`, ready: chosen >= cls.electives.min && chosen <= cls.electives.max };
 }
 
 const indexOr0 = (i: number) => Math.max(i, 0);
 
 /** Where a saved set-up sits in the wizard; the first class with nothing ticked when there is none. */
 function startOf(countries: readonly WizardCountry[], setup: SetupPage['setup']): WizardPick {
-  const none = { country: 0, curriculum: 0, cls: 0, subjects: [] };
+  const first = countries[0]?.curricula[0]?.classes[0];
+  const none = { country: 0, curriculum: 0, cls: 0, subjects: first ? subjectsOnMove(first, []) : [] };
   if (!setup) return none;
   const country = countries.findIndex((c) => c.code === setup.country);
   const curricula = countries[indexOr0(country)]?.curricula ?? [];
@@ -132,15 +185,17 @@ function startOf(countries: readonly WizardCountry[], setup: SetupPage['setup'])
   const classes = curricula[indexOr0(curriculum)]?.classes ?? [];
   const cls = classes.findIndex((c) => c.id === setup.class_level_id);
   if (country < 0 || curriculum < 0 || cls < 0) return none;
-  const subjects = classes[cls].subjects.filter((s) => s.id !== undefined && setup.subject_ids.includes(s.id)).map((s) => s.name);
-  return { country, curriculum, cls, subjects };
+  const saved = classes[cls].subjects.filter((s) => s.id !== undefined && setup.subject_ids.includes(s.id)).map((s) => s.name);
+  return { country, curriculum, cls, subjects: subjectsOnMove(classes[cls], saved) };
 }
+
+const LEARNER_ROLE = 'student';
 
 /** The wizard for a signed-in account: its role, and the countries whose curriculum has loaded. */
 export function wizardFromApi(page: SetupPage, programmes: readonly Programme[]): Wizard {
   const countries = page.countries.flatMap((c): WizardCountry[] => {
     const p = programmes.find((x) => x.country === c.code);
-    return p ? [{ code: c.code, name: c.name, flagEmoji: flagOf(c.code), curricula: curriculaOf(p) }] : [];
+    return p ? [{ code: c.code, name: c.name, flagEmoji: flagOf(c.code), curricula: curriculaOf(p, page.role === LEARNER_ROLE) }] : [];
   });
   return { roles: ROLE_CARDS, fixedRole: CARD_FOR_ROLE[page.role], countries, start: startOf(countries, page.setup), chipColumns: 3 };
 }
@@ -151,7 +206,7 @@ export function choiceOf(w: Wizard, pick: WizardPick): SetupChoice | null {
   const curriculum = country?.curricula[pick.curriculum];
   const cls = curriculum?.classes[pick.cls];
   if (!country?.code || curriculum?.id === undefined || cls?.id === undefined) return null;
-  const subject_ids = cls.subjects.flatMap((s) => (s.id !== undefined && pick.subjects.includes(s.name) ? [s.id] : []));
+  const subject_ids = [...(cls.compulsory ?? []), ...cls.subjects].flatMap((s) => (s.id !== undefined && pick.subjects.includes(s.name) ? [s.id] : []));
   return { country: country.code, track_id: curriculum.id, class_level_id: cls.id, subject_ids };
 }
 

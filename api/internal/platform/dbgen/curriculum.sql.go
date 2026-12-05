@@ -353,6 +353,128 @@ func (q *Queries) ProgrammeCountries(ctx context.Context) ([]ProgrammeCountriesR
 	return items, nil
 }
 
+const programmeFrameworkElements = `-- name: ProgrammeFrameworkElements :many
+SELECT e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages
+FROM curriculum_framework_elements e
+JOIN curriculum_curriculumversion v ON v.id = e.version_id AND v.status IN ('approved', 'active')
+JOIN curriculum_educationlevel el ON el.id = v.education_level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+WHERE c.code = $1::text
+ORDER BY e.version_id,
+  CASE e.kind WHEN 'key_learning_outcome' THEN 1 WHEN 'generic_skill' THEN 2 WHEN 'value' THEN 3 ELSE 4 END, e.position
+`
+
+type ProgrammeFrameworkElementsRow struct {
+	VersionID  int64
+	Kind       string
+	Code       string
+	Name       string
+	Summary    string
+	Indicators []string
+	Assessed   bool
+	Pages      string
+}
+
+// The Key Learning Outcomes, generic skills, values and cross-cutting issues of a country's approved versions.
+func (q *Queries) ProgrammeFrameworkElements(ctx context.Context, country string) ([]ProgrammeFrameworkElementsRow, error) {
+	rows, err := q.db.Query(ctx, programmeFrameworkElements, country)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProgrammeFrameworkElementsRow{}
+	for rows.Next() {
+		var i ProgrammeFrameworkElementsRow
+		if err := rows.Scan(
+			&i.VersionID,
+			&i.Kind,
+			&i.Code,
+			&i.Name,
+			&i.Summary,
+			&i.Indicators,
+			&i.Assessed,
+			&i.Pages,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const programmeFrameworks = `-- name: ProgrammeFrameworks :many
+SELECT v.id, v.education_level_id::bigint AS level_id, v.version_label, v.display_name, v.short_name,
+       v.curriculum_authority, v.exam_authority, v.qualification, v.status, v.effective_date,
+       COALESCE(d.title, '')::text AS source_title, COALESCE(d.authority, '')::text AS source_authority,
+       d.year AS source_year, COALESCE(d.isbn, '')::text AS source_isbn, COALESCE(d.status, '')::text AS source_status
+FROM curriculum_curriculumversion v
+JOIN curriculum_educationlevel el ON el.id = v.education_level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+LEFT JOIN curriculum_source_documents d ON d.id = v.source_document_id
+WHERE c.code = $1::text AND v.status IN ('approved', 'active')
+ORDER BY v.education_level_id, v.id
+`
+
+type ProgrammeFrameworksRow struct {
+	ID                  int64
+	LevelID             int64
+	VersionLabel        string
+	DisplayName         string
+	ShortName           string
+	CurriculumAuthority string
+	ExamAuthority       string
+	Qualification       string
+	Status              string
+	EffectiveDate       pgtype.Date
+	SourceTitle         string
+	SourceAuthority     string
+	SourceYear          pgtype.Int4
+	SourceIsbn          string
+	SourceStatus        string
+}
+
+// Each education level's curriculum version in a country's tracks (migration 00051), with its source document.
+func (q *Queries) ProgrammeFrameworks(ctx context.Context, country string) ([]ProgrammeFrameworksRow, error) {
+	rows, err := q.db.Query(ctx, programmeFrameworks, country)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProgrammeFrameworksRow{}
+	for rows.Next() {
+		var i ProgrammeFrameworksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.LevelID,
+			&i.VersionLabel,
+			&i.DisplayName,
+			&i.ShortName,
+			&i.CurriculumAuthority,
+			&i.ExamAuthority,
+			&i.Qualification,
+			&i.Status,
+			&i.EffectiveDate,
+			&i.SourceTitle,
+			&i.SourceAuthority,
+			&i.SourceYear,
+			&i.SourceIsbn,
+			&i.SourceStatus,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const programmeRows = `-- name: ProgrammeRows :many
 SELECT t.id AS track_id, t.name AS track_name, el.id AS level_id, el.name AS level_name,
        cl.id AS class_id, cl.name AS class_name, cl.internal_canonical_grade AS grade,

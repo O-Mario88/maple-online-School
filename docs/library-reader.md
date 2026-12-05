@@ -42,6 +42,7 @@ Notes, Bookmark, Text and More (the other tools, Full Screen and Mark as Complet
   web view allows it. Speech is hidden where the web view has none (Android).
 - **The design (sample data) build** still draws the older sample reader for its sample book. Moving it onto this
   reader needs the sample API to answer the library item, highlights, notes, bookmarks and progress, and a sample PDF.
+  It is scheduled in phase 4 of the CBC programme ([curriculum-cbc.md](curriculum-cbc.md)).
 
 ## Checks
 
