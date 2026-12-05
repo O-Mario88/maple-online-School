@@ -6,7 +6,7 @@ import { Button, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import type { Home } from '@/features/learner/home/HomeFrame';
 import type { ReaderData } from '@/features/learner/reader/catalog';
 import { readerFor } from '@/features/learner/reader/readerFor';
-import { LiveReaderDesk, LiveReaderPhone } from '@/features/learner/reader/LiveReader';
+import { LiveOpenDesk, LiveOpenPhone, LiveReaderDesk, LiveReaderPhone } from '@/features/learner/reader/LiveReader';
 import { READER_REF_WIDTH, READER_TRIM, ReaderDesk, ReaderPhone } from '@/features/learner/reader/ReaderViews';
 import { useBookReader } from '@/features/learner/reader/useBookReader';
 import { useLiveBook } from '@/features/learner/reader/live-api';
@@ -41,9 +41,9 @@ export default function LibraryReaderScreen() {
 }
 
 /**
- * A real build: the library item from the API in the reader's design. A book Maple holds is read page by
- * page inside the reader (recording the visit and the learner's page); a web address opens from the
- * reader's button and records a visit. Mark as Completed records it finished.
+ * A real build: the library item from the API in the reader's design. A book Maple holds is read inside
+ * the reader as pages that scroll (recording the visit and the learner's page); a web address opens from
+ * the reader's button and records a visit. Mark as Completed records it finished.
  */
 function LiveReader({ id }: { id: string }) {
   const { pending, error, missing, book, retry } = useLiveBook(id);
@@ -79,12 +79,14 @@ function LiveReaderView({ b }: { b: LiveBook }) {
       { item: b.id, completion: 100, position: b.lastPosition },
       { onSuccess: () => toast('Marked as completed in your library.'), onError: (e) => toast(e.message) },
     );
-  const props = { b, reading, onOpen: () => void open(), onComplete: complete, saving: record.isPending };
-  if (!wide) return <LiveReaderPhone {...props} />;
+  const props = { b, onOpen: () => void open(), onComplete: complete, saving: record.isPending };
+  // A book Maple holds fills the screen and scrolls its own pages; a web address keeps its page.
+  if (reading) return wide ? <LiveReaderDesk {...props} reading={reading} /> : <LiveReaderPhone {...props} reading={reading} />;
+  if (!wide) return <LiveOpenPhone {...props} />;
   return (
     <PageScroll style={styles.bg}>
       <HomeCanvas refWidth={READER_REF_WIDTH} trim={READER_TRIM}>
-        <LiveReaderDesk {...props} />
+        <LiveOpenDesk {...props} />
       </HomeCanvas>
     </PageScroll>
   );

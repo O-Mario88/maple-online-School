@@ -5,6 +5,8 @@
  * file has to be served. Scripts inside a PDF never run. It is pdf.js's legacy build, which brings its own
  * stand-ins for newer JavaScript: the modern build needs features that Android's web view and older
  * browsers lack (Map.getOrInsertComputed, Math.sumPrecise), and there no book would open.
+ * Each page is drawn as a canvas with pdf.js's text layer over it: invisible words in the same places, so
+ * the learner can select words to highlight, note or look up, and a search can mark where they are.
  */
 import { contentsFrom, type OutlineNode } from './pdf-book';
 import type { PdfLoaded } from './pdf-pages-props';
@@ -51,13 +53,31 @@ async function pageOf(doc: PdfDocument, dest: OutlineNode['dest']): Promise<numb
   return (await doc.getPageIndex(ref as Parameters<PdfDocument['getPageIndex']>[0])) + 1;
 }
 
-/** The book's pages, contents and page shape. */
+/** Whether this browser reads aloud (the Web Speech API). */
+export function canSpeak(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+}
+
+/** The book's pages, contents and page shape, and whether it can be read aloud here. */
 export async function describe(doc: PdfDocument): Promise<PdfLoaded> {
   const outline = ((await doc.getOutline().catch(() => null)) ?? []) as OutlineNode[];
   const contents = await contentsFrom(outline, (dest) => pageOf(doc, dest));
   const first = (await doc.getPage(1)).getViewport({ scale: 1 });
-  return { pages: doc.numPages, contents, aspect: first.height / first.width };
+  return { pages: doc.numPages, contents, aspect: first.height / first.width, speech: canSpeak() };
 }
+
+/** A page's words as plain text, in reading order, or empty when it has none (a scanned page). */
+export async function pageText(doc: PdfDocument, page: number): Promise<string> {
+  const content = await (await doc.getPage(page)).getTextContent();
+  return content.items
+    .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : ''))
+    .join('')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
+/** The most device pixels drawn for each CSS pixel: sharper costs memory on a phone. */
+const MAX_DPR = 2;
 
 /**
  * Draws one page into the canvas, fitted to the given width and zoomed, sharp on high-density screens.
@@ -69,7 +89,7 @@ export function drawPage(doc: PdfDocument, page: number, target: HTMLCanvasEleme
   void doc.getPage(page).then((p) => {
     if (!live) return;
     const fit = (width / p.getViewport({ scale: 1 }).width) * zoom;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     const viewport = p.getViewport({ scale: fit * dpr });
     target.width = Math.floor(viewport.width);
     target.height = Math.floor(viewport.height);
@@ -81,5 +101,30 @@ export function drawPage(doc: PdfDocument, page: number, target: HTMLCanvasEleme
   return () => {
     live = false;
     task?.cancel();
+  };
+}
+
+/**
+ * Lays a page's words over its drawing as invisible text the learner can select (pdf.js's text layer),
+ * fitted to the given width. Calls onReady once the words are in place; returns a function that stops it.
+ */
+export function drawText(doc: PdfDocument, page: number, target: HTMLDivElement, width: number, onReady: () => void): () => void {
+  let live = true;
+  let layer: { cancel: () => void } | null = null;
+  void Promise.all([doc.getPage(page), loadPdfJs()]).then(async ([p, lib]) => {
+    if (!live) return;
+    const fit = width / p.getViewport({ scale: 1 }).width;
+    target.replaceChildren();
+    target.style.setProperty('--total-scale-factor', String(fit));
+    target.style.setProperty('--scale-round-x', '1px');
+    target.style.setProperty('--scale-round-y', '1px');
+    const text = new lib.TextLayer({ textContentSource: p.streamTextContent(), container: target, viewport: p.getViewport({ scale: fit }) });
+    layer = text;
+    await text.render().catch(() => undefined);
+    if (live) onReady();
+  });
+  return () => {
+    live = false;
+    layer?.cancel();
   };
 }

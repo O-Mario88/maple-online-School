@@ -153,6 +153,16 @@ export const ICON_NAMES = [
   'pointer',
   'sealCheck',
   'flame',
+  'highlighter',
+  'panelLeftClose',
+  'panelLeftOpen',
+  'panelRightClose',
+  'panelRightOpen',
+  'appearance',
+  'textSize',
+  'dictionary',
+  'shrink',
+  'saveOffline',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

@@ -156,6 +156,9 @@ The questions as they were put:
    - Measure renewal traffic against the first download.
 3. **Offline Content Center and Save Offline:** for documents, with the states in §11, renewal, storage, settings
    and reminders, on the Maple design system.
+   - Started 2026-12-05: the library reader has Save Offline in place of Print and Download, shown while
+     `OFFLINE_LEARNING` is on. On the web it explains the rules and that saving happens in the Maple app; the phone
+     apps show it once step 2's encrypted copy exists. See [library-reader.md](library-reader.md).
 4. **Sync engine:** for library progress and lesson views, with assignment drafts after that (submit-once holds).
 5. **Video proof of concept:** with the chosen vendor, on physical iPhone and Android devices.
 6. **Rollout:** controlled, behind a flag. Done only with the evidence the specification's §48 asks for.

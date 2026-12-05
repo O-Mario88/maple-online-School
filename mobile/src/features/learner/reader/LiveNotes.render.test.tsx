@@ -28,10 +28,10 @@ const at = (h: number, m: number) => new Date(2026, 11, 4, h, m).toISOString();
 const NOTE = { id: 'n1', page: 4, body: 'Rivers carve valleys over time.', created_at: at(14, 15), updated_at: at(14, 15) };
 const list = (results: unknown[]) => ({ data: { count: results.length, results }, error: undefined });
 
-async function open(onGo = jest.fn(), page = 4) {
+async function open(onGo = jest.fn(), page = 4, seed: { page: number; quote: string; seq: number } | null = null) {
   await render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } })}>
-      <LiveNotes item={BOOK} page={page} onGo={onGo} />
+      <LiveNotes item={BOOK} page={page} onGo={onGo} seed={seed} />
     </QueryClientProvider>,
   );
   return onGo;
@@ -120,4 +120,18 @@ test('a note that could not be saved says so and keeps the words', async () => {
   });
   expect(await screen.findByText('You already keep 500 notes in this book.')).toBeTruthy();
   expect(screen.getByDisplayValue('One more')).toBeTruthy();
+});
+
+test('a note started from words selected on a page opens on that page with the words quoted', async () => {
+  mockGet.mockResolvedValue(list([]));
+  mockPost.mockResolvedValue({ data: { ...NOTE, page: 9 }, error: undefined });
+  await open(jest.fn(), 4, { page: 9, quote: 'A decimal point', seq: 1 });
+  const field = await screen.findByLabelText('Note on page 9');
+  expect(field.props.value).toBe('\u201cA decimal point\u201d\n');
+  await act(async () => fireEvent.changeText(field, '\u201cA decimal point\u201d\nSeparates whole from part.'));
+  await act(async () => fireEvent.press(screen.getByText('Save note')));
+  expect(mockPost).toHaveBeenCalledWith('/api/v1/library/items/{id}/notes/', {
+    params: { path: { id: BOOK } },
+    body: { page: 9, body: '\u201cA decimal point\u201d\nSeparates whole from part.' },
+  });
 });

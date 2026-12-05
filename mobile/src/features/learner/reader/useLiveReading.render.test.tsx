@@ -1,43 +1,96 @@
 /**
- * A book Maple holds opens where the learner left off, and loading it again (a retry, or the page view
- * reloading) keeps the page they are on.
+ * A book Maple holds opens where the learner left off: on the page Maple recorded (from any device), at
+ * the line on that page this device last showed. Loading it again keeps the place being read, and words
+ * selected on a page become a highlight, a note or a word to look up.
  */
 import { act, renderHook } from '@testing-library/react-native';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import type { LiveBook } from './live-book';
 import type { PdfLoaded, PdfPagesProps } from './pdf-pages-props';
+import type { ReadingSpot } from './reader-view';
 import { useLiveReading } from './useLiveReading';
 
+const mockAddHighlight = jest.fn();
+let mockSaved: ReadingSpot | null = null;
+
 jest.mock('@/lib/library/queries', () => ({ useRecordProgress: () => ({ mutate: jest.fn() }) }));
-jest.mock('./PdfPages', () => ({ PDF_IN_APP: true, PdfPages: (_: PdfPagesProps) => null }));
+jest.mock('@/lib/library/notes', () => ({
+  useHighlights: () => ({ data: [] }),
+  useHighlightActions: () => ({ add: { mutate: mockAddHighlight }, remove: { mutate: jest.fn() } }),
+}));
+jest.mock('./reading-spot', () => ({ savedSpot: async () => mockSaved, saveSpot: async () => undefined }));
+function mockPdfPages(_: PdfPagesProps) {
+  return null;
+}
+jest.mock('./PdfPages', () => ({ PDF_IN_APP: true, PdfPages: mockPdfPages }));
 
 const LOADED: PdfLoaded = { pages: 12, contents: [], aspect: Math.SQRT2 };
 const book = (lastPosition: number) => ({ id: 'b1', file: 'https://maple.test/book.pdf', lastPosition }) as LiveBook;
 
-/** The props the reader handed its page view, whose onLoad the test calls as the view would. */
-function pageView(view: React.ReactNode): PdfPagesProps {
-  const wrap = view as React.ReactElement<{ children: React.ReactElement<{ children: React.ReactElement<PdfPagesProps>[] }> }>;
-  const pages = wrap.props.children.props.children[1];
-  return pages.props;
+/** The props the reader handed its page view. */
+function pageView(view: ReactNode): PdfPagesProps {
+  const find = (node: ReactNode): PdfPagesProps | null => {
+    if (Array.isArray(node)) return node.map(find).find(Boolean) ?? null;
+    if (!isValidElement(node)) return null;
+    const el = node as ReactElement<PdfPagesProps & { children?: ReactNode }>;
+    if (el.type === mockPdfPages) return el.props;
+    return find(el.props.children);
+  };
+  const found = find(view);
+  if (!found) throw new Error('no page view');
+  return found;
 }
 
-test('the book opens on the page the learner left off at', async () => {
+beforeEach(() => {
+  mockSaved = null;
+  mockAddHighlight.mockClear();
+});
+
+test('the book opens on the page Maple recorded, at the top of it on a new device', async () => {
   const { result } = await renderHook(() => useLiveReading(book(6)));
   await act(async () => pageView(result.current!.view).onLoad(LOADED));
-  expect(result.current!.page).toBe(6);
+  expect(pageView(result.current!.view).goTo).toMatchObject({ page: 6, offset: 0 });
   expect(result.current!.pages).toBe(12);
 });
 
-test('loading the book again keeps the page being read', async () => {
+test('on the device it was read on, it opens at the line the learner left', async () => {
+  mockSaved = { page: 6, offset: 0.4 };
   const { result } = await renderHook(() => useLiveReading(book(6)));
   await act(async () => pageView(result.current!.view).onLoad(LOADED));
-  await act(async () => result.current!.turnTo(9));
+  expect(pageView(result.current!.view).goTo).toMatchObject({ page: 6, offset: 0.4 });
+});
+
+test('a page read further on another device wins over this device’s line', async () => {
+  mockSaved = { page: 3, offset: 0.4 };
+  const { result } = await renderHook(() => useLiveReading(book(6)));
   await act(async () => pageView(result.current!.view).onLoad(LOADED));
+  expect(pageView(result.current!.view).goTo).toMatchObject({ page: 6, offset: 0 });
+});
+
+test('loading the book again keeps the place being read', async () => {
+  const { result } = await renderHook(() => useLiveReading(book(6)));
+  await act(async () => pageView(result.current!.view).onLoad(LOADED));
+  await act(async () => pageView(result.current!.view).onPosition({ page: 9, offset: 0.2 }));
   expect(result.current!.page).toBe(9);
+  await act(async () => pageView(result.current!.view).onLoad(LOADED));
+  expect(pageView(result.current!.view).goTo).toMatchObject({ page: 9, offset: 0.2 });
 });
 
 test('a book never opened starts on its first page', async () => {
   const { result } = await renderHook(() => useLiveReading(book(0)));
   await act(async () => pageView(result.current!.view).onLoad(LOADED));
-  expect(result.current!.page).toBe(1);
+  expect(pageView(result.current!.view).goTo).toMatchObject({ page: 1, offset: 0 });
+});
+
+test('selected words become a highlight, a note to write, or a word to look up', async () => {
+  const { result } = await renderHook(() => useLiveReading(book(1)));
+  await act(async () => pageView(result.current!.view).onLoad(LOADED));
+  const rects: [number, number, number, number][] = [[0.1, 0.2, 0.5, 0.02]];
+  await act(async () => pageView(result.current!.view).onAction({ kind: 'highlight', page: 2, quote: 'a decimal', rects, color: 'green' }));
+  expect(mockAddHighlight).toHaveBeenCalledWith({ page: 2, quote: 'a decimal', rects, color: 'green' }, expect.anything());
+  await act(async () => pageView(result.current!.view).onAction({ kind: 'note', page: 2, quote: 'a decimal' }));
+  expect(result.current!.request).toMatchObject({ kind: 'note', page: 2, quote: 'a decimal' });
+  await act(async () => pageView(result.current!.view).onAction({ kind: 'define', word: 'decimal' }));
+  expect(result.current!.request).toMatchObject({ kind: 'define', word: 'decimal' });
 });

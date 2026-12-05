@@ -1,5 +1,5 @@
 /**
- * A learner's own notes and bookmarks in a book Maple holds. They live under their own query keys, not
+ * A learner's own notes, bookmarks and highlights in a book Maple holds. They live under their own query keys, not
  * under ['library'], so recording a page turn (which refreshes the library) doesn't fetch them again.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,9 +9,12 @@ import type { components } from '@/lib/api/schema';
 
 export type LibraryNote = components['schemas']['LibraryNote'];
 export type LibraryBookmark = components['schemas']['LibraryBookmark'];
+export type LibraryHighlight = components['schemas']['LibraryHighlight'];
+export type HighlightColor = LibraryHighlight['color'];
 
 const notesKey = (item: string) => ['library-notes', item] as const;
 const bookmarksKey = (item: string) => ['library-bookmarks', item] as const;
+const highlightsKey = (item: string) => ['library-highlights', item] as const;
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
@@ -84,4 +87,46 @@ export function useSetBookmark(item: string) {
     },
     onSuccess: () => client.invalidateQueries({ queryKey: bookmarksKey(item) }),
   });
+}
+
+/** The learner's highlights in a book, by page then when made. */
+export function useHighlights(item: string) {
+  return useQuery({
+    queryKey: highlightsKey(item),
+    queryFn: async (): Promise<LibraryHighlight[]> => {
+      const { data, error } = await api.GET('/api/v1/library/items/{id}/highlights/', { params: { path: { id: item } } });
+      if (error || !data) fail(error, 'Could not load your highlights.');
+      return data.results;
+    },
+  });
+}
+
+/** A highlight to add: the words, their page, a colour, and their boxes as fractions of the page. */
+export interface NewHighlight {
+  page: number;
+  quote: string;
+  color: HighlightColor;
+  rects: number[][];
+}
+
+/** Add and remove the learner's highlights in a book; each refreshes the list. */
+export function useHighlightActions(item: string) {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: highlightsKey(item) });
+  const add = useMutation({
+    mutationFn: async (body: NewHighlight) => {
+      const { data, error } = await api.POST('/api/v1/library/items/{id}/highlights/', { params: { path: { id: item } }, body });
+      if (error || !data) fail(error, 'Could not save your highlight.');
+      return data;
+    },
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await api.DELETE('/api/v1/library/highlights/{highlight}/', { params: { path: { highlight: id } } });
+      if (error) fail(error, 'Could not remove your highlight.');
+    },
+    onSuccess: refresh,
+  });
+  return { add, remove };
 }

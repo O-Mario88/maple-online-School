@@ -145,6 +145,16 @@ import VolumeXGlyph from 'lucide-react-native/icons/volume-x';
 import WalletGlyph from 'lucide-react-native/icons/wallet';
 import XGlyph from 'lucide-react-native/icons/x';
 import ZapGlyph from 'lucide-react-native/icons/zap';
+import HighlighterGlyph from 'lucide-react-native/icons/highlighter';
+import PanelLeftCloseGlyph from 'lucide-react-native/icons/panel-left-close';
+import PanelLeftOpenGlyph from 'lucide-react-native/icons/panel-left-open';
+import PanelRightCloseGlyph from 'lucide-react-native/icons/panel-right-close';
+import PanelRightOpenGlyph from 'lucide-react-native/icons/panel-right-open';
+import SunMoonGlyph from 'lucide-react-native/icons/sun-moon';
+import ALargeSmallGlyph from 'lucide-react-native/icons/a-large-small';
+import BookAGlyph from 'lucide-react-native/icons/book-a';
+import Minimize2Glyph from 'lucide-react-native/icons/minimize-2';
+import CloudDownloadGlyph from 'lucide-react-native/icons/cloud-download';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { IconStroke } from '@/constants/maple';
@@ -306,6 +316,16 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   pointer: { glyph: MousePointerClickGlyph },
   sealCheck: { glyph: BadgeCheckGlyph, filled: true },
   flame: { glyph: FlameGlyph, filled: true },
+  highlighter: { glyph: HighlighterGlyph },
+  panelLeftClose: { glyph: PanelLeftCloseGlyph },
+  panelLeftOpen: { glyph: PanelLeftOpenGlyph },
+  panelRightClose: { glyph: PanelRightCloseGlyph },
+  panelRightOpen: { glyph: PanelRightOpenGlyph },
+  appearance: { glyph: SunMoonGlyph },
+  textSize: { glyph: ALargeSmallGlyph },
+  dictionary: { glyph: BookAGlyph },
+  shrink: { glyph: Minimize2Glyph },
+  saveOffline: { glyph: CloudDownloadGlyph },
 };
 
 interface IconProps {

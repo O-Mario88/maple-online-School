@@ -1,6 +1,9 @@
 /**
- * Reading a book Maple holds inside the reader: it opens where the learner left off, turns and zooms its
- * pages, shows its own contents, and records the visit and the furthest page read as the learner goes.
+ * Reading a book Maple holds inside the reader, as one column of pages that scrolls. It opens where the
+ * learner left off (the page Maple recorded, from any device, at the line this device last showed), keeps
+ * that place as they read and records the visit and the page with Maple, so another device opens there
+ * too. It holds the reader's tools: zoom, appearance, search, reading aloud, and the learner's highlights;
+ * words selected on a page become a highlight, a note to write or a word to look up.
  * Items Maple holds no book for get null and keep the reader's open button.
  */
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -9,54 +12,132 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { Type } from '@/constants/theme';
+import { type LibraryHighlight, useHighlightActions, useHighlights } from '@/lib/library/notes';
 import { useRecordProgress } from '@/lib/library/queries';
+import { toast } from '@/lib/toast';
 
 import type { LiveBook } from './live-book';
 import { clampPage, type ContentsEntry, readingProgress, startPage, ZOOM, zoomBy } from './pdf-book';
-import type { PdfLoaded } from './pdf-pages-props';
+import type { Appearance, GoTo, PdfLoaded, ReaderAction } from './pdf-pages-props';
 import { PDF_IN_APP, PdfPages } from './PdfPages';
+import { MIN_SEARCH, type ReadingSpot, type SearchHit } from './reader-view';
+import { savedSpot, saveSpot } from './reading-spot';
 
-/** A page turn is recorded once the learner has stayed on the page this long. */
+/** The page is recorded with Maple once the learner has stayed on it this long. */
 const RECORD_AFTER_MS = 1200;
 
+/** Something the selected words asked of the reader around the page: a note to write, or a word to define. */
+export type ReaderRequest = ({ kind: 'note'; page: number; quote: string } | { kind: 'define'; word: string }) & { seq: number };
+
 export interface LiveReading {
+  /** The page under the reading line. */
   page: number;
   /** The book's pages, or 0 while it loads. */
   pages: number;
   contents: readonly ContentsEntry[];
-  turnTo: (page: number) => void;
+  /** Scrolls to the top of a page (or a place on it). */
+  turnTo: (page: number, offset?: number) => void;
   zoom: (direction: 1 | -1) => void;
-  /** The zoom, 1 for the page at the reader's width. */
+  /** The zoom, 1 for a page fitted to the reading column. */
   scale: number;
-  /** The page itself, or the loading or error state in its place. */
+  appearance: Appearance;
+  setAppearance: (a: Appearance) => void;
+  search: string;
+  setSearch: (q: string) => void;
+  /** The pages with the words searched for, or null while the search runs. */
+  hits: SearchHit[] | null;
+  /** Whether this device can read aloud. */
+  speech: boolean;
+  readAloud: boolean;
+  setReadAloud: (on: boolean) => void;
+  highlights: readonly LibraryHighlight[];
+  removeHighlight: (id: string) => void;
+  request: ReaderRequest | null;
+  /** The pages themselves, or the loading or error state in their place. */
   view: ReactNode;
 }
 
+const NONE: readonly LibraryHighlight[] = [];
+
 export function useLiveReading(b: LiveBook): LiveReading | null {
-  const record = useRecordProgress();
-  const { mutate } = record;
+  const { mutate } = useRecordProgress();
+  const marks = useHighlights(b.id);
+  const { add: addMark, remove: removeMark } = useHighlightActions(b.id);
   // The first signed link: refetching the item for fresh progress mustn't reload the book.
   const [url, setUrl] = useState(b.file);
   const [attempt, setAttempt] = useState(0);
   const [book, setBook] = useState<PdfLoaded | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [spot, setSpot] = useState<ReadingSpot | null>(null);
+  const [goTo, setGoTo] = useState<GoTo | null>(null);
   const [zoom, setZoom] = useState<number>(ZOOM.start);
+  const [appearance, setAppearance] = useState<Appearance>('light');
+  const [search, setSearch] = useState('');
+  const [found, setFound] = useState<{ query: string; hits: SearchHit[] }>({ query: '', hits: [] });
+  const [readAloud, setReadAloud] = useState(false);
+  const [request, setRequest] = useState<ReaderRequest | null>(null);
+  const seq = useRef(0);
   const visited = useRef(false);
   const resumeAt = useRef(b.lastPosition);
+  const here = useRef<ReadingSpot | null>(null);
+  const query = useRef('');
+  // Places the page view reports before the reader has sent it where the learner left off are its own
+  // starting point (the top of the book), not the learner's.
+  const placed = useRef(false);
 
-  // The book opens where the learner left off once; loading it again (a retry) keeps the page they are on.
-  const opened = useRef(false);
-  const onLoad = useCallback((loaded: PdfLoaded) => {
-    setBook(loaded);
-    // Decided here, not in the updater: React runs updaters later, when opened is already true.
-    if (opened.current) setPage((p) => clampPage(p, loaded.pages));
-    else setPage(startPage(resumeAt.current, loaded.pages));
-    opened.current = true;
+  const jump = useCallback((page: number, offset = 0) => {
+    seq.current += 1;
+    placed.current = true;
+    setGoTo({ page, offset, seq: seq.current });
   }, []);
 
+  const onLoad = useCallback(
+    async (loaded: PdfLoaded) => {
+      setBook(loaded);
+      if (here.current) {
+        jump(clampPage(here.current.page, loaded.pages), here.current.offset);
+        return;
+      }
+      const page = startPage(resumeAt.current, loaded.pages);
+      const kept = await savedSpot(b.id);
+      jump(page, kept && kept.page === page ? kept.offset : 0);
+    },
+    [b.id, jump],
+  );
+
+  const onPosition = useCallback(
+    (now: ReadingSpot) => {
+      if (!placed.current) return;
+      here.current = now;
+      setSpot(now);
+      void saveSpot(b.id, now);
+    },
+    [b.id],
+  );
+
+  const onAction = useCallback(
+    (a: ReaderAction) => {
+      if (a.kind === 'highlight') {
+        addMark.mutate({ page: a.page, quote: a.quote, rects: a.rects, color: a.color }, { onError: (e) => toast(e.message) });
+        return;
+      }
+      seq.current += 1;
+      setRequest(a.kind === 'note' ? { kind: 'note', page: a.page, quote: a.quote, seq: seq.current } : { kind: 'define', word: a.word, seq: seq.current });
+    },
+    [addMark],
+  );
+
+  // The page view answers for the search it was last given.
+  const onSearch = useCallback((hits: SearchHit[]) => setFound({ query: query.current, hits }), []);
+  const searchFor = useCallback((q: string) => {
+    query.current = q;
+    setSearch(q);
+  }, []);
+  const stopReading = useCallback(() => setReadAloud(false), []);
+
+  const page = spot?.page ?? 0;
   useEffect(() => {
-    if (!book) return;
+    if (!book || page < 1) return undefined;
     const t = setTimeout(() => {
       mutate({ item: b.id, ...readingProgress(page, book.pages), new_visit: !visited.current });
       visited.current = true;
@@ -72,39 +153,66 @@ export function useLiveReading(b: LiveBook): LiveReading | null {
     setUrl(b.file ?? url);
     setAttempt((n) => n + 1);
   };
+  const highlights = marks.data ?? NONE;
   const view = (
-    <View style={styles.wrap}>
+    <View style={styles.fill}>
       {error ? (
         <View style={styles.state}>
           <Text style={[Type.body, styles.message]}>{error}</Text>
           <Button label="Try again" variant="secondary" onPress={retry} />
         </View>
       ) : (
-        <>
-          {book ? null : (
-            <View style={styles.state} accessibilityLiveRegion="polite">
-              <ActivityIndicator color={Maple.blue} />
-              <Text style={[Type.body, styles.message]}>Opening the book…</Text>
-            </View>
-          )}
-          <PdfPages key={attempt} url={url} page={page} zoom={zoom} onLoad={onLoad} onError={setError} />
-        </>
+        <PdfPages
+          key={attempt}
+          url={url}
+          zoom={zoom}
+          appearance={appearance}
+          goTo={goTo}
+          highlights={highlights}
+          search={search}
+          readAloud={readAloud}
+          onLoad={(loaded) => void onLoad(loaded)}
+          onError={setError}
+          onPosition={onPosition}
+          onSearch={onSearch}
+          onAction={onAction}
+          onReadAloudEnd={stopReading}
+        />
+      )}
+      {book || error ? null : (
+        <View style={[styles.state, styles.over]} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={Maple.blue} />
+          <Text style={[Type.body, styles.message]}>Opening the book…</Text>
+        </View>
       )}
     </View>
   );
+  const searching = search.trim().length >= MIN_SEARCH && found.query !== search;
   return {
-    page,
+    page: Math.max(page, 1),
     pages: book?.pages ?? 0,
     contents: book?.contents ?? [],
-    turnTo: (p) => setPage(clampPage(p, book?.pages ?? 1)),
+    turnTo: (p, offset = 0) => jump(clampPage(p, book?.pages ?? 1), offset),
     zoom: (d) => setZoom((z) => zoomBy(z, d)),
     scale: zoom,
+    appearance,
+    setAppearance,
+    search,
+    setSearch: searchFor,
+    hits: searching ? null : found.hits,
+    speech: book?.speech === true,
+    readAloud,
+    setReadAloud,
+    highlights,
+    removeHighlight: (id) => removeMark.mutate(id, { onError: (e) => toast(e.message) }),
+    request,
     view,
   };
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
+  fill: { flex: 1, minHeight: 0 },
   state: { alignItems: 'center', gap: 10, paddingVertical: 24 },
+  over: { position: 'absolute', top: 0, left: 0, right: 0 },
   message: { color: Maple.navy, textAlign: 'center' },
 });

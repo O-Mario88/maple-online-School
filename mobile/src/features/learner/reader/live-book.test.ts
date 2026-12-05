@@ -102,7 +102,7 @@ describe('a library item as the reader draws it', () => {
     const library = [item('env'), item('maps', { title: 'Maps', content_type: 'notes', class_level_name: 'P6' }), item('alg', { subject_name: 'Mathematics' }), item('c1'), item('c2'), item('c3'), item('c4')];
     const book = liveBookFrom({ item: item('env'), progress: progress(), library, ...bases });
     expect(book.related.map((r) => r.id)).toEqual(['maps', 'c1', 'c2', 'c3']);
-    expect(book.related[0]).toEqual({ id: 'maps', title: 'Maps', meta: 'Notes  •  Primary 6' });
+    expect(book.related[0]).toEqual({ id: 'maps', title: 'Maps', meta: 'Notes  •  Primary 6', icon: 'notes' });
   });
 
   test('an item on no subject has no related resources', () => {

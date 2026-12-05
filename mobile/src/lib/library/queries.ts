@@ -88,3 +88,18 @@ export function useRecordProgress() {
     onSuccess: () => client.invalidateQueries({ queryKey: ['library'] }),
   });
 }
+
+export type OfflineStatus = components['schemas']['OfflineStatus'];
+
+/** Whether Maple has secure offline learning on, and whether this learner may save books (paid Premium only). */
+export function useOfflineStatus() {
+  return useQuery({
+    queryKey: ['offline-status'],
+    queryFn: async (): Promise<OfflineStatus> => {
+      const { data, error } = await api.GET('/api/v1/offline/status/');
+      if (error || !data) fail(error, 'Could not check offline access.');
+      return data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}

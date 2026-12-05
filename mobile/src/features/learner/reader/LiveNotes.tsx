@@ -1,7 +1,8 @@
 /**
  * "My Notes" beside a book Maple holds: the learner's own notes, each with its page and time, written on
  * the page being read, changed in place and deleted after a check. A tap on a note turns to its page.
- * Only the learner sees their notes; they are kept with their Maple account.
+ * A note can start from words selected on a page, quoted. Only the learner sees their notes; they are kept
+ * with their Maple account.
  */
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -29,14 +30,23 @@ interface LiveNotesProps {
   /** The page being read: a new note goes on it. */
   page: number;
   onGo: (page: number) => void;
+  /** Words selected on a page to start a note from: it opens on their page with them quoted. */
+  seed?: { page: number; quote: string; seq: number } | null;
 }
 
-export function LiveNotes({ item, page, onGo }: LiveNotesProps) {
+export function LiveNotes({ item, page, onGo, seed = null }: LiveNotesProps) {
   const notes = useBookNotes(item);
   const { add, edit, remove } = useNoteActions(item);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  // A new seed starts a note, once: adjusted while rendering, as React advises, rather than in an effect.
+  const [seeded, setSeeded] = useState(0);
+  if (seed && seed.seq !== seeded) {
+    setSeeded(seed.seq);
+    setFailure(null);
+    setDraft({ id: null, page: seed.page, text: `\u201c${seed.quote}\u201d\n` });
+  }
 
   const startAdd = () => {
     setFailure(null);

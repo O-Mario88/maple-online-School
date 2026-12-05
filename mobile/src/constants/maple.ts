@@ -91,6 +91,22 @@ export const Categorical = {
   navy: '#101E45',
 } as const;
 
+/**
+ * The book reader's own colours: the three highlight colours a learner picks (see-through, so the words
+ * show through) with a solid swatch for each, a search hit, a selection, and the three reading
+ * appearances (the desk around the pages and the paper). Night inverts the page itself, so its paper
+ * is only seen while a page is still being drawn.
+ */
+export const Reader = {
+  highlight: { yellow: 'rgba(250, 204, 21, 0.36)', green: 'rgba(34, 197, 94, 0.28)', blue: 'rgba(96, 165, 250, 0.32)' },
+  swatch: { yellow: '#EAB308', green: '#16A34A', blue: '#3B82F6' },
+  searchHit: 'rgba(217, 119, 6, 0.38)',
+  selection: 'rgba(45, 74, 110, 0.28)',
+  desk: { light: '#E6ECF4', sepia: '#E6DAC0', dark: '#0F1724' },
+  paper: { light: '#FFFFFF', sepia: '#F8F0DE', dark: '#1B2433' },
+  pageShadow: 'rgba(16, 30, 69, 0.14)',
+} as const;
+
 /** 4px spacing scale. */
 export const Space = {
   xxs: 4,

@@ -2,8 +2,8 @@
  * A library item from the API as the book reader draws it: the item's head (cover, title, format, who
  * uploaded it and the learner's progress), the book's pages when Maple holds it as a PDF (or else its
  * web address to open), and other items in its subject.
- * Chapters, highlights, notes, bookmarks, read aloud, quizzes and reading tools have no record and
- * stay out.
+ * The reader's own tools (contents, notes, bookmarks, highlights, search) come from the book and the
+ * learner's own records, not from here.
  */
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
@@ -54,7 +54,8 @@ export interface LiveBook {
   lastOpened: string | null;
   /** Where the learner is in it, kept when they open it again. */
   lastPosition: number;
-  related: readonly { id: string; title: string; meta: string }[];
+  /** Other items in its subject, each with its kind's icon. */
+  related: readonly { id: string; title: string; meta: string; icon: IconName }[];
 }
 
 interface LiveBookSources {
@@ -106,7 +107,7 @@ export function liveBookFrom({ item, progress, library, apiBase }: LiveBookSourc
     completed: progress.is_completed,
     lastOpened: progress.last_accessed ?? null,
     lastPosition: progress.last_position,
-    related: related.map((i) => ({ id: i.id, title: i.title, meta: meta(i) })),
+    related: related.map((i) => ({ id: i.id, title: i.title, meta: meta(i), icon: ICON[i.content_type] ?? 'doc' })),
   };
 }
 
