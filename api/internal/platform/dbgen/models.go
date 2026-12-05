@@ -1069,6 +1069,38 @@ type NetworkVacancy struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type OfflineDevice struct {
+	ID         pgtype.UUID
+	UserID     int64
+	Name       string
+	Platform   string
+	PublicKey  string
+	CreatedAt  pgtype.Timestamptz
+	LastSeenAt pgtype.Timestamptz
+	RemovedAt  pgtype.Timestamptz
+}
+
+type OfflineLicense struct {
+	ID            pgtype.UUID
+	UserID        int64
+	DeviceID      pgtype.UUID
+	ItemID        pgtype.UUID
+	PackageSha    string
+	IssuedAt      pgtype.Timestamptz
+	RenewedAt     pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+	RevokedAt     pgtype.Timestamptz
+	RevokedReason pgtype.Text
+}
+
+type OfflineLicenseEvent struct {
+	ID        int64
+	LicenseID pgtype.UUID
+	Kind      string
+	At        pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+}
+
 type OpenClass struct {
 	ID             int64
 	Title          string

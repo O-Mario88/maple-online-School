@@ -39,6 +39,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/netfeed"
 	"github.com/O-Mario88/maple-online-School/api/internal/network"
+	"github.com/O-Mario88/maple-online-School/api/internal/offline"
 	"github.com/O-Mario88/maple-online-School/api/internal/openclasses"
 	"github.com/O-Mario88/maple-online-School/api/internal/ops"
 	"github.com/O-Mario88/maple-online-School/api/internal/pastpapers"
@@ -113,6 +114,7 @@ func run() error {
 	talk := messages.NewHandler(messages.NewPostgresStore(pool), signedIn)
 	compass := careers.NewHandler(careers.NewPostgresStore(pool), signedIn)
 	standing := access.NewHandler(access.NewPostgresStore(pool), signedIn)
+	saved := offline.NewHandler(offline.NewPostgresStore(pool), access.NewPostgresStore(pool), library.NewPostgresStore(pool), signedIn, offline.Settings{Enabled: cfg.Offline.Enabled, Key: cfg.Offline.Key})
 	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
 	images := media.NewHandler(media.NewPostgresStore(pool), media.DiskBlobs{Dir: cfg.MediaDir}, signer, auth.RequireUser)
 	camps := bootcamps.NewHandler(bootcamps.NewPostgresStore(pool), signedIn)
@@ -126,7 +128,7 @@ func run() error {
 	directory := network.NewHandler(network.NewPostgresStore(pool), signedIn)
 	join := signup.NewHandler(signup.NewPostgresStore(pool), signup.Signer{Key: cfg.JWTSigningKey}, mailer(cfg.SMTP), cfg.AppURL)
 
-	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, pastpapers.NewHandler(pastpapers.NewPostgresStore(pool)).Mount, practice.NewHandler(pool, signedIn).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefront.NewHandler(storefront.NewPostgresStore(pool)).Mount, ops.NewHandler(ops.NewPostgresStore(pool), signedIn).Mount, applications.Mount}
+	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, pastpapers.NewHandler(pastpapers.NewPostgresStore(pool)).Mount, practice.NewHandler(pool, signedIn).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefront.NewHandler(storefront.NewPostgresStore(pool)).Mount, ops.NewHandler(ops.NewPostgresStore(pool), signedIn).Mount, applications.Mount, saved.Mount}
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

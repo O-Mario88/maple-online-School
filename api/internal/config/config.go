@@ -2,6 +2,9 @@
 package config
 
 import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/url"
@@ -31,6 +34,16 @@ type Config struct {
 	// MediaDir is the folder uploaded images live in (profile photos, class pictures). Development
 	// defaults to .local/media; production must name a folder on a disk that persists.
 	MediaDir string
+	// Offline is Maple Secure Offline Learning (docs/offline-learning.md), off until OFFLINE_LEARNING is on.
+	Offline Offline
+}
+
+// Offline switches secure offline learning on and holds the Ed25519 key licences are signed with
+// (OFFLINE_SIGNING_KEY, a 32-byte seed in base64). Production must name its own key; a development server
+// makes one from JWT_SIGNING_KEY so it stays the same every start.
+type Offline struct {
+	Enabled bool
+	Key     ed25519.PrivateKey
 }
 
 // Finance configures fee payments. WebhookSecret verifies provider
@@ -98,10 +111,34 @@ func Load() (Config, error) {
 		}
 		cfg.MediaDir = ".local/media"
 	}
+	if cfg.Offline.Enabled = envBool("OFFLINE_LEARNING"); cfg.Offline.Enabled {
+		var problem error
+		cfg.Offline.Key, problem = offlineKey(os.Getenv("OFFLINE_SIGNING_KEY"), cfg.JWTSigningKey, os.Getenv("APP_ENV") == "production")
+		if problem != nil {
+			problems = append(problems, problem)
+		}
+	}
 	if err := errors.Join(problems...); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+// offlineKey is the key licences are signed with: the seed given, or on a development server one made from
+// the session signing key.
+func offlineKey(seed string, jwtKey []byte, production bool) (ed25519.PrivateKey, error) {
+	if seed == "" {
+		if production {
+			return nil, errors.New("OFFLINE_SIGNING_KEY is required in production when OFFLINE_LEARNING is on: a 32-byte seed in base64")
+		}
+		sum := sha256.Sum256(append([]byte("maple-offline-licence|"), jwtKey...))
+		return ed25519.NewKeyFromSeed(sum[:]), nil
+	}
+	raw, err := base64.StdEncoding.DecodeString(seed)
+	if err != nil || len(raw) != ed25519.SeedSize {
+		return nil, errors.New("OFFLINE_SIGNING_KEY must be a 32-byte seed in base64")
+	}
+	return ed25519.NewKeyFromSeed(raw), nil
 }
 
 func env(key, fallback string) string {

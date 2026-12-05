@@ -2105,6 +2105,124 @@ paths:
       responses:
         "204": { description: Removed }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/offline/status/:
+    get:
+      summary: Whether the signed-in person may save books to read offline (paid Premium learners only, when offline is switched on)
+      responses:
+        "200":
+          description: Where they stand
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfflineStatus" }
+  /api/v1/offline/devices/:
+    get:
+      summary: The devices the learner saves books on (served only while offline is on)
+      responses:
+        "200":
+          description: "{count, results: OfflineDevice[]}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  results: { type: array, items: { $ref: "#/components/schemas/OfflineDevice" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Register this phone or tablet to save books on (Premium; up to 3 devices; the same key gives back the same device)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, platform, public_key]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                platform: { type: string, enum: [ios, android] }
+                public_key: { type: string, description: "The device's 32-byte public key, base64" }
+      responses:
+        "201": { description: Registered, content: { application/json: { schema: { $ref: "#/components/schemas/OfflineDevice" } } } }
+        "200": { description: Already registered, content: { application/json: { schema: { $ref: "#/components/schemas/OfflineDevice" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { description: Saving books offline is part of Premium }
+        "409": { description: Already 3 devices; remove one first }
+  /api/v1/offline/devices/{id}/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    delete:
+      summary: Stop saving books on a device; every licence on it is revoked
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/offline/devices/{id}/licenses/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      summary: The books saved on one of the learner's devices, each active or expired
+      responses:
+        "200":
+          description: "{count, results: OfflineLicense[]}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  results: { type: array, items: { $ref: "#/components/schemas/OfflineLicense" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/offline/devices/{id}/renew/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: Renew every book saved on a device, in one deliberate tap (Premium)
+      responses:
+        "200":
+          description: "{count, results: OfflineLicense[]} (books no longer available are dropped and revoked)"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  results: { type: array, items: { $ref: "#/components/schemas/OfflineLicense" } }
+        "403": { description: Renewal needs Premium }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/offline/licenses/:
+    post:
+      summary: Save a book Maple holds on one of the learner's devices for up to 7 days (Premium). Saving it again gives the licence already held, with no extra days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device, item]
+              properties:
+                device: { type: string, format: uuid }
+                item: { type: string, format: uuid }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/OfflineLicense" } } } }
+        "200": { description: Already saved on this device, content: { application/json: { schema: { $ref: "#/components/schemas/OfflineLicense" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { description: Saving books offline is part of Premium }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Maple holds no file of this item to save }
+  /api/v1/offline/licenses/{id}/renew/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      summary: Renew a saved book for another 7 days from now (never past Premium), keeping the saved copy unless a newer version exists
+      responses:
+        "200": { description: Renewed, content: { application/json: { schema: { $ref: "#/components/schemas/OfflineLicense" } } } }
+        "403": { description: Renewal needs Premium }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/offline/licenses/{id}/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    delete:
+      summary: Remove a saved book; its licence is revoked
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/library/items/{id}/moderate/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     post:
@@ -5827,6 +5945,41 @@ components:
       minItems: 4
       maxItems: 4
       items: { type: number, minimum: 0, maximum: 1 }
+    OfflineStatus:
+      type: object
+      required: [enabled, eligible, reason, premium_until, max_hours, max_devices, devices]
+      properties:
+        enabled: { type: boolean, description: Whether Maple has offline learning switched on }
+        eligible: { type: boolean }
+        reason: { type: string, enum: [off, learners_only, premium_required, premium] }
+        premium_until: { type: [string, "null"], format: date-time, description: When the learner's Premium ends }
+        max_hours: { type: integer, description: The longest a saved book opens without renewal (168) }
+        max_devices: { type: integer }
+        devices: { type: integer, description: Devices registered now }
+    OfflineDevice:
+      type: object
+      required: [id, name, platform, created_at, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        platform: { type: string, enum: [ios, android] }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+    OfflineLicense:
+      type: object
+      required: [id, device, item, title, package, issued_at, renewed_at, expires_at, state]
+      properties:
+        id: { type: string, format: uuid }
+        device: { type: string, format: uuid }
+        item: { type: string, format: uuid }
+        title: { type: string }
+        package: { type: string, description: "The SHA-256 of the book's file: the version saved" }
+        issued_at: { type: string, format: date-time }
+        renewed_at: { type: [string, "null"], format: date-time }
+        expires_at: { type: string, format: date-time }
+        state: { type: string, enum: [active, expired] }
+        token: { type: string, description: "The licence signed by Maple (base64url claims, a dot, an Ed25519 signature); given when issued or renewed" }
+        package_changed: { type: boolean, description: On renewal, whether a newer version of the book is to be fetched }
     ContinueItem:
       type: object
       required: [item, title, content_type, external_url, file_url, completion_percentage, last_position]

@@ -375,3 +375,39 @@ func (s *PostgresStore) File(ctx context.Context, item pgtype.UUID) (StoredFile,
 	}
 	return StoredFile{ContentType: r.ContentType, Size: int(r.SizeBytes), SHA256: r.Sha256, Key: r.StorageKey}, nil
 }
+
+// ---- offline -------------------------------------------------------------------------
+
+// ErrNoFile means the person can see the item, but Maple holds no file of it to save.
+var ErrNoFile = errors.New("library: no file")
+
+// OfflineBook is a book a person may save offline: its title and the version of the file Maple holds.
+type OfflineBook struct {
+	Title  string
+	SHA256 string
+}
+
+// OfflineBook is the book with this id when the person can see it (ErrNotFound otherwise) and Maple holds
+// its file (ErrNoFile otherwise).
+func (s *PostgresStore) OfflineBook(ctx context.Context, userID int64, role, item string) (OfflineBook, error) {
+	itemID, err := parseID(item)
+	if err != nil {
+		return OfflineBook{}, ErrNotFound
+	}
+	v, err := s.Viewer(ctx, userID, role)
+	if err != nil {
+		return OfflineBook{}, err
+	}
+	it, err := s.Get(ctx, v, itemID)
+	if err != nil {
+		return OfflineBook{}, err
+	}
+	f, err := s.File(ctx, itemID)
+	if errors.Is(err, ErrNotFound) {
+		return OfflineBook{}, ErrNoFile
+	}
+	if err != nil {
+		return OfflineBook{}, err
+	}
+	return OfflineBook{Title: it.Title, SHA256: f.SHA256}, nil
+}

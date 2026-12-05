@@ -1,7 +1,7 @@
 # Maple Secure Offline Learning: Phase 1 audit and plan
 
-Status: Phase 1 (audit and plan) of the Secure Offline Learning specification, 2026-12-03. Step 0 is built (§5); the
-rest is not.
+Status: Phase 1 (audit and plan) of the Secure Offline Learning specification, 2026-12-03. Steps 0 and 1 are built
+(§5, step 1 on 2026-12-05); the rest is not.
 This note supersedes the decision of the same day to drop the learner's Offline page (57f6dc2): the feature
 returns, built the way the specification sets out. The fixed rules are:
 
@@ -132,8 +132,21 @@ The questions as they were put:
      - Still needed from Edwin: an Expo account (`eas login`, then `eas init` writes the project ID), and the
        permanent iOS bundle identifier and Android package name (for example `school.maple.app`).
      - For device builds, the Apple Developer and Google Play accounts (decision 5).
-1. **Backend:**
-   - `internal/offline`: tables for devices, packages, licenses, renewals, learning events and audit events.
+1. **Backend (built 2026-12-05, behind `OFFLINE_LEARNING`):**
+   - Built: `internal/offline` with devices (iOS and Android only, up to 3, each with its 32-byte public key),
+     licences and a record of every issue, renewal and revocation (`offline_license_events`).
+     - `GET /api/v1/offline/status/` always answers, saying whether offline is on and whether the learner is
+       eligible. Everything else is served only while the flag is on.
+     - Only paid Premium learners are eligible; the free month, Basic and Pro are not.
+     - A licence is issued for a book Maple holds the file of, bound to the learner, the device, the book and its
+       file's SHA-256. It lasts the earlier of 168 hours and the end of Premium, and is signed with Ed25519
+       (`OFFLINE_SIGNING_KEY`, required in production; a development server derives one).
+     - Saving again gives the same licence with no extra days. Renewal is only by the learner's request, one
+       book or a whole device at once; it keeps the saved copy unless the file changed (`package_changed`).
+     - Removing a device revokes its licences; a book that is no longer theirs is revoked on renewal.
+   - Not built yet: packages (encrypted chunks and a signed manifest) and the content key wrapped to the device
+     key, which come with step 2; learning events, which come with step 4.
+   - Was planned as: tables for devices, packages, licenses, renewals, learning events and audit events.
    - Eligibility, device registration, issue, renew, renew-batch, revoke, status and manifest endpoints.
    - Premium and expiry rules with integration tests, including the specification's §44 cases for Free, Basic and
      Pro, expiry caps and no stacking.
