@@ -95,7 +95,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
-| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, and 7b, the content development queue, built; 7c, learner progress and portfolio, next |
+| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, and 7c, learner progress and portfolio, built; 7d, parent reporting and teacher recommendations, next |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
 ## 6. Phase 2a: what this change builds
@@ -878,8 +878,8 @@ evidence. It is built in parts, each its own change, on the pages that already h
 |---|---|---|---|
 | 7a. Coverage matrix and outcome coverage | §56–57, 78 | For each class, subject and topic, which kinds of resource Maple offers (Available, Partially covered, Missing, Draft, Under review, Requires update, Not applicable) and, for each learning outcome, its resources, practice, assessment and what needs review; on Maple Command › Curriculum review | Built 2026-12-06 |
 | 7b. Content development queue | §58 | A verified gap becomes a task for a teacher, tracked to approval and publication; nothing generated is published to fill a gap | Built 2026-12-06 |
-| 7c. Learner progress and portfolio | §50–52 | The learner's Progress page by subject, topic and outcome, with curriculum coverage kept apart from competency achievement, and one portfolio of their work and verified evidence | Next |
-| 7d. Parent reporting and teacher recommendations | §53, 88 | Progress in plain language for a learner's parents, without rankings; suggested next steps for a teacher from a learner's gaps | After 7c |
+| 7c. Learner progress and portfolio | §50–52 | The learner's Progress page by subject, topic and outcome, with curriculum coverage kept apart from competency achievement, and one portfolio of their work and verified evidence | Built 2026-12-06 |
+| 7d. Parent reporting and teacher recommendations | §53, 88 | Progress in plain language for a learner's parents, without rankings; suggested next steps for a teacher from a learner's gaps | Next |
 | 7e. School academic oversight | §54 | The coverage matrix and competency progress for a school's own classes, subjects and teachers | After 7d |
 
 ### 7a: what this change builds
@@ -1000,7 +1000,86 @@ teachers, tracked until what they write is approved and published, without anyth
   *In review*, as did the Notes sheet in *Coverage*. At phone width Sarah N. declined the assignments with a reason;
   Amina Kato was told, the task read *Declined* and the gap could be assigned again.
 
+### 7c: what this change builds
+
+A learner's Progress page today shows their term average, subject marks and report cards. §50–52 ask for progress
+against the curriculum, kept apart from competency, how their generic skills are developing, and one portfolio of
+their work. Everything is worked out when asked from what earlier phases record; nothing new is stored.
+
+1. **Four measures, never merged (§36, §50).** For each of the learner's subjects and each topic:
+   - *Curriculum coverage*: the topic's resources they have opened (the items the topic workspace shows them, and
+     the class's recorded lessons on it that they attended), out of those available.
+   - *Learning activities*: the Activities of Integration, projects and practicals on the topic they have handed in,
+     out of those they may do.
+   - *Practice*: the exercises on the topic they have tried, and their best checked try's reading (*Secure*,
+     *Developing*, *Gap*, 5d).
+   - *Competency achievement*: the topic's learning outcomes by the latest teacher-assessed level (5a's
+     `competency_evidence`): *Demonstrating competency*, *Developing*, *Further practice recommended*, or *Not yet
+     assessed*. Opening, watching, attending, starting or practising never moves this measure.
+   They are shown side by side with what each means, never added up or turned into one score; the levels are
+   Maple's formative labels, not an NCDC scale.
+2. **What the page adds (§50).** Under the existing marks and report cards: what is still to do (assignments,
+   activities in progress or returned for improvement), the latest teacher feedback on activities, projects and
+   practicals, and recommendations: an outcome assessed below *Demonstrating competency* or a practice *Gap* points
+   to an exercise or activity on it, or to the topic. A subject opens as its topics with the four measures, and a
+   topic as its outcomes, each with its evidence (the work, the level, who assessed it and when) and its practice.
+3. **Generic skills (§51).** A generic skill appears only once a teacher has assessed an activity that builds it.
+   It reads as that evidence: the activity, the levels its criteria were assessed at and the teacher's feedback,
+   never a score and never from time spent, with the activities the learner has not yet done that build it.
+4. **The portfolio (§52).** One list of the learner's work: Activities of Integration, projects (proposal, milestones
+   accepted, final report), practicals (with how a teacher verified them), each exercise's best checked try, and
+   graded assignments, each with its outcomes and levels, the teacher's feedback, the learner's reflection and
+   when it was handed in and assessed. An entry opens the work where it lives (the subject page's activity,
+   project, practical or exercise, or the assignment's feedback). Only the learner reads their portfolio; parents
+   (7d) and schools (7e) come later, by their own rules.
+5. **The API** (`internal/subjects/progress*.go`, `db/queries/progress.sql`; learners only, each their own):
+   `GET /api/v1/learner/progress/` (every subject's measures, what is to do, feedback, recommendations and
+   skills), `GET /api/v1/learner/progress/subjects/{key}/` (a subject's topics and outcomes) and
+   `GET /api/v1/learner/portfolio/`. A topic's own measures and its list of outcomes are separate fields
+   (`outcomes` is the competency measure, `learning_outcomes` the list), since Go's JSON encoding silently drops an
+   embedded field that a shallower one shares a name with. A class's curriculum is the version its activities read
+   (an *active* version first, then the newest), so a learner's outcomes and the activities on them always match.
+6. **The app.** The Progress page (`/learn/progress`) in real builds gains *Overview*, *Subjects*, *Skills* and
+   *Portfolio* views in the app's kit. The design build's gamified progress page (mastery percentages, a skill tree,
+   points) stays a design sample: its figures cannot be drawn from evidence without breaking §36.
+
+### 7c: checks
+
+- Go: `progress_integration_test.go` (only the learner reads their progress and portfolio: a teacher and another
+  learner are refused, as is a subject that isn't theirs; opening a book and attending a lesson move coverage and
+  nothing else; handing in an Activity of Integration moves activities, and only the teacher's assessment moves a
+  topic's outcomes, read at the latest assessed level; practising moves practice but never the assessed level; the
+  developing outcome is recommended with an exercise on it; a generic skill appears only with assessed work, with
+  its levels and feedback and no score; the portfolio holds the activity with its feedback, reflection, outcomes
+  and levels, and the exercise's best try), `progress_test.go` (an untried exercise reads apart from an unchecked
+  one, each measure counts only what it names, recommendations put further practice first and point at what helps,
+  returned work comes first in what is to do and then the earliest due, skills only from assessed work).
+- Apps: `progress.test.ts` (the four measures apart, each saying what it counts; *None yet* without a bar when
+  there is nothing to count; each measure summed only with itself across subjects; an outcome's level in Maple's
+  words; where work opens in the subject; a portfolio entry's badge; a skill by its levels, never a score; what is
+  still to do and by when).
+- Checked in a browser on a copy of the design database at desktop and phone widths, with Daniel Okello enrolled in
+  S1 Mathematics: Sarah N. set *Sharing water fairly* on Fractions, Decimals and Percentages and an exercise on its
+  first outcome; Daniel handed in the activity, Sarah N. assessed it (the outcome's criterion *Developing*, the
+  other *Demonstrating competency*) and Daniel wrote a reflection and tried the exercise. *Overview* showed the four
+  measures apart (coverage 6 of 44, activities 1 of 1, practice 1 of 2 tried, competency 1 of 8 assessed), the
+  assignments still to do and *What To Work On Next* pointing at the exercise; *Subjects* showed S1 Mathematics and
+  its topics, with outcome *a* reading *Developing* in *Sharing water fairly* and its practice *Developing (best
+  75%)*; *Skills* showed only Critical thinking and problem-solving, from the assessed activity, while Creativity
+  and innovation, with no assessed work, did not appear; *Portfolio* listed the activity with the teacher's
+  feedback and Daniel's reflection, and the exercise with its best try. At phone width a subject's and a topic's
+  measures sit two to a row.
+
 ## 12. Held, and why
+
+- A teacher's or school's view of a learner's portfolio, and moderating its evidence: §52 keeps a portfolio from
+  unrelated learners and institutions, so who else reads it and how is decided with school oversight (7e); a
+  learner's parents read progress in plain language in 7d.
+- An exercise counts in practice and the portfolio by its best checked try; a try a teacher picks out as the one
+  that counts waits for teachers to review exercise tries.
+- A learner's curriculum is the version their class's activities read (an *active* version first); the coverage
+  matrix (7a) picks a version marked current first. They agree while each class has one approved version; if a
+  newer version is approved beside an active one, the two need one rule.
 
 - Asking a teacher for exercises, Activities of Integration, project work or practicals: these are written by Maple's
   platform admins in the apps' own forms (5a–5d), which do not yet let a teacher write for Maple; the queue lists

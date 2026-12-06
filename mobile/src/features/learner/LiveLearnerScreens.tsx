@@ -12,7 +12,7 @@ import { itemHref } from '@/lib/library/library';
 import { API_URL } from '@/lib/api/client';
 import { useAssignedReading, useContinue, useLibrary } from '@/lib/library/queries';
 import { useNetFeed, useReact } from '@/lib/network/feed-queries';
-import { mySubjects, termAverage } from '@/lib/reports/marks';
+import { termAverage } from '@/lib/reports/marks';
 import { useMySubjectMarks, useReports } from '@/lib/reports/queries';
 import { useClasses } from '@/lib/school/queries';
 import { toast } from '@/lib/toast';
@@ -29,58 +29,6 @@ async function openUrl(href: string | null) {
   } catch {
     toast('Could not open this on this device.');
   }
-}
-
-export function LiveProgress() {
-  const marks = useMySubjectMarks();
-  const reports = useReports();
-  const assignments = useAssignments();
-  const submissions = useSubmissions();
-  const grades = useGrades();
-
-  const subjects = mySubjects(marks.data ?? []);
-  const avg = termAverage(marks.data ?? []);
-  const work = studentWork(assignments.data ?? [], submissions.data ?? [], grades.data ?? []);
-  const doneCount = work.filter((w) => w.state === 'graded' || w.state === 'submitted').length;
-  const publishedReports = (reports.data ?? []).filter((r) => r.is_published);
-
-  return (
-    <Screen title="My learning progress" subtitle="Your subject averages, completed assignments and published report cards">
-      {marks.isPending || assignments.isPending ? <Loading label="Loading your progress" /> : null}
-      <Grid min={180}>
-        <Stat label="Term average" value={avg != null ? `${avg}%` : '—'} />
-        <Stat label="Subjects tracked" value={String(subjects.length)} />
-        <Stat label="Completed work" value={`${doneCount} / ${work.length}`} />
-        <Stat label="Report cards" value={String(publishedReports.length)} />
-      </Grid>
-      <Card title="Subject performance" icon="chart">
-        {subjects.length === 0 ? (
-          <EmptyState icon="chart" title="No marks released yet" body="Your subject marks appear here as teachers grade your work." />
-        ) : null}
-        {subjects.map((s) => (
-          <Row
-            key={s.subject}
-            icon="book"
-            title={s.subject}
-            detail={s.grade ? `Grade ${s.grade}` : 'Current term'}
-            badge={<Badge label={`${Math.round(s.score)}%`} tone={s.score >= 70 ? 'good' : 'info'} />}
-          />
-        ))}
-      </Card>
-      <Card title="Published report cards" icon="clipboard">
-        {publishedReports.length === 0 ? <Body muted>No published report cards yet.</Body> : null}
-        {publishedReports.map((r) => (
-          <Row
-            key={r.id}
-            icon="clipboard"
-            title={r.term_name}
-            detail={r.overall_grade_letter ? `Overall grade ${r.overall_grade_letter}` : 'View full report card'}
-            onPress={() => router.push({ pathname: '/report/[id]', params: { id: String(r.id) } })}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
 }
 
 export function LivePlan() {

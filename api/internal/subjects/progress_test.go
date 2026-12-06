@@ -1,0 +1,145 @@
+package subjects
+
+import (
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+func TestExerciseReadingKeepsUntriedAndUncheckedApart(t *testing.T) {
+	cases := []struct {
+		name     string
+		attempts int32
+		best     int32
+		want     string
+	}{
+		{"never tried", 0, -1, ""},
+		{"tried, written answers not checked", 1, -1, "check"},
+		{"secure from 80", 2, 80, "secure"},
+		{"developing from 50", 1, 50, "developing"},
+		{"a gap below 50", 1, 49, "gap"},
+	}
+	for _, c := range cases {
+		if got := exerciseReading(dbgen.ProgressExercisesRow{Attempts: c.attempts, Best: c.best}); got != c.want {
+			t.Errorf("%s: reading = %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestMeasuresCountWhatTheyNameAndNothingElse(t *testing.T) {
+	var p Practice
+	for _, r := range []string{"", "check", "secure", "developing", "gap", "gap"} {
+		p.add(r)
+	}
+	if p != (Practice{Of: 6, Tried: 5, Secure: 1, Developing: 1, Gap: 2}) {
+		t.Errorf("practice = %+v", p)
+	}
+	var a Achievement
+	for _, l := range []string{"", "demonstrating", "developing", "further_practice", ""} {
+		a.add(l)
+	}
+	if a != (Achievement{Of: 5, Demonstrating: 1, Developing: 1, FurtherPractice: 1}) {
+		t.Errorf("achievement = %+v", a)
+	}
+}
+
+func evidenceAt(outcome int64, level string) dbgen.ProgressEvidenceRow {
+	return dbgen.ProgressEvidenceRow{CompetencyID: outcome, Level: level}
+}
+
+func TestRecommendationsPutFurtherPracticeFirstAndPointAtWhatHelps(t *testing.T) {
+	topic := int64(10)
+	s := subjectInput{Subject: Subject{Key: "class-1", Name: "Maths"}, topics: []Topic{{ID: topic, Name: "Fractions"}}}
+	for id := int64(1); id <= 9; id++ {
+		s.outcomes = append(s.outcomes, dbgen.CoverageOutcomesRow{ID: id, TopicID: topic, Code: "O"})
+	}
+	v := view{s: s, teams: map[int64]dbgen.ProgressTeamsRow{}, evidence: evidenceByOutcome([]dbgen.ProgressEvidenceRow{
+		evidenceAt(1, "developing"), evidenceAt(2, "further_practice"), evidenceAt(2, "demonstrating"), evidenceAt(3, "demonstrating"),
+		evidenceAt(5, "developing"), evidenceAt(6, "developing"), evidenceAt(7, "developing"), evidenceAt(8, "developing"),
+	})}
+	outcome := func(id int64) pgtype.Int8 { return pgtype.Int8{Int64: id, Valid: true} }
+	v.exercises = []dbgen.ProgressExercisesRow{
+		{ID: 100, OutcomeID: outcome(1), Attempts: 1, Best: 90},
+		{ID: 101, OutcomeID: outcome(1), Attempts: 0, Best: -1},
+		{ID: 102, OutcomeID: outcome(4), Attempts: 1, Best: 30},
+	}
+	v.activities = []dbgen.ProgressActivitiesRow{{ID: 200, Title: "Water", Kind: "integration", TopicIds: []int64{topic}}}
+
+	recs := recommendationsOf([]view{v})
+	if len(recs) != maxRecommendations {
+		t.Fatalf("recommendations = %d, want the first %d", len(recs), maxRecommendations)
+	}
+	if recs[0].Outcome.ID != 2 || recs[0].Reason != "further_practice" {
+		t.Errorf("the latest level should lead: %+v", recs[0])
+	}
+	if recs[1].Outcome.ID != 1 || recs[1].Exercise == nil || recs[1].Exercise.ID != 101 {
+		t.Errorf("a developing outcome should point at its exercise not yet secure: %+v", recs[1])
+	}
+	if recs[1].Activity == nil || recs[1].Activity.ID != 200 {
+		t.Errorf("an activity on the topic not handed in should be offered: %+v", recs[1])
+	}
+	for _, r := range recs {
+		if r.Outcome.ID == 3 || r.Outcome.ID == 9 {
+			t.Errorf("demonstrating or unassessed without a gap was recommended: %+v", r)
+		}
+	}
+	if got := v.reason(4); got != "practice_gap" {
+		t.Errorf("a practice gap reads %q", got)
+	}
+}
+
+func TestToDoPutsReturnedWorkFirstThenTheEarliestDue(t *testing.T) {
+	due := func(days int) pgtype.Timestamptz {
+		return pgtype.Timestamptz{Time: time.Date(2026, 12, days, 0, 0, 0, 0, time.UTC), Valid: true}
+	}
+	in := progressInput{teams: map[int64]dbgen.ProgressTeamsRow{7: {ActivityID: 7}}}
+	v := view{s: subjectInput{Subject: Subject{Key: "class-1"}}, teams: in.teams, activities: []dbgen.ProgressActivitiesRow{
+		{ID: 1, Kind: "integration"},
+		{ID: 2, Kind: "integration", DueAt: due(20)},
+		{ID: 3, Kind: "practical", DueAt: due(10), AttemptID: 9, AttemptStatus: "in_progress"},
+		{ID: 4, Kind: "integration", AttemptID: 8, AttemptStatus: "returned", SubmittedAt: due(1)},
+		{ID: 5, Kind: "integration", AttemptID: 6, AttemptStatus: "submitted", SubmittedAt: due(2)},
+		{ID: 7, Kind: "project", DueAt: due(30)},
+	}}
+	got := toDoOf([]view{v}, in)
+	want := []struct {
+		id    int64
+		state string
+	}{{4, "returned"}, {3, "in_progress"}, {2, "not_started"}, {7, "in_progress"}, {1, "not_started"}}
+	if len(got) != len(want) {
+		t.Fatalf("to do = %+v", got)
+	}
+	for i, w := range want {
+		if got[i].ActivityID != w.id || got[i].State != w.state {
+			t.Errorf("to do %d = %d %s, want %d %s", i, got[i].ActivityID, got[i].State, w.id, w.state)
+		}
+	}
+}
+
+func TestSkillsComeOnlyFromAssessedWork(t *testing.T) {
+	in := progressInput{
+		skills: []dbgen.ProgressSkillsRow{{ID: 1, Name: "Critical thinking"}, {ID: 2, Name: "Communication"}},
+		activities: []dbgen.ProgressActivitiesRow{
+			{ID: 10, Title: "Assessed", SkillIds: []int64{1}, AttemptID: 100, SubmittedAt: pgtype.Timestamptz{Valid: true}},
+			{ID: 11, Title: "Returned", SkillIds: []int64{2}, AttemptID: 101, SubmittedAt: pgtype.Timestamptz{Valid: true}},
+			{ID: 12, Title: "Not yet done", SkillIds: []int64{1, 2}},
+		},
+		assessments: map[int64]dbgen.ProgressAssessmentsRow{
+			100: {AttemptID: 100, Outcome: "assessed", Demonstrating: 2, Developing: 1},
+			101: {AttemptID: 101, Outcome: "returned", Demonstrating: 3},
+		},
+	}
+	skills := skillsOf(in)
+	if len(skills) != 1 || skills[0].ID != 1 {
+		t.Fatalf("skills = %+v, want only the one an assessment speaks to", skills)
+	}
+	if ev := skills[0].Evidence; len(ev) != 1 || ev[0].Levels != (Levels{Demonstrating: 2, Developing: 1}) {
+		t.Errorf("evidence = %+v", ev)
+	}
+	if next := skills[0].Next; len(next) != 1 || next[0].ID != 12 {
+		t.Errorf("what can help next = %+v", next)
+	}
+}

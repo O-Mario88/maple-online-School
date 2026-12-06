@@ -11,7 +11,7 @@ import { Achievements, Activity, BySubject, Goals, GreatProgress, Milestone, Nod
 import { Legend, PhoneTree, SkillTreeCard, TREE_CARD } from '@/features/learner/progress/SkillTree';
 import { type PhoneTab, type Progress, type ProgressState, useProgress } from '@/features/learner/progress/useProgress';
 import { RefScale } from '@/features/public/home/RefScale';
-import { LiveProgress } from '@/features/learner/LiveLearnerScreens';
+import { LearnerProgressScreen } from '@/features/learner/progress/LearnerProgressScreen';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -184,10 +184,13 @@ function ProgressView({ p, avatar }: { p: Progress; avatar: number }) {
   );
 }
 
-/** My Learning Progress: the subject skill tree, milestones, analytics and goals. */
+/**
+ * My Learning Progress. Real builds show the learner's measures, subjects, skills and portfolio from the API (7c); the
+ * design build keeps its sample skill tree, milestones, analytics and goals.
+ */
 export default function ProgressScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LiveProgress />;
+  if (!mock) return <LearnerProgressScreen />;
   return <ProgressView p={mock.learner.progressMap} avatar={mock.learner.dashboard.avatar} />;
 }
 

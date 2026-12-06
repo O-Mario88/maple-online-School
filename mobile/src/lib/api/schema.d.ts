@@ -4139,6 +4139,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's progress across their subjects
+         * @description Four measures for each of the learner's subjects, never added together (docs/curriculum-cbc.md §9, part 7c; specification §36, §50): curriculum coverage (the catalogue items on the subject's topics the learner may see, each once, and their class's recorded lessons, against what of them they opened or attended), learning activities (Activities of Integration, projects and practicals handed in), practice (exercises tried, read by their best checked try) and competency achievement (the subject's outcomes on the curriculum version its activities are written on, by the level a teacher last assessed each at). Opening, watching, attending and practising never count as competency. Also what is still to hand in (returned work first, then by due date), teachers' latest feedback, up to six outcomes to work on with an exercise or activity that can help, and the generic skills assessed activities give evidence of, with that evidence and never a score. Learners only, each their own.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerProgress"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/progress/subjects/{key}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One subject of the signed-in learner's progress, by topic and outcome
+         * @description The subject's measures, then each topic's, then each outcome with the level a teacher last assessed it at ("" for Not yet assessed), the evidence behind it and the exercise on it the learner tried last. 404 when the subject isn't one of theirs. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subject's progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerSubjectProgressPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/portfolio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's portfolio
+         * @description The learner's own work, newest first (specification §52): every Activity of Integration and practical they handed in and every project their team began, with its status, the teacher's latest feedback and who gave it, their reflection, the outcomes the assessment recorded evidence on and at what level, how a practical was verified and the team's proposal, milestones and final report; and every exercise they tried, read by their best checked try, with its outcome (practice is never evidence, so it carries no level). Learners only, each their own; nobody else reads it here.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The portfolio */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerPortfolio"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/projects/{activity}/": {
         parameters: {
             query?: never;
@@ -14918,6 +15044,194 @@ export interface components {
                 /** Format: int64 */
                 lessons: number;
             };
+        };
+        ProgressCount: {
+            done: number;
+            of: number;
+        };
+        /** @description The four measures, never added together. */
+        ProgressMeasures: {
+            coverage: components["schemas"]["ProgressCount"];
+            activities: components["schemas"]["ProgressCount"];
+            practice: {
+                of: number;
+                tried: number;
+                secure: number;
+                developing: number;
+                gap: number;
+            };
+            /** @description Outcomes by the level a teacher last assessed them at; the rest are not yet assessed. */
+            outcomes: {
+                of: number;
+                demonstrating: number;
+                developing: number;
+                further_practice: number;
+            };
+        };
+        ProgressRef: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @description An activity's kind: integration, project or practical. */
+            kind?: string;
+        };
+        ProgressOutcomeRef: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            description: string;
+        };
+        ProgressLevels: {
+            demonstrating: number;
+            developing: number;
+            further_practice: number;
+        };
+        LearnerSubjectProgress: components["schemas"]["ProgressMeasures"] & {
+            subject: components["schemas"]["LearnerSubject"];
+            curriculum: string;
+        };
+        LearnerProgress: {
+            context: components["schemas"]["LearnerSubjectLibrary"]["context"];
+            /** @description The curriculum progress is measured against. */
+            curriculum: string;
+            subjects: components["schemas"]["LearnerSubjectProgress"][];
+            to_do: {
+                kind: string;
+                /** Format: int64 */
+                activity_id: number;
+                title: string;
+                subject_key: string;
+                subject_name: string;
+                /** Format: date-time */
+                due_at: string | null;
+                /** @enum {string} */
+                state: "returned" | "in_progress" | "not_started";
+            }[];
+            feedback: {
+                kind: string;
+                /** Format: int64 */
+                activity_id: number;
+                title: string;
+                subject_key: string;
+                subject_name: string;
+                /** @description assessment, or a project review's stage (proposal, milestone, final). */
+                stage: string;
+                feedback: string;
+                by: string;
+                /** Format: date-time */
+                at: string | null;
+            }[];
+            recommendations: {
+                subject_key: string;
+                subject_name: string;
+                /** Format: int64 */
+                topic_id: number;
+                topic_name: string;
+                outcome: components["schemas"]["ProgressOutcomeRef"];
+                /** @enum {string} */
+                reason: "further_practice" | "developing" | "practice_gap";
+                exercise: components["schemas"]["ProgressRef"] | null;
+                activity: components["schemas"]["ProgressRef"] | null;
+            }[];
+            skills: {
+                /** Format: int64 */
+                id: number;
+                code: string;
+                name: string;
+                summary: string;
+                evidence: {
+                    /** Format: int64 */
+                    activity_id: number;
+                    kind: string;
+                    title: string;
+                    subject_key: string;
+                    levels: components["schemas"]["ProgressLevels"];
+                    feedback: string;
+                    by: string;
+                    /** Format: date-time */
+                    at: string | null;
+                }[];
+                next: (components["schemas"]["ProgressRef"] & {
+                    subject_key: string;
+                })[];
+            }[];
+        };
+        LearnerSubjectProgressPage: components["schemas"]["ProgressMeasures"] & {
+            subject: components["schemas"]["LearnerSubject"];
+            curriculum: string;
+            topics: (components["schemas"]["ProgressMeasures"] & {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description The topic's learning outcomes; its competency measure is outcomes. */
+                learning_outcomes: (components["schemas"]["ProgressOutcomeRef"] & {
+                    /** @enum {string} */
+                    level: "" | "demonstrating" | "developing" | "further_practice";
+                    evidence: {
+                        level: string;
+                        /** @description activity_of_integration, project or practical. */
+                        kind: string;
+                        /** Format: int64 */
+                        activity_id: number;
+                        title: string;
+                        by: string;
+                        /** Format: date-time */
+                        at: string | null;
+                    }[];
+                    practice: {
+                        /** Format: int64 */
+                        exercise_id: number;
+                        title: string;
+                        attempts: number;
+                        /** @description The best checked try as a percentage. */
+                        best: number | null;
+                        /** @enum {string} */
+                        reading: "" | "check" | "secure" | "developing" | "gap";
+                    } | null;
+                })[];
+            })[];
+        };
+        LearnerPortfolio: {
+            entries: {
+                /** @enum {string} */
+                kind: "integration" | "project" | "practical" | "exercise";
+                /** Format: int64 */
+                id: number;
+                title: string;
+                subject_key: string;
+                subject_name: string;
+                /** @description An activity's attempt status (submitted, returned, assessed, in_progress) or an exercise's reading. */
+                status: string;
+                /** Format: date-time */
+                handed_in_at: string | null;
+                /** Format: date-time */
+                assessed_at: string | null;
+                assessed_by: string;
+                feedback: string;
+                reflection: string;
+                outcomes: {
+                    code: string;
+                    description: string;
+                    level: string;
+                }[];
+                verification: {
+                    method: string;
+                    by: string;
+                    /** Format: date-time */
+                    at: string | null;
+                } | null;
+                project: {
+                    team: string;
+                    proposal_title: string;
+                    proposal_approved: boolean;
+                    milestones: number;
+                    accepted: number;
+                    contribution: string;
+                    /** Format: date-time */
+                    final_submitted_at: string | null;
+                } | null;
+                best: number | null;
+            }[];
         };
         LearnerSubjectPage: {
             subject: components["schemas"]["LearnerSubject"];
