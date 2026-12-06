@@ -79,6 +79,17 @@ export function accommodationSchools(memberships: readonly SchoolMembership[]): 
   return schoolsWithRoles(memberships, ACCOMMODATION_ROLES);
 }
 
+/**
+ * Roles that decide whether a school reviews its library and review what its teachers add. Matches the Go API's
+ * roles.LibraryReviewers (docs/curriculum-cbc.md phase 6c).
+ */
+const LIBRARY_REVIEW_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools whose library the person reviews. */
+export function libraryReviewSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, LIBRARY_REVIEW_ROLES);
+}
+
 /** Schools the person leads: where they can change the timetable, terms, rooms and report cards. */
 export function leaderSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
   return schoolsWithRoles(memberships, LEADER_ROLES);

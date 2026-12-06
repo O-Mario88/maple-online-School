@@ -106,7 +106,8 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 16, fontWeight: '800', color: FORM.ink },
   label: { fontSize: 12.5, fontWeight: '600', color: FORM.ink },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: Maple.blueLine },
+  // A long label (a learning outcome, say) wraps inside the form on a phone instead of running past its edge.
+  choice: { maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: Maple.blueLine },
   choiceOn: { borderColor: FORM.blue, backgroundColor: Maple.blueSelected },
   choiceText: { fontSize: 13, color: FORM.ink },
   choiceTextOn: { color: FORM.blue, fontWeight: '700' },

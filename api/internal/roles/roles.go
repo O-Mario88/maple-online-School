@@ -22,6 +22,10 @@ var Admissions = append(append([]string{}, Leaders...), "registrar")
 // only ones who see it (docs/curriculum-cbc.md phase 6b): the headteacher, deputy and director of studies.
 var Accommodations = []string{"headteacher", "deputy", "dos"}
 
+// LibraryReviewers decide whether their school reviews its library before learners see it, and review what its
+// teachers add (docs/curriculum-cbc.md phase 6c): the headteacher, deputy and director of studies.
+var LibraryReviewers = []string{"headteacher", "deputy", "dos"}
+
 // Office runs a school's fees and admissions without leading it (the registrar). They see the
 // school's classes, to bill and admit by class, but don't change them.
 var Office = []string{"registrar"}

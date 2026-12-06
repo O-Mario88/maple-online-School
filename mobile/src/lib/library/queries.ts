@@ -8,6 +8,9 @@ import type { AssignedReading, ContinueItem, LibraryItem } from './library';
 
 type ItemInput = components['schemas']['LibraryItemInput'];
 type ShareInput = components['schemas']['ShareInput'];
+type DecisionInput = components['schemas']['LibraryReviewDecision'];
+export type ReviewQueue = components['schemas']['LibraryReviewQueue'];
+export type ReviewSchool = components['schemas']['LibraryReviewSchool'];
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
@@ -61,6 +64,58 @@ export function useAddItem() {
       return data;
     },
     () => client.invalidateQueries({ queryKey: ['library'] }),
+  );
+}
+
+/** The author revises their item; one returned or approved at a reviewing school is submitted again. */
+export function useReviseItem() {
+  const client = useQueryClient();
+  return useSubmit(
+    async ({ id, body }: { id: string; body: ItemInput }): Promise<LibraryItem> => {
+      const { data, error } = await api.PATCH('/api/v1/library/items/{id}/', { params: { path: { id } }, body });
+      if (error || !data) fail(error, 'Could not save your changes.');
+      return data;
+    },
+    () => client.invalidateQueries({ queryKey: ['library'] }),
+  );
+}
+
+/** What waits for the viewer's review, and the schools whose library they review (6c). */
+export function useReviewQueue(enabled: boolean) {
+  return useQuery({
+    queryKey: ['library', 'reviews'],
+    enabled,
+    queryFn: async (): Promise<ReviewQueue> => {
+      const { data, error } = await api.GET('/api/v1/library/reviews/');
+      if (error || !data) fail(error, 'Could not load the items waiting for review.');
+      return data;
+    },
+  });
+}
+
+/** A reviewer approves an item with every check, or asks its author for changes. */
+export function useDecide() {
+  const client = useQueryClient();
+  return useSubmit(
+    async ({ id, body }: { id: string; body: DecisionInput }): Promise<LibraryItem> => {
+      const { data, error } = await api.POST('/api/v1/library/items/{id}/moderate/', { params: { path: { id } }, body });
+      if (error || !data) fail(error, 'Could not save your review.');
+      return data;
+    },
+    () => client.invalidateQueries({ queryKey: ['library'] }),
+  );
+}
+
+/** A school's headteacher, deputy or director of studies turns its library review on or off. */
+export function useSetSchoolReview() {
+  const client = useQueryClient();
+  return useSubmit(
+    async ({ school, required }: { school: number; required: boolean }) => {
+      const { data, error } = await api.PUT('/api/v1/library/schools/{school}/review/', { params: { path: { school } }, body: { required } });
+      if (error || !data) fail(error, 'Could not change the school’s review.');
+      return data;
+    },
+    () => client.invalidateQueries({ queryKey: ['library', 'reviews'] }),
   );
 }
 

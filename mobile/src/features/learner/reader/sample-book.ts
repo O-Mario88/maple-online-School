@@ -164,6 +164,12 @@ function itemOf(r: ReaderData, file: string | null): LibraryItem {
     topic_name: '',
     class_level_name: shortLevel(b.level),
     cover: pictureAddress(b.cover),
+    supplementary_topic: '',
+    curriculum_version: '',
+    outcomes: [],
+    review_status: 'published',
+    approved: false,
+    review: null,
   };
 }
 

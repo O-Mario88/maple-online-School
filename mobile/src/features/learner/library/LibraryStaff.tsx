@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Choice, Choices, FORM, FormCard, FormLabel, FormMessage, Input, PrimaryButton } from '@/features/shared/DesignForm';
+import { Badge } from '@/components/ui';
+import { Choice, Choices, FORM, FormCard, FormLabel, FormMessage, FormRow, Input, OutlineButton, PrimaryButton } from '@/features/shared/DesignForm';
+import { useTopicOutcomes } from '@/features/teacher/activities/activities-api';
+import { useMe } from '@/lib/auth/auth-context';
 import { parseLessonTime } from '@/lib/lessons/lessons';
-import { checkNewLink, type LibraryChoice } from '@/lib/library/library';
-import { useAddItem, useLibrary, useShareWithClass } from '@/lib/library/queries';
+import { checkNewLink, type LibraryChoice, type LibraryItem } from '@/lib/library/library';
+import { useAddItem, useLibrary, useReviewQueue, useReviseItem, useShareWithClass } from '@/lib/library/queries';
+import { currentReview, type Destination, emptyPlacement, mySubmissions, needsPlacement, type Placement, placementInput, placementLine, placementOf, placementProblem, reviewBadge, reviewLine, saveAction, savedMessage, waitsForReview } from '@/lib/library/review';
 import { useClasses } from '@/lib/school/queries';
+
+import { LibraryReview } from './LibraryReview';
+import { PlacementFields } from './PlacementFields';
 
 const TYPES: readonly { value: string; label: string }[] = [
   { value: 'notes', label: 'Notes' },
@@ -16,34 +23,72 @@ const TYPES: readonly { value: string; label: string }[] = [
 ];
 const MAX_SHARE_CHOICES = 8;
 
-type Where = { scope: 'institution'; school: number } | { scope: 'private' } | { scope: 'global' };
+type Where = Destination;
 
-/** Staff add an item by link, to a school library, their own shelf, or Maple's (after review). */
-function AddItem({ choices }: { choices: LibraryChoice[] }) {
+function whereOf(item: LibraryItem): Where {
+  if (item.visibility_scope === 'institution' && item.owner_institution) return { scope: 'institution', school: item.owner_institution };
+  return item.visibility_scope === 'global' ? { scope: 'global' } : { scope: 'private' };
+}
+
+interface AddItemProps {
+  choices: LibraryChoice[];
+  admin: boolean;
+  /** An item of the author's to revise, or null to add one. */
+  editing: LibraryItem | null;
+  onDone: () => void;
+}
+
+/**
+ * Staff add an item by link, to a school library, their own shelf, or Maple's, or revise one returned to them. An item
+ * beyond its author is placed on the curriculum first (§44, docs/curriculum-cbc.md 6c).
+ */
+function AddItem({ choices, admin, editing, onDone }: AddItemProps) {
   const add = useAddItem();
-  const [title, setTitle] = useState('');
-  const [link, setLink] = useState('');
-  const [type, setType] = useState('notes');
-  const [where, setWhere] = useState<Where>(choices[0] ? { scope: 'institution', school: choices[0].id } : { scope: 'private' });
+  const revise = useReviseItem();
+  const [title, setTitle] = useState(editing?.title ?? '');
+  const [link, setLink] = useState(editing?.external_url ?? '');
+  const [type, setType] = useState(editing?.content_type ?? 'notes');
+  const [where, setWhere] = useState<Where>(editing ? whereOf(editing) : choices[0] ? { scope: 'institution', school: choices[0].id } : { scope: 'private' });
+  const [placement, setPlacement] = useState<Placement>(editing ? placementOf(editing) : emptyPlacement());
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const placing = needsPlacement(where.scope);
+  const outcomes = useTopicOutcomes(placing && !placement.supplementary && placement.topic !== null ? [placement.topic] : []);
+  const fileOnly = editing !== null && !editing.external_url;
+  const busy = add.busy || revise.busy;
+  // Which of the author's schools review what they add, so the button says so before they save.
+  const reviewed = useReviewQueue(true).data?.reviewed_libraries ?? [];
 
   const save = async () => {
-    const message = checkNewLink(title, link);
+    const linkProblem = fileOnly ? (title.trim() ? null : 'Give the item a title.') : checkNewLink(title, link);
+    const message = linkProblem ?? placementProblem(placement, where.scope, outcomes.outcomes.length > 0);
     setProblem(message);
     if (message) return;
-    const placement = where.scope === 'institution' ? { visibility_scope: 'institution' as const, owner_institution: where.school } : { visibility_scope: where.scope };
-    const added = await add.submit({ title: title.trim(), external_url: link.trim(), content_type: type, ...placement });
-    if (added.status !== 'done') return;
-    setSaved(`Added “${added.value.title}”${added.value.publication_status === 'under_review' ? '. It appears for everyone once reviewed.' : '.'}`);
+    const audience = where.scope === 'institution' ? { visibility_scope: 'institution' as const, owner_institution: where.school } : { visibility_scope: where.scope };
+    const body = { title: title.trim(), content_type: type, ...(fileOnly ? {} : { external_url: link.trim() }), ...audience, ...(placing ? placementInput(placement) : {}) };
+    const done = editing ? await revise.submit({ id: editing.id, body }) : await add.submit(body);
+    if (done.status !== 'done') return;
+    setSaved(savedMessage(done.value));
+    if (editing) {
+      onDone();
+      return;
+    }
     setTitle('');
     setLink('');
+    setPlacement(emptyPlacement());
   };
 
+  const action = saveAction(where, { editing: editing !== null, admin, reviewed });
   return (
-    <FormCard title="Add to the Library">
-      <Input label="Title" value={title} onChangeText={setTitle} maxLength={500} placeholder="e.g. UNEB Biology 2024 Paper 1" />
-      <Input label="Web address" value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" placeholder="https://" />
+    <FormCard title={editing ? `Revise “${editing.title}”` : 'Add to the Library'}>
+      <FormRow>
+        <Input label="Title" value={title} onChangeText={setTitle} maxLength={500} placeholder="e.g. UNEB Biology 2024 Paper 1" />
+      </FormRow>
+      {fileOnly ? null : (
+        <FormRow>
+          <Input label="Web address" value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" placeholder="https://" />
+        </FormRow>
+      )}
       <FormLabel>Type</FormLabel>
       <Choices>
         {TYPES.map((t) => (
@@ -53,14 +98,51 @@ function AddItem({ choices }: { choices: LibraryChoice[] }) {
       <FormLabel>Who can see it</FormLabel>
       <Choices>
         {choices.map((c) => (
-          <Choice key={c.id} label={`${c.name} library`} on={where.scope === 'institution' && where.school === c.id} onPress={() => setWhere({ scope: 'institution', school: c.id })} />
+          <Choice key={c.id} label={`${c.name} library${waitsForReview({ scope: 'institution', school: c.id }, admin, reviewed) ? ' (after review)' : ''}`} on={where.scope === 'institution' && where.school === c.id} onPress={() => setWhere({ scope: 'institution', school: c.id })} />
         ))}
-        <Choice label="Only me" on={where.scope === 'private'} onPress={() => setWhere({ scope: 'private' })} />
-        <Choice label="All Maple learners (after review)" on={where.scope === 'global'} onPress={() => setWhere({ scope: 'global' })} />
+        <Choice label="Only me (draft)" on={where.scope === 'private'} onPress={() => setWhere({ scope: 'private' })} />
+        <Choice label={admin ? 'All Maple learners' : 'All Maple learners (after review)'} on={where.scope === 'global'} onPress={() => setWhere({ scope: 'global' })} />
       </Choices>
-      <FormMessage text={problem ?? add.error?.message} />
+      {placing ? <PlacementFields placement={placement} onChange={setPlacement} outcomes={outcomes.outcomes} outcomesLoading={outcomes.loading} /> : null}
+      <FormMessage text={problem ?? add.error?.message ?? revise.error?.message} />
       <FormMessage text={saved} good />
-      <PrimaryButton label="Add" busy={add.busy} onPress={save} />
+      <PrimaryButton label={action} busy={busy} onPress={save} />
+      {editing ? (
+        <View style={styles.actions}>
+          <OutlineButton label="Cancel" onPress={onDone} />
+        </View>
+      ) : null}
+    </FormCard>
+  );
+}
+
+/** The author's items in review: what was returned to them and why, what waits, and what was approved. */
+function MySubmissions({ me, onRevise }: { me: number; onRevise: (item: LibraryItem) => void }) {
+  const mine = useLibrary('', true);
+  const items = mySubmissions(mine.data ?? [], me);
+  if (items.length === 0) return null;
+  return (
+    <FormCard title="Your Submissions">
+      {items.map((item, i) => {
+        const badge = reviewBadge(item);
+        const review = currentReview(item);
+        return (
+          <View key={item.id} style={[styles.submission, i > 0 && styles.rule]}>
+            <View style={styles.submissionHead}>
+              <Text style={styles.submissionTitle}>{item.title}</Text>
+              <Badge label={badge.label} tone={badge.tone} />
+            </View>
+            <Text style={styles.muted}>{placementLine(item)}</Text>
+            {review ? <Text style={styles.muted}>{reviewLine(review)}</Text> : null}
+            {review?.note ? <Text style={styles.note}>“{review.note}”</Text> : null}
+            {item.review_status === 'changes_requested' ? (
+              <View style={styles.actions}>
+                <OutlineButton label="Revise" accessibilityLabel={`Revise ${item.title}`} onPress={() => onRevise(item)} />
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
     </FormCard>
   );
 }
@@ -116,14 +198,19 @@ function ShareWithClass() {
   );
 }
 
-/** Staff tools on the Library page: add items and set class reading. */
+/** Staff tools on the Library page: review what waits for them, add and revise items, and set class reading. */
 export function LibraryStaff({ choices }: { choices: LibraryChoice[] }) {
+  const me = useMe();
+  const [editing, setEditing] = useState<LibraryItem | null>(null);
+  const admin = me.data?.role === 'admin';
   return (
     <View style={styles.panel}>
       <Text style={styles.h2} accessibilityRole="header">
         For Teachers
       </Text>
-      <AddItem choices={choices} />
+      <LibraryReview />
+      <AddItem key={editing?.id ?? 'new'} choices={choices} admin={admin} editing={editing} onDone={() => setEditing(null)} />
+      {me.data ? <MySubmissions me={me.data.id} onRevise={setEditing} /> : null}
       <ShareWithClass />
     </View>
   );
@@ -132,4 +219,11 @@ export function LibraryStaff({ choices }: { choices: LibraryChoice[] }) {
 const styles = StyleSheet.create({
   panel: { gap: 12 },
   h2: { fontSize: 18, fontWeight: '800', color: FORM.ink },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  submission: { gap: 6, paddingVertical: 10 },
+  submissionHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  submissionTitle: { flexShrink: 1, flexBasis: 200, flexGrow: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
+  muted: { fontSize: 12.5, lineHeight: 18, color: FORM.body },
+  note: { fontSize: 13, lineHeight: 19, fontStyle: 'italic', color: FORM.ink },
+  rule: { borderTopWidth: 1, borderTopColor: FORM.line },
 });

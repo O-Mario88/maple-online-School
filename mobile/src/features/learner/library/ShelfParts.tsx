@@ -173,6 +173,12 @@ export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
           <ContentStats e={b} size={small ? 8.5 : 9} />
         )}
       </View>
+      {b.approved ? (
+        <View style={styles.approved}>
+          <Icon name="check" size={small ? 9 : 10} color={Maple.successText} />
+          <Text style={[styles.approvedText, { fontSize: small ? 8.5 : 9 }]}>Academically Approved</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -418,6 +424,8 @@ const styles = StyleSheet.create({
   cardTags: { flexDirection: 'row', alignItems: 'center', marginTop: 3, paddingHorizontal: 2 },
   cardLevel: { fontSize: 9, color: BODY },
   cardStats: { marginTop: 6, paddingHorizontal: 2 },
+  approved: { flexDirection: 'row', alignItems: 'flex-start', gap: 3, marginTop: 4, paddingHorizontal: 2 },
+  approvedText: { flexShrink: 1, fontWeight: '600', color: Maple.successText },
   cardType: { marginLeft: 'auto', fontSize: 10, color: INK },
   cont: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
   contCover: { width: 46, height: 44, borderRadius: 4 },

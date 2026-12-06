@@ -41,14 +41,20 @@ func newActivityWorld(t *testing.T) activityWorld {
 	aw.teacher2 = l.w.Person("teacher", "subject_teacher", l.school)
 	aw.outsider = l.w.Person("teacher", "subject_teacher", l.w.School("A school the learner isn't in"))
 
-	// Registered after the library world's, so it runs first: activities go before their curriculum.
+	// Registered after the library world's, so it runs first: everything on this curriculum version goes before it,
+	// by the version rather than the subject, so the version never outlives the test (an active version left behind
+	// is picked up by other packages' tests on the same level).
 	t.Cleanup(func() {
 		ctx := context.Background()
-		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM exercises WHERE subject_id = $1`, l.maths)
-		_, _ = l.w.Pool.Exec(ctx, `WITH gone AS (DELETE FROM learning_activities WHERE subject_id = $1 RETURNING rubric_id)
-			DELETE FROM assessment_rubrics WHERE id IN (SELECT rubric_id FROM gone)`, l.maths)
-		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, aw.outcomes[:])
-		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM curriculum_curriculumversion WHERE id = $1`, aw.version)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM exercises WHERE subject_id = $1 OR curriculum_version_id = $2`, l.maths, aw.version)
+		_, _ = l.w.Pool.Exec(ctx, `WITH gone AS (DELETE FROM learning_activities WHERE subject_id = $1 OR curriculum_version_id = $2 RETURNING rubric_id)
+			DELETE FROM assessment_rubrics WHERE id IN (SELECT rubric_id FROM gone)`, l.maths, aw.version)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM resource_alignments WHERE curriculum_version_id = $1`, aw.version)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM resource_curriculum_mappings WHERE curriculum_version_id = $1`, aw.version)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE curriculum_version_id = $1`, aw.version)
+		if _, err := l.w.Pool.Exec(ctx, `DELETE FROM curriculum_curriculumversion WHERE id = $1`, aw.version); err != nil {
+			t.Errorf("the test's curriculum version outlives it: %v", err)
+		}
 	})
 	return aw
 }

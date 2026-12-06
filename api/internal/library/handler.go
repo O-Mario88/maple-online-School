@@ -54,6 +54,11 @@ type Store interface {
 	AddHighlight(ctx context.Context, user int64, item pgtype.UUID, h Highlight) (Highlight, error)
 	DeleteHighlight(ctx context.Context, user int64, highlight pgtype.UUID) error
 	Related(ctx context.Context, v Viewer, item pgtype.UUID) ([]Item, error)
+	Place(ctx context.Context, d Draft) (Draft, string, error)
+	SchoolReviewsLibrary(ctx context.Context, school int64) (bool, error)
+	Decide(ctx context.Context, by int64, before Item, d Draft, as string, dec Decision) error
+	ReviewQueue(ctx context.Context, v Viewer) (ReviewQueue, error)
+	SetSchoolReview(ctx context.Context, by, school int64, required bool) (ReviewSchool, error)
 }
 
 // Handler serves the library.
@@ -77,6 +82,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(itemsPrefix+"{id}/", h.update)
 		r.Delete(itemsPrefix+"{id}/", h.archive)
 		r.Post(itemsPrefix+"{id}/moderate/", h.moderate)
+		r.Get(prefix+"reviews/", h.reviewQueue)
+		r.Put(prefix+"schools/{school}/review/", h.setSchoolReview)
 		r.Post(prefix+"progress/", h.progress)
 		r.Get(itemsPrefix+"{id}/progress/", h.itemProgress)
 		r.Get(prefix+"continue/", h.continueList)
@@ -172,7 +179,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "The request body must be JSON.")
 		return
 	}
-	d, ok := checkDraft(w, v, in.merge(newDraft()))
+	d, ok := h.checkDraft(w, r, v, in.merge(newDraft()))
 	if !ok {
 		return
 	}
@@ -201,7 +208,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "The request body must be JSON.")
 		return
 	}
-	d, ok := checkDraft(w, v, in.merge(draftOf(item)))
+	d, ok := h.checkDraft(w, r, v, in.merge(draftOf(item)))
 	if !ok {
 		return
 	}
@@ -231,49 +238,6 @@ func (h *Handler) archive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// moderate lets an administrator approve or reject a platform-wide item.
-func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
-	v, ok := h.viewer(w, r)
-	if !ok {
-		return
-	}
-	if !v.isAdmin() {
-		forbidden(w, "Only Maple administrators review platform-wide items.")
-		return
-	}
-	item, ok := h.visible(w, r, v, chi.URLParam(r, "id"))
-	if !ok {
-		return
-	}
-	var in struct {
-		Decision string `json:"decision"`
-		Reason   string `json:"reason"`
-	}
-	if err := httpx.DecodeJSON(r, &in); err != nil {
-		badRequest(w, "Send a decision of approve or reject.")
-		return
-	}
-	in.Reason = strings.TrimSpace(in.Reason)
-	d := draftOf(item)
-	switch {
-	case item.VisibilityScope != Global:
-		badRequest(w, "Only platform-wide items are reviewed.")
-		return
-	case in.Decision == "approve":
-		d.Status, d.Moderation, d.RejectionReason = Published, "approved", ""
-	case in.Decision == "reject" && in.Reason != "" && len(in.Reason) <= maxReason:
-		d.Status, d.Moderation, d.RejectionReason = Rejected, "rejected", in.Reason
-	default:
-		badRequest(w, "Approve, or reject with a reason the author will see.")
-		return
-	}
-	if writeFailed(w, h.store.Update(r.Context(), v.UserID, item, d, "moderated", in.Reason), "moderate item") {
-		return
-	}
-	itemID, _ := parseID(item.ID)
-	h.respond(w, r, v, itemID, http.StatusOK)
 }
 
 // ---- progress -------------------------------------------------------------------
@@ -355,8 +319,8 @@ func (h *Handler) continueList(w http.ResponseWriter, r *http.Request) {
 
 // ---- helpers ------------------------------------------------------------------
 
-// checkDraft validates, authorises and settles a draft, writing 400 or 403 on failure.
-func checkDraft(w http.ResponseWriter, v Viewer, d Draft) (Draft, bool) {
+// checkDraft validates, authorises, places on the curriculum and settles a draft, writing 400, 403 or 500 on failure.
+func (h *Handler) checkDraft(w http.ResponseWriter, r *http.Request, v Viewer, d Draft) (Draft, bool) {
 	if msg := d.check(); msg != "" {
 		badRequest(w, msg)
 		return d, false
@@ -365,7 +329,27 @@ func checkDraft(w http.ResponseWriter, v Viewer, d Draft) (Draft, bool) {
 		forbidden(w, msg)
 		return d, false
 	}
-	return d.settle(v), true
+	if msg := d.checkPlacement(); msg != "" {
+		badRequest(w, msg)
+		return d, false
+	}
+	placed, msg, err := h.store.Place(r.Context(), d)
+	if err != nil {
+		serverError(w, "place item", err)
+		return d, false
+	}
+	if msg != "" {
+		badRequest(w, msg)
+		return d, false
+	}
+	schoolReviews := false
+	if placed.Scope == Institution {
+		if schoolReviews, err = h.store.SchoolReviewsLibrary(r.Context(), *placed.OwnerInstitution); err != nil {
+			serverError(w, "school review", err)
+			return d, false
+		}
+	}
+	return placed.settle(v, schoolReviews), true
 }
 
 func (h *Handler) respond(w http.ResponseWriter, r *http.Request, v Viewer, itemID pgtype.UUID, status int) {

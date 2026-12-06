@@ -39,6 +39,12 @@ const BOOK: LibraryItem = {
   topic_name: '',
   class_level_name: 'S2',
   cover: null,
+  supplementary_topic: '',
+  curriculum_version: '',
+  outcomes: [],
+  review_status: 'published',
+  approved: false,
+  review: null,
 };
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
@@ -83,6 +89,20 @@ describe('a book on the Library shelf', () => {
     await fireEvent.press(screen.getAllByRole('link', { name: /Our Environment/ })[0]);
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'b1' } });
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('an academically approved book', () => {
+  it('reads Academically Approved on its card', async () => {
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, approved: true }], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getAllByText('Academically Approved').length).toBeGreaterThan(0);
+  });
+
+  it('is not claimed for a book nobody reviewed', async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.queryByText('Academically Approved')).toBeNull();
   });
 });
 

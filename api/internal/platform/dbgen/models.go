@@ -1008,6 +1008,29 @@ type LibraryHighlight struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type LibraryItemOutcome struct {
+	ItemID       pgtype.UUID
+	CompetencyID int64
+}
+
+type LibraryItemPlacement struct {
+	ItemID              pgtype.UUID
+	CurriculumVersionID pgtype.Int8
+	SupplementaryTopic  string
+	ApprovedReviewID    pgtype.Int8
+}
+
+type LibraryItemReview struct {
+	ID         int64
+	ItemID     pgtype.UUID
+	ReviewerID pgtype.Int8
+	ReviewedAs string
+	Decision   string
+	Checks     []string
+	Note       string
+	ReviewedAt pgtype.Timestamptz
+}
+
 type LibraryNote struct {
 	ID        pgtype.UUID
 	ItemID    pgtype.UUID
@@ -1821,6 +1844,13 @@ type SchoolAccommodation struct {
 	ArrangedAt    pgtype.Timestamptz
 	WithdrawnBy   pgtype.Int8
 	WithdrawnAt   pgtype.Timestamptz
+}
+
+type SchoolLibraryReview struct {
+	InstitutionID int64
+	Required      bool
+	SetBy         pgtype.Int8
+	SetAt         pgtype.Timestamptz
 }
 
 type SchoolOfferingClass struct {

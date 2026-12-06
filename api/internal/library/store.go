@@ -55,6 +55,9 @@ func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (
 	if v.Leaders, err = s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.Leaders}); err != nil {
 		return v, fmt.Errorf("load led schools: %w", err)
 	}
+	if v.Reviewers, err = s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.LibraryReviewers}); err != nil {
+		return v, fmt.Errorf("load reviewed schools: %w", err)
+	}
 	switch role {
 	case "student":
 		v.Learners = []int64{userID}
@@ -103,6 +106,9 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 	for _, r := range rows {
 		out = append(out, toItem(dbgen.GetLibraryItemRow(r)))
 	}
+	if out, err = s.enrich(ctx, v, out); err != nil {
+		return nil, 0, err
+	}
 	return out, count, nil
 }
 
@@ -116,7 +122,11 @@ func (s *PostgresStore) Get(ctx context.Context, v Viewer, itemID pgtype.UUID) (
 	if err != nil {
 		return Item{}, fmt.Errorf("get item: %w", err)
 	}
-	return toItem(r), nil
+	items, err := s.enrich(ctx, v, []Item{toItem(r)})
+	if err != nil {
+		return Item{}, err
+	}
+	return items[0], nil
 }
 
 func (s *PostgresStore) Create(ctx context.Context, by int64, d Draft) (pgtype.UUID, error) {
@@ -133,6 +143,9 @@ func (s *PostgresStore) Create(ctx context.Context, by int64, d Draft) (pgtype.U
 		if err != nil {
 			return writeErr(err, "create item")
 		}
+		if err := savePlacement(ctx, q, newID, d); err != nil {
+			return err
+		}
 		return logChange(ctx, q, newID, by, "created", nil, d, "")
 	})
 	return newID, err
@@ -146,18 +159,28 @@ func (s *PostgresStore) Update(ctx context.Context, by int64, before Item, d Dra
 	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		err := q.UpdateLibraryItem(ctx, dbgen.UpdateLibraryItemParams{
-			ID: itemID, Title: d.Title, Description: d.Description, ContentType: d.ContentType, OwnerType: d.OwnerType,
-			VisibilityScope: d.Scope, PublicationStatus: d.Status, ModerationStatus: d.Moderation,
-			RejectionReason: d.RejectionReason, ExternalUrl: d.ExternalURL, Language: d.Language,
-			ClassLevelID: id(d.ClassLevel), OwnerInstitutionID: id(d.OwnerInstitution), SubjectID: id(d.Subject), TopicID: id(d.Topic),
-		})
-		if err != nil {
-			return writeErr(err, "update item")
+		if err := updateItem(ctx, q, itemID, d); err != nil {
+			return err
+		}
+		if err := savePlacement(ctx, q, itemID, d); err != nil {
+			return err
 		}
 		old := draftOf(before)
 		return logChange(ctx, q, itemID, by, action, &old, d, notes)
 	})
+}
+
+func updateItem(ctx context.Context, q *dbgen.Queries, itemID pgtype.UUID, d Draft) error {
+	err := q.UpdateLibraryItem(ctx, dbgen.UpdateLibraryItemParams{
+		ID: itemID, Title: d.Title, Description: d.Description, ContentType: d.ContentType, OwnerType: d.OwnerType,
+		VisibilityScope: d.Scope, PublicationStatus: d.Status, ModerationStatus: d.Moderation,
+		RejectionReason: d.RejectionReason, ExternalUrl: d.ExternalURL, Language: d.Language,
+		ClassLevelID: id(d.ClassLevel), OwnerInstitutionID: id(d.OwnerInstitution), SubjectID: id(d.Subject), TopicID: id(d.Topic),
+	})
+	if err != nil {
+		return writeErr(err, "update item")
+	}
+	return nil
 }
 
 func (s *PostgresStore) Archive(ctx context.Context, by int64, item Item) error {
@@ -372,13 +395,20 @@ func optTime(t pgtype.Timestamptz) *time.Time {
 
 // ---- files ---------------------------------------------------------------------------
 
+// SaveFile stores an item's file. A new file takes away an approval, which covered the item as it was reviewed.
 func (s *PostgresStore) SaveFile(ctx context.Context, item pgtype.UUID, by int64, f StoredFile) error {
-	if err := s.q.SaveLibraryFile(ctx, dbgen.SaveLibraryFileParams{
-		ItemID: item, ContentType: f.ContentType, SizeBytes: int32(f.Size), Sha256: f.SHA256, StorageKey: f.Key, UploadedBy: by, // #nosec G115 -- at most maxFileBytes
-	}); err != nil {
-		return fmt.Errorf("save file: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.SaveLibraryFile(ctx, dbgen.SaveLibraryFileParams{
+			ItemID: item, ContentType: f.ContentType, SizeBytes: int32(f.Size), Sha256: f.SHA256, StorageKey: f.Key, UploadedBy: by, // #nosec G115 -- at most maxFileBytes
+		}); err != nil {
+			return fmt.Errorf("save file: %w", err)
+		}
+		if err := q.ClearItemApproval(ctx, item); err != nil {
+			return fmt.Errorf("clear approval: %w", err)
+		}
+		return nil
+	})
 }
 
 func (s *PostgresStore) File(ctx context.Context, item pgtype.UUID) (StoredFile, error) {

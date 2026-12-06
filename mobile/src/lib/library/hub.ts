@@ -31,6 +31,8 @@ export interface ShelfBook extends Engagement {
    * Such books have no views, ratings, likes or comments yet, so the page shows only who uploaded them.
    */
   source?: { href: string | null };
+  /** A library API item a school or Maple reviewer approved against the curriculum and the checklist. */
+  approved?: boolean;
 }
 
 export interface LibraryHub {

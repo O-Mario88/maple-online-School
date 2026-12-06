@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { useShell } from '@/components/ui';
+import { Badge, useShell } from '@/components/ui';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import type { IconName } from '@/lib/icons';
@@ -165,6 +165,7 @@ function ItemCard({ item, wide }: { item: LibraryItem; wide: boolean }) {
       <Text style={styles.muted} numberOfLines={2}>
         {itemDetail(item)}
       </Text>
+      {item.approved ? <Badge label="Academically Approved" tone="good" /> : null}
     </Pressable>
   );
 }

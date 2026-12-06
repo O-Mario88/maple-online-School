@@ -3126,23 +3126,52 @@ paths:
   /api/v1/library/items/{id}/moderate/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
     post:
-      summary: Approve or reject a platform-wide item (administrators)
+      summary: Review an item waiting for the viewer (docs/curriculum-cbc.md 6c)
+      description: >-
+        Maple's administrators review items for every learner; a school's headteacher, deputy and director of studies
+        review its library. Nobody reviews their own item, and only an item waiting for review is decided.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [decision]
-              properties:
-                decision: { type: string, enum: [approve, reject] }
-                reason: { type: string, description: Required when rejecting; the author sees it }
+            schema: { $ref: "#/components/schemas/LibraryReviewDecision" }
       responses:
         "200":
           description: The item
           content:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/library/reviews/:
+    get:
+      summary: What waits for the viewer's review, and the schools whose library they review
+      responses:
+        "200":
+          description: The queue, oldest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryReviewQueue" }
+  /api/v1/library/schools/{school}/review/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Turn a school's library review on or off (headteacher, deputy and director of studies)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [required]
+              properties:
+                required: { type: boolean }
+      responses:
+        "200":
+          description: The school's review as it now stands
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryReviewSchool" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/library/items/{id}/share/:
     parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
@@ -7856,7 +7885,7 @@ components:
         email: { type: string }
     LibraryItem:
       type: object
-      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover]
+      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover, supplementary_topic, curriculum_version, outcomes, review_status, approved, review]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -7885,6 +7914,67 @@ components:
         topic_name: { type: string }
         class_level_name: { type: string, description: "The class level's short name (P6, S2); empty for an item for every level" }
         cover: { type: [string, "null"], description: "Where the item's cover picture is served; null when it has none" }
+        supplementary_topic: { type: string, description: "A topic its author named when no official topic fits; empty with an official topic" }
+        curriculum_version: { type: string, description: "The curriculum version of the class's level it was placed against; empty when unplaced" }
+        outcomes:
+          type: array
+          items: { $ref: "#/components/schemas/LibraryOutcome" }
+        review_status: { type: string, enum: [draft, submitted, changes_requested, approved, published] }
+        approved: { type: boolean, description: "An authorised reviewer approved the item as it now stands" }
+        review:
+          description: "The latest review decision; only for the item's author, its school's leaders and, for items for every learner, administrators"
+          oneOf:
+            - { $ref: "#/components/schemas/LibraryReview" }
+            - { type: "null" }
+    LibraryOutcome:
+      type: object
+      required: [id, description]
+      properties:
+        id: { type: integer, format: int64 }
+        description: { type: string }
+    LibraryReview:
+      type: object
+      required: [reviewed_as, decision, checks, note, reviewer_name, reviewed_at]
+      properties:
+        reviewed_as: { type: string, enum: [school, maple] }
+        decision: { type: string, enum: [approved, changes_requested] }
+        checks: { type: array, items: { type: string } }
+        note: { type: string }
+        reviewer_name: { type: string }
+        reviewed_at: { type: string, format: date-time }
+    LibraryReviewDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, request_changes] }
+        checks:
+          type: array
+          description: "Approving needs every one: classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age"
+          items: { type: string, enum: [classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age] }
+        note: { type: string, maxLength: 2000, description: "Required when requesting changes; the author reads it" }
+    LibraryReviewSchool:
+      type: object
+      required: [id, name, required, set_by_name, set_at]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        required: { type: boolean, description: "The school reviews its library before learners see it" }
+        set_by_name: { type: string }
+        set_at: { type: [string, "null"], format: date-time }
+    LibraryReviewQueue:
+      type: object
+      required: [schools, items, reviewed_libraries]
+      properties:
+        schools:
+          type: array
+          items: { $ref: "#/components/schemas/LibraryReviewSchool" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LibraryItem" }
+        reviewed_libraries:
+          type: array
+          description: "The viewer's schools whose library reviews what they add before learners see it; a school's headteacher, deputy and director of studies publish straight away."
+          items: { type: integer, format: int64 }
     LibraryItemInput:
       type: object
       properties:
@@ -7898,6 +7988,11 @@ components:
         subject: { type: [integer, "null"], format: int64 }
         topic: { type: [integer, "null"], format: int64 }
         class_level: { type: [integer, "null"], format: int64 }
+        supplementary_topic: { type: string, maxLength: 120, description: "Names a topic when no official topic fits; never with topic" }
+        outcomes:
+          type: array
+          description: "The topic's learning outcomes it covers; when sent, replaces them"
+          items: { type: integer, format: int64 }
     LibraryItemPage:
       type: object
       required: [count, next, previous, results]

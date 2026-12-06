@@ -24,6 +24,12 @@ const item = (id: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
   topic_name: '',
   class_level_name: 'P6',
   cover: null,
+  supplementary_topic: '',
+  curriculum_version: '',
+  outcomes: [],
+  review_status: 'published',
+  approved: false,
+  review: null,
   ...over,
 });
 
@@ -66,6 +72,12 @@ describe('libraryHubFrom', () => {
     const b = hub.books.find((x) => x.id === 'b');
     expect(b).toMatchObject({ title: 'Item b', subject: 'Mathematics', level: 'Primary 6', type: 'E-books', language: 'English', uploader: 'Sarah N.', cover: null, source: { href: 'https://example.org/b' } });
     expect(hub.books.find((x) => x.id === 'a')?.type).toBe('Videos');
+  });
+
+  it('marks an academically approved item, and only that one', () => {
+    const shelf = libraryHubFrom({ items: [item('d', { approved: true }), item('e')], continueReading: [], assigned: [], apiBase: 'http://api' });
+    expect(shelf.books.find((x) => x.id === 'd')?.approved).toBe(true);
+    expect(shelf.books.find((x) => x.id === 'e')?.approved).toBe(false);
   });
 
   it('files an item without a subject under General and names Maple as the publisher of its own items', () => {

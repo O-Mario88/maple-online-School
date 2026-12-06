@@ -83,6 +83,7 @@ function toBook(item: LibraryItem, apiBase: string): ShelfBook {
     likes: 0,
     comments: 0,
     source: { href: itemHref(item, apiBase) },
+    approved: item.approved,
   };
 }
 

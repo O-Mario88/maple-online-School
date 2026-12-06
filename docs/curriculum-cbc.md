@@ -94,7 +94,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
-| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | In parts (§10): 6a, school subject offerings, and 6b, approved accommodations, built; 6c curriculum-first publishing and review and 6d schemes of work and lesson plans to follow |
+| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | In parts (§10): 6a, school subject offerings, 6b, approved accommodations, and 6c, curriculum-first publishing and review, built; 6d schemes of work and lesson plans next |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
@@ -591,8 +591,8 @@ teachers publish and how they plan. It is built in parts, each its own change:
 |---|---|---|---|
 | 6a. School subject offerings | §9 | The electives a school teaches in each class; its learners choose among those | Built 2026-12-06 |
 | 6b. Approved accommodations | §9, R6 | A school's authorised staff approve General Science or Sign Language for a learner, seen only by those who need to | Built 2026-12-06 |
-| 6c. Curriculum-first publishing and review | §44–46 | Teachers place what they write on the curriculum before publishing; mappings they propose wait for a reviewer | Next |
-| 6d. Schemes of work and lesson plans | §47–48 | A term's scheme of work by topic and week, and lessons planned against its outcomes | After 6c |
+| 6c. Curriculum-first publishing and review | §44–46 | Teachers place what they write on the curriculum before publishing; mappings they propose wait for a reviewer | Built 2026-12-06 |
+| 6d. Schemes of work and lesson plans | §47–48 | A term's scheme of work by topic and week, and lessons planned against its outcomes | Next |
 
 ### 6a: what this change builds
 
@@ -697,6 +697,96 @@ learner could take either. Who a school arranges them for is sensitive, so it is
   S1 on `/get-started`, read "9 compulsory subjects are included, with General Science in place of Biology,
   Chemistry and Physics, as your school arranged", chose French and saved.
 
+### 6c: what this change builds
+
+The specification asks that nothing reaches a school's or Maple's library without its place on the curriculum
+(§44), and that what teachers write is reviewed against a checklist before it is labelled approved (§46).
+Activities, projects, practicals and exercises (5a–5d) are already written topic and outcome first; this part does
+the same for the library, where teachers add notes, videos, past papers, textbooks and worksheets.
+
+1. **Migration 00067** (`api/db/migrations/00067_library_curriculum_review.sql`):
+   - `library_item_placements`: an item's place beyond its class, subject and topic (which the library already
+     keeps): the curriculum version of the class's level at the time, a *supplementary topic* the teacher names when
+     no official topic fits (kept apart from official topics, at most 120 characters), and the review that approved
+     it, if any.
+   - `library_item_outcomes`: the topic's learning outcomes the item covers.
+   - `library_item_reviews`: every review decision, kept: the item, the reviewer, whether they reviewed for the
+     school or for Maple, *approved* or *changes requested*, the checks they confirmed and their note (at most 2,000
+     characters).
+   - `school_library_review`: whether a school reviews its library before learners see it, with who decided and
+     when. A school that has not decided publishes as before, so nothing changes until its leaders choose (§46
+     lets school-private materials use the school's own approval).
+2. **Placing an item (§44).** An item for a school's library or for all of Maple needs a class, a subject the class
+   takes, and either one of that class's official topics in the subject or a supplementary topic; with an official
+   topic that has learning outcomes, at least one of them. Outcomes must be the topic's. The curriculum version is
+   the one the class's level is reviewed against (phase 3). An item kept to its author (*Only me*) is a draft and
+   need not be placed yet; whatever it does carry must still fit together.
+3. **Review (§46).** Each item has a review status:
+   - *Draft*: only its author sees it.
+   - *Submitted for review*: waiting for a reviewer. A Maple-wide item from anyone but a Maple administrator waits
+     for Maple's administrators, as before. A school item from a teacher waits for the school's headteacher, deputy
+     or director of studies when the school reviews its library; their own items publish without a review.
+   - *Changes requested*: the reviewer's note says what to change; the author revises it, and it is submitted again.
+   - *Academically approved*: approved by an authorised reviewer who confirmed every check: curriculum
+     classification, class and subject, topic and outcomes, correctness, competency-based approach, assessment
+     method, copyright, accessibility and age appropriateness. An approval records which reviewer, for whom and
+     when; editing the item afterwards takes the label away and submits it again where review applies, and
+     replacing its file takes the label away.
+   - *Published*: published without a review (a leader's own item, an administrator's, or a school that does not
+     review its library). It never reads approved.
+   Maple's one review covers both the mapping and the content, so §46's separate *curriculum mapping under review*
+   is part of *Submitted for review*. Nobody reviews their own item.
+4. **The API** (`internal/library`; OpenAPI *LibraryReview…* schemas):
+   - Items carry `supplementary_topic`, `curriculum_version`, `outcomes`, `review_status`, `approved` and, for their
+     author, the school's leaders and administrators only, the latest `review` (its decision, reviewer, checks and
+     note). Learners never see a reviewer's note.
+   - `GET /api/v1/library/reviews/`: the items waiting for the viewer's decision, oldest first, the schools whose
+     library they review with whether review is on, and `reviewed_libraries`: the viewer's schools that will hold
+     what they add for review (never a school they review for, whose own items publish straight away).
+   - `PUT /api/v1/library/schools/{school}/review/` turns a school's review on or off (headteacher, deputy and
+     director of studies only). Turning it off leaves waiting items for a decision.
+   - `POST /api/v1/library/items/{id}/moderate/` now takes `approve` with every check, or `request_changes` with a
+     note and the checks that passed, and only for an item waiting for that reviewer.
+5. **The apps** (*Library*, `LibraryStaff.tsx`, `PlacementFields.tsx`, `LibraryReview.tsx`, `lib/library/review.ts`):
+   - *Add to the Library* asks where the item fits once it goes beyond *Only me*: level, class, subject, then the
+     class's topics or *Supplementary topic* with its name, and the topic's outcomes. A school library that reviews
+     the author's items reads *(after review)*, as *All Maple learners* does, and the button reads *Submit for
+     Review* when the item will wait for one.
+   - *Your Submissions*: the author's items waiting, returned or approved, with the reviewer's note and *Revise*,
+     which reopens the form on the item. Once resubmitted, the old request for changes is no longer shown.
+   - *Academic Review*, for reviewers: each school they review for with *Review before learners see it* on or off,
+     then the items waiting. An item opens in a sheet: what it is and where it fits, a link to open it, the checklist,
+     a note, *Approve and Publish* (once every check is confirmed) and *Request Changes* (with a note).
+   - An approved item reads *Academically approved* in the library: on staff's cards and on the learner's shelf
+     cards.
+
+### 6c: checks
+
+- Go: `library_review_integration_test.go` (an item for a school or all of Maple refused without its class, subject
+  and topic, with a subject the class does not take, a topic of another subject, outcomes of another topic or none
+  from a topic that has them, both a topic and a supplementary topic, or a long one; the curriculum version set from
+  the class's level; a school's review off until its leaders choose, and only they turn it on; a teacher told before
+  adding that their school reviews it, a leader not; a teacher's item waiting, unseen by learners, in the leaders'
+  queue only; approval needs every check and changes a note; the author reads who asked for what; a revision submitted
+  again; approval publishes and labels it, a learner never reads the note, and a later change takes the label away; a
+  reviewer's own item publishes without one; turning review off leaves waiting items waiting; Maple's administrators,
+  not a school, review Maple-wide items the same way), `library_integration_test.go` and `offline_integration_test.go`
+  (their items placed). `activities_integration_test.go` now removes everything on its test curriculum version by the
+  version and fails if the version would outlive the test (one left behind was read as the level's curriculum by other
+  packages' tests), and the version a class is reviewed against prefers the one flagged active.
+- Apps: `review.test.ts` (the badge, the placement line and its problems, what the form sends, a decision's
+  problems, who reviewed for whom and when, the review that decides the item's state, whether an item waits and
+  the button's label, the saved message, the author's submissions), `roles.test.ts` (who reviews a school's
+  library), `hub-from-api.test.ts` and `library-screen.render.test.tsx` (the learner's shelf marks an approved
+  item and only that one).
+- Checked in a browser on a copy of the design database: the headteacher of Kampala Hill School set its library to
+  *Review before learners see it*. Sarah N. placed "Number bases worked examples" on S1 Mathematics › Number Bases
+  with its outcome and submitted it; the headteacher's *Request Changes* without a note was refused, then sent with
+  one. Sarah read the note, revised the title and resubmitted; the headteacher's *Approve and Publish* was refused
+  until all nine checks were ticked, then published it. The headteacher's and Sarah's cards and Daniel Okello's
+  shelf read *Academically Approved*. On a phone, Sarah's form read *Kampala Hill School library (after review)*
+  and *Submit for Review*, the long outcome wrapped inside the form, and the review sheet fitted the screen.
+
 ## 11. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
@@ -716,5 +806,9 @@ learner could take either. Who a school arranges them for is sensitive, so it is
   bar belongs to the teacher pages' redesign in progress, which should name it for all three.
 - Diagram interpretation questions and pictures in an exercise: they wait for upload signing; until then a question
   gives its data in words or a table typed as text.
+- An item a teacher shares straight with a class (the teacher pages' Library, being redesigned in other work) is
+  not yet asked for its place on the curriculum; that form should ask for it as *Add to the Library* now does.
+- Copying an approved Maple-wide placement into *Curriculum review*'s mappings waits for phase 7's coverage matrix,
+  which will read both.
 - Curriculum coverage figures: the coverage matrix is built in phase 7 from real mappings; the reference's
   percentages are illustrative and are not shown.

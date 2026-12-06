@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var (
@@ -40,7 +41,10 @@ const (
 	maxLanguage    = 10
 	maxReason      = 2_000
 	maxActive      = 24 * 60 * 60
-	platformAdmin  = "admin"
+	// maxSupplementary and maxOutcomes bound an item's place on the curriculum (6c).
+	maxSupplementary = 120
+	maxOutcomes      = 20
+	platformAdmin    = "admin"
 )
 
 var scopes = []string{Private, Class, Institution, Global}
@@ -83,6 +87,17 @@ type Item struct {
 	ClassLevelName string `json:"class_level_name"`
 	// Cover is where the item's cover picture is served, or nil when it has none.
 	Cover *string `json:"cover"`
+	// SupplementaryTopic names a topic its author added when no official topic fits; empty with an official topic.
+	SupplementaryTopic string `json:"supplementary_topic"`
+	// CurriculumVersion is the version of the class's level the item was placed against, empty when unplaced.
+	CurriculumVersion string    `json:"curriculum_version"`
+	Outcomes          []Outcome `json:"outcomes"`
+	// ReviewStatus is draft, submitted, changes_requested, approved or published (docs/curriculum-cbc.md 6c).
+	ReviewStatus string `json:"review_status"`
+	// Approved: an authorised reviewer approved the item as it now stands.
+	Approved bool `json:"approved"`
+	// Review is the latest decision, for the item's author, its school's leaders and administrators only.
+	Review *Review `json:"review"`
 	// hasFile: Maple holds a file for the item; the handler signs FileURL for it.
 	hasFile bool
 }
@@ -129,7 +144,11 @@ type Viewer struct {
 	Leaders  []int64
 	Learners []int64
 	Classes  []int64
+	// Reviewers: schools whose library the viewer reviews (roles.LibraryReviewers).
+	Reviewers []int64
 }
+
+func (v Viewer) reviewsFor(school int64) bool { return slices.Contains(v.Reviewers, school) }
 
 func (v Viewer) isAdmin() bool { return v.Role == platformAdmin }
 
@@ -186,6 +205,9 @@ type Input struct {
 	Subject          field[int64] `json:"subject"`
 	Topic            field[int64] `json:"topic"`
 	ClassLevel       field[int64] `json:"class_level"`
+	// SupplementaryTopic and Outcomes place the item on the curriculum (6c); Outcomes, when sent, replaces them.
+	SupplementaryTopic *string  `json:"supplementary_topic"`
+	Outcomes           *[]int64 `json:"outcomes"`
 }
 
 // Draft is the full set of item fields Go writes.
@@ -193,6 +215,10 @@ type Draft struct {
 	Title, Description, ContentType, ExternalURL, Language, Scope string
 	OwnerType, Status, Moderation, RejectionReason                string
 	OwnerInstitution, Subject, Topic, ClassLevel                  *int64
+	Supplementary                                                 string
+	Outcomes                                                      []int64
+	// Version is the curriculum version the placement is checked against; the store sets it.
+	Version *int64
 }
 
 func newDraft() Draft {
@@ -204,7 +230,8 @@ func draftOf(i Item) Draft {
 		Title: i.Title, Description: i.Description, ContentType: i.ContentType, ExternalURL: i.ExternalURL,
 		Language: i.Language, Scope: i.VisibilityScope, OwnerType: i.OwnerType, Status: i.PublicationStatus,
 		Moderation: i.ModerationStatus, RejectionReason: i.RejectionReason, OwnerInstitution: i.OwnerInstitution,
-		Subject: i.Subject, Topic: i.Topic, ClassLevel: i.ClassLevel,
+		Subject: i.Subject, Topic: i.Topic, ClassLevel: i.ClassLevel, Supplementary: i.SupplementaryTopic,
+		Outcomes: outcomeIDs(i.Outcomes),
 	}
 }
 
@@ -224,6 +251,10 @@ func (in Input) merge(d Draft) Draft {
 	in.Subject.apply(&d.Subject)
 	in.Topic.apply(&d.Topic)
 	in.ClassLevel.apply(&d.ClassLevel)
+	set(&d.Supplementary, in.SupplementaryTopic)
+	if in.Outcomes != nil {
+		d.Outcomes = slices.Clone(*in.Outcomes)
+	}
 	return d
 }
 
@@ -248,6 +279,34 @@ func (d Draft) check() string {
 	return ""
 }
 
+// placed: the item has a class, a subject and an official or supplementary topic.
+func (d Draft) placed() bool {
+	return d.ClassLevel != nil && d.Subject != nil && (d.Topic != nil || d.Supplementary != "")
+}
+
+// checkPlacement checks what can be checked without the curriculum (§44): an item for a school's library or all of
+// Maple is placed, with an official topic or a supplementary one, and outcomes only from an official topic.
+func (d Draft) checkPlacement() string {
+	beyondAuthor := d.Scope == Institution || d.Scope == Global
+	switch {
+	case utf8.RuneCountInString(d.Supplementary) > maxSupplementary:
+		return "Keep the supplementary topic to 120 characters."
+	case d.Topic != nil && d.Supplementary != "":
+		return "Choose either an official topic or a supplementary topic, not both."
+	case len(d.Outcomes) > 0 && d.Topic == nil:
+		return "Choose the learning outcomes from an official topic; a supplementary topic has none."
+	case len(d.Outcomes) > maxOutcomes:
+		return "Choose up to 20 learning outcomes."
+	case beyondAuthor && (d.ClassLevel == nil || d.Subject == nil):
+		return "Place it on the curriculum: choose its class and subject, then one of the class's topics or a supplementary topic."
+	case beyondAuthor && !d.placed():
+		return "Choose one of the class's topics in the subject, or name a supplementary topic."
+	case (d.Topic != nil || d.Supplementary != "") && (d.ClassLevel == nil || d.Subject == nil):
+		return "Choose the class and subject the topic belongs to."
+	}
+	return ""
+}
+
 // allowed checks the viewer may publish d. It returns a message for a 403.
 func (d Draft) allowed(v Viewer) string {
 	if !v.canAuthor() {
@@ -259,10 +318,10 @@ func (d Draft) allowed(v Viewer) string {
 	return ""
 }
 
-// settle sets who owns the item and whether it needs review. Platform-wide
-// items from anyone but an administrator wait for review, including after
-// an edit.
-func (d Draft) settle(v Viewer) Draft {
+// settle sets who owns the item and whether it needs review (6c). Platform-wide items from anyone but an
+// administrator wait for Maple's review, and a school item waits for its school's review when the school reviews its
+// library and its author is not one of the school's reviewers; both again after an edit.
+func (d Draft) settle(v Viewer, schoolReviews bool) Draft {
 	switch {
 	case v.isAdmin():
 		d.OwnerType = "platform_admin"
@@ -272,11 +331,11 @@ func (d Draft) settle(v Viewer) Draft {
 		d.OwnerType = "teacher"
 	}
 	d.Status, d.Moderation, d.RejectionReason = Published, "", ""
-	if d.Scope == Global {
+	switch {
+	case d.Scope == Global && v.isAdmin():
+		d.Moderation = "approved"
+	case d.Scope == Global, d.Scope == Institution && schoolReviews && !v.reviewsFor(*d.OwnerInstitution):
 		d.Status, d.Moderation = UnderReview, "pending"
-		if v.isAdmin() {
-			d.Status, d.Moderation = Published, "approved"
-		}
 	}
 	return d
 }

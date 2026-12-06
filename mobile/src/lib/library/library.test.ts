@@ -22,6 +22,12 @@ const base: LibraryItem = {
   topic_name: '',
   class_level_name: '',
   cover: null,
+  supplementary_topic: '',
+  curriculum_version: '',
+  outcomes: [],
+  review_status: 'published',
+  approved: false,
+  review: null,
 };
 
 describe('itemHref', () => {

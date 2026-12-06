@@ -33,6 +33,8 @@ type shelf struct {
 	w                                         *testkit.World
 	school, teacher, colleague, head, student int64
 	outsider, admin                           int64
+	// s1 and biology place items on the curriculum (6c): S1 takes Biology in the seeded curriculum.
+	s1, biology int64
 }
 
 func newShelf(t *testing.T) shelf {
@@ -47,6 +49,14 @@ func newShelf(t *testing.T) shelf {
 	s.student = w.Person("student", "student", s.school)
 	s.outsider = w.Person("teacher", "subject_teacher", w.School("Other School"))
 	s.admin = w.Person("admin", "", 0)
+	ctx := context.Background()
+	if err := w.Pool.QueryRow(ctx, `SELECT cl.id, s.id FROM curriculum_classlevel cl
+		JOIN curriculum_educationlevel el ON el.id = cl.level_id JOIN curriculum_curriculumtrack tr ON tr.id = el.track_id
+		JOIN curriculum_country c ON c.id = tr.country_id
+		JOIN curriculum_subjectcombination sc ON sc.class_level_id = cl.id JOIN curriculum_subject s ON s.id = sc.subject_id
+		WHERE c.code = 'UG' AND tr.name = 'NCDC' AND cl.name = 'S1' AND s.code = 'BIO'`).Scan(&s.s1, &s.biology); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
 		ctx := context.Background()
 		people := []int64{s.teacher, s.colleague, s.head, s.student, s.outsider, s.admin}
@@ -66,11 +76,26 @@ func newShelf(t *testing.T) shelf {
 
 func (s shelf) add(t *testing.T, user int64, body map[string]any) map[string]any {
 	t.Helper()
+	body = s.placed(body)
 	code, res := s.w.Call(user, http.MethodPost, itemsURL, body)
 	if code != http.StatusCreated {
 		t.Fatalf("add %v: %d %v", body, code, res)
 	}
 	return res
+}
+
+// placed gives an item for a school's library or all of Maple a place on the curriculum when the test gives none:
+// S1 Biology under a supplementary topic.
+func (s shelf) placed(body map[string]any) map[string]any {
+	scope, _ := body["visibility_scope"].(string)
+	if _, has := body["class_level"]; has || (scope != Institution && scope != Global) {
+		return body
+	}
+	out := map[string]any{"class_level": s.s1, "subject": s.biology, "supplementary_topic": "Reading around the subject"}
+	for k, v := range body {
+		out[k] = v
+	}
+	return out
 }
 
 func ids(page map[string]any) []string {
@@ -120,7 +145,7 @@ func TestWhoSeesWhichLibraryItem(t *testing.T) {
 	if code, _ := s.w.Call(s.teacher, http.MethodPost, itemsURL+global+"/moderate/", map[string]any{"decision": "approve"}); code != http.StatusForbidden {
 		t.Errorf("only administrators moderate: %d", code)
 	}
-	if code, res := s.w.Call(s.admin, http.MethodPost, itemsURL+global+"/moderate/", map[string]any{"decision": "approve"}); code != http.StatusOK || res["publication_status"] != "published" {
+	if code, res := s.w.Call(s.admin, http.MethodPost, itemsURL+global+"/moderate/", map[string]any{"decision": "approve", "checks": allChecks}); code != http.StatusOK || res["publication_status"] != "published" {
 		t.Fatalf("approve: %d %v", code, res)
 	}
 	check("another school after approval", s.outsider, []string{global}, nil)

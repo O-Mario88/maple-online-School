@@ -9149,7 +9149,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve or reject a platform-wide item (administrators) */
+        /**
+         * Review an item waiting for the viewer (docs/curriculum-cbc.md 6c)
+         * @description Maple's administrators review items for every learner; a school's headteacher, deputy and director of studies review its library. Nobody reviews their own item, and only an item waiting for review is decided.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -9161,12 +9164,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        decision: "approve" | "reject";
-                        /** @description Required when rejecting; the author sees it */
-                        reason?: string;
-                    };
+                    "application/json": components["schemas"]["LibraryReviewDecision"];
                 };
             };
             responses: {
@@ -9179,9 +9177,94 @@ export interface paths {
                         "application/json": components["schemas"]["LibraryItem"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for the viewer's review, and the schools whose library they review */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The queue, oldest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryReviewQueue"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/schools/{school}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Turn a school's library review on or off (headteacher, deputy and director of studies) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        required: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The school's review as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryReviewSchool"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16781,6 +16864,57 @@ export interface components {
             class_level_name: string;
             /** @description Where the item's cover picture is served; null when it has none */
             cover: string | null;
+            /** @description A topic its author named when no official topic fits; empty with an official topic */
+            supplementary_topic: string;
+            /** @description The curriculum version of the class's level it was placed against; empty when unplaced */
+            curriculum_version: string;
+            outcomes: components["schemas"]["LibraryOutcome"][];
+            /** @enum {string} */
+            review_status: "draft" | "submitted" | "changes_requested" | "approved" | "published";
+            /** @description An authorised reviewer approved the item as it now stands */
+            approved: boolean;
+            /** @description The latest review decision; only for the item's author, its school's leaders and, for items for every learner, administrators */
+            review: components["schemas"]["LibraryReview"] | null;
+        };
+        LibraryOutcome: {
+            /** Format: int64 */
+            id: number;
+            description: string;
+        };
+        LibraryReview: {
+            /** @enum {string} */
+            reviewed_as: "school" | "maple";
+            /** @enum {string} */
+            decision: "approved" | "changes_requested";
+            checks: string[];
+            note: string;
+            reviewer_name: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        LibraryReviewDecision: {
+            /** @enum {string} */
+            decision: "approve" | "request_changes";
+            /** @description Approving needs every one: classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age */
+            checks?: ("classification" | "class_subject" | "topic_outcomes" | "correctness" | "competency_approach" | "assessment" | "copyright" | "accessibility" | "age")[];
+            /** @description Required when requesting changes; the author reads it */
+            note?: string;
+        };
+        LibraryReviewSchool: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description The school reviews its library before learners see it */
+            required: boolean;
+            set_by_name: string;
+            /** Format: date-time */
+            set_at: string | null;
+        };
+        LibraryReviewQueue: {
+            schools: components["schemas"]["LibraryReviewSchool"][];
+            items: components["schemas"]["LibraryItem"][];
+            /** @description The viewer's schools whose library reviews what they add before learners see it; a school's headteacher, deputy and director of studies publish straight away. */
+            reviewed_libraries: number[];
         };
         LibraryItemInput: {
             title?: string;
@@ -16800,6 +16934,10 @@ export interface components {
             topic?: number | null;
             /** Format: int64 */
             class_level?: number | null;
+            /** @description Names a topic when no official topic fits; never with topic */
+            supplementary_topic?: string;
+            /** @description The topic's learning outcomes it covers; when sent, replaces them */
+            outcomes?: number[];
         };
         LibraryItemPage: {
             count: number;

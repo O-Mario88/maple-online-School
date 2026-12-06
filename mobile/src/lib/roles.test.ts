@@ -1,4 +1,4 @@
-import { accommodationSchools, admissionsSchools, homeFor, isLeader, isStaff, leaderSchools } from './roles';
+import { accommodationSchools, admissionsSchools, libraryReviewSchools, homeFor, isLeader, isStaff, leaderSchools } from './roles';
 
 describe('isLeader', () => {
   it('is true only for active school leadership roles', () => {
@@ -84,5 +84,16 @@ describe('accommodationSchools', () => {
       { id: 1, name: 'Alpha' },
       { id: 5, name: 'Epsilon' },
     ]);
+  });
+});
+
+describe('libraryReviewSchools', () => {
+  it('lists the schools whose library the person reviews: active headteachers, deputies and directors of studies', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'headteacher', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'subject_teacher', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'dos', status: 'left' },
+    ];
+    expect(libraryReviewSchools(memberships)).toEqual([{ id: 1, name: 'Alpha' }]);
   });
 });

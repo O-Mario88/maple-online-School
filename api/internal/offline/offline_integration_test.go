@@ -99,6 +99,14 @@ func (s world) learner(t *testing.T, plan, tier string, paidUntil time.Time) int
 func (s world) book(t *testing.T, title string, withFile bool) string {
 	t.Helper()
 	body := map[string]any{"title": title, "content_type": "textbook", "visibility_scope": "institution", "owner_institution": s.school}
+	// A school's library item is placed on the curriculum (docs/curriculum-cbc.md 6c): S1 Biology, a supplementary topic.
+	var class, subject int64
+	if err := s.w.Pool.QueryRow(context.Background(), `SELECT sc.class_level_id, sc.subject_id FROM curriculum_subjectcombination sc
+		JOIN curriculum_classlevel cl ON cl.id = sc.class_level_id JOIN curriculum_subject sub ON sub.id = sc.subject_id
+		WHERE cl.name = 'S1' AND sub.code = 'BIO' ORDER BY sc.id LIMIT 1`).Scan(&class, &subject); err != nil {
+		t.Fatal(err)
+	}
+	body["class_level"], body["subject"], body["supplementary_topic"] = class, subject, "Reading for the offline test"
 	if !withFile {
 		body["external_url"] = "https://example.org/page"
 	}
