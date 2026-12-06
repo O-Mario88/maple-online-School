@@ -1,0 +1,1514 @@
+# P6 Religious Education: Maple's competency-based adaptation of the NCDC Primary Six Christian Religious Education
+# (Part I, pp. 189–234) and Islamic Religious Education (Part II, pp. 235–289) syllabuses (Primary Six Curriculum,
+# Set One, 2010). Maple offers one Religious Education; each topic names its part as its strand (PR1). Every topic of
+# both parts is kept in its term with its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages
+# are printed pages. Faith and practice are never scored: criteria assess what a learner knows, explains and does
+# with others, never what they believe.
+level: Primary
+version: Maple adaptation 2026
+class: P6
+subject: Religious Education
+source: ncdc-p6-set-one-2010
+
+topics:
+  # Part I: Christian Religious Education
+  - code: p6-cre-01
+    name: God Created Me
+    strand: Christian Religious Education
+    term: 1
+    periods: 7
+    pages: 196–199
+    competency: The learner explains what it means to be uniquely created, recognises their own talents, strengths and weaknesses, and uses their talents to work responsibly and relate well with others.
+    subtopics:
+      - {code: p6-cre-01-1, name: "I am unique (Psalm 139:13–16)"}
+      - {code: p6-cre-01-2, name: "Relating with others and the value of work (Matthew 25:14–20)"}
+    outcomes:
+      - {code: p6-cre-01-a, subtopic: p6-cre-01-1, kinds: [k, u], text: "Explain what it means to be unique, using Psalm 139:13–16."}
+      - {code: p6-cre-01-b, subtopic: p6-cre-01-1, kinds: [s], text: "Identify their own talents, strengths and weaknesses and those of their classmates."}
+      - {code: p6-cre-01-c, subtopic: p6-cre-01-2, kinds: [u, gs], text: "Explain why people work and how to use God-given talents responsibly, using the parable of the talents."}
+      - {code: p6-cre-01-d, subtopic: p6-cre-01-2, kinds: [v], text: "Relate with others at home, school and in the community with consideration and respect."}
+    activities:
+      - Read Psalm 139:13–16 and discuss what makes each person unique.
+      - In pairs, name each other's talents and strengths.
+      - Read the parable of the talents and act it out.
+    assessment:
+      - Observe learners as they talk about each other's talents, noting respect.
+      - Talk with learners about how they can use their talents.
+      - Look at learners' writing for clear explanations.
+    skills: [communication, creativity]
+    values: [respect, hard-work]
+    issues: [life-skills]
+    integration:
+      title: A talent show for a cause
+      situation: The school wants to raise money for a learner whose family's house burnt down. Learners are asked to use their talents to help.
+      support: Every talent counts, including those that are not on a stage.
+      tasks:
+        - Explain, using Psalm 139, why every learner has something to offer.
+        - Name your own talent and one weakness you would like to improve.
+        - Plan how you will use your talent to help, using the lesson of the parable of the talents.
+      output: A short written plan.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-01-a, p6-cre-01-b, p6-cre-01-c]
+      skills: [creativity, communication]
+      issues: [life-skills]
+      objective: Uses their talents responsibly to help someone in need.
+      teacher_notes: Assess understanding and planning, not the learner's faith.
+      criteria:
+        - name: Explains uniqueness
+          outcome: p6-cre-01-a
+          evidence: The explanation
+          further_practice: Does not link uniqueness to the passage.
+          developing: Explains uniqueness in general terms.
+          demonstrating: Explains uniqueness clearly using the passage.
+        - name: Knows their talents
+          outcome: p6-cre-01-b
+          evidence: The talent and weakness
+          further_practice: Names no talent.
+          developing: Names a talent without a weakness.
+          demonstrating: Names a talent and a weakness honestly.
+        - name: Plans to use talents
+          outcome: p6-cre-01-c
+          evidence: The plan
+          further_practice: Gives a plan unrelated to the talent.
+          developing: Gives a plan without the parable's lesson.
+          demonstrating: Gives a practical plan linked to the parable.
+
+  - code: p6-cre-02
+    name: Evil and Suffering
+    strand: Christian Religious Education
+    term: 1
+    periods: 11
+    pages: 200–203
+    competency: The learner explains the forms and causes of suffering, including how irresponsible choices cause it, and responds to people who suffer with care, following Jesus' example.
+    subtopics:
+      - {code: p6-cre-02-1, name: "Forms and causes of suffering (Genesis 3)"}
+      - {code: p6-cre-02-2, name: "Jesus and suffering; our response"}
+    outcomes:
+      - {code: p6-cre-02-a, subtopic: p6-cre-02-1, kinds: [k, u], text: "Explain the forms, causes and effects of suffering, including how the fall of man brought suffering."}
+      - {code: p6-cre-02-b, subtopic: p6-cre-02-1, kinds: [u, gs], text: "Explain how personal irresponsibility, such as risky behaviour leading to HIV or teenage pregnancy and election malpractice, can cause suffering."}
+      - {code: p6-cre-02-c, subtopic: p6-cre-02-2, kinds: [k, u], text: "Describe how Jesus shared in people's suffering, using passages such as John 8:1–11 and Luke 10:25–37."}
+      - {code: p6-cre-02-d, subtopic: p6-cre-02-2, kinds: [s, v], text: "Plan ways of caring for people who suffer in their community."}
+    activities:
+      - Read Genesis 3 and discuss how suffering entered the world.
+      - Discuss case stories of suffering caused by poor choices.
+      - Act out the parable of the Good Samaritan.
+    assessment:
+      - Observe learners during the role-play.
+      - Talk with learners about how irresponsible choices cause suffering.
+      - Look at learners' plans for caring for others.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, respect]
+    issues: [health, life-skills]
+    integration:
+      title: Helping a family in need
+      situation: A family in your village is suffering because the father is sick and cannot work. The children have stopped going to school.
+      support: Think about what learners your age can really do.
+      tasks:
+        - Describe the forms of suffering the family faces and their causes.
+        - Explain how Jesus responded to people who suffered, using one Bible passage.
+        - Plan three ways your class can help the family.
+      output: A short report with a plan.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-02-a, p6-cre-02-c, p6-cre-02-d]
+      skills: [critical-thinking, cooperation]
+      issues: [health]
+      objective: Responds to suffering in the community following Jesus' example.
+      teacher_notes: Some learners may be suffering themselves; keep examples general.
+      criteria:
+        - name: Explains suffering
+          outcome: p6-cre-02-a
+          evidence: The forms and causes
+          further_practice: Names one form without causes.
+          developing: Explains some forms and causes.
+          demonstrating: Explains the forms and causes clearly.
+        - name: Uses Jesus' example
+          outcome: p6-cre-02-c
+          evidence: The Bible example
+          further_practice: Gives no Bible example.
+          developing: Gives an example without explaining it.
+          demonstrating: Explains a Bible example and links it to the family.
+        - name: Plans to help
+          outcome: p6-cre-02-d
+          evidence: The plan
+          further_practice: Gives actions that are not possible.
+          developing: Gives practical but general actions.
+          demonstrating: Gives practical, specific and caring actions.
+
+  - code: p6-cre-03
+    name: God Calls His People
+    strand: Christian Religious Education
+    term: 1
+    periods: 10
+    pages: 204–207
+    competency: The learner explains the need for a redeemer after the broken relationship between God and people and describes how God's messengers announced salvation.
+    subtopics:
+      - {code: p6-cre-03-1, name: "The broken relationship and the need for a redeemer"}
+      - {code: p6-cre-03-2, name: "Messages to Mary and from John the Baptist"}
+    outcomes:
+      - {code: p6-cre-03-a, subtopic: p6-cre-03-1, kinds: [k, u], text: "Describe the broken relationship between God and people and explain the need for a redeemer (Genesis 3–4)."}
+      - {code: p6-cre-03-b, subtopic: p6-cre-03-2, kinds: [k], text: "Describe the message Mary received and her response (Luke 1:26–38)."}
+      - {code: p6-cre-03-c, subtopic: p6-cre-03-2, kinds: [k, u], text: "Explain the message of John the Baptist (Luke 3:3–16) and tell a message from its messenger."}
+      - {code: p6-cre-03-d, subtopic: p6-cre-03-2, kinds: [u, gs], text: "Explain how Christians respond to God's message today, including restoring broken relationships."}
+    activities:
+      - Read the stories of the fall and of Cain and Abel and discuss broken relationships.
+      - Dramatise the annunciation and John the Baptist's preaching.
+      - Sing songs about God's messages and discuss them.
+    assessment:
+      - Observe learners during dramatisation.
+      - Talk with learners about the difference between a message and a messenger.
+      - Look at learners' written accounts for accuracy.
+    skills: [communication, critical-thinking]
+    values: [respect, honesty]
+    issues: [life-skills]
+    integration:
+      title: Making peace between friends
+      situation: Two friends in your class have quarrelled and stopped talking to each other. Their quarrel is dividing the class.
+      support: Use the Bible stories you have studied.
+      tasks:
+        - Explain how the first broken relationship between God and people came about.
+        - Explain the message John the Baptist preached and what it asked people to do.
+        - Suggest how the two friends can restore their relationship.
+      output: A short written explanation and suggestions.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-03-a, p6-cre-03-c, p6-cre-03-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Applies the message of repentance to restoring a relationship.
+      criteria:
+        - name: Explains the broken relationship
+          outcome: p6-cre-03-a
+          evidence: The explanation
+          further_practice: Retells the story without the need for a redeemer.
+          developing: Explains the story with the need in general terms.
+          demonstrating: Explains the broken relationship and the need for a redeemer clearly.
+        - name: Explains John's message
+          outcome: p6-cre-03-c
+          evidence: The message
+          further_practice: Gives a wrong message.
+          developing: Gives part of the message.
+          demonstrating: Explains the message and what it asked of people.
+        - name: Applies the message
+          outcome: p6-cre-03-d
+          evidence: The suggestions
+          further_practice: Gives no practical suggestion.
+          developing: Gives general suggestions.
+          demonstrating: Gives practical suggestions linked to the message.
+
+  - code: p6-cre-04
+    name: Christ is the Answer
+    strand: Christian Religious Education
+    term: 2
+    periods: 6
+    pages: 209–213
+    competency: The learner explains Christ's concern for people, the meaning and importance of prayer, repentance and forgiveness, and applies them to building healthy relationships.
+    subtopics:
+      - {code: p6-cre-04-1, name: "Christ's concern for people"}
+      - {code: p6-cre-04-2, name: "Prayer, repentance and forgiveness"}
+    outcomes:
+      - {code: p6-cre-04-a, subtopic: p6-cre-04-1, kinds: [k, u], text: "Describe incidents where Jesus showed concern for the sick, the needy and sinners."}
+      - {code: p6-cre-04-b, subtopic: p6-cre-04-2, kinds: [u], text: "Explain the meaning and importance of prayer, with Jesus as an example of a prayerful person."}
+      - {code: p6-cre-04-c, subtopic: p6-cre-04-2, kinds: [u, gs], text: "Explain the meaning and importance of repentance and forgiveness in relationships."}
+      - {code: p6-cre-04-d, subtopic: p6-cre-04-2, kinds: [v], text: "Show readiness to forgive and to ask for forgiveness."}
+    activities:
+      - Read stories of Jesus healing and helping people and retell them.
+      - Discuss when and why Jesus prayed.
+      - Role-play asking for and giving forgiveness.
+    assessment:
+      - Observe learners during role-plays.
+      - Talk with learners about why forgiveness matters.
+      - Look at learners' writing for accurate stories and explanations.
+    skills: [communication, critical-thinking]
+    values: [respect, social-harmony]
+    issues: [life-skills]
+    integration:
+      title: After the fight
+      situation: Two learners fought during games and one was hurt. The teacher wants both to settle the matter and continue as classmates.
+      support: Think about what Jesus taught and did.
+      tasks:
+        - Describe one incident where Jesus showed concern for someone in need.
+        - Explain what repentance and forgiveness mean.
+        - Write a short dialogue in which the two learners settle the matter.
+      output: A description, an explanation and a dialogue.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p6-cre-04-a, p6-cre-04-c]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Applies Jesus' teaching on forgiveness to a conflict.
+      criteria:
+        - name: Describes Christ's concern
+          outcome: p6-cre-04-a
+          evidence: The incident
+          further_practice: Gives an incorrect incident.
+          developing: Retells the incident without the concern shown.
+          demonstrating: Retells the incident and explains the concern Jesus showed.
+        - name: Applies forgiveness
+          outcome: p6-cre-04-c
+          evidence: The explanation and dialogue
+          further_practice: Shows no repentance or forgiveness.
+          developing: Shows forgiveness without explaining it.
+          demonstrating: Explains repentance and forgiveness and shows them clearly in the dialogue.
+
+  - code: p6-cre-05
+    name: Christ's Gift for the Journey
+    strand: Christian Religious Education
+    term: 2
+    periods: 5
+    pages: 214–216
+    competency: The learner explains the meaning and importance of baptism and Holy Communion and how the Holy Spirit guides Christians to overcome temptation.
+    subtopics:
+      - {code: p6-cre-05-1, name: "The sacraments of baptism and Holy Communion"}
+      - {code: p6-cre-05-2, name: "Jesus the way and the gifts of the Holy Spirit"}
+    outcomes:
+      - {code: p6-cre-05-a, subtopic: p6-cre-05-1, kinds: [k, u], text: "Explain the meaning, need and importance of baptism and Holy Communion."}
+      - {code: p6-cre-05-b, subtopic: p6-cre-05-2, kinds: [u], text: "Describe how Christians understand Jesus as the way to God."}
+      - {code: p6-cre-05-c, subtopic: p6-cre-05-2, kinds: [k, u, gs], text: "Name the gifts of the Holy Spirit and explain how the Holy Spirit helps people overcome temptation."}
+    activities:
+      - Visit a church or invite a church leader to explain the sacraments.
+      - Discuss temptations learners face and how to resist them.
+      - Make a chart of the gifts of the Holy Spirit.
+    assessment:
+      - Observe learners during discussions.
+      - Talk with learners about the meaning of each sacrament.
+      - Look at learners' charts for accuracy.
+    skills: [communication, critical-thinking]
+    values: [integrity]
+    issues: [life-skills]
+    integration:
+      title: Resisting temptation at school
+      situation: A learner finds money that a classmate dropped and is tempted to keep it.
+      support: Use what Christians believe about the Holy Spirit.
+      tasks:
+        - Name three gifts of the Holy Spirit.
+        - Explain how Christians believe the Holy Spirit helps a person resist temptation.
+        - Advise the learner on what to do, with reasons.
+      output: A short written explanation and advice.
+      materials: Bible, exercise book and pen.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-05-c]
+      skills: [critical-thinking]
+      issues: [life-skills]
+      objective: Applies Christian teaching on the Holy Spirit to resisting temptation.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Explains the Holy Spirit's help
+          outcome: p6-cre-05-c
+          evidence: The gifts and explanation
+          further_practice: Names no gift correctly.
+          developing: Names the gifts without explaining their help.
+          demonstrating: Names the gifts and explains how they help resist temptation.
+        - name: Gives sound advice
+          evidence: The advice
+          further_practice: Advises keeping the money.
+          developing: Advises returning it without reasons.
+          demonstrating: Advises returning it with clear reasons.
+
+  - code: p6-cre-06
+    name: How to Behave on the Way
+    strand: Christian Religious Education
+    term: 2
+    periods: 10
+    pages: 217–220
+    competency: The learner explains the Christian qualities that build community, the dangers of selfishness and injustice, and cares for God's creation following examples such as St Francis of Assisi.
+    subtopics:
+      - {code: p6-cre-06-1, name: "Community life and Christian qualities"}
+      - {code: p6-cre-06-2, name: "Selfishness, unselfishness and justice"}
+      - {code: p6-cre-06-3, name: "Caring for God's creation"}
+    outcomes:
+      - {code: p6-cre-06-a, subtopic: p6-cre-06-1, kinds: [k, u], text: "Describe the Christian qualities needed for true community life and the roles people play in it (John 13:34–35)."}
+      - {code: p6-cre-06-b, subtopic: p6-cre-06-2, kinds: [u], text: "Explain the results of selfishness (Genesis 4) and the benefits of unselfishness and justice (Proverbs 21–22)."}
+      - {code: p6-cre-06-c, subtopic: p6-cre-06-3, kinds: [k, u], text: "Describe how St Francis of Assisi cared for God's creation."}
+      - {code: p6-cre-06-d, subtopic: p6-cre-06-3, kinds: [s, gs, v], text: "Plan and take part in a project caring for the environment."}
+    activities:
+      - Discuss the roles of different people in the community.
+      - Role-play cases of selfishness and unselfishness.
+      - Read about St Francis of Assisi and plan an environmental project.
+    assessment:
+      - Observe learners during role-plays and the project.
+      - Talk with learners about justice in their community.
+      - Look at learners' plans for practical actions.
+    skills: [cooperation, critical-thinking, communication]
+    values: [justice, social-responsibility]
+    issues: [environment, citizenship]
+    integration:
+      title: Sharing the school borehole
+      situation: Some learners push others aside at the school borehole and waste water, while younger learners go thirsty.
+      support: Think about the qualities that build a community.
+      tasks:
+        - Explain which Christian qualities are missing and why they matter.
+        - Explain the results of selfishness using a Bible example.
+        - Write rules for fair and careful use of the borehole.
+      output: A short explanation and rules.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-06-a, p6-cre-06-b, p6-cre-06-d]
+      skills: [critical-thinking, cooperation]
+      issues: [environment, citizenship]
+      objective: Applies Christian qualities and justice to sharing a resource fairly.
+      criteria:
+        - name: Names community qualities
+          outcome: p6-cre-06-a
+          evidence: The qualities
+          further_practice: Names no relevant quality.
+          developing: Names qualities without explaining them.
+          demonstrating: Names and explains the qualities clearly.
+        - name: Explains selfishness
+          outcome: p6-cre-06-b
+          evidence: The Bible example
+          further_practice: Gives no example.
+          developing: Gives an example without linking it.
+          demonstrating: Explains the example and links it to the borehole.
+        - name: Writes fair rules
+          outcome: p6-cre-06-d
+          evidence: The rules
+          further_practice: Writes unfair or unclear rules.
+          developing: Writes fair but incomplete rules.
+          demonstrating: Writes fair, clear rules that also save water.
+
+  - code: p6-cre-07
+    name: People on the Way
+    strand: Christian Religious Education
+    term: 2
+    periods: 10
+    pages: 221–223
+    competency: The learner values the different people they meet, explains the benefits of diversity and good communication, and builds good relationships with people of other backgrounds.
+    subtopics:
+      - {code: p6-cre-07-1, name: "The people we meet and their contributions"}
+      - {code: p6-cre-07-2, name: "Diversity and good communication"}
+    outcomes:
+      - {code: p6-cre-07-a, subtopic: p6-cre-07-1, kinds: [k], text: "Identify the different people we meet and how we benefit from them."}
+      - {code: p6-cre-07-b, subtopic: p6-cre-07-2, kinds: [u], text: "Explain the value of diversity and different gifts, using 1 Corinthians 12 and Galatians 3:26–28."}
+      - {code: p6-cre-07-c, subtopic: p6-cre-07-2, kinds: [u, s, gs], text: "Explain and show how good communication improves relationships."}
+    activities:
+      - List the people learners meet each week and what they contribute.
+      - Discuss the body and its parts as a picture of different gifts.
+      - Practise good communication in pairs.
+    assessment:
+      - Observe learners as they practise communication.
+      - Talk with learners about the value of diversity.
+      - Look at learners' work for clear examples.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship, mixed-abilities]
+    integration:
+      title: A new learner from another country
+      situation: A learner from another country has joined your class and speaks little English. Some learners laugh at the way she speaks.
+      support: Use the Bible passages on diversity.
+      tasks:
+        - Explain what the Bible teaches about people of different backgrounds.
+        - Explain how the new learner and the class can benefit from each other.
+        - Suggest ways to communicate well with her.
+      output: A short written explanation and suggestions.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-07-a, p6-cre-07-b, p6-cre-07-c]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Welcomes diversity and communicates well with others.
+      criteria:
+        - name: Explains benefits of others
+          outcome: p6-cre-07-a
+          evidence: The benefits
+          further_practice: Gives no benefit.
+          developing: Gives general benefits.
+          demonstrating: Gives clear benefits for both sides.
+        - name: Explains diversity
+          outcome: p6-cre-07-b
+          evidence: The Bible teaching
+          further_practice: Gives no Bible teaching.
+          developing: Gives the teaching without linking it.
+          demonstrating: Explains the teaching and links it to the class.
+        - name: Suggests good communication
+          outcome: p6-cre-07-c
+          evidence: The suggestions
+          further_practice: Gives suggestions that would not help.
+          developing: Gives general suggestions.
+          demonstrating: Gives practical, respectful suggestions.
+
+  - code: p6-cre-08
+    name: Friends on the Way
+    strand: Christian Religious Education
+    term: 3
+    periods: 8
+    pages: 225–227
+    competency: The learner explains the meaning and importance of friendship, the qualities of a good friend shown by Jesus, and tells good advice from bad in forming and keeping friendships.
+    subtopics:
+      - {code: p6-cre-08-1, name: "Friendship and Jesus as a friend"}
+      - {code: p6-cre-08-2, name: "Good and bad advice; qualities of a marriage partner"}
+    outcomes:
+      - {code: p6-cre-08-a, subtopic: p6-cre-08-1, kinds: [k, u], text: "Explain the meaning and importance of friendship and how Jesus showed friendship to his apostles and others."}
+      - {code: p6-cre-08-b, subtopic: p6-cre-08-1, kinds: [k], text: "Outline the qualities of a good friend and how a friend should behave."}
+      - {code: p6-cre-08-c, subtopic: p6-cre-08-2, kinds: [u, gs], text: "Tell good advice from bad advice in friendship and explain how to resist bad advice."}
+      - {code: p6-cre-08-d, subtopic: p6-cre-08-2, kinds: [k], text: "List the qualities of a good marriage partner as Christians understand them."}
+    activities:
+      - Read gospel passages on Jesus and his friends and discuss them.
+      - Role-play friends giving good and bad advice.
+      - Discuss the Christian marriage vows and the qualities they describe.
+    assessment:
+      - Observe learners during role-plays.
+      - Talk with learners about how to recognise bad advice.
+      - Look at learners' lists and explanations for accuracy.
+    skills: [communication, critical-thinking]
+    values: [integrity, respect]
+    issues: [life-skills]
+    integration:
+      title: A friend's bad advice
+      situation: A friend tells you to skip school and go to a video hall, saying real friends do things together.
+      support: Use what you learnt about friendship.
+      tasks:
+        - Explain the qualities of a good friend, using Jesus' example.
+        - Explain why this is bad advice.
+        - Write how you will respond while keeping the friendship.
+      output: A short written explanation and response.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-08-a, p6-cre-08-b, p6-cre-08-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Recognises and responds to bad advice from a friend.
+      criteria:
+        - name: Explains friendship
+          outcome: p6-cre-08-a
+          evidence: Jesus' example
+          further_practice: Gives no example.
+          developing: Gives an example without explaining it.
+          demonstrating: Explains Jesus' friendship clearly.
+        - name: Describes a good friend
+          outcome: p6-cre-08-b
+          evidence: The qualities
+          further_practice: Lists unsuitable qualities.
+          developing: Lists some qualities.
+          demonstrating: Lists and explains several good qualities.
+        - name: Responds to bad advice
+          outcome: p6-cre-08-c
+          evidence: The response
+          further_practice: Accepts the advice.
+          developing: Refuses without reasons.
+          demonstrating: Refuses with reasons and keeps the friendship respectfully.
+
+  - code: p6-cre-09
+    name: Christian Involvement in the World
+    strand: Christian Religious Education
+    term: 3
+    periods: 11
+    pages: 228–231
+    competency: The learner explains how Christians and Christian organisations contribute to development and uses their own talents and good citizenship, including in elections, to improve the world.
+    subtopics:
+      - {code: p6-cre-09-1, name: "Talents, Christian organisations and development"}
+      - {code: p6-cre-09-2, name: "Good citizenship and elections"}
+    outcomes:
+      - {code: p6-cre-09-a, subtopic: p6-cre-09-1, kinds: [u], text: "Explain the role of Christians and Christian organisations in development, including education and health."}
+      - {code: p6-cre-09-b, subtopic: p6-cre-09-1, kinds: [u], text: "Explain how science and technology contribute to development."}
+      - {code: p6-cre-09-c, subtopic: p6-cre-09-2, kinds: [k, u], text: "Describe the qualities of a good citizen and the rights of voters and duties of the Electoral Commission."}
+      - {code: p6-cre-09-d, subtopic: p6-cre-09-1, kinds: [s, gs, v], text: "Use their talents to contribute to their community."}
+    activities:
+      - Find out about church-founded schools and hospitals in the area.
+      - Discuss the qualities of a good citizen.
+      - Hold a mock election.
+    assessment:
+      - Observe learners during the mock election.
+      - Talk with learners about how they can contribute.
+      - Look at learners' work for clear explanations.
+    skills: [critical-thinking, cooperation, communication]
+    values: [patriotism, social-responsibility]
+    issues: [citizenship]
+    integration:
+      title: Improving our village
+      situation: Your village has no library and many children cannot read well. The church youth group wants to help.
+      support: Think about what Christian organisations do and what learners can do.
+      tasks:
+        - Explain how Christian organisations have contributed to education and health in Uganda.
+        - Describe the qualities of a good citizen who would help.
+        - Plan how you can use your own talents to help children read.
+      output: A short report and plan.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-09-a, p6-cre-09-c, p6-cre-09-d]
+      skills: [critical-thinking, creativity]
+      issues: [citizenship]
+      objective: Plans to contribute to development as a good citizen.
+      criteria:
+        - name: Explains Christian contribution
+          outcome: p6-cre-09-a
+          evidence: The explanation
+          further_practice: Gives no contribution.
+          developing: Gives general contributions.
+          demonstrating: Explains specific contributions to education and health.
+        - name: Describes a good citizen
+          outcome: p6-cre-09-c
+          evidence: The qualities
+          further_practice: Gives unsuitable qualities.
+          developing: Gives some qualities.
+          demonstrating: Describes several qualities clearly.
+        - name: Plans to contribute
+          outcome: p6-cre-09-d
+          evidence: The plan
+          further_practice: Gives a plan that is not possible.
+          developing: Gives a general plan.
+          demonstrating: Gives a practical plan using their talents.
+
+  - code: p6-cre-10
+    name: Happiness on the Way to Arrival
+    strand: Christian Religious Education
+    term: 3
+    periods: 12
+    pages: 232–234
+    competency: The learner explains Christian beliefs about the sources of happiness and hope, life, death and heaven, and how giving and receiving bring happiness.
+    subtopics:
+      - {code: p6-cre-10-1, name: "God as the source of happiness; giving and receiving"}
+      - {code: p6-cre-10-2, name: "Life, death and heaven"}
+    outcomes:
+      - {code: p6-cre-10-a, subtopic: p6-cre-10-1, kinds: [u], text: "Explain how Christians see God as the source of happiness."}
+      - {code: p6-cre-10-b, subtopic: p6-cre-10-1, kinds: [u, gs], text: "Describe how giving and receiving bring happiness."}
+      - {code: p6-cre-10-c, subtopic: p6-cre-10-2, kinds: [k, u], text: "Explain Jesus' teaching about death and the Christian belief about heaven."}
+      - {code: p6-cre-10-d, subtopic: p6-cre-10-2, kinds: [k], text: "List causes of suffering and ways Christians find hope in it."}
+    activities:
+      - Discuss what makes people truly happy.
+      - Plan an act of giving for the class.
+      - Read passages on heaven and discuss them.
+    assessment:
+      - Observe learners during the act of giving.
+      - Talk with learners about how giving brings happiness.
+      - Look at learners' explanations for accuracy.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility, respect]
+    issues: [life-skills]
+    integration:
+      title: A giving day
+      situation: Your class wants to hold a giving day for children at a nearby home for the elderly or a children's home.
+      support: Gifts can be time, songs or things you make.
+      tasks:
+        - Explain why Christians believe giving brings happiness.
+        - Plan what the class will give and how.
+        - Write how the giving day could bring hope to the people you visit.
+      output: A short explanation and plan.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-cre-10-a, p6-cre-10-b]
+      skills: [creativity, communication]
+      issues: [life-skills]
+      objective: Plans giving that brings happiness to others.
+      criteria:
+        - name: Explains happiness
+          outcome: p6-cre-10-a
+          evidence: The explanation
+          further_practice: Gives no reason.
+          developing: Gives a general reason.
+          demonstrating: Explains clearly with Christian teaching.
+        - name: Plans giving
+          outcome: p6-cre-10-b
+          evidence: The plan
+          further_practice: Gives a plan that is not possible.
+          developing: Gives a general plan.
+          demonstrating: Gives a practical plan that would bring happiness.
+
+  # Part II: Islamic Religious Education
+  - code: p6-ire-01
+    name: Surat Al-Fiil
+    strand: Islamic Religious Education
+    term: 1
+    periods: 7
+    pages: 241–244
+    competency: The learner recites Surat Al-Fiil, explains its meaning and the story of Abraha, and relates its message about God's protection and security to daily life.
+    subtopics:
+      - {code: p6-ire-01-1, name: "Recitation and meaning of Surat Al-Fiil (Chapter 105)"}
+    outcomes:
+      - {code: p6-ire-01-a, subtopic: p6-ire-01-1, kinds: [k], text: "Recite Surat Al-Fiil and give its meaning."}
+      - {code: p6-ire-01-b, subtopic: p6-ire-01-1, kinds: [k, u], text: "Narrate the story of Abraha and the year of the elephant."}
+      - {code: p6-ire-01-c, subtopic: p6-ire-01-1, kinds: [u, gs], text: "Relate the message of the Surah to security and respect for holy places today."}
+    activities:
+      - Recite the Surah with a sheikh or teacher.
+      - Tell the story of Abraha in groups.
+      - Discuss how the story relates to protecting places of worship.
+    assessment:
+      - Observe learners as they recite.
+      - Talk with learners about the lesson of the story.
+      - Look at learners' written meanings.
+    skills: [communication, critical-thinking]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Protecting places of worship
+      situation: A mosque and a church in your town were vandalised. People are angry and some want revenge.
+      support: Use the lesson of Surat Al-Fiil.
+      tasks:
+        - Narrate the story of Abraha briefly.
+        - Explain the lesson of the Surah.
+        - Suggest how the community can respond peacefully.
+      output: A short written explanation and suggestions.
+      materials: Qur'an, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-ire-01-b, p6-ire-01-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Applies the lesson of Surat Al-Fiil to a peaceful response.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Narrates the story
+          outcome: p6-ire-01-b
+          evidence: The story
+          further_practice: Narrates with major errors.
+          developing: Narrates the main events.
+          demonstrating: Narrates the story accurately and in order.
+        - name: Applies the lesson
+          outcome: p6-ire-01-c
+          evidence: The suggestions
+          further_practice: Gives no lesson.
+          developing: Gives a lesson without practical suggestions.
+          demonstrating: Explains the lesson and gives peaceful, practical suggestions.
+
+  - code: p6-ire-02
+    name: The Power of God
+    strand: Islamic Religious Education
+    term: 1
+    periods: 5
+    pages: 245–247
+    competency: The learner explains God's mastery over creation and the belief in divine decree, and uses phrases of gratitude and patience in the right situations.
+    subtopics:
+      - {code: p6-ire-02-1, name: "God's mastery over creatures"}
+      - {code: p6-ire-02-2, name: "Divine decree and predestination"}
+    outcomes:
+      - {code: p6-ire-02-a, subtopic: p6-ire-02-1, kinds: [k, u], text: "Explain God's power and control over the universe and creatures."}
+      - {code: p6-ire-02-b, subtopic: p6-ire-02-2, kinds: [u, gs], text: "Explain belief in divine decree and predestination and its relevance to daily life."}
+      - {code: p6-ire-02-c, subtopic: p6-ire-02-2, kinds: [k, s], text: "Give the meaning of Al-Hamdu Lillah and Inna Lillahi wa Inna ilaihi Raji'un and the occasions on which they are said."}
+    activities:
+      - Discuss God's creation using a chart of creatures.
+      - Discuss how belief in divine decree helps people face good and bad events.
+      - Role-play occasions for saying each phrase.
+    assessment:
+      - Observe learners during the role-play.
+      - Talk with learners about divine decree.
+      - Look at learners' explanations.
+    skills: [critical-thinking, communication]
+    values: [honesty]
+    issues: [life-skills]
+    integration:
+      title: Good news and bad news
+      situation: In one week, a learner passes an exam well and loses a grandparent.
+      support: Use the phrases you learnt.
+      tasks:
+        - Say which phrase a Muslim would say on each occasion and what it means.
+        - Explain how belief in divine decree can help the learner.
+      output: A short written explanation.
+      materials: Exercise book and pen.
+      minutes: 30
+      evidence: [written_report]
+      outcomes: [p6-ire-02-b, p6-ire-02-c]
+      skills: [critical-thinking]
+      issues: [life-skills]
+      objective: Applies belief in divine decree to life's events.
+      criteria:
+        - name: Uses the phrases
+          outcome: p6-ire-02-c
+          evidence: The phrases and meanings
+          further_practice: Matches the phrases to the wrong occasions.
+          developing: Matches one phrase correctly.
+          demonstrating: Matches both phrases and gives their meanings.
+        - name: Explains divine decree
+          outcome: p6-ire-02-b
+          evidence: The explanation
+          further_practice: Gives no explanation.
+          developing: Explains in general terms.
+          demonstrating: Explains clearly how it helps in good and bad times.
+
+  - code: p6-ire-03
+    name: Difference between Zakah and Sadaqah
+    strand: Islamic Religious Education
+    term: 1
+    periods: 3
+    pages: 248–250
+    competency: The learner tells Zakah from Sadaqah and explains the value of charity and generosity in society.
+    subtopics:
+      - {code: p6-ire-03-1, name: "Zakah and Sadaqah"}
+    outcomes:
+      - {code: p6-ire-03-a, subtopic: p6-ire-03-1, kinds: [k], text: "Define Sadaqah and give the differences between Zakah and Sadaqah."}
+      - {code: p6-ire-03-b, subtopic: p6-ire-03-1, kinds: [u, gs], text: "Explain the relevance of Sadaqah to daily life and society."}
+    activities:
+      - Make a chart of the differences between Zakah and Sadaqah.
+      - Discuss acts of charity learners can do.
+    assessment:
+      - Talk with learners about the differences.
+      - Look at learners' charts for accuracy.
+    skills: [critical-thinking]
+    values: [social-responsibility]
+    issues: [socio-economic]
+    integration:
+      title: Helping a classmate
+      situation: A classmate has no school shoes and is often sent home.
+      support: Think about what learners can give.
+      tasks:
+        - Explain whether helping the classmate would be Zakah or Sadaqah and why.
+        - Suggest ways the class can help with Sadaqah.
+      output: A short written explanation and suggestions.
+      materials: Exercise book and pen.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-ire-03-a, p6-ire-03-b]
+      skills: [critical-thinking]
+      issues: [socio-economic]
+      objective: Applies the teaching on Sadaqah to helping someone.
+      teacher_notes: Do not identify any real learner.
+      criteria:
+        - name: Tells Zakah from Sadaqah
+          outcome: p6-ire-03-a
+          evidence: The explanation
+          further_practice: Confuses the two.
+          developing: Gives one difference.
+          demonstrating: Gives clear differences and classifies the help correctly.
+        - name: Suggests charity
+          outcome: p6-ire-03-b
+          evidence: The suggestions
+          further_practice: Gives no practical suggestion.
+          developing: Gives general suggestions.
+          demonstrating: Gives practical, respectful suggestions.
+
+  - code: p6-ire-04
+    name: Road Usage and Enjoining Others to Do Good
+    strand: Islamic Religious Education
+    term: 1
+    periods: 8
+    pages: 251–254
+    competency: The learner narrates and explains a Hadith on road usage and enjoining good, uses roads responsibly and guides others to do good.
+    subtopics:
+      - {code: p6-ire-04-1, name: "Hadith on road usage and enjoining good"}
+    outcomes:
+      - {code: p6-ire-04-a, subtopic: p6-ire-04-1, kinds: [k], text: "Narrate a Hadith concerning road usage and enjoining others to do good and give its meaning."}
+      - {code: p6-ire-04-b, subtopic: p6-ire-04-1, kinds: [u, gs], text: "Outline the lessons of the Hadith for safe, considerate road use."}
+      - {code: p6-ire-04-c, subtopic: p6-ire-04-1, kinds: [s, v], text: "Share useful information and guide others to do good."}
+    activities:
+      - Write the Hadith and discuss its meaning.
+      - Make rules for using the road considerately.
+      - Role-play guiding a friend to do good.
+    assessment:
+      - Observe learners during role-play.
+      - Talk with learners about the lessons of the Hadith.
+      - Look at learners' rules.
+    skills: [communication, cooperation]
+    values: [social-responsibility, respect]
+    issues: [life-skills, health]
+    integration:
+      title: Keeping the road outside school safe
+      situation: Boda-boda riders park on the footpath outside school and young learners walk on the road.
+      support: Use the Hadith you studied.
+      tasks:
+        - Give the meaning of the Hadith.
+        - Explain what the Hadith teaches about using the road.
+        - Write a polite message to the riders and to the learners.
+      output: The meaning, an explanation and two messages.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-ire-04-a, p6-ire-04-b]
+      skills: [communication]
+      issues: [life-skills]
+      objective: Applies the Hadith to safe and considerate road use.
+      criteria:
+        - name: Gives the Hadith's meaning
+          outcome: p6-ire-04-a
+          evidence: The meaning
+          further_practice: Gives a wrong meaning.
+          developing: Gives part of the meaning.
+          demonstrating: Gives the correct meaning.
+        - name: Applies the lessons
+          outcome: p6-ire-04-b
+          evidence: The explanation and messages
+          further_practice: Does not link the Hadith to the road.
+          developing: Links the Hadith with weak messages.
+          demonstrating: Links the Hadith clearly and writes polite, useful messages.
+
+  - code: p6-ire-05
+    name: Introduction of Islam in Uganda
+    strand: Islamic Religious Education
+    term: 1
+    periods: 5
+    pages: 255–257
+    competency: The learner gives an account of how Arab traders brought Islam to Uganda in the nineteenth century and explains its relevance today.
+    subtopics:
+      - {code: p6-ire-05-1, name: "The coming of the Arabs and Islam to Uganda"}
+    outcomes:
+      - {code: p6-ire-05-a, subtopic: p6-ire-05-1, kinds: [k], text: "Give reasons for the coming of the Arabs to East Africa and Uganda."}
+      - {code: p6-ire-05-b, subtopic: p6-ire-05-1, kinds: [u], text: "Explain the circumstances in which Islam was introduced to Uganda in 1844."}
+      - {code: p6-ire-05-c, subtopic: p6-ire-05-1, kinds: [u, gs], text: "Explain the relevance of the introduction of Islam to Uganda today."}
+    activities:
+      - Trace Arab trade routes on a map.
+      - Act out the meeting at Kabaka Suuna's court.
+      - Discuss the contributions of Islam to Uganda.
+    assessment:
+      - Observe learners during map work.
+      - Talk with learners about the circumstances.
+      - Look at learners' accounts for accuracy.
+    skills: [communication, critical-thinking]
+    values: [respect, patriotism]
+    issues: [citizenship]
+    integration:
+      title: A history display
+      situation: The school is preparing a history day on how religions came to Uganda. Your group covers Islam.
+      support: Use a map of East Africa.
+      tasks:
+        - Show the Arab trade routes to Uganda on a map.
+        - Write an account of how Islam was introduced to Uganda.
+        - Explain one way it is relevant to Uganda today.
+      output: A map and a short account.
+      materials: Map, paper and markers.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p6-ire-05-a, p6-ire-05-b, p6-ire-05-c]
+      skills: [communication]
+      issues: [citizenship]
+      objective: Explains how Islam came to Uganda.
+      criteria:
+        - name: Explains the Arabs' coming
+          outcome: p6-ire-05-a
+          evidence: The map and reasons
+          further_practice: Gives no reason.
+          developing: Gives one reason.
+          demonstrating: Shows the routes and gives several reasons.
+        - name: Gives an account
+          outcome: p6-ire-05-b
+          evidence: The account
+          further_practice: Gives an account with major errors.
+          developing: Gives the main events.
+          demonstrating: Gives an accurate account in order.
+        - name: Explains relevance
+          outcome: p6-ire-05-c
+          evidence: The relevance
+          further_practice: Gives none.
+          developing: Gives general relevance.
+          demonstrating: Explains clear relevance today.
+
+  - code: p6-ire-06
+    name: Unity of God (Surat Al-Baqarah 163–164 and 255–258)
+    strand: Islamic Religious Education
+    term: 2
+    periods: 8
+    pages: 259–262
+    competency: The learner recites and explains chosen verses of Surat Al-Baqarah, including Ayat Al-Kursi, and explains how the unity of God leads to the unity of humanity.
+    subtopics:
+      - {code: p6-ire-06-1, name: "Verses 163–164"}
+      - {code: p6-ire-06-2, name: "Ayat Al-Kursi, verses 255–258"}
+    outcomes:
+      - {code: p6-ire-06-a, subtopic: p6-ire-06-1, kinds: [k], text: "Recite verses 163–164 and 255–258 of Surat Al-Baqarah."}
+      - {code: p6-ire-06-b, subtopic: p6-ire-06-2, kinds: [k, u], text: "Explain the meaning of the verses, including the signs of God in nature."}
+      - {code: p6-ire-06-c, subtopic: p6-ire-06-1, kinds: [u, gs], text: "Explain how the unity of God leads to the unity of humanity."}
+    activities:
+      - Recite the verses with a sheikh or teacher.
+      - Use a chart of natural creatures to discuss the signs in verse 164.
+      - Discuss how people can live in unity.
+    assessment:
+      - Observe learners as they recite.
+      - Talk with learners about the meaning of the verses.
+      - Look at learners' explanations.
+    skills: [communication, critical-thinking]
+    values: [social-harmony, respect]
+    issues: [citizenship]
+    integration:
+      title: Unity in the class
+      situation: Learners in your class have started forming groups by tribe and refuse to work together.
+      support: Use the verses you studied.
+      tasks:
+        - Give the meaning of verses 163–164.
+        - Explain how belief in one God should unite people.
+        - Suggest how the class can work together.
+      output: A short explanation and suggestions.
+      materials: Qur'an, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-ire-06-b, p6-ire-06-c]
+      skills: [critical-thinking, cooperation]
+      issues: [citizenship]
+      objective: Applies the unity of God to unity in the class.
+      criteria:
+        - name: Explains the verses
+          outcome: p6-ire-06-b
+          evidence: The meaning
+          further_practice: Gives a wrong meaning.
+          developing: Gives part of the meaning.
+          demonstrating: Gives the correct meaning.
+        - name: Applies unity
+          outcome: p6-ire-06-c
+          evidence: The explanation and suggestions
+          further_practice: Does not link the verses to unity.
+          developing: Links them with general suggestions.
+          demonstrating: Links them clearly with practical suggestions.
+
+  - code: p6-ire-07
+    name: Kufr and Shirk
+    strand: Islamic Religious Education
+    term: 2
+    periods: 7
+    pages: 263–265
+    competency: The learner defines Kufr and Shirk, explains the origin and types of Shirk and recognises Shirk acts in daily life.
+    subtopics:
+      - {code: p6-ire-07-1, name: "Kufr and Shirk: meaning, origin and types"}
+    outcomes:
+      - {code: p6-ire-07-a, subtopic: p6-ire-07-1, kinds: [k], text: "Define Kufr and Shirk and give examples."}
+      - {code: p6-ire-07-b, subtopic: p6-ire-07-1, kinds: [k, u], text: "Explain the origin of Shirk and its major and minor types, including Riya."}
+      - {code: p6-ire-07-c, subtopic: p6-ire-07-1, kinds: [u, gs], text: "Identify Shirk acts in daily life and explain why Islam forbids them."}
+    activities:
+      - Make a chart of the types of Shirk.
+      - Discuss examples of showing off (Riya) in daily life.
+    assessment:
+      - Talk with learners about the types of Shirk.
+      - Look at learners' charts for accuracy.
+    skills: [critical-thinking]
+    values: [integrity]
+    issues: [life-skills]
+    integration:
+      title: Showing off
+      situation: A learner gives charity only when others are watching and boasts about it.
+      support: Use what you learnt about Riya.
+      tasks:
+        - Explain what Riya is and which type of Shirk it is.
+        - Explain why Islam discourages it.
+      output: A short written explanation.
+      materials: Exercise book and pen.
+      minutes: 30
+      evidence: [written_report]
+      outcomes: [p6-ire-07-b, p6-ire-07-c]
+      skills: [critical-thinking]
+      issues: [life-skills]
+      objective: Recognises a form of Shirk in daily life.
+      criteria:
+        - name: Explains the types
+          outcome: p6-ire-07-b
+          evidence: The type
+          further_practice: Gives the wrong type.
+          developing: Names the type without explaining it.
+          demonstrating: Names and explains the type correctly.
+        - name: Applies to daily life
+          outcome: p6-ire-07-c
+          evidence: The explanation
+          further_practice: Gives no reason.
+          developing: Gives a general reason.
+          demonstrating: Explains clearly why it is discouraged.
+
+  - code: p6-ire-08
+    name: Recipients of Zakah
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 266–268
+    competency: The learner names the eight categories of people who receive Zakah, explains why each qualifies and how Zakah promotes the welfare of the needy.
+    subtopics:
+      - {code: p6-ire-08-1, name: "The eight recipients of Zakah"}
+    outcomes:
+      - {code: p6-ire-08-a, subtopic: p6-ire-08-1, kinds: [k], text: "Name the eight categories of recipients of Zakah."}
+      - {code: p6-ire-08-b, subtopic: p6-ire-08-1, kinds: [u, gs], text: "Justify the categories and explain the relevance of Zakah to solving economic problems."}
+    activities:
+      - Make a chart of the eight categories.
+      - Discuss case studies of people in need and which category they belong to.
+    assessment:
+      - Talk with learners about why each category qualifies.
+      - Look at learners' charts.
+    skills: [critical-thinking]
+    values: [social-responsibility, justice]
+    issues: [socio-economic]
+    integration:
+      title: Sharing the Zakah fund
+      situation: The mosque committee has a Zakah fund and five people have asked for help.
+      support: Your teacher will describe the five people.
+      tasks:
+        - Decide which of the people qualify for Zakah and their category.
+        - Explain your decisions.
+      output: A short written decision with reasons.
+      materials: Exercise book and pen.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-ire-08-a, p6-ire-08-b]
+      skills: [critical-thinking]
+      issues: [socio-economic]
+      objective: Applies the categories of Zakah fairly.
+      criteria:
+        - name: Uses the categories
+          outcome: p6-ire-08-a
+          evidence: The categories given
+          further_practice: Gives wrong categories.
+          developing: Gives most categories correctly.
+          demonstrating: Gives every category correctly.
+        - name: Justifies decisions
+          outcome: p6-ire-08-b
+          evidence: The reasons
+          further_practice: Gives no reasons.
+          developing: Gives general reasons.
+          demonstrating: Gives clear, fair reasons.
+
+  - code: p6-ire-09
+    name: Hygiene
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 269–271
+    competency: The learner explains Islamic teaching on hygiene, describes personal and public hygiene and practises good hygiene in daily life.
+    subtopics:
+      - {code: p6-ire-09-1, name: "Hadith on hygiene and personal hygiene"}
+    outcomes:
+      - {code: p6-ire-09-a, subtopic: p6-ire-09-1, kinds: [k], text: "Give a Hadith on hygiene and its meaning."}
+      - {code: p6-ire-09-b, subtopic: p6-ire-09-1, kinds: [k, u], text: "Explain forms of hygiene, the materials used for personal hygiene and the effects of poor hygiene."}
+      - {code: p6-ire-09-c, subtopic: p6-ire-09-1, kinds: [s, v], text: "Practise good personal and public hygiene."}
+    activities:
+      - Discuss the Hadith and how ablution promotes cleanliness.
+      - Display materials used for personal hygiene.
+      - Clean the classroom and compound.
+    assessment:
+      - Observe learners during cleaning.
+      - Talk with learners about the effects of poor hygiene.
+      - Look at learners' written work.
+    skills: [cooperation]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A cleaner dormitory
+      situation: Learners in a boarding section complain of bad smells and skin diseases.
+      support: Use the Hadith you studied.
+      tasks:
+        - Give the meaning of the Hadith on hygiene.
+        - Explain the effects of poor hygiene in the dormitory.
+        - Write a hygiene plan for the dormitory.
+      output: A short explanation and hygiene plan.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-ire-09-a, p6-ire-09-b]
+      skills: [critical-thinking]
+      issues: [health]
+      objective: Applies Islamic teaching on hygiene to a real problem.
+      criteria:
+        - name: Gives the Hadith
+          outcome: p6-ire-09-a
+          evidence: The meaning
+          further_practice: Gives a wrong meaning.
+          developing: Gives part of the meaning.
+          demonstrating: Gives the correct meaning.
+        - name: Plans hygiene
+          outcome: p6-ire-09-b
+          evidence: The effects and plan
+          further_practice: Gives an impractical plan.
+          developing: Gives a practical but general plan.
+          demonstrating: Explains the effects and gives a practical, detailed plan.
+
+  - code: p6-ire-10
+    name: Spread of Islam Outside Buganda
+    strand: Islamic Religious Education
+    term: 2
+    periods: 3
+    pages: 272–274
+    competency: The learner explains how Islam spread outside Buganda, the colonial policy towards Islam and the impact of Islam on Ugandan culture.
+    subtopics:
+      - {code: p6-ire-10-1, name: "Spread outside Buganda and colonial policy"}
+    outcomes:
+      - {code: p6-ire-10-a, subtopic: p6-ire-10-1, kinds: [k, u], text: "Explain how Islam spread outside Buganda and the colonial policy towards Islam."}
+      - {code: p6-ire-10-b, subtopic: p6-ire-10-1, kinds: [u], text: "Explain the impact of Islam on Ugandan culture."}
+    activities:
+      - Trace the spread of Islam on a map of Uganda.
+      - Discuss examples of Islamic influence on dress, food and language.
+    assessment:
+      - Talk with learners about colonial policy.
+      - Look at learners' maps and notes.
+    skills: [communication]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: Islam in our region
+      situation: A visitor asks how Islam came to your region of Uganda.
+      support: Use a map of Uganda.
+      tasks:
+        - Explain how Islam spread outside Buganda.
+        - Give two ways Islam has influenced Ugandan culture.
+      output: A short written explanation.
+      materials: Map and exercise book.
+      minutes: 30
+      evidence: [written_report]
+      outcomes: [p6-ire-10-a, p6-ire-10-b]
+      skills: [communication]
+      issues: [citizenship]
+      objective: Explains the spread and impact of Islam in Uganda.
+      criteria:
+        - name: Explains the spread
+          outcome: p6-ire-10-a
+          evidence: The explanation
+          further_practice: Gives major errors.
+          developing: Gives the main points.
+          demonstrating: Explains the spread and colonial policy accurately.
+        - name: Explains the impact
+          outcome: p6-ire-10-b
+          evidence: The examples
+          further_practice: Gives no example.
+          developing: Gives one example.
+          demonstrating: Gives two clear examples.
+
+  - code: p6-ire-11
+    name: Surat Al-Kafirun
+    strand: Islamic Religious Education
+    term: 3
+    periods: 6
+    pages: 276–277
+    competency: The learner recites Surat Al-Kafirun, explains its meaning about freedom of worship, and relates amicably with people of other faiths.
+    subtopics:
+      - {code: p6-ire-11-1, name: "Recitation and meaning of Surat Al-Kafirun"}
+    outcomes:
+      - {code: p6-ire-11-a, subtopic: p6-ire-11-1, kinds: [k], text: "Recite Surat Al-Kafirun and give its meaning."}
+      - {code: p6-ire-11-b, subtopic: p6-ire-11-1, kinds: [u, gs], text: "Explain how the Surah teaches freedom of worship and living peacefully with others."}
+    activities:
+      - Recite and memorise the Surah.
+      - Discuss how people of different faiths live together.
+    assessment:
+      - Observe learners as they recite.
+      - Talk with learners about freedom of worship.
+    skills: [communication]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Neighbours of different faiths
+      situation: Your neighbours belong to another faith and invite your family to a celebration.
+      support: Use the Surah you studied.
+      tasks:
+        - Give the meaning of Surat Al-Kafirun.
+        - Explain how the Surah guides relationships with people of other faiths.
+      output: A short written explanation.
+      materials: Qur'an and exercise book.
+      minutes: 30
+      evidence: [written_report]
+      outcomes: [p6-ire-11-a, p6-ire-11-b]
+      skills: [critical-thinking]
+      issues: [citizenship]
+      objective: Applies the Surah to living peacefully with others.
+      criteria:
+        - name: Gives the meaning
+          outcome: p6-ire-11-a
+          evidence: The meaning
+          further_practice: Gives a wrong meaning.
+          developing: Gives part of the meaning.
+          demonstrating: Gives the correct meaning.
+        - name: Applies the Surah
+          outcome: p6-ire-11-b
+          evidence: The explanation
+          further_practice: Does not link the Surah to relationships.
+          developing: Links it in general terms.
+          demonstrating: Explains clearly how it guides respectful relationships.
+
+  - code: p6-ire-12
+    name: Worship
+    strand: Islamic Religious Education
+    term: 3
+    periods: 3
+    pages: 278–280
+    competency: The learner defines worship, explains its forms and how Islam is a complete way of life.
+    subtopics:
+      - {code: p6-ire-12-1, name: "Meaning and forms of worship"}
+    outcomes:
+      - {code: p6-ire-12-a, subtopic: p6-ire-12-1, kinds: [k], text: "Define worship (Ibadah) and give its forms."}
+      - {code: p6-ire-12-b, subtopic: p6-ire-12-1, kinds: [u, gs], text: "Explain how Islam is a complete way of life, including the role of intention (Niyya)."}
+    activities:
+      - Make a chart of the forms of worship.
+      - Discuss how daily activities become worship through good intention.
+    assessment:
+      - Talk with learners about the forms of worship.
+      - Look at learners' charts.
+    skills: [critical-thinking]
+    values: [integrity]
+    issues: [life-skills]
+    integration:
+      title: Worship in everyday life
+      situation: A friend says worship only happens in the mosque.
+      support: Use what you learnt about Ibadah.
+      tasks:
+        - Give the forms of worship.
+        - Explain how everyday activities such as studying or helping parents can be worship.
+      output: A short written explanation.
+      materials: Exercise book and pen.
+      minutes: 30
+      evidence: [written_report]
+      outcomes: [p6-ire-12-a, p6-ire-12-b]
+      skills: [critical-thinking]
+      issues: [life-skills]
+      objective: Explains worship as a complete way of life.
+      criteria:
+        - name: Gives forms of worship
+          outcome: p6-ire-12-a
+          evidence: The forms
+          further_practice: Gives no correct form.
+          developing: Gives some forms.
+          demonstrating: Gives the forms correctly.
+        - name: Explains a complete way of life
+          outcome: p6-ire-12-b
+          evidence: The explanation
+          further_practice: Gives no explanation.
+          developing: Explains in general terms.
+          demonstrating: Explains clearly with the role of intention.
+
+  - code: p6-ire-13
+    name: Ratio of Zakah
+    strand: Islamic Religious Education
+    term: 3
+    periods: 4
+    pages: 281–283
+    competency: The learner defines Nisaab and calculates the Zakah due on different items using the correct ratios.
+    subtopics:
+      - {code: p6-ire-13-1, name: "Nisaab and the ratios of Zakah"}
+    outcomes:
+      - {code: p6-ire-13-a, subtopic: p6-ire-13-1, kinds: [k], text: "Define Nisaab and state it for different items."}
+      - {code: p6-ire-13-b, subtopic: p6-ire-13-1, kinds: [s, gs], text: "Calculate the Zakah due on money, crops and livestock using the correct percentages."}
+    activities:
+      - Read a chart of Nisaab and ratios.
+      - Calculate Zakah for example families in a quiz.
+    assessment:
+      - Observe learners during the quiz.
+      - Look at learners' calculations for accuracy.
+    skills: [critical-thinking, mathematics-ict]
+    values: [honesty, justice]
+    issues: [socio-economic]
+    integration:
+      title: Calculating a family's Zakah
+      situation: A farmer has savings above Nisaab and a harvest of maize. He asks you to work out the Zakah due.
+      support: Use the ratios chart your teacher gives.
+      tasks:
+        - Check whether each item reaches Nisaab.
+        - Calculate the Zakah due on each item.
+      output: Your calculations.
+      materials: Ratios chart and exercise book.
+      minutes: 30
+      evidence: [data_calculations]
+      outcomes: [p6-ire-13-a, p6-ire-13-b]
+      skills: [critical-thinking]
+      issues: [socio-economic]
+      objective: Calculates Zakah correctly.
+      criteria:
+        - name: Applies Nisaab
+          outcome: p6-ire-13-a
+          evidence: The Nisaab check
+          further_practice: Ignores Nisaab.
+          developing: Checks some items.
+          demonstrating: Checks every item correctly.
+        - name: Calculates Zakah
+          outcome: p6-ire-13-b
+          evidence: The calculations
+          further_practice: Uses wrong ratios.
+          developing: Calculates with errors.
+          demonstrating: Calculates every amount correctly.
+
+  - code: p6-ire-14
+    name: Uprightness and Adolescence
+    strand: Islamic Religious Education
+    term: 3
+    periods: 10
+    pages: 284–286
+    competency: The learner explains a Hadith on uprightness and adolescence, the signs of adolescence and the qualities of an upright young person, and makes responsible choices.
+    subtopics:
+      - {code: p6-ire-14-1, name: "Hadith on uprightness and adolescence"}
+      - {code: p6-ire-14-2, name: "Adolescence and what adolescents value"}
+    outcomes:
+      - {code: p6-ire-14-a, subtopic: p6-ire-14-1, kinds: [k], text: "Narrate a Hadith on uprightness and adolescence and give its meaning."}
+      - {code: p6-ire-14-b, subtopic: p6-ire-14-2, kinds: [k, u], text: "Define adolescence and explain its signs."}
+      - {code: p6-ire-14-c, subtopic: p6-ire-14-2, kinds: [u, gs], text: "Describe the qualities of an upright person, including respect for elders and loyalty."}
+    activities:
+      - Discuss the Hadith with an imam or teacher.
+      - Discuss the changes of adolescence in separate groups.
+      - Role-play respecting elders and resisting peer pressure.
+    assessment:
+      - Observe learners during role-play.
+      - Talk with learners about uprightness.
+      - Look at learners' written work.
+    skills: [communication, critical-thinking]
+    values: [integrity, respect]
+    issues: [life-skills, health]
+    integration:
+      title: Growing up upright
+      situation: A P6 learner has started disrespecting parents and following older youths who skip prayers and school.
+      support: Use the Hadith you studied.
+      tasks:
+        - Give the meaning of the Hadith on uprightness.
+        - Explain the qualities of an upright adolescent.
+        - Advise the learner, with reasons.
+      output: A short written explanation and advice.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-ire-14-a, p6-ire-14-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Applies the Hadith on uprightness to a young person's choices.
+      criteria:
+        - name: Gives the Hadith
+          outcome: p6-ire-14-a
+          evidence: The meaning
+          further_practice: Gives a wrong meaning.
+          developing: Gives part of the meaning.
+          demonstrating: Gives the correct meaning.
+        - name: Describes uprightness
+          outcome: p6-ire-14-c
+          evidence: The qualities and advice
+          further_practice: Gives no relevant quality.
+          developing: Gives qualities with general advice.
+          demonstrating: Gives clear qualities and practical advice.
+
+  - code: p6-ire-15
+    name: Islam in Buganda
+    strand: Islamic Religious Education
+    term: 3
+    periods: 8
+    pages: 287–289
+    competency: The learner describes Muteesa I's role in the spread of Islam, the golden era of Islam in Buganda and the causes and effects of the religious wars.
+    subtopics:
+      - {code: p6-ire-15-1, name: "Muteesa I and the golden era of Islam"}
+      - {code: p6-ire-15-2, name: "Religious wars in Buganda"}
+    outcomes:
+      - {code: p6-ire-15-a, subtopic: p6-ire-15-1, kinds: [k, u], text: "Describe the role of Muteesa I in the spread of Islam and the golden era of Islam in Buganda."}
+      - {code: p6-ire-15-b, subtopic: p6-ire-15-2, kinds: [u], text: "Explain the causes and effects of the religious wars in Buganda."}
+      - {code: p6-ire-15-c, subtopic: p6-ire-15-2, kinds: [gs, v], text: "Explain lessons the wars teach about religious tolerance today."}
+    activities:
+      - Draw a timeline of Islam in Buganda.
+      - Dramatise Muteesa I welcoming the Arabs.
+      - Discuss the lessons of the religious wars.
+    assessment:
+      - Observe learners during dramatisation.
+      - Talk with learners about the causes of the wars.
+      - Look at learners' timelines.
+    skills: [critical-thinking, communication]
+    values: [social-harmony, respect]
+    issues: [citizenship]
+    integration:
+      title: Lessons from history
+      situation: Religious leaders in your district are planning an interfaith peace day and ask learners to explain lessons from history.
+      support: Use what you learnt about the religious wars.
+      tasks:
+        - Describe the role of Muteesa I in the spread of Islam.
+        - Explain the causes and effects of the religious wars.
+        - Write a message for the peace day.
+      output: A short written explanation and a message.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p6-ire-15-a, p6-ire-15-b]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Draws lessons for peace from Buganda's history.
+      criteria:
+        - name: Describes Muteesa I's role
+          outcome: p6-ire-15-a
+          evidence: The description
+          further_practice: Gives major errors.
+          developing: Gives the main points.
+          demonstrating: Describes the role accurately.
+        - name: Explains the wars
+          outcome: p6-ire-15-b
+          evidence: The causes, effects and message
+          further_practice: Gives causes only.
+          developing: Gives causes and some effects.
+          demonstrating: Explains causes and effects and draws a clear lesson.
+
+projects:
+  - code: p6-re-project-1
+    title: Caring for people who suffer in our community
+    type: community
+    problem: Some people in the community suffer from sickness, poverty or loneliness. Plan and carry out a project that cares for them, following Christian teaching on suffering and community life.
+    background: Christians are called to share in the suffering of others and to build community through love, justice and unselfishness.
+    delivers: A survey of needs, a project plan, a record of the care given and a reflection.
+    materials: Exercise books and items the class collects.
+    weeks: 3
+    objectives:
+      - Find out, with adults, who in the community needs care.
+      - Plan how the class can help.
+      - Carry out the plan and record it.
+      - Reflect on what was learnt.
+    safety: Visit people only with teachers or parents and with permission.
+    reflection: How did caring for others change how you think about suffering and community?
+    topics: [p6-cre-02, p6-cre-06]
+    outcomes: [p6-cre-02-a, p6-cre-02-d, p6-cre-06-a]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [health, citizenship]
+    objective: Plans and carries out care for people who suffer.
+    teacher_notes: The project is part of the Christian Religious Education strand. Assess the work, never the learner's faith.
+    milestones:
+      - {title: "Find the need", description: "Find out who needs care and why.", evidence: research_notes}
+      - {title: "Plan", description: "Write the plan.", evidence: design_description}
+      - {title: "Care", description: "Carry out the plan and record it.", evidence: observation_records}
+      - {title: "Reflect", description: "Write and share the reflection.", evidence: progress_report}
+    criteria:
+      - name: Explains the suffering
+        outcome: p6-cre-02-a
+        evidence: The survey
+        further_practice: Gives no causes.
+        developing: Gives some causes.
+        demonstrating: Explains the forms and causes of suffering clearly.
+      - name: Plans care
+        outcome: p6-cre-02-d
+        evidence: The plan and record
+        further_practice: Gives a plan that is not carried out.
+        developing: Carries out part of the plan.
+        demonstrating: Carries out a practical plan and records it.
+      - name: Builds community
+        outcome: p6-cre-06-a
+        evidence: The plan
+        further_practice: Shows no community quality.
+        developing: Names community qualities.
+        demonstrating: Shows clearly how the project builds community.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt.
+
+  - code: p6-re-project-2
+    title: A hygiene and charity drive for the community
+    type: community
+    problem: Poor hygiene and poverty cause disease and hardship in the community. Plan a drive that promotes hygiene and collects Sadaqah for families in need, following Islamic teaching.
+    background: Islam teaches that cleanliness is part of faith and that Sadaqah and Zakah care for the needy.
+    delivers: A hygiene campaign, a record of Sadaqah collected and given, and a report.
+    materials: Soap, basins, manila paper and items collected.
+    weeks: 3
+    objectives:
+      - Plan a hygiene campaign using the Hadith on hygiene.
+      - Organise a Sadaqah collection for needy families.
+      - Carry out the drive and record it.
+      - Report to the mosque committee or school.
+    safety: Work with adults and handle money only through a teacher.
+    reflection: How did the drive help the community, and what did you learn about cleanliness and charity?
+    topics: [p6-ire-03, p6-ire-09]
+    outcomes: [p6-ire-03-a, p6-ire-03-b, p6-ire-09-b]
+    skills: [cooperation, communication]
+    issues: [health, socio-economic]
+    objective: Promotes hygiene and charity in the community.
+    teacher_notes: The project is part of the Islamic Religious Education strand. Assess the work, never the learner's faith.
+    milestones:
+      - {title: "Plan", description: "Plan the campaign and collection.", evidence: design_description}
+      - {title: "Campaign", description: "Carry out the hygiene campaign.", evidence: observation_records}
+      - {title: "Collect and give", description: "Collect and give Sadaqah and record it.", evidence: data_calculations}
+      - {title: "Report", description: "Write the report.", evidence: progress_report}
+    criteria:
+      - name: Explains Sadaqah
+        outcome: p6-ire-03-a
+        evidence: The plan
+        further_practice: Confuses Sadaqah with Zakah.
+        developing: Explains Sadaqah in general terms.
+        demonstrating: Explains Sadaqah clearly and how it differs from Zakah.
+      - name: Organises charity
+        outcome: p6-ire-03-b
+        evidence: The collection record
+        further_practice: Keeps no record.
+        developing: Keeps an incomplete record.
+        demonstrating: Keeps a clear, honest record of what was given.
+      - name: Promotes hygiene
+        outcome: p6-ire-09-b
+        evidence: The campaign
+        further_practice: Gives unclear messages.
+        developing: Gives clear but general messages.
+        demonstrating: Explains the effects of poor hygiene and practical remedies clearly.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt.

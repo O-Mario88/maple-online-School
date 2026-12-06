@@ -1,0 +1,555 @@
+# P6 English: Maple's competency-based adaptation of the NCDC Primary Six English Language syllabus
+# (Primary Six Curriculum, Set One, 2010, pp. 1–42). Every topic, subtopic and language item of the book is kept in
+# its term with its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P6
+subject: English
+source: ncdc-p6-set-one-2010
+
+topics:
+  - code: p6-eng-01
+    name: Safety on the Road
+    term: 1
+    periods: 36
+    pages: 13–16
+    competency: The learner talks, reads and writes about using the road safely and the dangers on it, using the Highway Code and accurate language to give and follow advice that keeps people safe.
+    subtopics:
+      - {code: p6-eng-01-1, name: "Using the road safely"}
+      - {code: p6-eng-01-2, name: "Traffic dangers"}
+    outcomes:
+      - {code: p6-eng-01-a, subtopic: p6-eng-01-1, kinds: [k, s], text: "Use the vocabulary of road safety (pedestrian, zebra-crossing, cyclist, signal, seat belt, helmet, black spot) correctly in speech and writing."}
+      - {code: p6-eng-01-b, subtopic: p6-eng-01-1, kinds: [s], text: "Pronounce and write words with the sounds 'l' and 'r' correctly, such as light and right, crowd and cloud."}
+      - {code: p6-eng-01-c, subtopic: p6-eng-01-1, kinds: [s, u], text: "Describe how to use the road safely with adjectives, adverbs and the structures must, should not and mustn't … unless."}
+      - {code: p6-eng-01-d, subtopic: p6-eng-01-2, kinds: [u, s], text: "Explain the causes of road accidents and the Highway Code using because, so … that and first … next … then."}
+      - {code: p6-eng-01-e, subtopic: p6-eng-01-2, kinds: [s], text: "Read texts about road safety and dangers and answer questions about them."}
+      - {code: p6-eng-01-f, subtopic: p6-eng-01-2, kinds: [s, v], text: "Write stories, poems and compositions that encourage safe and responsible behaviour on the road."}
+    activities:
+      - Study pictures of road scenes and describe what is happening and who is safe or in danger.
+      - Practise minimal pairs with 'l' and 'r' in a listening and spelling game.
+      - Role-play crossing the road on a model road marked in the school compound, giving instructions with first, next and then.
+      - Discuss the role of the traffic police and the Highway Code with a resource person or from a text.
+      - Write and recite a poem or short story about keeping safe on the road.
+    assessment:
+      - Observe learners during the role-play, noting the instructions and structures they use.
+      - Talk with learners about the causes of accidents they read about and how each could be avoided.
+      - Look at learners' stories and compositions for organisation, vocabulary, spelling and joining words.
+    skills: [communication, critical-thinking, cooperation]
+    values: [social-responsibility, respect]
+    issues: [life-skills, health]
+    integration:
+      title: A road safety campaign for younger learners
+      situation: Several P2 learners have been seen crossing the busy road outside school without looking. The head teacher asks P6 to run a short road safety campaign for the lower classes.
+      support: Your campaign must be in simple English that a P2 learner can follow.
+      tasks:
+        - List the dangers on the road near the school and their causes.
+        - Write five safety rules using must, should not and mustn't … unless.
+        - Write step-by-step instructions for crossing the road, using first, next and then.
+        - Make a poster with a short poem or slogan.
+        - Present your campaign to a lower class.
+      output: A poster, the safety rules and instructions, and notes for your presentation.
+      materials: Manila paper, markers and pictures of the road.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [p6-eng-01-c, p6-eng-01-d, p6-eng-01-f]
+      skills: [communication, creativity]
+      issues: [life-skills, health]
+      objective: Uses accurate language to teach younger learners how to use the road safely.
+      teacher_notes: Groups may share one poster, but each learner writes their own rules and instructions.
+      criteria:
+        - name: Gives safety rules
+          outcome: p6-eng-01-c
+          evidence: The safety rules
+          further_practice: Writes rules that are unclear or use the structures wrongly.
+          developing: Writes clear rules with some errors in the structures.
+          demonstrating: Writes clear, correct rules using the structures accurately.
+        - name: Explains dangers and steps
+          outcome: p6-eng-01-d
+          evidence: The list of dangers and the crossing instructions
+          further_practice: Lists dangers without causes or steps out of order.
+          developing: Gives causes and steps with some gaps.
+          demonstrating: Explains causes clearly and gives steps in the correct order.
+        - name: Writes to persuade
+          outcome: p6-eng-01-f
+          evidence: The poster and poem or slogan
+          further_practice: Writes a message that is hard to follow.
+          developing: Writes a clear message with spelling errors.
+          demonstrating: Writes a clear, correct and memorable message that encourages safe behaviour.
+        - name: Presents to the class
+          evidence: The presentation
+          further_practice: Reads the poster without speaking to the audience.
+          developing: Presents audibly but with little confidence.
+          demonstrating: Presents clearly and confidently and answers the younger learners' questions.
+
+  - code: p6-eng-02
+    name: Debating
+    term: 1
+    periods: 24
+    pages: 17–19
+    competency: The learner takes part in debates, arguing fluently and respectfully for or against a motion, making notes and responding to others' points with appropriate language.
+    subtopics:
+      - {code: p6-eng-02-1, name: "Roles and language of a debate"}
+      - {code: p6-eng-02-2, name: "Arguing a motion"}
+    outcomes:
+      - {code: p6-eng-02-a, subtopic: p6-eng-02-1, kinds: [k], text: "Use the vocabulary of debating (motion, proposer, opposer, point of order, point of information, chairperson, time keeper) correctly."}
+      - {code: p6-eng-02-b, subtopic: p6-eng-02-1, kinds: [s], text: "Report what speakers said in direct and indirect speech."}
+      - {code: p6-eng-02-c, subtopic: p6-eng-02-2, kinds: [u, s], text: "Interpret a motion and write points for or against it."}
+      - {code: p6-eng-02-d, subtopic: p6-eng-02-2, kinds: [s, gs], text: "Argue points fluently and respond to others using even though, although and if … would."}
+      - {code: p6-eng-02-e, subtopic: p6-eng-02-2, kinds: [s], text: "Make notes during a debate."}
+      - {code: p6-eng-02-f, subtopic: p6-eng-02-2, kinds: [v], text: "Respect views different from their own when responding in a debate."}
+    activities:
+      - Learn the roles in a debate and act them out in a short class debate.
+      - In groups, propose motions on school life and say whether each is clear and fair.
+      - Research a motion and write points for and against it.
+      - Hold a class debate at least once a month, with learners taking every role in turn.
+      - Report the main points of a debate in indirect speech.
+    assessment:
+      - Observe learners as they speak and respond in debates, noting fluency, audibility and respect.
+      - Talk with learners about how they chose their strongest points.
+      - Look at learners' prepared points and notes for clear, relevant arguments.
+    skills: [communication, critical-thinking, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Debating a school rule
+      situation: The school council wants to know whether learners should be allowed to bring mobile phones to school. It has asked P6 to hold a debate and send it a short report.
+      support: The motion is "Learners should be allowed to bring mobile phones to school."
+      tasks:
+        - Interpret the motion and write three points for your side.
+        - Take part in the debate in a role your teacher gives you.
+        - Make notes of the other side's main points.
+        - Write a short report to the school council, reporting the speakers' main points in indirect speech.
+      output: Your points, your notes and a report to the school council.
+      materials: Exercise book and pen.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p6-eng-02-b, p6-eng-02-c, p6-eng-02-d, p6-eng-02-e]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Argues and reports on a motion clearly and respectfully.
+      teacher_notes: Observe each learner while they speak and keep a short record.
+      criteria:
+        - name: Prepares points
+          outcome: p6-eng-02-c
+          evidence: The prepared points
+          further_practice: Writes points that do not match the motion.
+          developing: Writes relevant points with weak reasons.
+          demonstrating: Writes clear, relevant points with good reasons.
+        - name: Argues and responds
+          outcome: p6-eng-02-d
+          evidence: The debate
+          further_practice: Reads points without responding to others.
+          developing: Argues audibly and responds to some points.
+          demonstrating: Argues fluently and responds to others using the structures well.
+        - name: Makes notes
+          outcome: p6-eng-02-e
+          evidence: The notes of the other side
+          further_practice: Writes very few notes.
+          developing: Notes some of the main points.
+          demonstrating: Notes the main points clearly and briefly.
+        - name: Reports the debate
+          outcome: p6-eng-02-b
+          evidence: The report to the school council
+          further_practice: Copies speakers' words without changing them.
+          developing: Reports in indirect speech with some errors.
+          demonstrating: Reports the main points accurately in indirect speech.
+
+  - code: p6-eng-03
+    name: Family Relationships
+    term: 2
+    periods: 24
+    pages: 21–24
+    competency: The learner describes family relationships accurately, reads and draws family trees, and writes about family life, showing care for family members and knowing how to stay safe and seek help.
+    subtopics:
+      - {code: p6-eng-03-1, name: "Family members and relationships"}
+      - {code: p6-eng-03-2, name: "Family size and family life"}
+    outcomes:
+      - {code: p6-eng-03-a, subtopic: p6-eng-03-1, kinds: [k, s], text: "Use the vocabulary of family relationships (niece, nephew, cousin, in-law, step-parent, half-brother, twins) correctly."}
+      - {code: p6-eng-03-b, subtopic: p6-eng-03-1, kinds: [s, u], text: "Draw and interpret family trees and explain relationships between members."}
+      - {code: p6-eng-03-c, subtopic: p6-eng-03-1, kinds: [s], text: "Use the structures rather … than, too … to, just, such … that and is … but … is correctly."}
+      - {code: p6-eng-03-d, subtopic: p6-eng-03-2, kinds: [u], text: "Explain the advantages and disadvantages of large and small families and of densely and scarcely populated areas."}
+      - {code: p6-eng-03-e, subtopic: p6-eng-03-2, kinds: [s], text: "Read stories and passages on family life and write compositions on family relationships."}
+      - {code: p6-eng-03-f, subtopic: p6-eng-03-2, kinds: [u, v], text: "Describe how children can keep themselves safe from abuse and whom they can tell when they feel unsafe."}
+    activities:
+      - Talk about the relationships in your family and ask and answer questions about them.
+      - Draw your family tree and explain it to a partner.
+      - Act out dialogues between family members.
+      - Read population maps and charts and discuss densely and scarcely populated areas.
+      - Write and recite poems on family life.
+    assessment:
+      - Observe learners as they explain their family trees.
+      - Talk with learners about the benefits of planned families and how children can stay safe.
+      - Look at learners' compositions for vocabulary, structures and organisation.
+    skills: [communication, critical-thinking]
+    values: [respect, social-responsibility]
+    issues: [life-skills, health]
+    integration:
+      title: Introducing my family to a new pen pal
+      situation: A new pen pal from another country has asked you to describe your family and family life in Uganda.
+      support: You may describe your own family or a family you make up. You do not need to share anything private.
+      tasks:
+        - Draw a family tree of three generations.
+        - Write sentences explaining at least six relationships in the tree.
+        - Write a letter describing the family, using at least three of the structures you learnt.
+        - Say in your letter whether you think a small or large family is better and why.
+      output: A family tree and a letter to your pen pal.
+      materials: Paper, pencil and ruler.
+      minutes: 60
+      evidence: [written_report]
+      outcomes: [p6-eng-03-a, p6-eng-03-b, p6-eng-03-c, p6-eng-03-d]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Describes family relationships in a family tree and a letter.
+      teacher_notes: Let learners choose a made-up family. Handle questions on abuse with care and privately, as some learners may be affected.
+      criteria:
+        - name: Uses family vocabulary
+          outcome: p6-eng-03-a
+          evidence: The sentences about relationships
+          further_practice: Uses family words wrongly.
+          developing: Uses most family words correctly.
+          demonstrating: Uses family words accurately and widely.
+        - name: Draws and explains the tree
+          outcome: p6-eng-03-b
+          evidence: The family tree
+          further_practice: Draws a tree that does not show generations.
+          developing: Draws a clear tree with some wrong links.
+          demonstrating: Draws a clear three-generation tree and explains it correctly.
+        - name: Uses structures
+          outcome: p6-eng-03-c
+          evidence: The letter
+          further_practice: Uses no taught structure correctly.
+          developing: Uses one or two structures correctly.
+          demonstrating: Uses three or more structures correctly.
+        - name: Gives an opinion on family size
+          outcome: p6-eng-03-d
+          evidence: The opinion in the letter
+          further_practice: Gives an opinion without reasons.
+          developing: Gives a reason that is general.
+          demonstrating: Gives a clear opinion with good reasons.
+
+  - code: p6-eng-04
+    name: Occupations
+    term: 2
+    periods: 36
+    pages: 25–33
+    competency: The learner talks, reads and writes about carpentry, tailoring, baking and keeping animals, describing tools and processes accurately and showing respect for work and care for animals.
+    subtopics:
+      - {code: p6-eng-04-1, name: "Carpentry"}
+      - {code: p6-eng-04-2, name: "Tailoring"}
+      - {code: p6-eng-04-3, name: "Baking"}
+      - {code: p6-eng-04-4, name: "Keeping animals"}
+    outcomes:
+      - {code: p6-eng-04-a, subtopic: p6-eng-04-1, kinds: [k, s], text: "Name carpentry tools and describe how wooden objects are made, using used for and the passive voice."}
+      - {code: p6-eng-04-b, subtopic: p6-eng-04-2, kinds: [k, s], text: "Describe tailoring tools and processes using as soon as, immediately and prefer … to."}
+      - {code: p6-eng-04-c, subtopic: p6-eng-04-3, kinds: [u, s], text: "Read and write recipes and explain the steps of baking, using the to-infinitive and neither … nor."}
+      - {code: p6-eng-04-d, subtopic: p6-eng-04-4, kinds: [u, s], text: "Explain good ways of caring for animals using should, should not, not only … but also and if … would."}
+      - {code: p6-eng-04-e, subtopic: p6-eng-04-1, kinds: [s, gs], text: "Write advertisements and texts about local trades and their products."}
+      - {code: p6-eng-04-f, subtopic: p6-eng-04-4, kinds: [v], text: "Show respect for people's work and kindness to animals."}
+    activities:
+      - Visit a carpentry or tailoring workshop or bakery, or invite a resource person, and talk about the work.
+      - Name and describe tools using real objects or pictures, and change sentences from active to passive.
+      - Arrange jumbled sentences into a story about making a piece of furniture.
+      - Read and compose recipes and act out dialogues in a bakery.
+      - Role-play caring for animals and write messages against cruelty to animals.
+    assessment:
+      - Observe learners during dialogues and role-plays.
+      - Talk with learners about the processes they describe and the reasons for caring for animals.
+      - Look at learners' recipes, advertisements and compositions for accurate vocabulary and structures.
+    skills: [communication, creativity, critical-thinking]
+    values: [respect, hard-work]
+    issues: [socio-economic, environment]
+    integration:
+      title: A careers day at school
+      situation: Your school is holding a careers day. Local carpenters, tailors, bakers and animal keepers will set up stalls, and P6 learners must prepare information for visitors.
+      support: Your group is given one occupation.
+      tasks:
+        - Write a list of tools for your occupation and what each is used for.
+        - Write the steps of making one product, in the passive voice where it fits.
+        - Write an advertisement for the product.
+        - If your occupation is keeping animals, write rules for caring for the animals instead of an advertisement.
+        - Present your stall to visitors.
+      output: A list of tools, the steps of making a product, and an advertisement or rules.
+      materials: Manila paper, markers and real tools or pictures.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [p6-eng-04-a, p6-eng-04-c, p6-eng-04-d, p6-eng-04-e]
+      skills: [communication, creativity]
+      issues: [socio-economic]
+      objective: Describes an occupation's tools and processes and writes to market its products.
+      teacher_notes: Groups present together, but each learner writes their own steps and advertisement or rules.
+      criteria:
+        - name: Describes tools
+          outcome: p6-eng-04-a
+          evidence: The list of tools
+          further_practice: Names tools without saying their use.
+          developing: Names and describes most tools correctly.
+          demonstrating: Names and describes the tools accurately using used for.
+        - name: Describes a process
+          outcome: p6-eng-04-c
+          evidence: The steps of making a product
+          further_practice: Gives steps out of order.
+          developing: Gives steps in order with language errors.
+          demonstrating: Gives clear steps in order with correct structures.
+        - name: Explains care for animals
+          outcome: p6-eng-04-d
+          evidence: The rules for caring for animals or the advice given at the stall
+          further_practice: Gives no care advice.
+          developing: Gives some good advice with errors in the structures.
+          demonstrating: Gives clear care advice using should, should not and not only … but also correctly.
+        - name: Writes an advertisement
+          outcome: p6-eng-04-e
+          evidence: The advertisement or rules
+          further_practice: Writes a message that is unclear.
+          developing: Writes a clear message with errors.
+          demonstrating: Writes a clear, persuasive and correct message.
+
+  - code: p6-eng-05
+    name: Hotels
+    term: 3
+    periods: 35
+    pages: 35–38
+    competency: The learner uses polite and appropriate language for hotel and restaurant services, reads and writes menus and advertisements, and behaves courteously in such places.
+    subtopics:
+      - {code: p6-eng-05-1, name: "Hotel services"}
+      - {code: p6-eng-05-2, name: "Menus and table manners"}
+    outcomes:
+      - {code: p6-eng-05-a, subtopic: p6-eng-05-1, kinds: [k], text: "Use the vocabulary of hotels and restaurants (reception, check in, booking, menu, bill, cutlery, waiter, chef) correctly."}
+      - {code: p6-eng-05-b, subtopic: p6-eng-05-1, kinds: [s, v], text: "Make polite requests and offers using May I …?, Could you …? and may."}
+      - {code: p6-eng-05-c, subtopic: p6-eng-05-2, kinds: [s], text: "Read, interpret and write simple menus for their locality."}
+      - {code: p6-eng-05-d, subtopic: p6-eng-05-2, kinds: [u], text: "Explain the difference between a hotel, a restaurant and a local eating place."}
+      - {code: p6-eng-05-e, subtopic: p6-eng-05-1, kinds: [s, gs], text: "Write advertisements and guided compositions about hotels using adjectives and no sooner … than."}
+    activities:
+      - Visit a hotel or invite a resource person to talk about hotel work.
+      - Act out dialogues at a hotel reception and in a restaurant.
+      - Read menus and order meals politely in pairs.
+      - Write a menu for a local eating place.
+      - Write an advertisement for a hotel.
+    assessment:
+      - Observe learners during role-plays, noting polite language and table manners.
+      - Talk with learners about how hotels, restaurants and eating places differ.
+      - Look at learners' menus and advertisements for vocabulary, adjectives and spelling.
+    skills: [communication, creativity, cooperation]
+    values: [respect]
+    issues: [socio-economic]
+    integration:
+      title: Opening a school canteen
+      situation: The school plans to open a small canteen on sports day and wants P6 to prepare its menu, advertise it and train learners to serve customers politely.
+      support: The canteen will serve breakfast and lunch.
+      tasks:
+        - Write a menu with prices for breakfast and lunch using local foods.
+        - Write an advertisement for the canteen.
+        - Write and act out a dialogue between a waiter and a customer.
+        - Write three rules of good table manners for customers.
+      output: A menu, an advertisement, a written dialogue and the rules.
+      materials: Manila paper and markers.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [p6-eng-05-a, p6-eng-05-b, p6-eng-05-c, p6-eng-05-e]
+      skills: [communication, creativity]
+      issues: [socio-economic]
+      objective: Uses polite language and writes menus and advertisements for a service.
+      criteria:
+        - name: Uses hotel vocabulary
+          outcome: p6-eng-05-a
+          evidence: The dialogue and menu
+          further_practice: Uses few hotel words or uses them wrongly.
+          developing: Uses many hotel words correctly.
+          demonstrating: Uses hotel words accurately and naturally.
+        - name: Makes polite requests
+          outcome: p6-eng-05-b
+          evidence: The dialogue
+          further_practice: Gives orders instead of requests.
+          developing: Makes some polite requests.
+          demonstrating: Makes polite requests and offers throughout.
+        - name: Writes a menu
+          outcome: p6-eng-05-c
+          evidence: The menu
+          further_practice: Lists food without meals or prices.
+          developing: Writes a clear menu with some errors.
+          demonstrating: Writes a clear, well-organised and correct menu.
+        - name: Writes an advertisement
+          outcome: p6-eng-05-e
+          evidence: The advertisement
+          further_practice: Writes a message with no detail.
+          developing: Writes a clear advertisement with few adjectives.
+          demonstrating: Writes a persuasive advertisement with well-chosen adjectives.
+
+  - code: p6-eng-06
+    name: Using a Dictionary
+    term: 3
+    periods: 25
+    pages: 39–42
+    competency: The learner uses a dictionary and a thesaurus with ease to find the meaning, spelling, pronunciation and alternatives of words, and uses them to improve their own speaking and writing.
+    subtopics:
+      - {code: p6-eng-06-1, name: "Alphabetical order and guide words"}
+      - {code: p6-eng-06-2, name: "Meanings, sounds and the thesaurus"}
+    outcomes:
+      - {code: p6-eng-06-a, subtopic: p6-eng-06-1, kinds: [s], text: "Arrange words in alphabetical order and use guide words to find a word quickly."}
+      - {code: p6-eng-06-b, subtopic: p6-eng-06-2, kinds: [k, s], text: "Find the meaning, pronunciation, abbreviations and labels of words in a dictionary."}
+      - {code: p6-eng-06-c, subtopic: p6-eng-06-2, kinds: [s], text: "Use a thesaurus to choose words with similar and opposite meanings."}
+      - {code: p6-eng-06-d, subtopic: p6-eng-06-2, kinds: [s], text: "Pronounce words with similar sounds correctly and use similes, opposites and superlatives."}
+      - {code: p6-eng-06-e, subtopic: p6-eng-06-1, kinds: [u, gs], text: "Explain how a dictionary helps them learn, using not only … but also, whenever and as … as."}
+    activities:
+      - Race in groups to find words using guide words.
+      - Arrange lists of words in alphabetical order.
+      - Look up words and read their meanings and pronunciations aloud.
+      - Replace words in a paragraph with better words from a thesaurus.
+      - Complete similes and opposites in a word game.
+    assessment:
+      - Observe learners as they use guide words to find words.
+      - Talk with learners about how they chose a better word from the thesaurus.
+      - Look at learners' work for correct order, meanings and spelling.
+    skills: [communication, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Making a word bank for the class
+      situation: P5 learners often ask what words in their readers mean. Your class will make a word bank to help them.
+      support: Choose ten difficult words from a P5 reader.
+      tasks:
+        - Arrange the ten words in alphabetical order.
+        - Find each word's meaning and pronunciation in a dictionary.
+        - Give a word with a similar meaning and an opposite for each, using a thesaurus.
+        - Write a sentence with each word.
+        - Write a note to P5 explaining how to use a dictionary.
+      output: A word bank of ten words and a note to P5.
+      materials: Dictionary, thesaurus and a P5 reader.
+      minutes: 60
+      evidence: [written_report]
+      outcomes: [p6-eng-06-a, p6-eng-06-b, p6-eng-06-c, p6-eng-06-e]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses a dictionary and thesaurus to make a word bank for younger learners.
+      criteria:
+        - name: Orders the words
+          outcome: p6-eng-06-a
+          evidence: The word bank order
+          further_practice: Orders by the first letter only.
+          developing: Orders most words correctly.
+          demonstrating: Orders every word correctly, including words with the same first letters.
+        - name: Finds meanings
+          outcome: p6-eng-06-b
+          evidence: The meanings and pronunciations
+          further_practice: Copies a wrong meaning.
+          developing: Finds most meanings correctly.
+          demonstrating: Finds every meaning and pronunciation correctly.
+        - name: Uses the thesaurus
+          outcome: p6-eng-06-c
+          evidence: The similar and opposite words
+          further_practice: Gives words that do not match.
+          developing: Gives most similar and opposite words correctly.
+          demonstrating: Gives suitable similar and opposite words for every word.
+        - name: Explains dictionary use
+          outcome: p6-eng-06-e
+          evidence: The note to P5
+          further_practice: Gives no clear steps.
+          developing: Explains some steps.
+          demonstrating: Explains clearly how to use a dictionary, using the structures correctly.
+
+projects:
+  - code: p6-eng-project-1
+    title: A class magazine on occupations in our community
+    type: research
+    problem: Many learners know little about the work people do in their community. Produce a class magazine that describes local occupations and their products.
+    background: Magazines inform readers through interviews, articles and advertisements written in clear English.
+    delivers: A magazine with an interview report, an article on how a product is made, an advertisement and a short poem, each learner writing their own pages.
+    materials: Exercise books, paper, markers and a stapler.
+    weeks: 4
+    objectives:
+      - Interview a worker in the community about their occupation.
+      - Report the interview in indirect speech.
+      - Describe how a product is made using the passive voice.
+      - Write an advertisement and a poem about the occupation.
+    safety: Interview people only with permission and with an adult present.
+    reflection: What did you learn about the people who work in your community, and how did your English help you share it?
+    topics: [p6-eng-02, p6-eng-04]
+    outcomes: [p6-eng-02-b, p6-eng-04-a, p6-eng-04-e]
+    skills: [communication, creativity, cooperation]
+    issues: [socio-economic]
+    objective: Researches and writes about local occupations for a class magazine.
+    teacher_notes: Each learner writes their own pages; the class puts them together.
+    milestones:
+      - {title: "Plan the interview", description: "Write questions for a worker in your community.", evidence: research_notes}
+      - {title: "Interview and report", description: "Interview the worker and report it in indirect speech.", evidence: progress_report}
+      - {title: "Write the pages", description: "Write the article, advertisement and poem.", evidence: design_description}
+      - {title: "Share the magazine", description: "Put the magazine together and present it.", evidence: presentation_notes}
+    criteria:
+      - name: Reports the interview
+        outcome: p6-eng-02-b
+        evidence: The interview report
+        further_practice: Copies the worker's words without changing them.
+        developing: Reports in indirect speech with errors.
+        demonstrating: Reports the interview accurately in indirect speech.
+      - name: Describes the work
+        outcome: p6-eng-04-a
+        evidence: The article
+        further_practice: Lists tools without describing the process.
+        developing: Describes the process with some errors.
+        demonstrating: Describes the tools and process clearly using the passive voice.
+      - name: Writes to market
+        outcome: p6-eng-04-e
+        evidence: The advertisement and poem
+        further_practice: Writes an unclear message.
+        developing: Writes a clear message with errors.
+        demonstrating: Writes a persuasive, correct advertisement and a fitting poem.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt and how English helped them share it.
+
+  - code: p6-eng-project-2
+    title: A road safety and debate week
+    type: community
+    problem: Road accidents involving learners worry parents. Organise a week of activities that raise awareness of road safety, ending with a debate for the school.
+    background: Campaigns change behaviour when the messages are clear and people discuss them.
+    delivers: Safety posters, a short survey of how learners travel to school, a debate on a road safety motion and a report to the head teacher.
+    materials: Manila paper, markers and exercise books.
+    weeks: 3
+    objectives:
+      - Survey how learners in two classes travel to school and the dangers they meet.
+      - Make posters with safety rules.
+      - Prepare and hold a debate on a road safety motion.
+      - Report the week to the head teacher.
+    safety: Carry out all activities inside the school compound.
+    reflection: How did your campaign help other learners, and what would you do differently?
+    topics: [p6-eng-01, p6-eng-02]
+    outcomes: [p6-eng-01-d, p6-eng-01-f, p6-eng-02-c, p6-eng-02-d]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [life-skills, health]
+    objective: Leads a road safety campaign and debate for the school.
+    milestones:
+      - {title: "Survey", description: "Ask learners how they travel to school and what dangers they meet.", evidence: research_notes}
+      - {title: "Posters", description: "Make posters with clear safety rules.", evidence: design_description}
+      - {title: "Debate", description: "Prepare points and hold the debate.", evidence: observation_records}
+      - {title: "Report", description: "Write a report to the head teacher.", evidence: progress_report}
+    criteria:
+      - name: Explains dangers
+        outcome: p6-eng-01-d
+        evidence: The survey report
+        further_practice: Lists dangers without causes.
+        developing: Explains some causes.
+        demonstrating: Explains the dangers and their causes clearly.
+      - name: Writes to persuade
+        outcome: p6-eng-01-f
+        evidence: The posters
+        further_practice: Writes unclear messages.
+        developing: Writes clear messages with errors.
+        demonstrating: Writes clear, correct and persuasive messages.
+      - name: Prepares the motion
+        outcome: p6-eng-02-c
+        evidence: The prepared points
+        further_practice: Writes points that do not fit the motion.
+        developing: Writes relevant points with weak reasons.
+        demonstrating: Writes relevant points with strong reasons.
+      - name: Debates
+        outcome: p6-eng-02-d
+        evidence: The debate
+        further_practice: Reads points without responding.
+        developing: Speaks audibly and responds to some points.
+        demonstrating: Argues fluently and responds respectfully to others.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what went well in general terms.
+        demonstrating: Explains the campaign's effect and what they would improve.

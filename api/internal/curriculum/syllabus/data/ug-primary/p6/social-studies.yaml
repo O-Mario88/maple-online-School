@@ -1,0 +1,449 @@
+# P6 Social Studies: Maple's competency-based adaptation of the NCDC Primary Six Social Studies syllabus
+# (Primary Six Curriculum, Set One, 2010, pp. 291–332). Every topic and subtopic of the book is kept in its term with
+# its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P6
+subject: Social Studies
+source: ncdc-p6-set-one-2010
+
+topics:
+  - code: p6-sst-01
+    name: The East African Community
+    term: 1
+    periods: 50
+    pages: 298, 304–313
+    competency: The learner explains how the East African Community was formed, collapsed and revived, describes the peoples of East Africa and how they settled, and uses this to take part in regional cooperation and community life.
+    subtopics:
+      - {code: p6-sst-01-1, name: "The East African Community, 1967–1977"}
+      - {code: p6-sst-01-2, name: "The revived East African Community"}
+      - {code: p6-sst-01-3, name: "Peoples of East Africa and their settlement"}
+      - {code: p6-sst-01-4, name: "Population of East Africa"}
+    outcomes:
+      - {code: p6-sst-01-a, subtopic: p6-sst-01-1, kinds: [k, s], text: "Locate on a map the countries that formed the first East African Community and name the personalities involved."}
+      - {code: p6-sst-01-b, subtopic: p6-sst-01-1, kinds: [u], text: "Explain the objectives and benefits of the first Community and the reasons it collapsed in 1977."}
+      - {code: p6-sst-01-c, subtopic: p6-sst-01-2, kinds: [k, u], text: "Describe the countries of the present East African Community, its objectives, benefits and symbols, and the national symbols of its members."}
+      - {code: p6-sst-01-d, subtopic: p6-sst-01-3, kinds: [k, u], text: "Describe the ethnic groups of East Africa, the cradle of its people and the contributions of visitors, including religions, to the region."}
+      - {code: p6-sst-01-e, subtopic: p6-sst-01-3, kinds: [u], text: "Compare the social, political, economic and religious organisation of East African societies long ago and today."}
+      - {code: p6-sst-01-f, subtopic: p6-sst-01-4, kinds: [u, s, gs], text: "Explain the factors that influence settlement and population distribution and density, and suggest solutions to problems of high population density."}
+      - {code: p6-sst-01-g, subtopic: p6-sst-01-2, kinds: [v], text: "Show respect for people of other ethnic groups and nations of East Africa."}
+    activities:
+      - Draw a map of East Africa showing the members of the first and present East African Community.
+      - Research the founders of the Community and present short profiles.
+      - Compare the national flags, anthems and coats of arms of member countries.
+      - Interview elders about how their community was organised long ago and compare it with today.
+      - Read population figures and maps and discuss why some areas are densely populated.
+    assessment:
+      - Observe learners during map work and group presentations.
+      - Talk with learners about why the first Community collapsed and why it was revived.
+      - Look at learners' maps, profiles and comparisons for accuracy and clear explanations.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, national-unity, social-harmony, patriotism]
+    issues: [citizenship]
+    integration:
+      title: Welcoming exchange learners from the region
+      situation: A school in another East African Community country is sending ten learners to visit your school. The head teacher asks P6 to prepare a welcome exhibition about the Community and the peoples of East Africa.
+      support: Use the current list of member countries; the Community has grown since 2010.
+      tasks:
+        - Draw a map showing the member countries of the present East African Community.
+        - Explain why the first Community collapsed and what the present Community does better.
+        - Describe three benefits of the Community to ordinary people.
+        - Display the national symbols of two member countries and the symbols of the Community.
+        - Write a welcome speech that shows respect for the visitors' country and culture.
+      output: A map, an exhibition chart and a welcome speech.
+      materials: Manila paper, atlas, markers and pictures of flags.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [p6-sst-01-b, p6-sst-01-c, p6-sst-01-g]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Explains the East African Community and welcomes visitors from the region respectfully.
+      teacher_notes: Check the Community's current membership before the lesson.
+      criteria:
+        - name: Explains the first Community
+          outcome: p6-sst-01-b
+          evidence: The explanation of the collapse
+          further_practice: Gives no reasons for the collapse.
+          developing: Gives one reason.
+          demonstrating: Explains several reasons and compares the two Communities.
+        - name: Describes the present Community
+          outcome: p6-sst-01-c
+          evidence: The map, benefits and symbols
+          further_practice: Shows the wrong members or gives no benefits.
+          developing: Shows the members and some benefits.
+          demonstrating: Shows the members correctly and explains clear benefits and symbols.
+        - name: Shows respect for others
+          outcome: p6-sst-01-g
+          evidence: The welcome speech
+          further_practice: Uses stereotypes or unkind language.
+          developing: Welcomes the visitors in general terms.
+          demonstrating: Welcomes the visitors warmly and shows respect for their culture.
+
+  - code: p6-sst-02
+    name: Major Resources of East Africa
+    term: 2
+    periods: 30
+    pages: 299, 315–319
+    competency: The learner identifies the land, mineral and water resources of East Africa, explains how people use them for income, food and tourism, and proposes ways to use them sustainably.
+    subtopics:
+      - {code: p6-sst-02-1, name: "Land: plants, animals, cultivation and tourism"}
+      - {code: p6-sst-02-2, name: "Minerals and mining"}
+      - {code: p6-sst-02-3, name: "Water, drainage and fishing"}
+    outcomes:
+      - {code: p6-sst-02-a, subtopic: p6-sst-02-1, kinds: [k, s], text: "Draw a map of East Africa showing the location of forests, game parks, cash crops and minerals."}
+      - {code: p6-sst-02-b, subtopic: p6-sst-02-1, kinds: [u], text: "Explain the importance of cash and food crops, domestic and wild animals and tourist attractions to the people of East Africa."}
+      - {code: p6-sst-02-c, subtopic: p6-sst-02-2, kinds: [k, u], text: "Describe the types of minerals, traditional and modern mining, and minerals as a source of income."}
+      - {code: p6-sst-02-d, subtopic: p6-sst-02-3, kinds: [k, u], text: "Describe the drainage of East Africa and the uses of its water."}
+      - {code: p6-sst-02-e, subtopic: p6-sst-02-3, kinds: [u, gs], text: "Explain traditional and modern fishing and fish preservation methods and suggest solutions to the problems of the fishing industry."}
+      - {code: p6-sst-02-f, subtopic: p6-sst-02-1, kinds: [u], text: "Tell export from non-export resources and explain how each benefits a country."}
+    activities:
+      - Draw and label maps of East Africa's resources.
+      - Visit a farm, market, fish landing site or tourist site, or invite a resource person.
+      - Sort resources into export and non-export.
+      - Debate whether minerals or agriculture bring more benefit to Uganda.
+    assessment:
+      - Observe learners during the field visit and debate.
+      - Talk with learners about how resources bring income to families and the country.
+      - Look at learners' maps and notes for accurate locations and explanations.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, patriotism]
+    issues: [socio-economic, environment]
+    integration:
+      title: Promoting tourism in our district
+      situation: The district tourism office wants more visitors to come to the district and asks P6 learners to make a brochure about its resources and attractions.
+      support: Include at least one natural and one human-made attraction.
+      tasks:
+        - Draw a map of the district or region showing its main resources and attractions.
+        - Describe the importance of each attraction to the people.
+        - Explain one problem facing a resource, such as overfishing or deforestation, and suggest a solution.
+        - Design the brochure.
+      output: A tourist brochure with a map.
+      materials: Paper, markers and an atlas.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-sst-02-a, p6-sst-02-b, p6-sst-02-e]
+      skills: [creativity, communication]
+      issues: [socio-economic, environment]
+      objective: Shows the value of local resources and promotes them responsibly.
+      criteria:
+        - name: Maps the resources
+          outcome: p6-sst-02-a
+          evidence: The map
+          further_practice: Draws a map without a key or with wrong locations.
+          developing: Draws a map with most locations correct.
+          demonstrating: Draws an accurate map with a clear key.
+        - name: Explains importance
+          outcome: p6-sst-02-b
+          evidence: The descriptions of attractions
+          further_practice: Names attractions without their importance.
+          developing: Gives general importance.
+          demonstrating: Explains clear benefits to the people.
+        - name: Solves a resource problem
+          outcome: p6-sst-02-e
+          evidence: The problem and solution
+          further_practice: Gives a problem without a solution.
+          developing: Gives a general solution.
+          demonstrating: Explains the problem and gives a practical solution.
+
+  - code: p6-sst-03
+    name: Transport and Communication in East Africa
+    term: 2
+    periods: 25
+    pages: 300, 320–323
+    competency: The learner compares traditional and modern means of transport and communication in East Africa, locates major transport routes and chooses suitable means for everyday needs.
+    subtopics:
+      - {code: p6-sst-03-1, name: "Traditional and modern communication"}
+      - {code: p6-sst-03-2, name: "Traditional and modern transport"}
+    outcomes:
+      - {code: p6-sst-03-a, subtopic: p6-sst-03-1, kinds: [k], text: "Define communication and name traditional and modern means of communication."}
+      - {code: p6-sst-03-b, subtopic: p6-sst-03-1, kinds: [u, gs], text: "Explain the challenges of communication and suggest solutions."}
+      - {code: p6-sst-03-c, subtopic: p6-sst-03-2, kinds: [k, s], text: "Describe traditional and modern means of transport and locate the major transport routes on a map of East Africa."}
+      - {code: p6-sst-03-d, subtopic: p6-sst-03-2, kinds: [u], text: "Compare the advantages and disadvantages of road, railway, air, water and pipeline transport."}
+      - {code: p6-sst-03-e, subtopic: p6-sst-03-1, kinds: [v], text: "Use means of communication responsibly, respecting other people's privacy."}
+    activities:
+      - Make a display of traditional means of communication such as drums and horns.
+      - List the goods transported in the community and how they are moved.
+      - Draw a map of East Africa's main roads, railways, ports and airports.
+      - Discuss how mobile phones and the internet have changed communication, and how to use them safely.
+    assessment:
+      - Observe learners during the display and discussions.
+      - Talk with learners about which means of transport suits different goods.
+      - Look at learners' maps and tables for correct routes and comparisons.
+    skills: [critical-thinking, communication]
+    values: [respect, social-responsibility]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Getting coffee to the coast
+      situation: A coffee farmers' cooperative in Uganda wants to send its coffee to Mombasa for export. It must choose how to transport the coffee and how to keep in touch with its buyers.
+      support: Use a map of East Africa.
+      tasks:
+        - Show the possible routes from Uganda to Mombasa on a map.
+        - Compare road, railway and water transport for the coffee.
+        - Recommend a means of transport, with reasons.
+        - Recommend two means of communication with the buyers and say how to use them responsibly.
+      output: A route map and a short recommendation to the cooperative.
+      materials: Atlas, paper and pencil.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-sst-03-a, p6-sst-03-c, p6-sst-03-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Chooses suitable transport and communication for a business.
+      criteria:
+        - name: Maps the routes
+          outcome: p6-sst-03-c
+          evidence: The route map
+          further_practice: Draws routes that do not reach Mombasa.
+          developing: Shows one route correctly.
+          demonstrating: Shows the routes correctly with their names.
+        - name: Compares transport
+          outcome: p6-sst-03-d
+          evidence: The comparison
+          further_practice: Lists means without advantages.
+          developing: Compares with some advantages and disadvantages.
+          demonstrating: Compares clearly and recommends with reasons.
+        - name: Recommends communication
+          outcome: p6-sst-03-a
+          evidence: The communication recommendation
+          further_practice: Names a means that does not suit the need.
+          developing: Names suitable means without reasons.
+          demonstrating: Recommends suitable means with reasons.
+
+  - code: p6-sst-04
+    name: The Road to Independence in East Africa
+    term: 3
+    periods: 40
+    pages: 301, 325–329
+    competency: The learner explains the colonial period, the struggle for independence and post-independence East Africa, and uses their rights and responsibilities to take part in democratic processes such as choosing leaders.
+    subtopics:
+      - {code: p6-sst-04-1, name: "Explorers and the colonial period"}
+      - {code: p6-sst-04-2, name: "The struggle for independence"}
+      - {code: p6-sst-04-3, name: "Post-independence East Africa"}
+      - {code: p6-sst-04-4, name: "Democracy, citizenship and elections"}
+    outcomes:
+      - {code: p6-sst-04-a, subtopic: p6-sst-04-1, kinds: [k, u], text: "Describe the explorers and colonialists who came to East Africa, their missions, settlement and administration, and their positive and negative effects."}
+      - {code: p6-sst-04-b, subtopic: p6-sst-04-2, kinds: [u], text: "Explain how Kenya, Tanganyika, Uganda, Rwanda and Burundi struggled for and gained independence."}
+      - {code: p6-sst-04-c, subtopic: p6-sst-04-3, kinds: [k, u], text: "Describe the leaders, the formation of republics and the challenges of East African countries after independence."}
+      - {code: p6-sst-04-d, subtopic: p6-sst-04-4, kinds: [k, u], text: "Explain democracy, citizenship and the basic rights and responsibilities of citizens."}
+      - {code: p6-sst-04-e, subtopic: p6-sst-04-4, kinds: [s, gs], text: "Describe the electoral process, its challenges and solutions, and take part in a fair class election."}
+      - {code: p6-sst-04-f, subtopic: p6-sst-04-4, kinds: [v], text: "Show integrity and respect for others' choices when taking part in democratic processes."}
+    activities:
+      - Draw a timeline of the colonial period and independence of East African countries.
+      - Role-play a meeting of nationalists planning for independence.
+      - Discuss the positive and negative effects of colonial rule with evidence.
+      - Hold a class or school prefect election following a fair electoral process.
+      - Make posters on the electoral process and citizens' rights and responsibilities.
+    assessment:
+      - Observe learners during the election and role-play, noting fairness and respect.
+      - Talk with learners about the rights and responsibilities of citizens.
+      - Look at learners' timelines and posters for accuracy and clear explanations.
+    skills: [critical-thinking, communication, cooperation]
+    values: [integrity, justice, patriotism, respect]
+    issues: [citizenship]
+    integration:
+      title: Electing a class council
+      situation: Your class is electing a class council for the next term. Some learners say elections are unfair because the most popular learners always win. The class teacher asks you to organise a fair election.
+      support: Follow the steps of a real electoral process.
+      tasks:
+        - Write the rights and responsibilities of voters and candidates.
+        - Draw a poster showing the steps of the electoral process.
+        - Explain two challenges of elections and how your class will avoid them.
+        - Run the election and report on how fair it was.
+      output: A poster, the rules for the election and a short report.
+      materials: Ballot papers, a box and manila paper.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p6-sst-04-d, p6-sst-04-e, p6-sst-04-f]
+      skills: [cooperation, communication]
+      issues: [citizenship]
+      objective: Organises and takes part in a fair election.
+      criteria:
+        - name: Explains rights and responsibilities
+          outcome: p6-sst-04-d
+          evidence: The rights and responsibilities
+          further_practice: Lists rights only.
+          developing: Lists rights and some responsibilities.
+          demonstrating: Explains rights and responsibilities clearly.
+        - name: Describes the electoral process
+          outcome: p6-sst-04-e
+          evidence: The poster and report
+          further_practice: Shows steps in the wrong order.
+          developing: Shows the steps with some gaps.
+          demonstrating: Shows every step correctly and explains how challenges were avoided.
+        - name: Takes part with integrity
+          outcome: p6-sst-04-f
+          evidence: The conduct during the election
+          further_practice: Disrespects others' choices.
+          developing: Takes part fairly with reminders.
+          demonstrating: Takes part fairly and respects every result.
+
+  - code: p6-sst-05
+    name: Responsible Living in the East African Environment
+    term: 3
+    periods: 15
+    pages: 302, 330–332
+    competency: The learner explains the consequences of irresponsible living in the environment and takes part in protecting it through sustainable use, conservation, waste management and responsible regulations.
+    subtopics:
+      - {code: p6-sst-05-1, name: "Environmental protection and sustainable use"}
+      - {code: p6-sst-05-2, name: "NEMA, climate change and environmental problems"}
+    outcomes:
+      - {code: p6-sst-05-a, subtopic: p6-sst-05-1, kinds: [u], text: "Describe sustainable ways of using the environment such as afforestation, good farming methods and alternative energy."}
+      - {code: p6-sst-05-b, subtopic: p6-sst-05-1, kinds: [s], text: "Manage waste by reducing, reusing and recycling at school and at home."}
+      - {code: p6-sst-05-c, subtopic: p6-sst-05-2, kinds: [k, u], text: "Explain the role of NEMA and the causes and effects of climate change."}
+      - {code: p6-sst-05-d, subtopic: p6-sst-05-2, kinds: [u], text: "Explain the consequences of irresponsible living, such as floods, landslides, desertification and pollution, and their solutions."}
+      - {code: p6-sst-05-e, subtopic: p6-sst-05-1, kinds: [s, gs, v], text: "Design rules for protecting the environment at school and take part in a tree-planting project."}
+    activities:
+      - Walk around the school and community and record signs of environmental damage.
+      - Sort waste and make useful items from recycled materials.
+      - Discuss news stories of floods, landslides and droughts.
+      - Plant and care for trees at home and school.
+    assessment:
+      - Observe learners during the walk, waste sorting and tree planting.
+      - Talk with learners about how human actions cause environmental problems.
+      - Look at learners' rules and plans for practical, responsible actions.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [social-responsibility, hard-work]
+    issues: [environment, health]
+    integration:
+      title: A greener school
+      situation: The school compound has litter, bare ground that floods in the rains and few trees. The head teacher asks P6 to draw up a plan to make the school greener.
+      support: The plan should cost little and involve every class.
+      tasks:
+        - Describe the environmental problems in the compound and their causes.
+        - Write five rules for protecting the school environment.
+        - Plan how waste will be sorted, reused and recycled.
+        - Plan a tree-planting activity and how the trees will be cared for.
+      output: A greener school plan with rules.
+      materials: Notebook, pencil and a map of the school.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p6-sst-05-b, p6-sst-05-d, p6-sst-05-e]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Plans practical ways to protect the school environment.
+      criteria:
+        - name: Explains the problems
+          outcome: p6-sst-05-d
+          evidence: The problems and causes
+          further_practice: Lists problems without causes.
+          developing: Gives some causes.
+          demonstrating: Explains the problems and their causes clearly.
+        - name: Plans waste management
+          outcome: p6-sst-05-b
+          evidence: The waste plan
+          further_practice: Plans only to burn or bury waste.
+          developing: Plans to sort waste without reuse or recycling.
+          demonstrating: Plans practical sorting, reuse and recycling.
+        - name: Designs rules and tree planting
+          outcome: p6-sst-05-e
+          evidence: The rules and tree-planting plan
+          further_practice: Writes rules that cannot be followed.
+          developing: Writes practical rules with a weak tree plan.
+          demonstrating: Writes practical rules and a clear tree-planting and care plan.
+
+projects:
+  - code: p6-sst-project-1
+    title: Our community long ago and today
+    type: research
+    problem: Young people know little about how their community was organised in the past. Research how your community's social, political, economic and religious life has changed and present it to the school.
+    background: Elders hold knowledge of the past. Comparing then and now helps us understand where we come from and what to keep.
+    delivers: Interview records, a then-and-now comparison chart, a timeline and a short presentation.
+    materials: Notebook, manila paper and markers.
+    weeks: 4
+    objectives:
+      - Prepare questions and interview two elders.
+      - Compare the community's organisation long ago and today.
+      - Make a timeline of important events in the community.
+      - Present the findings respectfully.
+    safety: Interview elders only with a parent or teacher's permission.
+    reflection: What surprised you about your community's past, and what should be kept today?
+    topics: [p6-sst-01, p6-sst-04]
+    outcomes: [p6-sst-01-d, p6-sst-01-e, p6-sst-04-a]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [citizenship]
+    objective: Researches and presents how the community has changed.
+    milestones:
+      - {title: "Prepare questions", description: "Write interview questions for elders.", evidence: research_notes}
+      - {title: "Interview", description: "Interview two elders and record their answers.", evidence: observation_records}
+      - {title: "Compare and timeline", description: "Make the comparison chart and timeline.", evidence: design_description}
+      - {title: "Present", description: "Present your findings.", evidence: presentation_notes}
+    criteria:
+      - name: Describes the people
+        outcome: p6-sst-01-d
+        evidence: The interview records
+        further_practice: Records little about the people.
+        developing: Describes the people in general terms.
+        demonstrating: Describes the people, their origins and influences clearly.
+      - name: Compares then and now
+        outcome: p6-sst-01-e
+        evidence: The comparison chart
+        further_practice: Describes only the past or only the present.
+        developing: Compares some aspects.
+        demonstrating: Compares social, political, economic and religious life clearly.
+      - name: Explains colonial effects
+        outcome: p6-sst-04-a
+        evidence: The timeline
+        further_practice: Leaves out the colonial period.
+        developing: Mentions the colonial period without effects.
+        demonstrating: Explains how the colonial period changed the community.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt and what should be kept.
+
+  - code: p6-sst-project-2
+    title: A tree-planting and waste campaign for the community
+    type: community
+    problem: Trees are being cut and waste dumped carelessly in the community. Plan and carry out a campaign that plants trees and improves waste management.
+    background: Communities protect their environment when people understand the problem and act together.
+    delivers: A survey of environmental problems, a campaign plan, a tree-planting record and a report to the local leaders.
+    materials: Tree seedlings, hoes, sacks for waste and manila paper.
+    weeks: 4
+    objectives:
+      - Survey environmental problems in the community.
+      - Plan a campaign with local leaders.
+      - Plant and care for trees and organise waste collection.
+      - Report the results to local leaders.
+    safety: Wear gloves when handling waste and work with adults.
+    reflection: How did the campaign change the community, and what did you learn about working together?
+    topics: [p6-sst-05]
+    outcomes: [p6-sst-05-a, p6-sst-05-b, p6-sst-05-d, p6-sst-05-e]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [environment]
+    objective: Leads a community campaign to protect the environment.
+    milestones:
+      - {title: "Survey", description: "Survey the environmental problems.", evidence: research_notes}
+      - {title: "Plan", description: "Write the campaign plan with local leaders.", evidence: design_description}
+      - {title: "Act", description: "Plant trees and collect waste; keep records.", evidence: observation_records}
+      - {title: "Report", description: "Report results to local leaders.", evidence: progress_report}
+    criteria:
+      - name: Explains the problems
+        outcome: p6-sst-05-d
+        evidence: The survey
+        further_practice: Lists problems without effects.
+        developing: Explains some effects.
+        demonstrating: Explains the problems, causes and effects clearly.
+      - name: Uses the environment sustainably
+        outcome: p6-sst-05-a
+        evidence: The campaign plan
+        further_practice: Plans actions that are not sustainable.
+        developing: Plans some sustainable actions.
+        demonstrating: Plans clear, sustainable actions.
+      - name: Manages waste
+        outcome: p6-sst-05-b
+        evidence: The waste records
+        further_practice: Collects waste without sorting it.
+        developing: Sorts waste with little reuse.
+        demonstrating: Sorts, reuses and recycles waste.
+      - name: Plants and cares for trees
+        outcome: p6-sst-05-e
+        evidence: The tree-planting record
+        further_practice: Plants trees without care.
+        developing: Plants and cares for trees irregularly.
+        demonstrating: Plants trees and records their care regularly.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains the campaign's effect and what they learnt about teamwork.

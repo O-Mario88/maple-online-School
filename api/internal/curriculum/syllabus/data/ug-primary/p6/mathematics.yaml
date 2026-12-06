@@ -1,0 +1,949 @@
+# P6 Mathematics: Maple's competency-based adaptation of the NCDC Primary Six Mathematics syllabus
+# (Primary Six Curriculum, Set One, 2010, pp. 143–186). Every topic and content item of the book is kept in its term
+# with the periods the book prints; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P6
+subject: Mathematics
+source: ncdc-p6-set-one-2010
+
+topics:
+  - code: p6-mtc-01
+    name: Set Concepts
+    term: 1
+    periods: 4
+    pages: 149–151
+    competency: The learner forms and compares sets, finds subsets and complements, and uses Venn diagrams and simple probability to organise information about groups in daily life.
+    subtopics:
+      - {code: p6-mtc-01-1, name: "Types of sets"}
+      - {code: p6-mtc-01-2, name: "Subsets and complements"}
+      - {code: p6-mtc-01-3, name: "Venn diagrams and probability"}
+    outcomes:
+      - {code: p6-mtc-01-a, subtopic: p6-mtc-01-1, kinds: [k, u], text: "Form equal, equivalent, unequal and universal sets and explain how they differ."}
+      - {code: p6-mtc-01-b, subtopic: p6-mtc-01-2, kinds: [s], text: "Form the subsets of a set and find how many subsets it has."}
+      - {code: p6-mtc-01-c, subtopic: p6-mtc-01-2, kinds: [u, s], text: "Find the complement of a set within a universal set and explain how the three are related."}
+      - {code: p6-mtc-01-d, subtopic: p6-mtc-01-3, kinds: [s], text: "Show and read the union and intersection of two sets on a Venn diagram."}
+      - {code: p6-mtc-01-e, subtopic: p6-mtc-01-3, kinds: [s, gs], text: "Work out simple probabilities from information shown on a Venn diagram."}
+    activities:
+      - Collect items from around the school and sort them by colour and shape, then describe the sets formed and how they relate to all the items collected.
+      - In pairs, form sets that are equal, equivalent and unequal, and explain the difference to another pair.
+      - List all the subsets of small sets and count them.
+      - Survey the class about two things (for example who has a brother and who has a sister) and show the results on a Venn diagram.
+      - Use the Venn diagram to say how likely it is that a learner picked at random is in each region.
+    assessment:
+      - Observe learners as they sort items and form sets, noting the set language they use.
+      - Talk with learners about how they decided which members belong to the complement and to each region.
+      - Look at learners' Venn diagrams and probabilities for correct regions, totals and fractions.
+    skills: [critical-thinking, creativity, communication, cooperation]
+    values: [respect, hard-work]
+    issues: [life-skills]
+    integration:
+      title: Sorting the class for clubs
+      situation: The P6 class teacher wants to know how many of the 45 learners belong to the Music Club and the Wildlife Club. 20 are in the Music Club, 18 are in the Wildlife Club and 6 are in both. The teacher wants to invite the learners who are in neither club to start a new club.
+      support: Each learner may belong to one club, both clubs or neither.
+      tasks:
+        - Show the information on a Venn diagram, including the learners in neither club.
+        - Find how many learners are in only one club and how many are in neither.
+        - Name the set of learners who will be invited to the new club as the complement of the two clubs.
+        - Find the probability that a learner picked at random is in both clubs.
+        - Write a short note to the teacher with your findings.
+      output: A labelled Venn diagram, your working and a short note to the teacher.
+      materials: Paper, pencil and ruler.
+      minutes: 50
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-01-c, p6-mtc-01-d, p6-mtc-01-e]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Uses a Venn diagram, complements and probability to answer a question about the class.
+      teacher_notes: Let learners talk about the situation in pairs before they work alone.
+      criteria:
+        - name: Shows the sets on a Venn diagram
+          outcome: p6-mtc-01-d
+          evidence: The Venn diagram
+          further_practice: Draws two circles but places the numbers in the wrong regions.
+          developing: Places most numbers correctly but leaves out the learners in neither club.
+          demonstrating: Shows every region correctly, including both and neither.
+        - name: Finds the complement
+          outcome: p6-mtc-01-c
+          evidence: The set of learners for the new club
+          further_practice: Does not identify the learners in neither club.
+          developing: Finds the number in neither club without linking it to the universal set.
+          demonstrating: Finds the complement correctly and explains it as the learners outside both clubs.
+        - name: Works out the probability
+          outcome: p6-mtc-01-e
+          evidence: The probability statement
+          further_practice: Gives a number of learners instead of a probability.
+          developing: Writes a probability with the wrong total.
+          demonstrating: Writes the probability as a fraction of the whole class.
+        - name: Explains the findings
+          evidence: The note to the teacher
+          further_practice: Gives numbers without saying what they mean.
+          developing: Explains some of the findings.
+          demonstrating: Explains every finding clearly and in order.
+
+  - code: p6-mtc-02
+    name: Whole Numbers
+    term: 1
+    periods: 5
+    pages: 152–154
+    competency: The learner reads, writes and explains whole numbers up to 9,999,999 and Roman numerals up to M, and uses them correctly in everyday counting and records.
+    subtopics:
+      - {code: p6-mtc-02-1, name: "Place values up to millions"}
+      - {code: p6-mtc-02-2, name: "Numbers in words and figures"}
+      - {code: p6-mtc-02-3, name: "Roman numerals up to M"}
+    outcomes:
+      - {code: p6-mtc-02-a, subtopic: p6-mtc-02-1, kinds: [k, s], text: "Identify the place value and value of each digit in numbers up to 9,999,999."}
+      - {code: p6-mtc-02-b, subtopic: p6-mtc-02-1, kinds: [u, s], text: "Write numbers in expanded form and explain how the expanded form relates to the number."}
+      - {code: p6-mtc-02-c, subtopic: p6-mtc-02-2, kinds: [s], text: "Read and write numbers up to 9,999,999 in words and figures."}
+      - {code: p6-mtc-02-d, subtopic: p6-mtc-02-3, kinds: [s], text: "Read and write Roman numerals up to M and change them to Hindu-Arabic numerals."}
+      - {code: p6-mtc-02-e, subtopic: p6-mtc-02-3, kinds: [k, gs], text: "Give examples of where Roman numerals are used in daily life."}
+    activities:
+      - Make an abacus with place values up to millions and read numbers shown on it.
+      - In groups, play a number quiz in which one learner reads a large number and the others write it in figures and words.
+      - Write numbers from newspapers (populations, budgets) in expanded form and in words.
+      - Find Roman numerals on clocks, books and buildings and write them as Hindu-Arabic numerals.
+    assessment:
+      - Observe learners as they read numbers from the abacus, noting place values.
+      - Talk with learners about how they changed a number into expanded form and into Roman numerals.
+      - Look at learners' written numbers for correct figures, words, commas and capital Roman letters.
+    skills: [communication, critical-thinking]
+    values: [hard-work, honesty]
+    issues: [citizenship]
+    integration:
+      title: Reading Uganda's population figures
+      situation: A district office has put up a notice with the populations of four districts, written in figures, and the year each census was held, written in Roman numerals. Many people in the village cannot read the figures and ask the P6 class for help.
+      support: The figures are all below 9,999,999.
+      tasks:
+        - Write each population in words.
+        - Give the place value and value of the underlined digit in each population.
+        - Write the largest population in expanded form.
+        - Change the census years from Roman numerals to Hindu-Arabic numerals.
+        - Prepare a simple chart the village can read.
+      output: A chart of the populations in figures and words, with the census years, and your working.
+      materials: Manila paper, markers and the notice.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-mtc-02-a, p6-mtc-02-b, p6-mtc-02-c, p6-mtc-02-d]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Reads, writes and explains large numbers and Roman numerals for the community.
+      teacher_notes: Use real figures from a newspaper or the census report where possible.
+      criteria:
+        - name: Identifies place values
+          outcome: p6-mtc-02-a
+          evidence: The place values and values of digits
+          further_practice: Confuses the place value with the value of the digit.
+          developing: Gives most place values correctly.
+          demonstrating: Gives every place value and value correctly.
+        - name: Writes expanded form
+          outcome: p6-mtc-02-b
+          evidence: The expanded form
+          further_practice: Leaves out the zeros or the place values.
+          developing: Writes the expanded form with one error.
+          demonstrating: Writes the expanded form correctly and checks it adds back to the number.
+        - name: Writes numbers in words
+          outcome: p6-mtc-02-c
+          evidence: The populations in words
+          further_practice: Writes the words in the wrong order.
+          developing: Writes most numbers in words with small spelling errors.
+          demonstrating: Writes every number in words correctly.
+        - name: Changes Roman numerals
+          outcome: p6-mtc-02-d
+          evidence: The census years
+          further_practice: Reads each letter separately without combining them.
+          developing: Changes most years correctly.
+          demonstrating: Changes every year correctly.
+
+  - code: p6-mtc-03
+    name: Operations on Whole Numbers
+    term: 1
+    periods: 5
+    pages: 155–157
+    competency: The learner adds, subtracts, multiplies and divides whole numbers up to seven digits and solves everyday word problems with mixed operations in the correct order.
+    subtopics:
+      - {code: p6-mtc-03-1, name: "Addition and subtraction"}
+      - {code: p6-mtc-03-2, name: "Multiplication and division"}
+      - {code: p6-mtc-03-3, name: "Mixed operations"}
+    outcomes:
+      - {code: p6-mtc-03-a, subtopic: p6-mtc-03-1, kinds: [s], text: "Add and subtract whole numbers up to seven digits with and without regrouping."}
+      - {code: p6-mtc-03-b, subtopic: p6-mtc-03-1, kinds: [k, u], text: "Use other words for subtraction (decrease, take away, less than, difference) and explain what each means."}
+      - {code: p6-mtc-03-c, subtopic: p6-mtc-03-2, kinds: [s], text: "Multiply whole numbers whose product does not exceed 9,999,999 and divide by two-digit numbers with and without remainders."}
+      - {code: p6-mtc-03-d, subtopic: p6-mtc-03-3, kinds: [u, s], text: "Solve problems with mixed operations in the correct order (BODMAS)."}
+      - {code: p6-mtc-03-e, subtopic: p6-mtc-03-3, kinds: [s, gs], text: "Turn everyday word problems into number problems and solve them."}
+    activities:
+      - Revise multiplication tables through games and mental work.
+      - In pairs, set and solve addition and subtraction problems from shop receipts and school records.
+      - Divide five-digit numbers by two-digit numbers, checking each answer by multiplying.
+      - Solve mixed operation problems and explain the order of steps to a partner.
+      - Write word problems from home and school life and swap them with another group.
+    assessment:
+      - Observe learners as they set out sums, noting the alignment of digits by place value.
+      - Talk with learners about the order they used for mixed operations and why.
+      - Look at learners' workings for correct answers, checks and units.
+    skills: [critical-thinking, communication, cooperation]
+    values: [honesty, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Sharing out the harvest money
+      situation: A farmers' group sold 4,560 kg of beans at 2,450 shillings a kilogram. They spent 1,236,000 shillings on transport and bags and want to share the rest equally among their 24 members.
+      support: Show every step of your working.
+      tasks:
+        - Find how much money the beans fetched.
+        - Find how much is left after paying for transport and bags.
+        - Find how much each member gets.
+        - Write the whole calculation as one mixed operation and check that it gives the same answer.
+        - Advise the group on whether they made a good profit and why.
+      output: Your working and a short note to the group.
+      materials: Exercise book and pencil.
+      minutes: 50
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-03-a, p6-mtc-03-c, p6-mtc-03-d, p6-mtc-03-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses the four operations in order to share money fairly.
+      teacher_notes: Allow learners to round the money to the nearest shilling and explain the remainder.
+      criteria:
+        - name: Subtracts the costs
+          outcome: p6-mtc-03-a
+          evidence: The money left
+          further_practice: Subtracts without regrouping correctly.
+          developing: Subtracts correctly with one slip.
+          demonstrating: Subtracts correctly and checks by adding.
+        - name: Multiplies and divides
+          outcome: p6-mtc-03-c
+          evidence: The total sale and each member's share
+          further_practice: Uses the wrong operation.
+          developing: Uses the right operations with calculation errors.
+          demonstrating: Multiplies and divides correctly, explaining any remainder.
+        - name: Uses the correct order
+          outcome: p6-mtc-03-d
+          evidence: The single mixed operation
+          further_practice: Works left to right regardless of the operation.
+          developing: Writes the operation with brackets but works it with an error.
+          demonstrating: Writes and works the operation in the correct order and gets the same answer.
+        - name: Solves the word problem
+          outcome: p6-mtc-03-e
+          evidence: The note to the group
+          further_practice: Gives numbers without saying what they are.
+          developing: Answers the question with weak reasons.
+          demonstrating: Answers the question clearly with reasons from the working.
+
+  - code: p6-mtc-04
+    name: Patterns and Sequences
+    term: 1
+    periods: 4
+    pages: 158–160
+    competency: The learner recognises types of numbers, tests divisibility by 2, 3 and 5, and forms number patterns, square numbers and square roots to solve problems.
+    subtopics:
+      - {code: p6-mtc-04-1, name: "Types of numbers and divisibility"}
+      - {code: p6-mtc-04-2, name: "Number patterns"}
+      - {code: p6-mtc-04-3, name: "Squares and square roots"}
+    outcomes:
+      - {code: p6-mtc-04-a, subtopic: p6-mtc-04-1, kinds: [k, u], text: "Describe types of numbers such as even, odd and prime numbers and say how they differ."}
+      - {code: p6-mtc-04-b, subtopic: p6-mtc-04-1, kinds: [u, s], text: "Use the tests of divisibility for 2, 3 and 5 and explain each test."}
+      - {code: p6-mtc-04-c, subtopic: p6-mtc-04-2, kinds: [s, gs], text: "Form number patterns and sequences and find the rule that gives the next number."}
+      - {code: p6-mtc-04-d, subtopic: p6-mtc-04-3, kinds: [s], text: "Find the squares of numbers and the square roots of perfect squares."}
+      - {code: p6-mtc-04-e, subtopic: p6-mtc-04-3, kinds: [u], text: "Explain how squares and square roots are related."}
+    activities:
+      - List even, odd and prime numbers on a number chart and describe the patterns you see.
+      - Add the digits of numbers to find which are divisible by 3, and look at last digits for 2 and 5.
+      - Arrange bottle tops in squares and record the square numbers they form.
+      - Make up a number pattern, give it to a partner and ask them to find the rule.
+    assessment:
+      - Observe learners as they form square arrangements and patterns.
+      - Talk with learners about the steps of each divisibility test and how a pattern grows.
+      - Look at learners' work for correct squares, roots and rules.
+    skills: [critical-thinking, creativity, communication]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Planting a square garden
+      situation: The school wants to plant 144 seedlings in a square garden, with the same number in each row and column. The agriculture teacher also wants to plant flowers along the edge in a pattern that grows by the same number each day.
+      support: The edging pattern starts with 3 flowers on the first day and 7 on the second day.
+      tasks:
+        - Find how many rows of seedlings the garden will have.
+        - Check whether 144 seedlings can be shared equally among 2, 3 and 5 classes using the divisibility tests.
+        - Continue the flower pattern for a week and state its rule.
+        - Draw a plan of the garden.
+      output: A plan of the garden with your working.
+      materials: Paper, pencil, ruler and bottle tops.
+      minutes: 50
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-04-b, p6-mtc-04-c, p6-mtc-04-d]
+      skills: [critical-thinking, creativity]
+      issues: [environment]
+      objective: Uses square roots, divisibility and patterns to plan a school garden.
+      criteria:
+        - name: Finds the square root
+          outcome: p6-mtc-04-d
+          evidence: The number of rows
+          further_practice: Divides 144 by 2.
+          developing: Finds the root by trial with an error.
+          demonstrating: Finds the square root correctly and checks it by squaring.
+        - name: Uses divisibility tests
+          outcome: p6-mtc-04-b
+          evidence: The sharing check
+          further_practice: Divides without using the tests.
+          developing: Uses some of the tests correctly.
+          demonstrating: Uses each test correctly and explains the result.
+        - name: Continues the pattern
+          outcome: p6-mtc-04-c
+          evidence: The flower pattern and its rule
+          further_practice: Continues the pattern with no rule.
+          developing: Finds the rule but makes an error in the sequence.
+          demonstrating: Continues the pattern correctly and states the rule.
+
+  - code: p6-mtc-05
+    name: Fractions
+    term: 2
+    periods: 6
+    pages: 162–165
+    competency: The learner carries out operations on fractions and decimals and uses ratio, proportion, percentages, profit, loss and simple interest to solve problems in daily life.
+    subtopics:
+      - {code: p6-mtc-05-1, name: "Operations on fractions"}
+      - {code: p6-mtc-05-2, name: "Decimals"}
+      - {code: p6-mtc-05-3, name: "Ratio and proportion"}
+      - {code: p6-mtc-05-4, name: "Percentages, profit, loss and simple interest"}
+    outcomes:
+      - {code: p6-mtc-05-a, subtopic: p6-mtc-05-1, kinds: [s], text: "Add, subtract, multiply and divide fractions, including mixed operations using BODMAS."}
+      - {code: p6-mtc-05-b, subtopic: p6-mtc-05-2, kinds: [s], text: "Identify place values of decimals, round them off and carry out operations on them."}
+      - {code: p6-mtc-05-c, subtopic: p6-mtc-05-3, kinds: [u, s], text: "Explain the relationship between ratio and proportion and solve problems with them."}
+      - {code: p6-mtc-05-d, subtopic: p6-mtc-05-4, kinds: [s], text: "Change fractions to percentages and percentages to fractions."}
+      - {code: p6-mtc-05-e, subtopic: p6-mtc-05-4, kinds: [u, s, gs], text: "Solve problems on profit, loss and simple interest and explain how they are related."}
+      - {code: p6-mtc-05-f, subtopic: p6-mtc-05-4, kinds: [v], text: "Show care and honesty when handling and recording money in business."}
+    activities:
+      - Use paper strips and fruit to show multiplying and dividing fractions.
+      - Find fractions and decimals in daily life (recipes, measurements, prices) and work with them.
+      - Share items between groups in a given ratio.
+      - Act out buying and selling in a class shop, recording profit and loss.
+      - Find out the interest a savings group or bank pays and calculate simple interest.
+    assessment:
+      - Observe learners as they use manipulatives and act out the class shop.
+      - Talk with learners about how they changed a word problem into a number problem.
+      - Look at learners' workings for correct steps, units and answers.
+    skills: [critical-thinking, communication, cooperation]
+    values: [honesty, integrity, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Choosing where to keep savings
+      situation: A family has 400,000 shillings to save for a year. A savings group pays 10% simple interest a year and a bank pays 8%. The family also plans to share the interest between two children in the ratio 3 to 2.
+      support: Simple interest is the principal times the rate times the time.
+      tasks:
+        - Find the interest from the savings group and from the bank.
+        - Find the difference and say which is better.
+        - Share the better interest between the two children in the ratio 3 to 2.
+        - Write each child's share as a fraction and a percentage of the interest.
+        - Advise the family, with reasons.
+      output: Your working and a short letter of advice to the family.
+      materials: Exercise book and pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-05-c, p6-mtc-05-d, p6-mtc-05-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses percentages, simple interest and ratio to advise on saving.
+      teacher_notes: Talk about honest record-keeping in savings groups before learners start.
+      criteria:
+        - name: Calculates simple interest
+          outcome: p6-mtc-05-e
+          evidence: The interest from each place
+          further_practice: Uses the rate as the interest.
+          developing: Uses the formula with a calculation error.
+          demonstrating: Calculates both interests correctly and compares them.
+        - name: Shares in a ratio
+          outcome: p6-mtc-05-c
+          evidence: Each child's share
+          further_practice: Shares the money equally.
+          developing: Uses the ratio with an error in the total parts.
+          demonstrating: Shares correctly in the ratio and checks the shares add up.
+        - name: Uses fractions and percentages
+          outcome: p6-mtc-05-d
+          evidence: The shares as fractions and percentages
+          further_practice: Writes the shares without converting them.
+          developing: Converts one share correctly.
+          demonstrating: Writes both shares correctly as fractions and percentages.
+        - name: Advises with reasons
+          evidence: The letter to the family
+          further_practice: States a choice without reasons.
+          developing: Gives a choice with a general reason.
+          demonstrating: Gives a clear choice with reasons from the working.
+
+  - code: p6-mtc-06
+    name: Data Handling
+    term: 2
+    periods: 6
+    pages: 166–167
+    competency: The learner collects data, presents it in tables, pie charts and line graphs, and interprets it with simple statistics and probability to make decisions.
+    subtopics:
+      - {code: p6-mtc-06-1, name: "Collecting and presenting data"}
+      - {code: p6-mtc-06-2, name: "Simple statistics and probability"}
+    outcomes:
+      - {code: p6-mtc-06-a, subtopic: p6-mtc-06-1, kinds: [s], text: "Collect data from different sources and present it in a table."}
+      - {code: p6-mtc-06-b, subtopic: p6-mtc-06-1, kinds: [s, u], text: "Present data on pie charts and line graphs and interpret what they show."}
+      - {code: p6-mtc-06-c, subtopic: p6-mtc-06-2, kinds: [s], text: "Calculate the mean, median, mode and range of a set of data."}
+      - {code: p6-mtc-06-d, subtopic: p6-mtc-06-2, kinds: [u, s], text: "Calculate the probability of simple events."}
+      - {code: p6-mtc-06-e, subtopic: p6-mtc-06-2, kinds: [gs], text: "Use statistics from data to explain a decision."}
+    activities:
+      - Collect data in school (for example learners' ages or daily attendance) and record it in tables.
+      - Draw pie charts and line graphs of the data and explain what they show.
+      - Find the mean, median, mode and range of scores in a class quiz.
+      - Toss coins and roll dice to find the probability of simple events.
+    assessment:
+      - Observe learners as they collect and record data.
+      - Talk with learners about what their graphs show and which average best describes the data.
+      - Look at learners' tables and graphs for accurate scales, labels and calculations.
+    skills: [critical-thinking, communication, mathematics-ict, cooperation]
+    values: [honesty, hard-work]
+    issues: [health]
+    integration:
+      title: Tracking class attendance
+      situation: The head teacher is worried that attendance in P6 falls in the rainy season. The class teacher asks you to study the class register for two weeks and report.
+      support: Use the daily number of learners present.
+      tasks:
+        - Record the daily attendance in a table.
+        - Draw a line graph of the attendance.
+        - Find the mean, median, mode and range of daily attendance.
+        - Find the probability that a learner picked at random was absent on a given day.
+        - Write a report with one suggestion to improve attendance.
+      output: A table, a line graph, your calculations and a short report.
+      materials: Class register, graph paper and ruler.
+      minutes: 60
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [p6-mtc-06-a, p6-mtc-06-b, p6-mtc-06-c, p6-mtc-06-e]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Collects, presents and interprets attendance data to make a suggestion.
+      teacher_notes: Use the numbers present only, never learners' names.
+      criteria:
+        - name: Records the data
+          outcome: p6-mtc-06-a
+          evidence: The attendance table
+          further_practice: Records data without days or totals.
+          developing: Records most days correctly.
+          demonstrating: Records every day correctly in a clear table.
+        - name: Draws and reads the graph
+          outcome: p6-mtc-06-b
+          evidence: The line graph
+          further_practice: Draws a graph with no scale.
+          developing: Draws an accurate graph with weak labels.
+          demonstrating: Draws an accurate, labelled graph and says what it shows.
+        - name: Calculates statistics
+          outcome: p6-mtc-06-c
+          evidence: The mean, median, mode and range
+          further_practice: Finds one statistic.
+          developing: Finds most statistics with an error.
+          demonstrating: Finds all four statistics correctly.
+        - name: Uses the data to decide
+          outcome: p6-mtc-06-e
+          evidence: The report and suggestion
+          further_practice: Makes a suggestion that does not come from the data.
+          developing: Links the suggestion to the data in general terms.
+          demonstrating: Makes a sensible suggestion clearly supported by the statistics.
+
+  - code: p6-mtc-07
+    name: Money
+    term: 2
+    periods: 4
+    pages: 168–170
+    competency: The learner reads exchange rates and converts Uganda shillings to other currencies and back, explaining why conversion is needed in trade and travel.
+    subtopics:
+      - {code: p6-mtc-07-1, name: "Currencies and exchange rates"}
+      - {code: p6-mtc-07-2, name: "Conversion of currency"}
+    outcomes:
+      - {code: p6-mtc-07-a, subtopic: p6-mtc-07-1, kinds: [k], text: "Name the currencies of East African countries, Britain and the United States of America."}
+      - {code: p6-mtc-07-b, subtopic: p6-mtc-07-1, kinds: [s], text: "Read exchange rates from tables and newspapers."}
+      - {code: p6-mtc-07-c, subtopic: p6-mtc-07-2, kinds: [s], text: "Convert Uganda shillings to another currency and another currency to Uganda shillings."}
+      - {code: p6-mtc-07-d, subtopic: p6-mtc-07-2, kinds: [u, gs], text: "Explain why people convert money from one currency to another."}
+    activities:
+      - Collect pictures of different currencies and match each to its country.
+      - Read the exchange rates in a newspaper or on a prepared chart.
+      - Convert prices of goods between Uganda shillings and other currencies.
+      - Role-play a traveller changing money at a forex bureau.
+    assessment:
+      - Observe learners during the role-play, noting how they read rates.
+      - Talk with learners about why conversion is needed.
+      - Look at learners' conversions for correct use of buying and selling rates.
+    skills: [communication, critical-thinking]
+    values: [honesty, social-harmony]
+    issues: [socio-economic, citizenship]
+    integration:
+      title: Planning a trip to Nairobi
+      situation: A trader from Mbale plans to buy goods in Nairobi. She has 1,500,000 Uganda shillings and must change it into Kenya shillings. On her return she will change what is left back into Uganda shillings.
+      support: Use the exchange rates in the table your teacher gives.
+      tasks:
+        - Name the currency she needs in Kenya.
+        - Read the exchange rate from the table.
+        - Convert her money into Kenya shillings.
+        - She spends most of it and has some Kenya shillings left; convert that back into Uganda shillings.
+        - Explain to her why she needs to change her money.
+      output: Your conversions and a short explanation to the trader.
+      materials: Exchange rate table and exercise book.
+      minutes: 45
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-07-b, p6-mtc-07-c, p6-mtc-07-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Reads exchange rates and converts money for a trading trip.
+      teacher_notes: Use current rates and give a simple table with buying and selling rates.
+      criteria:
+        - name: Reads the rate
+          outcome: p6-mtc-07-b
+          evidence: The rate chosen
+          further_practice: Reads the wrong currency.
+          developing: Reads the right currency but the wrong column.
+          demonstrating: Reads the correct rate for each conversion.
+        - name: Converts the money
+          outcome: p6-mtc-07-c
+          evidence: The two conversions
+          further_practice: Multiplies when it should divide.
+          developing: Gets one conversion right.
+          demonstrating: Gets both conversions right with working.
+        - name: Explains conversion
+          outcome: p6-mtc-07-d
+          evidence: The explanation to the trader
+          further_practice: Gives no reason.
+          developing: Gives a general reason.
+          demonstrating: Explains clearly that each country uses its own currency for trade.
+
+  - code: p6-mtc-08
+    name: Distance, Time and Speed
+    term: 2
+    periods: 6
+    pages: 171–173
+    competency: The learner uses the relationship between distance, time and speed and reads and plots distance–time graphs to solve travel problems.
+    subtopics:
+      - {code: p6-mtc-08-1, name: "Distance, time and speed"}
+      - {code: p6-mtc-08-2, name: "Distance–time graphs"}
+    outcomes:
+      - {code: p6-mtc-08-a, subtopic: p6-mtc-08-1, kinds: [u], text: "Explain the relationship between distance, time and speed and the units used for each."}
+      - {code: p6-mtc-08-b, subtopic: p6-mtc-08-1, kinds: [s], text: "Apply the formulae to find distance, time or speed."}
+      - {code: p6-mtc-08-c, subtopic: p6-mtc-08-2, kinds: [s], text: "Read distance and time from a distance–time graph."}
+      - {code: p6-mtc-08-d, subtopic: p6-mtc-08-2, kinds: [s, gs], text: "Plot a distance–time graph of a single journey, including rests."}
+    activities:
+      - Time classmates walking and running a measured distance and work out their speeds.
+      - Discuss what happens to the time taken when speed is reduced, and derive the formulae.
+      - Read journeys from prepared travel graphs drawn to scale.
+      - Plot a graph of a journey to a nearby town, including a rest.
+    assessment:
+      - Observe learners as they measure and time journeys.
+      - Talk with learners about how they derived the formulae and why units matter.
+      - Look at learners' graphs for correct scales, plotted points and rests.
+    skills: [critical-thinking, communication, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: The school trip timetable
+      situation: P6 is going on a trip to a game park 180 km away. The bus will travel at 60 km per hour, stop for 30 minutes after 120 km, then continue. The head teacher needs a timetable to send to parents.
+      support: The bus leaves school at 7.00 a.m.
+      tasks:
+        - Find the time taken for each part of the journey.
+        - Find the arrival time at the game park.
+        - Plot a distance–time graph of the journey, including the stop.
+        - Read from your graph how far the bus has gone by 8.30 a.m.
+        - Write the timetable for parents.
+      output: A distance–time graph, your working and the timetable.
+      materials: Graph paper, ruler and pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-08-b, p6-mtc-08-c, p6-mtc-08-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Uses distance, time and speed and a travel graph to plan a trip.
+      criteria:
+        - name: Uses the formulae
+          outcome: p6-mtc-08-b
+          evidence: The times for each part
+          further_practice: Multiplies distance by speed.
+          developing: Uses the formula with an error in units.
+          demonstrating: Finds each time correctly with units.
+        - name: Plots the graph
+          outcome: p6-mtc-08-d
+          evidence: The distance–time graph
+          further_practice: Plots points with no scale.
+          developing: Plots the journey but leaves out the stop.
+          demonstrating: Plots the whole journey, including the stop, to scale.
+        - name: Reads the graph
+          outcome: p6-mtc-08-c
+          evidence: The distance by 8.30 a.m.
+          further_practice: Reads the wrong axis.
+          developing: Reads an approximate value.
+          demonstrating: Reads the distance correctly from the graph.
+
+  - code: p6-mtc-09
+    name: Length, Mass and Capacity
+    term: 3
+    periods: 5
+    pages: 175–177
+    competency: The learner finds circumference, area, volume and capacity practically and with formulae, and uses them to solve problems about objects and containers in daily life.
+    subtopics:
+      - {code: p6-mtc-09-1, name: "Circumference"}
+      - {code: p6-mtc-09-2, name: "Area"}
+      - {code: p6-mtc-09-3, name: "Volume and capacity"}
+    outcomes:
+      - {code: p6-mtc-09-a, subtopic: p6-mtc-09-1, kinds: [u, s], text: "Find the circumference of circles practically and with the formula, using pi, the radius and the diameter."}
+      - {code: p6-mtc-09-b, subtopic: p6-mtc-09-2, kinds: [s], text: "Find the area of figures by counting squares and with formulae."}
+      - {code: p6-mtc-09-c, subtopic: p6-mtc-09-3, kinds: [s], text: "Find the volume of cuboids in cubic units and the capacity of containers in litres."}
+      - {code: p6-mtc-09-d, subtopic: p6-mtc-09-3, kinds: [u, gs], text: "Compare containers and explain how volume and capacity are related."}
+    activities:
+      - Wrap a string round tins and plates, measure it and compare it with the diameter.
+      - Cover figures with small squares to find their area.
+      - Fill a large container with half-litre and one-litre containers and count them.
+      - Find the volume of boxes and compare it with how much they hold.
+    assessment:
+      - Observe learners as they measure, noting units and accuracy.
+      - Talk with learners about how the circumference compares with the diameter.
+      - Look at learners' work for correct formulae, units and answers.
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work]
+    issues: [health, environment]
+    integration:
+      title: Storing water for the class
+      situation: The class needs to store drinking water for a week. Each learner drinks about half a litre a day and there are 40 learners. The school has a round water drum and a box-shaped tank.
+      support: 1,000 cubic centimetres hold 1 litre.
+      tasks:
+        - Find how much water the class needs for five days.
+        - Measure the circumference of the drum lid and work out its diameter.
+        - Find the volume and capacity of the box-shaped tank from its measurements.
+        - Decide whether the tank is big enough.
+        - Write a note to the class teacher with your decision.
+      output: Your measurements, working and a note to the class teacher.
+      materials: Tape measure, string, ruler and the containers.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-09-a, p6-mtc-09-c, p6-mtc-09-d]
+      skills: [critical-thinking, cooperation]
+      issues: [health]
+      objective: Measures and calculates volume and capacity to plan water storage.
+      teacher_notes: Use a real drum and tank in the school compound where possible.
+      criteria:
+        - name: Finds circumference and diameter
+          outcome: p6-mtc-09-a
+          evidence: The drum measurements
+          further_practice: Measures the circumference without finding the diameter.
+          developing: Finds the diameter with a calculation error.
+          demonstrating: Measures the circumference and finds the diameter correctly.
+        - name: Finds volume and capacity
+          outcome: p6-mtc-09-c
+          evidence: The tank volume and capacity
+          further_practice: Adds the measurements.
+          developing: Finds the volume but not the capacity in litres.
+          demonstrating: Finds the volume and capacity correctly.
+        - name: Decides with reasons
+          outcome: p6-mtc-09-d
+          evidence: The note to the class teacher
+          further_practice: Gives no decision.
+          developing: Gives a decision without comparing quantities.
+          demonstrating: Compares the water needed with the capacity and decides clearly.
+
+  - code: p6-mtc-10
+    name: Lines, Angles and Geometric Figures
+    term: 3
+    periods: 5
+    pages: 178–180
+    competency: The learner constructs lines, angles and regular polygons with geometric instruments, applies Pythagoras' theorem and describes properties of quadrilaterals and prisms.
+    subtopics:
+      - {code: p6-mtc-10-1, name: "Parallel and perpendicular lines"}
+      - {code: p6-mtc-10-2, name: "Construction of angles and polygons"}
+      - {code: p6-mtc-10-3, name: "Pythagoras' theorem"}
+      - {code: p6-mtc-10-4, name: "Quadrilaterals and prisms"}
+    outcomes:
+      - {code: p6-mtc-10-a, subtopic: p6-mtc-10-1, kinds: [s], text: "Construct parallel and perpendicular lines and mark them with the correct symbols."}
+      - {code: p6-mtc-10-b, subtopic: p6-mtc-10-2, kinds: [s], text: "Construct angles of 30°, 45°, 60° and 90° and a regular hexagon."}
+      - {code: p6-mtc-10-c, subtopic: p6-mtc-10-3, kinds: [u, s], text: "Derive Pythagoras' theorem from squares on the sides of a right-angled triangle and use it to find a missing side."}
+      - {code: p6-mtc-10-d, subtopic: p6-mtc-10-4, kinds: [k, u], text: "Describe the properties and angle properties of quadrilaterals and simple properties of prisms."}
+      - {code: p6-mtc-10-e, subtopic: p6-mtc-10-2, kinds: [gs], text: "Explain the difference between constructing and drawing a figure."}
+    activities:
+      - Find parallel and perpendicular lines in the classroom and around the school.
+      - Use a ruler, pair of compasses and protractor to construct angles and a regular hexagon.
+      - Construct right-angled triangles, draw squares on each side and count small squares to discover Pythagoras' theorem.
+      - Sort quadrilaterals and prisms by their properties.
+    assessment:
+      - Observe learners as they use geometric instruments.
+      - Talk with learners about how they discovered Pythagoras' theorem.
+      - Look at learners' constructions for accuracy and clear arcs.
+    skills: [creativity, critical-thinking, communication]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Making a hexagonal flower bed
+      situation: The school compound needs a hexagonal flower bed with a straight path beside it and a path perpendicular to the classroom wall. The gardener also needs to know the length of a diagonal support pole for a right-angled shade frame 3 m by 4 m.
+      support: Use a scale of 1 cm to 1 m.
+      tasks:
+        - Construct the hexagonal flower bed to scale.
+        - Construct a path parallel to one side and another perpendicular to the wall.
+        - Construct a 60° and a 90° corner for the shade frame.
+        - Use Pythagoras' theorem to find the length of the support pole.
+      output: A scale plan with constructions and your working.
+      materials: Pair of compasses, protractor, ruler and pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-10-a, p6-mtc-10-b, p6-mtc-10-c]
+      skills: [creativity, critical-thinking]
+      issues: [environment]
+      objective: Constructs figures and applies Pythagoras' theorem to plan a garden.
+      criteria:
+        - name: Constructs lines
+          outcome: p6-mtc-10-a
+          evidence: The paths
+          further_practice: Draws the paths freehand.
+          developing: Constructs one path accurately.
+          demonstrating: Constructs both paths accurately with the correct symbols.
+        - name: Constructs angles and the hexagon
+          outcome: p6-mtc-10-b
+          evidence: The flower bed and frame corners
+          further_practice: Measures angles with a protractor instead of constructing them.
+          developing: Constructs the hexagon or the angles accurately.
+          demonstrating: Constructs the hexagon and angles accurately, showing arcs.
+        - name: Applies Pythagoras' theorem
+          outcome: p6-mtc-10-c
+          evidence: The pole length
+          further_practice: Adds the two sides.
+          developing: Sets up the theorem with a calculation error.
+          demonstrating: Finds the pole length correctly as 5 m.
+
+  - code: p6-mtc-11
+    name: Integers
+    term: 3
+    periods: 4
+    pages: 181–183
+    competency: The learner adds and subtracts integers on and off a number line and uses positive and negative numbers to describe situations in daily life.
+    subtopics:
+      - {code: p6-mtc-11-1, name: "Integers on a number line"}
+      - {code: p6-mtc-11-2, name: "Addition and subtraction of integers"}
+    outcomes:
+      - {code: p6-mtc-11-a, subtopic: p6-mtc-11-1, kinds: [k, s], text: "Plot integers on a number line and name opposites (additive inverses)."}
+      - {code: p6-mtc-11-b, subtopic: p6-mtc-11-2, kinds: [s], text: "Add and subtract integers using forward and backward movements on a number line."}
+      - {code: p6-mtc-11-c, subtopic: p6-mtc-11-2, kinds: [s], text: "Add and subtract integers without a number line."}
+      - {code: p6-mtc-11-d, subtopic: p6-mtc-11-1, kinds: [u, gs], text: "Explain situations where integers are used, such as profit and loss or temperatures."}
+    activities:
+      - Draw a number line on the ground and move forwards and backwards to add and subtract.
+      - Record the money in and out of a class shop as positive and negative numbers.
+      - Play a game of opposites in which each learner finds their additive inverse.
+    assessment:
+      - Observe learners moving on the ground number line.
+      - Talk with learners about what positive and negative mean in each situation.
+      - Look at learners' work for correct signs and answers.
+    skills: [critical-thinking, communication]
+    values: [honesty]
+    issues: [socio-economic]
+    integration:
+      title: A week at the class shop
+      situation: The class shop records its profit or loss each day for a week. Monday +2,000, Tuesday −1,500, Wednesday +3,000, Thursday −500 and Friday +1,000 shillings.
+      support: A gain is positive and a loss is negative.
+      tasks:
+        - Show each day's result on a number line.
+        - Find the total for the week by adding the integers.
+        - Find the difference between the best and worst day.
+        - Say whether the shop made a profit or a loss and explain what the numbers mean.
+      output: A number line, your working and a short explanation.
+      materials: Exercise book and ruler.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p6-mtc-11-a, p6-mtc-11-c, p6-mtc-11-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses integers to record and explain a shop's profit and loss.
+      criteria:
+        - name: Shows integers on a number line
+          outcome: p6-mtc-11-a
+          evidence: The number line
+          further_practice: Places negative numbers on the right.
+          developing: Places most numbers correctly.
+          demonstrating: Places every number correctly with zero in the middle.
+        - name: Adds and subtracts integers
+          outcome: p6-mtc-11-c
+          evidence: The total and difference
+          further_practice: Ignores the signs.
+          developing: Finds one answer correctly.
+          demonstrating: Finds the total and difference correctly.
+        - name: Explains the result
+          outcome: p6-mtc-11-d
+          evidence: The explanation
+          further_practice: Gives a number without meaning.
+          developing: Says profit or loss without linking it to the signs.
+          demonstrating: Explains the result clearly using positive and negative numbers.
+
+  - code: p6-mtc-12
+    name: Algebra
+    term: 3
+    periods: 6
+    pages: 184–186
+    competency: The learner forms and simplifies algebraic expressions, substitutes values and solves simple equations to represent and solve everyday problems.
+    subtopics:
+      - {code: p6-mtc-12-1, name: "Algebraic expressions"}
+      - {code: p6-mtc-12-2, name: "Substitution"}
+      - {code: p6-mtc-12-3, name: "Simple equations"}
+    outcomes:
+      - {code: p6-mtc-12-a, subtopic: p6-mtc-12-1, kinds: [k, s], text: "Identify unknowns and like terms and simplify algebraic expressions."}
+      - {code: p6-mtc-12-b, subtopic: p6-mtc-12-2, kinds: [s], text: "Substitute values for unknowns and work out the value of expressions."}
+      - {code: p6-mtc-12-c, subtopic: p6-mtc-12-3, kinds: [s], text: "Solve simple equations with one unknown and check the answer."}
+      - {code: p6-mtc-12-d, subtopic: p6-mtc-12-3, kinds: [u, gs], text: "Form equations from word problems and explain each step of solving them."}
+    activities:
+      - Use bags with unknown numbers of beans to show unknowns and like terms.
+      - Simplify expressions in pairs and explain each step.
+      - Substitute values into expressions in a quick-fire game.
+      - Turn word problems from daily life into equations and solve them.
+    assessment:
+      - Observe learners as they group like terms.
+      - Talk with learners about how they formed an equation from a story.
+      - Look at learners' work for correct steps and checks.
+    skills: [critical-thinking, communication, creativity]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Buying exercise books for the class
+      situation: The class monitor bought some exercise books at 800 shillings each and 5 pens at 500 shillings each. She spent 18,500 shillings in all, but lost the receipt and does not know how many books she bought.
+      support: Let the number of books be x.
+      tasks:
+        - Write an expression for the cost of the books and pens.
+        - Form an equation for the total spent.
+        - Solve the equation to find the number of books.
+        - Substitute your answer to check it.
+        - Explain your steps to the monitor.
+      output: Your equation, working, check and explanation.
+      materials: Exercise book and pencil.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p6-mtc-12-a, p6-mtc-12-b, p6-mtc-12-c, p6-mtc-12-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Forms and solves an equation to find a missing quantity.
+      criteria:
+        - name: Writes the expression
+          outcome: p6-mtc-12-a
+          evidence: The expression
+          further_practice: Writes numbers without the unknown.
+          developing: Writes the expression with one error.
+          demonstrating: Writes the expression correctly in simplest form.
+        - name: Forms the equation
+          outcome: p6-mtc-12-d
+          evidence: The equation and explanation
+          further_practice: Writes an equation that does not match the story.
+          developing: Forms the equation but explains the steps weakly.
+          demonstrating: Forms the equation correctly and explains each step.
+        - name: Solves the equation
+          outcome: p6-mtc-12-c
+          evidence: The number of books
+          further_practice: Guesses the answer.
+          developing: Solves with one error.
+          demonstrating: Solves correctly to find 20 books.
+        - name: Checks by substitution
+          outcome: p6-mtc-12-b
+          evidence: The check
+          further_practice: Does not check.
+          developing: Checks part of the answer.
+          demonstrating: Substitutes the answer and shows the total is 18,500 shillings.
+
+projects:
+  - code: p6-mtc-project-1
+    title: Running a class savings club
+    type: entrepreneurship
+    problem: Many learners spend their pocket money without planning. Set up a class savings club for a term and use mathematics to keep records, share interest and report to members.
+    background: Savings groups help families save and borrow. Good records, fair shares and honest reports keep members' trust.
+    delivers: A savings record for the term, a line graph of savings, the shares of interest worked out with ratio and percentages, and a report to members.
+    materials: Exercise book, a cash box kept by the teacher and graph paper.
+    weeks: 4
+    objectives:
+      - Agree the club's rules, including how much members save each week.
+      - Record weekly savings in a table and draw a line graph.
+      - Work out simple interest and share it in the ratio of members' savings.
+      - Report to members with percentages and recommendations.
+    safety: The class teacher keeps the money; learners keep the records only.
+    reflection: What did running the savings club teach you about honesty and using mathematics with money?
+    topics: [p6-mtc-05, p6-mtc-06]
+    outcomes: [p6-mtc-05-c, p6-mtc-05-e, p6-mtc-06-a, p6-mtc-06-b]
+    skills: [critical-thinking, communication, cooperation, mathematics-ict]
+    issues: [socio-economic]
+    objective: Uses ratio, interest and data handling to run and report on a savings club.
+    teacher_notes: Saving can be in tokens if real money is not suitable. Each learner keeps their own record and report.
+    milestones:
+      - {title: "Set up the club", description: "Agree the rules and set up the record table.", evidence: research_notes}
+      - {title: "Record savings", description: "Record savings each week for four weeks.", evidence: observation_records}
+      - {title: "Work out the shares", description: "Work out the interest and each member's share.", evidence: data_calculations}
+      - {title: "Report to members", description: "Draw the graph and write the report.", evidence: progress_report}
+    criteria:
+      - name: Records the savings
+        outcome: p6-mtc-06-a
+        evidence: The savings table
+        further_practice: Records savings without dates or totals.
+        developing: Records most weeks correctly.
+        demonstrating: Records every week correctly with totals.
+      - name: Presents the savings
+        outcome: p6-mtc-06-b
+        evidence: The line graph
+        further_practice: Draws a graph with no scale.
+        developing: Draws an accurate graph with weak labels.
+        demonstrating: Draws an accurate, labelled graph and explains it.
+      - name: Calculates interest
+        outcome: p6-mtc-05-e
+        evidence: The interest calculation
+        further_practice: Uses the rate as the interest.
+        developing: Calculates interest with an error.
+        demonstrating: Calculates interest correctly.
+      - name: Shares fairly
+        outcome: p6-mtc-05-c
+        evidence: Each member's share
+        further_practice: Shares equally regardless of savings.
+        developing: Uses the ratio with errors.
+        demonstrating: Shares correctly in the ratio of savings.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about honesty and mathematics.
+
+  - code: p6-mtc-project-2
+    title: Designing a rainwater tank for a home
+    type: technology_design
+    problem: Many homes run short of water in the dry season. Design a rainwater tank and gutter for a home and use mathematics to decide its size.
+    background: Builders measure, construct and calculate before they build. A tank must hold enough water for a family between rains.
+    delivers: A scale drawing of the house roof and tank, a model of the tank, and a report on the tank's volume and capacity and the water a family needs.
+    materials: Cardboard, tins, string, tape measure, mathematical set and glue.
+    weeks: 4
+    objectives:
+      - Find how much water a family uses each day.
+      - Measure a roof and make a scale drawing with constructed lines and angles.
+      - Design and model a cylindrical or box-shaped tank and calculate its capacity.
+      - Present the design and explain the mathematics.
+    safety: Measure buildings only from the ground and with an adult present.
+    reflection: How did measurement and construction help you design something useful for a home?
+    topics: [p6-mtc-09, p6-mtc-10]
+    outcomes: [p6-mtc-09-a, p6-mtc-09-c, p6-mtc-10-a, p6-mtc-10-b]
+    skills: [creativity, critical-thinking, mathematics-ict, communication]
+    issues: [environment, health]
+    objective: Uses measurement and construction to design a rainwater tank.
+    milestones:
+      - {title: "Find the need", description: "Record how much water a family uses each day.", evidence: research_notes}
+      - {title: "Scale drawing", description: "Measure a roof and make a scale drawing.", evidence: design_description}
+      - {title: "Model and calculate", description: "Make a model tank and calculate its capacity.", evidence: data_calculations}
+      - {title: "Present", description: "Present the design and the mathematics.", evidence: presentation_notes}
+    criteria:
+      - name: Constructs the drawing
+        outcome: p6-mtc-10-a
+        evidence: The scale drawing
+        further_practice: Draws freehand.
+        developing: Constructs some lines accurately.
+        demonstrating: Constructs parallel and perpendicular lines accurately.
+      - name: Constructs angles
+        outcome: p6-mtc-10-b
+        evidence: The roof angles
+        further_practice: Guesses the angles.
+        developing: Constructs one angle accurately.
+        demonstrating: Constructs the roof angles accurately with arcs.
+      - name: Measures the circumference
+        outcome: p6-mtc-09-a
+        evidence: The tank measurements
+        further_practice: Measures without units.
+        developing: Measures with small errors.
+        demonstrating: Measures and calculates the circumference and diameter correctly.
+      - name: Calculates capacity
+        outcome: p6-mtc-09-c
+        evidence: The capacity in litres
+        further_practice: Uses a wrong formula.
+        developing: Finds the volume but not the capacity.
+        demonstrating: Finds the volume and capacity correctly and compares them with the family's need.
+      - name: Presents the design
+        evidence: The presentation notes
+        further_practice: Lists the measurements only.
+        developing: Explains the design but not the mathematics.
+        demonstrating: Explains the design and the mathematics clearly.

@@ -53,9 +53,10 @@ Physical Education**. P1–P3 follow the thematic curriculum and are out of scop
 |---|---|---|---|
 | PR1 | Set One, Religious Education | The books give Christian and Islamic Religious Education as two parts of one subject; Maple offers one *Religious Education* at P4–P7. | One subject; each topic names its part (CRE or IRE). A learner's part is not chosen yet: both are shown, labelled. |
 | PR2 | Set One, Local Language | The book gives a framework for any local language, not one language's content. | Adapted as a language-neutral framework; examples stay generic. |
-| PR3 | Set Two | CAPE is three syllabuses (Music, Dance and Drama; Physical Education; Art and Technology); Maple offers one subject. | One subject with three strands; each topic names its strand. P7 Physical Education offers Mini-Cricket or Swimming as a choice (book p. 88): both are kept, marked as alternatives. |
+| PR3 | Set Two | CAPE is three syllabuses (Music, Dance and Drama; Physical Education; Art and Technology); Maple offers one subject. | One subject with three strands; each topic names its strand. P7 Physical Education offers Mini-Cricket or Swimming as a choice (book p. 88), and P6 Cricket or Swimming (p. 141): both are kept, marked as alternatives. P6 Music, Dance and Drama repeats the same ten short topics every term; Maple groups each term's ten into three topics and keeps the book's topics as subtopics, with the book's periods. |
 | PR4 | Every book | The books list life skills (for example self-awareness, empathy) that the Lower Secondary framework does not name. | Mapped to the nearest framework generic skill, value or cross-cutting issue (§3). |
 | PR5 | PLE | UNEB has not published a competency-based PLE. | No exam format changes. Past papers stay labelled as they are. |
+| PR6 | Set One, P6 Mathematics and Local Language | The books print 4 to 8 periods a topic (60 and 58 periods a year), far fewer than a primary timetable gives these subjects. | The book's periods are kept as printed; a school's scheme of work sets its own. |
 
 ## 3. How a topic is written
 
@@ -142,6 +143,6 @@ Every phase adapts each subject with its topics' Activities of Integration and t
 |---|---|---|
 | P1. Foundation | Migration, import, version and sources, the pages labelled; P7 Mathematics adapted as the reference (11 topics, 54 outcomes, 11 Activities of Integration, 2 projects) | Built |
 | P2. P7 | English (7 topics, 41 outcomes), Integrated Science (8, 42), Social Studies (10, 44), Religious Education (CRE 10 and IRE 15 topics, 79 outcomes), Local Language (8, 32), CAPE (24 topics in three strands, 63 outcomes), each topic with its Activity of Integration and each subject with two projects. A topic's strand (CRE or IRE, a CAPE strand) now reaches the learner: the Topic Explorer lists a subject in strands under each strand's name, numbered within it, and a topic's syllabus line leads with its strand (PR1, PR3) | Built |
-| P3. P6 | Every subject in the P6 books | Next |
-| P4. P5 | Every subject in the P5 books | |
+| P3. P6 | Mathematics (12 topics, 56 outcomes), English (6, 34), Integrated Science (12, 57), Social Studies (5, 29), Religious Education (CRE 10 and IRE 15 topics, 77 outcomes), Local Language (9, 33), CAPE (23 topics in three strands, 83 outcomes; Cricket and Swimming as alternatives), each topic with its Activity of Integration and each subject with two projects; nothing new on the pages, which show P6 as they show P7 (PR3, PR6) | Built |
+| P4. P5 | Every subject in the P5 books | Next |
 | P5. P4 | English, Integrated Science, Social Studies (the rest waits for the books) | |

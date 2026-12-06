@@ -1,0 +1,654 @@
+# P6 Local Language: Maple's competency-based adaptation of the NCDC Primary Six Local Language framework
+# (Primary Six Curriculum, Set One, 2010, pp. 103–142). The book is a framework for any local language, so this is
+# language-neutral and its examples stay generic (PR2): a school teaches it in the local language it offers. Every
+# topic of the book is kept in its term with the periods the book prints; the wording is Maple's
+# (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P6
+subject: Local Language
+source: ncdc-p6-set-one-2010
+
+topics:
+  - code: p6-lln-01
+    name: Language Related to Ethics and Integrity
+    term: 1
+    periods: 4
+    pages: 109, 113–115
+    competency: The learner talks and writes about acceptable behaviour, norms and taboos in the local language, using modal verbs, tenses and proverbs correctly.
+    subtopics:
+      - {code: p6-lln-01-1, name: "Ethics, integrity and values"}
+      - {code: p6-lln-01-2, name: "Norms, taboos and proverbs on integrity"}
+    outcomes:
+      - {code: p6-lln-01-a, subtopic: p6-lln-01-1, kinds: [k], text: "Define ethics, integrity and values in the local language."}
+      - {code: p6-lln-01-b, subtopic: p6-lln-01-2, kinds: [k, u], text: "Identify acceptable norms of integrity and taboos, including those about animals, and explain why communities keep them."}
+      - {code: p6-lln-01-c, subtopic: p6-lln-01-2, kinds: [s], text: "Construct sentences on acceptable behaviour using should, must, ought to and their negatives in different tenses."}
+      - {code: p6-lln-01-d, subtopic: p6-lln-01-2, kinds: [s, v], text: "Use proverbs and sayings about integrity correctly in speech and writing."}
+    activities:
+      - Ask elders about norms and taboos in the community and share them in class.
+      - Make sentences about good behaviour with should, must and ought.
+      - Collect proverbs about honesty and explain their meaning.
+    assessment:
+      - Observe learners as they share norms and proverbs.
+      - Talk with learners about why communities keep norms.
+      - Look at learners' sentences for correct modal verbs and tenses.
+    skills: [communication, critical-thinking]
+    values: [integrity, respect, honesty]
+    issues: [life-skills]
+    integration:
+      title: Rules for our class in our language
+      situation: The class wants to write its rules of good behaviour in the local language so that parents can read them too.
+      support: Use norms and proverbs from your community.
+      tasks:
+        - Write six class rules using should, must, ought and their negatives.
+        - Explain one community norm or taboo that supports each of two rules.
+        - Add a proverb about integrity to the rules.
+      output: A chart of class rules in the local language.
+      materials: Manila paper and markers.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p6-lln-01-b, p6-lln-01-c, p6-lln-01-d]
+      skills: [communication, creativity]
+      issues: [life-skills]
+      objective: Writes class rules in the local language using norms and proverbs.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Explains norms
+          outcome: p6-lln-01-b
+          evidence: The norms and taboos explained
+          further_practice: Names a norm without explaining it.
+          developing: Explains one norm.
+          demonstrating: Explains two norms clearly and links them to the rules.
+        - name: Uses modal verbs
+          outcome: p6-lln-01-c
+          evidence: The rules
+          further_practice: Uses the modal verbs wrongly.
+          developing: Uses most modal verbs correctly.
+          demonstrating: Uses every modal verb and tense correctly.
+        - name: Uses a proverb
+          outcome: p6-lln-01-d
+          evidence: The proverb
+          further_practice: Uses a proverb wrongly.
+          developing: Uses a proverb without linking it.
+          demonstrating: Uses a fitting proverb correctly.
+
+  - code: p6-lln-02
+    name: Language Used in Formal Interaction
+    term: 1
+    periods: 7
+    pages: 109, 116–118
+    competency: The learner uses formal language in letters, examinations, debates and interviews, with correct paragraphing and quotation marks.
+    subtopics:
+      - {code: p6-lln-02-1, name: "Formal letters"}
+      - {code: p6-lln-02-2, name: "Examinations, debates and interviews"}
+      - {code: p6-lln-02-3, name: "Paragraphing and quotation marks"}
+    outcomes:
+      - {code: p6-lln-02-a, subtopic: p6-lln-02-1, kinds: [s], text: "Write a formal letter in the correct layout, for example applying for a place in Senior One."}
+      - {code: p6-lln-02-b, subtopic: p6-lln-02-2, kinds: [k, s], text: "Use the terms of examinations, debates and interviews correctly, including formal greetings."}
+      - {code: p6-lln-02-c, subtopic: p6-lln-02-2, kinds: [s, gs], text: "Write and act out an interview dialogue."}
+      - {code: p6-lln-02-d, subtopic: p6-lln-02-3, kinds: [s], text: "Write a story in clear paragraphs and use quotation marks correctly."}
+    activities:
+      - Study a sample formal letter and write one.
+      - Role-play an interview for a school post.
+      - Rewrite a story into paragraphs with quotation marks.
+    assessment:
+      - Observe learners during the interview role-play.
+      - Talk with learners about the parts of a formal letter.
+      - Look at learners' letters and stories for layout, paragraphing and punctuation.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Applying to be a school prefect
+      situation: The school is choosing prefects. Candidates must write a formal letter and attend an interview, both in the local language.
+      support: Use the formal language you learnt.
+      tasks:
+        - Write a formal letter applying for a prefect post.
+        - Write an interview dialogue between yourself and the panel.
+        - Act out the interview with a partner.
+      output: A formal letter and an interview dialogue.
+      materials: Exercise book and pen.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p6-lln-02-a, p6-lln-02-b, p6-lln-02-c]
+      skills: [communication]
+      issues: [life-skills]
+      objective: Uses formal language to apply and be interviewed for a post.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Writes a formal letter
+          outcome: p6-lln-02-a
+          evidence: The letter
+          further_practice: Writes an informal letter.
+          developing: Writes a formal letter with layout errors.
+          demonstrating: Writes a correct, well-organised formal letter.
+        - name: Uses formal terms
+          outcome: p6-lln-02-b
+          evidence: The dialogue and role-play
+          further_practice: Uses informal language.
+          developing: Uses some formal terms.
+          demonstrating: Uses formal terms and greetings correctly throughout.
+        - name: Writes a dialogue
+          outcome: p6-lln-02-c
+          evidence: The dialogue
+          further_practice: Writes a dialogue that does not follow an interview.
+          developing: Writes a clear dialogue with punctuation errors.
+          demonstrating: Writes a clear, correctly punctuated interview dialogue.
+
+  - code: p6-lln-03
+    name: Language Related to Livelihood in Our Community
+    term: 1
+    periods: 8
+    pages: 109, 119–121
+    competency: The learner describes the activities people do to earn a living, including rearing animals, using verbs, adverbs, proverbs and idioms correctly in the local language.
+    subtopics:
+      - {code: p6-lln-03-1, name: "Activities for a living and rearing animals"}
+      - {code: p6-lln-03-2, name: "Verbs, adverbs, proverbs and idioms"}
+    outcomes:
+      - {code: p6-lln-03-a, subtopic: p6-lln-03-1, kinds: [k, u], text: "Describe the activities people in the community do for a living and the advantages of keeping animals and birds."}
+      - {code: p6-lln-03-b, subtopic: p6-lln-03-2, kinds: [s], text: "Identify verbs and different types of adverbs and use them in sentences."}
+      - {code: p6-lln-03-c, subtopic: p6-lln-03-2, kinds: [s], text: "Read a text on livelihood and answer questions about it."}
+      - {code: p6-lln-03-d, subtopic: p6-lln-03-2, kinds: [s, gs], text: "Write a story about an activity people do for a living, using proverbs or idioms."}
+    activities:
+      - List the work people do in the community and the verbs that name it.
+      - Draw animals and birds people keep and write captions.
+      - Read a text on livelihood and find the adverbs.
+    assessment:
+      - Observe learners as they discuss community work.
+      - Talk with learners about the type of each adverb.
+      - Look at learners' stories for verbs, adverbs and proverbs.
+    skills: [communication, creativity]
+    values: [hard-work, respect]
+    issues: [socio-economic]
+    integration:
+      title: A day in the life of a farmer
+      situation: The school radio club is making a programme in the local language about how people in the community earn a living.
+      support: Interview a relative or neighbour if you can.
+      tasks:
+        - Describe the activities of one worker in the community.
+        - Explain the advantages of keeping one kind of animal or bird.
+        - Write a short story for the programme, using adverbs and a proverb.
+      output: A short story for the radio programme.
+      materials: Exercise book and pen.
+      minutes: 50
+      evidence: [written_report]
+      outcomes: [p6-lln-03-a, p6-lln-03-b, p6-lln-03-d]
+      skills: [communication, creativity]
+      issues: [socio-economic]
+      objective: Describes a livelihood in a story using rich language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Describes the livelihood
+          outcome: p6-lln-03-a
+          evidence: The description
+          further_practice: Describes little of the work.
+          developing: Describes the work in general terms.
+          demonstrating: Describes the work and its advantages clearly.
+        - name: Uses verbs and adverbs
+          outcome: p6-lln-03-b
+          evidence: The story
+          further_practice: Uses few adverbs or uses them wrongly.
+          developing: Uses some adverbs correctly.
+          demonstrating: Uses different types of adverbs correctly.
+        - name: Writes the story
+          outcome: p6-lln-03-d
+          evidence: The story
+          further_practice: Writes an unclear story.
+          developing: Writes a clear story without a proverb.
+          demonstrating: Writes a clear, well-organised story with a fitting proverb or idiom.
+
+  - code: p6-lln-04
+    name: Language Used in Health Care
+    term: 2
+    periods: 6
+    pages: 110, 123–125
+    competency: The learner talks and writes about daily routines, personal hygiene and sanitation in the local language, using the present tense and possessive pronouns correctly.
+    subtopics:
+      - {code: p6-lln-04-1, name: "Daily routine and possessive pronouns"}
+      - {code: p6-lln-04-2, name: "Personal hygiene, sanitation, beliefs and taboos"}
+    outcomes:
+      - {code: p6-lln-04-a, subtopic: p6-lln-04-1, kinds: [s], text: "Describe daily routine activities in the present tense and complete sentences with possessive pronouns."}
+      - {code: p6-lln-04-b, subtopic: p6-lln-04-2, kinds: [k, u], text: "Describe what is needed for personal hygiene and ways of preventing diseases, including those spread by animals."}
+      - {code: p6-lln-04-c, subtopic: p6-lln-04-2, kinds: [u], text: "Describe beliefs and taboos related to health care."}
+      - {code: p6-lln-04-d, subtopic: p6-lln-04-2, kinds: [s, v], text: "Write a composition on keeping the body and home healthy."}
+    activities:
+      - Describe a family's daily routine in the present tense.
+      - Display items used for hygiene and name them.
+      - Discuss health beliefs and taboos with elders.
+    assessment:
+      - Observe learners as they describe routines.
+      - Talk with learners about health beliefs.
+      - Look at learners' compositions for tenses and pronouns.
+    skills: [communication]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A health message for families
+      situation: The village health team wants health messages in the local language for families.
+      support: Write for parents and children.
+      tasks:
+        - Describe a healthy daily routine using the present tense.
+        - Explain how to keep the body and home clean.
+        - Write a short composition with possessive pronouns used correctly.
+      output: A short composition with health messages.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p6-lln-04-a, p6-lln-04-b, p6-lln-04-d]
+      skills: [communication]
+      issues: [health]
+      objective: Writes health messages in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Uses tense and pronouns
+          outcome: p6-lln-04-a
+          evidence: The routine and composition
+          further_practice: Uses the wrong tense and pronouns.
+          developing: Uses them with some errors.
+          demonstrating: Uses the present tense and possessive pronouns correctly.
+        - name: Explains hygiene
+          outcome: p6-lln-04-b
+          evidence: The hygiene explanation
+          further_practice: Gives unclear advice.
+          developing: Gives general advice.
+          demonstrating: Gives clear, practical advice.
+        - name: Writes a composition
+          outcome: p6-lln-04-d
+          evidence: The composition
+          further_practice: Writes a disorganised composition.
+          developing: Writes a clear composition with errors.
+          demonstrating: Writes a clear, well-organised composition.
+
+  - code: p6-lln-05
+    name: Language Used in Games and Leisure
+    term: 2
+    periods: 8
+    pages: 110, 126–129
+    competency: The learner describes traditional and modern games and leisure activities in the local language, using adverbs, opposites, proverbs and idioms correctly.
+    subtopics:
+      - {code: p6-lln-05-1, name: "Traditional and modern games"}
+      - {code: p6-lln-05-2, name: "Leisure activities, adverbs and opposites"}
+    outcomes:
+      - {code: p6-lln-05-a, subtopic: p6-lln-05-1, kinds: [k], text: "Name and describe traditional and modern games and the apparatus used for them."}
+      - {code: p6-lln-05-b, subtopic: p6-lln-05-1, kinds: [s], text: "Describe the procedure of playing a game using appropriate adverbs."}
+      - {code: p6-lln-05-c, subtopic: p6-lln-05-2, kinds: [s], text: "Give the opposites of adverbs and complete proverbs and sayings about games."}
+      - {code: p6-lln-05-d, subtopic: p6-lln-05-2, kinds: [s, gs], text: "Write a composition on how to spend leisure time well."}
+    activities:
+      - Play a traditional game and describe how it is played.
+      - Draw and caption the apparatus for a game.
+      - Complete proverbs about games.
+    assessment:
+      - Observe learners as they play and describe games.
+      - Talk with learners about good uses of leisure.
+      - Look at learners' compositions for adverbs and opposites.
+    skills: [communication, cooperation]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: Teaching a traditional game
+      situation: Younger learners at school no longer know the traditional games. Your class is asked to teach one.
+      support: Choose a game played in your community.
+      tasks:
+        - Name the game and its apparatus.
+        - Write the steps for playing it, using adverbs.
+        - Teach the game to a younger group.
+      output: Written steps and a demonstration.
+      materials: The game's apparatus.
+      minutes: 50
+      evidence: [written_report, observations]
+      outcomes: [p6-lln-05-a, p6-lln-05-b]
+      skills: [communication, cooperation]
+      issues: [health]
+      objective: Describes and teaches a traditional game in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Describes the game
+          outcome: p6-lln-05-a
+          evidence: The game and apparatus
+          further_practice: Names the game without apparatus.
+          developing: Describes the game and some apparatus.
+          demonstrating: Describes the game and all its apparatus clearly.
+        - name: Gives the steps
+          outcome: p6-lln-05-b
+          evidence: The steps and demonstration
+          further_practice: Gives steps out of order.
+          developing: Gives steps with few adverbs.
+          demonstrating: Gives clear steps in order with fitting adverbs.
+
+  - code: p6-lln-06
+    name: Language Related to Civic Education
+    term: 2
+    periods: 6
+    pages: 110, 130–132
+    competency: The learner explains in the local language how cultural and political leaders are chosen and their responsibilities, and writes campaign speeches and dialogues.
+    subtopics:
+      - {code: p6-lln-06-1, name: "Cultural and political leaders and their election"}
+      - {code: p6-lln-06-2, name: "Civic responsibilities, speeches and dialogues"}
+    outcomes:
+      - {code: p6-lln-06-a, subtopic: p6-lln-06-1, kinds: [k, u], text: "Name the cultural and political leaders of the area and explain how they are chosen."}
+      - {code: p6-lln-06-b, subtopic: p6-lln-06-2, kinds: [s], text: "Use the vocabulary of elections correctly in sentences."}
+      - {code: p6-lln-06-c, subtopic: p6-lln-06-2, kinds: [s, gs, v], text: "Write and deliver a campaign speech and act out a campaign dialogue."}
+    activities:
+      - Invite a local leader to talk about their work.
+      - Act out an election campaign.
+      - Write a campaign speech.
+    assessment:
+      - Observe learners as they deliver speeches.
+      - Talk with learners about how leaders are chosen.
+      - Look at learners' speeches for vocabulary and organisation.
+    skills: [communication]
+    values: [patriotism, respect]
+    issues: [citizenship]
+    integration:
+      title: Standing for class monitor
+      situation: Your class is electing a monitor and candidates must give a campaign speech in the local language.
+      support: Use the election vocabulary you learnt.
+      tasks:
+        - Explain how the monitor will be elected.
+        - Write a campaign speech.
+        - Deliver the speech to the class.
+      output: A campaign speech and its delivery.
+      materials: Exercise book and pen.
+      minutes: 50
+      evidence: [written_report, observations]
+      outcomes: [p6-lln-06-a, p6-lln-06-b, p6-lln-06-c]
+      skills: [communication]
+      issues: [citizenship]
+      objective: Writes and delivers a campaign speech in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Explains the election
+          outcome: p6-lln-06-a
+          evidence: The explanation
+          further_practice: Gives no clear process.
+          developing: Gives some steps.
+          demonstrating: Explains the process clearly.
+        - name: Uses election vocabulary
+          outcome: p6-lln-06-b
+          evidence: The speech
+          further_practice: Uses few election words.
+          developing: Uses some election words correctly.
+          demonstrating: Uses election words correctly throughout.
+        - name: Delivers a speech
+          outcome: p6-lln-06-c
+          evidence: The delivery
+          further_practice: Reads without confidence.
+          developing: Speaks clearly with little confidence.
+          demonstrating: Speaks clearly, confidently and respectfully.
+
+  - code: p6-lln-07
+    name: Traditional Foods
+    term: 3
+    periods: 8
+    pages: 111, 134–136
+    competency: The learner describes traditional foods, their preparation and the beliefs and taboos about them in the local language, using correct tenses, proverbs and idioms.
+    subtopics:
+      - {code: p6-lln-07-1, name: "Traditional foods and their preparation"}
+      - {code: p6-lln-07-2, name: "Food from animals, birds, insects and plants; beliefs and taboos"}
+    outcomes:
+      - {code: p6-lln-07-a, subtopic: p6-lln-07-1, kinds: [k], text: "Identify traditional foods, including those from animals, birds, insects and plants."}
+      - {code: p6-lln-07-b, subtopic: p6-lln-07-1, kinds: [s], text: "Describe traditional ways of preparing food using the correct tense."}
+      - {code: p6-lln-07-c, subtopic: p6-lln-07-2, kinds: [u], text: "Write beliefs, taboos and proverbs related to food correctly."}
+      - {code: p6-lln-07-d, subtopic: p6-lln-07-2, kinds: [s, gs], text: "Write a composition describing the preparation of a staple food."}
+    activities:
+      - Brainstorm the names of traditional foods.
+      - Watch or help a parent prepare a traditional dish and describe it.
+      - Collect food beliefs, taboos and proverbs.
+    assessment:
+      - Observe learners as they describe dishes.
+      - Talk with learners about food beliefs.
+      - Look at learners' compositions for vocabulary and grammar.
+    skills: [communication]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: A recipe book of our foods
+      situation: The school is making a recipe book of traditional foods in the local language to share at a culture day.
+      support: Choose a staple food from your community.
+      tasks:
+        - Name the ingredients of the food.
+        - Write the steps of preparing it in the correct tense.
+        - Add one belief or taboo and a proverb about food.
+      output: A recipe page for the book.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p6-lln-07-a, p6-lln-07-b, p6-lln-07-c, p6-lln-07-d]
+      skills: [communication]
+      issues: [health]
+      objective: Describes a traditional dish in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Identifies the food
+          outcome: p6-lln-07-a
+          evidence: The ingredients
+          further_practice: Gives few ingredients.
+          developing: Gives most ingredients.
+          demonstrating: Gives every ingredient correctly.
+        - name: Describes preparation
+          outcome: p6-lln-07-b
+          evidence: The steps
+          further_practice: Uses the wrong tense.
+          developing: Uses the right tense with errors.
+          demonstrating: Describes the steps clearly in the right tense.
+        - name: Writes beliefs and proverbs
+          outcome: p6-lln-07-c
+          evidence: The belief and proverb
+          further_practice: Gives none.
+          developing: Gives one with errors.
+          demonstrating: Gives a fitting belief and proverb correctly.
+        - name: Writes the recipe page
+          outcome: p6-lln-07-d
+          evidence: The recipe page
+          further_practice: Writes a disorganised page.
+          developing: Writes a clear page with errors.
+          demonstrating: Writes a clear, well-organised page.
+
+  - code: p6-lln-08
+    name: Language and Media
+    term: 3
+    periods: 5
+    pages: 111, 137–139
+    competency: The learner describes types of media and their uses in the local language, reads newspapers for information and summarises articles.
+    subtopics:
+      - {code: p6-lln-08-1, name: "Types and uses of media"}
+      - {code: p6-lln-08-2, name: "Newspapers and summarising"}
+    outcomes:
+      - {code: p6-lln-08-a, subtopic: p6-lln-08-1, kinds: [k], text: "Identify and describe written, aural and visual media."}
+      - {code: p6-lln-08-b, subtopic: p6-lln-08-2, kinds: [k, s], text: "Name newspapers in Uganda and identify the kinds of information they carry."}
+      - {code: p6-lln-08-c, subtopic: p6-lln-08-2, kinds: [s, gs], text: "Summarise a given article."}
+    activities:
+      - Bring newspapers and identify their sections.
+      - Listen to a local-language radio programme and discuss it.
+      - Summarise a short article.
+    assessment:
+      - Observe learners as they explore newspapers.
+      - Talk with learners about the uses of media.
+      - Look at learners' summaries.
+    skills: [communication, critical-thinking]
+    values: [honesty]
+    issues: [life-skills]
+    integration:
+      title: News for our noticeboard
+      situation: The class noticeboard needs a weekly news summary in the local language.
+      support: Use a local-language newspaper or radio news.
+      tasks:
+        - Identify the type of media and the kind of information.
+        - Summarise one article for the noticeboard.
+      output: A news summary.
+      materials: Newspaper or radio and exercise book.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p6-lln-08-b, p6-lln-08-c]
+      skills: [critical-thinking]
+      issues: [life-skills]
+      objective: Summarises news in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Identifies information
+          outcome: p6-lln-08-b
+          evidence: The type of information
+          further_practice: Identifies it wrongly.
+          developing: Identifies it in general terms.
+          demonstrating: Identifies the media and information correctly.
+        - name: Summarises
+          outcome: p6-lln-08-c
+          evidence: The summary
+          further_practice: Copies the article.
+          developing: Summarises with unimportant details.
+          demonstrating: Summarises the main points briefly and clearly.
+
+  - code: p6-lln-09
+    name: Functional Use of Language
+    term: 3
+    periods: 6
+    pages: 111, 140–142
+    competency: The learner uses the local language for practical purposes, filling forms and writing official letters, announcements and advertisements, joining ideas with conjunctions.
+    subtopics:
+      - {code: p6-lln-09-1, name: "Forms and official letters"}
+      - {code: p6-lln-09-2, name: "Announcements, advertisements and conjunctions"}
+    outcomes:
+      - {code: p6-lln-09-a, subtopic: p6-lln-09-1, kinds: [s], text: "Fill in forms correctly."}
+      - {code: p6-lln-09-b, subtopic: p6-lln-09-1, kinds: [s], text: "Write an official letter."}
+      - {code: p6-lln-09-c, subtopic: p6-lln-09-2, kinds: [s, gs], text: "Write announcements and advertisements, joining sentences with conjunctions and using conditional sentences."}
+    activities:
+      - Fill in sample forms such as a library card or clinic form.
+      - Write an announcement for assembly.
+      - Write an advertisement for a school event.
+    assessment:
+      - Observe learners as they fill in forms.
+      - Talk with learners about the purpose of each text.
+      - Look at learners' letters, announcements and advertisements.
+    skills: [communication, creativity]
+    values: [honesty]
+    issues: [life-skills]
+    integration:
+      title: Organising a school open day
+      situation: The school is holding an open day for parents and needs forms, an announcement and an advertisement in the local language.
+      support: Work in groups but write your own texts.
+      tasks:
+        - Design and fill in a registration form for a parent.
+        - Write an announcement for assembly.
+        - Write an advertisement for the open day, using conjunctions.
+      output: A filled form, an announcement and an advertisement.
+      materials: Paper and pen.
+      minutes: 50
+      evidence: [written_report]
+      outcomes: [p6-lln-09-a, p6-lln-09-c]
+      skills: [communication, creativity]
+      issues: [life-skills]
+      objective: Uses the local language for practical writing.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Fills in a form
+          outcome: p6-lln-09-a
+          evidence: The form
+          further_practice: Leaves out important details.
+          developing: Fills in most details correctly.
+          demonstrating: Fills in every detail correctly and neatly.
+        - name: Writes announcements and advertisements
+          outcome: p6-lln-09-c
+          evidence: The announcement and advertisement
+          further_practice: Writes unclear texts.
+          developing: Writes clear texts with few conjunctions.
+          demonstrating: Writes clear, persuasive texts using conjunctions well.
+
+projects:
+  - code: p6-lln-project-1
+    title: A community radio programme in our language
+    type: creative_arts
+    problem: Many young people listen to radio in English and are losing their local language. Produce a short radio-style programme in the local language about life in the community.
+    background: Local-language radio informs and entertains communities and keeps the language alive.
+    delivers: A programme script with news, a story about a livelihood, a health message and an advertisement, and a recorded or live performance.
+    materials: Exercise books and a phone to record, if available.
+    weeks: 3
+    objectives:
+      - Plan the programme and its parts.
+      - Write each part in the local language.
+      - Rehearse and perform or record the programme.
+    safety: Record only people who agree to be recorded.
+    reflection: How did making the programme help you use and value your local language?
+    topics: [p6-lln-03, p6-lln-04, p6-lln-08]
+    outcomes: [p6-lln-03-d, p6-lln-04-b, p6-lln-08-c]
+    skills: [communication, creativity, cooperation]
+    issues: [life-skills]
+    objective: Produces a radio programme in the local language.
+    teacher_notes: Assess in the local language the school teaches. Each learner writes at least one part.
+    milestones:
+      - {title: "Plan", description: "Plan the parts of the programme.", evidence: design_description}
+      - {title: "Write", description: "Write your part of the script.", evidence: progress_report}
+      - {title: "Perform", description: "Rehearse and perform or record the programme.", evidence: presentation_notes}
+    criteria:
+      - name: Writes a livelihood story
+        outcome: p6-lln-03-d
+        evidence: The story part
+        further_practice: Writes an unclear story.
+        developing: Writes a clear story without rich language.
+        demonstrating: Writes a clear story with proverbs or idioms.
+      - name: Gives a health message
+        outcome: p6-lln-04-b
+        evidence: The health part
+        further_practice: Gives unclear advice.
+        developing: Gives general advice.
+        demonstrating: Gives clear, practical advice.
+      - name: Summarises news
+        outcome: p6-lln-08-c
+        evidence: The news part
+        further_practice: Copies the news.
+        developing: Summarises with unimportant details.
+        demonstrating: Summarises news clearly and briefly.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly how the project helped them value the language.
+
+  - code: p6-lln-project-2
+    title: A booklet of our community's wisdom
+    type: research
+    problem: Proverbs, taboos and traditional knowledge are disappearing. Collect and write down your community's wisdom in a booklet for the school library.
+    background: Elders hold proverbs, taboos and knowledge about food and behaviour that teach values.
+    delivers: A booklet with proverbs, norms and taboos, traditional recipes and their meanings, and a note on how they apply today.
+    materials: Exercise books, paper and a stapler.
+    weeks: 4
+    objectives:
+      - Interview elders about proverbs, norms, taboos and foods.
+      - Write them down with their meanings.
+      - Explain how they apply today.
+      - Put the booklet together.
+    safety: Interview elders with permission and with an adult present.
+    reflection: What did the elders teach you, and why should their wisdom be kept?
+    topics: [p6-lln-01, p6-lln-07]
+    outcomes: [p6-lln-01-b, p6-lln-01-d, p6-lln-07-c]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [life-skills]
+    objective: Collects and records community wisdom in the local language.
+    teacher_notes: Assess in the local language the school teaches.
+    milestones:
+      - {title: "Interview", description: "Interview elders and record what they say.", evidence: research_notes}
+      - {title: "Write", description: "Write the proverbs, norms and recipes with meanings.", evidence: progress_report}
+      - {title: "Present", description: "Present the booklet.", evidence: presentation_notes}
+    criteria:
+      - name: Explains norms and taboos
+        outcome: p6-lln-01-b
+        evidence: The norms section
+        further_practice: Lists norms without meaning.
+        developing: Explains some norms.
+        demonstrating: Explains norms and why they are kept.
+      - name: Records proverbs
+        outcome: p6-lln-01-d
+        evidence: The proverbs section
+        further_practice: Gives proverbs with wrong meanings.
+        developing: Gives proverbs with some meanings.
+        demonstrating: Gives proverbs with correct meanings and uses.
+      - name: Records food wisdom
+        outcome: p6-lln-07-c
+        evidence: The food section
+        further_practice: Gives no beliefs or taboos.
+        developing: Gives some with errors.
+        demonstrating: Gives food beliefs and taboos correctly.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly why the wisdom should be kept.

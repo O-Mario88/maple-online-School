@@ -1,0 +1,946 @@
+# P6 Integrated Science: Maple's competency-based adaptation of the NCDC Primary Six Integrated Science syllabus
+# (Primary Six Curriculum, Set One, 2010, pp. 43–102). Every topic and subtopic of the book is kept in its term with
+# its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P6
+subject: Integrated Science
+source: ncdc-p6-set-one-2010
+
+topics:
+  - code: p6-sci-01
+    name: Classification of Animals
+    term: 1
+    periods: 20
+    pages: 50, 59–61
+    competency: The learner groups animals into vertebrates and invertebrates by their observable features, explains how each group survives and takes part in caring for and protecting animals.
+    subtopics:
+      - {code: p6-sci-01-1, name: "Vertebrates: warm-blooded and cold-blooded"}
+      - {code: p6-sci-01-2, name: "Invertebrates"}
+      - {code: p6-sci-01-3, name: "Care for and protection of animals"}
+    outcomes:
+      - {code: p6-sci-01-a, subtopic: p6-sci-01-1, kinds: [k, u], text: "Classify vertebrates into mammals, birds, reptiles, fish and amphibians and tell warm-blooded from cold-blooded animals."}
+      - {code: p6-sci-01-b, subtopic: p6-sci-01-2, kinds: [k, u], text: "Classify invertebrates into arthropods (insects, arachnids, myriapods, crustaceans), molluscs and worms by their features."}
+      - {code: p6-sci-01-c, subtopic: p6-sci-01-2, kinds: [s, gs], text: "Observe animals and use their features to build a simple key or table that sorts them into groups."}
+      - {code: p6-sci-01-d, subtopic: p6-sci-01-1, kinds: [u], text: "Explain how the features of each group help its members survive."}
+      - {code: p6-sci-01-e, subtopic: p6-sci-01-3, kinds: [u, v], text: "Describe ways of caring for and protecting vertebrates and invertebrates and why it matters."}
+    activities:
+      - Collect and observe small animals around the school with a hand lens, then return them safely.
+      - Sort pictures and specimens of animals into groups and record their features in a table.
+      - Compare the body temperature of a warm-blooded and a cold-blooded animal using observations and reading.
+      - Discuss how animals in the community are cared for and protected.
+    assessment:
+      - Observe learners as they handle and sort animals, noting care and accuracy.
+      - Talk with learners about the features they used to sort the animals.
+      - Look at learners' tables and keys for correct groups and features.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, social-responsibility]
+    issues: [environment]
+    integration:
+      title: A guide to the animals in our school compound
+      situation: Visitors to the school often ask what animals live in the compound. The science club wants a simple guide that groups them and tells visitors how to protect them.
+      support: Observe animals without harming them.
+      tasks:
+        - Observe and record at least eight animals in the compound and their features.
+        - Sort them into vertebrates and invertebrates and into their classes.
+        - Make a simple key that a visitor could use to tell the groups apart.
+        - Write two ways of protecting the animals you found.
+      output: A guide with your records, groups, key and protection tips.
+      materials: Hand lens, notebook and pencil.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p6-sci-01-a, p6-sci-01-b, p6-sci-01-c, p6-sci-01-e]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Classifies local animals and gives advice on protecting them.
+      teacher_notes: Remind learners not to touch stinging or biting animals and to return animals where they were found.
+      criteria:
+        - name: Classifies vertebrates
+          outcome: p6-sci-01-a
+          evidence: The groups of vertebrates
+          further_practice: Puts vertebrates in the wrong classes.
+          developing: Puts most vertebrates in the right classes.
+          demonstrating: Classifies every vertebrate correctly with its features.
+        - name: Classifies invertebrates
+          outcome: p6-sci-01-b
+          evidence: The groups of invertebrates
+          further_practice: Calls all small animals insects.
+          developing: Classifies most invertebrates correctly.
+          demonstrating: Classifies every invertebrate correctly with its features.
+        - name: Makes a key
+          outcome: p6-sci-01-c
+          evidence: The key
+          further_practice: Writes a list with no questions or features.
+          developing: Makes a key that works for some animals.
+          demonstrating: Makes a clear key that sorts every animal correctly.
+        - name: Gives protection tips
+          outcome: p6-sci-01-e
+          evidence: The protection tips
+          further_practice: Gives tips that would harm animals.
+          developing: Gives general tips.
+          demonstrating: Gives practical tips with reasons.
+
+  - code: p6-sci-02
+    name: Sound Energy
+    term: 1
+    periods: 20
+    pages: 51, 62–65
+    competency: The learner investigates how sound is produced, travels, is stored and reproduced and is heard, and uses this to care for their ears and reduce harmful noise.
+    subtopics:
+      - {code: p6-sci-02-1, name: "Sources of sound and how sound is produced"}
+      - {code: p6-sci-02-2, name: "Pitch, frequency, volume and how sound travels"}
+      - {code: p6-sci-02-3, name: "Storing and reproducing sound"}
+      - {code: p6-sci-02-4, name: "The human ear and its care"}
+    outcomes:
+      - {code: p6-sci-02-a, subtopic: p6-sci-02-1, kinds: [k], text: "Name natural and artificial sources of sound and explain that sound is produced by vibrations."}
+      - {code: p6-sci-02-b, subtopic: p6-sci-02-2, kinds: [u, s], text: "Describe how pitch, frequency and volume change and how sound travels through solids, liquids and gases."}
+      - {code: p6-sci-02-c, subtopic: p6-sci-02-2, kinds: [s, gs], text: "Plan, carry out and report an experiment on sound with different materials and conditions."}
+      - {code: p6-sci-02-d, subtopic: p6-sci-02-3, kinds: [k], text: "Describe how sound is stored and reproduced in devices such as phones and radios."}
+      - {code: p6-sci-02-e, subtopic: p6-sci-02-4, kinds: [k, u], text: "Describe the parts of the human ear and their functions and the diseases and disorders of the ear."}
+      - {code: p6-sci-02-f, subtopic: p6-sci-02-4, kinds: [s, v], text: "Explain and practise ways of caring for the ears and protecting others from loud noise."}
+    activities:
+      - Make simple instruments (bottle xylophone, string telephone, drum) and investigate how they produce sound.
+      - Change the length, tightness or water level of instruments and record how pitch changes.
+      - Test how well sound travels through a table, water and air.
+      - Draw and label the human ear and discuss ear diseases and how to prevent them.
+    assessment:
+      - Observe learners as they plan and carry out sound experiments.
+      - Talk with learners about why sound changes in their instruments.
+      - Look at learners' reports and ear diagrams for accurate results and labels.
+    skills: [critical-thinking, creativity, cooperation, communication]
+    values: [respect, social-responsibility]
+    issues: [health]
+    integration:
+      title: Reducing noise in the classroom
+      situation: Learners in a classroom next to the main road complain that traffic noise stops them hearing the teacher. The head teacher asks your class to investigate which materials could reduce the noise.
+      support: Use a radio or phone at a low, steady volume as the source of sound.
+      tasks:
+        - Plan a fair test of how well three materials (for example cloth, cardboard and foam) block sound.
+        - Carry out the test and record your observations.
+        - Explain your results using what you know about how sound travels.
+        - Recommend a way to reduce the noise and say how it protects learners' ears.
+      output: A short experiment report with a recommendation.
+      materials: Radio or phone, boxes, cloth, cardboard and foam.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p6-sci-02-b, p6-sci-02-c, p6-sci-02-f]
+      skills: [critical-thinking, cooperation]
+      issues: [health]
+      objective: Investigates sound and recommends a way to reduce harmful noise.
+      teacher_notes: Keep volumes low throughout the experiment.
+      criteria:
+        - name: Plans and carries out a fair test
+          outcome: p6-sci-02-c
+          evidence: The plan and observations
+          further_practice: Changes more than one thing at a time.
+          developing: Plans a fair test but records results incompletely.
+          demonstrating: Plans and carries out a fair test and records clear results.
+        - name: Explains how sound travels
+          outcome: p6-sci-02-b
+          evidence: The explanation of results
+          further_practice: Gives no scientific reason.
+          developing: Explains part of the result.
+          demonstrating: Explains the results clearly using how sound travels through materials.
+        - name: Recommends ear care
+          outcome: p6-sci-02-f
+          evidence: The recommendation
+          further_practice: Makes a recommendation that is not practical.
+          developing: Makes a practical recommendation without linking it to ear health.
+          demonstrating: Makes a practical recommendation and explains how it protects hearing.
+
+  - code: p6-sci-03
+    name: Circulatory System
+    term: 1
+    periods: 10
+    pages: 51, 66–69
+    competency: The learner explains how the heart, blood vessels and blood work together to circulate blood, and makes healthy choices that protect the circulatory system, including against HIV.
+    subtopics:
+      - {code: p6-sci-03-1, name: "The heart and blood vessels"}
+      - {code: p6-sci-03-2, name: "Composition and functions of blood"}
+      - {code: p6-sci-03-3, name: "Diseases and care of the circulatory system"}
+    outcomes:
+      - {code: p6-sci-03-a, subtopic: p6-sci-03-1, kinds: [k, s], text: "Draw and label the heart and describe its structure and function."}
+      - {code: p6-sci-03-b, subtopic: p6-sci-03-1, kinds: [k, u], text: "Name the blood vessels and explain how blood circulates through the body."}
+      - {code: p6-sci-03-c, subtopic: p6-sci-03-2, kinds: [k], text: "Describe the parts of blood and their functions."}
+      - {code: p6-sci-03-d, subtopic: p6-sci-03-3, kinds: [u], text: "Describe diseases and disorders of the circulatory system, how HIV relates to blood and ways of increasing blood in circulation."}
+      - {code: p6-sci-03-e, subtopic: p6-sci-03-3, kinds: [s, v], text: "Write messages that promote healthy choices for the heart and blood and protect people from HIV."}
+    activities:
+      - Feel and count the pulse before and after exercise and record the results.
+      - Draw and label the heart from a model or chart.
+      - Discuss the parts of blood and what happens when someone loses blood.
+      - Write and display PIASCY messages on HIV/AIDS and healthy living.
+    assessment:
+      - Observe learners as they take pulse readings.
+      - Talk with learners about how blood moves through the heart and body.
+      - Look at learners' diagrams and messages for accurate labels and clear health advice.
+    skills: [critical-thinking, communication]
+    values: [respect, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: A healthy heart week
+      situation: The school nurse is organising a healthy heart week and asks P6 to explain to other learners how the heart works and how to keep it healthy.
+      support: Use the pulse readings you take in class.
+      tasks:
+        - Draw and label the heart and show how blood moves through it.
+        - Take your pulse at rest and after exercise and explain the change.
+        - Describe two diseases of the circulatory system and how to prevent them.
+        - Write three messages for learners on keeping the heart and blood healthy.
+      output: A labelled diagram, pulse readings with an explanation, and health messages.
+      materials: Chart paper, markers and a watch.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p6-sci-03-a, p6-sci-03-b, p6-sci-03-d, p6-sci-03-e]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Explains how blood circulates and promotes healthy choices.
+      criteria:
+        - name: Draws the heart
+          outcome: p6-sci-03-a
+          evidence: The diagram
+          further_practice: Draws the heart with few or wrong labels.
+          developing: Draws and labels most parts correctly.
+          demonstrating: Draws and labels the heart correctly and shows its function.
+        - name: Explains circulation
+          outcome: p6-sci-03-b
+          evidence: The pulse readings and explanation
+          further_practice: Records readings without explaining them.
+          developing: Explains the change in general terms.
+          demonstrating: Explains the change using how blood circulates.
+        - name: Describes diseases
+          outcome: p6-sci-03-d
+          evidence: The diseases described
+          further_practice: Names diseases without prevention.
+          developing: Describes one disease and its prevention.
+          demonstrating: Describes two diseases and how to prevent them.
+        - name: Writes health messages
+          outcome: p6-sci-03-e
+          evidence: The messages
+          further_practice: Writes messages that are unclear.
+          developing: Writes clear but general messages.
+          demonstrating: Writes clear, accurate and persuasive messages.
+
+  - code: p6-sci-04
+    name: Alcohol, Smoking and Drugs in Society
+    term: 1
+    periods: 10
+    pages: 52, 70–73
+    competency: The learner explains the effects of alcohol, smoking and drug misuse on individuals, families and communities, stores and uses essential drugs safely, and uses life skills to say no.
+    subtopics:
+      - {code: p6-sci-04-1, name: "Alcohol and alcoholism"}
+      - {code: p6-sci-04-2, name: "Smoking"}
+      - {code: p6-sci-04-3, name: "Essential drugs, drug abuse and misuse"}
+      - {code: p6-sci-04-4, name: "Life skills against alcohol, smoking and drug dependence"}
+    outcomes:
+      - {code: p6-sci-04-a, subtopic: p6-sci-04-1, kinds: [u], text: "Explain the effects of alcoholism on an individual, a family and a community."}
+      - {code: p6-sci-04-b, subtopic: p6-sci-04-2, kinds: [u], text: "Explain the effects of active and passive smoking."}
+      - {code: p6-sci-04-c, subtopic: p6-sci-04-3, kinds: [k, s], text: "Describe essential drugs and how to store and use them safely, and tell drug misuse from drug abuse."}
+      - {code: p6-sci-04-d, subtopic: p6-sci-04-4, kinds: [u, gs], text: "Explain the factors that lead to alcohol, tobacco and drug use and the life skills that help a person refuse them."}
+      - {code: p6-sci-04-e, subtopic: p6-sci-04-4, kinds: [s, v], text: "Write and display campaign messages against smoking, alcohol and drug abuse."}
+    activities:
+      - Discuss stories and case studies of how alcohol and drugs affect families.
+      - Role-play refusing alcohol, cigarettes and drugs from a friend.
+      - Examine medicine packets for instructions and expiry dates and discuss safe storage.
+      - Make posters and messages for an anti-drugs campaign.
+    assessment:
+      - Observe learners during role-plays, noting how they refuse.
+      - Talk with learners about why people start using drugs and how to help them.
+      - Look at learners' posters and messages for accurate, persuasive content.
+    skills: [communication, critical-thinking, cooperation]
+    values: [integrity, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Helping a friend say no
+      situation: A friend in your village has been offered cigarettes and local brew by older youths and does not know how to refuse. Your class is preparing a talk for a youth meeting on the dangers of alcohol, smoking and drugs.
+      support: Do not name real people in your talk.
+      tasks:
+        - List the effects of alcohol and smoking on a young person, their family and community.
+        - Explain why young people start using these substances.
+        - Write and act out a short role-play showing how to refuse.
+        - Make a campaign poster for the meeting.
+      output: Notes for the talk, the role-play script and a campaign poster.
+      materials: Manila paper and markers.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [p6-sci-04-a, p6-sci-04-b, p6-sci-04-d, p6-sci-04-e]
+      skills: [communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: Explains the dangers of alcohol, smoking and drugs and shows how to refuse them.
+      teacher_notes: Some learners may live with family members who drink or smoke; keep the talk free of blame.
+      criteria:
+        - name: Explains effects of alcohol
+          outcome: p6-sci-04-a
+          evidence: The list of effects
+          further_practice: Lists effects on the individual only.
+          developing: Lists effects on the individual and family.
+          demonstrating: Explains effects on the individual, family and community.
+        - name: Explains effects of smoking
+          outcome: p6-sci-04-b
+          evidence: The list of effects
+          further_practice: Does not mention passive smoking.
+          developing: Mentions active and passive smoking with few effects.
+          demonstrating: Explains several effects of active and passive smoking.
+        - name: Uses life skills to refuse
+          outcome: p6-sci-04-d
+          evidence: The role-play
+          further_practice: Gives in or gives no clear refusal.
+          developing: Refuses but without reasons.
+          demonstrating: Refuses firmly with reasons and suggests a better choice.
+        - name: Writes campaign messages
+          outcome: p6-sci-04-e
+          evidence: The poster
+          further_practice: Writes an unclear message.
+          developing: Writes a clear but general message.
+          demonstrating: Writes a clear, accurate and persuasive message.
+
+  - code: p6-sci-05
+    name: Classification of Plants
+    term: 2
+    periods: 20
+    pages: 53, 75–77
+    competency: The learner classifies flowering and non-flowering plants by their features, explains seed dispersal and propagation, and values plants for people's livelihoods.
+    subtopics:
+      - {code: p6-sci-05-1, name: "Flowering plants: legumes and cereals"}
+      - {code: p6-sci-05-2, name: "Non-flowering plants"}
+      - {code: p6-sci-05-3, name: "Seed dispersal and plant propagation"}
+      - {code: p6-sci-05-4, name: "Economic value of plants"}
+    outcomes:
+      - {code: p6-sci-05-a, subtopic: p6-sci-05-1, kinds: [k, s], text: "Classify flowering plants into legumes and cereals using their features."}
+      - {code: p6-sci-05-b, subtopic: p6-sci-05-2, kinds: [k], text: "Describe non-flowering plants such as spore-bearing plants, conifers and algae."}
+      - {code: p6-sci-05-c, subtopic: p6-sci-05-3, kinds: [u], text: "Describe the mechanisms and agents of seed dispersal."}
+      - {code: p6-sci-05-d, subtopic: p6-sci-05-3, kinds: [s, gs], text: "Propagate plants by seed and by vegetative methods and record their growth."}
+      - {code: p6-sci-05-e, subtopic: p6-sci-05-4, kinds: [u, v], text: "Explain the economic value of plants to people and why plants should be conserved."}
+    activities:
+      - Collect and sort plants and seeds into groups and record their features.
+      - Observe ferns, mosses and conifers and compare them with flowering plants.
+      - Examine fruits and seeds and decide how each is dispersed.
+      - Propagate plants by seeds, stem cuttings and suckers in the school garden.
+    assessment:
+      - Observe learners as they sort plants and propagate them.
+      - Talk with learners about how a seed's features help it to be dispersed.
+      - Look at learners' records and tables for correct groups and growth records.
+    skills: [critical-thinking, cooperation, communication]
+    values: [hard-work, social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: Starting a school tree and crop nursery
+      situation: The school wants to raise seedlings to sell to parents and to plant around the compound, but it is not sure which plants to grow or how to propagate them.
+      support: Choose plants that grow well in your area.
+      tasks:
+        - Classify the plants you choose as legumes, cereals or other plants.
+        - Explain how the seeds of each plant are dispersed in nature.
+        - Propagate two plants by seed and one by a vegetative method and record their growth for two weeks.
+        - Explain the economic value of the plants to the school and parents.
+      output: A nursery plan, a growth record and a short report.
+      materials: Seeds, cuttings, containers, soil and water.
+      minutes: 80
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [p6-sci-05-a, p6-sci-05-c, p6-sci-05-d, p6-sci-05-e]
+      skills: [critical-thinking, cooperation]
+      issues: [environment, socio-economic]
+      objective: Classifies and propagates plants for a school nursery.
+      teacher_notes: The growth record can be completed over two weeks after the first lesson.
+      criteria:
+        - name: Classifies the plants
+          outcome: p6-sci-05-a
+          evidence: The classification
+          further_practice: Classifies plants without features.
+          developing: Classifies most plants correctly.
+          demonstrating: Classifies every plant correctly with its features.
+        - name: Explains dispersal
+          outcome: p6-sci-05-c
+          evidence: The dispersal explanation
+          further_practice: Names an agent without the seed feature.
+          developing: Explains dispersal for some plants.
+          demonstrating: Explains dispersal for each plant using its features.
+        - name: Propagates and records
+          outcome: p6-sci-05-d
+          evidence: The growth record
+          further_practice: Records growth irregularly.
+          developing: Records growth with some gaps.
+          demonstrating: Propagates successfully and keeps a complete growth record.
+        - name: Explains economic value
+          outcome: p6-sci-05-e
+          evidence: The report
+          further_practice: Gives no value.
+          developing: Gives general values.
+          demonstrating: Explains clear values for the school and parents.
+
+  - code: p6-sci-06
+    name: Keeping Cattle
+    term: 2
+    periods: 20
+    pages: 54, 78–81
+    competency: The learner explains the types, breeds and care of cattle and uses scientific knowledge to manage grazing, housing, breeding, milk and diseases on a small cattle farm.
+    subtopics:
+      - {code: p6-sci-06-1, name: "Types and breeds of cattle"}
+      - {code: p6-sci-06-2, name: "Caring for cattle: grazing, watering and housing"}
+      - {code: p6-sci-06-3, name: "Breeding, milking and milk products"}
+      - {code: p6-sci-06-4, name: "Pests, diseases and harmful practices"}
+    outcomes:
+      - {code: p6-sci-06-a, subtopic: p6-sci-06-1, kinds: [k], text: "Name the two types of cattle and common local and exotic breeds and describe the external features of a cow and a bull."}
+      - {code: p6-sci-06-b, subtopic: p6-sci-06-2, kinds: [u, s], text: "Describe ways of grazing, watering and housing cattle and their advantages."}
+      - {code: p6-sci-06-c, subtopic: p6-sci-06-3, kinds: [k, u], text: "Describe mating, gestation and calving and the hygienic handling of milk and milk products."}
+      - {code: p6-sci-06-d, subtopic: p6-sci-06-4, kinds: [u, s], text: "Explain how to prevent and control cattle pests and diseases and avoid practices that harm cattle."}
+      - {code: p6-sci-06-e, subtopic: p6-sci-06-2, kinds: [gs, v], text: "Plan how to start and care for a small livestock farm responsibly."}
+    activities:
+      - Visit a cattle farm or invite a farmer or veterinary officer to talk about keeping cattle.
+      - Compare pictures of local and exotic breeds and label the external features of a cow.
+      - Discuss grazing systems and draw a plan of a cattle shed.
+      - Discuss hygienic milking and make a simple milk product such as ghee or yoghurt with the teacher.
+    assessment:
+      - Observe learners during the farm visit or practical, noting questions and care.
+      - Talk with learners about why a farmer would choose a grazing system or breed.
+      - Look at learners' plans and notes for accurate, practical advice.
+    skills: [critical-thinking, communication, cooperation]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic, health]
+    integration:
+      title: Advising a new cattle farmer
+      situation: A parent has bought five cows and wants to start a small dairy farm, but has no experience. She asks the P6 science class for advice.
+      support: The farm has two acres of grassland and a stream nearby.
+      tasks:
+        - Recommend a breed and explain your choice.
+        - Recommend a grazing and watering system and draw a simple shed.
+        - Explain how to handle milk hygienically.
+        - List three pests or diseases and how to prevent them.
+        - Write your advice as a short farm plan.
+      output: A short farm plan with a shed drawing.
+      materials: Paper, pencil and ruler.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-sci-06-a, p6-sci-06-b, p6-sci-06-c, p6-sci-06-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, health]
+      objective: Advises on managing a small dairy farm using scientific knowledge.
+      criteria:
+        - name: Recommends a breed
+          outcome: p6-sci-06-a
+          evidence: The breed recommendation
+          further_practice: Names a breed without a reason.
+          developing: Gives a breed with a general reason.
+          demonstrating: Recommends a suitable breed with clear reasons.
+        - name: Plans grazing and housing
+          outcome: p6-sci-06-b
+          evidence: The grazing plan and shed drawing
+          further_practice: Gives a plan that does not suit the farm.
+          developing: Gives a suitable plan with few details.
+          demonstrating: Gives a suitable, detailed plan and a clear shed drawing.
+        - name: Explains milk hygiene
+          outcome: p6-sci-06-c
+          evidence: The milk handling steps
+          further_practice: Leaves out hygiene.
+          developing: Gives some hygienic steps.
+          demonstrating: Gives clear, hygienic steps from milking to storage.
+        - name: Controls pests and diseases
+          outcome: p6-sci-06-d
+          evidence: The pests and diseases list
+          further_practice: Names pests without prevention.
+          developing: Gives prevention for some.
+          demonstrating: Gives correct prevention for each pest or disease.
+
+  - code: p6-sci-07
+    name: Resources in the Environment
+    term: 2
+    periods: 10
+    pages: 55, 82–84
+    competency: The learner identifies living and non-living resources, explains how people harvest and use them, and plans ways to conserve renewable and non-renewable resources.
+    subtopics:
+      - {code: p6-sci-07-1, name: "Living and non-living resources"}
+      - {code: p6-sci-07-2, name: "Harvesting and using resources"}
+      - {code: p6-sci-07-3, name: "Renewable and non-renewable resources and conservation"}
+    outcomes:
+      - {code: p6-sci-07-a, subtopic: p6-sci-07-1, kinds: [k], text: "Give examples of living and non-living things that are resources."}
+      - {code: p6-sci-07-b, subtopic: p6-sci-07-2, kinds: [u], text: "Describe how people harvest and use resources in their community."}
+      - {code: p6-sci-07-c, subtopic: p6-sci-07-3, kinds: [u], text: "Tell renewable from non-renewable resources and explain why the difference matters."}
+      - {code: p6-sci-07-d, subtopic: p6-sci-07-3, kinds: [s, gs, v], text: "Plan and carry out ways of caring for and conserving resources."}
+    activities:
+      - Walk around the school and list the resources you see.
+      - Interview community members about how they harvest and use resources.
+      - Sort resources into renewable and non-renewable.
+      - Plan and carry out a conservation activity such as tree planting or saving water.
+    assessment:
+      - Observe learners during the walk and conservation activity.
+      - Talk with learners about how resources are wasted and how to conserve them.
+      - Look at learners' lists and plans for correct examples and practical actions.
+    skills: [critical-thinking, cooperation, communication]
+    values: [social-responsibility, hard-work]
+    issues: [environment]
+    integration:
+      title: Saving our wetland
+      situation: A wetland near the school is being drained for farming and its papyrus cut for sale. Fish and birds are disappearing and the stream is drying up.
+      support: Use what you know or can find out about a wetland near you.
+      tasks:
+        - List the living and non-living resources in the wetland.
+        - Describe how people harvest and use them.
+        - Say which are renewable and which are non-renewable and what happens if they are overused.
+        - Plan three actions the community can take to conserve the wetland.
+      output: A short report with a conservation plan.
+      materials: Notebook and pencil.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-sci-07-a, p6-sci-07-b, p6-sci-07-c, p6-sci-07-d]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Explains how resources are used and plans their conservation.
+      criteria:
+        - name: Identifies resources
+          outcome: p6-sci-07-a
+          evidence: The list of resources
+          further_practice: Lists living or non-living resources only.
+          developing: Lists both kinds with few examples.
+          demonstrating: Lists many living and non-living resources correctly.
+        - name: Describes use
+          outcome: p6-sci-07-b
+          evidence: The description of use
+          further_practice: Names uses without how they are harvested.
+          developing: Describes some uses.
+          demonstrating: Describes clearly how resources are harvested and used.
+        - name: Classifies resources
+          outcome: p6-sci-07-c
+          evidence: The renewable and non-renewable lists
+          further_practice: Mixes up the two kinds.
+          developing: Classifies most correctly.
+          demonstrating: Classifies correctly and explains the effects of overuse.
+        - name: Plans conservation
+          outcome: p6-sci-07-d
+          evidence: The conservation plan
+          further_practice: Gives actions that are not practical.
+          developing: Gives practical but general actions.
+          demonstrating: Gives practical, specific actions the community can take.
+
+  - code: p6-sci-08
+    name: Respiratory System
+    term: 2
+    periods: 10
+    pages: 55, 85–87
+    competency: The learner explains how the respiratory organs work in breathing and respiration and practises habits that keep the respiratory system healthy.
+    subtopics:
+      - {code: p6-sci-08-1, name: "Respiratory organs and breathing"}
+      - {code: p6-sci-08-2, name: "Respiration, food and oxygen"}
+      - {code: p6-sci-08-3, name: "Diseases and care of the respiratory system"}
+    outcomes:
+      - {code: p6-sci-08-a, subtopic: p6-sci-08-1, kinds: [k, s], text: "Name, draw and label the respiratory organs."}
+      - {code: p6-sci-08-b, subtopic: p6-sci-08-1, kinds: [u], text: "Explain how the lungs work in breathing in and out."}
+      - {code: p6-sci-08-c, subtopic: p6-sci-08-2, kinds: [u], text: "Explain how food and oxygen are used in respiration to release energy."}
+      - {code: p6-sci-08-d, subtopic: p6-sci-08-3, kinds: [k, s, v], text: "Describe diseases of the respiratory system and ways of keeping it healthy."}
+    activities:
+      - Make a model of the lungs with a bottle and balloons and use it to explain breathing.
+      - Count breaths a minute at rest and after exercise and explain the change.
+      - Draw and label the respiratory system from a chart.
+      - Discuss respiratory diseases and how smoke and dust affect the lungs.
+    assessment:
+      - Observe learners as they make and use the lung model.
+      - Talk with learners about why breathing changes with exercise.
+      - Look at learners' diagrams and notes for accurate labels and health advice.
+    skills: [critical-thinking, creativity, communication]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: Smoke in the kitchen
+      situation: In many homes, food is cooked on open fires in closed kitchens. A health worker says many children in the village have coughs and chest infections.
+      support: Use the lung model you made in class.
+      tasks:
+        - Draw and label the respiratory system.
+        - Use the lung model to explain how breathing works.
+        - Explain how smoke harms the respiratory system.
+        - Recommend ways families can reduce smoke and keep their lungs healthy.
+      output: A labelled diagram, an explanation and recommendations for families.
+      materials: Lung model, paper and pencil.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p6-sci-08-a, p6-sci-08-b, p6-sci-08-d]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Explains breathing and recommends ways to protect the lungs at home.
+      criteria:
+        - name: Labels the system
+          outcome: p6-sci-08-a
+          evidence: The diagram
+          further_practice: Labels few organs.
+          developing: Labels most organs correctly.
+          demonstrating: Labels every organ correctly.
+        - name: Explains breathing
+          outcome: p6-sci-08-b
+          evidence: The explanation with the model
+          further_practice: Describes the model without linking it to the lungs.
+          developing: Explains breathing in or out only.
+          demonstrating: Explains breathing in and out clearly using the model.
+        - name: Recommends care
+          outcome: p6-sci-08-d
+          evidence: The recommendations
+          further_practice: Gives no practical recommendation.
+          developing: Gives general recommendations.
+          demonstrating: Gives practical recommendations linked to the harm smoke does.
+
+  - code: p6-sci-09
+    name: Science at Home and in Our Community
+    term: 3
+    periods: 10
+    pages: 56, 89–91
+    competency: The learner applies science to prepare clean and safe water, make salt from plant materials and clean clothes, solving everyday problems at home and in the community.
+    subtopics:
+      - {code: p6-sci-09-1, name: "Preparing clean and safe water"}
+      - {code: p6-sci-09-2, name: "Making salt from plant materials"}
+      - {code: p6-sci-09-3, name: "Cleaning clothes in a home"}
+    outcomes:
+      - {code: p6-sci-09-a, subtopic: p6-sci-09-1, kinds: [k, u], text: "Describe what safe drinking water is and why unsafe water causes disease."}
+      - {code: p6-sci-09-b, subtopic: p6-sci-09-1, kinds: [s, gs], text: "Prepare clean and safe water by decanting, filtering, boiling, treating and distilling."}
+      - {code: p6-sci-09-c, subtopic: p6-sci-09-2, kinds: [s], text: "Make salt from plant materials and explain each step."}
+      - {code: p6-sci-09-d, subtopic: p6-sci-09-3, kinds: [u, s], text: "Describe and follow the steps of cleaning different clothes in a home."}
+    activities:
+      - Make a sand-and-charcoal filter and compare water before and after filtering.
+      - Boil and treat water and discuss how each method makes water safe.
+      - Burn dry plant materials and extract salt from the ash with the teacher.
+      - Wash, rinse and dry different fabrics and compare the results.
+    assessment:
+      - Observe learners as they make filters and prepare water safely.
+      - Talk with learners about why each method makes water safer.
+      - Look at learners' reports for clear steps and results.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work, social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: Safe water for the science show
+      situation: The school is holding a science show for parents. Many families draw water from an open well, and the head teacher wants P6 to show how to make water safe at home.
+      support: Use only materials found at home.
+      tasks:
+        - Explain why water from the open well may not be safe.
+        - Make a simple filter and show how it clears dirty water.
+        - Explain why filtered water must still be boiled or treated.
+        - Prepare a step-by-step chart for parents.
+      output: A working filter, a chart for parents and your notes.
+      materials: Plastic bottle, sand, charcoal, gravel, cloth and dirty water.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p6-sci-09-a, p6-sci-09-b]
+      skills: [creativity, communication]
+      issues: [health]
+      objective: Prepares and explains safe water for families.
+      teacher_notes: Learners must not drink the filtered water during the lesson.
+      criteria:
+        - name: Explains safe water
+          outcome: p6-sci-09-a
+          evidence: The explanation
+          further_practice: Says clear water is always safe.
+          developing: Explains some dangers.
+          demonstrating: Explains clearly why the water may carry germs.
+        - name: Prepares safe water
+          outcome: p6-sci-09-b
+          evidence: The filter and chart
+          further_practice: Makes a filter that does not work.
+          developing: Makes a working filter but leaves out boiling or treating.
+          demonstrating: Makes a working filter and explains every step to make water safe.
+        - name: Communicates to parents
+          evidence: The chart
+          further_practice: Writes steps that are hard to follow.
+          developing: Writes clear steps with gaps.
+          demonstrating: Writes clear, complete steps parents can follow.
+
+  - code: p6-sci-10
+    name: Accidents and First Aid
+    term: 3
+    periods: 15
+    pages: 56, 92–94
+    competency: The learner recognises common accidents and emergencies at home and school, prevents them and gives safe first aid for burns, scalds, fever and convulsions, near drowning, fainting and foreign bodies.
+    subtopics:
+      - {code: p6-sci-10-1, name: "Burns and scalds"}
+      - {code: p6-sci-10-2, name: "Fever and convulsions"}
+      - {code: p6-sci-10-3, name: "Drowning, near drowning and fainting"}
+      - {code: p6-sci-10-4, name: "Foreign bodies in passages"}
+    outcomes:
+      - {code: p6-sci-10-a, subtopic: p6-sci-10-1, kinds: [u, s], text: "Describe the causes and prevention of burns and scalds and give first aid for them."}
+      - {code: p6-sci-10-b, subtopic: p6-sci-10-2, kinds: [u], text: "Outline the causes of fever and convulsions and what to do."}
+      - {code: p6-sci-10-c, subtopic: p6-sci-10-3, kinds: [s], text: "Describe and demonstrate first aid for fainting and near drowning."}
+      - {code: p6-sci-10-d, subtopic: p6-sci-10-4, kinds: [k, s], text: "Identify the passages where foreign bodies can get stuck and give first aid."}
+      - {code: p6-sci-10-e, subtopic: p6-sci-10-1, kinds: [v, gs], text: "Act calmly and responsibly in an emergency and know when to get help."}
+    activities:
+      - Discuss accidents learners have seen at home and school and how they happened.
+      - Demonstrate first aid for burns, fainting and near drowning on a partner, guided by a health worker or the teacher.
+      - Make a first aid kit for the classroom.
+      - Role-play emergencies and calling for help.
+    assessment:
+      - Observe learners as they demonstrate first aid, noting safe steps.
+      - Talk with learners about how accidents can be prevented.
+      - Look at learners' written steps for correct order and safety.
+    skills: [critical-thinking, cooperation, communication]
+    values: [social-responsibility, respect]
+    issues: [health, life-skills]
+    integration:
+      title: An emergency at the school kitchen
+      situation: During lunch, a learner is scalded by hot porridge, and another faints in the queue. The cook asks P6 to make a first aid guide for the kitchen and train the kitchen helpers.
+      support: The kitchen has clean water and a first aid box.
+      tasks:
+        - Write the first aid steps for a scald.
+        - Write the first aid steps for fainting.
+        - Demonstrate the steps to a group.
+        - Write three ways to prevent such accidents in the kitchen.
+      output: A first aid guide and a demonstration.
+      materials: First aid box, water and chart paper.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p6-sci-10-a, p6-sci-10-c, p6-sci-10-e]
+      skills: [communication, cooperation]
+      issues: [health, life-skills]
+      objective: Gives safe first aid and prevents accidents in a real setting.
+      criteria:
+        - name: First aid for scalds
+          outcome: p6-sci-10-a
+          evidence: The guide and demonstration
+          further_practice: Gives harmful steps such as applying oil.
+          developing: Gives safe steps in the wrong order.
+          demonstrating: Gives safe steps in the correct order.
+        - name: First aid for fainting
+          outcome: p6-sci-10-c
+          evidence: The guide and demonstration
+          further_practice: Gives unsafe steps.
+          developing: Gives some safe steps.
+          demonstrating: Gives and demonstrates safe steps correctly.
+        - name: Acts responsibly
+          outcome: p6-sci-10-e
+          evidence: The demonstration and prevention tips
+          further_practice: Does not mention getting help.
+          developing: Mentions getting help without prevention.
+          demonstrating: Stays calm, gets help and gives practical prevention tips.
+
+  - code: p6-sci-11
+    name: Sanitation
+    term: 3
+    periods: 15
+    pages: 56, 95–97
+    competency: The learner explains the types of toilets and latrines, why they matter for health and how to use and maintain them hygienically, and promotes good sanitation in the community.
+    subtopics:
+      - {code: p6-sci-11-1, name: "Types of toilets and latrines"}
+      - {code: p6-sci-11-2, name: "Importance, use and maintenance of toilets and latrines"}
+    outcomes:
+      - {code: p6-sci-11-a, subtopic: p6-sci-11-1, kinds: [k], text: "Name and describe the types of latrines and toilets (VIP latrine, Ecosan, ordinary latrine, potty, water closet)."}
+      - {code: p6-sci-11-b, subtopic: p6-sci-11-2, kinds: [u], text: "Explain the importance of using a toilet or latrine for health."}
+      - {code: p6-sci-11-c, subtopic: p6-sci-11-2, kinds: [s, v], text: "Describe and practise the proper use and maintenance of toilets and latrines."}
+      - {code: p6-sci-11-d, subtopic: p6-sci-11-1, kinds: [gs], text: "Compare types of latrines and recommend one suited to a home or school."}
+    activities:
+      - Visit the school latrines and discuss their type, use and cleanliness.
+      - Make a model of a VIP latrine.
+      - Discuss diseases spread by poor sanitation.
+      - Plan a latrine cleaning rota and handwashing station.
+    assessment:
+      - Observe learners as they inspect latrines and make models.
+      - Talk with learners about why a VIP latrine has a vent pipe.
+      - Look at learners' plans and reports for practical, hygienic actions.
+    skills: [critical-thinking, cooperation, communication]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: A clean latrine campaign
+      situation: The school latrines smell and attract flies, and some learners avoid using them. The head teacher asks your class to find out why and propose improvements.
+      support: Inspect the latrines with your teacher.
+      tasks:
+        - Describe the type of latrine the school has and how it works.
+        - Explain the health risks of the present condition.
+        - Recommend how the latrines should be used and maintained.
+        - Compare the school latrine with one other type and say which would be better.
+      output: An inspection report with recommendations.
+      materials: Notebook and pencil.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p6-sci-11-a, p6-sci-11-b, p6-sci-11-c, p6-sci-11-d]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Inspects latrines and recommends improvements for health.
+      criteria:
+        - name: Describes the latrine
+          outcome: p6-sci-11-a
+          evidence: The description
+          further_practice: Names the latrine without describing it.
+          developing: Describes it with some errors.
+          demonstrating: Describes the type and how it works correctly.
+        - name: Explains health risks
+          outcome: p6-sci-11-b
+          evidence: The health risks
+          further_practice: Gives no health link.
+          developing: Gives general risks.
+          demonstrating: Explains specific diseases and how they spread.
+        - name: Recommends use and maintenance
+          outcome: p6-sci-11-c
+          evidence: The recommendations
+          further_practice: Gives impractical recommendations.
+          developing: Gives practical but general recommendations.
+          demonstrating: Gives practical, specific recommendations.
+        - name: Compares types
+          outcome: p6-sci-11-d
+          evidence: The comparison
+          further_practice: Compares without reasons.
+          developing: Compares with some reasons.
+          demonstrating: Compares clearly and recommends with good reasons.
+
+  - code: p6-sci-12
+    name: The Reproductive System
+    term: 3
+    periods: 20
+    pages: 57, 98–100
+    competency: The learner explains the changes of puberty and adolescence, the reproductive organs and how life begins, and uses life skills to make healthy, responsible choices about their reproductive health.
+    subtopics:
+      - {code: p6-sci-12-1, name: "Puberty and adolescence"}
+      - {code: p6-sci-12-2, name: "Reproductive organs, fertilisation and pregnancy"}
+      - {code: p6-sci-12-3, name: "Reproductive health and teenage pregnancy"}
+      - {code: p6-sci-12-4, name: "Family planning and child spacing"}
+    outcomes:
+      - {code: p6-sci-12-a, subtopic: p6-sci-12-1, kinds: [k, u], text: "Describe the physical, social and emotional changes of puberty and adolescence and the primary and secondary sex characteristics."}
+      - {code: p6-sci-12-b, subtopic: p6-sci-12-2, kinds: [k], text: "Name the male and female reproductive organs and cells and describe fertilisation, conception and pregnancy."}
+      - {code: p6-sci-12-c, subtopic: p6-sci-12-3, kinds: [u, v], text: "Explain the dangers of teenage pregnancy and how to care for the reproductive organs."}
+      - {code: p6-sci-12-d, subtopic: p6-sci-12-3, kinds: [u], text: "Describe common diseases and disorders of the reproductive system and how to prevent them."}
+      - {code: p6-sci-12-e, subtopic: p6-sci-12-4, kinds: [u, gs], text: "Explain the importance of family planning and child spacing and correct common myths about them."}
+    activities:
+      - Discuss the changes of adolescence in separate groups of boys and girls, led by a trusted teacher or health worker.
+      - Label charts of the reproductive organs.
+      - Discuss case stories about teenage pregnancy and how it could have been avoided.
+      - Write PIASCY messages on staying safe and making good choices.
+    assessment:
+      - Observe learners' participation in discussions, noting respect for others.
+      - Talk with learners about the choices that keep them safe.
+      - Look at learners' labelled charts and messages for accuracy.
+    skills: [communication, critical-thinking]
+    values: [respect, integrity, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: A guide for learners growing up
+      situation: Many P5 and P6 learners are worried about the changes in their bodies and do not know whom to ask. The senior woman and senior man teachers ask your class to prepare a simple, respectful guide.
+      support: The guide must not name or describe any real person.
+      tasks:
+        - Describe the physical, social and emotional changes of adolescence.
+        - Explain how to keep the reproductive organs clean and healthy.
+        - Explain the dangers of teenage pregnancy and how young people can avoid it.
+        - Explain why families plan and space their children.
+      output: A short guide for learners.
+      materials: Paper and pencil.
+      minutes: 60
+      evidence: [written_report]
+      outcomes: [p6-sci-12-a, p6-sci-12-c, p6-sci-12-e]
+      skills: [communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: Explains growing up and healthy choices in a respectful guide.
+      teacher_notes: Teach this topic with the senior woman and senior man teachers, following school and PIASCY guidance. Learners may work in single-sex groups.
+      criteria:
+        - name: Describes adolescence
+          outcome: p6-sci-12-a
+          evidence: The changes described
+          further_practice: Describes physical changes only.
+          developing: Describes physical and some social or emotional changes.
+          demonstrating: Describes physical, social and emotional changes accurately and respectfully.
+        - name: Explains healthy choices
+          outcome: p6-sci-12-c
+          evidence: The care and teenage pregnancy sections
+          further_practice: Gives inaccurate or unclear advice.
+          developing: Gives accurate but general advice.
+          demonstrating: Gives accurate, clear advice on care and avoiding teenage pregnancy.
+        - name: Explains family planning
+          outcome: p6-sci-12-e
+          evidence: The family planning section
+          further_practice: Repeats a myth.
+          developing: Gives one reason for family planning.
+          demonstrating: Explains the importance of family planning and child spacing clearly.
+
+projects:
+  - code: p6-sci-project-1
+    title: Building a low-cost water filter for the home
+    type: technology_design
+    problem: Many families drink water from open sources that cause diarrhoea. Design, build and test a low-cost filter that families can make at home, and explain how to make the water safe to drink.
+    background: Filters remove dirt but not all germs. Clean water also needs boiling or treating. A good design uses cheap, local materials.
+    delivers: A working filter, test results comparing water before and after filtering, and a leaflet for families on making water safe.
+    materials: Plastic bottles, sand, charcoal, gravel, cloth and containers.
+    weeks: 3
+    objectives:
+      - Find out where families in the community get water and the diseases unsafe water causes.
+      - Design and build a filter from local materials.
+      - Test the filter and improve the design.
+      - Make a leaflet for families on making water safe.
+    safety: Never drink water during the tests. Wash hands after handling dirty water.
+    reflection: What did you learn about how science can solve a problem at home?
+    topics: [p6-sci-07, p6-sci-09]
+    outcomes: [p6-sci-07-b, p6-sci-09-a, p6-sci-09-b]
+    skills: [creativity, critical-thinking, cooperation, communication]
+    issues: [health, environment]
+    objective: Designs and tests a filter and teaches families to make water safe.
+    milestones:
+      - {title: "Investigate the need", description: "Find out where families get water and what diseases it causes.", evidence: research_notes}
+      - {title: "Design", description: "Draw and describe your filter design.", evidence: design_description}
+      - {title: "Build and test", description: "Build the filter and record test results.", evidence: data_calculations}
+      - {title: "Share", description: "Present the filter and leaflet.", evidence: presentation_notes}
+    criteria:
+      - name: Investigates water use
+        outcome: p6-sci-07-b
+        evidence: The research notes
+        further_practice: Gives no information about water sources.
+        developing: Describes some water sources.
+        demonstrating: Describes how families get and use water clearly.
+      - name: Explains safe water
+        outcome: p6-sci-09-a
+        evidence: The leaflet
+        further_practice: Says clear water is safe.
+        developing: Explains some dangers.
+        demonstrating: Explains clearly why water must be filtered and boiled or treated.
+      - name: Designs and tests the filter
+        outcome: p6-sci-09-b
+        evidence: The filter and test results
+        further_practice: Builds a filter that does not work.
+        developing: Builds a working filter with weak testing.
+        demonstrating: Builds, tests and improves a working filter.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly how science solved the problem.
+
+  - code: p6-sci-project-2
+    title: Investigating how plants are dispersed and grown in our area
+    type: scientific_investigation
+    problem: Farmers want to know which crops and trees can be raised cheaply from seeds and cuttings. Investigate how local plants are dispersed and which propagation method grows them best.
+    background: Plants spread their seeds in different ways and can be propagated by seeds or vegetatively. A fair test shows which method works best.
+    delivers: A table classifying local plants and their dispersal, a fair test comparing two propagation methods with growth records, and a report with recommendations for farmers.
+    materials: Seeds, cuttings, containers, soil, water and a ruler.
+    weeks: 4
+    objectives:
+      - Collect and classify local plants and their seeds.
+      - Describe how each seed is dispersed.
+      - Plan and carry out a fair test of two propagation methods.
+      - Record growth and recommend the better method.
+    safety: Wash hands after handling soil and do not taste seeds.
+    reflection: What did the investigation teach you about plants and about doing a fair test?
+    topics: [p6-sci-05]
+    outcomes: [p6-sci-05-a, p6-sci-05-c, p6-sci-05-d, p6-sci-05-e]
+    skills: [critical-thinking, cooperation, communication]
+    issues: [environment, socio-economic]
+    objective: Investigates plant dispersal and propagation to advise farmers.
+    milestones:
+      - {title: "Collect and classify", description: "Collect plants and seeds and classify them.", evidence: research_notes}
+      - {title: "Plan the test", description: "Plan a fair test of two propagation methods.", evidence: design_description}
+      - {title: "Record growth", description: "Record growth every few days.", evidence: data_calculations}
+      - {title: "Report", description: "Write and present your report.", evidence: progress_report}
+    criteria:
+      - name: Classifies plants
+        outcome: p6-sci-05-a
+        evidence: The classification table
+        further_practice: Classifies without features.
+        developing: Classifies most plants correctly.
+        demonstrating: Classifies every plant correctly with features.
+      - name: Describes dispersal
+        outcome: p6-sci-05-c
+        evidence: The dispersal table
+        further_practice: Names agents without seed features.
+        developing: Describes dispersal for some seeds.
+        demonstrating: Describes dispersal for every seed with its features.
+      - name: Tests propagation
+        outcome: p6-sci-05-d
+        evidence: The fair test and growth records
+        further_practice: Changes more than one thing.
+        developing: Plans a fair test with incomplete records.
+        demonstrating: Carries out a fair test with complete records.
+      - name: Recommends for farmers
+        outcome: p6-sci-05-e
+        evidence: The report
+        further_practice: Gives no recommendation.
+        developing: Gives a recommendation without evidence.
+        demonstrating: Gives a clear recommendation supported by the results and the plants' value.
+      - name: Reflects on the investigation
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about plants and fair testing.
