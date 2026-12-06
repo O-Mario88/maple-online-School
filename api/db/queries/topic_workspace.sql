@@ -12,7 +12,7 @@ ORDER BY tc.position, tc.id;
 
 -- name: TopicSyllabus :many
 -- Where a topic imported from a syllabus Maple holds sits in it (migration 00072): no row until one is imported.
-SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.source_pages,
+SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.strand, t.source_pages,
        COALESCE(d.title, '')::text AS source_title
 FROM curriculum_topic t
 JOIN curriculum_curriculumversion v ON v.id = t.version_id

@@ -12,7 +12,7 @@ import { Button, ProgressBar, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { typeLabel } from '@/lib/library/library';
 
-import { continueFor, type LibrarySubject, minutes, type SubjectPage, topicStatus } from './subject-library';
+import { continueFor, type LibrarySubject, minutes, strandGroups, type SubjectPage, topicStatus } from './subject-library';
 import { Panel, typeIcon } from './SubjectParts';
 import { StatusMark, statusLabel } from './SubjectShelves';
 import { openResource, useProgress, useSubjectPage } from './subjects-api';
@@ -85,16 +85,19 @@ function TopicsCard({ page }: { page: SubjectPage }) {
   const all = <Button label="View All" variant="tertiary" size="compact" icon="arrowRight" onPress={() => router.setParams({ tab: 'topics', topic: undefined })} />;
   return (
     <Panel title="Subject Topics" icon="layers" action={all}>
-      {page.topics.slice(0, TOPICS_SHOWN).map((t, i) => {
+      {strandGroups(page.topics).flatMap((group) => group.topics).slice(0, TOPICS_SHOWN).map(({ topic: t, number }, i) => {
         const status = topicStatus(page, t.id);
         return (
-          <Tap key={t.id} role="link" label={`${i + 1}. ${t.name}, ${statusLabel(status)}`} onPress={() => router.setParams({ tab: 'topics', topic: String(t.id) })} style={[st.topic, i > 0 && st.divided, status === 'done' && st.topicDone]} hoverStyle={st.hover}>
+          <Tap key={t.id} role="link" label={`${t.strand ? `${t.strand} ` : ''}${number}. ${t.name}, ${statusLabel(status)}`} onPress={() => router.setParams({ tab: 'topics', topic: String(t.id) })} style={[st.topic, i > 0 && st.divided, status === 'done' && st.topicDone]} hoverStyle={st.hover}>
             <View style={[st.number, status === 'done' && st.numberDone]}>
-              <Type role="label">{String(i + 1)}</Type>
+              <Type role="label">{String(number)}</Type>
             </View>
-            <Type role="body" lines={2} style={st.grow}>
-              {t.name}
-            </Type>
+            <View style={st.grow}>
+              <Type role="body" lines={2}>
+                {t.name}
+              </Type>
+              {t.strand ? <Type role="meta">{t.strand}</Type> : null}
+            </View>
             <StatusMark status={status} />
           </Tap>
         );

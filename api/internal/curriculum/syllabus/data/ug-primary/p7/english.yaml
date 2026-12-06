@@ -1,0 +1,592 @@
+# P7 English: Maple's competency-based adaptation of the NCDC Primary Seven English Language syllabus
+# (Primary Seven Curriculum, Set One, 2012, pp. 1–46). Every topic, subtopic and language item of the book is kept
+# in its term with its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P7
+subject: English
+source: ncdc-p7-set-one-2012
+
+topics:
+  - code: p7-eng-01
+    name: School Holidays
+    term: 1
+    periods: 30
+    pages: 12–15
+    competency: The learner talks, reads and writes about holiday plans and activities fluently and accurately, using the future, reported speech and question tags to share experiences with others.
+    subtopics:
+      - {code: p7-eng-01-1, name: "Holiday plans"}
+      - {code: p7-eng-01-2, name: "Holiday activities"}
+    outcomes:
+      - {code: p7-eng-01-a, subtopic: p7-eng-01-1, kinds: [k, s], text: "Use the vocabulary of holidays (travel, relatives, remedial classes, up-country, commence) correctly in speech and writing."}
+      - {code: p7-eng-01-b, subtopic: p7-eng-01-1, kinds: [s], text: "Describe plans for the holidays using \"going to\" for the near future and check details with question tags."}
+      - {code: p7-eng-01-c, subtopic: p7-eng-01-1, kinds: [u, s], text: "Report what others said about their holiday plans in reported speech."}
+      - {code: p7-eng-01-d, subtopic: p7-eng-01-2, kinds: [s, gs], text: "Narrate holiday activities fluently in the correct order, using participles, adjectives and the active voice."}
+      - {code: p7-eng-01-e, subtopic: p7-eng-01-2, kinds: [s], text: "Read texts about holidays and answer questions about them accurately."}
+      - {code: p7-eng-01-f, subtopic: p7-eng-01-2, kinds: [s, v], text: "Write a holiday plan and a guided composition about holiday activities that suit their family setting."}
+    activities:
+      - In pairs, tell each other your plans for the next holidays and check details with question tags ("You will visit your aunt, won't you?").
+      - Interview a classmate about their holiday plans, then report what they said to the class in reported speech.
+      - Read a story about a holiday and answer questions about it in groups.
+      - Write and recite a short poem about a holiday activity you enjoyed.
+      - Plan your holiday week in a timetable and write a guided composition about it.
+    assessment:
+      - Observe learners as they talk about their plans, noting fluency, the near future and question tags.
+      - Talk with learners about the stories they read and how they changed direct speech into reported speech.
+      - Look at learners' holiday plans and compositions for organisation, vocabulary, spelling and accurate tenses.
+    skills: [communication, creativity, cooperation]
+    values: [respect, hard-work, social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: A holiday plan for my family
+      situation: Your family wants to use the coming three-week holiday well. You will help at home, revise for your examinations and visit a relative up-country, but the bus fare and your time are limited. Your parent has asked you to write a plan they can agree to.
+      support: The bus leaves on Mondays and Fridays only. Remedial classes run every morning in the second week.
+      tasks:
+        - List what you need to do during the holidays and say when each will happen.
+        - Write your holiday plan as a timetable for the three weeks.
+        - Write a short letter to your parent explaining the plan using "going to" and at least two question tags.
+        - Report what your parent said about the plan in reported speech.
+      output: A three-week timetable, a short explanation to your parent and your parent's reply in reported speech.
+      materials: Exercise book and pen.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-eng-01-b, p7-eng-01-c, p7-eng-01-f]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses the future, question tags and reported speech to plan and explain holiday activities.
+      teacher_notes: Let learners talk about their plans in pairs before writing. Accept plans that suit each learner's home.
+      criteria:
+        - name: Describes the plan
+          outcome: p7-eng-01-b
+          evidence: The explanation to the parent
+          further_practice: Lists activities without using the future or question tags.
+          developing: Uses "going to" but makes errors with question tags.
+          demonstrating: Explains the plan clearly using "going to" and correct question tags.
+        - name: Reports speech
+          outcome: p7-eng-01-c
+          evidence: The parent's reply in reported speech
+          further_practice: Copies the reply in direct speech.
+          developing: Changes the reply into reported speech with errors in tense or pronouns.
+          demonstrating: Reports the reply correctly, changing tense, pronouns and time words.
+        - name: Writes the holiday plan
+          outcome: p7-eng-01-f
+          evidence: The timetable
+          further_practice: Writes a few activities without times.
+          developing: Writes a timetable with times that misses some needs.
+          demonstrating: Writes a clear, realistic timetable that fits the bus days and remedial classes.
+
+  - code: p7-eng-02
+    name: Letter Writing
+    term: 1
+    periods: 28
+    pages: 16–19
+    competency: The learner reads and writes informal and formal letters and fills in forms in the correct format for the purpose and the reader.
+    subtopics:
+      - {code: p7-eng-02-1, name: "Informal letters"}
+      - {code: p7-eng-02-2, name: "Formal letters"}
+    outcomes:
+      - {code: p7-eng-02-a, subtopic: p7-eng-02-1, kinds: [k, u], text: "Identify the parts of an informal letter and say when informal letters are written."}
+      - {code: p7-eng-02-b, subtopic: p7-eng-02-1, kinds: [s, v], text: "Write a polite informal letter to a friend or relative using the present continuous tense and suitable adjectives."}
+      - {code: p7-eng-02-c, subtopic: p7-eng-02-2, kinds: [k, u], text: "Identify the parts of a formal letter and explain how it differs from an informal one."}
+      - {code: p7-eng-02-d, subtopic: p7-eng-02-2, kinds: [s], text: "Write formal letters of application, request, apology and regret in the correct format."}
+      - {code: p7-eng-02-e, subtopic: p7-eng-02-2, kinds: [s], text: "Fill in official forms correctly and use common abbreviations such as Re, cc, pp and Dr."}
+      - {code: p7-eng-02-f, subtopic: p7-eng-02-2, kinds: [s, gs], text: "Read letters and job adverts and answer questions about them."}
+    activities:
+      - Sort a set of real letters into informal and formal, and label the parts of each.
+      - Write an informal letter to a friend at another school telling them what is happening at your school.
+      - Read a job advert from a newspaper and write a letter applying for an imagined post.
+      - Fill in a sample form such as a library card, bank slip or school registration form.
+      - Display finished letters on a gallery wall and give each other feedback on format and tone.
+    assessment:
+      - Observe learners as they label the parts of letters and sort them by purpose.
+      - Talk with learners about why a letter needs a formal or informal tone.
+      - Look at learners' letters and forms for correct format, tone, abbreviations and spelling.
+    skills: [communication, critical-thinking]
+    values: [respect, integrity]
+    issues: [citizenship]
+    integration:
+      title: Asking the sub-county for a footpath repair
+      situation: The footpath that many learners use to reach your school floods every time it rains and some learners miss lessons. The pupils' council has asked you to write to the sub-county chief asking for it to be repaired, and to tell a friend at another school what you are doing.
+      support: The sub-county chief's office is at Kasangati Sub-County, P.O. Box 15, Kasangati. Letters to an office need a reference line.
+      tasks:
+        - Write a formal letter to the sub-county chief asking for the footpath to be repaired, explaining the problem and what you request.
+        - Use a reference line and at least two common abbreviations correctly.
+        - Write a short informal letter to a friend telling them about the problem and your letter.
+        - Say in two sentences how the two letters differ and why.
+      output: A formal letter, an informal letter and two sentences on how they differ.
+      materials: Exercise book, pen and ruler.
+      minutes: 70
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-eng-02-b, p7-eng-02-c, p7-eng-02-d]
+      skills: [communication, critical-thinking]
+      issues: [citizenship, health]
+      objective: Writes formal and informal letters in the correct format for a real community problem.
+      teacher_notes: Show a real formal letter first. Learners may name a real local office.
+      criteria:
+        - name: Writes the formal letter
+          outcome: p7-eng-02-d
+          evidence: The letter to the sub-county chief
+          further_practice: Writes the request without the parts of a formal letter.
+          developing: Uses the format with errors in the reference line, salutation or closing.
+          demonstrating: Writes a clear, polite formal letter with every part correct.
+        - name: Writes the informal letter
+          outcome: p7-eng-02-b
+          evidence: The letter to a friend
+          further_practice: Uses a formal tone or leaves out the address and greeting.
+          developing: Writes a friendly letter with some errors in tense.
+          demonstrating: Writes a friendly, well-organised letter using the present continuous correctly.
+        - name: Explains the difference
+          outcome: p7-eng-02-c
+          evidence: The two sentences
+          further_practice: Says the letters are different without saying how.
+          developing: Names one difference.
+          demonstrating: Explains how the format and tone differ and why.
+
+  - code: p7-eng-03
+    name: Examinations
+    term: 1
+    periods: 26
+    pages: 20–23
+    competency: The learner uses the language of examinations to prepare for and sit them calmly, following oral and written instructions and reading timetables, cards and result sheets.
+    subtopics:
+      - {code: p7-eng-03-1, name: "Preparing for examinations"}
+      - {code: p7-eng-03-2, name: "Sitting examinations"}
+    outcomes:
+      - {code: p7-eng-03-a, subtopic: p7-eng-03-1, kinds: [k, s], text: "Use the vocabulary of preparing for examinations and adverbs of degree such as quite and rather correctly."}
+      - {code: p7-eng-03-b, subtopic: p7-eng-03-1, kinds: [s], text: "Read and interpret examination timetables, examination cards and result sheets."}
+      - {code: p7-eng-03-c, subtopic: p7-eng-03-1, kinds: [s, v], text: "Write about how to prepare for examinations, including rest and a revision plan."}
+      - {code: p7-eng-03-d, subtopic: p7-eng-03-2, kinds: [s], text: "Follow oral and written examination instructions accurately."}
+      - {code: p7-eng-03-e, subtopic: p7-eng-03-2, kinds: [k, s], text: "Use possessive adjectives and pronouns correctly when writing about sitting examinations."}
+      - {code: p7-eng-03-f, subtopic: p7-eng-03-2, kinds: [s, gs], text: "Take part in a debate or role play on examination rules and honesty."}
+    activities:
+      - Read a sample PLE timetable and answer questions about dates, times and papers.
+      - Draw up a personal revision timetable that leaves time for rest and sleep.
+      - Role-play an invigilator reading out instructions while classmates follow them.
+      - Debate the motion "Examinations are the best way to measure what learners know".
+      - Write a composition about the day of an examination.
+    assessment:
+      - Observe learners as they follow spoken instructions in the role play.
+      - Talk with learners about how they read a timetable and planned their revision.
+      - Look at learners' revision timetables and compositions for accurate adverbs, possessives and spelling.
+    skills: [communication, critical-thinking, cooperation]
+    values: [honesty, integrity, hard-work]
+    issues: [health, life-skills]
+    integration:
+      title: Helping a new learner get ready for the PLE
+      situation: A learner has joined your class from another district five weeks before the Primary Leaving Examination. They do not know the examination timetable or the rules, and they are worried. Your teacher has asked you to help them get ready.
+      support: The sample timetable shows four papers over two days, each with its time and duration. Learners must arrive 30 minutes early and bring their examination card.
+      tasks:
+        - Read the sample timetable and write down when each paper is sat and how long it lasts.
+        - Write a five-week revision plan for the new learner that includes rest.
+        - Write five clear instructions for the examination day.
+        - Write a short note encouraging the learner, using at least three possessives correctly.
+      output: The paper times, a revision plan, five instructions and an encouraging note.
+      materials: Sample examination timetable, exercise book and pen.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-eng-03-b, p7-eng-03-c, p7-eng-03-d, p7-eng-03-e]
+      skills: [communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: Reads examination information and writes clear guidance for a classmate.
+      teacher_notes: Provide a sample timetable. Remind learners that a good plan leaves time for rest.
+      criteria:
+        - name: Reads the timetable
+          outcome: p7-eng-03-b
+          evidence: The list of paper times
+          further_practice: Copies the timetable without interpreting it.
+          developing: Gives most times with errors in duration.
+          demonstrating: Gives every paper's day, time and duration correctly.
+        - name: Plans revision
+          outcome: p7-eng-03-c
+          evidence: The revision plan
+          further_practice: Lists subjects without a plan.
+          developing: Plans the weeks but leaves no time for rest.
+          demonstrating: Writes a realistic plan with balanced subjects and rest.
+        - name: Gives instructions
+          outcome: p7-eng-03-d
+          evidence: The five instructions
+          further_practice: Writes instructions that are unclear or wrong.
+          developing: Writes clear instructions with some missing.
+          demonstrating: Writes five clear, correct instructions in a sensible order.
+        - name: Uses possessives
+          outcome: p7-eng-03-e
+          evidence: The encouraging note
+          further_practice: Uses possessives incorrectly.
+          developing: Uses some possessives correctly.
+          demonstrating: Uses at least three possessives correctly in a warm, clear note.
+
+  - code: p7-eng-04
+    name: Electronic Media
+    term: 2
+    periods: 27
+    pages: 25–29
+    competency: The learner uses electronic media to get and share information, interprets what they hear and see, and presents information in the language of radio, television and other media.
+    subtopics:
+      - {code: p7-eng-04-1, name: "Radio and television"}
+      - {code: p7-eng-04-2, name: "Other electronic media"}
+    outcomes:
+      - {code: p7-eng-04-a, subtopic: p7-eng-04-1, kinds: [k, s], text: "Use the vocabulary of radio and television, such as presenter, announcement, advert and talk show, correctly."}
+      - {code: p7-eng-04-b, subtopic: p7-eng-04-1, kinds: [s], text: "Listen to and interpret radio and television items such as news, adverts and announcements."}
+      - {code: p7-eng-04-c, subtopic: p7-eng-04-1, kinds: [u, s], text: "Use the first and second conditional (if 1 and if 2) to talk about choices and possibilities."}
+      - {code: p7-eng-04-d, subtopic: p7-eng-04-2, kinds: [k, u], text: "Name other electronic media such as phones, computers and recorders and say how each is used to get information."}
+      - {code: p7-eng-04-e, subtopic: p7-eng-04-2, kinds: [s, gs], text: "Write news items, adverts and announcements and summarise information from electronic media."}
+      - {code: p7-eng-04-f, subtopic: p7-eng-04-2, kinds: [v, u], text: "Use electronic media responsibly and judge whether information is reliable."}
+    activities:
+      - Listen to a recorded radio news bulletin and note the main points.
+      - Write and present a class news bulletin and an advert for a school event.
+      - Hold a talk show where learners discuss their favourite programmes using "If I had …, I would …".
+      - Compare how the same news is reported on radio, on television and on a phone.
+      - Discuss rules for using phones and the internet safely.
+    assessment:
+      - Observe learners as they present news and take part in the talk show.
+      - Talk with learners about how they decide whether information they hear is true.
+      - Look at learners' news items, adverts and summaries for clarity, conditionals and spelling.
+    skills: [communication, mathematics-ict, critical-thinking]
+    values: [integrity, social-responsibility]
+    issues: [life-skills, citizenship]
+    integration:
+      title: A school radio announcement about a health campaign
+      situation: The health centre is running a free immunisation day at your school next week. The head teacher wants the information read on the local radio station and sent to parents by phone message, but the details must be clear and short.
+      support: Immunisation day is on Thursday from 9 a.m. to 3 p.m. Children under five and learners in P1 to P3 should come with their health cards.
+      tasks:
+        - Write a radio announcement of no more than 80 words.
+        - Write a phone message of no more than 25 words with the same information.
+        - Write two sentences using "If … will" and one using "If … would" to encourage parents to come.
+        - Explain how a listener can tell that the announcement is genuine.
+      output: A radio announcement, a phone message, three conditional sentences and a short explanation.
+      materials: Exercise book and pen; a radio or recording if available.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-eng-04-c, p7-eng-04-e, p7-eng-04-f]
+      skills: [communication, mathematics-ict]
+      issues: [health, citizenship]
+      objective: Writes clear media messages for a real community event and judges their reliability.
+      teacher_notes: Let learners read their announcements aloud and time them.
+      criteria:
+        - name: Writes media messages
+          outcome: p7-eng-04-e
+          evidence: The announcement and phone message
+          further_practice: Leaves out key details or exceeds the length.
+          developing: Gives the details with unclear wording.
+          demonstrating: Writes both messages clearly and within the length.
+        - name: Uses conditionals
+          outcome: p7-eng-04-c
+          evidence: The three sentences
+          further_practice: Writes the sentences without conditional forms.
+          developing: Uses one conditional correctly.
+          demonstrating: Uses the first and second conditional correctly.
+        - name: Judges reliability
+          outcome: p7-eng-04-f
+          evidence: The explanation
+          further_practice: Says nothing about checking information.
+          developing: Gives one way to check.
+          demonstrating: Explains clearly how a listener can confirm the message is genuine.
+
+  - code: p7-eng-05
+    name: Rights, Responsibilities and Freedom
+    term: 2
+    periods: 41
+    pages: 30–35
+    competency: The learner talks, reads and writes about children's rights and responsibilities and the needs and freedoms of animals, standing up for what is right respectfully.
+    subtopics:
+      - {code: p7-eng-05-1, name: "Children's rights and responsibilities"}
+      - {code: p7-eng-05-2, name: "Animal needs and freedoms"}
+    outcomes:
+      - {code: p7-eng-05-a, subtopic: p7-eng-05-1, kinds: [k, u], text: "Tell children's rights from their responsibilities and give examples of each."}
+      - {code: p7-eng-05-b, subtopic: p7-eng-05-1, kinds: [s], text: "Use relative pronouns and the future continuous correctly when talking and writing about rights."}
+      - {code: p7-eng-05-c, subtopic: p7-eng-05-1, kinds: [s, v], text: "Take part in a debate or role play on rights and responsibilities, speaking respectfully."}
+      - {code: p7-eng-05-d, subtopic: p7-eng-05-2, kinds: [k, u], text: "Identify the needs and freedoms of animals and how they can be abused."}
+      - {code: p7-eng-05-e, subtopic: p7-eng-05-2, kinds: [s], text: "Form nouns from verbs, use the past perfect and abbreviations of animal welfare correctly."}
+      - {code: p7-eng-05-f, subtopic: p7-eng-05-2, kinds: [s, v], text: "Read and write texts on animal welfare that encourage caring for animals."}
+    activities:
+      - Sort cards into rights and responsibilities and explain each choice.
+      - Debate the motion "Children should have more rights than responsibilities".
+      - Invite a community worker or veterinary officer and prepare questions for them.
+      - Role-play a situation where an animal is mistreated and show how it should be helped.
+      - Write a poem or poster on caring for animals.
+    assessment:
+      - Observe learners in debates and role plays for respectful, clear speech.
+      - Talk with learners about how a right comes with a responsibility.
+      - Look at learners' texts for accurate relative pronouns, tenses, noun formation and spelling.
+    skills: [communication, critical-thinking, cooperation]
+    values: [respect, justice, social-responsibility]
+    issues: [citizenship, life-skills]
+    integration:
+      title: A fair class charter
+      situation: Some learners in your class say their rights are ignored, while others complain that classmates do not do their duties. The class teacher wants learners to agree a class charter of rights and responsibilities, and the school also wants to stop learners mistreating the dogs that guard the school.
+      support: The class charter will be displayed on the wall and read at assembly.
+      tasks:
+        - Write five rights and the responsibility that goes with each.
+        - Use relative pronouns (who, which, that) in at least three of the sentences.
+        - Write a short paragraph on how the school dogs should be treated and why.
+        - Write a speech of about 100 words to present the charter at assembly.
+      output: A class charter, a paragraph on caring for the dogs and a short speech.
+      materials: Manila paper, markers, exercise book and pen.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-eng-05-a, p7-eng-05-b, p7-eng-05-f]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Writes a fair charter of rights and responsibilities and persuades others to care for animals.
+      teacher_notes: Learners may agree the charter in groups but each writes their own.
+      criteria:
+        - name: Matches rights and responsibilities
+          outcome: p7-eng-05-a
+          evidence: The charter
+          further_practice: Lists rights without responsibilities.
+          developing: Matches most rights to a responsibility.
+          demonstrating: Matches every right to a fitting responsibility.
+        - name: Uses relative pronouns
+          outcome: p7-eng-05-b
+          evidence: The charter sentences
+          further_practice: Uses no relative pronouns.
+          developing: Uses relative pronouns with some errors.
+          demonstrating: Uses at least three relative pronouns correctly.
+        - name: Writes about animal welfare
+          outcome: p7-eng-05-f
+          evidence: The paragraph on the dogs
+          further_practice: Says the dogs should be treated well without reasons.
+          developing: Gives some needs of the dogs.
+          demonstrating: Explains the dogs' needs and freedoms and persuades readers to meet them.
+
+  - code: p7-eng-06
+    name: Environmental Protection
+    term: 3
+    periods: 25
+    pages: 37–41
+    competency: The learner uses language to explain why and how the environment should be protected and to persuade others to protect it.
+    subtopics:
+      - {code: p7-eng-06-1, name: "Importance of environmental protection"}
+      - {code: p7-eng-06-2, name: "Ways of protecting the environment"}
+    outcomes:
+      - {code: p7-eng-06-a, subtopic: p7-eng-06-1, kinds: [k, u], text: "Identify activities that harm the environment and explain why it should be protected."}
+      - {code: p7-eng-06-b, subtopic: p7-eng-06-1, kinds: [k, s], text: "Use abstract nouns such as conservation, pollution and beauty correctly."}
+      - {code: p7-eng-06-c, subtopic: p7-eng-06-2, kinds: [u, s], text: "Talk about ways of protecting the environment with suitable stress and intonation."}
+      - {code: p7-eng-06-d, subtopic: p7-eng-06-2, kinds: [s], text: "Use the first and third conditional (if 1 and if 3) to talk about causes and results."}
+      - {code: p7-eng-06-e, subtopic: p7-eng-06-2, kinds: [s, v], text: "Write articles, messages and songs that persuade others to protect the environment."}
+    activities:
+      - Walk around the school and list activities that harm or protect the environment.
+      - Discuss in groups what would happen if nobody planted trees, using "If … had …, … would have …".
+      - Write messages for posters and display them around the school.
+      - Write and sing songs on protecting the environment.
+      - Read an article about pollution and answer questions about it.
+    assessment:
+      - Observe learners as they present their messages and songs, noting stress and intonation.
+      - Talk with learners about the link between an activity and its effect on the environment.
+      - Look at learners' articles and posters for persuasive language, abstract nouns and conditionals.
+    skills: [communication, creativity, critical-thinking]
+    values: [respect, social-responsibility]
+    issues: [environment]
+    integration:
+      title: Stopping rubbish burning near the school
+      situation: Traders near your school burn rubbish every evening. The smoke blows into the classrooms and learners cough. The pupils' council wants to persuade the traders and the community to manage rubbish better.
+      support: The local council collects rubbish on Wednesdays from a skip at the market.
+      tasks:
+        - List three effects of burning rubbish on people and the environment.
+        - Write two sentences using "If … will" and one using "If … had … would have" about the problem.
+        - Write a persuasive article of about 120 words for the school newsletter.
+        - Write a short message for a poster at the market.
+      output: A list of effects, three conditional sentences, an article and a poster message.
+      materials: Manila paper, markers, exercise book and pen.
+      minutes: 70
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-eng-06-a, p7-eng-06-d, p7-eng-06-e]
+      skills: [communication, critical-thinking]
+      issues: [environment, health]
+      objective: Writes persuasively to solve a local environmental problem.
+      teacher_notes: Discuss the problem first. The poster message should be short and polite.
+      criteria:
+        - name: Explains the effects
+          outcome: p7-eng-06-a
+          evidence: The list of effects
+          further_practice: Gives effects that are not linked to burning.
+          developing: Gives correct effects with little explanation.
+          demonstrating: Explains three effects clearly.
+        - name: Uses conditionals
+          outcome: p7-eng-06-d
+          evidence: The three sentences
+          further_practice: Writes sentences without conditional forms.
+          developing: Uses the first conditional correctly but not the third.
+          demonstrating: Uses the first and third conditional correctly.
+        - name: Persuades readers
+          outcome: p7-eng-06-e
+          evidence: The article and poster message
+          further_practice: Describes the problem without persuading.
+          developing: Persuades with weak reasons.
+          demonstrating: Persuades clearly with reasons and a polite call to act.
+
+  - code: p7-eng-07
+    name: Ceremonies
+    term: 3
+    periods: 47
+    pages: 42–46
+    competency: The learner describes and takes part in ceremonies such as weddings and funerals using language and gestures that suit the occasion and respect different cultures.
+    subtopics:
+      - {code: p7-eng-07-1, name: "Marriage"}
+      - {code: p7-eng-07-2, name: "Funerals"}
+    outcomes:
+      - {code: p7-eng-07-a, subtopic: p7-eng-07-1, kinds: [k, u], text: "Describe marriage ceremonies in different cultures using suitable vocabulary."}
+      - {code: p7-eng-07-b, subtopic: p7-eng-07-1, kinds: [s], text: "Use adjectives, relative pronouns, the past perfect and the future perfect correctly when writing about ceremonies."}
+      - {code: p7-eng-07-c, subtopic: p7-eng-07-1, kinds: [s, gs], text: "Write and act a short play or conversation set at a ceremony."}
+      - {code: p7-eng-07-d, subtopic: p7-eng-07-2, kinds: [u, v], text: "Use language and gestures suited to funerals and show sympathy to the bereaved."}
+      - {code: p7-eng-07-e, subtopic: p7-eng-07-2, kinds: [s], text: "Use emphatic pronouns and adjectives of number such as few correctly."}
+      - {code: p7-eng-07-f, subtopic: p7-eng-07-2, kinds: [s], text: "Read texts about ceremonies and answer questions about them."}
+    activities:
+      - Share in groups how weddings are celebrated in your communities and note the differences.
+      - Write and act a play about an introduction ceremony.
+      - Read a text about a funeral and discuss how people show sympathy.
+      - Write a message of condolence to a classmate's family.
+      - Write a guided composition about a ceremony you attended.
+    assessment:
+      - Observe learners as they act plays, noting suitable language and gestures.
+      - Talk with learners about how ceremonies differ between cultures and why we respect them.
+      - Look at learners' plays, messages and compositions for tenses, pronouns and organisation.
+    skills: [communication, creativity, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship, life-skills]
+    integration:
+      title: A programme and speech for a family celebration
+      situation: Your elder sister is getting married next month and your family has asked you to help. You will write the programme for the day and a short speech welcoming the guests, who come from different cultures.
+      support: The ceremony starts at 2 p.m. with prayers, then speeches, gifts and a meal, and ends at 7 p.m.
+      tasks:
+        - Write the programme for the day with times.
+        - Write a welcome speech of about 100 words that respects the guests' cultures.
+        - Use at least two relative pronouns and one future perfect sentence ("By 7 p.m. we will have …").
+        - Write two sentences on how the speech would change for a funeral.
+      output: A programme, a welcome speech and two sentences comparing ceremonies.
+      materials: Exercise book and pen.
+      minutes: 70
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-eng-07-a, p7-eng-07-b, p7-eng-07-d]
+      skills: [communication, creativity]
+      issues: [citizenship]
+      objective: Uses language suited to a ceremony and its guests.
+      teacher_notes: Be sensitive with learners who have had a recent bereavement; they may write about another ceremony.
+      criteria:
+        - name: Describes the ceremony
+          outcome: p7-eng-07-a
+          evidence: The programme
+          further_practice: Lists events without order or times.
+          developing: Gives a programme with some gaps.
+          demonstrating: Gives a clear, timed programme for the day.
+        - name: Uses grammar for ceremonies
+          outcome: p7-eng-07-b
+          evidence: The welcome speech
+          further_practice: Uses no relative pronouns or future perfect.
+          developing: Uses them with some errors.
+          demonstrating: Uses relative pronouns and the future perfect correctly.
+        - name: Suits the occasion
+          outcome: p7-eng-07-d
+          evidence: The two sentences on a funeral
+          further_practice: Uses the same tone for both ceremonies.
+          developing: Names one change.
+          demonstrating: Explains how the language and tone should change to show sympathy.
+
+projects:
+  - code: p7-eng-project-1
+    title: Our class radio magazine
+    type: community
+    problem: Many people in your community get news from the radio, but there is little news about children. Produce a ten-minute class radio magazine on children's rights and caring for the environment.
+    background: A radio magazine has short items such as news, an interview, an advert and a discussion, each introduced by a presenter.
+    delivers: A script for a ten-minute radio magazine with a news item, an interview, an advert and a talk show segment, and a recording or live presentation to the school.
+    materials: Exercise book, a phone or recorder if available.
+    weeks: 4
+    objectives:
+      - Research children's rights and an environmental problem in your community.
+      - Interview a community member and write it up in reported speech.
+      - Write a news item, an advert and a talk show segment.
+      - Present the magazine to the school and collect feedback.
+    safety: Interview people only with your teacher's or parent's permission, and never share anyone's private details.
+    reflection: What did you learn about speaking clearly to an audience you cannot see?
+    topics: [p7-eng-04, p7-eng-05, p7-eng-06]
+    outcomes: [p7-eng-04-e, p7-eng-05-c, p7-eng-06-e]
+    skills: [communication, creativity, cooperation, mathematics-ict]
+    issues: [citizenship, environment]
+    objective: Uses the language of the media to inform the community about rights and the environment.
+    teacher_notes: Each learner writes and presents at least one item. Help learners record on a phone where possible.
+    milestones:
+      - {title: "Research and interview", description: "Research the topics and interview one community member.", evidence: research_notes}
+      - {title: "Plan the magazine", description: "Plan the items, their order and timing.", evidence: design_description}
+      - {title: "Write the script", description: "Write the news item, advert and talk show segment.", evidence: progress_report}
+      - {title: "Present", description: "Present or record the magazine and note the audience's feedback.", evidence: presentation_notes}
+    criteria:
+      - name: Writes media items
+        outcome: p7-eng-04-e
+        evidence: The script
+        further_practice: Writes items without the features of news or adverts.
+        developing: Writes the items with some unclear parts.
+        demonstrating: Writes clear, well-timed items with the features of each kind.
+      - name: Speaks about rights
+        outcome: p7-eng-05-c
+        evidence: The talk show segment and presentation
+        further_practice: Reads without expression and confuses rights with responsibilities.
+        developing: Speaks clearly with some weak points.
+        demonstrating: Speaks clearly and respectfully about rights and responsibilities.
+      - name: Persuades about the environment
+        outcome: p7-eng-06-e
+        evidence: The advert or news item on the environment
+        further_practice: Describes the problem without persuading.
+        developing: Persuades with weak reasons.
+        demonstrating: Persuades listeners with clear reasons and a call to act.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about speaking to an audience.
+
+  - code: p7-eng-project-2
+    title: A P7 leavers' newsletter
+    type: research
+    problem: Your class is leaving primary school this year. Produce a newsletter that records the year, gives advice to next year's P7 and thanks the people who helped you.
+    background: A newsletter has articles, letters, interviews and notices written for a known group of readers.
+    delivers: A four-page newsletter with an article on preparing for examinations, a formal letter of thanks, an informal letter to a future P7 learner and a report on a school ceremony.
+    materials: Exercise book, paper and pens.
+    weeks: 5
+    objectives:
+      - Collect information from classmates and teachers about the year.
+      - Write a formal letter of thanks and an informal letter of advice.
+      - Write an article on preparing for examinations.
+      - Report on a school ceremony and lay out the newsletter.
+    safety: Ask permission before writing about anyone, and keep the newsletter kind and respectful.
+    reflection: How did you choose the right language for each reader?
+    topics: [p7-eng-02, p7-eng-03, p7-eng-07]
+    outcomes: [p7-eng-02-b, p7-eng-02-d, p7-eng-03-c, p7-eng-07-b]
+    skills: [communication, creativity, cooperation]
+    issues: [life-skills]
+    objective: Writes for different readers and purposes in one publication.
+    teacher_notes: Each learner produces their own newsletter; learners may share the information they collect.
+    milestones:
+      - {title: "Collect information", description: "Interview classmates and teachers and note the year's events.", evidence: research_notes}
+      - {title: "Write the letters", description: "Write the formal letter of thanks and the informal letter of advice.", evidence: progress_report}
+      - {title: "Write the article and report", description: "Write the article on examinations and the report on a ceremony.", evidence: progress_report}
+      - {title: "Lay out and share", description: "Lay out the newsletter and share it with the class.", evidence: presentation_notes}
+    criteria:
+      - name: Writes the formal letter
+        outcome: p7-eng-02-d
+        evidence: The letter of thanks
+        further_practice: Leaves out the parts of a formal letter.
+        developing: Uses the format with some errors.
+        demonstrating: Writes a correct, polite formal letter.
+      - name: Writes the informal letter
+        outcome: p7-eng-02-b
+        evidence: The letter of advice
+        further_practice: Uses a formal tone.
+        developing: Writes a friendly letter with some errors.
+        demonstrating: Writes a friendly, helpful letter in the correct format.
+      - name: Writes about examinations
+        outcome: p7-eng-03-c
+        evidence: The article
+        further_practice: Gives little advice.
+        developing: Gives advice without a plan or rest.
+        demonstrating: Gives clear advice including a revision plan and rest.
+      - name: Reports a ceremony
+        outcome: p7-eng-07-b
+        evidence: The ceremony report
+        further_practice: Describes the ceremony in a few sentences with tense errors.
+        developing: Reports the ceremony with some grammar errors.
+        demonstrating: Reports the ceremony in order with correct tenses and pronouns.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains how they chose language for each reader.

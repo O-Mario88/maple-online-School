@@ -176,7 +176,7 @@ func TestATopicFromAHeldSyllabusSaysWhereItSits(t *testing.T) {
 	l := tw.libraryWorld
 	topic := l.topics[1]
 	l.exec(`UPDATE curriculum_topic SET version_id = (SELECT id FROM curriculum_curriculumversion WHERE basis = 'maple_adaptation'),
-		code = 'test-topic-' || id, term = 2, periods = 16, competency = 'Uses decimals to solve problems at home and in trade.',
+		code = 'test-topic-' || id, term = 2, periods = 16, strand = 'Number', competency = 'Uses decimals to solve problems at home and in trade.',
 		source_document_id = (SELECT id FROM curriculum_source_documents WHERE code = 'ncdc-p7-set-one-2012'), source_pages = '149–151'
 		WHERE id = $1`, topic)
 
@@ -190,7 +190,8 @@ func TestATopicFromAHeldSyllabusSaysWhereItSits(t *testing.T) {
 	syllabus, _ := body["syllabus"].(map[string]any)
 	for field, want := range map[string]any{
 		"basis": "maple_adaptation", "curriculum": "Maple Primary CBC adaptation", "competency": "Uses decimals to solve problems at home and in trade.",
-		"term": float64(2), "periods": float64(16), "source": "Primary Seven Curriculum, Set One", "pages": "149–151",
+		"term": float64(2), "periods": float64(16), "strand": "Number", "source": "Primary Seven Curriculum, Set One",
+		"pages": "149–151",
 	} {
 		if syllabus[field] != want {
 			t.Errorf("syllabus %s = %v, want %v", field, syllabus[field], want)
@@ -198,8 +199,12 @@ func TestATopicFromAHeldSyllabusSaysWhereItSits(t *testing.T) {
 	}
 
 	_, subject := tw.get(tw.learner, fmt.Sprintf("class-%d/", tw.class))
-	if topics := list(subject["topics"]); len(topics) != 2 || topics[0]["id"] != float64(topic) {
-		t.Errorf("the held syllabus's topics come first, then any others: %v", topics)
+	topics := list(subject["topics"])
+	if len(topics) != 2 || topics[0]["id"] != float64(topic) {
+		t.Fatalf("the held syllabus's topics come first, then any others: %v", topics)
+	}
+	if topics[0]["strand"] != "Number" || topics[1]["strand"] != "" {
+		t.Errorf("a topic names its strand, or none: %v", topics)
 	}
 
 	_, other := tw.get(tw.learner, tw.topicPath(tw.topics[0]))

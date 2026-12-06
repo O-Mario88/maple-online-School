@@ -204,6 +204,26 @@ export function onTopic(page: SubjectPage, topic: number): { resources: SubjectR
   return { resources: page.resources.filter((r) => r.topic === topic), lessons: page.lessons.filter((l) => l.topic === topic) };
 }
 
+/** A strand of a subject (such as Christian Religious Education or Physical Education) and its topics, numbered from 1. */
+export interface StrandGroup {
+  strand: string;
+  topics: { topic: Topic; number: number }[];
+}
+
+/**
+ * A subject's topics grouped by strand where they first appear, keeping the curriculum's order inside each and
+ * numbering each strand from 1, as the books do (docs/curriculum-primary.md, PR1 and PR3). A subject with no strands
+ * is one unnamed group.
+ */
+export function strandGroups(topics: readonly Topic[]): StrandGroup[] {
+  const groups = new Map<string, StrandGroup>();
+  for (const topic of topics) {
+    const group = groups.get(topic.strand) ?? { strand: topic.strand, topics: [] };
+    groups.set(topic.strand, { ...group, topics: [...group.topics, { topic, number: group.topics.length + 1 }] });
+  }
+  return [...groups.values()];
+}
+
 export type TopicStatus = 'done' | 'partial' | 'none';
 
 /** Where the learner is on a topic, from the recorded lessons on it they attended. */

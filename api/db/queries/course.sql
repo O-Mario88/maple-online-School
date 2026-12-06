@@ -23,8 +23,8 @@ LIMIT 1;
 
 -- name: CourseTopics :many
 -- A class's topics of a subject: those imported from a syllabus Maple holds first, in its order (migration 00072),
--- then any others.
-SELECT id, name, "order" FROM curriculum_topic
+-- then any others; each with its strand (a part of the subject such as CRE or Physical Education), or none.
+SELECT id, name, "order", strand FROM curriculum_topic
 WHERE subject_id = $1 AND class_level_id = $2
 ORDER BY version_id IS NULL, "order", id;
 

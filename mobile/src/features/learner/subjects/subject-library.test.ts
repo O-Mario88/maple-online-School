@@ -15,6 +15,7 @@ import {
   shelfOf,
   SHELVES,
   shelvesFor,
+  strandGroups,
   type LibrarySubject,
   type PracticePaper,
   type SubjectPage,
@@ -175,18 +176,18 @@ describe('the address', () => {
     expect(pickSubject(undefined, subjects, S2)?.key).toBe('class-2');
   });
   it('keeps only a topic of the subject', () => {
-    expect(parseTopic('7', [{ id: 7, name: 'Fractions' }])).toBe(7);
-    expect(parseTopic('8', [{ id: 7, name: 'Fractions' }])).toBeNull();
-    expect(parseTopic('7abc', [{ id: 7, name: 'Fractions' }])).toBeNull();
+    expect(parseTopic('7', [{ id: 7, name: 'Fractions', strand: '' }])).toBe(7);
+    expect(parseTopic('8', [{ id: 7, name: 'Fractions', strand: '' }])).toBeNull();
+    expect(parseTopic('7abc', [{ id: 7, name: 'Fractions', strand: '' }])).toBeNull();
   });
 });
 
 describe('topics', () => {
   const p = page({
     topics: [
-      { id: 7, name: 'Fractions' },
-      { id: 8, name: 'Decimals' },
-      { id: 9, name: 'Shapes' },
+      { id: 7, name: 'Fractions', strand: '' },
+      { id: 8, name: 'Decimals', strand: '' },
+      { id: 9, name: 'Shapes', strand: '' },
     ],
     lessons: [lesson(1, 7, true), lesson(2, 7, true), lesson(3, 8, true), lesson(4, 8, false)],
     resources: [resource('a', 'notes', 9)],
@@ -197,6 +198,20 @@ describe('topics', () => {
   });
   it('is done when every lesson on it was attended, partial when some were, and not started otherwise', () => {
     expect([7, 8, 9].map((t) => topicStatus(p, t))).toEqual(['done', 'partial', 'none']);
+  });
+  it('keeps one unnamed group, numbered in order, when the subject has no strands', () => {
+    expect(strandGroups(p.topics)).toEqual([{ strand: '', topics: [{ topic: p.topics[0], number: 1 }, { topic: p.topics[1], number: 2 }, { topic: p.topics[2], number: 3 }] }]);
+  });
+  it("groups a subject's topics by strand in the curriculum's order, numbering each strand from 1", () => {
+    const cre = { id: 1, name: 'Enriched in the Spirit', strand: 'Christian Religious Education' };
+    const cre2 = { id: 2, name: 'Serving Others', strand: 'Christian Religious Education' };
+    const ire = { id: 3, name: 'Hypocrites', strand: 'Islamic Religious Education' };
+    const other = { id: 4, name: 'Revision', strand: '' };
+    expect(strandGroups([cre, cre2, ire, other])).toEqual([
+      { strand: 'Christian Religious Education', topics: [{ topic: cre, number: 1 }, { topic: cre2, number: 2 }] },
+      { strand: 'Islamic Religious Education', topics: [{ topic: ire, number: 1 }] },
+      { strand: '', topics: [{ topic: other, number: 1 }] },
+    ]);
   });
 });
 

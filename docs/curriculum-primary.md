@@ -141,7 +141,7 @@ Every phase adapts each subject with its topics' Activities of Integration and t
 | Phase | Scope | Status |
 |---|---|---|
 | P1. Foundation | Migration, import, version and sources, the pages labelled; P7 Mathematics adapted as the reference (11 topics, 54 outcomes, 11 Activities of Integration, 2 projects) | Built |
-| P2. P7 | English, Integrated Science, Social Studies, Religious Education, Local Language, CAPE | Next |
-| P3. P6 | Every subject in the P6 books | |
+| P2. P7 | English (7 topics, 41 outcomes), Integrated Science (8, 42), Social Studies (10, 44), Religious Education (CRE 10 and IRE 15 topics, 79 outcomes), Local Language (8, 32), CAPE (24 topics in three strands, 63 outcomes), each topic with its Activity of Integration and each subject with two projects. A topic's strand (CRE or IRE, a CAPE strand) now reaches the learner: the Topic Explorer lists a subject in strands under each strand's name, numbered within it, and a topic's syllabus line leads with its strand (PR1, PR3) | Built |
+| P3. P6 | Every subject in the P6 books | Next |
 | P4. P5 | Every subject in the P5 books | |
 | P5. P4 | English, Integrated Science, Social Studies (the rest waits for the books) | |

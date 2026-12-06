@@ -1,0 +1,1623 @@
+# P7 Religious Education: Maple's competency-based adaptation of the NCDC Primary Seven Christian Religious Education
+# (Part I, pp. 172–220) and Islamic Religious Education (Part II, pp. 221–278) syllabuses (Primary Seven Curriculum,
+# Set One, 2012). Maple offers one Religious Education; each topic names its part as its strand (PR1). Every topic of
+# both parts is kept in its term with its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages
+# are printed pages. Faith and practice are never scored: criteria assess what a learner knows, explains and does
+# with others, never what they believe.
+level: Primary
+version: Maple adaptation 2026
+class: P7
+subject: Religious Education
+source: ncdc-p7-set-one-2012
+
+topics:
+  # Part I: Christian Religious Education
+  - code: p7-cre-01
+    name: Enriched in the Spirit
+    strand: Christian Religious Education
+    term: 1
+    periods: 7
+    pages: 181–184
+    competency: The learner explains from the Bible how God has always cared for his people even when they turned away, and shows care for others in daily life.
+    subtopics:
+      - {code: p7-cre-01-1, name: "God's care for his people in the Old Testament"}
+      - {code: p7-cre-01-2, name: "God's care through Jesus and the Holy Spirit"}
+    outcomes:
+      - {code: p7-cre-01-a, subtopic: p7-cre-01-1, kinds: [k, u], text: "Narrate Bible stories that show God caring for the Israelites even when they disobeyed him."}
+      - {code: p7-cre-01-b, subtopic: p7-cre-01-2, kinds: [u], text: "Explain how Jesus and the Holy Spirit show God's continuing care for people."}
+      - {code: p7-cre-01-c, subtopic: p7-cre-01-2, kinds: [s, gs], text: "Relate the lessons of these stories to forgiveness and care in the family and school."}
+      - {code: p7-cre-01-d, subtopic: p7-cre-01-2, kinds: [v, s], text: "Show care for people in need at home and at school."}
+    activities:
+      - Read and retell stories of God's care, such as the Exodus and the return from exile.
+      - Discuss how people today turn away from what is right and how they can be forgiven.
+      - Dramatise a story of forgiveness in the family.
+      - Write a short prayer or poem of thanks for care received.
+    assessment:
+      - Observe learners as they retell stories and act dramas.
+      - Talk with learners about how the stories apply to their lives.
+      - Look at learners' written accounts and reflections for accurate stories and clear links to daily life.
+    skills: [communication, critical-thinking]
+    values: [respect, integrity, social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: A classmate who broke the rules
+      situation: A classmate took money from the class fund and has now returned it and apologised. Some learners want them removed from the class committee; others want to forgive them. The class teacher asks you to help the class decide fairly.
+      support: The class committee meets on Friday to decide.
+      tasks:
+        - Retell one Bible story in which God cared for people who had done wrong.
+        - Explain what the story teaches about forgiveness and responsibility.
+        - Write advice to the class committee on how to respond fairly to the classmate.
+      output: A retold story, an explanation and advice to the committee.
+      materials: Bible, exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-01-a, p7-cre-01-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Applies Bible teaching on God's care and forgiveness to a real class problem.
+      teacher_notes: Assess the accuracy of the story and the reasoning, not the learner's faith.
+      criteria:
+        - name: Retells a Bible story
+          outcome: p7-cre-01-a
+          evidence: The retold story
+          further_practice: Retells a story with major errors.
+          developing: Retells the story with some details missing.
+          demonstrating: Retells the story accurately and shows God's care in it.
+        - name: Applies the teaching
+          outcome: p7-cre-01-c
+          evidence: The explanation and advice
+          further_practice: Gives advice not linked to the story.
+          developing: Links the story to forgiveness without a fair plan.
+          demonstrating: Gives fair advice that balances forgiveness and responsibility, linked to the story.
+
+  - code: p7-cre-02
+    name: Ancestors, Ourselves and the Spirit
+    strand: Christian Religious Education
+    term: 1
+    periods: 7
+    pages: 185–188
+    competency: The learner compares African traditional beliefs about God, ancestors and spirits with Christian beliefs and respects the good in both.
+    subtopics:
+      - {code: p7-cre-02-1, name: "African traditional beliefs about God and ancestors"}
+      - {code: p7-cre-02-2, name: "Christian beliefs and common aspects"}
+    outcomes:
+      - {code: p7-cre-02-a, subtopic: p7-cre-02-1, kinds: [k], text: "Describe African traditional beliefs about God, ancestors and spirits and how they are honoured."}
+      - {code: p7-cre-02-b, subtopic: p7-cre-02-2, kinds: [k, u], text: "Describe Christian beliefs about God, the Holy Spirit and those who have died."}
+      - {code: p7-cre-02-c, subtopic: p7-cre-02-2, kinds: [u, gs], text: "Compare Christian and African traditional beliefs and identify what they share."}
+      - {code: p7-cre-02-d, subtopic: p7-cre-02-2, kinds: [v], text: "Respect the beliefs and practices of others in the community."}
+    activities:
+      - Interview an elder about traditional beliefs about God and ancestors.
+      - Read Bible passages on the Holy Spirit and on remembering those who have died.
+      - Complete a comparison table of the two sets of beliefs.
+      - Discuss how people can live together when they hold different beliefs.
+    assessment:
+      - Observe learners as they share interview findings respectfully.
+      - Talk with learners about what the two traditions share.
+      - Look at learners' comparison tables for accuracy and balance.
+    skills: [communication, critical-thinking]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: A family remembrance ceremony
+      situation: Your family is holding a ceremony to remember a grandparent who died. Some relatives follow traditional practices and others are Christians, and they disagree about how the ceremony should be done.
+      support: The family wants a ceremony everyone can take part in with respect.
+      tasks:
+        - Describe how the traditional relatives and the Christian relatives each honour those who have died.
+        - Identify two things the two beliefs share.
+        - Suggest a programme for the ceremony that respects both.
+      output: Two descriptions, two shared beliefs and a suggested programme.
+      materials: Exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-02-a, p7-cre-02-b, p7-cre-02-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Compares traditional and Christian beliefs to plan a respectful family ceremony.
+      teacher_notes: Accept respectful programmes from any family background.
+      criteria:
+        - name: Describes traditional beliefs
+          outcome: p7-cre-02-a
+          evidence: The traditional description
+          further_practice: Describes the beliefs inaccurately or disrespectfully.
+          developing: Describes some beliefs correctly.
+          demonstrating: Describes the beliefs accurately and respectfully.
+        - name: Describes Christian beliefs
+          outcome: p7-cre-02-b
+          evidence: The Christian description
+          further_practice: Describes the beliefs inaccurately.
+          developing: Describes some beliefs correctly.
+          demonstrating: Describes the beliefs accurately with a Bible reference.
+        - name: Compares and plans
+          outcome: p7-cre-02-c
+          evidence: The shared beliefs and programme
+          further_practice: Finds nothing shared.
+          developing: Finds shared beliefs but plans for one side only.
+          demonstrating: Finds two shared beliefs and plans a ceremony that respects both.
+
+  - code: p7-cre-03
+    name: Enriched by Other Nations and Religions
+    strand: Christian Religious Education
+    term: 1
+    periods: 7
+    pages: 189–192
+    competency: The learner explains how people of different nations and religions depend on and enrich each other, and cooperates with people of other faiths.
+    subtopics:
+      - {code: p7-cre-03-1, name: "Interdependence between nations"}
+      - {code: p7-cre-03-2, name: "Cooperation between religions"}
+    outcomes:
+      - {code: p7-cre-03-a, subtopic: p7-cre-03-1, kinds: [k, u], text: "Give examples from the Bible and today of nations helping and enriching each other."}
+      - {code: p7-cre-03-b, subtopic: p7-cre-03-2, kinds: [k], text: "Name the major religions in Uganda and what they teach in common about living together."}
+      - {code: p7-cre-03-c, subtopic: p7-cre-03-2, kinds: [s, gs], text: "Plan ways in which people of different religions can work together for the good of the community."}
+      - {code: p7-cre-03-d, subtopic: p7-cre-03-2, kinds: [v], text: "Show respect and cooperation towards people of other nations and faiths."}
+    activities:
+      - Read Bible stories of foreigners who helped Israel, such as Ruth and the Good Samaritan.
+      - List goods and services Uganda gets from other nations and gives to them.
+      - Invite leaders of different religions to talk about working together.
+      - Plan an interfaith activity such as a cleaning day.
+    assessment:
+      - Observe learners as they plan joint activities.
+      - Talk with learners about how other nations and religions enrich Uganda.
+      - Look at learners' lists and plans for accuracy and practicality.
+    skills: [cooperation, communication]
+    values: [respect, social-harmony, national-unity]
+    issues: [citizenship]
+    integration:
+      title: An interfaith community clean-up
+      situation: The trading centre near your school is dirty. A church, a mosque and a group of traders want to clean it together, but they have never worked together before.
+      support: Each group can bring ten volunteers on a Saturday.
+      tasks:
+        - Give one Bible example and one example from today of different peoples helping each other.
+        - State what the religions in your community teach in common about caring for others.
+        - Plan the clean-up day so that all groups share the work fairly and respect each other's prayer times.
+      output: Two examples, a statement of shared teaching and a plan.
+      materials: Exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-03-a, p7-cre-03-b, p7-cre-03-c]
+      skills: [cooperation, critical-thinking]
+      issues: [citizenship, environment]
+      objective: Plans cooperation between people of different faiths for a community need.
+      teacher_notes: Encourage plans that are practical in the learners' own trading centre.
+      criteria:
+        - name: Gives examples of cooperation
+          outcome: p7-cre-03-a
+          evidence: The two examples
+          further_practice: Gives examples that do not show cooperation.
+          developing: Gives one correct example.
+          demonstrating: Gives a correct Bible example and a current one.
+        - name: Identifies shared teaching
+          outcome: p7-cre-03-b
+          evidence: The statement
+          further_practice: Names religions without shared teaching.
+          developing: States a shared teaching vaguely.
+          demonstrating: States clearly what the religions share about caring for others.
+        - name: Plans cooperation
+          outcome: p7-cre-03-c
+          evidence: The plan
+          further_practice: The plan leaves groups out.
+          developing: The plan shares work but ignores prayer times.
+          demonstrating: The plan shares work fairly and respects every group.
+
+  - code: p7-cre-04
+    name: Serving Others in the Spirit
+    strand: Christian Religious Education
+    term: 2
+    periods: 6
+    pages: 194–196
+    competency: The learner explains Jesus' teaching on service and the ways people and organisations in Uganda serve others, and serves others in the school and community.
+    subtopics:
+      - {code: p7-cre-04-1, name: "Jesus' teaching on service"}
+      - {code: p7-cre-04-2, name: "Ways of serving others in Uganda"}
+    outcomes:
+      - {code: p7-cre-04-a, subtopic: p7-cre-04-1, kinds: [k, u], text: "Explain Jesus' teaching and example of serving others, such as washing the disciples' feet."}
+      - {code: p7-cre-04-b, subtopic: p7-cre-04-2, kinds: [k], text: "Identify people and organisations that serve others in Uganda and the work they do."}
+      - {code: p7-cre-04-c, subtopic: p7-cre-04-2, kinds: [s, v, gs], text: "Plan and carry out an act of service for people in need."}
+    activities:
+      - Read John 13 and discuss what it means to serve.
+      - Find out about organisations that care for orphans, the sick and the elderly.
+      - Carry out a service activity such as helping an elderly neighbour.
+    assessment:
+      - Observe learners as they plan and carry out service.
+      - Talk with learners about why service matters.
+      - Look at learners' reports on organisations and their service.
+    skills: [cooperation, communication]
+    values: [social-responsibility, respect]
+    issues: [mixed-abilities, citizenship]
+    integration:
+      title: Helping a learner who cannot walk to school
+      situation: A learner in P3 who uses crutches misses school when the path is muddy. Their family cannot afford transport.
+      support: The school has a wheelbarrow, older learners and a parents' association.
+      tasks:
+        - Explain Jesus' teaching on serving others, using one Bible passage.
+        - Name an organisation in Uganda that helps people with disabilities and what it does.
+        - Plan how P7 learners can help the learner get to school safely for a term.
+      output: An explanation, a named organisation and a service plan.
+      materials: Bible, exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-04-a, p7-cre-04-b, p7-cre-04-c]
+      skills: [cooperation, critical-thinking]
+      issues: [mixed-abilities]
+      objective: Applies Jesus' teaching on service to a real need at school.
+      teacher_notes: Involve the learner and their family in any real plan.
+      criteria:
+        - name: Explains Jesus' teaching
+          outcome: p7-cre-04-a
+          evidence: The explanation
+          further_practice: Gives no Bible teaching.
+          developing: Names a passage without explaining it.
+          demonstrating: Explains the teaching clearly from a passage.
+        - name: Identifies service in Uganda
+          outcome: p7-cre-04-b
+          evidence: The named organisation
+          further_practice: Names no real organisation.
+          developing: Names an organisation without its work.
+          demonstrating: Names an organisation and describes its work.
+        - name: Plans service
+          outcome: p7-cre-04-c
+          evidence: The plan
+          further_practice: The plan is not practical.
+          developing: The plan helps but lacks detail.
+          demonstrating: The plan is practical, safe and respects the learner.
+
+  - code: p7-cre-05
+    name: Living in the Spirit of Love
+    strand: Christian Religious Education
+    term: 2
+    periods: 9
+    pages: 197–201
+    competency: The learner explains Christian teaching on love, friendship and marriage and manages friendships and emotions responsibly.
+    subtopics:
+      - {code: p7-cre-05-1, name: "Love and friendship"}
+      - {code: p7-cre-05-2, name: "The purpose of marriage and controlling emotions"}
+    outcomes:
+      - {code: p7-cre-05-a, subtopic: p7-cre-05-1, kinds: [k, u], text: "Explain Christian teaching on love from passages such as 1 Corinthians 13."}
+      - {code: p7-cre-05-b, subtopic: p7-cre-05-1, kinds: [s, gs], text: "Describe the qualities of a good friend and how to form healthy friendships."}
+      - {code: p7-cre-05-c, subtopic: p7-cre-05-2, kinds: [u], text: "Explain the Christian purpose of marriage and why it needs maturity and responsibility."}
+      - {code: p7-cre-05-d, subtopic: p7-cre-05-2, kinds: [s, v], text: "Identify strong emotions in adolescence and ways of controlling them and resisting pressure."}
+    activities:
+      - Read 1 Corinthians 13 and list the qualities of love.
+      - Discuss in groups the qualities of a good friend.
+      - Role-play saying no to peer pressure.
+      - Invite a counsellor or religious leader to talk about growing up.
+    assessment:
+      - Observe learners in role plays of resisting pressure.
+      - Talk with learners about healthy friendships.
+      - Look at learners' written work on love and marriage for accuracy.
+    skills: [communication, critical-thinking]
+    values: [respect, integrity]
+    issues: [life-skills, health]
+    integration:
+      title: Advice for a friend under pressure
+      situation: A P7 friend has been offered gifts by an older person who wants a relationship. The friend is confused and asks you what to do.
+      support: The school has a senior woman teacher and senior man teacher who counsel learners.
+      tasks:
+        - Explain what the Bible teaches true love is, using one passage.
+        - Describe two qualities of a healthy friendship and two warning signs of an unhealthy one.
+        - Write advice to your friend on how to say no and whom to tell.
+      output: An explanation, qualities and warning signs, and advice to the friend.
+      materials: Bible, exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-05-a, p7-cre-05-b, p7-cre-05-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills, health]
+      objective: Applies Christian teaching on love to protect a friend from harm.
+      teacher_notes: Treat any disclosure seriously and follow the school's child protection procedure.
+      criteria:
+        - name: Explains love
+          outcome: p7-cre-05-a
+          evidence: The explanation
+          further_practice: Gives no Bible teaching.
+          developing: Quotes a passage without explaining it.
+          demonstrating: Explains the qualities of true love from a passage.
+        - name: Describes healthy friendship
+          outcome: p7-cre-05-b
+          evidence: The qualities and warning signs
+          further_practice: Gives qualities without warning signs.
+          developing: Gives some qualities and signs.
+          demonstrating: Gives two clear qualities and two warning signs.
+        - name: Advises on resisting pressure
+          outcome: p7-cre-05-d
+          evidence: The advice
+          further_practice: Gives unsafe advice.
+          developing: Advises saying no without whom to tell.
+          demonstrating: Gives safe advice on saying no and names trusted adults to tell.
+
+  - code: p7-cre-06
+    name: The Spirit Makes Us Free
+    strand: Christian Religious Education
+    term: 2
+    periods: 6
+    pages: 202–205
+    competency: The learner explains Christian teaching on freedom, rights and responsibilities and takes part in free and fair decision-making.
+    subtopics:
+      - {code: p7-cre-06-1, name: "Freedom, rights and responsibilities"}
+      - {code: p7-cre-06-2, name: "Free and fair elections"}
+    outcomes:
+      - {code: p7-cre-06-a, subtopic: p7-cre-06-1, kinds: [k, u], text: "Explain Bible teaching on freedom and how it comes with responsibility."}
+      - {code: p7-cre-06-b, subtopic: p7-cre-06-1, kinds: [u], text: "Identify the rights and responsibilities of individuals in the family, school and nation."}
+      - {code: p7-cre-06-c, subtopic: p7-cre-06-2, kinds: [s, v, gs], text: "Explain why elections should be free and fair and take part in them honestly."}
+    activities:
+      - Read the story of the Exodus and discuss freedom from slavery.
+      - Make a chart of rights and matching responsibilities.
+      - Hold a class election and discuss what made it fair.
+    assessment:
+      - Observe learners during the class election.
+      - Talk with learners about freedom with responsibility.
+      - Look at learners' charts for accuracy.
+    skills: [critical-thinking, communication]
+    values: [justice, integrity]
+    issues: [citizenship]
+    integration:
+      title: A fair prefects' election
+      situation: In last year's prefects' election some candidates gave sweets for votes and some learners were stopped from voting. The head teacher wants this year's election to be free and fair.
+      support: The election will be held in two weeks.
+      tasks:
+        - Explain what the Bible teaches about freedom and responsibility, using one passage.
+        - List two rights and two responsibilities of voters and candidates.
+        - Write five rules for a free and fair prefects' election.
+      output: An explanation, a list of rights and responsibilities, and five election rules.
+      materials: Bible, exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-06-a, p7-cre-06-b, p7-cre-06-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Applies Christian teaching on freedom to a fair school election.
+      teacher_notes: Link the rules to the school's real election.
+      criteria:
+        - name: Explains freedom
+          outcome: p7-cre-06-a
+          evidence: The explanation
+          further_practice: Gives no Bible teaching.
+          developing: Explains freedom without responsibility.
+          demonstrating: Explains freedom with responsibility from a passage.
+        - name: Identifies rights and responsibilities
+          outcome: p7-cre-06-b
+          evidence: The list
+          further_practice: Confuses rights with responsibilities.
+          developing: Gives some correct items.
+          demonstrating: Gives two correct rights and responsibilities.
+        - name: Plans a fair election
+          outcome: p7-cre-06-c
+          evidence: The rules
+          further_practice: Gives rules that are unfair.
+          developing: Gives some fair rules.
+          demonstrating: Gives five clear rules that address bribery and exclusion.
+
+  - code: p7-cre-07
+    name: The Spirit Helps Us to Use His Gifts
+    strand: Christian Religious Education
+    term: 2
+    periods: 6
+    pages: 206–208
+    competency: The learner explains the gifts and fruits of the Holy Spirit, identifies their own talents and uses them responsibly to serve others.
+    subtopics:
+      - {code: p7-cre-07-1, name: "Gifts and fruits of the Holy Spirit"}
+      - {code: p7-cre-07-2, name: "Using talents responsibly"}
+    outcomes:
+      - {code: p7-cre-07-a, subtopic: p7-cre-07-1, kinds: [k], text: "Name the gifts and fruits of the Holy Spirit from Galatians 5 and 1 Corinthians 12."}
+      - {code: p7-cre-07-b, subtopic: p7-cre-07-1, kinds: [u], text: "Explain the parable of the talents and what it teaches about using gifts."}
+      - {code: p7-cre-07-c, subtopic: p7-cre-07-2, kinds: [s, v, gs], text: "Identify their own talents and plan how to develop and use them for others."}
+    activities:
+      - Read Galatians 5:22–23 and make a chart of the fruits of the Spirit.
+      - Act the parable of the talents.
+      - Hold a talent show where learners share their gifts.
+    assessment:
+      - Observe learners as they act the parable and share talents.
+      - Talk with learners about how to develop their talents.
+      - Look at learners' charts and plans.
+    skills: [creativity, communication]
+    values: [hard-work, social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: Using our talents for the school's open day
+      situation: The school's open day is coming and the head teacher wants learners to use their own talents to welcome parents. Some learners say they have no talents.
+      support: The open day programme has slots for music, drama, displays, ushering and catering.
+      tasks:
+        - Name four gifts or fruits of the Holy Spirit and give an example of each in school life.
+        - Explain what the parable of the talents teaches.
+        - Identify a talent of your own and plan how you will use it on the open day.
+      output: Four gifts or fruits with examples, an explanation and a personal plan.
+      materials: Bible, exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-07-a, p7-cre-07-b, p7-cre-07-c]
+      skills: [creativity, critical-thinking]
+      issues: [life-skills]
+      objective: Applies teaching on gifts and talents to serve the school community.
+      teacher_notes: Help learners who say they have no talent to find one.
+      criteria:
+        - name: Names gifts and fruits
+          outcome: p7-cre-07-a
+          evidence: The four with examples
+          further_practice: Names few correctly.
+          developing: Names four without good examples.
+          demonstrating: Names four correctly with fitting examples.
+        - name: Explains the parable
+          outcome: p7-cre-07-b
+          evidence: The explanation
+          further_practice: Retells the parable without its lesson.
+          developing: Gives the lesson briefly.
+          demonstrating: Explains the lesson clearly.
+        - name: Plans to use a talent
+          outcome: p7-cre-07-c
+          evidence: The personal plan
+          further_practice: Names no talent.
+          developing: Names a talent with a vague plan.
+          demonstrating: Names a talent with a clear plan to serve others.
+
+  - code: p7-cre-08
+    name: Strengthened by the Spirit We Accept the Events of Life
+    strand: Christian Religious Education
+    term: 3
+    periods: 6
+    pages: 210–213
+    competency: The learner draws on Christian teaching to cope with failure, fear and loss and to celebrate success with humility.
+    subtopics:
+      - {code: p7-cre-08-1, name: "Coping with failure, fear and loss"}
+      - {code: p7-cre-08-2, name: "Celebrating success"}
+    outcomes:
+      - {code: p7-cre-08-a, subtopic: p7-cre-08-1, kinds: [k, u], text: "Narrate Bible stories of people who faced failure or fear and how they were strengthened."}
+      - {code: p7-cre-08-b, subtopic: p7-cre-08-1, kinds: [s, gs], text: "Describe healthy ways of coping with failure, fear and loss, and where to get support."}
+      - {code: p7-cre-08-c, subtopic: p7-cre-08-2, kinds: [u, v], text: "Explain how to celebrate success with humility and gratitude."}
+    activities:
+      - Read the stories of Peter's denial and restoration and of Joseph in Egypt.
+      - Share in pairs a time you failed and what helped you.
+      - Write a letter of encouragement to a learner who failed an examination.
+    assessment:
+      - Observe learners as they share respectfully.
+      - Talk with learners about healthy ways of coping.
+      - Look at learners' letters for links to the stories and practical support.
+    skills: [communication, critical-thinking]
+    values: [respect, hard-work]
+    issues: [life-skills, health]
+    integration:
+      title: After the mock examinations
+      situation: The mock examination results are out. One classmate failed badly and says they will drop out; another came top and is boasting.
+      support: The PLE is three months away.
+      tasks:
+        - Retell a Bible story of someone who failed or was afraid and was strengthened.
+        - Write a letter to the classmate who failed, with practical ways to cope and improve.
+        - Write two sentences of advice to the classmate who came top on celebrating success humbly.
+      output: A retold story, a letter of encouragement and advice on success.
+      materials: Bible, exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-08-a, p7-cre-08-b, p7-cre-08-c]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses Christian teaching to support classmates through failure and success.
+      teacher_notes: Do not use real learners' results.
+      criteria:
+        - name: Retells a story
+          outcome: p7-cre-08-a
+          evidence: The retold story
+          further_practice: Retells the story with major errors.
+          developing: Retells the story without how the person was strengthened.
+          demonstrating: Retells the story accurately and shows how the person was strengthened.
+        - name: Supports through failure
+          outcome: p7-cre-08-b
+          evidence: The letter
+          further_practice: The letter offers no practical help.
+          developing: The letter encourages with one practical step.
+          demonstrating: The letter encourages, gives practical steps and names where to get support.
+        - name: Advises on success
+          outcome: p7-cre-08-c
+          evidence: The advice
+          further_practice: Gives no advice on humility.
+          developing: Advises humility without reasons.
+          demonstrating: Explains clearly how to celebrate with humility and gratitude.
+
+  - code: p7-cre-09
+    name: Praying in the Spirit
+    strand: Christian Religious Education
+    term: 3
+    periods: 7
+    pages: 214–216
+    competency: The learner explains the place of prayer and fellowship in Christian life and communicates respectfully with others in fellowship.
+    subtopics:
+      - {code: p7-cre-09-1, name: "Prayer and its forms"}
+      - {code: p7-cre-09-2, name: "Fellowship"}
+    outcomes:
+      - {code: p7-cre-09-a, subtopic: p7-cre-09-1, kinds: [k, u], text: "Explain Jesus' teaching on prayer, including the Lord's Prayer, and the forms of prayer."}
+      - {code: p7-cre-09-b, subtopic: p7-cre-09-2, kinds: [u], text: "Explain the importance of fellowship among Christians."}
+      - {code: p7-cre-09-c, subtopic: p7-cre-09-2, kinds: [s, gs], text: "Plan a short fellowship or assembly programme that includes everyone."}
+    activities:
+      - Study the Lord's Prayer line by line and explain each part.
+      - Classify prayers into praise, thanksgiving, confession and request.
+      - Plan and lead a class fellowship.
+    assessment:
+      - Observe learners as they plan and lead fellowship.
+      - Talk with learners about the purposes of prayer.
+      - Look at learners' explanations and programmes.
+    skills: [communication, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Planning a school assembly
+      situation: P7 has been asked to lead the Friday Christian assembly. Some learners never take part and others always lead.
+      support: The assembly lasts 20 minutes.
+      tasks:
+        - Explain the four forms of prayer with an example of each.
+        - Explain why fellowship is important.
+        - Plan a 20-minute programme in which every group in the class has a part.
+      output: Explanations and an assembly programme.
+      materials: Bible, exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-cre-09-a, p7-cre-09-b, p7-cre-09-c]
+      skills: [cooperation, communication]
+      issues: [life-skills]
+      objective: Plans inclusive fellowship from Christian teaching on prayer.
+      teacher_notes: Learners of other faiths may plan without leading prayer.
+      criteria:
+        - name: Explains prayer
+          outcome: p7-cre-09-a
+          evidence: The forms of prayer
+          further_practice: Names forms without examples.
+          developing: Explains some forms correctly.
+          demonstrating: Explains all four forms with fitting examples.
+        - name: Explains fellowship
+          outcome: p7-cre-09-b
+          evidence: The explanation
+          further_practice: Gives no reason.
+          developing: Gives one reason.
+          demonstrating: Explains clearly why fellowship matters.
+        - name: Plans inclusive fellowship
+          outcome: p7-cre-09-c
+          evidence: The programme
+          further_practice: The programme leaves many out.
+          developing: The programme includes most groups.
+          demonstrating: The programme fits the time and includes every group.
+
+  - code: p7-cre-10
+    name: Growing in the Spirit
+    strand: Christian Religious Education
+    term: 3
+    periods: 7
+    pages: 217–219
+    competency: The learner describes how the church has prayed and worshipped through the ages and explains the sacraments and their importance.
+    subtopics:
+      - {code: p7-cre-10-1, name: "The prayer life of the church through the ages"}
+      - {code: p7-cre-10-2, name: "The sacraments"}
+    outcomes:
+      - {code: p7-cre-10-a, subtopic: p7-cre-10-1, kinds: [k], text: "Describe how the early church and the church in Uganda have prayed and worshipped."}
+      - {code: p7-cre-10-b, subtopic: p7-cre-10-2, kinds: [k, u], text: "Name the sacraments and explain the meaning and importance of baptism and holy communion."}
+      - {code: p7-cre-10-c, subtopic: p7-cre-10-2, kinds: [s, gs], text: "Compare how different churches in the community celebrate the sacraments."}
+    activities:
+      - Read Acts 2:42–47 and describe the early church.
+      - Find out about the Uganda Martyrs and their faith.
+      - Interview church leaders of two churches about the sacraments.
+    assessment:
+      - Observe learners as they present interviews.
+      - Talk with learners about the meaning of the sacraments.
+      - Look at learners' comparisons for accuracy and respect.
+    skills: [communication, critical-thinking]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Welcoming new members to the church
+      situation: A church near your school is welcoming new members, including children who ask why there are different churches and what the sacraments mean.
+      support: The church has asked P7 learners to prepare a short guide.
+      tasks:
+        - Describe how the early church prayed and worshipped, using Acts 2.
+        - Explain the meaning of baptism and holy communion.
+        - Compare how two churches in your community celebrate one sacrament.
+      output: A short guide with a description, explanations and a comparison.
+      materials: Bible, exercise book and pen.
+      minutes: 50
+      evidence: [written_report, observations]
+      outcomes: [p7-cre-10-a, p7-cre-10-b, p7-cre-10-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains the church's worship and sacraments respectfully for new members.
+      teacher_notes: Comparisons must be respectful of every church.
+      criteria:
+        - name: Describes the early church
+          outcome: p7-cre-10-a
+          evidence: The description
+          further_practice: Gives few correct details.
+          developing: Gives some details from Acts 2.
+          demonstrating: Describes the early church's worship accurately.
+        - name: Explains the sacraments
+          outcome: p7-cre-10-b
+          evidence: The explanations
+          further_practice: Names sacraments without meaning.
+          developing: Explains one sacrament.
+          demonstrating: Explains both sacraments clearly.
+        - name: Compares churches
+          outcome: p7-cre-10-c
+          evidence: The comparison
+          further_practice: Describes one church only.
+          developing: Compares with few details.
+          demonstrating: Compares accurately and respectfully.
+
+  # Part II: Islamic Religious Education
+  - code: p7-ire-01
+    name: Qur'anic Extracts Regarding the Day of Judgement
+    strand: Islamic Religious Education
+    term: 1
+    periods: 4
+    pages: 233–235
+    competency: The learner explains Qur'anic teaching on the Day of Judgement and how belief in it guides good behaviour.
+    subtopics:
+      - {code: p7-ire-01-1, name: "The Day of Judgement in the Qur'an"}
+    outcomes:
+      - {code: p7-ire-01-a, subtopic: p7-ire-01-1, kinds: [k], text: "Recite and give the meaning of chosen Qur'anic verses about the Day of Judgement."}
+      - {code: p7-ire-01-b, subtopic: p7-ire-01-1, kinds: [u, gs], text: "Explain how belief in the Day of Judgement affects behaviour in daily life."}
+      - {code: p7-ire-01-c, subtopic: p7-ire-01-1, kinds: [v], text: "Show accountability for their actions at home and at school."}
+    activities:
+      - Recite the chosen verses and discuss their meaning.
+      - List actions that will be rewarded or questioned on the Day of Judgement.
+      - Discuss how being accountable changes behaviour.
+    assessment:
+      - Observe learners as they recite and discuss.
+      - Talk with learners about accountability.
+      - Look at learners' written meanings and examples.
+    skills: [communication, critical-thinking]
+    values: [integrity, honesty]
+    issues: [life-skills]
+    integration:
+      title: Nobody is watching
+      situation: During a test the teacher leaves the room. Some learners start copying, saying nobody will know.
+      support: The class will discuss what happened at the next lesson.
+      tasks:
+        - Give the meaning of one Qur'anic verse about the Day of Judgement.
+        - Explain how belief in the Day of Judgement should guide learners when nobody is watching.
+        - Suggest three ways the class can promote honesty during tests.
+      output: A meaning, an explanation and three suggestions.
+      materials: Qur'an, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-01-a, p7-ire-01-b]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Applies Qur'anic teaching on accountability to honesty at school.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Gives the meaning of a verse
+          outcome: p7-ire-01-a
+          evidence: The meaning
+          further_practice: Gives an incorrect meaning.
+          developing: Gives a partly correct meaning.
+          demonstrating: Gives the correct meaning of the verse.
+        - name: Applies the teaching
+          outcome: p7-ire-01-b
+          evidence: The explanation and suggestions
+          further_practice: Does not link the teaching to behaviour.
+          developing: Links the teaching to behaviour with weak suggestions.
+          demonstrating: Links the teaching clearly to honesty with practical suggestions.
+
+  - code: p7-ire-02
+    name: Hypocrites
+    strand: Islamic Religious Education
+    term: 1
+    periods: 4
+    pages: 236–238
+    competency: The learner explains the threat hypocrites posed to the Muslim community in Yathrib and avoids hypocrisy in daily life.
+    subtopics:
+      - {code: p7-ire-02-1, name: "Hypocrites in Yathrib and today"}
+    outcomes:
+      - {code: p7-ire-02-a, subtopic: p7-ire-02-1, kinds: [k], text: "Describe the characteristics of hypocrites as taught in the Qur'an and Hadith."}
+      - {code: p7-ire-02-b, subtopic: p7-ire-02-1, kinds: [u], text: "Explain how the hypocrites threatened the Muslim community in Yathrib."}
+      - {code: p7-ire-02-c, subtopic: p7-ire-02-1, kinds: [u, v, gs], text: "Relate the dangers of hypocrisy to trust in the family, school and community."}
+    activities:
+      - Read and discuss the Hadith on the signs of a hypocrite.
+      - Narrate the story of the hypocrites in Madina.
+      - Role-play a situation where a broken promise destroys trust.
+    assessment:
+      - Observe learners during the role play.
+      - Talk with learners about why trust matters.
+      - Look at learners' descriptions for accuracy.
+    skills: [critical-thinking, communication]
+    values: [honesty, integrity]
+    issues: [life-skills]
+    integration:
+      title: A group that cannot trust each other
+      situation: Your project group cannot finish its work because one member promises to do tasks and never does them, and tells the teacher the others are lazy.
+      support: The project is due next week.
+      tasks:
+        - List three signs of a hypocrite from the Hadith.
+        - Explain how hypocrites harmed the Muslim community in Yathrib.
+        - Suggest how the group can rebuild trust and finish the project.
+      output: Three signs, an explanation and suggestions.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-02-a, p7-ire-02-b, p7-ire-02-c]
+      skills: [critical-thinking, cooperation]
+      issues: [life-skills]
+      objective: Applies teaching on hypocrisy to rebuild trust in a group.
+      teacher_notes: Avoid naming real learners.
+      criteria:
+        - name: Identifies signs of hypocrisy
+          outcome: p7-ire-02-a
+          evidence: The three signs
+          further_practice: Gives incorrect signs.
+          developing: Gives one or two signs.
+          demonstrating: Gives three correct signs.
+        - name: Explains the threat in Yathrib
+          outcome: p7-ire-02-b
+          evidence: The explanation
+          further_practice: Gives few correct facts.
+          developing: Explains the threat briefly.
+          demonstrating: Explains clearly how hypocrites threatened the community.
+        - name: Rebuilds trust
+          outcome: p7-ire-02-c
+          evidence: The suggestions
+          further_practice: Gives suggestions that would not help.
+          developing: Gives some useful suggestions.
+          demonstrating: Gives practical suggestions linked to the teaching.
+
+  - code: p7-ire-03
+    name: Rites of Hajj
+    strand: Islamic Religious Education
+    term: 1
+    periods: 4
+    pages: 239–241
+    competency: The learner describes the rites of Hajj in order and explains how they build unity and equality among Muslims.
+    subtopics:
+      - {code: p7-ire-03-1, name: "The rites of Hajj"}
+    outcomes:
+      - {code: p7-ire-03-a, subtopic: p7-ire-03-1, kinds: [k], text: "Describe the rites of Hajj in their correct order."}
+      - {code: p7-ire-03-b, subtopic: p7-ire-03-1, kinds: [u, gs], text: "Explain how the rites of Hajj teach unity, equality and togetherness."}
+      - {code: p7-ire-03-c, subtopic: p7-ire-03-1, kinds: [v], text: "Practise virtues of togetherness and equality with others."}
+    activities:
+      - Arrange cards showing the rites of Hajj in order.
+      - Act out the rites in a model Hajj.
+      - Discuss why pilgrims wear the same clothes.
+    assessment:
+      - Observe learners in the model Hajj.
+      - Talk with learners about the lessons of togetherness.
+      - Look at learners' sequences and explanations.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Preparing a relative for Hajj
+      situation: Your relative is going for Hajj for the first time and asks you to write a simple guide to the rites and what they mean.
+      support: The guide should fit on one page.
+      tasks:
+        - List the rites of Hajj in order with a sentence on each.
+        - Explain two ways Hajj teaches unity and equality.
+      output: A one-page guide.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p7-ire-03-a, p7-ire-03-b]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Describes the rites of Hajj and their lessons in a useful guide.
+      teacher_notes: Accept the guide in clear, simple language.
+      criteria:
+        - name: Orders the rites
+          outcome: p7-ire-03-a
+          evidence: The list of rites
+          further_practice: Lists rites out of order.
+          developing: Lists most rites in order.
+          demonstrating: Lists all the rites in order with correct descriptions.
+        - name: Explains unity and equality
+          outcome: p7-ire-03-b
+          evidence: The explanation
+          further_practice: Gives no clear link.
+          developing: Gives one way.
+          demonstrating: Explains two ways clearly.
+
+  - code: p7-ire-04
+    name: Upholding Good Health
+    strand: Islamic Religious Education
+    term: 1
+    periods: 5
+    pages: 242–245
+    competency: The learner explains Islamic teaching on health, medicine and caring for the sick, and practises healthy habits.
+    subtopics:
+      - {code: p7-ire-04-1, name: "Islamic teaching on health and treatment"}
+      - {code: p7-ire-04-2, name: "Caring for the sick"}
+    outcomes:
+      - {code: p7-ire-04-a, subtopic: p7-ire-04-1, kinds: [k, u], text: "Explain Hadiths that encourage seeking treatment and keeping clean."}
+      - {code: p7-ire-04-b, subtopic: p7-ire-04-2, kinds: [u], text: "Describe the manners of visiting and caring for the sick in Islam."}
+      - {code: p7-ire-04-c, subtopic: p7-ire-04-2, kinds: [s, v, gs], text: "Practise and promote habits that keep the body and surroundings healthy."}
+    activities:
+      - Read Hadiths on medicine and cleanliness and discuss them.
+      - Role-play visiting a sick person.
+      - Plan a cleanliness campaign for the mosque or school.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about seeking treatment early.
+      - Look at learners' campaign plans.
+    skills: [communication, cooperation]
+    values: [social-responsibility, respect]
+    issues: [health]
+    integration:
+      title: A neighbour who refuses treatment
+      situation: An elderly neighbour has been sick for weeks but refuses to go to the health centre, saying sickness is God's will. Their compound is dirty and the family needs help.
+      support: The health centre is two kilometres away.
+      tasks:
+        - Explain one Hadith that encourages seeking treatment.
+        - Describe how to visit and care for the neighbour in the Islamic way.
+        - Plan how you and your family can help keep the neighbour's home clean and healthy.
+      output: An explanation, a description and a plan.
+      materials: Exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-04-a, p7-ire-04-b, p7-ire-04-c]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Applies Islamic teaching on health to help a sick neighbour.
+      teacher_notes: Encourage respectful, practical help.
+      criteria:
+        - name: Explains teaching on treatment
+          outcome: p7-ire-04-a
+          evidence: The explanation
+          further_practice: Gives no teaching.
+          developing: Names a Hadith without its meaning.
+          demonstrating: Explains a Hadith on treatment clearly.
+        - name: Describes care for the sick
+          outcome: p7-ire-04-b
+          evidence: The description
+          further_practice: Gives few correct manners.
+          developing: Gives some manners.
+          demonstrating: Describes the manners of visiting the sick clearly.
+        - name: Plans healthy habits
+          outcome: p7-ire-04-c
+          evidence: The plan
+          further_practice: The plan is impractical.
+          developing: The plan helps with few details.
+          demonstrating: The plan is practical and improves the neighbour's health.
+
+  - code: p7-ire-05
+    name: Asian Muslim Communities in Uganda
+    strand: Islamic Religious Education
+    term: 1
+    periods: 4
+    pages: 246–247
+    competency: The learner describes the Asian Muslim communities in Uganda and their contributions, and cooperates with people of different cultural backgrounds.
+    subtopics:
+      - {code: p7-ire-05-1, name: "Asian Muslim communities and their contributions"}
+    outcomes:
+      - {code: p7-ire-05-a, subtopic: p7-ire-05-1, kinds: [k], text: "Name the Asian Muslim communities in Uganda and describe their history."}
+      - {code: p7-ire-05-b, subtopic: p7-ire-05-1, kinds: [u], text: "Explain the contributions of Asian Muslim communities to Islam and development in Uganda."}
+      - {code: p7-ire-05-c, subtopic: p7-ire-05-1, kinds: [s, v, gs], text: "Suggest ways people of different cultures can live and work together."}
+    activities:
+      - Find out about the Ismaili, Bohra and other communities in Uganda.
+      - Visit or read about schools, hospitals and businesses they built.
+      - Discuss how different cultures can live together.
+    assessment:
+      - Observe learners as they present findings.
+      - Talk with learners about cooperation across cultures.
+      - Look at learners' reports.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony, national-unity]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Welcoming new neighbours
+      situation: A family from an Asian Muslim community has moved into your neighbourhood and opened a shop. Some neighbours are unfriendly because their customs are different.
+      support: The family attends a different mosque from most local Muslims.
+      tasks:
+        - Describe one Asian Muslim community in Uganda and its history.
+        - Explain two contributions of Asian Muslim communities to Uganda.
+        - Suggest three ways the neighbours can welcome the family.
+      output: A description, two contributions and three suggestions.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-05-a, p7-ire-05-b, p7-ire-05-c]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Promotes living together across cultures from knowledge of Asian Muslim communities.
+      teacher_notes: Keep the language respectful.
+      criteria:
+        - name: Describes a community
+          outcome: p7-ire-05-a
+          evidence: The description
+          further_practice: Gives few correct facts.
+          developing: Describes the community briefly.
+          demonstrating: Describes the community and its history accurately.
+        - name: Explains contributions
+          outcome: p7-ire-05-b
+          evidence: The contributions
+          further_practice: Gives no real contribution.
+          developing: Gives one contribution.
+          demonstrating: Explains two contributions clearly.
+        - name: Promotes living together
+          outcome: p7-ire-05-c
+          evidence: The suggestions
+          further_practice: Gives unhelpful suggestions.
+          developing: Gives some useful suggestions.
+          demonstrating: Gives three practical, respectful suggestions.
+
+  - code: p7-ire-06
+    name: Qur'anic Extracts Regarding Hajj
+    strand: Islamic Religious Education
+    term: 2
+    periods: 5
+    pages: 249–251
+    competency: The learner explains the guidance in Surat al-Baqara verses 196–200 on Hajj, including forbidden practices and what to do when a rite cannot be completed.
+    subtopics:
+      - {code: p7-ire-06-1, name: "Guidance on Hajj in Surat al-Baqara"}
+    outcomes:
+      - {code: p7-ire-06-a, subtopic: p7-ire-06-1, kinds: [k], text: "Recite and give the meaning of Surat al-Baqara verses 196–200."}
+      - {code: p7-ire-06-b, subtopic: p7-ire-06-1, kinds: [k, u], text: "Identify practices forbidden during Hajj and the solutions for a pilgrim who cannot complete a rite."}
+      - {code: p7-ire-06-c, subtopic: p7-ire-06-1, kinds: [u, v], text: "Explain the importance of the assembly at Arafat and its lesson of equality."}
+    activities:
+      - Recite the verses and discuss their meaning.
+      - Make a chart of forbidden practices during Hajj.
+      - Discuss why all pilgrims gather together at Arafat.
+    assessment:
+      - Observe learners as they recite.
+      - Talk with learners about equality at Arafat.
+      - Look at learners' charts for accuracy.
+    skills: [communication, critical-thinking]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: A pilgrim who falls sick
+      situation: A pilgrim from your community fell sick and could not complete some rites of Hajj. On return, people argue about whether the Hajj counts.
+      support: The family has asked the madrasa learners to explain what the Qur'an says.
+      tasks:
+        - Give the meaning of Surat al-Baqara verse 196 on what a pilgrim should do when prevented from completing Hajj.
+        - List three practices forbidden during Hajj.
+        - Explain the lesson of equality from the assembly at Arafat.
+      output: A meaning, a list and an explanation.
+      materials: Qur'an, exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p7-ire-06-a, p7-ire-06-b, p7-ire-06-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Applies Qur'anic guidance on Hajj to a real question.
+      teacher_notes: Assess understanding, not practice.
+      criteria:
+        - name: Gives the meaning of the verse
+          outcome: p7-ire-06-a
+          evidence: The meaning
+          further_practice: Gives an incorrect meaning.
+          developing: Gives a partly correct meaning.
+          demonstrating: Gives the correct meaning and applies it to the pilgrim.
+        - name: Identifies forbidden practices
+          outcome: p7-ire-06-b
+          evidence: The list
+          further_practice: Lists incorrect practices.
+          developing: Lists one or two correct practices.
+          demonstrating: Lists three correct practices.
+        - name: Explains Arafat
+          outcome: p7-ire-06-c
+          evidence: The explanation
+          further_practice: Gives no lesson.
+          developing: Mentions equality without explanation.
+          demonstrating: Explains the lesson of equality clearly.
+
+  - code: p7-ire-07
+    name: Islam and Other Religions
+    strand: Islamic Religious Education
+    term: 2
+    periods: 5
+    pages: 252–254
+    competency: The learner compares Islam with other religions and lives in harmony with people of other faiths.
+    subtopics:
+      - {code: p7-ire-07-1, name: "Similarities and differences between Islam and other religions"}
+    outcomes:
+      - {code: p7-ire-07-a, subtopic: p7-ire-07-1, kinds: [k, u], text: "Identify similarities and differences between Islam, Christianity and African traditional religion."}
+      - {code: p7-ire-07-b, subtopic: p7-ire-07-1, kinds: [u], text: "Explain Islamic teaching on living peacefully with people of other faiths."}
+      - {code: p7-ire-07-c, subtopic: p7-ire-07-1, kinds: [s, v, gs], text: "Plan activities that promote harmony between people of different faiths."}
+    activities:
+      - Complete a comparison table of the religions in Uganda.
+      - Read Surat al-Kafirun and discuss its message.
+      - Plan a joint activity with learners of other faiths.
+    assessment:
+      - Observe learners as they plan joint activities.
+      - Talk with learners about living in harmony.
+      - Look at learners' comparison tables.
+    skills: [critical-thinking, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: A school with many faiths
+      situation: At your school, learners of different faiths sit apart at meals and argue about religion. The head teacher wants learners to live together peacefully.
+      support: The school has Muslim, Christian and other learners.
+      tasks:
+        - Give two similarities and two differences between Islam and another religion.
+        - Explain what Islam teaches about living with people of other faiths.
+        - Plan one activity that brings learners of all faiths together.
+      output: A comparison, an explanation and a plan.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-07-a, p7-ire-07-b, p7-ire-07-c]
+      skills: [critical-thinking, cooperation]
+      issues: [citizenship]
+      objective: Promotes harmony between faiths from Islamic teaching.
+      teacher_notes: Comparisons must be respectful.
+      criteria:
+        - name: Compares religions
+          outcome: p7-ire-07-a
+          evidence: The comparison
+          further_practice: Gives incorrect points.
+          developing: Gives some correct points.
+          demonstrating: Gives two correct similarities and differences respectfully.
+        - name: Explains Islamic teaching
+          outcome: p7-ire-07-b
+          evidence: The explanation
+          further_practice: Gives no teaching.
+          developing: Gives the teaching briefly.
+          demonstrating: Explains the teaching clearly with a reference.
+        - name: Plans harmony
+          outcome: p7-ire-07-c
+          evidence: The plan
+          further_practice: The plan excludes some learners.
+          developing: The plan includes all with few details.
+          demonstrating: The plan is practical and includes every faith.
+
+  - code: p7-ire-08
+    name: Importance of Hajj
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 255–257
+    competency: The learner explains the importance of Hajj as the fifth pillar of Islam from the Qur'an and Hadith.
+    subtopics:
+      - {code: p7-ire-08-1, name: "Hajj as the fifth pillar and its benefits"}
+    outcomes:
+      - {code: p7-ire-08-a, subtopic: p7-ire-08-1, kinds: [k], text: "Recite and interpret two Hadiths on the importance of Hajj."}
+      - {code: p7-ire-08-b, subtopic: p7-ire-08-1, kinds: [u, gs], text: "Explain the spiritual, social and economic benefits of Hajj, using Surat al-Hajj verse 28."}
+      - {code: p7-ire-08-c, subtopic: p7-ire-08-1, kinds: [u], text: "Explain the conditions that make Hajj obligatory for a Muslim."}
+    activities:
+      - Recite and discuss the Hadiths.
+      - List the benefits of Hajj under spiritual, social and economic headings.
+      - Invite a person who has performed Hajj to share their experience.
+    assessment:
+      - Observe learners as they recite and discuss.
+      - Talk with learners about the benefits of Hajj.
+      - Look at learners' lists for accuracy.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [socio-economic]
+    integration:
+      title: Saving for Hajj
+      situation: A family in your community wants to save for Hajj but is unsure whether it is obligatory for them while they still pay school fees.
+      support: The family earns from a small shop.
+      tasks:
+        - Interpret one Hadith on the importance of Hajj.
+        - Explain the conditions that make Hajj obligatory.
+        - Explain two benefits of Hajj to the pilgrim and the community.
+      output: An interpretation and two explanations.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p7-ire-08-a, p7-ire-08-b, p7-ire-08-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Applies teaching on the importance and conditions of Hajj to a family's question.
+      teacher_notes: Assess understanding, not the learner's intention to perform Hajj.
+      criteria:
+        - name: Interprets a Hadith
+          outcome: p7-ire-08-a
+          evidence: The interpretation
+          further_practice: Gives an incorrect interpretation.
+          developing: Gives a partly correct interpretation.
+          demonstrating: Interprets the Hadith correctly.
+        - name: Explains benefits
+          outcome: p7-ire-08-b
+          evidence: The benefits
+          further_practice: Gives no real benefit.
+          developing: Gives one benefit.
+          demonstrating: Explains two benefits clearly.
+        - name: Explains conditions
+          outcome: p7-ire-08-c
+          evidence: The conditions
+          further_practice: Gives incorrect conditions.
+          developing: Gives some conditions.
+          demonstrating: Explains the conditions and applies them to the family.
+
+  - code: p7-ire-09
+    name: Hajj and Umra
+    strand: Islamic Religious Education
+    term: 2
+    periods: 5
+    pages: 258–260
+    competency: The learner compares Hajj and Umra and explains how they show solidarity among Muslims.
+    subtopics:
+      - {code: p7-ire-09-1, name: "Hajj and Umra compared"}
+    outcomes:
+      - {code: p7-ire-09-a, subtopic: p7-ire-09-1, kinds: [k, u], text: "Compare Hajj and Umra by time, rites and obligation."}
+      - {code: p7-ire-09-b, subtopic: p7-ire-09-1, kinds: [u, gs], text: "Explain how Hajj and Umra build solidarity and skills for living with others."}
+      - {code: p7-ire-09-c, subtopic: p7-ire-09-1, kinds: [v], text: "Show solidarity with others in the community."}
+    activities:
+      - Make a comparison table of Hajj and Umra.
+      - Discuss how pilgrims from many countries live together.
+      - Role-play pilgrims solving a problem together.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about solidarity.
+      - Look at learners' tables for accuracy.
+    skills: [critical-thinking, cooperation]
+    values: [social-harmony, respect]
+    issues: [citizenship]
+    integration:
+      title: Hajj or Umra this year?
+      situation: A relative can travel to Makka in March this year but not during the Hajj season. They ask whether they can perform Hajj or Umra and what the difference is.
+      support: The relative has never travelled abroad.
+      tasks:
+        - Compare Hajj and Umra by time, rites and obligation.
+        - Advise the relative which one they can perform in March and why.
+        - Explain one way pilgrims show solidarity.
+      output: A comparison, advice and an explanation.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-09-a, p7-ire-09-b]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Compares Hajj and Umra to give correct advice.
+      teacher_notes: Accept clear, correct advice in simple language.
+      criteria:
+        - name: Compares Hajj and Umra
+          outcome: p7-ire-09-a
+          evidence: The comparison and advice
+          further_practice: Confuses the two.
+          developing: Compares on one point.
+          demonstrating: Compares on time, rites and obligation and advises correctly.
+        - name: Explains solidarity
+          outcome: p7-ire-09-b
+          evidence: The explanation
+          further_practice: Gives no example.
+          developing: Gives an example without explanation.
+          demonstrating: Explains clearly how pilgrims show solidarity.
+
+  - code: p7-ire-10
+    name: Important Muslim Personalities in Uganda
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 261–263
+    competency: The learner describes the contributions of important Muslim personalities to the growth of Islam in Uganda and learns from their example.
+    subtopics:
+      - {code: p7-ire-10-1, name: "Muslim personalities and their contributions"}
+    outcomes:
+      - {code: p7-ire-10-a, subtopic: p7-ire-10-1, kinds: [k], text: "Name important Muslim personalities in Uganda's history and today."}
+      - {code: p7-ire-10-b, subtopic: p7-ire-10-1, kinds: [u, gs], text: "Explain their contributions to Islam, education and development in Uganda."}
+      - {code: p7-ire-10-c, subtopic: p7-ire-10-1, kinds: [v, s], text: "Identify qualities in these personalities that learners can follow."}
+    activities:
+      - Research a Muslim personality and present their life.
+      - Make a timeline of the growth of Islam in Uganda.
+      - Discuss qualities worth following.
+    assessment:
+      - Observe learners as they present.
+      - Talk with learners about the qualities of good leaders.
+      - Look at learners' timelines and presentations.
+    skills: [communication, critical-thinking]
+    values: [hard-work, patriotism]
+    issues: [citizenship]
+    integration:
+      title: Naming a new school block
+      situation: A Muslim-founded school is naming a new classroom block after a Muslim personality who served Uganda. The learners have been asked to propose a name.
+      support: The proposal will be read at the opening ceremony.
+      tasks:
+        - Name a Muslim personality in Uganda and describe their life.
+        - Explain two of their contributions.
+        - Name two qualities learners can follow and write the proposal.
+      output: A description, two contributions and a proposal.
+      materials: Exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-10-a, p7-ire-10-b, p7-ire-10-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains a Muslim personality's contributions and what learners can learn from them.
+      teacher_notes: Accept any well-supported personality.
+      criteria:
+        - name: Describes a personality
+          outcome: p7-ire-10-a
+          evidence: The description
+          further_practice: Gives few correct facts.
+          developing: Describes the person briefly.
+          demonstrating: Describes the person accurately.
+        - name: Explains contributions
+          outcome: p7-ire-10-b
+          evidence: The contributions
+          further_practice: Gives no real contribution.
+          developing: Gives one contribution.
+          demonstrating: Explains two contributions clearly.
+        - name: Identifies qualities
+          outcome: p7-ire-10-c
+          evidence: The proposal
+          further_practice: Names no qualities.
+          developing: Names qualities without linking them to the person.
+          demonstrating: Names two qualities shown by the person and argues for the name.
+
+  - code: p7-ire-11
+    name: Qur'anic Teaching on Women
+    strand: Islamic Religious Education
+    term: 3
+    periods: 4
+    pages: 265–267
+    competency: The learner explains the Qur'anic teaching on the status and rights of women and promotes respect for women and girls.
+    subtopics:
+      - {code: p7-ire-11-1, name: "The status and rights of women in the Qur'an"}
+    outcomes:
+      - {code: p7-ire-11-a, subtopic: p7-ire-11-1, kinds: [k], text: "Give the meaning of Qur'anic verses on the status of women."}
+      - {code: p7-ire-11-b, subtopic: p7-ire-11-1, kinds: [u], text: "Explain the rights Islam gives to women, such as education, property and inheritance."}
+      - {code: p7-ire-11-c, subtopic: p7-ire-11-1, kinds: [v, s, gs], text: "Promote respect for the rights of women and girls at home and school."}
+    activities:
+      - Read and discuss the chosen verses.
+      - List the rights of women in Islam and compare them with practice in the community.
+      - Debate the motion "Girls' education is as important as boys'".
+    assessment:
+      - Observe learners in the debate.
+      - Talk with learners about respecting girls' rights.
+      - Look at learners' lists for accuracy.
+    skills: [communication, critical-thinking]
+    values: [justice, respect]
+    issues: [citizenship, life-skills]
+    integration:
+      title: Keeping a girl in school
+      situation: A family plans to take their P7 daughter out of school to help at home while her brother continues.
+      support: The girl wants to sit the PLE.
+      tasks:
+        - Give the meaning of one Qur'anic verse on the status of women.
+        - Explain two rights Islam gives to women and girls.
+        - Write a respectful letter to the family explaining why the girl should stay in school.
+      output: A meaning, two rights and a letter.
+      materials: Qur'an, exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-11-a, p7-ire-11-b, p7-ire-11-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Applies Qur'anic teaching on women's rights to keep a girl in school.
+      teacher_notes: Handle with sensitivity if a learner faces this situation.
+      criteria:
+        - name: Gives the meaning of a verse
+          outcome: p7-ire-11-a
+          evidence: The meaning
+          further_practice: Gives an incorrect meaning.
+          developing: Gives a partly correct meaning.
+          demonstrating: Gives the correct meaning.
+        - name: Explains rights
+          outcome: p7-ire-11-b
+          evidence: The two rights
+          further_practice: Gives incorrect rights.
+          developing: Gives one right.
+          demonstrating: Explains two rights clearly.
+        - name: Promotes respect
+          outcome: p7-ire-11-c
+          evidence: The letter
+          further_practice: The letter is disrespectful or unclear.
+          developing: The letter is respectful with weak reasons.
+          demonstrating: The letter is respectful and persuasive with reasons from Islam.
+
+  - code: p7-ire-12
+    name: Obedience and Social Security
+    strand: Islamic Religious Education
+    term: 3
+    periods: 4
+    pages: 268–270
+    competency: The learner explains Islamic teaching on obedience to God, parents and leaders and how obedience promotes security in society.
+    subtopics:
+      - {code: p7-ire-12-1, name: "Obedience and security in society"}
+    outcomes:
+      - {code: p7-ire-12-a, subtopic: p7-ire-12-1, kinds: [k, u], text: "Explain Qur'anic and Hadith teaching on obedience to God, parents and leaders."}
+      - {code: p7-ire-12-b, subtopic: p7-ire-12-1, kinds: [u, gs], text: "Explain how obedience to just rules promotes peace and security."}
+      - {code: p7-ire-12-c, subtopic: p7-ire-12-1, kinds: [v], text: "Obey just rules at home, at school and in the community."}
+    activities:
+      - Read and discuss verses and Hadiths on obedience.
+      - List school rules and the security each protects.
+      - Role-play what happens when rules are broken.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about why rules matter.
+      - Look at learners' lists for accuracy.
+    skills: [critical-thinking, communication]
+    values: [respect, integrity]
+    issues: [citizenship]
+    integration:
+      title: Night movements in the dormitory
+      situation: Some learners leave the dormitory at night against school rules, and property has been stolen.
+      support: The school wants learners to help make the dormitory safe.
+      tasks:
+        - Explain Islamic teaching on obeying parents and leaders.
+        - Explain how obeying the dormitory rules protects everyone.
+        - Suggest three ways learners can help keep the dormitory safe.
+      output: Two explanations and three suggestions.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-12-a, p7-ire-12-b]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Applies teaching on obedience to safety at school.
+      teacher_notes: Discuss obedience to just rules.
+      criteria:
+        - name: Explains obedience
+          outcome: p7-ire-12-a
+          evidence: The first explanation
+          further_practice: Gives no teaching.
+          developing: Gives the teaching briefly.
+          demonstrating: Explains the teaching with a reference.
+        - name: Links obedience and security
+          outcome: p7-ire-12-b
+          evidence: The second explanation and suggestions
+          further_practice: Does not link rules to safety.
+          developing: Links rules to safety with weak suggestions.
+          demonstrating: Explains the link clearly with practical suggestions.
+
+  - code: p7-ire-13
+    name: Rites of Umra
+    strand: Islamic Religious Education
+    term: 3
+    periods: 4
+    pages: 271–272
+    competency: The learner describes the rites of Umra and the holy sites where they are performed, and respects holy places.
+    subtopics:
+      - {code: p7-ire-13-1, name: "The rites of Umra and the holy sites"}
+    outcomes:
+      - {code: p7-ire-13-a, subtopic: p7-ire-13-1, kinds: [k], text: "Describe the rites of Umra in their correct order."}
+      - {code: p7-ire-13-b, subtopic: p7-ire-13-1, kinds: [k, u], text: "Locate the holy sites of Umra and explain why they are respected."}
+      - {code: p7-ire-13-c, subtopic: p7-ire-13-1, kinds: [v, gs], text: "Show respect for holy places of all faiths."}
+    activities:
+      - Arrange cards showing the rites of Umra in order.
+      - Draw a sketch map of the holy sites in Makka.
+      - Discuss how to behave in holy places.
+    assessment:
+      - Observe learners as they order the rites.
+      - Talk with learners about respecting holy places.
+      - Look at learners' sketch maps.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: A guide to Umra for the madrasa
+      situation: The madrasa wants a wall chart showing young learners how Umra is performed and how to behave at the holy sites.
+      support: The chart will hang in the madrasa classroom.
+      tasks:
+        - Show the rites of Umra in order with a sentence on each.
+        - Draw a simple map of the holy sites and explain why each is respected.
+      output: A wall chart with the rites and a map.
+      materials: Manila paper, markers and ruler.
+      minutes: 45
+      evidence: [written_report, observations]
+      outcomes: [p7-ire-13-a, p7-ire-13-b]
+      skills: [communication, creativity]
+      issues: [citizenship]
+      objective: Describes the rites and holy sites of Umra clearly for younger learners.
+      teacher_notes: Value clarity for young readers.
+      criteria:
+        - name: Orders the rites
+          outcome: p7-ire-13-a
+          evidence: The rites on the chart
+          further_practice: Shows rites out of order.
+          developing: Shows most rites in order.
+          demonstrating: Shows all rites in order with correct descriptions.
+        - name: Explains the holy sites
+          outcome: p7-ire-13-b
+          evidence: The map
+          further_practice: Places sites wrongly.
+          developing: Places sites without explanation.
+          demonstrating: Places sites correctly and explains why each is respected.
+
+  - code: p7-ire-14
+    name: Marriage and the Status of Women
+    strand: Islamic Religious Education
+    term: 3
+    periods: 4
+    pages: 273–275
+    competency: The learner explains the Hadith on marriage and the status of women and promotes fairness between men and women.
+    subtopics:
+      - {code: p7-ire-14-1, name: "Marriage and gender in the Hadith"}
+    outcomes:
+      - {code: p7-ire-14-a, subtopic: p7-ire-14-1, kinds: [k, u], text: "Explain the Hadith on marriage, the right age and consent for marriage."}
+      - {code: p7-ire-14-b, subtopic: p7-ire-14-1, kinds: [u], text: "Explain the rights and responsibilities of husband and wife in Islam."}
+      - {code: p7-ire-14-c, subtopic: p7-ire-14-1, kinds: [v, gs], text: "Promote fairness between boys and girls and oppose early marriage."}
+    activities:
+      - Read and discuss the Hadith on marriage.
+      - List the rights and responsibilities of husband and wife.
+      - Discuss the dangers of early marriage.
+    assessment:
+      - Observe learners during discussion.
+      - Talk with learners about fairness between boys and girls.
+      - Look at learners' lists for accuracy.
+    skills: [critical-thinking, communication]
+    values: [justice, respect]
+    issues: [life-skills, health, citizenship]
+    integration:
+      title: Speaking out against early marriage
+      situation: Your community has had several girls married before finishing school. The madrasa is preparing a talk for parents on marriage in Islam.
+      support: The talk will be given at the Friday gathering.
+      tasks:
+        - Explain what the Hadith teaches about consent and readiness for marriage.
+        - Explain two rights and two responsibilities of a husband and wife.
+        - Write three points for the talk explaining why girls should finish school before marriage.
+      output: Two explanations and three talk points.
+      materials: Exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-14-a, p7-ire-14-b, p7-ire-14-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills, health]
+      objective: Applies teaching on marriage to oppose early marriage.
+      teacher_notes: Follow child protection procedures if a learner is at risk.
+      criteria:
+        - name: Explains the Hadith on marriage
+          outcome: p7-ire-14-a
+          evidence: The first explanation
+          further_practice: Gives incorrect teaching.
+          developing: Gives the teaching briefly.
+          demonstrating: Explains consent and readiness clearly.
+        - name: Explains rights and responsibilities
+          outcome: p7-ire-14-b
+          evidence: The second explanation
+          further_practice: Confuses rights and responsibilities.
+          developing: Gives some correct points.
+          demonstrating: Gives two correct rights and responsibilities.
+        - name: Promotes fairness
+          outcome: p7-ire-14-c
+          evidence: The talk points
+          further_practice: The points do not oppose early marriage.
+          developing: The points oppose it with weak reasons.
+          demonstrating: The points give clear, respectful reasons.
+
+  - code: p7-ire-15
+    name: Muslim Organisations in Uganda
+    strand: Islamic Religious Education
+    term: 3
+    periods: 4
+    pages: 276–277
+    competency: The learner describes Muslim organisations in Uganda, their work and achievements, and takes part in community service.
+    subtopics:
+      - {code: p7-ire-15-1, name: "Muslim organisations and their achievements"}
+    outcomes:
+      - {code: p7-ire-15-a, subtopic: p7-ire-15-1, kinds: [k], text: "Name Muslim organisations in Uganda, such as the Uganda Muslim Supreme Council, and their aims."}
+      - {code: p7-ire-15-b, subtopic: p7-ire-15-1, kinds: [u, gs], text: "Explain their achievements in education, health and welfare and the challenges they face."}
+      - {code: p7-ire-15-c, subtopic: p7-ire-15-1, kinds: [v, s], text: "Suggest ways learners can support the welfare work of these organisations."}
+    activities:
+      - Find out about Muslim organisations in the district.
+      - Visit a Muslim school, health unit or charity and report on its work.
+      - Plan a small welfare activity.
+    assessment:
+      - Observe learners as they present reports.
+      - Talk with learners about the work of the organisations.
+      - Look at learners' reports for accuracy.
+    skills: [communication, cooperation]
+    values: [social-responsibility]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Supporting orphans in our community
+      situation: Several orphans in your community cannot pay school fees. The madrasa wants to know which Muslim organisations could help and how learners can support them.
+      support: The district has an office of a Muslim organisation.
+      tasks:
+        - Name two Muslim organisations in Uganda and their aims.
+        - Explain one achievement and one challenge of one of them.
+        - Plan how learners can support the orphans with the organisation.
+      output: Two organisations, an explanation and a plan.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-ire-15-a, p7-ire-15-b, p7-ire-15-c]
+      skills: [cooperation, critical-thinking]
+      issues: [socio-economic]
+      objective: Uses knowledge of Muslim organisations to plan support for orphans.
+      teacher_notes: Do not name real orphans.
+      criteria:
+        - name: Names organisations
+          outcome: p7-ire-15-a
+          evidence: The two organisations
+          further_practice: Names no real organisation.
+          developing: Names organisations without aims.
+          demonstrating: Names two organisations with their aims.
+        - name: Explains achievements and challenges
+          outcome: p7-ire-15-b
+          evidence: The explanation
+          further_practice: Gives no real achievement.
+          developing: Gives an achievement without a challenge.
+          demonstrating: Explains an achievement and a challenge clearly.
+        - name: Plans support
+          outcome: p7-ire-15-c
+          evidence: The plan
+          further_practice: The plan is not practical.
+          developing: The plan helps with few details.
+          demonstrating: The plan is practical and works with the organisation.
+
+projects:
+  - code: p7-re-project-1
+    title: Serving our community in the Spirit (Christian Religious Education)
+    type: community
+    problem: People in your community who are elderly, sick or living with disabilities often lack help. Plan and carry out a service project that puts Christian teaching on service and love into action.
+    background: Jesus taught his followers to serve others. Churches and organisations in Uganda serve people in need.
+    delivers: A service plan, a record of at least three acts of service, a report linking the service to Bible teaching and a presentation.
+    materials: Exercise book, pen and simple materials for the service chosen.
+    weeks: 5
+    objectives:
+      - Identify a need in the community and the people affected.
+      - Plan service from Christian teaching on serving others.
+      - Carry out and record at least three acts of service.
+      - Present what was done and learnt.
+    safety: Serve only with a parent's or teacher's permission, in pairs, and never enter a home alone.
+    reflection: What did serving others teach you about Jesus' teaching on service?
+    topics: [p7-cre-04, p7-cre-05, p7-cre-07]
+    outcomes: [p7-cre-04-a, p7-cre-04-c, p7-cre-07-c]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [mixed-abilities, citizenship]
+    objective: Plans and carries out service grounded in Christian teaching.
+    teacher_notes: Assess the plan, the record and the links to teaching, never the learner's faith.
+    milestones:
+      - {title: "Identify the need", description: "Find a need in the community and describe it.", evidence: research_notes}
+      - {title: "Plan the service", description: "Plan the service with Bible teaching.", evidence: design_description}
+      - {title: "Serve and record", description: "Carry out and record three acts of service.", evidence: progress_report}
+      - {title: "Present", description: "Present the service and what you learnt.", evidence: presentation_notes}
+    criteria:
+      - name: Links service to teaching
+        outcome: p7-cre-04-a
+        evidence: The report
+        further_practice: Gives no link to Bible teaching.
+        developing: Names a teaching without linking it.
+        demonstrating: Links the service clearly to Jesus' teaching.
+      - name: Plans and carries out service
+        outcome: p7-cre-04-c
+        evidence: The plan and record
+        further_practice: The service was not carried out.
+        developing: Some service was carried out and recorded.
+        demonstrating: Three acts of service were planned, carried out and recorded.
+      - name: Uses talents for others
+        outcome: p7-cre-07-c
+        evidence: The record
+        further_practice: Uses no personal talent.
+        developing: Uses a talent once.
+        demonstrating: Uses own talents throughout the service.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what serving taught them.
+
+  - code: p7-re-project-2
+    title: Caring for health and the needy in our community (Islamic Religious Education)
+    type: community
+    problem: Some families near the mosque or school lack clean surroundings and support when they are sick. Plan and carry out a project that puts Islamic teaching on health and welfare into action.
+    background: Islam teaches cleanliness, care for the sick and support for the needy. Muslim organisations in Uganda do welfare work.
+    delivers: A plan, a record of a cleanliness or welfare activity, a report linking it to the Qur'an and Hadith and a presentation.
+    materials: Exercise book, pen and simple cleaning or welfare materials.
+    weeks: 5
+    objectives:
+      - Identify a health or welfare need in the community.
+      - Plan an activity from Islamic teaching on health and welfare.
+      - Carry out and record the activity.
+      - Present what was done and learnt.
+    safety: Work only with a parent's or teacher's permission, in groups, and wear gloves when cleaning.
+    reflection: How did the activity help you understand Islamic teaching on caring for others?
+    topics: [p7-ire-04, p7-ire-07, p7-ire-15]
+    outcomes: [p7-ire-04-a, p7-ire-04-c, p7-ire-15-c]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [health, citizenship]
+    objective: Plans and carries out welfare work grounded in Islamic teaching.
+    teacher_notes: Assess the plan, the record and the links to teaching, never the learner's faith.
+    milestones:
+      - {title: "Identify the need", description: "Find a health or welfare need and describe it.", evidence: research_notes}
+      - {title: "Plan the activity", description: "Plan the activity with teaching from the Qur'an and Hadith.", evidence: design_description}
+      - {title: "Carry out and record", description: "Carry out and record the activity.", evidence: progress_report}
+      - {title: "Present", description: "Present the activity and what you learnt.", evidence: presentation_notes}
+    criteria:
+      - name: Links the activity to teaching
+        outcome: p7-ire-04-a
+        evidence: The report
+        further_practice: Gives no link to Islamic teaching.
+        developing: Names a teaching without linking it.
+        demonstrating: Links the activity clearly to a Hadith or verse.
+      - name: Promotes health
+        outcome: p7-ire-04-c
+        evidence: The plan and record
+        further_practice: The activity was not carried out.
+        developing: The activity was carried out with little effect.
+        demonstrating: The activity was carried out and improved health or welfare.
+      - name: Works with others
+        outcome: p7-ire-15-c
+        evidence: The record
+        further_practice: Worked alone with no support.
+        developing: Worked with some support.
+        demonstrating: Worked with others or an organisation effectively.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what the activity taught them.

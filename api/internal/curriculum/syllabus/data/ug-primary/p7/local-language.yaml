@@ -1,0 +1,610 @@
+# P7 Local Language: Maple's competency-based adaptation of the NCDC Primary Seven Local Language syllabus
+# (Primary Seven Curriculum, Set One, 2012, pp. 95–126). The book is a framework for any local language, so this is
+# language-neutral and its examples stay generic (PR2): a school teaches it in the local language it offers. Every
+# topic of the book is kept in its term with its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3).
+level: Primary
+version: Maple adaptation 2026
+class: P7
+subject: Local Language
+source: ncdc-p7-set-one-2012
+
+topics:
+  - code: p7-lln-01
+    name: Parenting and Growing
+    term: 1
+    periods: 7
+    pages: 103–105
+    competency: The learner uses the local language accurately to talk, read and write about the responsibilities of parents and the challenges of growing up.
+    subtopics:
+      - {code: p7-lln-01-1, name: "Values, responsibilities and challenges of growing up"}
+      - {code: p7-lln-01-2, name: "Conditional sentences and oral literature on parenting"}
+    outcomes:
+      - {code: p7-lln-01-a, subtopic: p7-lln-01-1, kinds: [s], text: "Read a text on parenting and growing up silently and answer questions on it."}
+      - {code: p7-lln-01-b, subtopic: p7-lln-01-1, kinds: [u, s, v], text: "Discuss the values, responsibilities and challenges of growing up using correct structures."}
+      - {code: p7-lln-01-c, subtopic: p7-lln-01-2, kinds: [k, s], text: "Read and construct conditional sentences correctly."}
+      - {code: p7-lln-01-d, subtopic: p7-lln-01-2, kinds: [k, s], text: "Complete and use proverbs, idioms and similes about parenting and growing up."}
+      - {code: p7-lln-01-e, subtopic: p7-lln-01-2, kinds: [s, gs], text: "Tell a story and write a composition about growing up."}
+    activities:
+      - Read a text on parenting silently and answer questions in groups.
+      - Discuss the responsibilities of a young person at home.
+      - Tell or listen to a story about the challenges of growing up.
+      - Complete proverbs and sayings about parenting.
+      - Write a composition on what is expected of a young person.
+    assessment:
+      - Observe learners as they read, discuss and tell stories.
+      - Talk with learners about the meaning of proverbs on parenting.
+      - Look at learners' answers, conditional sentences and compositions.
+    skills: [communication, critical-thinking]
+    values: [respect, social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: Advice for a younger sibling
+      situation: Your younger sibling is joining P5 and is worried about growing up and the rules at home. Your parents ask you to write advice in the local language.
+      support: The advice will be read aloud to the family.
+      tasks:
+        - Write five conditional sentences about what will happen if the sibling follows or ignores advice.
+        - Use two proverbs or sayings about growing up correctly.
+        - Write a short piece of advice on the responsibilities and challenges of growing up.
+      output: Five conditional sentences and a short piece of advice with two proverbs.
+      materials: Exercise book and pen.
+      minutes: 45
+      evidence: [written_report]
+      outcomes: [p7-lln-01-b, p7-lln-01-c, p7-lln-01-d]
+      skills: [communication, creativity]
+      issues: [life-skills]
+      objective: Uses conditional sentences and proverbs in the local language to give real advice.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Constructs conditional sentences
+          outcome: p7-lln-01-c
+          evidence: The five sentences
+          further_practice: Writes sentences that are not conditional.
+          developing: Writes some correct conditional sentences.
+          demonstrating: Writes five correct conditional sentences.
+        - name: Uses proverbs
+          outcome: p7-lln-01-d
+          evidence: The two proverbs
+          further_practice: Uses proverbs wrongly.
+          developing: Uses one proverb correctly.
+          demonstrating: Uses two proverbs correctly and fittingly.
+        - name: Discusses growing up
+          outcome: p7-lln-01-b
+          evidence: The advice
+          further_practice: The advice is unclear or has many errors.
+          developing: The advice is clear with some errors.
+          demonstrating: The advice is clear, correct and covers responsibilities and challenges.
+
+  - code: p7-lln-02
+    name: Gender and Language at the Workplace
+    term: 1
+    periods: 6
+    pages: 106–107
+    competency: The learner uses respectful, gender-fair language about work and describes people and work accurately with adjectives and adverbs.
+    subtopics:
+      - {code: p7-lln-02-1, name: "Gender and work"}
+      - {code: p7-lln-02-2, name: "Adjectives, adverbs and oral literature"}
+    outcomes:
+      - {code: p7-lln-02-a, subtopic: p7-lln-02-1, kinds: [s], text: "Read a text on gender and work and answer questions on it."}
+      - {code: p7-lln-02-b, subtopic: p7-lln-02-1, kinds: [u, v], text: "Use respectful language that does not stereotype men and women at work."}
+      - {code: p7-lln-02-c, subtopic: p7-lln-02-2, kinds: [k, s], text: "Construct correct sentences using adjectives and adverbs."}
+      - {code: p7-lln-02-d, subtopic: p7-lln-02-2, kinds: [k, s, gs], text: "Complete oral literature related to gender and work."}
+    activities:
+      - Read a text on women and men at work and discuss it.
+      - List jobs and discuss whether men and women can do them.
+      - Describe workers using adjectives and how they work using adverbs.
+      - Complete sayings about work.
+    assessment:
+      - Observe learners during discussions for respectful language.
+      - Talk with learners about stereotypes in sayings.
+      - Look at learners' sentences for correct adjectives and adverbs.
+    skills: [communication, critical-thinking]
+    values: [respect, justice]
+    issues: [citizenship]
+    integration:
+      title: A job advert for everyone
+      situation: A local business wants to advertise for a shop attendant and a driver, but its draft adverts say only men can drive and only women can serve customers.
+      support: The adverts will be read on local radio in the local language.
+      tasks:
+        - Rewrite both adverts in gender-fair language.
+        - Use at least three adjectives and three adverbs correctly in the adverts.
+        - Write two sentences explaining why the new adverts are fairer.
+      output: Two rewritten adverts and an explanation.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-lln-02-b, p7-lln-02-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Writes fair, accurate adverts in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Uses fair language
+          outcome: p7-lln-02-b
+          evidence: The adverts and explanation
+          further_practice: Keeps stereotypes in the adverts.
+          developing: Removes some stereotypes.
+          demonstrating: Writes fully fair adverts and explains why.
+        - name: Uses adjectives and adverbs
+          outcome: p7-lln-02-c
+          evidence: The adverts
+          further_practice: Uses few adjectives or adverbs correctly.
+          developing: Uses some correctly.
+          demonstrating: Uses three of each correctly.
+
+  - code: p7-lln-03
+    name: Environmental Protection
+    term: 1
+    periods: 7
+    pages: 108–110
+    competency: The learner discusses and debates traditional and modern ways of protecting the environment in the local language, using collective and compound nouns accurately.
+    subtopics:
+      - {code: p7-lln-03-1, name: "Traditional and modern ways of protecting the environment"}
+      - {code: p7-lln-03-2, name: "Collective and compound nouns and oral literature"}
+    outcomes:
+      - {code: p7-lln-03-a, subtopic: p7-lln-03-1, kinds: [s], text: "Read a text on environmental protection and answer questions on it."}
+      - {code: p7-lln-03-b, subtopic: p7-lln-03-1, kinds: [u, s, gs], text: "Debate traditional and modern ways of protecting the environment competently."}
+      - {code: p7-lln-03-c, subtopic: p7-lln-03-2, kinds: [k, s], text: "Construct correct sentences using collective and compound nouns."}
+      - {code: p7-lln-03-d, subtopic: p7-lln-03-2, kinds: [k, s, v], text: "Narrate and complete oral literature about the environment."}
+    activities:
+      - Read a text on protecting the environment.
+      - Debate whether traditional or modern methods protect the environment better.
+      - Narrate stories and taboos that protected trees and water.
+      - Make sentences using collective and compound nouns.
+    assessment:
+      - Observe learners during the debate.
+      - Talk with learners about traditional taboos and their purpose.
+      - Look at learners' sentences and answers.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: Saving the village spring
+      situation: The spring that supplies your village is drying up because trees around it were cut. Elders say traditional rules once protected it.
+      support: The village meeting will be held in the local language.
+      tasks:
+        - Write a speech for the village meeting comparing traditional and modern ways of protecting the spring.
+        - Use at least two collective nouns and two compound nouns correctly.
+        - Include a saying or story that teaches care for water.
+      output: A speech with a comparison, nouns and a saying.
+      materials: Exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-lln-03-b, p7-lln-03-c, p7-lln-03-d]
+      skills: [communication, critical-thinking]
+      issues: [environment]
+      objective: Persuades the community in the local language to protect a water source.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Compares methods
+          outcome: p7-lln-03-b
+          evidence: The speech
+          further_practice: Describes one method only.
+          developing: Compares methods with weak reasons.
+          demonstrating: Compares both methods with clear reasons and a recommendation.
+        - name: Uses nouns correctly
+          outcome: p7-lln-03-c
+          evidence: The speech
+          further_practice: Uses the nouns wrongly.
+          developing: Uses some correctly.
+          demonstrating: Uses two collective and two compound nouns correctly.
+        - name: Uses oral literature
+          outcome: p7-lln-03-d
+          evidence: The saying or story
+          further_practice: Includes no saying or story.
+          developing: Includes one that does not fit.
+          demonstrating: Includes a fitting saying or story.
+
+  - code: p7-lln-04
+    name: Food Security
+    term: 2
+    periods: 7
+    pages: 112–114
+    competency: The learner discusses cultural and modern ways of attaining food security in the local language and writes about them using tenses accurately.
+    subtopics:
+      - {code: p7-lln-04-1, name: "Cultural and modern ways of attaining food security"}
+      - {code: p7-lln-04-2, name: "Past and present tenses and oral literature"}
+    outcomes:
+      - {code: p7-lln-04-a, subtopic: p7-lln-04-1, kinds: [s], text: "Read a text on food security and answer questions on it."}
+      - {code: p7-lln-04-b, subtopic: p7-lln-04-1, kinds: [u, s, gs], text: "Discuss cultural and modern ways of attaining food security."}
+      - {code: p7-lln-04-c, subtopic: p7-lln-04-2, kinds: [k, s], text: "Change sentences from the past to the present tense and back correctly."}
+      - {code: p7-lln-04-d, subtopic: p7-lln-04-2, kinds: [s, v], text: "Complete proverbs on food security and write a composition on strategies for it."}
+    activities:
+      - Interview an elder about how food was stored long ago.
+      - Discuss modern ways of storing and growing food.
+      - Change sentences about farming between past and present.
+      - Write a composition on food security.
+    assessment:
+      - Observe learners as they report interviews.
+      - Talk with learners about cultural ways of storing food.
+      - Look at learners' sentences and compositions.
+    skills: [communication, critical-thinking]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic, environment]
+    integration:
+      title: Food for the dry season
+      situation: Last dry season many families in your village ran out of food. The parish chief wants a plan to avoid hunger this year.
+      support: The plan will be read in the local language at the parish meeting.
+      tasks:
+        - Describe two cultural and two modern ways of keeping enough food.
+        - Write three sentences about last year in the past tense and change them to the present.
+        - Write a short plan for the parish using a proverb on food.
+      output: A description, six sentences and a plan.
+      materials: Exercise book and pen.
+      minutes: 45
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-lln-04-b, p7-lln-04-c, p7-lln-04-d]
+      skills: [communication, critical-thinking]
+      issues: [socio-economic]
+      objective: Plans for food security in the local language with accurate tenses.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Discusses food security
+          outcome: p7-lln-04-b
+          evidence: The description
+          further_practice: Gives one way only.
+          developing: Gives cultural or modern ways.
+          demonstrating: Describes two cultural and two modern ways clearly.
+        - name: Changes tenses
+          outcome: p7-lln-04-c
+          evidence: The six sentences
+          further_practice: Changes tenses wrongly.
+          developing: Changes some correctly.
+          demonstrating: Changes all three correctly.
+        - name: Writes the plan
+          outcome: p7-lln-04-d
+          evidence: The plan
+          further_practice: The plan is unclear and has no proverb.
+          developing: The plan is clear without a fitting proverb.
+          demonstrating: The plan is clear and uses a fitting proverb.
+
+  - code: p7-lln-05
+    name: Formal Communication
+    term: 2
+    periods: 6
+    pages: 115–116
+    competency: The learner interprets tables, fills forms, and writes a curriculum vitae and formal letter in the local language.
+    subtopics:
+      - {code: p7-lln-05-1, name: "Tables and forms"}
+      - {code: p7-lln-05-2, name: "Curriculum vitae and formal letters"}
+    outcomes:
+      - {code: p7-lln-05-a, subtopic: p7-lln-05-1, kinds: [s], text: "Interpret information in different tables."}
+      - {code: p7-lln-05-b, subtopic: p7-lln-05-1, kinds: [s], text: "Fill in different forms correctly."}
+      - {code: p7-lln-05-c, subtopic: p7-lln-05-2, kinds: [s, gs], text: "Write a simple curriculum vitae and a formal letter in the correct format."}
+      - {code: p7-lln-05-d, subtopic: p7-lln-05-2, kinds: [k, v], text: "Complete oral literature on formal communication and use polite forms of address."}
+    activities:
+      - Read tables such as a bus timetable or price list.
+      - Fill in sample forms.
+      - Write a curriculum vitae and a formal letter.
+    assessment:
+      - Observe learners as they read tables.
+      - Talk with learners about polite forms of address.
+      - Look at learners' forms, CVs and letters.
+    skills: [communication, mathematics-ict]
+    values: [integrity, respect]
+    issues: [life-skills]
+    integration:
+      title: Applying to join the school choir
+      situation: The community choir wants new members and asks applicants to fill a form and write a letter with a short CV in the local language.
+      support: The choir's practice timetable is given as a table.
+      tasks:
+        - Read the practice timetable and say which days you can attend.
+        - Fill in the application form.
+        - Write a short CV and a formal letter of application.
+      output: The days you can attend, a filled form, a CV and a letter.
+      materials: Sample timetable, application form, exercise book and pen.
+      minutes: 50
+      evidence: [written_report]
+      outcomes: [p7-lln-05-a, p7-lln-05-b, p7-lln-05-c]
+      skills: [communication, mathematics-ict]
+      issues: [life-skills]
+      objective: Uses formal communication in the local language to apply for something real.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Interprets the table
+          outcome: p7-lln-05-a
+          evidence: The days chosen
+          further_practice: Reads the table wrongly.
+          developing: Reads most of it correctly.
+          demonstrating: Reads the table correctly.
+        - name: Fills the form
+          outcome: p7-lln-05-b
+          evidence: The form
+          further_practice: Leaves out or misfills many parts.
+          developing: Fills most parts correctly.
+          demonstrating: Fills every part correctly.
+        - name: Writes the CV and letter
+          outcome: p7-lln-05-c
+          evidence: The CV and letter
+          further_practice: Uses the wrong format.
+          developing: Uses the format with errors.
+          demonstrating: Writes both in the correct format with polite language.
+
+  - code: p7-lln-06
+    name: Time Management
+    term: 2
+    periods: 7
+    pages: 117–119
+    competency: The learner plans and talks about the use of time in the local language, using past and future tenses accurately.
+    subtopics:
+      - {code: p7-lln-06-1, name: "Planning activities"}
+      - {code: p7-lln-06-2, name: "Past and future tenses and sayings about time"}
+    outcomes:
+      - {code: p7-lln-06-a, subtopic: p7-lln-06-1, kinds: [s, gs], text: "Write a plan of activities for a day or week."}
+      - {code: p7-lln-06-b, subtopic: p7-lln-06-2, kinds: [k, s], text: "Construct correct sentences in the past and future tenses."}
+      - {code: p7-lln-06-c, subtopic: p7-lln-06-2, kinds: [k, s, v], text: "Complete proverbs and idioms about time and explain their meaning."}
+    activities:
+      - Write a timetable for a school day and a weekend.
+      - Talk about what you did yesterday and will do tomorrow.
+      - Complete sayings about time.
+    assessment:
+      - Observe learners as they talk about their plans.
+      - Talk with learners about the meaning of sayings on time.
+      - Look at learners' plans and sentences.
+    skills: [communication, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: A week before the examinations
+      situation: A classmate wastes time watching video halls and is not ready for examinations a week away.
+      support: The classmate also helps at home every evening.
+      tasks:
+        - Write a plan for the classmate's week that balances revision, home duties and rest.
+        - Write three sentences on what the classmate did last week and three on what they will do next week.
+        - Use one saying about time to encourage them.
+      output: A weekly plan, six sentences and a saying.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-lln-06-a, p7-lln-06-b, p7-lln-06-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Plans the use of time and writes about it accurately in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Plans time
+          outcome: p7-lln-06-a
+          evidence: The plan
+          further_practice: The plan is unrealistic.
+          developing: The plan leaves out duties or rest.
+          demonstrating: The plan balances revision, duties and rest.
+        - name: Uses tenses
+          outcome: p7-lln-06-b
+          evidence: The six sentences
+          further_practice: Mixes up tenses.
+          developing: Writes most sentences correctly.
+          demonstrating: Writes all six correctly.
+        - name: Uses a saying
+          outcome: p7-lln-06-c
+          evidence: The saying
+          further_practice: Uses no saying or one that does not fit.
+          developing: Uses a saying without explaining it.
+          demonstrating: Uses a fitting saying and explains it.
+
+  - code: p7-lln-07
+    name: Hygiene
+    term: 3
+    periods: 6
+    pages: 121–123
+    competency: The learner discusses and promotes hygiene in the local language, using nouns and their plural forms accurately.
+    subtopics:
+      - {code: p7-lln-07-1, name: "Ways of keeping hygiene"}
+      - {code: p7-lln-07-2, name: "Nouns, plurals and stories on hygiene"}
+    outcomes:
+      - {code: p7-lln-07-a, subtopic: p7-lln-07-1, kinds: [s], text: "Read a text on hygiene and answer questions correctly."}
+      - {code: p7-lln-07-b, subtopic: p7-lln-07-1, kinds: [u, s, v], text: "Discuss ways of keeping personal and community hygiene."}
+      - {code: p7-lln-07-c, subtopic: p7-lln-07-2, kinds: [k, s], text: "Use different nouns correctly and change singular sentences to the plural."}
+      - {code: p7-lln-07-d, subtopic: p7-lln-07-2, kinds: [s, gs], text: "Tell or listen to a story on hygiene and complete sayings about it."}
+    activities:
+      - Read a text on hygiene and answer questions.
+      - Discuss hygiene at home, at school and in the market.
+      - Change sentences about hygiene from singular to plural.
+      - Tell stories with a lesson on cleanliness.
+    assessment:
+      - Observe learners during discussions and storytelling.
+      - Talk with learners about hygiene in their homes.
+      - Look at learners' sentences and answers.
+    skills: [communication, cooperation]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A hygiene message for the market
+      situation: Many people fall sick after buying food from the market, where rubbish is left near food stalls.
+      support: The market chairperson will read the message on market day in the local language.
+      tasks:
+        - Write a message on hygiene for traders and buyers.
+        - Change three singular sentences in your message to the plural.
+        - Include a short story or saying that teaches cleanliness.
+      output: A message with plural sentences and a story or saying.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-lln-07-b, p7-lln-07-c, p7-lln-07-d]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Promotes hygiene in the local language with accurate grammar.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Promotes hygiene
+          outcome: p7-lln-07-b
+          evidence: The message
+          further_practice: The message is unclear.
+          developing: The message is clear with few practical points.
+          demonstrating: The message is clear with practical points for traders and buyers.
+        - name: Uses nouns and plurals
+          outcome: p7-lln-07-c
+          evidence: The plural sentences
+          further_practice: Changes sentences wrongly.
+          developing: Changes some correctly.
+          demonstrating: Changes all three correctly.
+        - name: Uses oral literature
+          outcome: p7-lln-07-d
+          evidence: The story or saying
+          further_practice: Includes none.
+          developing: Includes one that does not fit.
+          demonstrating: Includes a fitting story or saying.
+
+  - code: p7-lln-08
+    name: Livelihood
+    term: 3
+    periods: 8
+    pages: 124–126
+    competency: The learner talks, reads and writes about ways of earning a living in the local language, using pronouns accurately and drawing on oral literature.
+    subtopics:
+      - {code: p7-lln-08-1, name: "Ways of earning a living"}
+      - {code: p7-lln-08-2, name: "Pronouns and oral literature on livelihood"}
+    outcomes:
+      - {code: p7-lln-08-a, subtopic: p7-lln-08-1, kinds: [s], text: "Answer comprehension questions on a text about livelihood."}
+      - {code: p7-lln-08-b, subtopic: p7-lln-08-1, kinds: [u, s, gs], text: "Narrate a story on livelihood and describe ways people earn a living."}
+      - {code: p7-lln-08-c, subtopic: p7-lln-08-2, kinds: [k, s], text: "Use pronouns correctly in sentences."}
+      - {code: p7-lln-08-d, subtopic: p7-lln-08-2, kinds: [k, s, v], text: "Complete proverbs, idioms and similes on livelihood."}
+    activities:
+      - Read a text about people earning a living.
+      - Interview a person in the community about their work.
+      - Narrate a story on hard work.
+      - Complete sayings about work and wealth.
+    assessment:
+      - Observe learners as they narrate and report interviews.
+      - Talk with learners about the meaning of sayings on work.
+      - Look at learners' answers and sentences.
+    skills: [communication, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [socio-economic]
+    integration:
+      title: Choosing a business for the holidays
+      situation: You and two friends want to earn some money in the holidays to buy school requirements. You must choose a small, safe activity.
+      support: You have a small amount of capital from your family.
+      tasks:
+        - Describe three ways people in your community earn a living.
+        - Choose one for the holidays and write a short plan using pronouns correctly.
+        - Use a proverb or saying about hard work in your plan.
+      output: A description, a plan and a proverb.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-lln-08-b, p7-lln-08-c, p7-lln-08-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Plans a livelihood activity in the local language with accurate grammar.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Describes livelihoods
+          outcome: p7-lln-08-b
+          evidence: The description
+          further_practice: Gives one way only.
+          developing: Gives three ways without detail.
+          demonstrating: Describes three ways clearly.
+        - name: Uses pronouns
+          outcome: p7-lln-08-c
+          evidence: The plan
+          further_practice: Uses pronouns wrongly.
+          developing: Uses some correctly.
+          demonstrating: Uses pronouns correctly throughout.
+        - name: Uses a proverb
+          outcome: p7-lln-08-d
+          evidence: The proverb
+          further_practice: Uses none.
+          developing: Uses one that does not fit.
+          demonstrating: Uses a fitting proverb correctly.
+
+projects:
+  - code: p7-lln-project-1
+    title: A book of our community's stories and sayings
+    type: research
+    problem: Young people are forgetting the stories, proverbs and sayings of their community. Collect and write them down so they are kept.
+    background: Oral literature teaches values about growing up, work, food and the environment.
+    delivers: A small book in the local language with at least three stories and ten proverbs or sayings, each with its meaning and lesson.
+    materials: Exercise book, paper and pen.
+    weeks: 5
+    objectives:
+      - Collect stories and sayings from elders.
+      - Write them down correctly in the local language.
+      - Explain the meaning and lesson of each.
+      - Share the book with the class.
+    safety: Visit elders only with permission and in pairs.
+    reflection: Which story or saying taught you most, and why?
+    topics: [p7-lln-01, p7-lln-03, p7-lln-08]
+    outcomes: [p7-lln-01-d, p7-lln-03-d, p7-lln-08-d]
+    skills: [communication, creativity, cooperation]
+    issues: [citizenship]
+    objective: Preserves the community's oral literature in correct written language.
+    teacher_notes: Accept the local language the school teaches.
+    milestones:
+      - {title: "Collect", description: "Collect stories and sayings from elders.", evidence: research_notes}
+      - {title: "Write", description: "Write them down correctly.", evidence: progress_report}
+      - {title: "Explain", description: "Explain the meaning and lesson of each.", evidence: progress_report}
+      - {title: "Share", description: "Share the book with the class.", evidence: presentation_notes}
+    criteria:
+      - name: Uses sayings on growing up
+        outcome: p7-lln-01-d
+        evidence: The sayings on growing up
+        further_practice: Gives sayings with wrong meanings.
+        developing: Gives some correct meanings.
+        demonstrating: Gives sayings with correct meanings and lessons.
+      - name: Narrates environmental stories
+        outcome: p7-lln-03-d
+        evidence: The stories
+        further_practice: Stories are incomplete.
+        developing: Stories are complete with some errors.
+        demonstrating: Stories are complete, correct and their lessons explained.
+      - name: Uses sayings on livelihood
+        outcome: p7-lln-08-d
+        evidence: The sayings on work
+        further_practice: Gives sayings with wrong meanings.
+        developing: Gives some correct meanings.
+        demonstrating: Gives sayings with correct meanings and lessons.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what a story or saying taught them.
+
+  - code: p7-lln-project-2
+    title: A community notice board in our language
+    type: community
+    problem: Important notices in your community are often written only in English, so many people miss them. Produce notices in the local language.
+    background: Clear notices, forms and messages help everyone take part in community life.
+    delivers: A set of at least four notices in the local language on hygiene, food security, time and a community event, with a filled sample form and a presentation.
+    materials: Manila paper, markers and exercise book.
+    weeks: 4
+    objectives:
+      - Find out which notices the community needs.
+      - Write clear notices in the local language.
+      - Prepare a sample form people can fill.
+      - Present the notices to local leaders.
+    safety: Put up notices only with the permission of the place's owner.
+    reflection: How did writing for the community change the way you use your language?
+    topics: [p7-lln-04, p7-lln-05, p7-lln-07]
+    outcomes: [p7-lln-04-b, p7-lln-05-b, p7-lln-07-b]
+    skills: [communication, cooperation, creativity]
+    issues: [health, citizenship]
+    objective: Communicates useful information to the community in the local language.
+    teacher_notes: Accept the local language the school teaches.
+    milestones:
+      - {title: "Find needs", description: "Ask leaders which notices are needed.", evidence: research_notes}
+      - {title: "Draft", description: "Draft the notices and the form.", evidence: design_description}
+      - {title: "Finalise", description: "Correct and finalise the notices.", evidence: progress_report}
+      - {title: "Present", description: "Present the notices to local leaders.", evidence: presentation_notes}
+    criteria:
+      - name: Writes on food security
+        outcome: p7-lln-04-b
+        evidence: The food security notice
+        further_practice: The notice is unclear.
+        developing: The notice is clear with few points.
+        demonstrating: The notice is clear with practical points.
+      - name: Prepares a form
+        outcome: p7-lln-05-b
+        evidence: The sample form
+        further_practice: The form is confusing.
+        developing: The form works with some errors.
+        demonstrating: The form is clear and correctly filled.
+      - name: Writes on hygiene
+        outcome: p7-lln-07-b
+        evidence: The hygiene notice
+        further_practice: The notice is unclear.
+        developing: The notice is clear with few points.
+        demonstrating: The notice is clear with practical points.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly how writing for others changed their language use.

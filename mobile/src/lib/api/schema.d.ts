@@ -15911,6 +15911,11 @@ export interface components {
             title: string;
             framing: string;
             /** @enum {string} */
+                /**
+                 * @description The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none.
+                 * @example Physical Education
+                 */
+                strand: string;
             origin: "maple" | "school";
             /** @enum {string} */
             status: "published" | "archived";
@@ -16764,6 +16769,11 @@ export interface components {
             };
             /** @description The organisations Maple works with, as Maple stores them; none until Maple stores some */
             partners: {
+                /**
+                 * @description The part of the subject the topic belongs to, or empty when the subject has none.
+                 * @example Islamic Religious Education
+                 */
+                strand: string;
                 title: string;
                 items: {
                     name: string;

@@ -61,14 +61,15 @@ type QuestionPaper struct {
 }
 
 // TopicSyllabus is where a topic imported from a syllabus Maple holds sits in it (docs/curriculum-primary.md): the
-// curriculum it belongs to and whether that is official or Maple's adaptation, the competency, when it is taught and
-// the pages of the source it comes from.
+// curriculum it belongs to and whether that is official or Maple's adaptation, the competency, when it is taught,
+// the strand of the subject it belongs to (empty when the subject has none) and the pages of the source it comes from.
 type TopicSyllabus struct {
 	Basis      string `json:"basis"`
 	Curriculum string `json:"curriculum"`
 	Competency string `json:"competency"`
 	Term       *int16 `json:"term"`
 	Periods    *int16 `json:"periods"`
+	Strand     string `json:"strand"`
 	Source     string `json:"source"`
 	Pages      string `json:"pages"`
 }
@@ -176,7 +177,8 @@ func (h *Handler) topicSyllabus(ctx context.Context, topic int64) (*TopicSyllabu
 		return nil, nil
 	}
 	r := rows[0]
-	ts := &TopicSyllabus{Basis: r.Basis, Curriculum: r.ShortName, Competency: r.Competency, Source: r.SourceTitle, Pages: r.SourcePages}
+	ts := &TopicSyllabus{Basis: r.Basis, Curriculum: r.ShortName, Competency: r.Competency, Strand: r.Strand,
+		Source: r.SourceTitle, Pages: r.SourcePages}
 	if r.Term.Valid {
 		ts.Term = &r.Term.Int16
 	}

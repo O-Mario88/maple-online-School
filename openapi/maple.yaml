@@ -5647,7 +5647,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name]
+            required: [id, name, strand]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
@@ -5760,6 +5760,7 @@ components:
     ExerciseQuestionType:
       type: string
       description: How a question is answered. Maple marks the first four; the others are compared with the model answer. Diagram interpretation waits for uploads.
+              strand: { type: string, example: Physical Education, description: "The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none." }
       enum: [multiple_choice, short_answer, calculation, matching, structured, written_explanation, problem_solving, data_interpretation, practical_observation]
     ExerciseDifficulty: { type: string, enum: [foundation, standard, advanced] }
     ExercisePair:
@@ -6337,7 +6338,7 @@ components:
           type: object
           nullable: true
           description: Where the topic sits in a syllabus Maple holds (docs/curriculum-primary.md); null until one is imported. A maple_adaptation basis is Maple's adaptation, never the authority's official syllabus.
-          required: [basis, curriculum, competency, term, periods, source, pages]
+          required: [basis, curriculum, competency, term, periods, strand, source, pages]
           properties:
             basis: { type: string, enum: [official, maple_adaptation] }
             curriculum: { type: string, example: Maple Primary CBC adaptation }
@@ -6597,6 +6598,7 @@ components:
             journey: { type: object, additionalProperties: { type: string } }
             heroes: { type: object, additionalProperties: { type: string } }
             art: { type: object, additionalProperties: { type: string } }
+            strand: { type: string, example: Islamic Religious Education, description: "The part of the subject the topic belongs to, or empty when the subject has none." }
             interests: { type: object, additionalProperties: { type: string } }
         tiles:
           type: array

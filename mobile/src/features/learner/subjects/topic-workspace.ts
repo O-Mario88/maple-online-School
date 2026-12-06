@@ -32,11 +32,14 @@ export function syllabusBadge(s: TopicSyllabus): { label: string; tone: BadgeTon
   return s.basis === 'maple_adaptation' ? { label: 'Maple CBC Adaptation', tone: 'accent' } : { label: 'Verified Syllabus', tone: 'good' };
 }
 
-/** "Term 2 · 16 periods · Adapted from Primary Seven Curriculum, Set One, pp. 149–151", leaving out what is unknown. */
+/**
+ * "Islamic Religious Education · Term 1 · 4 periods · Adapted from Primary Seven Curriculum, Set One, pp. 233–235":
+ * the strand, when the subject has strands, then when it is taught and where it comes from, leaving out what is unknown.
+ */
 export function syllabusLine(s: TopicSyllabus): string {
   const from = s.source ? [`${s.basis === 'maple_adaptation' ? 'Adapted from' : 'From'} ${s.source}`, pagesLabel(s.pages)].filter(Boolean).join(', ') : '';
   const periods = s.periods === null ? '' : `${s.periods} ${s.periods === 1 ? 'period' : 'periods'}`;
-  return [s.term === null ? '' : `Term ${s.term}`, periods, from].filter(Boolean).join(' · ');
+  return [s.strand, s.term === null ? '' : `Term ${s.term}`, periods, from].filter(Boolean).join(' · ');
 }
 
 /** "p. 4" or "pp. 10–14" from a page or a range. */

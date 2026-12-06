@@ -1,0 +1,665 @@
+# P7 Integrated Science: Maple's competency-based adaptation of the NCDC Primary Seven Integrated Science syllabus
+# (Primary Seven Curriculum, Set One, 2012, pp. 47–94). Every topic and subtopic of the book is kept in its term with
+# its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P7
+subject: Integrated Science
+source: ncdc-p7-set-one-2012
+
+topics:
+  - code: p7-sci-01
+    name: Muscular-Skeletal System
+    term: 1
+    periods: 24
+    pages: 63–65
+    competency: The learner explains how bones, joints and muscles work together to support and move the body, and keeps the system healthy through good posture, exercise, diet and safety.
+    subtopics:
+      - {code: p7-sci-01-1, name: "The human skeleton and joints"}
+      - {code: p7-sci-01-2, name: "Muscles and the functions of the system"}
+      - {code: p7-sci-01-3, name: "Diseases, disorders and care of the system"}
+    outcomes:
+      - {code: p7-sci-01-a, subtopic: p7-sci-01-1, kinds: [k], text: "Identify the main parts and bones of the human skeleton and say what each part protects or supports."}
+      - {code: p7-sci-01-b, subtopic: p7-sci-01-1, kinds: [k, u], text: "Describe the types of joints (ball and socket, hinge, gliding, pivot and fixed) and give an example of where each is found."}
+      - {code: p7-sci-01-c, subtopic: p7-sci-01-2, kinds: [u], text: "Tell voluntary from involuntary muscles and explain how muscles work in pairs to move a limb."}
+      - {code: p7-sci-01-d, subtopic: p7-sci-01-2, kinds: [u], text: "Explain the functions of the muscular-skeletal system: support, movement, protection and making blood cells."}
+      - {code: p7-sci-01-e, subtopic: p7-sci-01-3, kinds: [k, u], text: "Identify diseases and disorders of bones and muscles such as rickets, fractures, dislocations, sprains and cramps, and how they can be prevented."}
+      - {code: p7-sci-01-f, subtopic: p7-sci-01-3, kinds: [s, v, gs], text: "Practise and promote health habits that keep the system working well, including correct posture, exercise and a diet with calcium and vitamin D."}
+    activities:
+      - Examine a model or chart of the skeleton and label the main bones.
+      - Move your own joints and classify each one by the movement it allows.
+      - Make a simple model of the arm using card and string to show how muscles work in pairs.
+      - Observe classmates sitting, standing and carrying loads, and record good and poor posture.
+      - Role-play first aid for a sprain or a suspected fracture.
+    assessment:
+      - Observe learners as they label the skeleton, classify joints and build the arm model.
+      - Talk with learners about why muscles work in pairs and how posture affects the spine.
+      - Look at learners' posture records, labelled drawings and health advice for accuracy.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Heavy school bags and our backs
+      situation: Many learners in your school carry heavy bags on one shoulder and some complain of back and shoulder pain. The head teacher has asked P7 learners to find out whether the bags are too heavy and to advise learners and parents.
+      support: Health workers advise that a school bag should weigh no more than one tenth of the learner's body weight.
+      tasks:
+        - Weigh five classmates' bags and record each learner's body weight with their permission.
+        - Work out which bags are heavier than one tenth of the learner's weight.
+        - Explain, with a labelled drawing, how carrying a heavy bag on one shoulder affects the spine, joints and muscles.
+        - Write five pieces of advice for learners and parents on carrying bags and keeping good posture.
+      output: A table of bag and body weights, a labelled drawing with an explanation, and five pieces of advice.
+      materials: Bathroom scale, exercise book, pencil and ruler.
+      minutes: 80
+      evidence: [data_calculations, observations, recommended_solution]
+      outcomes: [p7-sci-01-a, p7-sci-01-d, p7-sci-01-f]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health]
+      objective: Uses knowledge of the muscular-skeletal system to solve a real posture problem at school.
+      teacher_notes: Learners who do not wish to be weighed may estimate. Keep body weights private to the group.
+      criteria:
+        - name: Collects and interprets data
+          outcome: p7-sci-01-f
+          evidence: The table of weights
+          further_practice: Records weights without comparing them to the guide.
+          developing: Compares most bags with some errors in working out one tenth.
+          demonstrating: Records the weights and correctly identifies every bag that is too heavy.
+        - name: Explains the effect on the body
+          outcome: p7-sci-01-d
+          evidence: The explanation
+          further_practice: Says heavy bags are bad without explaining why.
+          developing: Explains the effect on one part of the system.
+          demonstrating: Explains how the spine, joints and muscles are affected and why.
+        - name: Labels the skeleton
+          outcome: p7-sci-01-a
+          evidence: The labelled drawing
+          further_practice: Labels few parts or labels them wrongly.
+          developing: Labels most of the spine, shoulder and limbs correctly.
+          demonstrating: Labels the spine, shoulder girdle and limb bones correctly.
+
+  - code: p7-sci-02
+    name: Electricity and Magnetism
+    term: 1
+    periods: 24
+    pages: 66–69
+    competency: The learner uses knowledge of electricity and magnetism to build simple circuits and magnets, handle electricity safely and explain how they are used in everyday life and work.
+    subtopics:
+      - {code: p7-sci-02-1, name: "Electricity"}
+      - {code: p7-sci-02-2, name: "Magnetism"}
+      - {code: p7-sci-02-3, name: "Electricity and magnetism in the modern world of work"}
+    outcomes:
+      - {code: p7-sci-02-a, subtopic: p7-sci-02-1, kinds: [k, u], text: "Identify sources and types of electricity (static and current) and tell conductors from insulators."}
+      - {code: p7-sci-02-b, subtopic: p7-sci-02-1, kinds: [s], text: "Set up simple series and parallel circuits, draw them with symbols and explain what causes a short circuit."}
+      - {code: p7-sci-02-c, subtopic: p7-sci-02-1, kinds: [u, v], text: "Explain and follow safety precautions when handling electricity and electrical appliances."}
+      - {code: p7-sci-02-d, subtopic: p7-sci-02-2, kinds: [k, s], text: "Tell natural from artificial magnets and make a temporary magnet by stroking and by using electricity."}
+      - {code: p7-sci-02-e, subtopic: p7-sci-02-2, kinds: [u], text: "Explain how a dynamo generates electricity and how an electric bell works."}
+      - {code: p7-sci-02-f, subtopic: p7-sci-02-3, kinds: [u, gs], text: "Describe how electricity and magnetism are used to solve problems at home, at school and at work."}
+    activities:
+      - Test common materials to sort them into conductors and insulators.
+      - Build series and parallel circuits with dry cells, bulbs and switches and compare the brightness.
+      - Make an electromagnet with a nail, wire and dry cell and count the pins it picks up.
+      - Take apart an old bicycle dynamo or electric bell under supervision and describe its parts.
+      - Survey the school for electrical hazards and report them.
+    assessment:
+      - Observe learners as they build circuits and magnets, noting safe handling and accurate connections.
+      - Talk with learners about why a bulb does not light and how they found the fault.
+      - Look at learners' circuit diagrams, test results and hazard reports for accuracy.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work, social-responsibility]
+    issues: [life-skills, socio-economic]
+    integration:
+      title: Lighting a dormitory safely
+      situation: A rural school without grid electricity wants to light a small dormitory with two bulbs using a solar battery. If one bulb blows the other must stay on. A learner was recently shocked touching a bare wire, so the matron wants safety rules.
+      support: You may use two bulbs, a battery, switches and wires. Bare wires and wet hands cause shocks.
+      tasks:
+        - Draw a circuit using symbols so that each bulb stays on if the other blows, and explain your choice.
+        - Build the circuit with the materials given and test it.
+        - Explain what a short circuit is and how your circuit avoids one.
+        - Write five safety rules for the dormitory.
+      output: A circuit diagram with an explanation, a working circuit, a short-circuit explanation and five safety rules.
+      materials: Dry cells or a small battery, two bulbs with holders, switches, connecting wires.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p7-sci-02-a, p7-sci-02-b, p7-sci-02-c]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [life-skills]
+      objective: Designs and builds a safe parallel circuit for a real lighting need.
+      teacher_notes: Use only dry cells. Check every circuit before it is connected.
+      criteria:
+        - name: Designs and builds the circuit
+          outcome: p7-sci-02-b
+          evidence: The diagram and the working circuit
+          further_practice: Draws or builds a circuit that does not work.
+          developing: Builds a working series circuit, so one bulb fails with the other.
+          demonstrating: Builds a working parallel circuit and explains why each bulb stays on.
+        - name: Chooses materials
+          outcome: p7-sci-02-a
+          evidence: The short-circuit explanation
+          further_practice: Cannot say which materials conduct.
+          developing: Names conductors and insulators but does not link them to the short circuit.
+          demonstrating: Explains how insulation and good connections prevent a short circuit.
+        - name: Handles electricity safely
+          outcome: p7-sci-02-c
+          evidence: The safety rules and observed handling
+          further_practice: Gives rules that are unclear or unsafe.
+          developing: Gives some correct rules.
+          demonstrating: Gives five correct rules and handles the circuit safely.
+
+  - code: p7-sci-03
+    name: Energy Resources in the Environment
+    term: 1
+    periods: 12
+    pages: 70–72
+    competency: The learner identifies energy resources in the environment, compares their uses and effects, and chooses ways of using energy that conserve the environment.
+    subtopics:
+      - {code: p7-sci-03-1, name: "Energy resources and their sources"}
+      - {code: p7-sci-03-2, name: "Importance of different energy resources"}
+    outcomes:
+      - {code: p7-sci-03-a, subtopic: p7-sci-03-1, kinds: [k], text: "Identify energy resources from water, fossil fuels, plants, animals, wind and the sun."}
+      - {code: p7-sci-03-b, subtopic: p7-sci-03-1, kinds: [u], text: "Explain how energy from water, wind and biogas is turned into useful work."}
+      - {code: p7-sci-03-c, subtopic: p7-sci-03-2, kinds: [u, s], text: "Compare renewable and non-renewable energy resources and their effects on the environment."}
+      - {code: p7-sci-03-d, subtopic: p7-sci-03-2, kinds: [s, v, gs], text: "Suggest ways of saving energy and using resources that protect the environment."}
+    activities:
+      - List the energy resources used at home and at school and sort them into renewable and non-renewable.
+      - Make a simple windmill or water wheel and observe the work it does.
+      - Visit or watch a video of a biogas plant and describe how it works.
+      - Compare the smoke from firewood, charcoal and a fuel-saving stove.
+    assessment:
+      - Observe learners as they build and test their models.
+      - Talk with learners about why some resources run out and others do not.
+      - Look at learners' comparisons and energy-saving plans for sound reasons.
+    skills: [critical-thinking, creativity]
+    values: [social-responsibility, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Cooking at school with less firewood
+      situation: Your school kitchen uses a lorry of firewood every month. Trees around the school are disappearing and the cooks complain of smoke. The school has cow dung from its farm and space for a small project.
+      support: A fuel-saving stove uses about half the firewood of an open fire. A small biogas digester needs dung and water every day.
+      tasks:
+        - List the energy resources the school could use for cooking and sort them into renewable and non-renewable.
+        - Explain how one of them, such as biogas or a fuel-saving stove, works.
+        - Compare two options by cost, effect on the environment and health.
+        - Recommend one option to the head teacher with your reasons.
+      output: A sorted list, an explanation, a comparison table and a recommendation.
+      materials: Exercise book, pencil and ruler.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sci-03-a, p7-sci-03-c, p7-sci-03-d]
+      skills: [critical-thinking, communication]
+      issues: [environment, health]
+      objective: Chooses an energy resource for a real need and justifies it by its effects.
+      teacher_notes: Accept any recommendation that is well justified.
+      criteria:
+        - name: Identifies resources
+          outcome: p7-sci-03-a
+          evidence: The sorted list
+          further_practice: Lists few resources or sorts them wrongly.
+          developing: Lists resources with some sorting errors.
+          demonstrating: Lists suitable resources and sorts them correctly.
+        - name: Compares options
+          outcome: p7-sci-03-c
+          evidence: The comparison table
+          further_practice: Describes one option only.
+          developing: Compares two options on one point.
+          demonstrating: Compares two options on cost, environment and health.
+        - name: Recommends a solution
+          outcome: p7-sci-03-d
+          evidence: The recommendation
+          further_practice: Recommends without reasons.
+          developing: Gives a recommendation with a weak reason.
+          demonstrating: Gives a clear recommendation with reasons that protect the environment.
+
+  - code: p7-sci-04
+    name: Simple Machines and Friction
+    term: 2
+    periods: 24
+    pages: 74–77
+    competency: The learner uses simple machines and the principle of moments to make work easier, and increases or reduces friction to solve everyday problems.
+    subtopics:
+      - {code: p7-sci-04-1, name: "Simple machines and their application in daily life"}
+      - {code: p7-sci-04-2, name: "Friction"}
+    outcomes:
+      - {code: p7-sci-04-a, subtopic: p7-sci-04-1, kinds: [k, u], text: "Identify levers, inclined planes, wedges, screws, pulleys and wheels and axles, and the work each makes easier."}
+      - {code: p7-sci-04-b, subtopic: p7-sci-04-1, kinds: [u, s], text: "Classify levers into three classes by the positions of the load, effort and fulcrum."}
+      - {code: p7-sci-04-c, subtopic: p7-sci-04-1, kinds: [s], text: "Use the principle of moments to balance a lever and calculate the mechanical advantage of a machine."}
+      - {code: p7-sci-04-d, subtopic: p7-sci-04-2, kinds: [k, u], text: "Explain what friction is and give examples of friction in nature and daily life."}
+      - {code: p7-sci-04-e, subtopic: p7-sci-04-2, kinds: [s, gs], text: "Suggest ways of increasing useful friction and reducing friction where it is a nuisance."}
+    activities:
+      - Collect tools from home and school and group them by the simple machine they use.
+      - Balance a ruler on a pencil with coins and find the rule that balances it.
+      - Pull a load up ramps of different slopes with a spring balance and compare the effort.
+      - Drag a block over different surfaces and compare the friction.
+      - Make a simple pulley with a reel and string to lift a load.
+    assessment:
+      - Observe learners as they balance levers and measure effort on ramps.
+      - Talk with learners about why a long ramp needs less effort.
+      - Look at learners' calculations of moments and mechanical advantage and their lists of machines.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work, creativity]
+    issues: [life-skills, mixed-abilities]
+    integration:
+      title: Getting a heavy load into the school store
+      situation: The school has received bags of maize flour that must be lifted onto a raised store floor one metre high. A learner who uses a wheelchair also needs to get into the store. The workers have planks, a pole, a rope and a wheel.
+      support: A bag of flour weighs 500 newtons. The workers can each push or pull about 200 newtons.
+      tasks:
+        - Suggest two simple machines the workers could use and say how each makes the work easier.
+        - Use the principle of moments to show where a worker should push on a 3 m pole to lift one bag with a fulcrum 1 m from the load.
+        - Explain how to make a ramp that a wheelchair can use without slipping.
+        - Draw your solution and label the load, effort and fulcrum or slope.
+      output: Two machines with explanations, a moments calculation, a safe ramp design and a labelled drawing.
+      materials: Exercise book, ruler and pencil.
+      minutes: 70
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [p7-sci-04-a, p7-sci-04-c, p7-sci-04-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [mixed-abilities]
+      objective: Uses simple machines, moments and friction to solve a real lifting and access problem.
+      teacher_notes: Let learners test their ideas with a ruler lever before calculating.
+      criteria:
+        - name: Chooses simple machines
+          outcome: p7-sci-04-a
+          evidence: The two machines
+          further_practice: Names machines that do not suit the task.
+          developing: Names suitable machines with little explanation.
+          demonstrating: Names two suitable machines and explains how each reduces effort.
+        - name: Applies the principle of moments
+          outcome: p7-sci-04-c
+          evidence: The calculation
+          further_practice: Does not use load times distance.
+          developing: Sets up the calculation with an error.
+          demonstrating: Calculates the effort correctly and shows that one worker can lift the bag.
+        - name: Uses friction
+          outcome: p7-sci-04-e
+          evidence: The ramp design
+          further_practice: Does not consider slipping.
+          developing: Suggests one way to stop slipping.
+          demonstrating: Designs a gentle ramp with a rough surface and explains why it is safe.
+
+  - code: p7-sci-05
+    name: Excretory System
+    term: 2
+    periods: 18
+    pages: 78–80
+    competency: The learner explains how the skin, kidneys and lungs remove wastes from the body and practises habits that keep the excretory organs healthy.
+    subtopics:
+      - {code: p7-sci-05-1, name: "The excretory organs and the skin"}
+      - {code: p7-sci-05-2, name: "The urinary system and the kidneys"}
+      - {code: p7-sci-05-3, name: "The lungs and good habits for the system"}
+    outcomes:
+      - {code: p7-sci-05-a, subtopic: p7-sci-05-1, kinds: [k], text: "Name the excretory organs and the waste each removes from the body."}
+      - {code: p7-sci-05-b, subtopic: p7-sci-05-1, kinds: [k, u], text: "Describe the structure and functions of the skin and how to care for it, including its diseases and disorders."}
+      - {code: p7-sci-05-c, subtopic: p7-sci-05-2, kinds: [u], text: "Describe the parts of the urinary system and explain how the kidneys clean the blood."}
+      - {code: p7-sci-05-d, subtopic: p7-sci-05-3, kinds: [u], text: "Explain how the lungs remove carbon dioxide and water vapour, and identify diseases of the lungs and their causes."}
+      - {code: p7-sci-05-e, subtopic: p7-sci-05-3, kinds: [s, v, gs], text: "Practise and promote habits that keep the excretory system healthy, such as drinking clean water, bathing and avoiding smoking."}
+    activities:
+      - Look at your skin with a hand lens and draw what you see; compare with a chart of the skin.
+      - Observe the inside of a goat or cow kidney from a butcher and identify its parts.
+      - Breathe onto a cold mirror and into limewater and record what happens.
+      - Debate the motion "Smoking should be banned in all public places".
+      - Make a poster on caring for the skin and kidneys.
+    assessment:
+      - Observe learners as they examine the skin and kidney and test exhaled air.
+      - Talk with learners about how each organ removes waste and what harms it.
+      - Look at learners' labelled drawings, records and posters for accuracy.
+    skills: [critical-thinking, communication]
+    values: [respect, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Keeping learners healthy on sports day
+      situation: On last year's sports day several learners felt dizzy and one had very dark urine. Some learners do not drink water during the day and others share towels, and skin rashes are spreading in the dormitory.
+      support: The school has one water tank, a tap at the field and a dormitory with shared bathrooms.
+      tasks:
+        - Explain what happens to the skin and kidneys when a learner sweats a lot and drinks little water.
+        - Identify the skin problem that sharing towels may spread and how to prevent it.
+        - Draw and label the urinary system.
+        - Write a sports-day health plan for the school with at least five actions.
+      output: An explanation, a labelled drawing and a sports-day health plan.
+      materials: Exercise book, pencil and ruler.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sci-05-b, p7-sci-05-c, p7-sci-05-e]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Uses knowledge of the excretory system to plan for learners' health.
+      teacher_notes: Do not single out learners with skin conditions.
+      criteria:
+        - name: Explains the skin and its care
+          outcome: p7-sci-05-b
+          evidence: The explanation and the skin problem
+          further_practice: Names a skin problem without its cause or prevention.
+          developing: Explains sweating or a skin disease with some gaps.
+          demonstrating: Explains how the skin loses water and how to prevent the skin disease.
+        - name: Describes the urinary system
+          outcome: p7-sci-05-c
+          evidence: The labelled drawing
+          further_practice: Labels few parts correctly.
+          developing: Labels the parts with one error.
+          demonstrating: Labels the kidneys, ureters, bladder and urethra and says what the kidneys do.
+        - name: Plans healthy habits
+          outcome: p7-sci-05-e
+          evidence: The health plan
+          further_practice: Gives general advice not linked to the problem.
+          developing: Gives some actions linked to the problem.
+          demonstrating: Gives five practical actions that would prevent the problems.
+
+  - code: p7-sci-06
+    name: Light Energy
+    term: 2
+    periods: 18
+    pages: 81–85
+    competency: The learner explains how light travels and behaves with mirrors, lenses and materials, compares the eye with a camera, and cares for their eyes.
+    subtopics:
+      - {code: p7-sci-06-1, name: "Light as a form of energy and how it travels"}
+      - {code: p7-sci-06-2, name: "Shadows, reflection and refraction"}
+      - {code: p7-sci-06-3, name: "Lenses, the lens camera and the human eye"}
+    outcomes:
+      - {code: p7-sci-06-a, subtopic: p7-sci-06-1, kinds: [k, u], text: "Identify natural and artificial sources of light and show that light travels in straight lines."}
+      - {code: p7-sci-06-b, subtopic: p7-sci-06-2, kinds: [u, s], text: "Classify materials as transparent, translucent or opaque and explain how shadows and eclipses form."}
+      - {code: p7-sci-06-c, subtopic: p7-sci-06-2, kinds: [s], text: "Make a pin-hole camera and a periscope and describe the images formed by a pin-hole camera and a plane mirror."}
+      - {code: p7-sci-06-d, subtopic: p7-sci-06-2, kinds: [u], text: "Explain refraction and its effects, including dispersion and the rainbow."}
+      - {code: p7-sci-06-e, subtopic: p7-sci-06-3, kinds: [u], text: "Describe the parts of the eye, compare the eye with a lens camera and explain how lenses correct short and long sight."}
+      - {code: p7-sci-06-f, subtopic: p7-sci-06-3, kinds: [s, v], text: "Identify common diseases of the eye and practise ways of caring for the eyes."}
+    activities:
+      - Look at a candle flame through straight and bent tubes to show how light travels.
+      - Make a pin-hole camera from a tin or box and describe the image.
+      - Make a periscope from a carton and two mirrors.
+      - Put a pencil in a glass of water and observe refraction; make a rainbow with a glass of water in sunlight.
+      - Compare a hand lens with a drawing of the eye and list what is similar.
+    assessment:
+      - Observe learners as they make and use the pin-hole camera and periscope.
+      - Talk with learners about why the image in the pin-hole camera is upside down.
+      - Look at learners' ray diagrams, comparisons and eye-care plans for accuracy.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work, social-responsibility]
+    issues: [health, mixed-abilities]
+    integration:
+      title: Seeing over the crowd
+      situation: At the school sports day short learners and learners at the back cannot see the races over the crowd. A learner with poor eyesight also struggles to read the scoreboard. The sports teacher wants a cheap solution.
+      support: You have cartons, two small mirrors, tape and scissors.
+      tasks:
+        - Make a periscope and use it to see over a wall or table.
+        - Draw a ray diagram showing how light travels through your periscope.
+        - Describe the image you see through the periscope.
+        - Explain what may be wrong with the learner's eyes, how it can be corrected and three ways to care for the eyes.
+      output: A working periscope, a ray diagram, a description of the image and an eye-care explanation.
+      materials: Carton, two plane mirrors, tape, scissors and ruler.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p7-sci-06-a, p7-sci-06-c, p7-sci-06-e, p7-sci-06-f]
+      skills: [creativity, critical-thinking]
+      issues: [mixed-abilities, health]
+      objective: Uses knowledge of light and the eye to solve a viewing problem.
+      teacher_notes: Supervise the use of scissors and mirrors. Never let learners look at the sun.
+      criteria:
+        - name: Shows how light travels
+          outcome: p7-sci-06-a
+          evidence: The ray diagram
+          further_practice: Draws curved or missing rays.
+          developing: Draws straight rays with an error at a mirror.
+          demonstrating: Draws straight rays reflected correctly by both mirrors.
+        - name: Makes the periscope
+          outcome: p7-sci-06-c
+          evidence: The periscope and the image description
+          further_practice: Makes a periscope that does not work.
+          developing: Makes a working periscope but describes the image poorly.
+          demonstrating: Makes a working periscope and describes the image correctly.
+        - name: Explains eye defects
+          outcome: p7-sci-06-e
+          evidence: The explanation of the learner's eyes
+          further_practice: Does not name a defect.
+          developing: Names the defect without its correction.
+          demonstrating: Names the defect and the lens that corrects it.
+        - name: Cares for the eyes
+          outcome: p7-sci-06-f
+          evidence: The three ways to care for the eyes
+          further_practice: Gives unclear or wrong advice.
+          developing: Gives one or two ways.
+          demonstrating: Gives three correct ways to care for the eyes.
+
+  - code: p7-sci-07
+    name: Interdependence of Things in the Environment
+    term: 3
+    periods: 24
+    pages: 86–89
+    competency: The learner explains how plants, animals and non-living things depend on each other, and uses agroforestry to care for the environment and improve livelihoods.
+    subtopics:
+      - {code: p7-sci-07-1, name: "Components of the environment and interdependence of plants and animals"}
+      - {code: p7-sci-07-2, name: "Interdependence of living and non-living things"}
+      - {code: p7-sci-07-3, name: "Agroforestry and managing a wood project"}
+    outcomes:
+      - {code: p7-sci-07-a, subtopic: p7-sci-07-1, kinds: [k, u], text: "Identify the living and non-living components of the environment and explain how plants and animals depend on each other."}
+      - {code: p7-sci-07-b, subtopic: p7-sci-07-1, kinds: [s], text: "Construct food chains and food webs and explain what happens when one organism is removed."}
+      - {code: p7-sci-07-c, subtopic: p7-sci-07-2, kinds: [u], text: "Explain how living things depend on air, water and soil, and how non-living things benefit from living things."}
+      - {code: p7-sci-07-d, subtopic: p7-sci-07-3, kinds: [k, u], text: "Describe agroforestry systems and their importance to the environment and the family."}
+      - {code: p7-sci-07-e, subtopic: p7-sci-07-3, kinds: [s, v, gs], text: "Care for and harvest trees properly by pollarding, coppicing and lopping, and manage a school or home wood project."}
+    activities:
+      - Walk around the school and record the living and non-living things and how they depend on each other.
+      - Build a food web on the board with cards and remove one card to see what changes.
+      - Visit a farm with agroforestry or look at pictures and list the benefits.
+      - Plant and care for trees in a school or home wood lot and keep a record.
+      - Demonstrate pollarding, coppicing and lopping on a model or real tree with adult help.
+    assessment:
+      - Observe learners as they build food webs and care for trees.
+      - Talk with learners about what would happen if all the trees were cut.
+      - Look at learners' records of the wood project and their food webs for accuracy.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Bringing back the shade at our school
+      situation: The trees around your school compound were cut for firewood. The compound is now dusty and hot, the soil is washing away, and birds that ate the insects in the school garden have gone. The school wants to replant trees without losing its garden.
+      support: The school garden grows beans and maize. Local tree nurseries sell grevillea, calliandra and fruit tree seedlings.
+      tasks:
+        - Draw a food web showing how the trees, birds, insects and crops depended on each other.
+        - Explain what happened to the soil, air and living things when the trees were cut.
+        - Plan an agroforestry layout for the garden, showing where trees and crops go.
+        - Explain how the trees will be cared for and harvested without killing them.
+      output: A food web, an explanation, an agroforestry plan and a care plan.
+      materials: Exercise book, pencil, ruler and coloured pencils.
+      minutes: 80
+      evidence: [written_report, observations, recommended_solution]
+      outcomes: [p7-sci-07-b, p7-sci-07-c, p7-sci-07-d, p7-sci-07-e]
+      skills: [critical-thinking, creativity]
+      issues: [environment]
+      objective: Uses interdependence and agroforestry to restore a real environment.
+      teacher_notes: Link the plan to the school's actual garden where possible.
+      criteria:
+        - name: Shows interdependence
+          outcome: p7-sci-07-b
+          evidence: The food web
+          further_practice: Draws a chain with wrong arrows.
+          developing: Draws a web with some missing links.
+          demonstrating: Draws a correct web with arrows showing the flow of food.
+        - name: Explains the effects
+          outcome: p7-sci-07-c
+          evidence: The explanation
+          further_practice: Names one effect without explaining it.
+          developing: Explains effects on soil or living things.
+          demonstrating: Explains the effects on soil, air and living things.
+        - name: Plans agroforestry
+          outcome: p7-sci-07-d
+          evidence: The agroforestry plan
+          further_practice: Plants trees without space for crops.
+          developing: Plans trees and crops together with few reasons.
+          demonstrating: Plans a clear layout and explains its benefits.
+        - name: Cares for trees
+          outcome: p7-sci-07-e
+          evidence: The care plan
+          further_practice: Says the trees will be cut down.
+          developing: Names a care or harvesting method.
+          demonstrating: Explains how the trees will be cared for and harvested by pollarding, coppicing or lopping.
+
+  - code: p7-sci-08
+    name: Population and Health
+    term: 3
+    periods: 24
+    pages: 90–93
+    competency: The learner identifies common health and social problems in the home and community, collects and interprets simple health data, and takes part in activities that prevent them.
+    subtopics:
+      - {code: p7-sci-08-1, name: "Community health and social problems"}
+      - {code: p7-sci-08-2, name: "Collecting information and data on human population"}
+      - {code: p7-sci-08-3, name: "Activities of health clubs"}
+    outcomes:
+      - {code: p7-sci-08-a, subtopic: p7-sci-08-1, kinds: [k, u], text: "Identify common sicknesses in the home and their causes, and explain how they can be controlled."}
+      - {code: p7-sci-08-b, subtopic: p7-sci-08-1, kinds: [u, v], text: "Identify health and social problems among young people, such as drug abuse and harmful behaviour, and ways of avoiding them and seeking help."}
+      - {code: p7-sci-08-c, subtopic: p7-sci-08-2, kinds: [k, u], text: "Explain what demography is and why information on the population is collected."}
+      - {code: p7-sci-08-d, subtopic: p7-sci-08-2, kinds: [s, gs], text: "Carry out a simple health survey, record the data in tables and graphs, and interpret it."}
+      - {code: p7-sci-08-e, subtopic: p7-sci-08-3, kinds: [s, v], text: "Plan and take part in health club activities that educate the community."}
+    activities:
+      - List sicknesses common in your homes and match each to its cause and control.
+      - Discuss in groups how young people can avoid drugs and harmful behaviour and where they can get help.
+      - Carry out a simple survey of hand washing, safe water or mosquito net use in a few homes.
+      - Draw a bar graph of the survey results and present what it shows.
+      - Prepare a health club drama or talk for assembly.
+    assessment:
+      - Observe learners as they carry out the survey and present results.
+      - Talk with learners about what their data shows and what should be done.
+      - Look at learners' tables, graphs and health messages for accuracy.
+    skills: [critical-thinking, mathematics-ict, communication, cooperation]
+    values: [respect, social-responsibility, integrity]
+    issues: [health, life-skills, citizenship]
+    integration:
+      title: Why are learners missing school?
+      situation: Your class register shows that many learners missed school last term because of illness. The health club wants to find out which sicknesses are most common and what can be done.
+      support: The class teacher will share absence records without learners' names.
+      tasks:
+        - Record the number of absences for each sickness in a table.
+        - Draw a bar graph of the data and say which sickness causes most absences.
+        - Explain the causes of the two most common sicknesses and how they can be controlled at home and school.
+        - Plan one health club activity to reduce them.
+      output: A table, a bar graph with interpretation, an explanation and a health club plan.
+      materials: Absence data, graph paper, ruler and pencil.
+      minutes: 70
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [p7-sci-08-a, p7-sci-08-d, p7-sci-08-e]
+      skills: [mathematics-ict, critical-thinking, communication]
+      issues: [health]
+      objective: Uses health data to plan action against common sicknesses.
+      teacher_notes: Never use learners' names or private health details.
+      criteria:
+        - name: Explains causes and control
+          outcome: p7-sci-08-a
+          evidence: The explanation
+          further_practice: Names sicknesses without causes.
+          developing: Gives causes or control for one sickness.
+          demonstrating: Explains the causes and control of both sicknesses.
+        - name: Records and interprets data
+          outcome: p7-sci-08-d
+          evidence: The table and bar graph
+          further_practice: Records data with errors and no graph.
+          developing: Draws a graph with errors in scale or labels.
+          demonstrating: Draws an accurate, labelled graph and interprets it correctly.
+        - name: Plans health action
+          outcome: p7-sci-08-e
+          evidence: The health club plan
+          further_practice: Plans an activity not linked to the data.
+          developing: Plans a relevant activity with few details.
+          demonstrating: Plans a clear, practical activity that targets the most common sickness.
+
+projects:
+  - code: p7-sci-project-1
+    title: A model energy-saving home
+    type: technology_design
+    problem: Many homes in your community use firewood, paraffin and dry cells that cost money and harm the environment. Design and build a model home that uses energy and simple machines wisely.
+    background: A model can show how a home might use a solar-lit parallel circuit, a fuel-saving stove, good ventilation and a ramp or pulley to make work easier.
+    delivers: A model home with a working parallel lighting circuit, a labelled design, a report on the energy resources it uses and a presentation.
+    materials: Cartons, dry cells, bulbs, wires, switches, local materials, glue and paint.
+    weeks: 5
+    objectives:
+      - Find out which energy resources homes in your community use and what they cost.
+      - Design a model home that uses energy wisely and includes a simple machine.
+      - Build the model with a working lighting circuit.
+      - Test it, improve it and present it.
+    safety: Use only dry cells. Ask an adult to help with cutting tools.
+    reflection: What would you change if you built a real home like your model?
+    topics: [p7-sci-02, p7-sci-03, p7-sci-04]
+    outcomes: [p7-sci-02-b, p7-sci-03-d, p7-sci-04-a]
+    skills: [creativity, critical-thinking, mathematics-ict]
+    issues: [environment, socio-economic]
+    objective: Designs and builds a model that uses electricity, energy resources and simple machines wisely.
+    teacher_notes: Each learner builds their own model; learners may share the survey.
+    milestones:
+      - {title: "Survey energy use", description: "Find out which energy resources three homes use and what they cost.", evidence: research_notes}
+      - {title: "Design the model", description: "Draw and label the design with the circuit and the simple machine.", evidence: design_description}
+      - {title: "Build and test", description: "Build the model, test the circuit and record what you changed.", evidence: progress_report}
+      - {title: "Present", description: "Present the model and explain how it saves energy.", evidence: presentation_notes}
+    criteria:
+      - name: Builds a working circuit
+        outcome: p7-sci-02-b
+        evidence: The model's lighting
+        further_practice: The circuit does not work.
+        developing: A series circuit works.
+        demonstrating: A parallel circuit with switches works and is drawn correctly.
+      - name: Uses energy wisely
+        outcome: p7-sci-03-d
+        evidence: The report
+        further_practice: Does not explain how energy is saved.
+        developing: Explains one way the model saves energy.
+        demonstrating: Explains several ways the model saves energy and protects the environment.
+      - name: Uses a simple machine
+        outcome: p7-sci-04-a
+        evidence: The model and design
+        further_practice: Includes no simple machine.
+        developing: Includes a machine without explaining it.
+        demonstrating: Includes a working machine and explains how it makes work easier.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they would change and why.
+
+  - code: p7-sci-project-2
+    title: A healthy home and community survey
+    type: scientific_investigation
+    problem: Some homes near your school suffer from sicknesses that could be prevented. Investigate health habits in homes near the school and help the community improve one of them.
+    background: A health survey asks the same questions in several homes, records the answers in tables and graphs and uses the results to plan action.
+    delivers: A survey of at least five homes, tables and graphs of the results, a report with recommendations and a health message shared with the community.
+    materials: Exercise book, graph paper, ruler and pencil.
+    weeks: 6
+    objectives:
+      - Choose a health habit to investigate, such as hand washing, safe water, latrine use or skin care.
+      - Prepare survey questions and collect data from at least five homes.
+      - Record and interpret the data in tables and graphs.
+      - Recommend action and share a health message.
+    safety: Visit homes only with an adult's permission, and never record family names or private details.
+    reflection: How did collecting data change what you thought about health in your community?
+    topics: [p7-sci-05, p7-sci-07, p7-sci-08]
+    outcomes: [p7-sci-05-e, p7-sci-07-c, p7-sci-08-d, p7-sci-08-e]
+    skills: [critical-thinking, mathematics-ict, communication, cooperation]
+    issues: [health, citizenship]
+    objective: Investigates a community health habit with real data and acts on the results.
+    teacher_notes: Approve each learner's questions before they visit homes.
+    milestones:
+      - {title: "Plan the survey", description: "Choose the habit and write the survey questions.", evidence: research_notes}
+      - {title: "Collect data", description: "Visit at least five homes and record the answers.", evidence: observation_records}
+      - {title: "Analyse", description: "Record the data in tables and graphs and interpret it.", evidence: data_calculations}
+      - {title: "Report and share", description: "Write recommendations and share a health message.", evidence: presentation_notes}
+    criteria:
+      - name: Collects and presents data
+        outcome: p7-sci-08-d
+        evidence: The tables and graphs
+        further_practice: Records incomplete data with no graph.
+        developing: Presents data with errors in the graph.
+        demonstrating: Presents accurate tables and graphs and interprets them.
+      - name: Links health to the environment
+        outcome: p7-sci-07-c
+        evidence: The report
+        further_practice: Does not mention water, air or soil.
+        developing: Links one result to the environment.
+        demonstrating: Explains how water, air or soil affect the health results.
+      - name: Recommends healthy habits
+        outcome: p7-sci-05-e
+        evidence: The recommendations
+        further_practice: Gives general advice not linked to the data.
+        developing: Gives some recommendations linked to the data.
+        demonstrating: Gives clear, practical recommendations based on the data.
+      - name: Educates the community
+        outcome: p7-sci-08-e
+        evidence: The health message
+        further_practice: The message is unclear.
+        developing: The message is clear but not linked to the results.
+        demonstrating: The message is clear, accurate and based on the results.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains how the data changed their thinking.

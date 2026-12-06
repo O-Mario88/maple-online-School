@@ -112,6 +112,7 @@ const syllabus = (over: Partial<TopicSyllabus> = {}): TopicSyllabus => ({
   competency: 'Uses fractions to share and compare quantities.',
   term: 2,
   periods: 16,
+  strand: '',
   source: 'Primary Seven Curriculum, Set One',
   pages: '149–151',
   ...over,
@@ -127,5 +128,11 @@ describe('where a topic sits in a syllabus Maple holds', () => {
     expect(syllabusLine(syllabus())).toBe('Term 2 · 16 periods · Adapted from Primary Seven Curriculum, Set One, pp. 149–151');
     expect(syllabusLine(syllabus({ basis: 'official', term: null, periods: null, pages: '' }))).toBe('From Primary Seven Curriculum, Set One');
     expect(syllabusLine(syllabus({ term: null, periods: 1, source: '', pages: '' }))).toBe('1 period');
+  });
+
+  it('names the strand of the subject the topic belongs to first', () => {
+    expect(syllabusLine(syllabus({ strand: 'Islamic Religious Education', term: 1, periods: 4, pages: '233–235' }))).toBe(
+      'Islamic Religious Education · Term 1 · 4 periods · Adapted from Primary Seven Curriculum, Set One, pp. 233–235',
+    );
   });
 });

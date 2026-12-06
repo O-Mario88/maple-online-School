@@ -172,7 +172,7 @@ func (q *Queries) TopicPaperQuestions(ctx context.Context, topicID pgtype.Int8) 
 }
 
 const topicSyllabus = `-- name: TopicSyllabus :many
-SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.source_pages,
+SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.strand, t.source_pages,
        COALESCE(d.title, '')::text AS source_title
 FROM curriculum_topic t
 JOIN curriculum_curriculumversion v ON v.id = t.version_id
@@ -186,6 +186,7 @@ type TopicSyllabusRow struct {
 	Competency  string
 	Term        pgtype.Int2
 	Periods     pgtype.Int2
+	Strand      string
 	SourcePages string
 	SourceTitle string
 }
@@ -206,6 +207,7 @@ func (q *Queries) TopicSyllabus(ctx context.Context, id int64) ([]TopicSyllabusR
 			&i.Competency,
 			&i.Term,
 			&i.Periods,
+			&i.Strand,
 			&i.SourcePages,
 			&i.SourceTitle,
 		); err != nil {

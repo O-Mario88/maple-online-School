@@ -1,0 +1,822 @@
+# P7 Social Studies: Maple's competency-based adaptation of the NCDC Primary Seven Social Studies syllabus
+# (Primary Seven Curriculum, Set One, 2012, pp. 279–346). Every topic and subtopic of the book is kept in its term with
+# its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P7
+subject: Social Studies
+source: ncdc-p7-set-one-2012
+
+topics:
+  - code: p7-sst-01
+    name: Location of Africa on the Map of the World
+    term: 1
+    periods: 8
+    pages: 294–296
+    competency: The learner locates Africa, its regions and countries on maps and the globe using latitude and longitude, and describes Africa's position in the world.
+    subtopics:
+      - {code: p7-sst-01-1, name: "Africa's position, the continents and surrounding water bodies"}
+      - {code: p7-sst-01-2, name: "Regions, countries and capital cities of Africa"}
+    outcomes:
+      - {code: p7-sst-01-a, subtopic: p7-sst-01-1, kinds: [k, s], text: "Locate Africa using lines of latitude and longitude and name the important lines that cross it."}
+      - {code: p7-sst-01-b, subtopic: p7-sst-01-1, kinds: [k], text: "Name the world's continents in order of size and the oceans and seas that surround Africa."}
+      - {code: p7-sst-01-c, subtopic: p7-sst-01-2, kinds: [k, s], text: "Name the regions of Africa and locate the countries in each region with their capital cities on a map."}
+      - {code: p7-sst-01-d, subtopic: p7-sst-01-2, kinds: [u, gs], text: "Explain how Africa's position affects its climate, trade and links with other continents."}
+    activities:
+      - Use a globe and an atlas to find the Equator, the tropics and the Prime Meridian crossing Africa.
+      - Draw a sketch map of Africa showing its regions and the water bodies around it.
+      - Play a quiz matching countries to their capitals and regions.
+      - Give the latitude and longitude of chosen towns from an atlas.
+    assessment:
+      - Observe learners as they use the globe and atlas to find places.
+      - Talk with learners about how Africa's position affects its climate and trade.
+      - Look at learners' sketch maps and grid references for accuracy and neatness.
+    skills: [critical-thinking, communication, mathematics-ict]
+    values: [national-unity, patriotism]
+    issues: [citizenship]
+    integration:
+      title: Planning a journey across Africa
+      situation: A Ugandan youth team has been invited to tournaments in Ghana, Egypt and South Africa. The coach needs to know where each country is, its capital, its region and which oceans or seas the team will fly over.
+      support: The team flies from Entebbe. An atlas and an outline map of Africa are available.
+      tasks:
+        - Mark Uganda, Ghana, Egypt and South Africa and their capitals on an outline map of Africa.
+        - Name the region of Africa each country belongs to.
+        - Give the approximate latitude and longitude of each capital and say which side of the Equator it lies.
+        - Write a short note to the coach on the water bodies near each country and how the climate may differ.
+      output: A labelled map, a table of regions and grid references, and a note to the coach.
+      materials: Atlas, outline map of Africa, pencil and coloured pencils.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p7-sst-01-a, p7-sst-01-c, p7-sst-01-d]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [citizenship]
+      objective: Uses maps, latitude and longitude to plan a real journey across Africa.
+      teacher_notes: Accept grid references to the nearest whole degree.
+      criteria:
+        - name: Uses latitude and longitude
+          outcome: p7-sst-01-a
+          evidence: The grid references
+          further_practice: Gives references that are far off or mixes latitude and longitude.
+          developing: Gives most references to within a few degrees.
+          demonstrating: Gives every reference correctly with the right hemisphere.
+        - name: Locates countries and regions
+          outcome: p7-sst-01-c
+          evidence: The labelled map and table
+          further_practice: Places few countries correctly.
+          developing: Places the countries with one region or capital wrong.
+          demonstrating: Places all four countries, capitals and regions correctly.
+        - name: Explains Africa's position
+          outcome: p7-sst-01-d
+          evidence: The note to the coach
+          further_practice: Does not link position to water bodies or climate.
+          developing: Links position to water bodies or climate.
+          demonstrating: Explains clearly how each country's position affects its climate and surroundings.
+
+  - code: p7-sst-02
+    name: Physical Features of Africa
+    term: 1
+    periods: 12
+    pages: 297–300
+    competency: The learner locates the major physical features of Africa, explains how they were formed and how they affect people's lives.
+    subtopics:
+      - {code: p7-sst-02-1, name: "Names and location of physical features"}
+      - {code: p7-sst-02-2, name: "Formation of major physical features"}
+    outcomes:
+      - {code: p7-sst-02-a, subtopic: p7-sst-02-1, kinds: [k, s], text: "Name and locate Africa's main mountains and highlands, rivers, lakes, plateaux, rift valley and coastal plains on a map."}
+      - {code: p7-sst-02-b, subtopic: p7-sst-02-2, kinds: [u], text: "Explain how block mountains, volcanic mountains, the rift valley and rift valley lakes were formed."}
+      - {code: p7-sst-02-c, subtopic: p7-sst-02-2, kinds: [u, gs], text: "Explain how physical features help and hinder human activities such as farming, transport, fishing and tourism."}
+      - {code: p7-sst-02-d, subtopic: p7-sst-02-2, kinds: [v, s], text: "Suggest ways of conserving physical features such as lakes, rivers and mountains."}
+    activities:
+      - Draw a relief map of Africa showing the main features.
+      - Make models of a block mountain, a volcano and a rift valley with clay or soil.
+      - Trace the course of the Nile on a map and list the countries it flows through.
+      - Discuss how Lake Victoria and Mount Elgon affect the people around them.
+    assessment:
+      - Observe learners as they make models and explain how each feature formed.
+      - Talk with learners about how a feature near them affects their lives.
+      - Look at learners' maps and diagrams for correct location and labelling.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [social-responsibility, patriotism]
+    issues: [environment, socio-economic]
+    integration:
+      title: Living around a mountain and a lake
+      situation: A district has a volcanic mountain on one side and a rift valley lake on the other. Farmers on the mountain slopes lose soil in the rains, and fishermen on the lake complain that the catch is falling. The district wants to plan how people can use both features well.
+      support: The mountain has fertile soil and forests. The lake has fish and attracts tourists.
+      tasks:
+        - Draw and label diagrams showing how the mountain and the rift valley lake were formed.
+        - Explain two ways each feature helps people and one way it causes problems.
+        - Suggest three ways of conserving the mountain and the lake.
+        - Locate one real example of each feature in Africa on a map.
+      output: Two labelled diagrams, an explanation, conservation suggestions and a map.
+      materials: Atlas, exercise book, pencil and coloured pencils.
+      minutes: 70
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sst-02-a, p7-sst-02-b, p7-sst-02-c, p7-sst-02-d]
+      skills: [critical-thinking, communication]
+      issues: [environment, socio-economic]
+      objective: Explains how physical features form and how people can use and conserve them.
+      teacher_notes: Use features from the learners' own region where possible.
+      criteria:
+        - name: Locates features
+          outcome: p7-sst-02-a
+          evidence: The map
+          further_practice: Locates features in the wrong places.
+          developing: Locates one feature correctly.
+          demonstrating: Locates real examples of both features correctly.
+        - name: Explains formation
+          outcome: p7-sst-02-b
+          evidence: The diagrams
+          further_practice: Draws the features without showing how they formed.
+          developing: Explains one formation correctly.
+          demonstrating: Explains both formations with correct labels.
+        - name: Links features to people
+          outcome: p7-sst-02-c
+          evidence: The explanation
+          further_practice: Lists uses without explaining them.
+          developing: Explains benefits but not problems.
+          demonstrating: Explains benefits and problems of both features.
+        - name: Conserves features
+          outcome: p7-sst-02-d
+          evidence: The suggestions
+          further_practice: Gives suggestions that do not help.
+          developing: Gives one or two practical suggestions.
+          demonstrating: Gives three practical suggestions linked to the problems.
+
+  - code: p7-sst-03
+    name: Climate of Africa
+    term: 1
+    periods: 22
+    pages: 301–305
+    competency: The learner describes Africa's climatic regions, explains what causes them, and explains how climate and human activities affect each other.
+    subtopics:
+      - {code: p7-sst-03-1, name: "Climatic regions of Africa and their characteristics"}
+      - {code: p7-sst-03-2, name: "Factors that influence climate"}
+      - {code: p7-sst-03-3, name: "Climate and human activities"}
+    outcomes:
+      - {code: p7-sst-03-a, subtopic: p7-sst-03-1, kinds: [k, s], text: "Locate Africa's climatic regions on a map and describe the characteristics of each."}
+      - {code: p7-sst-03-b, subtopic: p7-sst-03-1, kinds: [s], text: "Read and interpret climate graphs and tables of temperature and rainfall."}
+      - {code: p7-sst-03-c, subtopic: p7-sst-03-2, kinds: [u], text: "Explain how latitude, altitude, distance from the sea, winds, ocean currents and vegetation influence climate."}
+      - {code: p7-sst-03-d, subtopic: p7-sst-03-3, kinds: [u, gs], text: "Explain how climate influences human activities and how human activities change the climate."}
+      - {code: p7-sst-03-e, subtopic: p7-sst-03-3, kinds: [v, s], text: "Suggest ways people can reduce harmful effects of their activities on the climate."}
+    activities:
+      - Keep a weather record at school for two weeks and draw graphs of it.
+      - Compare climate graphs of towns in different climatic regions.
+      - Shade the climatic regions on a map of Africa.
+      - Discuss how drought and floods affect farmers and what people do that makes them worse.
+    assessment:
+      - Observe learners as they record weather and draw graphs.
+      - Talk with learners about why two towns at the same latitude have different climates.
+      - Look at learners' graphs, maps and explanations for accuracy.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: Advising farmers about the coming season
+      situation: Farmers in your sub-county had poor harvests after a long dry spell. Some blame the cutting of trees and swamp drainage nearby. The sub-county wants learners to explain the rainfall pattern and advise farmers.
+      support: You are given a table of monthly rainfall and temperature for a town in your region.
+      tasks:
+        - Draw a climate graph from the table and describe the pattern of rainfall and temperature.
+        - Name the climatic region the town lies in and its characteristics.
+        - Explain two factors that cause this climate and two human activities that may be changing it.
+        - Advise the farmers on when to plant and three ways to protect the climate.
+      output: A climate graph, a description, an explanation and advice to farmers.
+      materials: Climate data table, graph paper, ruler and pencil.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [p7-sst-03-b, p7-sst-03-c, p7-sst-03-d, p7-sst-03-e]
+      skills: [mathematics-ict, critical-thinking, communication]
+      issues: [environment, socio-economic]
+      objective: Interprets climate data and advises on farming and protecting the climate.
+      teacher_notes: Use real data for a town in the learners' region.
+      criteria:
+        - name: Interprets climate data
+          outcome: p7-sst-03-b
+          evidence: The climate graph and description
+          further_practice: Draws a graph with errors and no description.
+          developing: Draws the graph correctly with a weak description.
+          demonstrating: Draws an accurate graph and describes the pattern correctly.
+        - name: Explains causes of climate
+          outcome: p7-sst-03-c
+          evidence: The explanation of factors
+          further_practice: Names factors without explaining them.
+          developing: Explains one factor.
+          demonstrating: Explains two factors clearly.
+        - name: Links climate and people
+          outcome: p7-sst-03-d
+          evidence: The explanation of human activities
+          further_practice: Does not link activities to climate.
+          developing: Links one activity to climate.
+          demonstrating: Explains how two activities change the climate.
+        - name: Advises on protecting the climate
+          outcome: p7-sst-03-e
+          evidence: The advice
+          further_practice: Gives advice not linked to the data or the problem.
+          developing: Gives a planting time or protection advice.
+          demonstrating: Gives a sound planting time and three practical ways to protect the climate.
+
+  - code: p7-sst-04
+    name: Vegetation of Africa
+    term: 1
+    periods: 18
+    pages: 306–310
+    competency: The learner locates Africa's vegetation zones, explains what influences them and their importance, and relates vegetation to wildlife and population.
+    subtopics:
+      - {code: p7-sst-04-1, name: "Vegetation types and factors influencing their distribution"}
+      - {code: p7-sst-04-2, name: "Importance of vegetation, game parks and wildlife"}
+      - {code: p7-sst-04-3, name: "Population distribution and vegetation"}
+    outcomes:
+      - {code: p7-sst-04-a, subtopic: p7-sst-04-1, kinds: [k, s], text: "Name and locate the vegetation zones of Africa on a map."}
+      - {code: p7-sst-04-b, subtopic: p7-sst-04-1, kinds: [u], text: "Explain how climate, soil, relief and people influence the distribution of vegetation."}
+      - {code: p7-sst-04-c, subtopic: p7-sst-04-2, kinds: [u], text: "Explain the importance of vegetation and game parks to people and animals, and why animals live in particular zones."}
+      - {code: p7-sst-04-d, subtopic: p7-sst-04-3, kinds: [u, gs], text: "Explain why population is distributed unevenly across vegetation zones and how population affects vegetation."}
+      - {code: p7-sst-04-e, subtopic: p7-sst-04-3, kinds: [v, s], text: "Suggest ways of conserving vegetation and wildlife."}
+    activities:
+      - Shade the vegetation zones on a map of Africa and compare it with the climate map.
+      - Match animals to the vegetation zones they live in and explain why.
+      - Collect information on a game park in Uganda and present it.
+      - Compare a population map with a vegetation map and discuss the pattern.
+    assessment:
+      - Observe learners as they compare maps and present on game parks.
+      - Talk with learners about how people change vegetation.
+      - Look at learners' maps, tables and conservation plans for accuracy.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, patriotism]
+    issues: [environment, socio-economic]
+    integration:
+      title: Protecting a forest next to a growing town
+      situation: A town next to a tropical forest is growing fast. People cut trees for timber and charcoal and clear land for farms. Monkeys and birds are disappearing and the tourists who visited the forest are fewer.
+      support: The forest receives heavy rain all year and is home to chimpanzees and many bird species.
+      tasks:
+        - Name the vegetation type and locate one other place in Africa where it is found.
+        - Explain why many people have settled near the forest and how this affects it.
+        - Explain the importance of the forest to people and animals.
+        - Write a plan for the town council to conserve the forest and its wildlife.
+      output: A located vegetation type, two explanations and a conservation plan.
+      materials: Atlas, exercise book and pencil.
+      minutes: 70
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sst-04-a, p7-sst-04-c, p7-sst-04-d, p7-sst-04-e]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Explains the importance of vegetation and plans to conserve it as population grows.
+      teacher_notes: Learners may use a real forest such as Budongo, Mabira or Bwindi.
+      criteria:
+        - name: Locates vegetation
+          outcome: p7-sst-04-a
+          evidence: The vegetation type and location
+          further_practice: Names the wrong vegetation type.
+          developing: Names the type without a correct second location.
+          demonstrating: Names the type and locates it correctly elsewhere in Africa.
+        - name: Explains importance
+          outcome: p7-sst-04-c
+          evidence: The explanation of importance
+          further_practice: Gives one use only.
+          developing: Explains importance to people or animals.
+          demonstrating: Explains importance to both people and animals.
+        - name: Links population and vegetation
+          outcome: p7-sst-04-d
+          evidence: The settlement explanation
+          further_practice: Does not explain why people settled.
+          developing: Explains settlement or its effects.
+          demonstrating: Explains why people settled and how this affects the forest.
+        - name: Plans conservation
+          outcome: p7-sst-04-e
+          evidence: The plan
+          further_practice: Gives a plan that would not work.
+          developing: Gives some practical actions.
+          demonstrating: Gives a practical plan that protects both forest and wildlife.
+
+  - code: p7-sst-05
+    name: The People of Africa, the Ethnic Groups and Settlement Patterns
+    term: 2
+    periods: 12
+    pages: 312–315
+    competency: The learner explains the origin, migration and settlement of Africa's ethnic groups and how migration shaped the continent, respecting the diversity of its peoples.
+    subtopics:
+      - {code: p7-sst-05-1, name: "Origin and movements of ethnic groups"}
+      - {code: p7-sst-05-2, name: "Settlement patterns and effects of migration"}
+    outcomes:
+      - {code: p7-sst-05-a, subtopic: p7-sst-05-1, kinds: [k], text: "Name the major ethnic groups of Africa, their origins and the tribes that belong to them."}
+      - {code: p7-sst-05-b, subtopic: p7-sst-05-1, kinds: [u, s], text: "Trace the movements of ethnic groups on a map and give reasons for their migration and settlement."}
+      - {code: p7-sst-05-c, subtopic: p7-sst-05-2, kinds: [u], text: "Explain the problems migrating groups met and the effects of migration on Africa."}
+      - {code: p7-sst-05-d, subtopic: p7-sst-05-2, kinds: [v, gs], text: "Show respect for the cultures of different ethnic groups and explain how diversity can unite a nation."}
+    activities:
+      - Draw arrows on a map of Africa showing the movements of the Bantu, Nilotes, Nilo-Hamites and Cushites.
+      - Interview an elder about where their clan came from and why.
+      - Share in groups the language, food and customs of different ethnic groups in the class.
+      - Role-play a group meeting problems during migration and deciding where to settle.
+    assessment:
+      - Observe learners as they trace migrations and present their interviews.
+      - Talk with learners about why people move today and long ago.
+      - Look at learners' maps and reports for accuracy and respectful language.
+    skills: [communication, critical-thinking, cooperation]
+    values: [respect, social-harmony, national-unity]
+    issues: [citizenship]
+    integration:
+      title: Our class, many peoples
+      situation: Your school is preparing a cultural day. Some learners have made fun of classmates from other ethnic groups. The head teacher wants a display that shows where the class's peoples came from and why respecting them matters.
+      support: An elder from the community has agreed to talk to the class about migration.
+      tasks:
+        - Identify the ethnic groups in your class and the tribes that belong to each.
+        - Trace on a map of Africa the route each ethnic group took to reach Uganda.
+        - Give two reasons why these groups migrated and two problems they met.
+        - Write a message for the cultural day on why every culture should be respected.
+      output: A list of groups and tribes, a migration map, reasons and problems, and a cultural day message.
+      materials: Outline map of Africa, coloured pencils and exercise book.
+      minutes: 70
+      evidence: [written_report, observations]
+      outcomes: [p7-sst-05-a, p7-sst-05-b, p7-sst-05-c, p7-sst-05-d]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains the migration of Africa's peoples and promotes respect for diversity.
+      teacher_notes: Handle any teasing sensitively. Learners need not share their own group if they prefer not to.
+      criteria:
+        - name: Identifies ethnic groups
+          outcome: p7-sst-05-a
+          evidence: The list of groups and tribes
+          further_practice: Mixes up groups and tribes.
+          developing: Names groups with some tribes misplaced.
+          demonstrating: Names each group with correct tribes.
+        - name: Traces migration
+          outcome: p7-sst-05-b
+          evidence: The migration map and reasons
+          further_practice: Draws routes without reasons.
+          developing: Draws routes with one reason.
+          demonstrating: Draws correct routes and gives two reasons.
+        - name: Explains effects of migration
+          outcome: p7-sst-05-c
+          evidence: The problems
+          further_practice: Gives no real problems.
+          developing: Gives one problem.
+          demonstrating: Gives two problems and an effect of migration.
+        - name: Promotes respect
+          outcome: p7-sst-05-d
+          evidence: The cultural day message
+          further_practice: The message does not address respect.
+          developing: The message asks for respect without reasons.
+          demonstrating: The message explains clearly why diversity can unite people.
+
+  - code: p7-sst-06
+    name: Foreign Influence in Africa
+    term: 2
+    periods: 18
+    pages: 316–320
+    competency: The learner explains why foreign groups came to Africa, how colonial rule was established and administered, and the lasting effects of foreign influence.
+    subtopics:
+      - {code: p7-sst-06-1, name: "Foreign groups, explorers and traders in Africa"}
+      - {code: p7-sst-06-2, name: "Colonialists, the scramble and partition, and colonial rule"}
+      - {code: p7-sst-06-3, name: "Effects of foreign influence"}
+    outcomes:
+      - {code: p7-sst-06-a, subtopic: p7-sst-06-1, kinds: [k, u], text: "Identify the foreign groups that came to Africa (traders, explorers, missionaries and colonialists) and their reasons for coming."}
+      - {code: p7-sst-06-b, subtopic: p7-sst-06-1, kinds: [u], text: "Describe the triangular trade and its effects on Africa."}
+      - {code: p7-sst-06-c, subtopic: p7-sst-06-2, kinds: [u, s], text: "Explain the scramble for and partition of Africa, the methods used to acquire colonies and the systems of direct rule, indirect rule and assimilation."}
+      - {code: p7-sst-06-d, subtopic: p7-sst-06-3, kinds: [u, gs], text: "Explain the political, economic and social effects of foreign influence, including apartheid in South Africa."}
+      - {code: p7-sst-06-e, subtopic: p7-sst-06-3, kinds: [v], text: "Show respect for human rights and justice when discussing slavery, colonialism and apartheid."}
+    activities:
+      - Draw the triangular trade on a map and describe what moved along each side.
+      - Shade a map of Africa by colonial power and compare it with the borders today.
+      - Role-play a treaty signing and discuss whether it was fair.
+      - Compare direct rule, indirect rule and assimilation in a table.
+      - Read about the end of apartheid and discuss what it teaches about justice.
+    assessment:
+      - Observe learners in role plays and discussions on fairness.
+      - Talk with learners about the effects of colonialism that remain today.
+      - Look at learners' maps and comparison tables for accuracy.
+    skills: [critical-thinking, communication]
+    values: [justice, respect, patriotism]
+    issues: [citizenship]
+    integration:
+      title: A museum corner on colonial Africa
+      situation: Your school is opening a museum corner for visiting parents. The history club wants a clear, fair display explaining how Africa was colonised and what it still means today.
+      support: The display has space for a map, a timeline and three short information cards.
+      tasks:
+        - Draw a map showing which European powers colonised five African countries.
+        - Write an information card on why Europeans came to Africa and how they acquired colonies.
+        - Write an information card comparing direct rule, indirect rule and assimilation.
+        - Write an information card on two effects of colonial rule that remain today and what the end of apartheid teaches about justice.
+      output: A map and three information cards.
+      materials: Outline map of Africa, manila cards, markers and an atlas.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [p7-sst-06-a, p7-sst-06-c, p7-sst-06-d, p7-sst-06-e]
+      skills: [critical-thinking, communication, creativity]
+      issues: [citizenship]
+      objective: Explains colonisation and its effects fairly for a public audience.
+      teacher_notes: Encourage balanced language and facts that can be checked.
+      criteria:
+        - name: Explains why foreigners came
+          outcome: p7-sst-06-a
+          evidence: The first information card
+          further_practice: Gives one group or reason only.
+          developing: Gives several reasons without linking them to groups.
+          demonstrating: Explains the reasons of different foreign groups clearly.
+        - name: Explains colonial rule
+          outcome: p7-sst-06-c
+          evidence: The map and second information card
+          further_practice: Confuses the systems of rule.
+          developing: Describes the systems with some errors.
+          demonstrating: Compares the systems correctly with examples and a correct map.
+        - name: Explains effects
+          outcome: p7-sst-06-d
+          evidence: The third information card
+          further_practice: Gives effects without explanation.
+          developing: Explains one effect.
+          demonstrating: Explains two lasting effects clearly.
+        - name: Shows respect for justice
+          outcome: p7-sst-06-e
+          evidence: The language of the display
+          further_practice: Uses language that is disrespectful to some people.
+          developing: Uses mostly respectful language.
+          demonstrating: Uses fair, respectful language and links apartheid's end to justice.
+
+  - code: p7-sst-07
+    name: Nationalism and the Road to Independence of Africa
+    term: 2
+    periods: 20
+    pages: 321–327
+    competency: The learner explains how Pan-Africanists and nationalists won independence for Africa and compares systems of government, valuing patriotism and democratic participation.
+    subtopics:
+      - {code: p7-sst-07-1, name: "Pan-Africanism, nationalism and the uncolonised countries"}
+      - {code: p7-sst-07-2, name: "Pan-Africanists, nationalists and their methods"}
+      - {code: p7-sst-07-3, name: "Multiparty and single party systems"}
+    outcomes:
+      - {code: p7-sst-07-a, subtopic: p7-sst-07-1, kinds: [k, u], text: "Explain the meaning of Pan-Africanism, nationalism and patriotism, and why Ethiopia and Liberia were not colonised."}
+      - {code: p7-sst-07-b, subtopic: p7-sst-07-2, kinds: [k, u], text: "Describe the work of leading Pan-Africanists and nationalists, the methods they used and the problems they faced."}
+      - {code: p7-sst-07-c, subtopic: p7-sst-07-3, kinds: [u, gs], text: "Compare the advantages and disadvantages of multiparty and single party systems."}
+      - {code: p7-sst-07-d, subtopic: p7-sst-07-3, kinds: [v, s], text: "Show patriotism and take part in democratic activities at school, such as elections and debates."}
+    activities:
+      - Research a Pan-Africanist or nationalist and present their life and work.
+      - Make a timeline of independence for ten African countries.
+      - Debate the motion "A multiparty system is better than a single party system".
+      - Hold a mock school election with campaigns, voting and counting.
+    assessment:
+      - Observe learners in the debate and mock election.
+      - Talk with learners about what patriotism means for them today.
+      - Look at learners' presentations, timelines and comparison tables.
+    skills: [communication, critical-thinking, cooperation]
+    values: [patriotism, national-unity, integrity]
+    issues: [citizenship]
+    integration:
+      title: Choosing how our pupils' council is elected
+      situation: Your school is changing how its pupils' council is chosen. Some learners want candidates to stand under different "parties" with their own ideas; others want one school list. The head teacher has asked P7 to advise, drawing on Africa's history.
+      support: The council has eight seats and elections take place every year.
+      tasks:
+        - Explain what nationalism and patriotism mean and how they helped Africa win independence.
+        - Describe how one named Pan-Africanist or nationalist worked and a problem they faced.
+        - Compare a multiparty and a single list system for the council, giving two advantages and two disadvantages of each.
+        - Recommend a system and write three rules for a free and fair school election.
+      output: An explanation, a description of a leader, a comparison and a recommendation with election rules.
+      materials: Exercise book and pen.
+      minutes: 70
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sst-07-a, p7-sst-07-b, p7-sst-07-c, p7-sst-07-d]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Applies lessons from Africa's independence to democratic choices at school.
+      teacher_notes: Accept either recommendation when it is well reasoned.
+      criteria:
+        - name: Explains nationalism
+          outcome: p7-sst-07-a
+          evidence: The explanation
+          further_practice: Gives unclear meanings.
+          developing: Gives meanings without linking them to independence.
+          demonstrating: Explains the terms and how they led to independence.
+        - name: Describes a leader's work
+          outcome: p7-sst-07-b
+          evidence: The description
+          further_practice: Names a leader without describing their work.
+          developing: Describes the work without a problem faced.
+          demonstrating: Describes the methods and a problem faced accurately.
+        - name: Compares systems
+          outcome: p7-sst-07-c
+          evidence: The comparison
+          further_practice: Gives points for one system only.
+          developing: Compares both with some weak points.
+          demonstrating: Gives two sound advantages and disadvantages of each.
+        - name: Promotes democratic participation
+          outcome: p7-sst-07-d
+          evidence: The recommendation and rules
+          further_practice: Gives rules that are unfair.
+          developing: Gives some fair rules.
+          demonstrating: Gives a reasoned recommendation and three fair rules.
+
+  - code: p7-sst-08
+    name: Post-Independence Africa
+    term: 2
+    periods: 10
+    pages: 328–332
+    competency: The learner explains how African countries have cooperated since independence through the OAU, the AU and regional economic groupings, and suggests solutions to their challenges.
+    subtopics:
+      - {code: p7-sst-08-1, name: "The OAU and the AU"}
+      - {code: p7-sst-08-2, name: "Regional economic groupings"}
+    outcomes:
+      - {code: p7-sst-08-a, subtopic: p7-sst-08-1, kinds: [k, u], text: "Explain when and why the OAU was formed, its founders, objectives, achievements and failures."}
+      - {code: p7-sst-08-b, subtopic: p7-sst-08-1, kinds: [k, u], text: "Describe the formation, objectives and organs of the AU, its challenges and possible solutions."}
+      - {code: p7-sst-08-c, subtopic: p7-sst-08-2, kinds: [k, s], text: "Name and locate the member states of COMESA, ECOWAS, SADC and IGAD and the East African Community."}
+      - {code: p7-sst-08-d, subtopic: p7-sst-08-2, kinds: [u, gs], text: "Explain the advantages and disadvantages of economic cooperation and ways of solving the problems groupings face."}
+    activities:
+      - Make a table comparing the OAU and the AU.
+      - Shade the member states of regional groupings on a map of Africa.
+      - Find products in a local shop that come from other COMESA or EAC countries.
+      - Hold a mock AU summit where learners represent countries and discuss a challenge.
+    assessment:
+      - Observe learners during the mock summit.
+      - Talk with learners about how cooperation helps Uganda.
+      - Look at learners' tables and maps for accuracy.
+    skills: [critical-thinking, communication, cooperation]
+    values: [national-unity, social-harmony]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Goods from our neighbours
+      situation: A trader in your town buys goods from Kenya, Tanzania and Rwanda but complains of delays and charges at the border. The trader wants to understand how regional cooperation could help.
+      support: Uganda belongs to the East African Community, COMESA and IGAD.
+      tasks:
+        - Shade the member states of the East African Community and COMESA on a map.
+        - Explain two advantages of economic cooperation for the trader and for Uganda.
+        - Explain two problems economic groupings face and suggest solutions.
+        - Describe one way the AU helps African countries work together and one challenge it faces.
+      output: A shaded map and explanations of advantages, problems, solutions and the AU's role.
+      materials: Atlas, outline map of Africa and coloured pencils.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sst-08-b, p7-sst-08-c, p7-sst-08-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, citizenship]
+      objective: Explains how regional cooperation and the AU affect trade and daily life.
+      teacher_notes: Learners may interview a local trader with permission.
+      criteria:
+        - name: Explains the AU
+          outcome: p7-sst-08-b
+          evidence: The AU description
+          further_practice: Confuses the AU with another body.
+          developing: Describes its role without a challenge.
+          demonstrating: Describes its role and a challenge correctly.
+        - name: Locates member states
+          outcome: p7-sst-08-c
+          evidence: The shaded map
+          further_practice: Shades few states correctly.
+          developing: Shades most states correctly.
+          demonstrating: Shades all member states correctly.
+        - name: Explains economic cooperation
+          outcome: p7-sst-08-d
+          evidence: The explanations and solutions
+          further_practice: Gives advantages without problems.
+          developing: Gives advantages and problems without solutions.
+          demonstrating: Explains advantages, problems and practical solutions.
+
+  - code: p7-sst-09
+    name: Economic Developments in Africa
+    term: 3
+    periods: 30
+    pages: 334–340
+    competency: The learner explains how African countries use their resources for development, compares case studies, and suggests ways of caring for resources and solving development problems.
+    subtopics:
+      - {code: p7-sst-09-1, name: "Major economic resources and their care"}
+      - {code: p7-sst-09-2, name: "Case studies of economic development"}
+      - {code: p7-sst-09-3, name: "Challenges and solutions to economic development"}
+    outcomes:
+      - {code: p7-sst-09-a, subtopic: p7-sst-09-1, kinds: [k, u], text: "Identify Africa's major economic resources, the problems in using them and ways of caring for them."}
+      - {code: p7-sst-09-b, subtopic: p7-sst-09-2, kinds: [u], text: "Describe economic developments in Nigeria, Sudan, Libya, South Africa, the DRC and Uganda, such as mining, irrigation, power, farming and tourism."}
+      - {code: p7-sst-09-c, subtopic: p7-sst-09-2, kinds: [s, gs], text: "Compare the economic development of African countries using data and maps."}
+      - {code: p7-sst-09-d, subtopic: p7-sst-09-3, kinds: [u], text: "Explain the social, economic and political challenges to development in Africa and possible solutions."}
+      - {code: p7-sst-09-e, subtopic: p7-sst-09-3, kinds: [v, s], text: "Take part in caring for local resources and suggest ways the community can use them productively."}
+    activities:
+      - Shade the main minerals, irrigation schemes and power projects on a map of Africa.
+      - Study one case study in groups and present it to the class.
+      - Compare the main exports of three countries using a bar graph.
+      - Visit a local farm, market or project and report how it uses resources.
+    assessment:
+      - Observe learners as they present case studies.
+      - Talk with learners about why some countries develop faster.
+      - Look at learners' maps, graphs and comparisons for accuracy.
+    skills: [critical-thinking, mathematics-ict, communication, cooperation]
+    values: [hard-work, social-responsibility, patriotism]
+    issues: [socio-economic, environment]
+    integration:
+      title: Learning from Gezira for our district
+      situation: Your district has fertile land and a river but suffers long dry seasons, and many young people have no work. The district council is thinking of an irrigation scheme and wants to learn from other African countries.
+      support: Sudan's Gezira scheme irrigates cotton with Nile water. Uganda has schemes such as Doho and Mobuku.
+      tasks:
+        - Describe how the Gezira scheme works and its benefits to Sudan.
+        - Compare it with one irrigation scheme in Uganda.
+        - Explain two problems such schemes face and how they can be solved.
+        - Advise the council on how a scheme could create work and protect the river.
+      output: A description, a comparison, problems and solutions, and advice to the council.
+      materials: Atlas, exercise book and pen.
+      minutes: 70
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sst-09-a, p7-sst-09-b, p7-sst-09-d, p7-sst-09-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, environment]
+      objective: Uses African case studies to advise on developing local resources.
+      teacher_notes: Accept other case studies if learners know them better.
+      criteria:
+        - name: Identifies and cares for resources
+          outcome: p7-sst-09-a
+          evidence: The advice on protecting the river
+          further_practice: Does not consider caring for the river.
+          developing: Gives one way to care for the river.
+          demonstrating: Explains how the river can be used and cared for.
+        - name: Describes a case study
+          outcome: p7-sst-09-b
+          evidence: The description and comparison
+          further_practice: Gives few correct facts.
+          developing: Describes Gezira with a weak comparison.
+          demonstrating: Describes Gezira accurately and compares it with a Ugandan scheme.
+        - name: Explains challenges and solutions
+          outcome: p7-sst-09-d
+          evidence: The problems and solutions
+          further_practice: Gives problems without solutions.
+          developing: Gives one problem with a solution.
+          demonstrating: Explains two problems with practical solutions.
+        - name: Advises the community
+          outcome: p7-sst-09-e
+          evidence: The advice
+          further_practice: Gives advice not linked to the district.
+          developing: Gives advice on work or the river.
+          demonstrating: Gives practical advice on creating work and protecting the river.
+
+  - code: p7-sst-10
+    name: Major World Organisations
+    term: 3
+    periods: 10
+    pages: 341–345
+    competency: The learner explains the formation, organs and work of the United Nations and the Commonwealth, and how they protect human rights and help countries like Uganda.
+    subtopics:
+      - {code: p7-sst-10-1, name: "The United Nations, its agencies and the Human Rights Charter"}
+      - {code: p7-sst-10-2, name: "The Commonwealth of Nations"}
+    outcomes:
+      - {code: p7-sst-10-a, subtopic: p7-sst-10-1, kinds: [k, u], text: "Explain the origin, objectives, membership, organs and functions of the United Nations."}
+      - {code: p7-sst-10-b, subtopic: p7-sst-10-1, kinds: [k, u], text: "Identify UN agencies, their functions and their work in Uganda."}
+      - {code: p7-sst-10-c, subtopic: p7-sst-10-1, kinds: [u, v], text: "Explain the main rights in the UN Human Rights Charter and how they protect people."}
+      - {code: p7-sst-10-d, subtopic: p7-sst-10-2, kinds: [k, u, gs], text: "Describe the membership and functions of the Commonwealth and the challenges facing it and the UN."}
+    activities:
+      - Draw a chart of the organs of the UN and what each does.
+      - Match UN agencies to their logos and work, and find examples of their work in Uganda.
+      - Read simplified articles of the Human Rights Charter and act out a right being protected.
+      - Mark Commonwealth countries on a world map.
+    assessment:
+      - Observe learners as they act out rights and present agencies.
+      - Talk with learners about how the UN has helped their community.
+      - Look at learners' charts and maps for accuracy.
+    skills: [communication, critical-thinking]
+    values: [justice, respect]
+    issues: [citizenship, health]
+    integration:
+      title: Who helps the refugee settlement?
+      situation: A refugee settlement near your district has received families fleeing war. Learners want to know which world organisations help the families and what rights they have.
+      support: UNHCR, WFP, UNICEF and WHO work in the settlement.
+      tasks:
+        - Explain why the UN was formed and name two of its organs and what they do.
+        - Describe the work of three UN agencies in the settlement.
+        - Name three rights from the Human Rights Charter that apply to the refugee children and how they can be protected.
+        - Explain one challenge the UN faces in helping refugees.
+      output: Explanations of the UN, its agencies, three rights and a challenge.
+      materials: Exercise book and pen.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p7-sst-10-a, p7-sst-10-b, p7-sst-10-c, p7-sst-10-d]
+      skills: [critical-thinking, communication]
+      issues: [citizenship, health]
+      objective: Explains how world organisations protect people's rights in a real situation.
+      teacher_notes: Be sensitive to learners who are refugees themselves.
+      criteria:
+        - name: Explains the UN
+          outcome: p7-sst-10-a
+          evidence: The explanation of the UN
+          further_practice: Gives the wrong reason for its formation.
+          developing: Gives the reason with one organ.
+          demonstrating: Gives the reason and two organs with their work.
+        - name: Describes UN agencies
+          outcome: p7-sst-10-b
+          evidence: The agencies' work
+          further_practice: Confuses the agencies.
+          developing: Describes two agencies correctly.
+          demonstrating: Describes three agencies correctly.
+        - name: Applies human rights
+          outcome: p7-sst-10-c
+          evidence: The three rights
+          further_practice: Names rights that do not apply.
+          developing: Names rights without how they are protected.
+          demonstrating: Names three rights and how each can be protected.
+        - name: Explains a challenge
+          outcome: p7-sst-10-d
+          evidence: The challenge
+          further_practice: Gives no real challenge.
+          developing: Names a challenge without explanation.
+          demonstrating: Explains a real challenge clearly.
+
+projects:
+  - code: p7-sst-project-1
+    title: An atlas of Africa's resources and climate
+    type: research
+    problem: Learners and visitors often know little about Africa beyond Uganda. Produce a small atlas that shows Africa's physical features, climate, vegetation and resources and explains how they shape people's lives.
+    background: An atlas uses maps, keys, graphs and short notes to give information about places.
+    delivers: An atlas of at least six pages with maps of physical features, climate, vegetation and resources, a climate graph and short notes linking them to human activities.
+    materials: Paper, outline maps, an atlas, coloured pencils, ruler and glue.
+    weeks: 6
+    objectives:
+      - Research Africa's physical features, climate, vegetation and resources.
+      - Draw accurate maps with keys, titles and scales.
+      - Draw and interpret a climate graph for one town.
+      - Write notes linking the maps to how people live and work.
+    safety: Use only reliable sources and say where your information came from.
+    reflection: Which map taught you most about how people live in Africa, and why?
+    topics: [p7-sst-02, p7-sst-03, p7-sst-04, p7-sst-09]
+    outcomes: [p7-sst-02-a, p7-sst-03-b, p7-sst-04-a, p7-sst-09-c]
+    skills: [critical-thinking, mathematics-ict, communication, creativity]
+    issues: [environment, socio-economic]
+    objective: Uses maps and data to explain how Africa's environment shapes its people's lives.
+    teacher_notes: Each learner makes their own atlas; check sources at the first milestone.
+    milestones:
+      - {title: "Research", description: "Collect information on features, climate, vegetation and resources.", evidence: research_notes}
+      - {title: "Plan the atlas", description: "Plan the pages, maps and keys.", evidence: design_description}
+      - {title: "Draw the maps and graph", description: "Draw the maps and the climate graph.", evidence: data_calculations}
+      - {title: "Present the atlas", description: "Present the atlas and explain one link between environment and people.", evidence: presentation_notes}
+    criteria:
+      - name: Maps physical features
+        outcome: p7-sst-02-a
+        evidence: The physical map
+        further_practice: Places features wrongly.
+        developing: Places most features correctly.
+        demonstrating: Places features correctly with a clear key.
+      - name: Interprets climate
+        outcome: p7-sst-03-b
+        evidence: The climate graph
+        further_practice: Draws an inaccurate graph.
+        developing: Draws an accurate graph with weak interpretation.
+        demonstrating: Draws and interprets the graph accurately.
+      - name: Maps vegetation
+        outcome: p7-sst-04-a
+        evidence: The vegetation map
+        further_practice: Shows zones wrongly.
+        developing: Shows most zones correctly.
+        demonstrating: Shows zones correctly and links them to climate.
+      - name: Compares development
+        outcome: p7-sst-09-c
+        evidence: The resources map and notes
+        further_practice: Lists resources without comparison.
+        developing: Compares countries with little evidence.
+        demonstrating: Compares countries using the maps and data.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what a map taught them and why.
+
+  - code: p7-sst-project-2
+    title: Our community and Africa's journey
+    type: community
+    problem: Many young people do not know how their community's history connects to Africa's migrations, colonial rule and independence. Collect and share the community's story.
+    background: Oral history records what elders remember; it can be compared with what books say.
+    delivers: A written community history with interviews of two elders, a timeline linking local events to Africa's history, and a presentation to the school.
+    materials: Exercise book, pen and a phone to record interviews if available.
+    weeks: 5
+    objectives:
+      - Interview two elders about the community's origins, colonial times and independence.
+      - Compare their accounts with what you have learnt about Africa.
+      - Make a timeline linking local and African events.
+      - Present the history to the school.
+    safety: Interview elders only with a parent's or teacher's permission, and ask before recording anyone.
+    reflection: What surprised you about how your community's story connects to Africa's history?
+    topics: [p7-sst-05, p7-sst-06, p7-sst-07]
+    outcomes: [p7-sst-05-b, p7-sst-06-d, p7-sst-07-b, p7-sst-07-d]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [citizenship]
+    objective: Connects the local community's history to Africa's migrations, colonialism and independence.
+    teacher_notes: Help learners prepare respectful interview questions.
+    milestones:
+      - {title: "Prepare questions", description: "Write interview questions and get permission.", evidence: research_notes}
+      - {title: "Interview elders", description: "Interview two elders and record their answers.", evidence: observation_records}
+      - {title: "Build the timeline", description: "Make a timeline linking local and African events.", evidence: progress_report}
+      - {title: "Present", description: "Present the community history to the school.", evidence: presentation_notes}
+    criteria:
+      - name: Traces migration
+        outcome: p7-sst-05-b
+        evidence: The community origins
+        further_practice: Does not explain where the community came from.
+        developing: Gives the origin without reasons.
+        demonstrating: Explains the community's origin and reasons for settlement.
+      - name: Explains colonial effects
+        outcome: p7-sst-06-d
+        evidence: The colonial section
+        further_practice: Gives no local effects.
+        developing: Gives one local effect.
+        demonstrating: Explains local effects linked to Africa's colonial history.
+      - name: Connects to independence
+        outcome: p7-sst-07-b
+        evidence: The timeline
+        further_practice: The timeline has few correct events.
+        developing: Links some local events to independence.
+        demonstrating: Links local events to the work of nationalists accurately.
+      - name: Shares as a citizen
+        outcome: p7-sst-07-d
+        evidence: The presentation
+        further_practice: Presents unclearly.
+        developing: Presents clearly with little reflection on citizenship.
+        demonstrating: Presents clearly and shows pride in community and country.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what surprised them and why.

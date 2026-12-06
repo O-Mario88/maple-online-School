@@ -88,6 +88,9 @@ type Library struct {
 type Topic struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
+	// Strand is the part of the subject the topic belongs to, such as Christian Religious Education or Physical
+	// Education (docs/curriculum-primary.md, PR1 and PR3); empty when the subject has none.
+	Strand string `json:"strand"`
 }
 
 // Lesson is one of a class's recorded lessons, opened in the lesson player.
@@ -474,7 +477,7 @@ func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {
 		return nil, fmt.Errorf("topics: %w", err)
 	}
 	for _, t := range rows {
-		out = append(out, Topic{ID: t.ID, Name: t.Name})
+		out = append(out, Topic{ID: t.ID, Name: t.Name, Strand: t.Strand})
 	}
 	return out, nil
 }

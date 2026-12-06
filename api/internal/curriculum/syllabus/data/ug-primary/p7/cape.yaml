@@ -1,0 +1,1516 @@
+# P7 Creative Arts and Physical Education: Maple's competency-based adaptation of the NCDC Primary Seven CAPE 1 (Music,
+# Dance and Drama, pp. 18–63), CAPE 2 (Physical Education, pp. 65–117) and CAPE 3 (Art and Technology, pp. 123–156)
+# syllabuses (Primary Seven Curriculum, Set Two, 2012). Maple offers one subject with three strands; each topic names
+# its strand (PR3). Music, Dance and Drama is not divided into terms in the book, so Maple spreads its topics across the
+# year in the book's order. Physical Education offers Mini-Cricket or Swimming (p. 88): both are kept, each marked as
+# the other's alternative. The wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P7
+subject: Creative Arts and Physical Education
+source: ncdc-p7-set-two-2012
+
+topics:
+  # CAPE 1: Music, Dance and Drama
+  - code: p7-mdd-01
+    name: Singing and Rhythm
+    strand: Music, Dance and Drama
+    term: 1
+    periods: 2
+    pages: 18–20
+    competency: The learner sings songs with accurate rhythm and reads, writes and claps rhythm patterns.
+    subtopics:
+      - {code: p7-mdd-01-1, name: "Rhythm in songs"}
+    outcomes:
+      - {code: p7-mdd-01-a, subtopic: p7-mdd-01-1, kinds: [k, u], text: "Identify note values and time signatures used in simple songs."}
+      - {code: p7-mdd-01-b, subtopic: p7-mdd-01-1, kinds: [s], text: "Clap, read and write rhythm patterns accurately."}
+      - {code: p7-mdd-01-c, subtopic: p7-mdd-01-1, kinds: [s, gs], text: "Sing songs keeping a steady rhythm alone and in a group."}
+    activities:
+      - Clap rhythm patterns from flash cards.
+      - Sing school and national songs keeping the beat.
+      - Write rhythm patterns for a familiar song.
+    assessment:
+      - Observe learners as they clap and sing in time.
+      - Talk with learners about how they count the beats.
+      - Look at learners' written rhythm patterns.
+    skills: [creativity, cooperation]
+    values: [creativity, patriotism]
+    issues: [mixed-abilities]
+    integration:
+      title: Leading the school anthem
+      situation: The school anthem is sung out of time at assembly because learners rush the rhythm. The music teacher wants P7 to lead it correctly.
+      support: The anthem is in simple time.
+      tasks:
+        - Write the rhythm of the first line of the anthem.
+        - Clap the rhythm for the class to copy.
+        - Lead a group in singing the line in time.
+      output: A written rhythm, a clapped pattern and a led performance.
+      materials: Exercise book, pencil and a drum if available.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-01-b, p7-mdd-01-c]
+      skills: [creativity, cooperation]
+      issues: [mixed-abilities]
+      objective: Uses rhythm skills to lead a group song correctly.
+      teacher_notes: Let every learner lead a small group.
+      criteria:
+        - name: Writes and claps rhythm
+          outcome: p7-mdd-01-b
+          evidence: The written and clapped rhythm
+          further_practice: Writes or claps the rhythm wrongly.
+          developing: Writes or claps most of it correctly.
+          demonstrating: Writes and claps the rhythm accurately.
+        - name: Sings in time
+          outcome: p7-mdd-01-c
+          evidence: The led performance
+          further_practice: Loses the beat often.
+          developing: Keeps the beat with some slips.
+          demonstrating: Leads the group in steady time.
+
+  - code: p7-mdd-02
+    name: Singing and Pitch
+    strand: Music, Dance and Drama
+    term: 1
+    periods: 2
+    pages: 21–23
+    competency: The learner sings in tune and reads and writes pitch using sol-fa and the staff.
+    subtopics:
+      - {code: p7-mdd-02-1, name: "Pitch and sol-fa"}
+    outcomes:
+      - {code: p7-mdd-02-a, subtopic: p7-mdd-02-1, kinds: [k], text: "Name the notes of the major scale in sol-fa and on the staff."}
+      - {code: p7-mdd-02-b, subtopic: p7-mdd-02-1, kinds: [s], text: "Sing simple melodies in tune from sol-fa or staff notation."}
+      - {code: p7-mdd-02-c, subtopic: p7-mdd-02-1, kinds: [s, gs], text: "Listen to and identify high and low notes and melodic movement."}
+    activities:
+      - Sing the scale up and down in sol-fa.
+      - Sing a melody from a sol-fa chart.
+      - Listen to a song and show with hands when the pitch rises or falls.
+    assessment:
+      - Observe learners as they sing in tune.
+      - Talk with learners about how pitch moves in a melody.
+      - Look at learners' written sol-fa.
+    skills: [communication, creativity]
+    values: [creativity]
+    issues: [mixed-abilities]
+    integration:
+      title: Teaching a song to P2
+      situation: The P2 teacher asks P7 to teach a short song, but the P2 learners sing out of tune.
+      support: The song uses five notes of the scale.
+      tasks:
+        - Write the melody of the song in sol-fa.
+        - Sing the melody in tune.
+        - Teach the song line by line, showing with hand signs when the pitch rises and falls.
+      output: A written melody and a taught song.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-02-a, p7-mdd-02-b, p7-mdd-02-c]
+      skills: [communication, cooperation]
+      issues: [mixed-abilities]
+      objective: Uses pitch skills to teach a song to younger learners.
+      teacher_notes: Supervise the P2 session.
+      criteria:
+        - name: Writes the melody
+          outcome: p7-mdd-02-a
+          evidence: The written sol-fa
+          further_practice: Writes wrong notes.
+          developing: Writes most notes correctly.
+          demonstrating: Writes the melody correctly.
+        - name: Sings in tune
+          outcome: p7-mdd-02-b
+          evidence: The sung melody
+          further_practice: Sings out of tune.
+          developing: Sings mostly in tune.
+          demonstrating: Sings the melody in tune.
+        - name: Shows pitch movement
+          outcome: p7-mdd-02-c
+          evidence: The teaching
+          further_practice: Does not show pitch movement.
+          developing: Shows some movement correctly.
+          demonstrating: Shows rising and falling pitch correctly throughout.
+
+  - code: p7-mdd-03
+    name: Traditional Folk Singing
+    strand: Music, Dance and Drama
+    term: 1
+    periods: 2
+    pages: 24–27
+    competency: The learner performs, creates and explains traditional folk songs as part of Uganda's cultural heritage.
+    subtopics:
+      - {code: p7-mdd-03-1, name: "Folk songs and their occasions"}
+    outcomes:
+      - {code: p7-mdd-03-a, subtopic: p7-mdd-03-1, kinds: [k, u], text: "Identify folk songs of different communities and the occasions they are sung for."}
+      - {code: p7-mdd-03-b, subtopic: p7-mdd-03-1, kinds: [s], text: "Perform a folk song with correct words, rhythm and actions."}
+      - {code: p7-mdd-03-c, subtopic: p7-mdd-03-1, kinds: [s, gs], text: "Compose a short folk song about a community event."}
+    activities:
+      - Learn folk songs from elders or classmates.
+      - Discuss when each song is sung and what it means.
+      - Compose a short folk song in groups.
+    assessment:
+      - Observe learners performing folk songs.
+      - Talk with learners about the meaning of the songs.
+      - Look at learners' composed words.
+    skills: [creativity, cooperation]
+    values: [patriotism, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: A song for the harvest celebration
+      situation: Your community is holding a harvest celebration and wants a new folk song that young people can sing.
+      support: The celebration takes place next month.
+      tasks:
+        - Name two traditional folk songs and the occasions they are sung for.
+        - Compose a short folk song about the harvest with a call and response.
+        - Perform it with your group.
+      output: Two named songs and a performed new song.
+      materials: Exercise book, pen and local instruments.
+      minutes: 50
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-03-a, p7-mdd-03-b, p7-mdd-03-c]
+      skills: [creativity, cooperation]
+      issues: [citizenship]
+      objective: Creates and performs a folk song for a community event.
+      teacher_notes: Accept songs in any local language.
+      criteria:
+        - name: Identifies folk songs
+          outcome: p7-mdd-03-a
+          evidence: The two named songs
+          further_practice: Names songs without occasions.
+          developing: Names one song with its occasion.
+          demonstrating: Names two songs with their occasions.
+        - name: Performs
+          outcome: p7-mdd-03-b
+          evidence: The performance
+          further_practice: Performs with many errors.
+          developing: Performs with some errors.
+          demonstrating: Performs with correct words, rhythm and actions.
+        - name: Composes
+          outcome: p7-mdd-03-c
+          evidence: The new song
+          further_practice: The song does not fit the occasion.
+          developing: The song fits but lacks call and response.
+          demonstrating: The song fits the harvest and uses call and response.
+
+  - code: p7-mdd-04
+    name: Drama
+    strand: Music, Dance and Drama
+    term: 1
+    periods: 2
+    pages: 28–30
+    competency: The learner creates and performs short dramas that communicate messages about everyday life.
+    subtopics:
+      - {code: p7-mdd-04-1, name: "Elements and performance of drama"}
+    outcomes:
+      - {code: p7-mdd-04-a, subtopic: p7-mdd-04-1, kinds: [k, u], text: "Identify the elements of drama such as plot, character, dialogue and setting."}
+      - {code: p7-mdd-04-b, subtopic: p7-mdd-04-1, kinds: [s, gs], text: "Write and perform a short drama with a clear message."}
+      - {code: p7-mdd-04-c, subtopic: p7-mdd-04-1, kinds: [s, v], text: "Speak and act with confidence and respect for the audience."}
+    activities:
+      - Watch a short play and identify its elements.
+      - Write a short script in groups.
+      - Perform for the class and get feedback.
+    assessment:
+      - Observe learners performing.
+      - Talk with learners about the message of their drama.
+      - Look at learners' scripts.
+    skills: [creativity, communication, cooperation]
+    values: [respect, creativity]
+    issues: [health, life-skills]
+    integration:
+      title: A drama on staying in school
+      situation: Some learners in your area drop out of school to work in the market. The school wants a short drama for parents' day to show why learners should stay in school.
+      support: The drama should last about five minutes.
+      tasks:
+        - Plan the drama, naming its plot, characters and setting.
+        - Write a short script with a clear message.
+        - Perform the drama for the class.
+      output: A plan, a script and a performance.
+      materials: Exercise book, pen and simple props.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-04-a, p7-mdd-04-b, p7-mdd-04-c]
+      skills: [creativity, communication, cooperation]
+      issues: [life-skills]
+      objective: Creates and performs a drama with a message for the community.
+      teacher_notes: Every learner should have a role.
+      criteria:
+        - name: Plans the drama
+          outcome: p7-mdd-04-a
+          evidence: The plan
+          further_practice: Leaves out the elements.
+          developing: Names some elements.
+          demonstrating: Names a clear plot, characters and setting.
+        - name: Writes and performs
+          outcome: p7-mdd-04-b
+          evidence: The script and performance
+          further_practice: The message is unclear.
+          developing: The message is clear with a weak performance.
+          demonstrating: The message is clear and well performed.
+        - name: Performs with confidence
+          outcome: p7-mdd-04-c
+          evidence: The performance
+          further_practice: Speaks too softly or forgets lines.
+          developing: Speaks clearly most of the time.
+          demonstrating: Speaks and acts clearly and confidently.
+
+  - code: p7-mdd-05
+    name: Song Study (Sheet Music)
+    strand: Music, Dance and Drama
+    term: 2
+    periods: 2
+    pages: 31–33
+    competency: The learner reads and interprets sheet music, including its signs and terms, to perform a song.
+    subtopics:
+      - {code: p7-mdd-05-1, name: "Reading sheet music"}
+    outcomes:
+      - {code: p7-mdd-05-a, subtopic: p7-mdd-05-1, kinds: [k], text: "Identify the signs and terms on sheet music such as clefs, key and time signatures, and dynamics."}
+      - {code: p7-mdd-05-b, subtopic: p7-mdd-05-1, kinds: [u, s], text: "Interpret the signs and terms when performing a song."}
+      - {code: p7-mdd-05-c, subtopic: p7-mdd-05-1, kinds: [s, gs], text: "Perform a song from sheet music in a group."}
+    activities:
+      - Label signs on a copy of sheet music.
+      - Sing a song following its dynamics.
+      - Perform a song from sheet music.
+    assessment:
+      - Observe learners as they follow sheet music.
+      - Talk with learners about what each sign means.
+      - Look at learners' labelled copies.
+    skills: [critical-thinking, cooperation]
+    values: [creativity]
+    issues: [mixed-abilities]
+    integration:
+      title: Preparing a choir piece
+      situation: The school choir has a new song on sheet music for a music festival, but most members cannot read the signs.
+      support: The song has a key signature, a time signature and loud and soft markings.
+      tasks:
+        - Label five signs and terms on the sheet music and say what each means.
+        - Mark where the choir should sing loudly and softly.
+        - Lead a group in performing the first verse following the signs.
+      output: A labelled copy, marked dynamics and a performance.
+      materials: Copy of sheet music, pencil.
+      minutes: 45
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-05-a, p7-mdd-05-b, p7-mdd-05-c]
+      skills: [critical-thinking, cooperation]
+      issues: [mixed-abilities]
+      objective: Interprets sheet music to prepare a choir performance.
+      teacher_notes: Choose a simple piece.
+      criteria:
+        - name: Identifies signs
+          outcome: p7-mdd-05-a
+          evidence: The labelled copy
+          further_practice: Labels few signs correctly.
+          developing: Labels most signs.
+          demonstrating: Labels five signs correctly with meanings.
+        - name: Interprets signs
+          outcome: p7-mdd-05-b
+          evidence: The marked dynamics
+          further_practice: Ignores the dynamics.
+          developing: Follows some markings.
+          demonstrating: Follows all markings correctly.
+        - name: Performs from sheet music
+          outcome: p7-mdd-05-c
+          evidence: The performance
+          further_practice: The performance does not follow the music.
+          developing: The performance follows it with errors.
+          demonstrating: The performance follows the music accurately.
+
+  - code: p7-mdd-06
+    name: Dance
+    strand: Music, Dance and Drama
+    term: 2
+    periods: 2
+    pages: 34–37
+    competency: The learner performs and creates dances using correct movements, formations and techniques.
+    subtopics:
+      - {code: p7-mdd-06-1, name: "Dance movements and formations"}
+    outcomes:
+      - {code: p7-mdd-06-a, subtopic: p7-mdd-06-1, kinds: [k, u], text: "Identify traditional dances of Uganda and their occasions and costumes."}
+      - {code: p7-mdd-06-b, subtopic: p7-mdd-06-1, kinds: [s], text: "Perform dance movements and formations correctly and safely."}
+      - {code: p7-mdd-06-c, subtopic: p7-mdd-06-1, kinds: [s, gs], text: "Create a short dance sequence in a group."}
+    activities:
+      - Watch and learn a traditional dance.
+      - Practise formations such as lines and circles.
+      - Create a dance sequence in groups.
+    assessment:
+      - Observe learners dancing.
+      - Talk with learners about dances and their occasions.
+      - Look at learners' plans of formations.
+    skills: [creativity, cooperation]
+    values: [patriotism, social-harmony]
+    issues: [mixed-abilities, citizenship]
+    integration:
+      title: A dance to welcome visitors
+      situation: The district education officer is visiting your school and the head teacher wants a short welcome dance.
+      support: The dance should last three minutes and include every learner in the group.
+      tasks:
+        - Name a traditional dance suitable for welcoming visitors and its costume.
+        - Plan the formations on paper.
+        - Create and perform the dance sequence with your group.
+      output: A named dance, a formation plan and a performance.
+      materials: Drums, costumes if available, paper and pencil.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-06-a, p7-mdd-06-b, p7-mdd-06-c]
+      skills: [creativity, cooperation]
+      issues: [mixed-abilities]
+      objective: Creates and performs a dance for a real occasion.
+      teacher_notes: Adapt movements for learners with disabilities.
+      criteria:
+        - name: Identifies a dance
+          outcome: p7-mdd-06-a
+          evidence: The named dance
+          further_practice: Names an unsuitable dance.
+          developing: Names a dance without its costume.
+          demonstrating: Names a suitable dance and its costume.
+        - name: Performs movements
+          outcome: p7-mdd-06-b
+          evidence: The performance
+          further_practice: Movements are incorrect.
+          developing: Movements are mostly correct.
+          demonstrating: Movements and formations are correct and safe.
+        - name: Creates a sequence
+          outcome: p7-mdd-06-c
+          evidence: The formation plan
+          further_practice: No clear sequence.
+          developing: A sequence that leaves some learners out.
+          demonstrating: A clear sequence that includes everyone.
+
+  - code: p7-mdd-07
+    name: African Traditional Music Instruments
+    strand: Music, Dance and Drama
+    term: 2
+    periods: 3
+    pages: 38–40
+    competency: The learner classifies, makes and plays African traditional instruments and explains their uses.
+    subtopics:
+      - {code: p7-mdd-07-1, name: "Classes and uses of traditional instruments"}
+    outcomes:
+      - {code: p7-mdd-07-a, subtopic: p7-mdd-07-1, kinds: [k, u], text: "Classify traditional instruments as drums, string, wind and shaken or struck instruments."}
+      - {code: p7-mdd-07-b, subtopic: p7-mdd-07-1, kinds: [s], text: "Make a simple traditional instrument from local materials."}
+      - {code: p7-mdd-07-c, subtopic: p7-mdd-07-1, kinds: [s, gs], text: "Play a traditional instrument to accompany a song."}
+    activities:
+      - Sort pictures of instruments into classes.
+      - Make a shaker or simple drum.
+      - Accompany a song with instruments.
+    assessment:
+      - Observe learners making and playing instruments.
+      - Talk with learners about how each instrument makes sound.
+      - Look at learners' classification tables.
+    skills: [creativity, critical-thinking]
+    values: [patriotism, hard-work]
+    issues: [environment]
+    integration:
+      title: Instruments for a school band
+      situation: The school wants a traditional band but has no money to buy instruments.
+      support: Local materials such as gourds, seeds, skins and bamboo are available.
+      tasks:
+        - Classify five traditional instruments.
+        - Make one instrument from local materials.
+        - Play it to accompany a song.
+      output: A classification, a made instrument and a performance.
+      materials: Local materials, tools with supervision.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-07-a, p7-mdd-07-b, p7-mdd-07-c]
+      skills: [creativity, critical-thinking]
+      issues: [environment]
+      objective: Makes and plays a traditional instrument from local materials.
+      teacher_notes: Supervise the use of cutting tools.
+      criteria:
+        - name: Classifies instruments
+          outcome: p7-mdd-07-a
+          evidence: The classification
+          further_practice: Classifies wrongly.
+          developing: Classifies most correctly.
+          demonstrating: Classifies all five correctly.
+        - name: Makes an instrument
+          outcome: p7-mdd-07-b
+          evidence: The instrument
+          further_practice: The instrument does not sound.
+          developing: The instrument sounds but is poorly made.
+          demonstrating: The instrument is well made and sounds clearly.
+        - name: Plays an instrument
+          outcome: p7-mdd-07-c
+          evidence: The performance
+          further_practice: Plays out of time.
+          developing: Plays mostly in time.
+          demonstrating: Plays in time and supports the song.
+
+  - code: p7-mdd-08
+    name: Singing and Composing
+    strand: Music, Dance and Drama
+    term: 3
+    periods: 3
+    pages: 41–46
+    competency: The learner composes and writes short melodies and sings them.
+    subtopics:
+      - {code: p7-mdd-08-1, name: "Melody writing"}
+    outcomes:
+      - {code: p7-mdd-08-a, subtopic: p7-mdd-08-1, kinds: [u], text: "Explain how a melody is built from phrases, steps and leaps."}
+      - {code: p7-mdd-08-b, subtopic: p7-mdd-08-1, kinds: [s, gs], text: "Compose and write a short melody in sol-fa for given words."}
+      - {code: p7-mdd-08-c, subtopic: p7-mdd-08-1, kinds: [s], text: "Sing their own melody in tune."}
+    activities:
+      - Study how a familiar melody moves.
+      - Compose a melody for a short poem.
+      - Sing and record melodies.
+    assessment:
+      - Observe learners singing their melodies.
+      - Talk with learners about how they chose their notes.
+      - Look at learners' written melodies.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: A jingle for the school canteen
+      situation: The school canteen wants a short jingle to encourage learners to wash their hands before eating.
+      support: The jingle should be four lines long.
+      tasks:
+        - Write four lines of words.
+        - Compose and write a melody in sol-fa for the words.
+        - Sing the jingle in tune.
+      output: Words, a written melody and a sung jingle.
+      materials: Exercise book and pen.
+      minutes: 45
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-08-b, p7-mdd-08-c]
+      skills: [creativity, communication]
+      issues: [health]
+      objective: Composes and sings a melody with a health message.
+      teacher_notes: Let learners record their jingle if possible.
+      criteria:
+        - name: Composes a melody
+          outcome: p7-mdd-08-b
+          evidence: The written melody
+          further_practice: The melody does not fit the words.
+          developing: The melody fits with some awkward notes.
+          demonstrating: The melody fits the words and is written correctly.
+        - name: Sings in tune
+          outcome: p7-mdd-08-c
+          evidence: The sung jingle
+          further_practice: Sings out of tune.
+          developing: Sings mostly in tune.
+          demonstrating: Sings the melody in tune.
+
+  - code: p7-mdd-09
+    name: Singing and Accents
+    strand: Music, Dance and Drama
+    term: 3
+    periods: 2
+    pages: 47–49
+    competency: The learner keeps time and places stress correctly when singing and playing.
+    subtopics:
+      - {code: p7-mdd-09-1, name: "Accents and time-keeping"}
+    outcomes:
+      - {code: p7-mdd-09-a, subtopic: p7-mdd-09-1, kinds: [k, u], text: "Explain accents and bar lines and how they show the strong beats in music."}
+      - {code: p7-mdd-09-b, subtopic: p7-mdd-09-1, kinds: [s], text: "Sing and play with correct accents in duple, triple and quadruple time."}
+    activities:
+      - Conduct songs in two, three and four beats.
+      - Clap songs stressing the strong beats.
+      - Mark accents on a song.
+    assessment:
+      - Observe learners conducting and clapping.
+      - Talk with learners about strong and weak beats.
+      - Look at learners' marked songs.
+    skills: [critical-thinking, cooperation]
+    values: [creativity]
+    issues: [mixed-abilities]
+    integration:
+      title: Conducting the choir
+      situation: The choir conductor is absent and the choir must practise three songs in different times.
+      support: The songs are in two, three and four beats.
+      tasks:
+        - Mark the accents and bar lines on one song.
+        - Conduct each song showing the strong beats.
+      output: A marked song and conducted performances.
+      materials: Song copies and pencil.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-09-a, p7-mdd-09-b]
+      skills: [critical-thinking, cooperation]
+      issues: [mixed-abilities]
+      objective: Uses accents and time to lead a choir.
+      teacher_notes: Use simple songs the choir knows.
+      criteria:
+        - name: Marks accents
+          outcome: p7-mdd-09-a
+          evidence: The marked song
+          further_practice: Marks accents wrongly.
+          developing: Marks most accents correctly.
+          demonstrating: Marks accents and bar lines correctly.
+        - name: Keeps time
+          outcome: p7-mdd-09-b
+          evidence: The conducting
+          further_practice: Loses time often.
+          developing: Keeps time in one or two songs.
+          demonstrating: Keeps time and shows strong beats in all three.
+
+  - code: p7-mdd-10
+    name: Performing the Arts
+    strand: Music, Dance and Drama
+    term: 3
+    periods: 2
+    pages: 50–62
+    competency: The learner plans and performs music, dance and drama for an audience and describes careers in the performing arts.
+    subtopics:
+      - {code: p7-mdd-10-1, name: "Planning and performing a programme"}
+    outcomes:
+      - {code: p7-mdd-10-a, subtopic: p7-mdd-10-1, kinds: [s, gs], text: "Plan a programme of music, dance and drama for an occasion."}
+      - {code: p7-mdd-10-b, subtopic: p7-mdd-10-1, kinds: [s, v], text: "Perform confidently with others before an audience."}
+      - {code: p7-mdd-10-c, subtopic: p7-mdd-10-1, kinds: [k, u], text: "Describe careers in the performing arts and how they contribute to society."}
+    activities:
+      - Plan a concert programme in groups.
+      - Rehearse and perform for the school.
+      - Find out about musicians, dancers and actors in Uganda.
+    assessment:
+      - Observe learners rehearsing and performing.
+      - Talk with learners about careers in the arts.
+      - Look at learners' programmes.
+    skills: [creativity, cooperation, communication]
+    values: [creativity, hard-work]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: The P7 farewell concert
+      situation: P7 is holding a farewell concert for parents and teachers. The class must plan and perform it.
+      support: The concert lasts 30 minutes.
+      tasks:
+        - Plan a 30-minute programme with music, dance and drama items.
+        - Perform your item with your group.
+        - Write a short note on a career in the performing arts that interests you.
+      output: A programme, a performance and a career note.
+      materials: Instruments, costumes and props available.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p7-mdd-10-a, p7-mdd-10-b, p7-mdd-10-c]
+      skills: [creativity, cooperation]
+      issues: [socio-economic]
+      objective: Plans and performs a concert and explores careers in the arts.
+      teacher_notes: Every learner should take part in at least one item.
+      criteria:
+        - name: Plans a programme
+          outcome: p7-mdd-10-a
+          evidence: The programme
+          further_practice: The programme does not fit the time.
+          developing: The programme fits but lacks variety.
+          demonstrating: The programme fits the time with varied items.
+        - name: Performs with others
+          outcome: p7-mdd-10-b
+          evidence: The performance
+          further_practice: Performs without confidence.
+          developing: Performs well with some slips.
+          demonstrating: Performs confidently with the group.
+        - name: Describes a career
+          outcome: p7-mdd-10-c
+          evidence: The career note
+          further_practice: Names no real career.
+          developing: Names a career without its contribution.
+          demonstrating: Describes a career and how it contributes to society.
+
+  # CAPE 2: Physical Education
+  - code: p7-pe-01
+    name: Athletics
+    strand: Physical Education
+    term: 1
+    periods: 20
+    pages: 81–84
+    competency: The learner performs track and field events with correct techniques, applies the rules in competitions and keeps themselves and others safe.
+    subtopics:
+      - {code: p7-pe-01-1, name: "Track events"}
+      - {code: p7-pe-01-2, name: "Field events and competitions"}
+    outcomes:
+      - {code: p7-pe-01-a, subtopic: p7-pe-01-1, kinds: [s], text: "Perform sprint starts, relay baton changes and middle-distance running with correct technique."}
+      - {code: p7-pe-01-b, subtopic: p7-pe-01-2, kinds: [s], text: "Perform jumps and throws with correct technique."}
+      - {code: p7-pe-01-c, subtopic: p7-pe-01-2, kinds: [k, u, gs], text: "Apply the rules of athletics and safety measures during competitions."}
+    activities:
+      - Practise starts and baton changes.
+      - Practise the long jump and the shot put.
+      - Organise mini-competitions with officials.
+    assessment:
+      - Observe learners' techniques during practice and competition.
+      - Talk with learners about rules and safety.
+      - Look at learners' records of their performance.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [health, mixed-abilities]
+    integration:
+      title: Organising the class sports day
+      situation: Your class is organising a sports day for P4 to P6. There are not enough teachers to officiate and some learners get hurt every year.
+      support: The field has a 100 m track and a sand pit.
+      tasks:
+        - Demonstrate correct technique in one track and one field event.
+        - Write the rules for a relay race and the long jump.
+        - Write five safety measures for the day.
+      output: Two demonstrations, written rules and safety measures.
+      materials: Baton, tape measure, whistle and exercise book.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-01-a, p7-pe-01-b, p7-pe-01-c]
+      skills: [cooperation, critical-thinking]
+      issues: [health, mixed-abilities]
+      objective: Applies athletics techniques, rules and safety to organise a sports day.
+      teacher_notes: Assess technique, never speed or distance alone; adapt for learners with disabilities.
+      criteria:
+        - name: Track technique
+          outcome: p7-pe-01-a
+          evidence: The track demonstration
+          further_practice: Technique has major errors.
+          developing: Technique is mostly correct.
+          demonstrating: Technique is correct and controlled.
+        - name: Field technique
+          outcome: p7-pe-01-b
+          evidence: The field demonstration
+          further_practice: Technique has major errors.
+          developing: Technique is mostly correct.
+          demonstrating: Technique is correct and controlled.
+        - name: Rules and safety
+          outcome: p7-pe-01-c
+          evidence: The rules and safety measures
+          further_practice: Rules are wrong and safety is missing.
+          developing: Some correct rules and safety measures.
+          demonstrating: Correct rules and five practical safety measures.
+
+  - code: p7-pe-02
+    name: Educational Gymnastics
+    strand: Physical Education
+    term: 1
+    periods: 8
+    pages: 85–87
+    competency: The learner creates and performs gymnastic sequences with control, confidence and awareness of space and safety.
+    subtopics:
+      - {code: p7-pe-02-1, name: "Balances, rolls and creative use of space"}
+    outcomes:
+      - {code: p7-pe-02-a, subtopic: p7-pe-02-1, kinds: [s], text: "Perform balances, rolls and jumps with control."}
+      - {code: p7-pe-02-b, subtopic: p7-pe-02-1, kinds: [s, gs], text: "Create and perform a sequence that uses space creatively."}
+      - {code: p7-pe-02-c, subtopic: p7-pe-02-1, kinds: [u, v], text: "Explain and follow safety rules in gymnastics."}
+    activities:
+      - Practise balances and rolls on mats or grass.
+      - Link movements into a sequence.
+      - Perform sequences for the class.
+    assessment:
+      - Observe learners' control and creativity.
+      - Talk with learners about safe landing.
+      - Look at learners' sequence plans.
+    skills: [creativity, cooperation]
+    values: [creativity, respect]
+    issues: [health, mixed-abilities]
+    integration:
+      title: A gymnastics display for open day
+      situation: The school wants a short gymnastics display for open day using only grass and a few mats.
+      support: Each group performs for one minute.
+      tasks:
+        - Plan a sequence of at least five linked movements.
+        - Perform the sequence with control.
+        - Write three safety rules for the display.
+      output: A plan, a performance and safety rules.
+      materials: Mats or grass, paper and pencil.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-02-a, p7-pe-02-b, p7-pe-02-c]
+      skills: [creativity, cooperation]
+      issues: [health]
+      objective: Creates and performs a safe gymnastics sequence.
+      teacher_notes: Spot learners on rolls.
+      criteria:
+        - name: Performs with control
+          outcome: p7-pe-02-a
+          evidence: The performance
+          further_practice: Movements are uncontrolled.
+          developing: Most movements are controlled.
+          demonstrating: All movements are controlled.
+        - name: Creates a sequence
+          outcome: p7-pe-02-b
+          evidence: The plan
+          further_practice: Movements are not linked.
+          developing: Movements are linked with gaps.
+          demonstrating: Five movements are linked smoothly and use space well.
+        - name: Follows safety rules
+          outcome: p7-pe-02-c
+          evidence: The safety rules
+          further_practice: Gives unsafe rules.
+          developing: Gives some safe rules.
+          demonstrating: Gives three correct rules and follows them.
+
+  - code: p7-pe-03
+    name: Mini-Cricket (alternative to Swimming)
+    strand: Physical Education
+    term: 1
+    periods: 8
+    pages: 88–91
+    competency: The learner plays mini-cricket with correct batting, bowling and fielding skills and applies its rules. A school teaches either this topic or Swimming.
+    subtopics:
+      - {code: p7-pe-03-1, name: "Batting, bowling and fielding"}
+    outcomes:
+      - {code: p7-pe-03-a, subtopic: p7-pe-03-1, kinds: [s], text: "Bat, bowl and field with correct technique."}
+      - {code: p7-pe-03-b, subtopic: p7-pe-03-1, kinds: [k, u, gs], text: "Apply the basic rules of mini-cricket in a game."}
+    activities:
+      - Practise batting and bowling in pairs.
+      - Practise catching and throwing in fielding drills.
+      - Play mini-games with rules.
+    assessment:
+      - Observe learners' skills in drills and games.
+      - Talk with learners about the rules.
+      - Look at learners' score sheets.
+    skills: [cooperation, critical-thinking]
+    values: [integrity, respect]
+    issues: [health]
+    integration:
+      title: A mini-cricket match against a neighbouring school
+      situation: A neighbouring school has invited your class to a mini-cricket match, but some players do not know the rules.
+      support: The match lasts six overs a side.
+      tasks:
+        - Demonstrate batting, bowling and fielding.
+        - Explain five rules of mini-cricket to the new players.
+      output: Three demonstrations and five rules.
+      materials: Bat, ball, stumps and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-03-a, p7-pe-03-b]
+      skills: [cooperation, communication]
+      issues: [health]
+      objective: Prepares a team for a mini-cricket match.
+      teacher_notes: Schools offering Swimming use that topic instead.
+      criteria:
+        - name: Shows skills
+          outcome: p7-pe-03-a
+          evidence: The demonstrations
+          further_practice: Skills have major errors.
+          developing: Most skills are correct.
+          demonstrating: All three skills are correct.
+        - name: Explains rules
+          outcome: p7-pe-03-b
+          evidence: The five rules
+          further_practice: Rules are wrong.
+          developing: Some rules are correct.
+          demonstrating: Five rules are correct and clearly explained.
+
+  - code: p7-pe-04
+    name: Swimming (alternative to Mini-Cricket)
+    strand: Physical Education
+    term: 1
+    periods: 8
+    pages: 92–95
+    competency: The learner swims basic strokes with confidence and applies water safety and basic rescue. A school with safe facilities teaches either this topic or Mini-Cricket.
+    subtopics:
+      - {code: p7-pe-04-1, name: "Water confidence, strokes and safety"}
+    outcomes:
+      - {code: p7-pe-04-a, subtopic: p7-pe-04-1, kinds: [s], text: "Swim basic strokes such as the front crawl and breaststroke with correct technique."}
+      - {code: p7-pe-04-b, subtopic: p7-pe-04-1, kinds: [k, u, gs], text: "Explain and apply water safety rules and basic rescue methods."}
+    activities:
+      - Practise floating and gliding.
+      - Practise strokes in shallow water.
+      - Practise reach-and-throw rescues from the side.
+    assessment:
+      - Observe learners' strokes and water confidence.
+      - Talk with learners about water safety.
+      - Look at learners' written safety rules.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Staying safe near the lake
+      situation: Children in your community swim in the lake without supervision and one nearly drowned last month.
+      support: The school has access to a supervised pool.
+      tasks:
+        - Demonstrate one swimming stroke.
+        - Demonstrate a reach-and-throw rescue from the side.
+        - Write five water safety rules for children in the community.
+      output: Two demonstrations and five safety rules.
+      materials: Supervised pool, float or rope.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-04-a, p7-pe-04-b]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: Uses swimming and safety skills to protect others near water.
+      teacher_notes: Only with a qualified instructor and life savers present. Schools offering Mini-Cricket use that topic instead.
+      criteria:
+        - name: Swims a stroke
+          outcome: p7-pe-04-a
+          evidence: The stroke demonstration
+          further_practice: Cannot swim the stroke.
+          developing: Swims the stroke with errors.
+          demonstrating: Swims the stroke with correct technique.
+        - name: Applies water safety
+          outcome: p7-pe-04-b
+          evidence: The rescue and safety rules
+          further_practice: Rescue is unsafe and rules are missing.
+          developing: Rescue or rules are correct.
+          demonstrating: Rescue is safe and five rules are correct.
+
+  - code: p7-pe-05
+    name: Football
+    strand: Physical Education
+    term: 2
+    periods: 17
+    pages: 97–100
+    competency: The learner plays football with correct kicking, shooting, goalkeeping, attacking and defending skills and fair play.
+    subtopics:
+      - {code: p7-pe-05-1, name: "Skills and techniques"}
+      - {code: p7-pe-05-2, name: "Attacking, defending and rules"}
+    outcomes:
+      - {code: p7-pe-05-a, subtopic: p7-pe-05-1, kinds: [s], text: "Kick, pass, shoot and keep goal with correct technique."}
+      - {code: p7-pe-05-b, subtopic: p7-pe-05-2, kinds: [u, s, gs], text: "Use simple attacking and defending tactics in a team."}
+      - {code: p7-pe-05-c, subtopic: p7-pe-05-2, kinds: [k, v], text: "Apply the rules of football and play fairly."}
+    activities:
+      - Practise passing and shooting drills.
+      - Practise goalkeeping.
+      - Play small-sided games with tactics.
+    assessment:
+      - Observe learners in drills and games.
+      - Talk with learners about tactics and fair play.
+      - Look at learners' match notes.
+    skills: [cooperation, critical-thinking]
+    values: [integrity, respect]
+    issues: [health, mixed-abilities]
+    integration:
+      title: Coaching the P5 team
+      situation: The P5 football team keeps losing because players crowd the ball and do not defend. You have been asked to coach them for a week.
+      support: Training is 30 minutes a day.
+      tasks:
+        - Demonstrate passing, shooting and goalkeeping.
+        - Plan a training session on attacking and defending.
+        - Explain three rules and one example of fair play.
+      output: Demonstrations, a training plan and an explanation.
+      materials: Balls, cones, whistle and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-05-a, p7-pe-05-b, p7-pe-05-c]
+      skills: [cooperation, communication]
+      issues: [mixed-abilities]
+      objective: Uses football skills and tactics to coach younger learners.
+      teacher_notes: Include girls and boys.
+      criteria:
+        - name: Shows skills
+          outcome: p7-pe-05-a
+          evidence: The demonstrations
+          further_practice: Skills have major errors.
+          developing: Most skills are correct.
+          demonstrating: All skills are correct.
+        - name: Plans tactics
+          outcome: p7-pe-05-b
+          evidence: The training plan
+          further_practice: The plan has no tactics.
+          developing: The plan covers attack or defence.
+          demonstrating: The plan covers attack and defence clearly.
+        - name: Applies rules
+          outcome: p7-pe-05-c
+          evidence: The explanation
+          further_practice: Rules are wrong.
+          developing: Some rules are correct.
+          demonstrating: Three rules and fair play are explained correctly.
+
+  - code: p7-pe-06
+    name: Netball
+    strand: Physical Education
+    term: 2
+    periods: 19
+    pages: 101–104
+    competency: The learner plays netball with combined passing, shooting and footwork skills and applies its rules.
+    subtopics:
+      - {code: p7-pe-06-1, name: "Combined skills"}
+      - {code: p7-pe-06-2, name: "Positions and rules"}
+    outcomes:
+      - {code: p7-pe-06-a, subtopic: p7-pe-06-1, kinds: [s], text: "Pass, catch, shoot and use footwork correctly."}
+      - {code: p7-pe-06-b, subtopic: p7-pe-06-2, kinds: [k, u, gs], text: "Explain playing positions and apply the rules of netball."}
+    activities:
+      - Practise passing and footwork drills.
+      - Practise shooting.
+      - Play mini-games in positions.
+    assessment:
+      - Observe learners in drills and games.
+      - Talk with learners about positions and rules.
+      - Look at learners' position charts.
+    skills: [cooperation, critical-thinking]
+    values: [respect, integrity]
+    issues: [health, mixed-abilities]
+    integration:
+      title: An inter-house netball tournament
+      situation: The school is holding an inter-house netball tournament and needs players who know their positions and umpires who know the rules.
+      support: Each house fields a team of seven.
+      tasks:
+        - Demonstrate passing, shooting and footwork.
+        - Draw the court and mark where each position may play.
+        - Explain five rules an umpire must enforce.
+      output: Demonstrations, a court diagram and five rules.
+      materials: Ball, court and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-06-a, p7-pe-06-b]
+      skills: [cooperation, critical-thinking]
+      issues: [mixed-abilities]
+      objective: Applies netball skills and rules to a school tournament.
+      teacher_notes: Include boys and girls.
+      criteria:
+        - name: Shows skills
+          outcome: p7-pe-06-a
+          evidence: The demonstrations
+          further_practice: Skills have major errors.
+          developing: Most skills are correct.
+          demonstrating: All skills are correct.
+        - name: Knows positions and rules
+          outcome: p7-pe-06-b
+          evidence: The diagram and rules
+          further_practice: Positions and rules are wrong.
+          developing: Some are correct.
+          demonstrating: All positions and five rules are correct.
+
+  - code: p7-pe-07
+    name: Volleyball
+    strand: Physical Education
+    term: 3
+    periods: 18
+    pages: 106–109
+    competency: The learner plays volleyball with correct serving, passing, setting and spiking and applies its rules.
+    subtopics:
+      - {code: p7-pe-07-1, name: "Serving, passing, setting and spiking"}
+    outcomes:
+      - {code: p7-pe-07-a, subtopic: p7-pe-07-1, kinds: [s], text: "Serve, dig, set and spike with correct technique."}
+      - {code: p7-pe-07-b, subtopic: p7-pe-07-1, kinds: [k, u, gs], text: "Apply the rules and rotation of volleyball in a game."}
+    activities:
+      - Practise serving and digging in pairs.
+      - Practise setting and spiking at the net.
+      - Play games with rotation.
+    assessment:
+      - Observe learners in drills and games.
+      - Talk with learners about rotation and rules.
+      - Look at learners' score sheets.
+    skills: [cooperation, critical-thinking]
+    values: [respect, integrity]
+    issues: [health]
+    integration:
+      title: Starting a volleyball club
+      situation: Your school has a new volleyball net but nobody knows how to play properly. P7 is starting a club.
+      support: The club meets twice a week.
+      tasks:
+        - Demonstrate the serve, dig and set.
+        - Explain rotation and five rules for new members.
+      output: Demonstrations and an explanation.
+      materials: Ball, net and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-07-a, p7-pe-07-b]
+      skills: [cooperation, communication]
+      issues: [health]
+      objective: Uses volleyball skills and rules to start a school club.
+      teacher_notes: Lower the net for beginners.
+      criteria:
+        - name: Shows skills
+          outcome: p7-pe-07-a
+          evidence: The demonstrations
+          further_practice: Skills have major errors.
+          developing: Most skills are correct.
+          demonstrating: All skills are correct.
+        - name: Explains rules
+          outcome: p7-pe-07-b
+          evidence: The explanation
+          further_practice: Rules are wrong.
+          developing: Some rules are correct.
+          demonstrating: Rotation and five rules are correct.
+
+  - code: p7-pe-08
+    name: Handball
+    strand: Physical Education
+    term: 3
+    periods: 18
+    pages: 110–116
+    competency: The learner plays handball with correct passing, dribbling, shooting and goalkeeping and applies its rules.
+    subtopics:
+      - {code: p7-pe-08-1, name: "Skills and rules"}
+    outcomes:
+      - {code: p7-pe-08-a, subtopic: p7-pe-08-1, kinds: [s], text: "Pass, dribble, shoot and keep goal with correct technique."}
+      - {code: p7-pe-08-b, subtopic: p7-pe-08-1, kinds: [k, u, gs], text: "Apply the rules of handball and simple team tactics."}
+    activities:
+      - Practise passing and dribbling drills.
+      - Practise jump shots.
+      - Play mini-games.
+    assessment:
+      - Observe learners in drills and games.
+      - Talk with learners about rules and tactics.
+      - Look at learners' match notes.
+    skills: [cooperation, critical-thinking]
+    values: [respect, integrity]
+    issues: [health]
+    integration:
+      title: Refereeing the handball final
+      situation: The inter-class handball final needs referees and the teams need help with tactics.
+      support: The final is played on the school pitch.
+      tasks:
+        - Demonstrate passing, dribbling and shooting.
+        - Explain five rules a referee must enforce and one team tactic.
+      output: Demonstrations and an explanation.
+      materials: Ball, goals and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p7-pe-08-a, p7-pe-08-b]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: Applies handball skills and rules to a real match.
+      teacher_notes: Rotate referees so all learners take part.
+      criteria:
+        - name: Shows skills
+          outcome: p7-pe-08-a
+          evidence: The demonstrations
+          further_practice: Skills have major errors.
+          developing: Most skills are correct.
+          demonstrating: All skills are correct.
+        - name: Explains rules and tactics
+          outcome: p7-pe-08-b
+          evidence: The explanation
+          further_practice: Rules are wrong.
+          developing: Some rules are correct.
+          demonstrating: Five rules and a tactic are correct.
+
+  # CAPE 3: Art and Technology
+  - code: p7-art-01
+    name: Making Batik
+    strand: Art and Technology
+    term: 1
+    periods: 6
+    pages: 124–129
+    competency: The learner decorates fabric using the batik process safely.
+    subtopics:
+      - {code: p7-art-01-1, name: "Fabric decoration by batik"}
+    outcomes:
+      - {code: p7-art-01-a, subtopic: p7-art-01-1, kinds: [k, u], text: "Describe the materials and steps of the batik process."}
+      - {code: p7-art-01-b, subtopic: p7-art-01-1, kinds: [s, gs], text: "Design and make a batik with at least two colours."}
+      - {code: p7-art-01-c, subtopic: p7-art-01-1, kinds: [u, v], text: "Follow safety rules when working with hot wax and dyes."}
+    activities:
+      - Study samples of batik.
+      - Draw a design for the fabric.
+      - Wax, dye and finish a batik in groups.
+    assessment:
+      - Observe learners working safely.
+      - Talk with learners about the steps.
+      - Look at the finished batik.
+    skills: [creativity, cooperation]
+    values: [creativity, hard-work]
+    issues: [health, socio-economic]
+    integration:
+      title: Batik for the school shop
+      situation: The school shop wants batik table mats to sell at the open day.
+      support: The shop provides cotton cloth, wax and two dyes.
+      tasks:
+        - Describe the steps of making batik.
+        - Design and make one batik table mat in two colours.
+        - Write three safety rules for the workroom.
+      output: Steps, a table mat and safety rules.
+      materials: Cotton cloth, wax, dyes, brushes and a heat source.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [p7-art-01-a, p7-art-01-b, p7-art-01-c]
+      skills: [creativity, cooperation]
+      issues: [health, socio-economic]
+      objective: Makes a saleable batik product safely.
+      teacher_notes: Supervise hot wax at all times.
+      criteria:
+        - name: Describes the process
+          outcome: p7-art-01-a
+          evidence: The steps
+          further_practice: Steps are wrong or missing.
+          developing: Most steps are correct.
+          demonstrating: All steps are correct and in order.
+        - name: Makes a batik
+          outcome: p7-art-01-b
+          evidence: The table mat
+          further_practice: The design is unclear.
+          developing: The design is clear with uneven dyeing.
+          demonstrating: The design is clear with two clean colours.
+        - name: Works safely
+          outcome: p7-art-01-c
+          evidence: The safety rules and observed work
+          further_practice: Works unsafely.
+          developing: Gives some rules.
+          demonstrating: Gives three rules and works safely.
+
+  - code: p7-art-02
+    name: Making a School Bag or Money Purse
+    strand: Art and Technology
+    term: 1
+    periods: 6
+    pages: 130–134
+    competency: The learner designs and sews a school bag or money purse using various stitches and costs and prices it.
+    subtopics:
+      - {code: p7-art-02-1, name: "Designing, sewing, costing and pricing"}
+    outcomes:
+      - {code: p7-art-02-a, subtopic: p7-art-02-1, kinds: [s], text: "Make a school bag or money purse using running, back and hemming stitches."}
+      - {code: p7-art-02-b, subtopic: p7-art-02-1, kinds: [s, gs], text: "Cost the materials and set a fair price for the article."}
+    activities:
+      - Practise stitches on scrap cloth.
+      - Cut and sew the article.
+      - Work out the cost and price.
+    assessment:
+      - Observe learners sewing.
+      - Talk with learners about how they set prices.
+      - Look at the finished article and costing.
+    skills: [creativity, mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [socio-economic]
+    integration:
+      title: A purse to sell at the market
+      situation: Your family wants to earn extra money by selling purses at the weekly market.
+      support: A metre of cloth costs 6,000 shillings and makes four purses; thread and buttons cost 1,000 shillings per purse.
+      tasks:
+        - Sew one money purse using at least two stitches.
+        - Work out the cost of making one purse.
+        - Set a price that makes a fair profit and explain it.
+      output: A purse, a costing and a price.
+      materials: Cloth, needles, thread, buttons and scissors.
+      minutes: 120
+      evidence: [observations, data_calculations]
+      outcomes: [p7-art-02-a, p7-art-02-b]
+      skills: [creativity, mathematics-ict]
+      issues: [socio-economic]
+      objective: Makes and prices a product for sale.
+      teacher_notes: Supervise scissors and needles.
+      criteria:
+        - name: Sews the article
+          outcome: p7-art-02-a
+          evidence: The purse
+          further_practice: Stitches are loose and uneven.
+          developing: Stitches are mostly neat.
+          demonstrating: Two stitches are neat and strong.
+        - name: Costs and prices
+          outcome: p7-art-02-b
+          evidence: The costing and price
+          further_practice: The cost is wrong.
+          developing: The cost is right with a weak price.
+          demonstrating: The cost is right and the price gives a fair profit.
+
+  - code: p7-art-03
+    name: Making Posters
+    strand: Art and Technology
+    term: 1
+    periods: 9
+    pages: 135–139
+    competency: The learner designs and makes posters that communicate a message clearly using lettering, layout, colour and pictures.
+    subtopics:
+      - {code: p7-art-03-1, name: "Poster design and printing"}
+    outcomes:
+      - {code: p7-art-03-a, subtopic: p7-art-03-1, kinds: [k, u], text: "Identify the qualities of a good poster: a clear message, lettering, layout and colour."}
+      - {code: p7-art-03-b, subtopic: p7-art-03-1, kinds: [s, gs], text: "Design and make a poster that communicates a message to a chosen audience."}
+    activities:
+      - Study posters in the community and say what works.
+      - Practise block lettering.
+      - Design and make a poster.
+    assessment:
+      - Observe learners designing.
+      - Talk with learners about their audience and message.
+      - Look at the finished posters.
+    skills: [creativity, communication]
+    values: [creativity]
+    issues: [health, environment]
+    integration:
+      title: A poster against malaria
+      situation: The health centre wants posters encouraging families to sleep under mosquito nets.
+      support: The posters will be put up at the market and church.
+      tasks:
+        - List four qualities of a good poster.
+        - Design and make a poster with a clear message for families.
+      output: A list and a poster.
+      materials: Manila paper, pencils, paints and markers.
+      minutes: 90
+      evidence: [observations, written_report]
+      outcomes: [p7-art-03-a, p7-art-03-b]
+      skills: [creativity, communication]
+      issues: [health]
+      objective: Makes a poster with a health message for the community.
+      teacher_notes: Encourage short messages and large lettering.
+      criteria:
+        - name: Knows poster qualities
+          outcome: p7-art-03-a
+          evidence: The list
+          further_practice: Lists few qualities.
+          developing: Lists some qualities.
+          demonstrating: Lists four correct qualities.
+        - name: Makes the poster
+          outcome: p7-art-03-b
+          evidence: The poster
+          further_practice: The message is unclear.
+          developing: The message is clear with weak layout.
+          demonstrating: The message, lettering and layout are clear and attractive.
+
+  - code: p7-art-04
+    name: Making Banners
+    strand: Art and Technology
+    term: 1
+    periods: 9
+    pages: 140–144
+    competency: The learner designs and makes banners for occasions using suitable materials, lettering and decoration.
+    subtopics:
+      - {code: p7-art-04-1, name: "Banner design and making"}
+    outcomes:
+      - {code: p7-art-04-a, subtopic: p7-art-04-1, kinds: [k, u], text: "Explain how banners differ from posters and the occasions they are used for."}
+      - {code: p7-art-04-b, subtopic: p7-art-04-1, kinds: [s, gs], text: "Design and make a banner for an occasion."}
+    activities:
+      - Compare banners and posters.
+      - Plan the lettering and decoration.
+      - Make a banner from cloth or paper.
+    assessment:
+      - Observe learners making banners.
+      - Talk with learners about choosing materials.
+      - Look at the finished banners.
+    skills: [creativity, critical-thinking]
+    values: [creativity, patriotism]
+    issues: [citizenship]
+    integration:
+      title: A banner for sports day
+      situation: Your house needs a banner for the school sports day that can be reused every year.
+      support: The house has cloth, paint and two poles.
+      tasks:
+        - Explain two differences between a banner and a poster.
+        - Design and make the house banner.
+      output: An explanation and a banner.
+      materials: Cloth, paint, brushes and poles.
+      minutes: 90
+      evidence: [observations, written_report]
+      outcomes: [p7-art-04-a, p7-art-04-b]
+      skills: [creativity, cooperation]
+      issues: [citizenship]
+      objective: Makes a durable banner for a school occasion.
+      teacher_notes: Groups may share the making; each learner explains their part.
+      criteria:
+        - name: Explains banners
+          outcome: p7-art-04-a
+          evidence: The explanation
+          further_practice: Gives no real difference.
+          developing: Gives one difference.
+          demonstrating: Gives two clear differences.
+        - name: Makes the banner
+          outcome: p7-art-04-b
+          evidence: The banner
+          further_practice: The banner is hard to read.
+          developing: The banner is readable with weak decoration.
+          demonstrating: The banner is readable, decorated and durable.
+
+  - code: p7-art-05
+    name: Drawing Natural Things
+    strand: Art and Technology
+    term: 2
+    periods: 27
+    pages: 146–151
+    competency: The learner observes, draws and paints natural objects and scenery showing size, shape, colour, tone and texture.
+    subtopics:
+      - {code: p7-art-05-1, name: "Observation drawing and painting of natural objects"}
+    outcomes:
+      - {code: p7-art-05-a, subtopic: p7-art-05-1, kinds: [s], text: "Draw natural objects from observation showing correct size and shape."}
+      - {code: p7-art-05-b, subtopic: p7-art-05-1, kinds: [s, gs], text: "Paint or shade drawings to show colour, tone and texture."}
+      - {code: p7-art-05-c, subtopic: p7-art-05-1, kinds: [u, v], text: "Describe and appreciate the beauty of the natural environment."}
+    activities:
+      - Go outside and choose natural objects to draw.
+      - Practise shading and mixing colours.
+      - Draw and paint a scene.
+    assessment:
+      - Observe learners drawing from observation.
+      - Talk with learners about tone and texture.
+      - Look at learners' drawings and paintings.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: A picture for the school calendar
+      situation: The school is making a calendar with pictures of the natural environment around the school.
+      support: Each picture will be printed for one month.
+      tasks:
+        - Choose a natural scene around the school and draw it from observation.
+        - Paint or shade it to show colour, tone and texture.
+        - Write two sentences on why this scene is worth protecting.
+      output: A painted drawing and two sentences.
+      materials: Paper, pencils, paints and brushes.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [p7-art-05-a, p7-art-05-b, p7-art-05-c]
+      skills: [creativity, critical-thinking]
+      issues: [environment]
+      objective: Draws and paints the natural environment from observation.
+      teacher_notes: Take learners outside to draw.
+      criteria:
+        - name: Draws from observation
+          outcome: p7-art-05-a
+          evidence: The drawing
+          further_practice: Size and shape are inaccurate.
+          developing: Size and shape are mostly accurate.
+          demonstrating: Size and shape are accurate.
+        - name: Shows colour, tone and texture
+          outcome: p7-art-05-b
+          evidence: The painting
+          further_practice: Shows no tone or texture.
+          developing: Shows some tone or texture.
+          demonstrating: Shows colour, tone and texture clearly.
+        - name: Appreciates the environment
+          outcome: p7-art-05-c
+          evidence: The two sentences
+          further_practice: Gives no reason.
+          developing: Gives a general reason.
+          demonstrating: Explains clearly why the scene is worth protecting.
+
+  - code: p7-art-06
+    name: Making Packages
+    strand: Art and Technology
+    term: 3
+    periods: 15
+    pages: 152–156
+    competency: The learner designs and makes packages that protect, store and market products attractively.
+    subtopics:
+      - {code: p7-art-06-1, name: "Packaging and marketing products"}
+    outcomes:
+      - {code: p7-art-06-a, subtopic: p7-art-06-1, kinds: [k, u], text: "Explain the purposes of packaging and the materials used for packages."}
+      - {code: p7-art-06-b, subtopic: p7-art-06-1, kinds: [s, gs], text: "Design and make an attractive package for a product."}
+      - {code: p7-art-06-c, subtopic: p7-art-06-1, kinds: [u, v], text: "Choose packaging materials that are safe and kind to the environment."}
+    activities:
+      - Collect and study packages from shops.
+      - Make boxes and bags from paper and card.
+      - Design labels for products.
+    assessment:
+      - Observe learners making packages.
+      - Talk with learners about choosing materials.
+      - Look at learners' packages and labels.
+    skills: [creativity, critical-thinking]
+    values: [creativity, social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: Packaging honey from the school apiary
+      situation: The school apiary has honey to sell, but customers want attractive, safe packaging, and the school wants to avoid plastic bags.
+      support: Small glass jars are available; paper and card can be used for boxes and labels.
+      tasks:
+        - Explain three purposes of packaging.
+        - Design and make a label and a carry box for a honey jar.
+        - Explain why your materials are safe and kind to the environment.
+      output: An explanation, a label and box, and a materials explanation.
+      materials: Card, paper, glue, markers and a jar.
+      minutes: 90
+      evidence: [observations, written_report]
+      outcomes: [p7-art-06-a, p7-art-06-b, p7-art-06-c]
+      skills: [creativity, critical-thinking]
+      issues: [environment, socio-economic]
+      objective: Packages a real school product attractively and sustainably.
+      teacher_notes: Use any product the school makes.
+      criteria:
+        - name: Explains packaging
+          outcome: p7-art-06-a
+          evidence: The explanation
+          further_practice: Gives no real purpose.
+          developing: Gives one or two purposes.
+          demonstrating: Gives three correct purposes.
+        - name: Makes the package
+          outcome: p7-art-06-b
+          evidence: The label and box
+          further_practice: The package does not hold the jar.
+          developing: The package works but is plain.
+          demonstrating: The package is strong and attractive.
+        - name: Chooses materials
+          outcome: p7-art-06-c
+          evidence: The materials explanation
+          further_practice: Gives no reason.
+          developing: Gives a weak reason.
+          demonstrating: Explains clearly why the materials are safe and sustainable.
+
+projects:
+  - code: p7-cape-project-1
+    title: A school arts festival
+    type: creative_arts
+    problem: The school has no event where learners share their music, dance, drama and art with the community. Plan and stage a small arts festival.
+    background: A festival brings together performances and exhibitions, with a programme, posters and banners.
+    delivers: A festival programme, a poster and banner, a performed item in music, dance or drama, and an exhibited artwork.
+    materials: Instruments, costumes, art materials, manila paper and cloth.
+    weeks: 6
+    objectives:
+      - Plan the festival programme with the class.
+      - Make the poster and banner to advertise it.
+      - Prepare and perform an item.
+      - Exhibit an artwork and reflect on the festival.
+    safety: Keep stage and exhibition areas clear and supervise the use of tools and costumes.
+    reflection: What did you learn about working with others to put on a festival?
+    topics: [p7-mdd-04, p7-mdd-06, p7-mdd-10, p7-art-03, p7-art-04]
+    outcomes: [p7-mdd-10-a, p7-mdd-10-b, p7-art-03-b, p7-art-04-b]
+    skills: [creativity, cooperation, communication]
+    issues: [citizenship]
+    objective: Plans and stages an arts festival using music, dance, drama and art skills.
+    teacher_notes: Each learner keeps their own record of their part.
+    milestones:
+      - {title: "Plan", description: "Plan the programme and roles.", evidence: design_description}
+      - {title: "Advertise", description: "Make the poster and banner.", evidence: progress_report}
+      - {title: "Rehearse", description: "Rehearse your item and prepare your artwork.", evidence: progress_report}
+      - {title: "Stage", description: "Perform, exhibit and note the audience's response.", evidence: presentation_notes}
+    criteria:
+      - name: Plans the programme
+        outcome: p7-mdd-10-a
+        evidence: The programme
+        further_practice: The programme is incomplete.
+        developing: The programme is complete with little variety.
+        demonstrating: The programme is complete, varied and timed.
+      - name: Performs
+        outcome: p7-mdd-10-b
+        evidence: The performance
+        further_practice: Performs without confidence.
+        developing: Performs well with slips.
+        demonstrating: Performs confidently with others.
+      - name: Makes the poster
+        outcome: p7-art-03-b
+        evidence: The poster
+        further_practice: The message is unclear.
+        developing: The message is clear with weak layout.
+        demonstrating: The poster is clear and attractive.
+      - name: Makes the banner
+        outcome: p7-art-04-b
+        evidence: The banner
+        further_practice: The banner is hard to read.
+        developing: The banner is readable.
+        demonstrating: The banner is readable, decorated and durable.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about working with others.
+
+  - code: p7-cape-project-2
+    title: Make it, pack it, sell it
+    type: entrepreneurship
+    problem: Learners make useful articles in Art and Technology that could earn income for the class. Make, package, price and sell a product.
+    background: A small business needs a good product, attractive packaging, a fair price and a record of sales.
+    delivers: A finished product, its package and label, a costing and price, a sales record and a short report.
+    materials: Cloth, wax, dyes, card, paper and sewing materials.
+    weeks: 6
+    objectives:
+      - Choose and make a product such as a batik, purse or bag.
+      - Design and make its packaging.
+      - Cost, price and sell the product.
+      - Record sales and report on profit or loss.
+    safety: Supervise hot wax, needles and cutting tools; handle money with a teacher present.
+    reflection: What would you change to make your business more successful?
+    topics: [p7-art-01, p7-art-02, p7-art-06]
+    outcomes: [p7-art-01-b, p7-art-02-a, p7-art-02-b, p7-art-06-b]
+    skills: [creativity, mathematics-ict, critical-thinking]
+    issues: [socio-economic, environment]
+    objective: Makes, packages, prices and sells a product as a small business.
+    teacher_notes: Each learner makes their own product; sales may be pooled for the class.
+    milestones:
+      - {title: "Choose and design", description: "Choose a product and draw its design.", evidence: design_description}
+      - {title: "Make", description: "Make the product and its package.", evidence: progress_report}
+      - {title: "Cost and price", description: "Work out the cost and set a price.", evidence: data_calculations}
+      - {title: "Sell and report", description: "Sell, record sales and report.", evidence: presentation_notes}
+    criteria:
+      - name: Makes a batik product
+        outcome: p7-art-01-b
+        evidence: The product, if batik
+        further_practice: The design is unclear.
+        developing: The design is clear with uneven dyeing.
+        demonstrating: The design is clear and well finished.
+      - name: Sews the product
+        outcome: p7-art-02-a
+        evidence: The product, if sewn
+        further_practice: Stitches are loose.
+        developing: Stitches are mostly neat.
+        demonstrating: Stitches are neat and strong.
+      - name: Costs and prices
+        outcome: p7-art-02-b
+        evidence: The costing and sales record
+        further_practice: The cost is wrong.
+        developing: The cost is right with a weak price.
+        demonstrating: The cost, price and profit are worked out correctly.
+      - name: Packages the product
+        outcome: p7-art-06-b
+        evidence: The package
+        further_practice: The package does not protect the product.
+        developing: The package protects but is plain.
+        demonstrating: The package protects and attracts buyers.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they would change and why.

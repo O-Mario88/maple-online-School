@@ -16,7 +16,7 @@ import { Button, ErrorText, Grid, Loading, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
-import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
+import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, strandGroups, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
 import { ActivityWorkspace } from './ActivityWorkspace';
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { ProjectWorkspace } from './ProjectWorkspace';
@@ -253,27 +253,35 @@ function TopicExplorer({ page, topic, exercise, progress }: { page: SubjectPage;
     const name = page.topics.find((t) => t.id === topic)?.name ?? '';
     return <TopicWorkspace subjectKey={page.subject.key} topic={topic} name={name} exercise={exercise} progress={progress} />;
   }
+  // A subject in strands (CRE and IRE, or CAPE's three) lists each strand under its name, numbered as the book does.
   return (
-    <RowList>
-      {page.topics.map((t, i) => {
-        const on = onTopic(page, t.id);
-        const count = on.lessons.length + on.resources.length;
-        const status = topicStatus(page, t.id);
-        return (
-          <Tap key={t.id} role="link" label={`Topic ${i + 1}: ${t.name}`} hint={statusLabel(status)} onPress={() => router.setParams({ topic: String(t.id) })} style={st.topic} hoverStyle={st.hover}>
-            <View style={st.number}>
-              <Type role="label">{String(i + 1)}</Type>
-            </View>
-            <View style={st.grow}>
-              <Type role="label">{t.name}</Type>
-              <Type role="meta">{count === 0 ? 'Nothing added yet' : plural(count, 'item', 'items')}</Type>
-            </View>
-            <StatusMark status={status} />
-            <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} />
-          </Tap>
-        );
-      })}
-    </RowList>
+    <View style={st.stack}>
+      {strandGroups(page.topics).map((group) => (
+        <View key={group.strand} style={st.stack}>
+          {group.strand ? <Heading icon="layers" title={group.strand} action={<Type role="meta">{plural(group.topics.length, 'topic', 'topics')}</Type>} /> : null}
+          <RowList>
+            {group.topics.map(({ topic: t, number }) => {
+              const on = onTopic(page, t.id);
+              const count = on.lessons.length + on.resources.length;
+              const status = topicStatus(page, t.id);
+              return (
+                <Tap key={t.id} role="link" label={`${t.strand ? `${t.strand}, topic` : 'Topic'} ${number}: ${t.name}`} hint={statusLabel(status)} onPress={() => router.setParams({ topic: String(t.id) })} style={st.topic} hoverStyle={st.hover}>
+                  <View style={st.number}>
+                    <Type role="label">{String(number)}</Type>
+                  </View>
+                  <View style={st.grow}>
+                    <Type role="label">{t.name}</Type>
+                    <Type role="meta">{count === 0 ? 'Nothing added yet' : plural(count, 'item', 'items')}</Type>
+                  </View>
+                  <StatusMark status={status} />
+                  <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} />
+                </Tap>
+              );
+            })}
+          </RowList>
+        </View>
+      ))}
+    </View>
   );
 }
 
