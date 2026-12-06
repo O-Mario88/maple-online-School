@@ -32,6 +32,8 @@ export interface WizardClass {
   compulsory?: readonly WizardSubject[];
   /** How many electives a learner takes there (docs/curriculum-cbc.md §6). */
   electives?: { min: number; max: number };
+  /** Alternatives the learner's school arranged for them, among the compulsory subjects in place of others (phase 6b). */
+  arranged?: readonly { name: string; replaces: readonly string[] }[];
 }
 
 export interface WizardCurriculum {
@@ -119,24 +121,51 @@ type ApiClass = Track['levels'][number]['classes'][number];
 
 const toSubject = (s: ApiClass['subjects'][number]): WizardSubject => ({ id: s.id, name: s.name, icon: iconOf(s.name) });
 
-/** For a learner at a school, the electives it offers in each class it has set up, by class id (phase 6a). */
-type SchoolOfferings = ReadonlyMap<number, readonly number[]>;
+/**
+ * What a learner's schools decided for them: the electives each offers in the classes it has set up, by class id
+ * (phase 6a), and the codes of the alternatives it arranged for them (phase 6b).
+ */
+interface LearnerSchool {
+  offerings: ReadonlyMap<number, readonly number[]>;
+  arranged: readonly string[];
+}
+
+/** "Biology", "Biology and Physics", "Biology, Chemistry and Physics" */
+function listOf(names: readonly string[]): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
 
 /**
  * A class as the wizard offers it. A learner's subjects follow the class's CBC rules, as the server checks them:
- * compulsory subjects are locked in, only electives are chips, and an alternative a school must arrange is not offered.
- * Where the learner's school has set the class up, the chips are the electives it offers.
+ * compulsory subjects are locked in, only electives are chips, and an alternative a school must arrange is not offered
+ * unless their school arranged it for them, when it is locked in place of what it replaces. Where the learner's school
+ * has set the class up, the chips are the electives it offers.
  */
-function classOf(track: Track, c: ApiClass, learner: boolean, offerings: SchoolOfferings): WizardClass {
-  const taught = learner ? offerings.get(c.id) : undefined;
+function classOf(track: Track, c: ApiClass, learner: boolean, school: LearnerSchool): WizardClass {
+  const taught = learner ? school.offerings.get(c.id) : undefined;
   const subjects = taught ? c.subjects.filter((s) => s.compulsory || taught.includes(s.id)) : c.subjects;
   const rules = learner ? learnerRules(track.rules, c.name) : null;
   if (!rules?.electives) return { id: c.id, name: c.name, subjects: subjects.map(toSubject) };
-  const choosable = subjects.filter((s) => !s.compulsory && !rules.approvalOnly.includes(s.code));
-  return { id: c.id, name: c.name, subjects: choosable.map(toSubject), compulsory: subjects.filter((s) => s.compulsory).map(toSubject), electives: rules.electives };
+  const byCode = new Map(c.subjects.map((s) => [s.code, s]));
+  const arranged = rules.approvalOnly.flatMap((a) => {
+    const alt = byCode.get(a.subject);
+    return alt && school.arranged.includes(a.subject) ? [{ alt, replaces: a.replaces }] : [];
+  });
+  const replaced = arranged.flatMap((a) => a.replaces);
+  const approvalOnly = rules.approvalOnly.map((a) => a.subject);
+  const compulsory = [...subjects.filter((s) => s.compulsory && !replaced.includes(s.code)), ...arranged.map((a) => a.alt)];
+  const choosable = subjects.filter((s) => !s.compulsory && !approvalOnly.includes(s.code));
+  return {
+    id: c.id,
+    name: c.name,
+    subjects: choosable.map(toSubject),
+    compulsory: compulsory.map(toSubject),
+    electives: rules.electives,
+    ...(arranged.length > 0 ? { arranged: arranged.map((a) => ({ name: a.alt.name, replaces: a.replaces.flatMap((code) => byCode.get(code)?.name ?? []) })) } : {}),
+  };
 }
 
-function curriculaOf(p: Programme, learner: boolean, offerings: SchoolOfferings): WizardCurriculum[] {
+function curriculaOf(p: Programme, learner: boolean, school: LearnerSchool): WizardCurriculum[] {
   return p.tracks.map((t) => ({
     id: t.id,
     code: t.name,
@@ -144,7 +173,7 @@ function curriculaOf(p: Programme, learner: boolean, offerings: SchoolOfferings)
     classes: t.levels
       .flatMap((l) => l.classes)
       .filter((c) => c.subjects.length > 0)
-      .map((c) => classOf(t, c, learner, offerings)),
+      .map((c) => classOf(t, c, learner, school)),
   }));
 }
 
@@ -175,7 +204,9 @@ export function electiveNote(cls: WizardClass, picked: readonly string[]): { tex
   const n = cls.compulsory.length;
   const chosen = picked.filter((s) => namesOf(cls.subjects).includes(s)).length;
   const included = n === 1 ? '1 compulsory subject is included' : `${n} compulsory subjects are included`;
-  return { text: `${included}. Choose ${electiveRange(cls.electives.min, cls.electives.max)}.`, ready: chosen >= cls.electives.min && chosen <= cls.electives.max };
+  const arranged = (cls.arranged ?? []).map((a) => `${a.name} in place of ${listOf(a.replaces)}`);
+  const asArranged = arranged.length > 0 ? `, with ${listOf(arranged)}, as your school arranged` : '';
+  return { text: `${included}${asArranged}. Choose ${electiveRange(cls.electives.min, cls.electives.max)}.`, ready: chosen >= cls.electives.min && chosen <= cls.electives.max };
 }
 
 const indexOr0 = (i: number) => Math.max(i, 0);
@@ -199,10 +230,10 @@ const LEARNER_ROLE = 'student';
 
 /** The wizard for a signed-in account: its role, and the countries whose curriculum has loaded. */
 export function wizardFromApi(page: SetupPage, programmes: readonly Programme[]): Wizard {
-  const offerings: SchoolOfferings = new Map(page.school_offerings.map((o) => [o.class_level_id, o.subject_ids]));
+  const school: LearnerSchool = { offerings: new Map(page.school_offerings.map((o) => [o.class_level_id, o.subject_ids])), arranged: page.arranged_alternatives };
   const countries = page.countries.flatMap((c): WizardCountry[] => {
     const p = programmes.find((x) => x.country === c.code);
-    return p ? [{ code: c.code, name: c.name, flagEmoji: flagOf(c.code), curricula: curriculaOf(p, page.role === LEARNER_ROLE, offerings) }] : [];
+    return p ? [{ code: c.code, name: c.name, flagEmoji: flagOf(c.code), curricula: curriculaOf(p, page.role === LEARNER_ROLE, school) }] : [];
   });
   return { roles: ROLE_CARDS, fixedRole: CARD_FOR_ROLE[page.role], countries, start: startOf(countries, page.setup), chipColumns: 3 };
 }

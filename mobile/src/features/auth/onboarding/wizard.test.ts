@@ -32,7 +32,7 @@ const uganda: Programme = {
   ],
 };
 
-const page = (extra: Partial<SetupPage> = {}): SetupPage => ({ role: 'student', setup: null, countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [], ...extra });
+const page = (extra: Partial<SetupPage> = {}): SetupPage => ({ role: 'student', setup: null, countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [], arranged_alternatives: [], ...extra });
 
 describe('the set-up wizard from the API', () => {
   it("offers the curriculum's classes that have subjects, with the account's role fixed", () => {
@@ -155,6 +155,23 @@ describe("a learner's subjects where the class has CBC rules", () => {
     expect(atSchool[1].subjects.map((s) => s.name)).toEqual(['French', 'ICT', 'Art']);
     const teacher = wizardFromApi(page({ role: 'teacher', school_offerings: [{ class_level_id: 11, subject_ids: [35] }] }), [lowerSecondary]);
     expect(teacher.countries[0].curricula[0].classes[0].subjects.map((s) => s.name)).toContain('French');
+  });
+
+  it('includes an alternative the school arranged for the learner in place of what it replaces', () => {
+    const arranged = (role = 'student') => wizardFromApi(page({ role, arranged_alternatives: ['GEN'] }), [lowerSecondary]).countries[0].curricula[0].classes;
+    const [s1Arranged, s3Arranged] = arranged();
+    expect(s1Arranged.compulsory?.map((s) => s.name)).toEqual(['English', 'General Science']);
+    expect(s1Arranged.subjects.map((s) => s.name)).toEqual(['French', 'ICT']);
+    expect(electiveNote(s1Arranged, ['English', 'General Science'])).toEqual({
+      text: '2 compulsory subjects are included, with General Science in place of Biology, as your school arranged. Choose exactly one elective.',
+      ready: false,
+    });
+    // S3 has no General Science, so nothing there changes.
+    expect(s3Arranged.compulsory?.map((s) => s.name)).toEqual(['English']);
+    expect(electiveNote(s3Arranged, ['English'])?.text).toBe('1 compulsory subject is included. Choose one or two electives.');
+    const w = wizardFromApi(page({ arranged_alternatives: ['GEN'] }), [lowerSecondary]);
+    expect(choiceOf(w, { country: 0, curriculum: 0, cls: 0, subjects: ['English', 'General Science', 'French'] })?.subject_ids).toEqual([31, 33, 34]);
+    expect(arranged('teacher')[0].compulsory).toBeUndefined();
   });
 
   it('sends the compulsory subjects with the electives', () => {

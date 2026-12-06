@@ -94,7 +94,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
-| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | In parts (§10): 6a, school subject offerings, built; 6b approved accommodations, 6c curriculum-first publishing and review, 6d schemes of work and lesson plans to follow |
+| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | In parts (§10): 6a, school subject offerings, and 6b, approved accommodations, built; 6c curriculum-first publishing and review and 6d schemes of work and lesson plans to follow |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
@@ -590,8 +590,8 @@ teachers publish and how they plan. It is built in parts, each its own change:
 | Part | Specification | Scope | Status |
 |---|---|---|---|
 | 6a. School subject offerings | §9 | The electives a school teaches in each class; its learners choose among those | Built 2026-12-06 |
-| 6b. Approved accommodations | §9, R6 | A school's authorised staff approve General Science or Sign Language for a learner, seen only by those who need to | Next |
-| 6c. Curriculum-first publishing and review | §44–46 | Teachers place what they write on the curriculum before publishing; mappings they propose wait for a reviewer | After 6b |
+| 6b. Approved accommodations | §9, R6 | A school's authorised staff approve General Science or Sign Language for a learner, seen only by those who need to | Built 2026-12-06 |
+| 6c. Curriculum-first publishing and review | §44–46 | Teachers place what they write on the curriculum before publishing; mappings they propose wait for a reviewer | Next |
 | 6d. Schemes of work and lesson plans | §47–48 | A term's scheme of work by topic and week, and lessons planned against its outcomes | After 6c |
 
 ### 6a: what this change builds
@@ -639,12 +639,71 @@ takes. Until now Maple knew the first and the last; a school could not say it te
   *By arrangement*, and the school's learner, moving to S1 on `/get-started`, was offered exactly those two
   electives; the sheet fits a phone with S3's three groups.
 
+### 6b: what this change builds
+
+The framework lets a learner with special educational needs take General Science in place of Biology, Chemistry
+and Physics, or Sign Language in place of English (pp. 11, 15; R6), but names no approving body. Until now no
+learner could take either. Who a school arranges them for is sensitive, so it is kept to the few who decide.
+
+1. **Migration 00064** (`api/db/migrations/00064_school_accommodations.sql`): `school_accommodations`, one
+   arrangement of an alternative for a learner at a school: who arranged it and when, an optional note of what the
+   school agreed (at most 500 characters, never a diagnosis), and who withdrew it and when. A withdrawn arrangement
+   is kept, so the school can see what was decided; a learner has at most one current arrangement of a subject at
+   a school.
+2. **Who sees it.** Only the school's active headteacher, deputy and director of studies (`roles.Accommodations`)
+   read or change a school's arrangements. Other leaders (the examinations officer and the ICT administrator),
+   teachers, the registrar, parents and other learners do not, and the API answers them 403. A learner sees only
+   which alternatives are arranged for them, never the note or who arranged it.
+3. **The API** (`internal/curriculum/accommodations.go`; OpenAPI `SchoolAccommodations`):
+   - `GET /api/v1/curriculum/schools/{school}/accommodations/`: the alternatives the school's curriculum allows
+     (each with what it replaces and in which classes), the school's active learners to choose from, and its
+     arrangements, current first, then those withdrawn.
+   - `POST …/accommodations/` arranges an alternative for one of the school's active learners; `POST
+     …/accommodations/{id}/withdraw/` withdraws it. Refused: a learner not at the school, a subject that is not an
+     alternative needing arrangement, one already arranged for the learner, or a note over 500 characters.
+   - **The learner's set-up**: `GET /api/v1/curriculum/setup/` carries `arranged_alternatives`, the codes arranged
+     for the learner at the schools where they are an active learner, and saving accepts an arranged alternative in
+     place of what it replaces. Without an arrangement it is refused as before. When an arrangement is withdrawn the
+     learner's saved subjects stay until they next save them.
+4. **The apps.**
+   - *Academics › Subjects & Matrix* (`LiveAcademics.tsx`, `ArrangementsSheet.tsx`, `lib/school/accommodations.ts`):
+     for the headteacher, deputy and director of studies only (the app asks for nothing otherwise), a General
+     Science or Sign Language row's options on a desk, and *Learner Arrangements* at the foot of the subject matrix
+     on any screen, open *Learner Arrangements*: who may see the list, the alternatives with how many each is
+     arranged for, what the chosen one replaces and in which classes, the learners it is arranged for with who
+     arranged it, when and the note, *Withdraw* (confirmed in place, saying the learner's saved subjects stay until
+     they next save them), then a search of the school's learners, the note (with a reminder not to record a
+     diagnosis) and *Arrange General Science*. Withdrawn arrangements follow, with who withdrew them and when.
+   - `/get-started` (`wizard.ts`): for a learner with an arrangement, the alternative is included in place of what it
+     replaces, and the note says so ("… with General Science in place of Biology, Chemistry and Physics, as your
+     school arranged").
+
+### 6b: checks
+
+- Go: `accommodations_integration_test.go` (only the headteacher, deputy and director of studies read, arrange
+  and withdraw, never the examinations officer, a teacher, the counsellor, the registrar, a learner or another
+  school; the alternatives, what they replace and the school's own learners; refusals for a learner not at the
+  school, a member of staff, a subject that is not an alternative, one already arranged and a long note; who
+  arranged and withdrew it; the learner's set-up carries only the codes, never the note; General Science refused
+  before it is arranged, accepted after in place of the three sciences, never alongside them, and refused again
+  once withdrawn).
+- Apps: `accommodations.test.ts` (what an alternative stands in for, current and withdrawn, the learner search,
+  who arranged and withdrew it, the note's length, a Subjects row's alternative), `roles.test.ts` (who may see
+  arrangements), `wizard.test.ts` (an arranged alternative included in place of what it replaces, with the note;
+  a class without it and a teacher unchanged), `programme.test.ts` (what each alternative replaces).
+- Checked in a browser on a copy of the design database: the headteacher of Kampala Hill School opened General
+  Science from its row's options, arranged it for Daniel Okello with a note, and on a phone opened it from the
+  subject matrix, arranged it for Grace Akol and began withdrawing Daniel's, which asked first. Daniel, moving to
+  S1 on `/get-started`, read "9 compulsory subjects are included, with General Science in place of Biology,
+  Chemistry and Physics, as your school arranged", chose French and saved.
+
 ## 11. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
 - UCE weightings, Activity of Integration frequency and project rules: no UNEB or NCDC assessment guidance is held.
-- Approving General Science or Sign Language for a learner: needs the school accommodation workflow (phase 6b, §10) and
-  must stay visible only to authorised staff.
+- Telling a learner's parents when an alternative is arranged or withdrawn, and the examinations officer seeing who
+  takes General Science for UCE registration: both wait for a decision on who else needs to know (6b keeps it to
+  the headteacher, deputy and director of studies).
 - Photos as activity evidence and an activity's cover picture: they need the API's upload signing, which is being
   changed by other work; until then evidence is the learner's own words.
 - A due date on an Activity of Integration or project: the API keeps one, but the form has no date picker yet; a

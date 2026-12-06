@@ -33,7 +33,7 @@ const uganda: Programme = {
 };
 
 const wizard = wizardFromApi(
-  { role: 'student', setup: { country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [22, 23] }, countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [] },
+  { role: 'student', setup: { country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [22, 23] }, countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [], arranged_alternatives: [] },
   [uganda],
 );
 

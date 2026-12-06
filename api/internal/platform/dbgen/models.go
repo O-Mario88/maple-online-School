@@ -1811,6 +1811,18 @@ type SchedulingTimetableslot struct {
 	SubjectID       pgtype.Int8
 }
 
+type SchoolAccommodation struct {
+	ID            int64
+	InstitutionID int64
+	LearnerID     int64
+	SubjectID     int64
+	Note          string
+	ArrangedBy    pgtype.Int8
+	ArrangedAt    pgtype.Timestamptz
+	WithdrawnBy   pgtype.Int8
+	WithdrawnAt   pgtype.Timestamptz
+}
+
 type SchoolOfferingClass struct {
 	InstitutionID int64
 	ClassLevelID  int64

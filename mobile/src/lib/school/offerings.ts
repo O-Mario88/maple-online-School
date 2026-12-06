@@ -12,6 +12,13 @@ export type OfferingSubject = components['schemas']['OfferingSubject'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const UNGROUPED = 'Electives';
 
+/** " on Dec 6, 2026" for an API timestamp, or nothing without one. */
+export function onDay(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const when = new Date(iso);
+  return ` on ${MONTHS[when.getUTCMonth()]} ${when.getUTCDate()}, ${when.getUTCFullYear()}`;
+}
+
 /** The ids of the electives the school offers in a class (every one until it chooses). */
 export function offeredIds(cls: OfferingClass): number[] {
   return cls.electives.filter((s) => s.offered).map((s) => s.id);
@@ -50,8 +57,7 @@ export function offeringProblem(cls: OfferingClass, ids: readonly number[]): str
 /** Whether the school has chosen a class's electives yet, and who did and when. */
 export function offeringNote(cls: OfferingClass): string {
   if (!cls.set) return `Not set up yet: ${cls.class_name} offers every elective until you choose.`;
-  const when = cls.updated_at ? new Date(cls.updated_at) : null;
-  const day = when ? ` on ${MONTHS[when.getUTCMonth()]} ${when.getUTCDate()}, ${when.getUTCFullYear()}` : '';
+  const day = onDay(cls.updated_at);
   return cls.updated_by ? `Set by ${cls.updated_by}${day}.` : `Set${day}.`;
 }
 

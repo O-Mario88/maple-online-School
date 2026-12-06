@@ -11,7 +11,9 @@ import { api } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useProgramme } from '@/lib/curriculum/queries';
 import { useUnreadCount } from '@/lib/inbox/queries';
-import { leaderSchools, type SchoolRef } from '@/lib/roles';
+import { accommodationSchools, leaderSchools, type SchoolRef } from '@/lib/roles';
+import { alternativeNamed } from '@/lib/school/accommodations';
+import { useSchoolAccommodations } from '@/lib/school/accommodations-queries';
 import { academicsData, type AcademicsKey } from '@/lib/school/academics-live';
 import { adminMe, countryName } from '@/lib/school/admin-me';
 import { useClasses, useClassLevels, useSchools } from '@/lib/school/queries';
@@ -21,10 +23,11 @@ import { useMembers } from '@/lib/school/roster-queries';
 import { useTerms } from '@/lib/school/timetable-queries';
 
 import { AddGradeSheet, AddTermSheet } from './AcademicsForms';
+import { ArrangementsSheet } from './ArrangementsSheet';
 import { OfferingsSheet } from './OfferingsSheet';
 
 const LEVEL_NAMES: Readonly<Record<string, string>> = { primary: 'Primary', secondary: 'Secondary', nursery: 'Nursery' };
-type Sheet = 'term' | 'grade' | 'matrix' | null;
+type Sheet = 'term' | 'grade' | 'matrix' | 'arrangements' | null;
 
 /** The designed Academics page on the school's real data. */
 function SchoolAcademics({ school }: { school: SchoolRef }) {
@@ -40,6 +43,9 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
   const programme = useProgramme(detail?.country_code ?? 'UG');
   // The subject matrix only refines the Subjects table, so the page doesn't wait for it.
   const offerings = useSchoolOfferings(school.id);
+  // Who an alternative is arranged for is read only by those who decide it (phase 6b); nobody else asks.
+  const arranges = accommodationSchools(me.data?.memberships ?? []).some((s) => s.id === school.id);
+  const accommodations = useSchoolAccommodations(school.id, arranges);
   const schoolClasses = (classes.data ?? []).filter((c) => c.institution === school.id);
   const rosters = useQueries({
     queries: schoolClasses.map((c) => ({
@@ -52,6 +58,11 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
     })),
   });
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [arrangeFor, setArrangeFor] = useState<number | undefined>(undefined);
+  const openArrangements = (subject?: number) => {
+    setArrangeFor(subject);
+    setSheet('arrangements');
+  };
 
   const core = [me, schools, terms, classes, levels, members];
   if (core.some((q) => q.isPending)) {
@@ -86,21 +97,26 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
     tables: ACADEMICS_TABLES.map((t) => ({ ...t, rows: data.rows[t.key as AcademicsKey] ?? [] })),
   };
 
+  // A General Science or Sign Language row's options open its arrangements, for those who may see them.
+  const rowAlternative = (action: string) => (action.startsWith('Edit ') ? alternativeNamed(accommodations.data, action.slice('Edit '.length)) : undefined);
   const act: AcademicsActions = {
     onAction: (action) => {
+      const alternative = rowAlternative(action);
+      if (alternative) return openArrangements(alternative.subject_id);
       const target = academicsAction(action);
       if (target === 'curriculum') router.push('/curriculum');
       else if (target) setSheet(target);
     },
     // Buttons the API has no form for yet are drawn disabled instead of answering with a toast.
-    isAvailable: (action) => academicsAction(action) !== null,
+    isAvailable: (action) => academicsAction(action) !== null || rowAlternative(action) !== undefined,
   };
 
   return (
     <>
       {wide ? <AdminAcademicsDesk a={page} act={act} /> : <AdminAcademicsPhone a={page} act={act} />}
       <AddTermSheet visible={sheet === 'term'} onClose={() => setSheet(null)} school={school.id} />
-      <OfferingsSheet visible={sheet === 'matrix'} onClose={() => setSheet(null)} school={school.id} />
+      <OfferingsSheet visible={sheet === 'matrix'} onClose={() => setSheet(null)} school={school.id} onArrangements={(accommodations.data?.alternatives.length ?? 0) > 0 ? () => openArrangements() : undefined} />
+      {arranges ? <ArrangementsSheet key={arrangeFor ?? 0} visible={sheet === 'arrangements'} onClose={() => setSheet(null)} school={school.id} subject={arrangeFor} /> : null}
       <AddGradeSheet
         visible={sheet === 'grade'}
         onClose={() => setSheet(null)}

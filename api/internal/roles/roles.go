@@ -18,6 +18,10 @@ var Finance = []string{"headteacher", "deputy", "registrar"}
 // approve or decline a parent's link to a child at their school.
 var Admissions = append(append([]string{}, Leaders...), "registrar")
 
+// Accommodations decide which learners take an alternative such as General Science or Sign Language, and are the
+// only ones who see it (docs/curriculum-cbc.md phase 6b): the headteacher, deputy and director of studies.
+var Accommodations = []string{"headteacher", "deputy", "dos"}
+
 // Office runs a school's fees and admissions without leading it (the registrar). They see the
 // school's classes, to bill and admit by class, but don't change them.
 var Office = []string{"registrar"}

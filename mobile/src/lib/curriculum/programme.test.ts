@@ -128,8 +128,9 @@ describe('the Lower Secondary CBC rules', () => {
   });
 
   it('gives a learner the elective range and the alternatives only a school can arrange', () => {
-    expect(learnerRules(cbc, 'S1')).toEqual({ electives: { min: 1, max: 1 }, approvalOnly: ['GSC'] });
-    expect(learnerRules(cbc, 'S3')).toEqual({ electives: { min: 1, max: 2 }, approvalOnly: ['GSC'] });
+    const generalScience = { subject: 'GSC', replaces: ['BIO', 'CHE', 'PHY'] };
+    expect(learnerRules(cbc, 'S1')).toEqual({ electives: { min: 1, max: 1 }, approvalOnly: [generalScience] });
+    expect(learnerRules(cbc, 'S3')).toEqual({ electives: { min: 1, max: 2 }, approvalOnly: [generalScience] });
     // Without a minimum (the older rule) a learner's combination is not checked.
     expect(learnerRules(rules, 'S3')).toEqual({ electives: null, approvalOnly: [] });
   });

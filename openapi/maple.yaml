@@ -2127,7 +2127,7 @@ paths:
         The class must belong to the country's curriculum and the subjects to the class. For a learner, a class
         with subject rules (Uganda Lower Secondary) also needs every compulsory subject, the class's number of
         electives (one at S1–S2, one or two at S3–S4) and no alternative such as General Science that a school
-        hasn't arranged; a learner at a school that has set up the class's electives may take only those it
+        hasn't arranged for them; a learner at a school that has set up the class's electives may take only those it
         offers. The 400 says what to change. The subjects replace the old ones.
       requestBody:
         required: true
@@ -2178,10 +2178,71 @@ paths:
         "200":
           description: The school's offerings after the change
           content: { application/json: { schema: { $ref: "#/components/schemas/SchoolOfferings" } } }
-        "400": { description: Electives the class cannot offer, or too few }
+        "400": { description: "Electives the class cannot offer, or too few" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: Not one of the school's leaders }
         "404": { description: No such school, or a class without electives at its levels }
+  /api/v1/curriculum/schools/{school}/accommodations/:
+    get:
+      summary: The alternatives a school has arranged for its learners (headteacher, deputy, director of studies)
+      description: >-
+        The alternatives the school's curriculum lets it arrange for a learner with special educational needs
+        (General Science in place of Biology, Chemistry and Physics; Sign Language in place of English), the
+        school's active learners, and its arrangements: current ones by learner, then those withdrawn
+        (docs/curriculum-cbc.md, phase 6b). Only the school's active headteacher, deputy and director of studies
+        may read it; everyone else, other leaders included, is refused.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The school's arrangements
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolAccommodations" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school }
+    post:
+      summary: Arrange an alternative for one of the school's learners
+      description: >-
+        The learner may then take the alternative in place of what it replaces when they save their set-up. The
+        note records what the school agreed (at most 500 characters); it is never shown to the learner.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [learner_id, subject_id, note]
+              properties:
+                learner_id: { type: integer, format: int64 }
+                subject_id: { type: integer, format: int64 }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "201":
+          description: The school's arrangements after the change
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolAccommodations" } } }
+        "400": { description: "Not one of the school's learners, not an alternative, already arranged, or a note too long" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school }
+  /api/v1/curriculum/schools/{school}/accommodations/{id}/withdraw/:
+    post:
+      summary: Withdraw an arrangement
+      description: >-
+        The arrangement is kept as withdrawn, with who withdrew it and when. The learner's saved subjects stay until
+        they next save them, when the alternative is refused.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The school's arrangements after the change
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolAccommodations" } } }
+        "400": { description: Already withdrawn }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school or arrangement }
   /api/v1/curriculum/alignment/levels/{level}/:
     get:
       summary: A level's resources and past papers for curriculum review (platform admins)
@@ -6902,7 +6963,7 @@ components:
         subject_ids: { type: array, items: { type: integer, format: int64 } }
     SetupPage:
       type: object
-      required: [role, setup, countries, school_offerings]
+      required: [role, setup, countries, school_offerings, arranged_alternatives]
       properties:
         role: { type: string }
         setup:
@@ -6925,6 +6986,12 @@ components:
             properties:
               class_level_id: { type: integer, format: int64 }
               subject_ids: { type: array, items: { type: integer, format: int64 } }
+        arranged_alternatives:
+          type: array
+          description: >-
+            The codes of the alternatives (such as GSC) the learner's schools have arranged for them; a learner may
+            take one in place of what it replaces.
+          items: { type: string }
     OfferingSubject:
       type: object
       required: [id, code, name, group, offered]
@@ -6955,6 +7022,46 @@ components:
         school_id: { type: integer, format: int64 }
         school_name: { type: string }
         classes: { type: array, items: { $ref: "#/components/schemas/OfferingClass" } }
+    AccommodationAlternative:
+      type: object
+      required: [subject_id, code, name, replaces, classes]
+      properties:
+        subject_id: { type: integer, format: int64 }
+        code: { type: string }
+        name: { type: string }
+        replaces: { type: array, items: { type: string }, description: The subjects it is taken in place of }
+        classes: { type: array, items: { type: string } }
+    Accommodation:
+      type: object
+      required: [id, learner_id, learner_name, subject_id, subject_code, subject_name, note, arranged_by, arranged_at, withdrawn_by, withdrawn_at]
+      properties:
+        id: { type: integer, format: int64 }
+        learner_id: { type: integer, format: int64 }
+        learner_name: { type: string }
+        subject_id: { type: integer, format: int64 }
+        subject_code: { type: string }
+        subject_name: { type: string }
+        note: { type: string }
+        arranged_by: { type: string }
+        arranged_at: { type: string, format: date-time }
+        withdrawn_by: { type: string }
+        withdrawn_at: { type: string, format: date-time, nullable: true }
+    SchoolAccommodations:
+      type: object
+      required: [school_id, school_name, alternatives, learners, accommodations]
+      properties:
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        alternatives: { type: array, items: { $ref: "#/components/schemas/AccommodationAlternative" } }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+        accommodations: { type: array, items: { $ref: "#/components/schemas/Accommodation" } }
     AlignmentStatus:
       type: string
       enum: [aligned, partially_aligned, supplementary, legacy, unverified, misclassified, archived]

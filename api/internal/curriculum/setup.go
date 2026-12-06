@@ -44,13 +44,15 @@ type SetupOffering struct {
 }
 
 // SetupPage is GET /api/v1/curriculum/setup/: the account's role, its set-up (null until saved), the countries it
-// can choose from and, for a learner at a school, the electives the school offers in each class it has set up.
-// The curricula, classes and subjects come from /programmes/{country}/.
+// can choose from and, for a learner at a school, the electives the school offers in each class it has set up and
+// the codes of the alternatives it has arranged for them (phase 6b). The curricula, classes and subjects come from
+// /programmes/{country}/.
 type SetupPage struct {
-	Role            string          `json:"role"`
-	Setup           *Setup          `json:"setup"`
-	Countries       []SetupCountry  `json:"countries"`
-	SchoolOfferings []SetupOffering `json:"school_offerings"`
+	Role                 string          `json:"role"`
+	Setup                *Setup          `json:"setup"`
+	Countries            []SetupCountry  `json:"countries"`
+	SchoolOfferings      []SetupOffering `json:"school_offerings"`
+	ArrangedAlternatives []string        `json:"arranged_alternatives"`
 }
 
 // SetupHandler serves an account's set-up. Saving checks every choice against the curriculum.
@@ -70,6 +72,7 @@ func (h *SetupHandler) Mount(r chi.Router) {
 		r.Put("/api/v1/curriculum/setup/", h.put)
 		newAlignmentHandler(h.pool).mount(r)
 		newOfferingsHandler(h.pool).mount(r)
+		newAccommodationsHandler(h.pool).mount(r)
 	})
 }
 
@@ -120,6 +123,11 @@ func (h *SetupHandler) page(ctx context.Context, user identity.User) (SetupPage,
 	for _, o := range offerings {
 		page.SchoolOfferings = append(page.SchoolOfferings, SetupOffering{ClassLevelID: o.ClassLevelID, SubjectIDs: o.SubjectIds})
 	}
+	arranged, err := q.LearnerArrangedAlternatives(ctx, user.ID)
+	if err != nil {
+		return SetupPage{}, fmt.Errorf("arranged alternatives: %w", err)
+	}
+	page.ArrangedAlternatives = append([]string{}, arranged...)
 	s, err := q.AccountSetup(ctx, user.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return page, nil
@@ -174,8 +182,9 @@ func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in
 	})
 }
 
-// checkLearnerCombination applies the class's subject rules (combination.go) to a learner's chosen subjects, then
-// holds their electives to those their school offers in the class (offerings_rules.go).
+// checkLearnerCombination applies the class's subject rules (combination.go) to a learner's chosen subjects, with
+// the alternatives their school has arranged for them (accommodations.go), then holds their electives to those
+// their school offers in the class (offerings_rules.go).
 func checkLearnerCombination(ctx context.Context, q *dbgen.Queries, account int64, in Setup, subjects []int64) error {
 	rows, err := q.ProgrammeRows(ctx, in.Country)
 	if err != nil {
@@ -200,7 +209,11 @@ func checkLearnerCombination(ctx context.Context, q *dbgen.Queries, account int6
 			payloads = append(payloads, json.RawMessage(r.RulePayload))
 		}
 	}
-	rules := ClassRulesFor(className, payloads)
+	arranged, err := q.LearnerArrangedAlternatives(ctx, account)
+	if err != nil {
+		return fmt.Errorf("arranged alternatives: %w", err)
+	}
+	rules := withArranged(ClassRulesFor(className, payloads), arranged)
 	if err := CheckLearnerSubjects(className, offered, rules, subjects); err != nil {
 		return err
 	}

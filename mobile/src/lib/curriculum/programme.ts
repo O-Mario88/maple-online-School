@@ -131,11 +131,17 @@ export function electiveRange(min: number, max: number): string {
   return min === max ? `exactly ${numberWord(min)} ${noun}` : `${numberWord(min)} or ${numberWord(max)} ${noun}`;
 }
 
+/** A subject taken in place of others, by code: General Science for Biology, Chemistry and Physics. */
+export interface ArrangedAlternative {
+  subject: string;
+  replaces: string[];
+}
+
 export interface LearnerRules {
   /** The class's elective range; null when a learner's combination isn't checked there. */
   electives: { min: number; max: number } | null;
-  /** Subjects taken only when a school arranges them (General Science, Sign Language): never a learner's own pick. */
-  approvalOnly: string[];
+  /** Alternatives taken only when a school arranges them (General Science, Sign Language): never a learner's own pick. */
+  approvalOnly: ArrangedAlternative[];
 }
 
 /** The rules the server checks when a learner saves their subjects for a class. */
@@ -144,7 +150,7 @@ export function learnerRules(rules: readonly ProgrammeRule[], className: string)
   const limit = own.find((r) => r.kind === 'elective_limit' && typeof r.min_electives === 'number' && typeof r.max_electives === 'number');
   return {
     electives: limit ? { min: Number(limit.min_electives), max: Number(limit.max_electives) } : null,
-    approvalOnly: own.filter((r) => r.kind === 'alternative' && text(r.requires) !== '').map((r) => text(r.subject)),
+    approvalOnly: own.filter((r) => r.kind === 'alternative' && text(r.requires) !== '').map((r) => ({ subject: text(r.subject), replaces: strings(r.replaces) })),
   };
 }
 

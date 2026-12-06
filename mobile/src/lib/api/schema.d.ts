@@ -5958,7 +5958,7 @@ export interface paths {
         };
         /**
          * Save the account's set-up
-         * @description The class must belong to the country's curriculum and the subjects to the class. For a learner, a class with subject rules (Uganda Lower Secondary) also needs every compulsory subject, the class's number of electives (one at S1–S2, one or two at S3–S4) and no alternative such as General Science that a school hasn't arranged; a learner at a school that has set up the class's electives may take only those it offers. The 400 says what to change. The subjects replace the old ones.
+         * @description The class must belong to the country's curriculum and the subjects to the class. For a learner, a class with subject rules (Uganda Lower Secondary) also needs every compulsory subject, the class's number of electives (one at S1–S2, one or two at S3–S4) and no alternative such as General Science that a school hasn't arranged for them; a learner at a school that has set up the class's electives may take only those it offers. The 400 says what to change. The subjects replace the old ones.
          */
         put: {
             parameters: {
@@ -6094,7 +6094,7 @@ export interface paths {
                         "application/json": components["schemas"]["SchoolOfferings"];
                     };
                 };
-                /** @description Electives the class cannot offer */
+                /** @description Electives the class cannot offer, or too few */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -6119,6 +6119,183 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schools/{school}/accommodations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The alternatives a school has arranged for its learners (headteacher, deputy, director of studies)
+         * @description The alternatives the school's curriculum lets it arrange for a learner with special educational needs (General Science in place of Biology, Chemistry and Physics; Sign Language in place of English), the school's active learners, and its arrangements: current ones by learner, then those withdrawn (docs/curriculum-cbc.md, phase 6b). Only the school's active headteacher, deputy and director of studies may read it; everyone else, other leaders included, is refused.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The school's arrangements */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolAccommodations"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Arrange an alternative for one of the school's learners
+         * @description The learner may then take the alternative in place of what it replaces when they save their set-up. The note records what the school agreed (at most 500 characters); it is never shown to the learner.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        learner_id: number;
+                        /** Format: int64 */
+                        subject_id: number;
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The school's arrangements after the change */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolAccommodations"];
+                    };
+                };
+                /** @description Not one of the school's learners, not an alternative, already arranged, or a note too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schools/{school}/accommodations/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw an arrangement
+         * @description The arrangement is kept as withdrawn, with who withdrew it and when. The learner's saved subjects stay until they next save them, when the alternative is refused.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The school's arrangements after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolAccommodations"];
+                    };
+                };
+                /** @description Already withdrawn */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school or arrangement */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -15669,6 +15846,8 @@ export interface components {
                 class_level_id: number;
                 subject_ids: number[];
             }[];
+            /** @description The codes of the alternatives (such as GSC) the learner's schools have arranged for them; a learner may take one in place of what it replaces. */
+            arranged_alternatives: string[];
         };
         OfferingSubject: {
             /** Format: int64 */
@@ -15699,6 +15878,45 @@ export interface components {
             school_id: number;
             school_name: string;
             classes: components["schemas"]["OfferingClass"][];
+        };
+        AccommodationAlternative: {
+            /** Format: int64 */
+            subject_id: number;
+            code: string;
+            name: string;
+            /** @description The subjects it is taken in place of */
+            replaces: string[];
+            classes: string[];
+        };
+        Accommodation: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner_id: number;
+            learner_name: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject_code: string;
+            subject_name: string;
+            note: string;
+            arranged_by: string;
+            /** Format: date-time */
+            arranged_at: string;
+            withdrawn_by: string;
+            /** Format: date-time */
+            withdrawn_at: string | null;
+        };
+        SchoolAccommodations: {
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            alternatives: components["schemas"]["AccommodationAlternative"][];
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+            accommodations: components["schemas"]["Accommodation"][];
         };
         /** @enum {string} */
         AlignmentStatus: "aligned" | "partially_aligned" | "supplementary" | "legacy" | "unverified" | "misclassified" | "archived";

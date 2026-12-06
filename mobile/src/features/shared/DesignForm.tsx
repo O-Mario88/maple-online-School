@@ -45,6 +45,17 @@ export function Input({ label, ...props }: { label: string } & ComponentProps<ty
   );
 }
 
+/** A few lines of free text, with an optional hint under the label. */
+export function TextArea({ label, hint, ...props }: { label: string; hint?: string } & ComponentProps<typeof TextInput>) {
+  return (
+    <View style={styles.field}>
+      <FormLabel>{label}</FormLabel>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      <TextInput style={[styles.input, styles.area]} placeholderTextColor={Maple.faint} accessibilityLabel={label} multiline textAlignVertical="top" {...props} />
+    </View>
+  );
+}
+
 export function FormRow({ children }: { children: ReactNode }) {
   return <View style={styles.pair}>{children}</View>;
 }
@@ -102,6 +113,8 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   field: { flexGrow: 1, flexBasis: 200, gap: 4 },
   input: { height: 42, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 14, color: FORM.ink, backgroundColor: Maple.surface },
+  area: { height: 96, paddingVertical: 10 },
+  hint: { fontSize: 12, color: Maple.faint },
   error: { fontSize: 12.5, color: Maple.errorText },
   good: { fontSize: 12.5, color: Maple.successText },
   primary: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: FORM.blue },

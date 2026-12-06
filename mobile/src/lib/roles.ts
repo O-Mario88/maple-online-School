@@ -68,6 +68,17 @@ export function admissionsSchools(memberships: readonly SchoolMembership[]): Sch
   return schoolsWithRoles(memberships, ADMISSIONS_ROLES);
 }
 
+/**
+ * Roles that arrange an alternative such as General Science for a learner, and the only ones who see who it is
+ * arranged for. Matches the Go API's roles.Accommodations (docs/curriculum-cbc.md phase 6b).
+ */
+const ACCOMMODATION_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools where the person may see and arrange learners' alternatives. */
+export function accommodationSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, ACCOMMODATION_ROLES);
+}
+
 /** Schools the person leads: where they can change the timetable, terms, rooms and report cards. */
 export function leaderSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
   return schoolsWithRoles(memberships, LEADER_ROLES);

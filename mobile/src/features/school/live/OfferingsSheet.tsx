@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Maple } from '@/constants/maple';
-import { Choice, Choices, FormLabel, FormMessage, PrimaryButton } from '@/features/shared/DesignForm';
+import { Choice, Choices, FormLabel, FormMessage, OutlineButton, PrimaryButton } from '@/features/shared/DesignForm';
 import { FormSheet } from '@/features/shared/FormSheet';
 import { electiveRule, offeredIds, offeringGroups, offeringNote, offeringProblem, toggleOffered, type OfferingClass } from '@/lib/school/offerings';
 import { useSaveOffering, useSchoolOfferings } from '@/lib/school/offerings-queries';
@@ -11,13 +11,15 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   school: number;
+  /** Opens the learner arrangements, for those who may see them (phase 6b). */
+  onArrangements?: () => void;
 }
 
 /**
  * Academics › Manage Matrix (phase 6a): for each class with electives, the school's leaders tick the electives it
  * teaches. Compulsory subjects are listed, not chosen; alternatives such as General Science are arranged per learner.
  */
-export function OfferingsSheet({ visible, onClose, school }: Props) {
+export function OfferingsSheet({ visible, onClose, school, onArrangements }: Props) {
   const offerings = useSchoolOfferings(school);
   const [classId, setClassId] = useState<number | null>(null);
   const classes = offerings.data?.classes ?? [];
@@ -43,6 +45,13 @@ export function OfferingsSheet({ visible, onClose, school }: Props) {
           <ClassMatrix key={cls.class_level_id} school={school} cls={cls} />
         </>
       )}
+      {onArrangements ? (
+        <View style={styles.arrangements}>
+          <FormLabel>Alternatives</FormLabel>
+          <Text style={styles.body}>Alternatives such as General Science are not offered to a whole class: the school arranges them for a learner who needs them.</Text>
+          <OutlineButton label="Learner Arrangements" onPress={onArrangements} />
+        </View>
+      ) : null}
     </FormSheet>
   );
 }
@@ -94,4 +103,5 @@ const styles = StyleSheet.create({
   note: { fontSize: 12.5, color: Maple.faint },
   matrix: { gap: 10 },
   group: { gap: 6 },
+  arrangements: { gap: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: Maple.blueLine, alignItems: 'flex-start' },
 });
