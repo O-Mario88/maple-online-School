@@ -8,6 +8,8 @@ import { PROJECT_TYPE_LABELS } from '@/features/teacher/activities/project-form'
 import type { components } from '@/lib/api/schema';
 import { shortDate } from '@/lib/format/dates';
 
+import { mapleLabel } from './activity';
+
 export type ProjectSummary = components['schemas']['LearnerProjectSummary'];
 export type LearnerProjectItem = components['schemas']['LearnerProject'];
 export type ProjectView = components['schemas']['LearnerProjectView'];
@@ -52,7 +54,7 @@ export function projectLine(p: ProjectSummary, now: Date = new Date()): string {
     p.weeks ? `${p.weeks} ${p.weeks === 1 ? 'week' : 'weeks'}` : '',
     p.team_status ? `${p.handed_in} of ${p.milestones} milestones handed in` : '',
     p.due_at ? `Due ${shortDate(p.due_at, now)}` : '',
-    p.origin === 'maple' ? 'Illustrative Maple project' : '',
+    mapleLabel(p, 'project'),
     p.status === 'archived' ? 'Closed' : '',
   ]
     .filter(Boolean)

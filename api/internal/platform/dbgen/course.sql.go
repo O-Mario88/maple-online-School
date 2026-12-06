@@ -99,7 +99,7 @@ func (q *Queries) CourseOutcomes(ctx context.Context, topicIds []int64) ([]Cours
 const courseTopics = `-- name: CourseTopics :many
 SELECT id, name, "order" FROM curriculum_topic
 WHERE subject_id = $1 AND class_level_id = $2
-ORDER BY "order", id
+ORDER BY version_id IS NULL, "order", id
 `
 
 type CourseTopicsParams struct {
@@ -113,6 +113,8 @@ type CourseTopicsRow struct {
 	Order int32
 }
 
+// A class's topics of a subject: those imported from a syllabus Maple holds first, in its order (migration 00072),
+// then any others.
 func (q *Queries) CourseTopics(ctx context.Context, arg CourseTopicsParams) ([]CourseTopicsRow, error) {
 	rows, err := q.db.Query(ctx, courseTopics, arg.SubjectID, arg.ClassLevelID)
 	if err != nil {

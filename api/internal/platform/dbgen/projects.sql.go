@@ -299,7 +299,8 @@ const learnerProjects = `-- name: LearnerProjects :many
 SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, b.project_type, b.grouping, b.weeks,
        coalesce(t.status, '')::text AS team_status,
        (SELECT count(*) FROM project_milestones pm WHERE pm.activity_id = a.id)::int AS milestones,
-       (SELECT count(*) FROM project_milestone_work w WHERE w.team_id = t.id AND w.status IN ('submitted', 'accepted'))::int AS handed_in
+       (SELECT count(*) FROM project_milestone_work w WHERE w.team_id = t.id AND w.status IN ('submitted', 'accepted'))::int AS handed_in,
+       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
 FROM learning_activities a
 JOIN project_briefs b ON b.activity_id = a.id
 LEFT JOIN project_team_members m ON m.learner_id = $1
@@ -319,19 +320,20 @@ type LearnerProjectsParams struct {
 }
 
 type LearnerProjectsRow struct {
-	ID          int64
-	Title       string
-	Framing     string
-	Origin      string
-	Status      string
-	DueAt       pgtype.Timestamptz
-	PublishedAt pgtype.Timestamptz
-	ProjectType string
-	Grouping    string
-	Weeks       pgtype.Int2
-	TeamStatus  string
-	Milestones  int32
-	HandedIn    int32
+	ID               int64
+	Title            string
+	Framing          string
+	Origin           string
+	Status           string
+	DueAt            pgtype.Timestamptz
+	PublishedAt      pgtype.Timestamptz
+	ProjectType      string
+	Grouping         string
+	Weeks            pgtype.Int2
+	TeamStatus       string
+	Milestones       int32
+	HandedIn         int32
+	OutcomesVerified bool
 }
 
 // A class and subject's projects the learner may see, with their team's status (” before they have one) and how
@@ -364,6 +366,7 @@ func (q *Queries) LearnerProjects(ctx context.Context, arg LearnerProjectsParams
 			&i.TeamStatus,
 			&i.Milestones,
 			&i.HandedIn,
+			&i.OutcomesVerified,
 		); err != nil {
 			return nil, err
 		}

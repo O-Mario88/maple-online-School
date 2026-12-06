@@ -1,6 +1,7 @@
 /**
  * A topic workspace, the Topic Explorer's view of one topic (docs/curriculum-cbc.md phase 4): the topic's
- * learning outcomes, marked awaiting verification until they come from a syllabus Maple holds; its recorded
+ * learning outcomes, with the competency and where the topic sits when they come from a syllabus Maple holds (Maple's
+ * adaptation labelled as Maple's) and marked awaiting verification otherwise; its recorded
  * lessons; the resources the curriculum review placed on it, each with what the reviewer decided, the parts that
  * sit here and how many outcomes they cover; the exercises that practise it, each opening here (?exercise=); and the
  * past paper questions that test it, with each paper's label. The topic sits in the address (?topic=), so Back from a
@@ -15,7 +16,7 @@ import { Maple, Radii, Space } from '@/constants/maple';
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { ExerciseRow, Heading, LessonRow, QuestionRow, ResourceRow, RowList } from './SubjectParts';
 import { useSubjectTopic } from './subjects-api';
-import { alignmentBadge, resourceLine, type TopicPage } from './topic-workspace';
+import { alignmentBadge, resourceLine, syllabusBadge, syllabusLine, type TopicPage } from './topic-workspace';
 
 interface TopicWorkspaceProps {
   subjectKey: string;
@@ -96,21 +97,30 @@ function Workspace({ page, progress }: { page: TopicPage; progress: ReadonlyMap<
   );
 }
 
-/** The topic's learning outcomes, said plainly to be unchecked until a held syllabus confirms them. */
+/**
+ * The topic's learning outcomes. From a syllabus Maple holds they come with the competency and where the topic sits,
+ * Maple's adaptation labelled as Maple's; otherwise they are said plainly to be unchecked.
+ */
 function Outcomes({ page }: { page: TopicPage }) {
-  if (page.outcomes.length === 0) return <Type role="bodySecondary">The curriculum lists no learning outcomes for this topic yet.</Type>;
+  const { syllabus } = page;
+  if (page.outcomes.length === 0 && !syllabus) return <Type role="bodySecondary">The curriculum lists no learning outcomes for this topic yet.</Type>;
+  const badge = syllabus ? syllabusBadge(syllabus) : { label: 'Awaiting verification', tone: 'warning' as const };
+  const where = syllabus ? syllabusLine(syllabus) : '';
   return (
     <View style={st.outcomes}>
       <View style={st.outcomesHead}>
         <Type role="label">Learning outcomes</Type>
-        {page.verified ? null : <Badge label="Awaiting verification" tone="warning" />}
+        <Badge label={badge.label} tone={badge.tone} />
       </View>
+      {syllabus?.competency ? <Type role="body">{syllabus.competency}</Type> : null}
+      {where ? <Type role="meta">{where}</Type> : null}
+      {syllabus?.basis === 'maple_adaptation' ? <Type role="meta">Maple&apos;s competency-based adaptation of the NCDC syllabus. It is not an official NCDC document.</Type> : null}
       {page.verified ? null : <Type role="meta">Maple has not yet checked these against the NCDC syllabus, so take them as a guide.</Type>}
       {page.outcomes.map((o) => (
         <View key={o.id} style={st.outcome}>
           <View style={st.dot} />
           <Type role="bodySecondary" style={st.grow}>
-            {o.code ? `${o.code}  ${o.description}` : o.description}
+            {o.code && !syllabus ? `${o.code}  ${o.description}` : o.description}
           </Type>
         </View>
       ))}

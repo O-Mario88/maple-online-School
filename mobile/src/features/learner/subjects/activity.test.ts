@@ -9,6 +9,7 @@ const summary = (over: Partial<ActivitySummary> = {}): ActivitySummary => ({
   steps: 3,
   due_at: null,
   attempt_status: '',
+  outcomes_verified: false,
   ...over,
 });
 
@@ -109,6 +110,7 @@ describe('words for an Activity of Integration', () => {
     expect(activityLine(summary(), now)).toBe('3 steps');
     expect(activityLine(summary({ steps: 1, due_at: '2026-12-12T15:00:00Z' }), now)).toBe('1 step · Due Sat 12 Dec');
     expect(activityLine(summary({ origin: 'maple' }), now)).toBe('3 steps · Illustrative Maple activity');
+    expect(activityLine(summary({ origin: 'maple', outcomes_verified: true }), now)).toBe('3 steps · Maple CBC activity');
     expect(activityLine(summary({ status: 'archived' }), now)).toBe('3 steps · Closed');
   });
 });

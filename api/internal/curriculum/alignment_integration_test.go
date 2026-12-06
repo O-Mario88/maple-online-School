@@ -11,21 +11,21 @@ import (
 
 // alignmentFixture is a Lower Secondary book and UCE paper to review, with the ids the tests map them to.
 type alignmentFixture struct {
-	w                   *testkit.World
-	admin, learner      int64
-	level, primary      int64
-	s1, p7              int64
-	biology, chemistry  int64
-	primarySubject      int64
-	topic, otherTopic   int64
-	competency, skill   int64
-	book                string
-	paper               int64
-	bookPath, paperPath string
-	levelPath           string
-	primaryLevelPath    string
-	bookMappings        string
-	paperMappings       string
+	w                    *testkit.World
+	admin, learner       int64
+	level, unversioned   int64
+	s1, p7               int64
+	biology, chemistry   int64
+	primarySubject       int64
+	topic, otherTopic    int64
+	competency, skill    int64
+	book                 string
+	paper                int64
+	bookPath, paperPath  string
+	levelPath            string
+	unversionedLevelPath string
+	bookMappings         string
+	paperMappings        string
 }
 
 func (f *alignmentFixture) scalar(query string, args ...any) int64 {
@@ -58,7 +58,7 @@ func newAlignmentFixture(t *testing.T) *alignmentFixture {
 	t.Helper()
 	w := setupWorld(t)
 	f := &alignmentFixture{w: w, admin: w.Person("admin", "", 0), learner: w.Person("student", "", 0)}
-	f.level, f.primary = f.levelID("Lower Secondary"), f.levelID("Primary")
+	f.level, f.unversioned = f.levelID("Lower Secondary"), f.levelID("Advanced Secondary")
 	f.s1, f.p7 = f.classID("S1"), f.classID("P7")
 	f.biology, f.chemistry = f.offered(f.s1, "BIO"), f.offered(f.s1, "CHE")
 	f.primarySubject = f.scalar(`SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $1
@@ -86,7 +86,7 @@ func newAlignmentFixture(t *testing.T) *alignmentFixture {
 		'2 hours', 10, '', '{}', '{}', true, now()) RETURNING id`, fmt.Sprintf("alignment-test-%d", f.admin))
 	t.Cleanup(func() { f.cleanup(t) })
 	f.levelPath = fmt.Sprintf("/api/v1/curriculum/alignment/levels/%d/", f.level)
-	f.primaryLevelPath = fmt.Sprintf("/api/v1/curriculum/alignment/levels/%d/", f.primary)
+	f.unversionedLevelPath = fmt.Sprintf("/api/v1/curriculum/alignment/levels/%d/", f.unversioned)
 	f.bookPath = "/api/v1/curriculum/alignment/items/" + f.book + "/"
 	f.paperPath = fmt.Sprintf("/api/v1/curriculum/alignment/papers/%d/", f.paper)
 	f.bookMappings, f.paperMappings = f.bookPath+"mappings/", f.paperPath+"mappings/"
@@ -156,7 +156,7 @@ func TestALevelsResourcesAndPapersStartUnverified(t *testing.T) {
 	if paper == nil || paper["kind"] != "papers" || paper["type"] != "past_paper" || paper["paper_label"] != "unclassified" || paper["status"] != "unverified" {
 		t.Errorf("a UCE paper is listed with Lower Secondary, never labelled CBC by default: %v", paper)
 	}
-	if code, _ := f.w.Call(f.admin, http.MethodGet, f.primaryLevelPath, nil); code != http.StatusNotFound {
+	if code, _ := f.w.Call(f.admin, http.MethodGet, f.unversionedLevelPath, nil); code != http.StatusNotFound {
 		t.Errorf("a level with no curriculum recorded has nothing to align to: %d", code)
 	}
 	if code, _ := f.w.Call(f.admin, http.MethodGet, f.levelPath+"?status=sparkly", nil); code != http.StatusBadRequest {

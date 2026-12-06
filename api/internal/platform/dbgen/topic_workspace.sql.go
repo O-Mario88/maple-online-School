@@ -77,7 +77,7 @@ SELECT tc.id, tc.description, COALESCE(tc.code, '')::text AS code
 FROM curriculum_topiccompetency tc
 JOIN curriculum_curriculumversion v ON v.id = tc.curriculum_version_id AND v.is_active
 WHERE tc.topic_id = $1
-ORDER BY tc.id
+ORDER BY tc.position, tc.id
 `
 
 type TopicOutcomesRow struct {
@@ -89,7 +89,7 @@ type TopicOutcomesRow struct {
 // A learner's topic workspace (internal/subjects, docs/curriculum-cbc.md phase 4): a topic's outcomes, and the
 // catalogue items and past paper questions placed on it by the curriculum review (migration 00052). Misclassified
 // and archived resources are never placed; a resource nobody has reviewed is unverified.
-// The topic's outcomes in the curriculum's active version.
+// The topic's outcomes in the curriculum's active version, in the syllabus's order.
 func (q *Queries) TopicOutcomes(ctx context.Context, topicID int64) ([]TopicOutcomesRow, error) {
 	rows, err := q.db.Query(ctx, topicOutcomes, topicID)
 	if err != nil {
@@ -160,6 +160,54 @@ func (q *Queries) TopicPaperQuestions(ctx context.Context, topicID pgtype.Int8) 
 			&i.Pages,
 			&i.Marks,
 			&i.Outcomes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const topicSyllabus = `-- name: TopicSyllabus :many
+SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.source_pages,
+       COALESCE(d.title, '')::text AS source_title
+FROM curriculum_topic t
+JOIN curriculum_curriculumversion v ON v.id = t.version_id
+LEFT JOIN curriculum_source_documents d ON d.id = t.source_document_id
+WHERE t.id = $1
+`
+
+type TopicSyllabusRow struct {
+	Basis       string
+	ShortName   string
+	Competency  string
+	Term        pgtype.Int2
+	Periods     pgtype.Int2
+	SourcePages string
+	SourceTitle string
+}
+
+// Where a topic imported from a syllabus Maple holds sits in it (migration 00072): no row until one is imported.
+func (q *Queries) TopicSyllabus(ctx context.Context, id int64) ([]TopicSyllabusRow, error) {
+	rows, err := q.db.Query(ctx, topicSyllabus, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TopicSyllabusRow{}
+	for rows.Next() {
+		var i TopicSyllabusRow
+		if err := rows.Scan(
+			&i.Basis,
+			&i.ShortName,
+			&i.Competency,
+			&i.Term,
+			&i.Periods,
+			&i.SourcePages,
+			&i.SourceTitle,
 		); err != nil {
 			return nil, err
 		}

@@ -1,0 +1,903 @@
+# P7 Mathematics: Maple's competency-based adaptation of the NCDC Primary Seven Mathematics syllabus
+# (Primary Seven Curriculum, Set One, 2012, pp. 127–168). Every topic, subtopic and content item of the book is kept
+# in its term with its periods; the wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P7
+subject: Mathematics
+source: ncdc-p7-set-one-2012
+
+topics:
+  - code: p7-mtc-01
+    name: Set Concepts
+    term: 1
+    periods: 14
+    pages: 136–138
+    competency: The learner uses sets, Venn diagrams and simple probability to organise information and solve problems about groups of people and things in daily life.
+    subtopics:
+      - {code: p7-mtc-01-1, name: "Finite and infinite sets"}
+      - {code: p7-mtc-01-2, name: "Subsets"}
+      - {code: p7-mtc-01-3, name: "Venn diagrams (two sets)"}
+      - {code: p7-mtc-01-4, name: "Probability"}
+    outcomes:
+      - {code: p7-mtc-01-a, subtopic: p7-mtc-01-1, kinds: [k, u], text: "Tell finite sets from infinite sets and describe each in their own words using everyday examples."}
+      - {code: p7-mtc-01-b, subtopic: p7-mtc-01-2, kinds: [s], text: "List the proper and improper subsets of a finite set."}
+      - {code: p7-mtc-01-c, subtopic: p7-mtc-01-2, kinds: [u, gs], text: "Discover the rule for the number of subsets of a set from patterns in small sets and use it to find the number of subsets."}
+      - {code: p7-mtc-01-d, subtopic: p7-mtc-01-3, kinds: [s, u], text: "Represent and interpret information about two sets on a Venn diagram."}
+      - {code: p7-mtc-01-e, subtopic: p7-mtc-01-3, kinds: [s, gs], text: "Solve real-life problems involving two sets using a Venn diagram, including finding unknown members."}
+      - {code: p7-mtc-01-f, subtopic: p7-mtc-01-4, kinds: [u, s], text: "Work out the probability of simple events from information shown on a Venn diagram."}
+    activities:
+      - In groups, sort classmates, crops or household items into sets and say whether each set is finite or infinite.
+      - List the subsets of sets with one, two, three and four members, record the counts in a table and discover the rule for the number of subsets.
+      - Carry out a class survey (for example who walks to school and who eats lunch at school) and show the results on a Venn diagram.
+      - Write and swap word problems on Venn diagrams with a partner, then solve and check each other's working.
+      - Use the survey Venn diagram to say how likely it is that a learner picked at random belongs to a region.
+    assessment:
+      - Observe learners as they sort objects and form subsets, noting whether they can justify each grouping.
+      - Talk with learners about how they discovered the subset rule and how they decide where a member goes on a Venn diagram.
+      - Look at the Venn diagrams, survey records and worked problems learners produce for accurate regions, totals and probabilities.
+    skills: [critical-thinking, creativity, communication, cooperation]
+    values: [respect, hard-work]
+    issues: [life-skills]
+    integration:
+      title: Planning lunch for a school sports day
+      situation: Your school is holding a sports day. Of the 60 learners in P7, 35 will take part in athletics, 28 in football and 10 in both. The cook wants to know how many learners will need a packed lunch for each event, and how many learners are not taking part and will serve as helpers.
+      support: Every learner who takes part in at least one event gets a packed lunch. Helpers get a snack instead.
+      tasks:
+        - Show the information on a Venn diagram.
+        - Find how many learners take part in only athletics, only football and neither.
+        - Work out how many packed lunches and how many snacks the cook should prepare.
+        - Find the probability that a P7 learner picked at random is a helper.
+        - Write a short note to the cook explaining your plan.
+      output: A labelled Venn diagram, your working and a short note to the cook.
+      materials: Paper, pencil and ruler.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-01-d, p7-mtc-01-e, p7-mtc-01-f]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Uses a Venn diagram and probability to plan food for a school event.
+      teacher_notes: Let learners discuss the situation in pairs before working alone. Accept any clear layout of working.
+      criteria:
+        - name: Represents the information
+          outcome: p7-mtc-01-d
+          evidence: The Venn diagram and its labels
+          further_practice: Draws two circles but places the numbers in the wrong regions.
+          developing: Places most numbers correctly but leaves out the learners in neither set.
+          demonstrating: Shows every region correctly, including both and neither, with a clear key.
+        - name: Solves the problem
+          outcome: p7-mtc-01-e
+          evidence: The working for each region and the lunches and snacks
+          further_practice: Adds the given numbers without removing those counted twice.
+          developing: Finds most regions correctly but makes an error in the totals.
+          demonstrating: Finds every region and the correct number of lunches and snacks, with working shown.
+        - name: Works out the probability
+          outcome: p7-mtc-01-f
+          evidence: The probability statement
+          further_practice: Gives a number of learners instead of a probability.
+          developing: Writes a probability with the wrong total.
+          demonstrating: Writes the probability as a fraction of all P7 learners and explains it.
+        - name: Explains the plan
+          evidence: The note to the cook
+          further_practice: Gives numbers without saying what they are for.
+          developing: Explains the plan but leaves out a step.
+          demonstrating: Explains clearly how many lunches and snacks are needed and why.
+
+  - code: p7-mtc-02
+    name: Whole Numbers
+    term: 1
+    periods: 20
+    pages: 139–141
+    competency: The learner reads, writes and converts large whole numbers, Roman numerals and numbers in other bases, and works in the binary system, to use numbers accurately in daily life.
+    subtopics:
+      - {code: p7-mtc-02-1, name: "Numbers up to 99,999,999"}
+      - {code: p7-mtc-02-2, name: "Roman numerals up to MM"}
+      - {code: p7-mtc-02-3, name: "Bases"}
+    outcomes:
+      - {code: p7-mtc-02-a, subtopic: p7-mtc-02-1, kinds: [k, s], text: "Read, count and write numbers up to 99,999,999 in figures and in words, with correct spelling."}
+      - {code: p7-mtc-02-b, subtopic: p7-mtc-02-2, kinds: [k, s], text: "Read and write Roman numerals up to MM and convert between Roman and Hindu-Arabic numerals."}
+      - {code: p7-mtc-02-c, subtopic: p7-mtc-02-3, kinds: [u, s], text: "Convert numbers from other bases to base ten and from base ten to other bases."}
+      - {code: p7-mtc-02-d, subtopic: p7-mtc-02-3, kinds: [s], text: "Add, subtract and multiply numbers of up to five digits in the binary system."}
+      - {code: p7-mtc-02-e, kinds: [v, gs], text: "Value accuracy and careful checking when reading and writing numbers used in money, population and records."}
+    activities:
+      - Read and write large numbers found in newspapers, census figures and district budgets, in figures and in words.
+      - Play place-value games with flash cards to build and read eight-digit numbers.
+      - Find Roman numerals on clock faces, book chapters and buildings, and convert them to Hindu-Arabic numerals.
+      - Group counters in fives, twos and other bases to see how numbers are written in other bases, then convert to base ten.
+      - Work in pairs to add, subtract and multiply in the binary system and check by converting to base ten.
+    assessment:
+      - Observe learners reading and building large numbers with flash cards and place-value charts.
+      - Ask learners to explain how they convert between bases and how they check a binary answer.
+      - Look at written numbers in words, conversion tables and binary calculations for accuracy and spelling.
+    skills: [critical-thinking, communication, mathematics-ict]
+    values: [honesty, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Reading our district's numbers
+      situation: Your district office has sent a notice to schools giving the district population as 1,204,375 and a road-building budget of 85,600,000 shillings. A foundation stone at the district headquarters shows the year MCMXCVIII. The district wants learners to prepare a display explaining these numbers to parents.
+      tasks:
+        - Write the population and the budget in words.
+        - Convert the year on the foundation stone to Hindu-Arabic numerals and find how many years ago it was laid.
+        - Write the population in base five as a challenge, showing your working, and check by converting back.
+        - Prepare a short display card that explains one of the numbers to a parent.
+      output: Your written numbers, the conversions with working, and a display card.
+      materials: Paper, pencil and the notice.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [p7-mtc-02-a, p7-mtc-02-b, p7-mtc-02-c]
+      skills: [communication, mathematics-ict]
+      issues: [citizenship]
+      objective: Reads, writes and converts large numbers and Roman numerals to explain public information.
+      criteria:
+        - name: Writes large numbers in words
+          outcome: p7-mtc-02-a
+          evidence: The population and the budget in words
+          further_practice: Writes the numbers with several place-value or spelling errors.
+          developing: Writes one number correctly and the other with a small error.
+          demonstrating: Writes both numbers correctly in words with correct spelling.
+        - name: Converts Roman numerals
+          outcome: p7-mtc-02-b
+          evidence: The year and the years since
+          further_practice: Gives the value of single letters without combining them correctly.
+          developing: Converts the year with one error in the subtractive pairs.
+          demonstrating: Converts the year correctly and finds the years since.
+        - name: Converts between bases
+          outcome: p7-mtc-02-c
+          evidence: The base five working and the check
+          further_practice: Starts the conversion but cannot finish it.
+          developing: Converts with an arithmetic slip that the check does not find.
+          demonstrating: Converts correctly and checks by converting back to base ten.
+        - name: Explains to a parent
+          evidence: The display card
+          further_practice: Copies the number without explaining it.
+          developing: Explains the number but not clearly enough for a parent.
+          demonstrating: Explains the number clearly and correctly in simple words.
+
+  - code: p7-mtc-03
+    name: Operations on Whole Numbers
+    term: 1
+    periods: 25
+    pages: 142–144
+    competency: The learner uses the four operations, their properties, expanded and standard forms, prime factorisation and square roots to solve real-life problems and check that answers are reasonable.
+    subtopics:
+      - {code: p7-mtc-03-1, name: "The four basic operations"}
+      - {code: p7-mtc-03-2, name: "Expanded form using indices"}
+      - {code: p7-mtc-03-3, name: "Standard form (scientific notation)"}
+      - {code: p7-mtc-03-4, name: "Prime factorisation"}
+    outcomes:
+      - {code: p7-mtc-03-a, subtopic: p7-mtc-03-1, kinds: [u, s], text: "Use the commutative, associative and distributive properties to work out operations on whole numbers efficiently."}
+      - {code: p7-mtc-03-b, subtopic: p7-mtc-03-2, kinds: [s], text: "Write numbers of up to eight digits in expanded form using indices and write expanded numbers in short form."}
+      - {code: p7-mtc-03-c, subtopic: p7-mtc-03-3, kinds: [u, s], text: "Write numbers of up to eight digits in standard form and explain how it differs from expanded form."}
+      - {code: p7-mtc-03-d, subtopic: p7-mtc-03-4, kinds: [s], text: "Write the prime factorisation of whole numbers of up to five digits."}
+      - {code: p7-mtc-03-e, subtopic: p7-mtc-03-4, kinds: [u, s], text: "Find square roots of square numbers by prime factorisation, using the radical sign correctly."}
+      - {code: p7-mtc-03-f, kinds: [s, gs], text: "Solve real-life problems involving operations and square roots and check that the answers are reasonable."}
+    activities:
+      - Use sticks, bottle tops and stones to show that changing the order or grouping of numbers in addition and multiplication does not change the answer.
+      - Explore with a partner how the distributive property makes mental multiplication easier, then share a shortcut with the class.
+      - Sort number cards into expanded form and standard form and explain the difference.
+      - Use factor trees to find prime factors and square roots, then check by multiplying.
+      - Solve problems from school and home, such as finding the side of a square garden from its area, and estimate first to check answers.
+    assessment:
+      - Observe learners as they use the properties in mental work and factor trees.
+      - Ask learners to explain why a property works and how they know an answer is reasonable.
+      - Look at learners' written work on expanded and standard form, prime factors and square roots.
+    skills: [critical-thinking, creativity, communication, mathematics-ict]
+    values: [hard-work, honesty]
+    issues: [socio-economic]
+    integration:
+      title: Fencing a square school garden
+      situation: The school has set aside a square piece of land of area 1,296 square metres for a vegetable garden. The head teacher wants to fence it with three rows of wire and needs to know how much wire to buy. Wire is sold in rolls of 50 metres at 18,500 shillings a roll.
+      tasks:
+        - Use prime factorisation to find the length of one side of the garden.
+        - Find the length of wire needed for three rows around the garden.
+        - Find how many rolls to buy and what they will cost, showing how a property of operations helped you.
+        - Estimate the cost first and use your estimate to check your answer.
+        - Write a short recommendation to the head teacher.
+      output: Your working, the number of rolls and their cost, and a recommendation.
+      materials: Paper and pencil.
+      minutes: 70
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-03-a, p7-mtc-03-e, p7-mtc-03-f]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment]
+      objective: Uses square roots and operations to cost fencing for a school garden.
+      criteria:
+        - name: Finds the side by prime factorisation
+          outcome: p7-mtc-03-e
+          evidence: The factor tree and square root
+          further_practice: Lists factors but does not pair them to find the square root.
+          developing: Pairs the factors with one error.
+          demonstrating: Finds the side correctly by prime factorisation and writes the square root properly.
+        - name: Uses properties of operations
+          outcome: p7-mtc-03-a
+          evidence: The working for the wire and the cost
+          further_practice: Works step by step without using any property.
+          developing: Uses a property but applies it with an error.
+          demonstrating: Uses a property correctly to make the calculation easier and says which one.
+        - name: Solves and checks the problem
+          outcome: p7-mtc-03-f
+          evidence: The rolls, the cost and the estimate
+          further_practice: Finds the perimeter only.
+          developing: Finds the wire and rolls but makes an error in the cost or does not check.
+          demonstrating: Finds the rolls and cost correctly and uses the estimate to check.
+        - name: Makes a recommendation
+          evidence: The recommendation
+          further_practice: Gives a number without a recommendation.
+          developing: Recommends but does not give reasons.
+          demonstrating: Recommends what to buy and explains why, including any wire left over.
+
+  - code: p7-mtc-04
+    name: Patterns and Sequences
+    term: 1
+    periods: 11
+    pages: 145–147
+    competency: The learner recognises, forms and extends number patterns and uses tests of divisibility to predict and solve problems.
+    subtopics:
+      - {code: p7-mtc-04-1, name: "Tests of divisibility"}
+      - {code: p7-mtc-04-2, name: "Types of numbers"}
+      - {code: p7-mtc-04-3, name: "Number patterns and sequences"}
+    outcomes:
+      - {code: p7-mtc-04-a, subtopic: p7-mtc-04-1, kinds: [k, s], text: "Use the tests of divisibility by 6, 8, 9, 10 and 11 to decide whether one number divides another."}
+      - {code: p7-mtc-04-b, subtopic: p7-mtc-04-2, kinds: [k, u], text: "Define and give examples of composite, square, cubic, triangular, prime, odd and even numbers."}
+      - {code: p7-mtc-04-c, subtopic: p7-mtc-04-3, kinds: [s, gs], text: "Form, extend and explain patterns and sequences of composite, square, cubic, triangular, prime, odd and even numbers."}
+    activities:
+      - Revise multiples and factors through quick mental games, then discover the divisibility tests by testing many numbers.
+      - Arrange bottle tops or cut-outs into squares, triangles and cubes to see square, triangular and cubic numbers.
+      - Play pattern puzzles and brain teasers in groups and make your own sequences for other groups to continue.
+      - Look for number patterns in local crafts, mats and buildings and describe them.
+    assessment:
+      - Observe learners as they build and extend patterns with objects.
+      - Ask learners to explain the rule of a sequence and why a divisibility test works.
+      - Look at learners' own sequences and divisibility work for correct rules.
+    skills: [critical-thinking, creativity, communication, cooperation]
+    values: [creativity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: Designing a mat pattern for the craft shop
+      situation: A women's craft group in your village weaves mats with rows of coloured squares. The first row has 1 square, the second has 3, the third has 6 and the pattern continues. They want to know how many squares the 10th row needs, and whether mats with 120 squares in a row can be shared equally among 6, 8 or 9 weavers.
+      tasks:
+        - Name the type of numbers in the pattern and continue it to the 10th row.
+        - Explain the rule of the pattern in words.
+        - Use divisibility tests to decide whether 120 squares can be shared equally among 6, 8 or 9 weavers.
+        - Design your own pattern of square or odd numbers for a new mat and describe its rule.
+      output: The continued pattern, your rule, the divisibility working and your own design.
+      materials: Paper, coloured pencils and bottle tops.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-04-a, p7-mtc-04-b, p7-mtc-04-c]
+      skills: [creativity, critical-thinking]
+      issues: [socio-economic]
+      objective: Uses number patterns and divisibility to plan a craft product.
+      criteria:
+        - name: Names the numbers
+          outcome: p7-mtc-04-b
+          evidence: The name of the pattern's numbers
+          further_practice: Names the numbers incorrectly.
+          developing: Recognises the pattern but does not name the type of number.
+          demonstrating: Names them as triangular numbers and gives other examples.
+        - name: Extends and explains the pattern
+          outcome: p7-mtc-04-c
+          evidence: The pattern to the 10th row and its rule
+          further_practice: Continues the pattern for one or two rows with errors.
+          developing: Continues the pattern correctly but explains the rule unclearly.
+          demonstrating: Continues the pattern correctly to 55 and explains the rule clearly.
+        - name: Uses divisibility tests
+          outcome: p7-mtc-04-a
+          evidence: The working for 6, 8 and 9
+          further_practice: Divides by long division without using the tests.
+          developing: Uses the tests correctly for some of the numbers.
+          demonstrating: Uses each test correctly and says which shares are equal.
+        - name: Creates a new pattern
+          evidence: The learner's own design
+          further_practice: Copies the given pattern.
+          developing: Makes a pattern with an unclear rule.
+          demonstrating: Makes a new pattern and describes its rule correctly.
+
+  - code: p7-mtc-05
+    name: Fractions
+    term: 2
+    periods: 16
+    pages: 149–151
+    competency: The learner relates fractions, decimals, proportions and percentages and uses them to solve problems in shopping, farming and sharing.
+    subtopics:
+      - {code: p7-mtc-05-1, name: "Fractions"}
+      - {code: p7-mtc-05-2, name: "Decimals"}
+      - {code: p7-mtc-05-3, name: "Proportion and percentages"}
+    outcomes:
+      - {code: p7-mtc-05-a, subtopic: p7-mtc-05-1, kinds: [s], text: "Solve problems involving the application of fractions in daily life."}
+      - {code: p7-mtc-05-b, subtopic: p7-mtc-05-2, kinds: [k, u], text: "Write repeating and non-repeating decimals and explain the difference between terminating and repeating decimals."}
+      - {code: p7-mtc-05-c, subtopic: p7-mtc-05-2, kinds: [s], text: "Round off decimals to the required place value, up to hundred thousandths."}
+      - {code: p7-mtc-05-d, subtopic: p7-mtc-05-2, kinds: [s, u], text: "Write fractions as decimals and decimals as fractions."}
+      - {code: p7-mtc-05-e, subtopic: p7-mtc-05-3, kinds: [s, gs], text: "Solve real-life problems involving proportion and percentages, such as discounts, profit and sharing."}
+    activities:
+      - List everyday activities at home and in the market that use fractions and share the list with the class.
+      - Use paper strips, containers and an abacus to change fractions to decimals and decimals to fractions.
+      - Divide numbers on a calculator or by long division to see which decimals end and which repeat.
+      - Compare prices and discounts from shop receipts and work out percentages and proportions in groups.
+    assessment:
+      - Observe learners as they model fractions and decimals with materials.
+      - Ask learners to explain how they know whether a decimal repeats and how they round off.
+      - Look at learners' conversions and percentage problems for accuracy.
+    skills: [critical-thinking, communication, cooperation, mathematics-ict]
+    values: [honesty, social-responsibility]
+    issues: [socio-economic]
+    integration:
+      title: Choosing the better offer at the market
+      situation: Two shops in the trading centre sell the same 25 kg bag of maize flour. Shop A sells it at 62,500 shillings with a 10% discount. Shop B sells it at 60,000 shillings and gives one fifth of a kilogram of sugar free with every 2 kg bought. Your family has 60,000 shillings and wants the better deal.
+      tasks:
+        - Work out the price your family would pay at Shop A.
+        - Work out how much sugar Shop B gives with one bag, as a fraction and as a decimal.
+        - Find the price of one kilogram of flour at each shop and round it to the nearest whole shilling.
+        - Decide which shop gives the better value and explain your choice to your family.
+      output: Your calculations and a short recommendation to your family.
+      materials: Paper and pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-05-a, p7-mtc-05-d, p7-mtc-05-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses fractions, decimals and percentages to make a sensible buying decision.
+      criteria:
+        - name: Works out the discount
+          outcome: p7-mtc-05-e
+          evidence: The price at Shop A
+          further_practice: Finds the discount but does not subtract it.
+          developing: Finds the price with an arithmetic slip.
+          demonstrating: Finds the discounted price correctly with working shown.
+        - name: Uses fractions in context
+          outcome: p7-mtc-05-a
+          evidence: The sugar given with one bag
+          further_practice: Cannot relate the free sugar to the bag.
+          developing: Finds the sugar but makes an error in the fraction.
+          demonstrating: Finds the sugar correctly as a fraction of a kilogram.
+        - name: Converts fractions and decimals
+          outcome: p7-mtc-05-d
+          evidence: The sugar as a decimal and the price per kilogram
+          further_practice: Writes the fraction but not the decimal.
+          developing: Converts with a small error.
+          demonstrating: Converts correctly and rounds the price per kilogram correctly.
+        - name: Recommends and explains
+          evidence: The recommendation
+          further_practice: Chooses a shop without reasons.
+          developing: Gives a reason that uses only part of the information.
+          demonstrating: Recommends the better shop using all the calculations and the money the family has.
+
+  - code: p7-mtc-06
+    name: Integers
+    term: 2
+    periods: 10
+    pages: 152–153
+    competency: The learner uses integers and clock arithmetic to describe position, change and repeating cycles in real life.
+    subtopics:
+      - {code: p7-mtc-06-1, name: "Integers"}
+      - {code: p7-mtc-06-2, name: "Clock arithmetic (finite system)"}
+    outcomes:
+      - {code: p7-mtc-06-a, subtopic: p7-mtc-06-1, kinds: [u, s], text: "Describe situations where positive and negative integers are used and solve word problems involving integers."}
+      - {code: p7-mtc-06-b, subtopic: p7-mtc-06-2, kinds: [u, s], text: "Add, subtract and multiply in clock (finite) arithmetic, explaining forward and backward movement on the clock face."}
+      - {code: p7-mtc-06-c, subtopic: p7-mtc-06-2, kinds: [s, gs], text: "Solve word problems involving clock arithmetic, such as days of the week and market days."}
+    activities:
+      - Find out how positive and negative numbers are used in banking, trade, temperature and floors of a building, and report to the class.
+      - Walk forwards and backwards on a number line drawn on the floor to model operations on integers.
+      - Use clock faces with 5, 7 and 12 hours to add, subtract and multiply in clock arithmetic.
+      - Solve problems on repeating cycles, such as weekly market days and duty rotas.
+    assessment:
+      - Observe learners modelling integers on the floor number line and clock faces.
+      - Ask learners to explain what a negative balance or a backward move means.
+      - Look at learners' solutions to integer and clock arithmetic word problems.
+    skills: [critical-thinking, communication, cooperation]
+    values: [honesty, social-responsibility]
+    issues: [socio-economic]
+    integration:
+      title: Planning the class duty rota and savings
+      situation: Your class runs a savings club. In one month a member saved 4,000 shillings, withdrew 6,500 shillings and then saved 3,000 shillings. The class also has a cleaning duty rota in which each of 7 groups cleans on one day of the week, starting with Group 1 on Monday.
+      tasks:
+        - Use integers to find the member's balance at the end of the month and say what it means.
+        - Use clock arithmetic with 7 days to find which group cleans on day 30 of the term.
+        - Find the day of the week 45 days after a Monday.
+        - Write advice to the savings club about keeping a positive balance.
+      output: Your working and your advice.
+      materials: Paper, pencil and a 7-day clock face.
+      minutes: 50
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-06-a, p7-mtc-06-b, p7-mtc-06-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses integers and clock arithmetic to manage money and a rota.
+      criteria:
+        - name: Uses integers
+          outcome: p7-mtc-06-a
+          evidence: The balance and what it means
+          further_practice: Adds all the amounts as positive numbers.
+          developing: Finds the balance but does not explain the negative sign.
+          demonstrating: Finds the balance correctly and explains what it means.
+        - name: Calculates in clock arithmetic
+          outcome: p7-mtc-06-b
+          evidence: The working on the 7-day clock
+          further_practice: Counts on without using the cycle.
+          developing: Uses the cycle with one counting error.
+          demonstrating: Uses the 7-day cycle correctly for each question.
+        - name: Solves the rota problems
+          outcome: p7-mtc-06-c
+          evidence: The group and the day found
+          further_practice: Gives answers without working.
+          developing: Answers one question correctly.
+          demonstrating: Answers both correctly with clear working.
+        - name: Gives advice
+          evidence: The advice to the club
+          further_practice: Gives no advice.
+          developing: Gives general advice not linked to the balance.
+          demonstrating: Gives clear advice linked to the balance found.
+
+  - code: p7-mtc-07
+    name: Data Handling
+    term: 2
+    periods: 19
+    pages: 154–156
+    competency: The learner collects, organises, presents and interprets data using pie charts, travel graphs, coordinate graphs, averages and probability to make decisions.
+    subtopics:
+      - {code: p7-mtc-07-1, name: "Pie charts and travel graphs"}
+      - {code: p7-mtc-07-2, name: "Graphs of ordered pairs (coordinates)"}
+      - {code: p7-mtc-07-3, name: "Measures of central tendency and range"}
+      - {code: p7-mtc-07-4, name: "Probability"}
+    outcomes:
+      - {code: p7-mtc-07-a, subtopic: p7-mtc-07-1, kinds: [s], text: "Draw and interpret pie charts and solve problems from them."}
+      - {code: p7-mtc-07-b, subtopic: p7-mtc-07-1, kinds: [s, u], text: "Draw and interpret travel graphs, reading distance, time and speed from them."}
+      - {code: p7-mtc-07-c, subtopic: p7-mtc-07-2, kinds: [s], text: "Plot ordered pairs of integers on a coordinate grid and interpret the graph."}
+      - {code: p7-mtc-07-d, subtopic: p7-mtc-07-3, kinds: [u, s], text: "Calculate and compare the mean, median, mode and range of a set of data."}
+      - {code: p7-mtc-07-e, subtopic: p7-mtc-07-4, kinds: [s], text: "Calculate probabilities of simple events from data and experiments."}
+      - {code: p7-mtc-07-f, kinds: [v, gs], text: "Collect and record data accurately and honestly and use it to support a decision."}
+    activities:
+      - Carry out a survey in school, for example how learners travel to school, and present the results in a pie chart.
+      - Time a journey to the trading centre and draw a travel graph of it.
+      - Plot points on a coordinate grid marked on the floor or on paper to make shapes and read positions.
+      - Measure the heights or marks of group members and find the mean, median, mode and range.
+      - Toss bottle tops or draw number cards to find probabilities by experiment.
+    assessment:
+      - Observe learners collecting and recording data and plotting graphs.
+      - Ask learners what a graph shows and which average best describes their data.
+      - Look at the charts, graphs and calculations learners produce for accurate scales and labels.
+    skills: [critical-thinking, communication, cooperation, mathematics-ict]
+    values: [honesty, hard-work]
+    issues: [health, environment]
+    integration:
+      title: Using data to improve how we get to school
+      situation: Many learners arrive late on rainy days. The head teacher has asked P7 to find out how learners travel to school and how long it takes, and to suggest ways to reduce late coming.
+      tasks:
+        - Collect data from at least 20 learners on how they travel and how long the journey takes.
+        - Show how learners travel in a pie chart.
+        - Find the mean, median, mode and range of the journey times.
+        - Draw a travel graph for one learner's journey on foot.
+        - Use your results to recommend two ways to reduce late coming.
+      output: Your data table, pie chart, travel graph, averages and recommendations.
+      materials: Paper, mathematical set and a watch or clock.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [p7-mtc-07-a, p7-mtc-07-b, p7-mtc-07-d, p7-mtc-07-f]
+      skills: [critical-thinking, communication, mathematics-ict]
+      issues: [health]
+      objective: Collects and presents data to solve a school problem.
+      criteria:
+        - name: Collects data accurately
+          outcome: p7-mtc-07-f
+          evidence: The data table
+          further_practice: Records few results with no clear table.
+          developing: Records enough results but with gaps or unclear headings.
+          demonstrating: Records complete results in a clear, honest table.
+        - name: Draws the pie chart
+          outcome: p7-mtc-07-a
+          evidence: The pie chart
+          further_practice: Draws sectors that do not match the data.
+          developing: Calculates angles correctly but labels poorly.
+          demonstrating: Draws accurate, labelled sectors with a title.
+        - name: Draws the travel graph
+          outcome: p7-mtc-07-b
+          evidence: The travel graph
+          further_practice: Draws axes without a correct scale.
+          developing: Plots the journey with a scale error.
+          demonstrating: Draws a correct, labelled travel graph and reads the speed from it.
+        - name: Uses averages
+          outcome: p7-mtc-07-d
+          evidence: The mean, median, mode and range
+          further_practice: Finds only one measure.
+          developing: Finds the measures with an error in one.
+          demonstrating: Finds all four correctly and says what they show.
+        - name: Recommends from the data
+          evidence: The recommendations
+          further_practice: Makes suggestions not linked to the data.
+          developing: Links one suggestion to the data.
+          demonstrating: Makes practical recommendations clearly supported by the data.
+
+  - code: p7-mtc-08
+    name: Geometric Construction
+    term: 2
+    periods: 18
+    pages: 157–159
+    competency: The learner constructs lines, angles and polygons accurately with instruments and uses angle properties, bearings and scale drawing to describe and plan real places.
+    subtopics:
+      - {code: p7-mtc-08-1, name: "Parallel and skew lines"}
+      - {code: p7-mtc-08-2, name: "Line segments and angles"}
+      - {code: p7-mtc-08-3, name: "Simple polygons"}
+      - {code: p7-mtc-08-4, name: "Regular polygons"}
+      - {code: p7-mtc-08-5, name: "Bearing and scale drawing"}
+    outcomes:
+      - {code: p7-mtc-08-a, subtopic: p7-mtc-08-1, kinds: [s], text: "Construct parallel lines and draw skew lines with a ruler and a pair of compasses."}
+      - {code: p7-mtc-08-b, subtopic: p7-mtc-08-2, kinds: [k, u], text: "Identify vertically opposite, co-interior, corresponding and alternate angles and use them to find unknown angles."}
+      - {code: p7-mtc-08-c, subtopic: p7-mtc-08-2, kinds: [s], text: "Construct and bisect lines and angles."}
+      - {code: p7-mtc-08-d, subtopic: p7-mtc-08-3, kinds: [s], text: "Construct triangles, quadrilaterals, pentagons and hexagons using a ruler and a pair of compasses."}
+      - {code: p7-mtc-08-e, subtopic: p7-mtc-08-4, kinds: [k, s], text: "State the properties of regular polygons and solids and work out the interior and exterior angle sums of polygons."}
+      - {code: p7-mtc-08-f, subtopic: p7-mtc-08-5, kinds: [s, gs], text: "Use compass bearings and scale drawings to show the positions of and distances between places."}
+    activities:
+      - Find parallel, skew and intersecting lines in the classroom, roofs and furniture and describe them.
+      - Construct lines, angles and polygons with a ruler and a pair of compasses, checking each other's work.
+      - Cut out regular polygons and tear off their angles to discover the angle sums.
+      - Use a compass to find the bearings of places around the school and make a scale drawing of the compound.
+    assessment:
+      - Observe learners using instruments correctly and accurately.
+      - Ask learners to explain how they found an unknown angle or a bearing.
+      - Look at constructions and scale drawings for accuracy, neatness and labels.
+    skills: [critical-thinking, creativity, cooperation, mathematics-ict]
+    values: [hard-work, creativity]
+    issues: [environment]
+    integration:
+      title: Drawing a plan of the school compound
+      situation: The school management committee wants to plant trees and build a new hexagonal water tank stand. They need a scale plan of the compound showing the main buildings, the bearing of each from the flagpole, and a construction of the stand.
+      tasks:
+        - Measure the distances from the flagpole to three buildings and find their bearings.
+        - Make a scale drawing of their positions using a scale you choose.
+        - Construct a regular hexagon to show the tank stand and find its interior angle sum.
+        - Mark a row of trees along a line parallel to the main path.
+        - Explain your plan to the committee.
+      output: A labelled scale plan with the hexagon and the row of trees, and your explanation.
+      materials: Mathematical set, tape measure or rope, and a compass.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [p7-mtc-08-a, p7-mtc-08-d, p7-mtc-08-e, p7-mtc-08-f]
+      skills: [creativity, critical-thinking, mathematics-ict]
+      issues: [environment]
+      objective: Uses bearings, scale drawing and constructions to plan part of the school compound.
+      criteria:
+        - name: Uses bearings and scale
+          outcome: p7-mtc-08-f
+          evidence: The bearings and the scale drawing
+          further_practice: Draws the buildings without bearings or scale.
+          developing: Uses a scale but makes errors in some bearings.
+          demonstrating: Shows each building at the correct bearing and scaled distance.
+        - name: Constructs the hexagon
+          outcome: p7-mtc-08-d
+          evidence: The construction of the stand
+          further_practice: Draws the hexagon freehand.
+          developing: Constructs the hexagon with unequal sides.
+          demonstrating: Constructs an accurate regular hexagon with construction lines shown.
+        - name: Finds the angle sum
+          outcome: p7-mtc-08-e
+          evidence: The angle sum working
+          further_practice: States an angle sum without working.
+          developing: Uses a correct method with an arithmetic slip.
+          demonstrating: Finds the interior angle sum correctly and explains the method.
+        - name: Constructs the parallel row
+          outcome: p7-mtc-08-a
+          evidence: The row of trees on the plan
+          further_practice: Draws a line that is not parallel to the path.
+          developing: Draws a roughly parallel line without construction.
+          demonstrating: Constructs the row parallel to the path with instruments.
+        - name: Explains the plan
+          evidence: The explanation to the committee
+          further_practice: Gives no explanation.
+          developing: Explains part of the plan.
+          demonstrating: Explains the plan clearly, including the scale used.
+
+  - code: p7-mtc-09
+    name: Time
+    term: 2
+    periods: 7
+    pages: 160–162
+    competency: The learner reads and converts time on 12-hour and 24-hour clocks and uses timetables and durations to plan journeys, lessons and work.
+    subtopics:
+      - {code: p7-mtc-09-1, name: "12-hour and 24-hour clocks"}
+      - {code: p7-mtc-09-2, name: "Timetables (travel, class and work)"}
+    outcomes:
+      - {code: p7-mtc-09-a, subtopic: p7-mtc-09-1, kinds: [k, s], text: "Read and tell time on 12-hour and 24-hour clocks, including midday and midnight."}
+      - {code: p7-mtc-09-b, subtopic: p7-mtc-09-1, kinds: [s], text: "Convert time from the 12-hour clock to the 24-hour clock and back."}
+      - {code: p7-mtc-09-c, subtopic: p7-mtc-09-2, kinds: [s, u], text: "Read travel, class and work timetables and find durations."}
+      - {code: p7-mtc-09-d, kinds: [s, v], text: "Solve problems involving time and value keeping time in daily life."}
+    activities:
+      - Read the time on clock faces in both 12-hour and 24-hour form and discuss the tricky points, midday and midnight.
+      - Convert the times on the class timetable to the 24-hour clock.
+      - Read a bus timetable and find journey durations and arrival times.
+      - Plan a timetable for a school day or a home routine and share it.
+    assessment:
+      - Observe learners reading clock faces and timetables.
+      - Ask learners to explain how they convert and how they find a duration across midday.
+      - Look at learners' conversions, durations and planned timetables.
+    skills: [critical-thinking, communication, mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: Planning a trip to Jinja by bus
+      situation: Your class is planning a trip to see the source of the Nile. The bus leaves school at 6.45 a.m., stops in Kampala for 1 hour 20 minutes and reaches Jinja 4 hours 35 minutes after leaving school. The class must leave Jinja by 15:30 to be back before dark.
+      tasks:
+        - Write the departure time in 24-hour form.
+        - Find the arrival time in Jinja in both 12-hour and 24-hour form.
+        - Find how long the class can spend in Jinja.
+        - Make a simple timetable for the day and explain why keeping time matters on the trip.
+      output: Your working and a timetable for the trip.
+      materials: Paper, pencil and a clock face.
+      minutes: 50
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-09-b, p7-mtc-09-c, p7-mtc-09-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Uses time conversions and durations to plan a school trip.
+      criteria:
+        - name: Converts time
+          outcome: p7-mtc-09-b
+          evidence: The departure and arrival times
+          further_practice: Writes 24-hour times without changing afternoon hours.
+          developing: Converts most times with one error.
+          demonstrating: Converts all times correctly in both forms.
+        - name: Finds durations
+          outcome: p7-mtc-09-c
+          evidence: The time in Jinja
+          further_practice: Subtracts times as ordinary numbers.
+          developing: Finds the duration with a minutes error.
+          demonstrating: Finds the duration correctly with clear working.
+        - name: Plans and keeps time
+          outcome: p7-mtc-09-d
+          evidence: The timetable and explanation
+          further_practice: Writes a timetable with impossible times.
+          developing: Writes a sensible timetable without explaining.
+          demonstrating: Writes a sensible timetable and explains why keeping time matters.
+
+  - code: p7-mtc-10
+    name: Length, Mass and Capacity
+    term: 3
+    periods: 18
+    pages: 164–165
+    competency: The learner measures and calculates length, perimeter, area, volume and capacity with correct units to solve practical problems at home, at school and in building.
+    subtopics:
+      - {code: p7-mtc-10-1, name: "Length"}
+      - {code: p7-mtc-10-2, name: "Perimeter"}
+      - {code: p7-mtc-10-3, name: "Area"}
+      - {code: p7-mtc-10-4, name: "Volume"}
+      - {code: p7-mtc-10-5, name: "Capacity"}
+    outcomes:
+      - {code: p7-mtc-10-a, subtopic: p7-mtc-10-1, kinds: [s], text: "Measure and calculate lengths using standard units and convert between units."}
+      - {code: p7-mtc-10-b, subtopic: p7-mtc-10-2, kinds: [s], text: "Calculate the perimeter of triangles, quadrilaterals and the circumference of a circle."}
+      - {code: p7-mtc-10-c, subtopic: p7-mtc-10-3, kinds: [s], text: "Calculate the area of triangles, quadrilaterals and circles."}
+      - {code: p7-mtc-10-d, subtopic: p7-mtc-10-4, kinds: [u, k], text: "Explain the difference between volume and capacity."}
+      - {code: p7-mtc-10-e, subtopic: p7-mtc-10-5, kinds: [s, gs], text: "Calculate the volume and capacity of cubes, cuboids and cylinders and solve real-life problems with them."}
+    activities:
+      - Measure the classroom, desks and the school compound and calculate perimeters and areas.
+      - Measure the diameter and circumference of round objects to discover the relationship with pi.
+      - Fill boxes and bottles with water or sand to compare their volume and capacity.
+      - Solve problems such as how much water a tank holds or how many bricks fill a space.
+    assessment:
+      - Observe learners measuring with correct instruments and units.
+      - Ask learners to explain the difference between volume and capacity with examples.
+      - Look at learners' calculations for correct formulae and units.
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: Harvesting rainwater for the school
+      situation: The school wants to collect rainwater from the roof of the P7 classroom in a cylindrical tank so that learners have clean water for washing hands. The roof is a rectangle 12 m long and 8 m wide. A tank of radius 1 m and height 2 m costs 1,800,000 shillings.
+      tasks:
+        - Find the area of the roof.
+        - Find the volume of the tank and its capacity in litres.
+        - If 1 mm of rain on the roof gives 1 litre for each square metre, find how many millimetres of rain will fill the tank.
+        - Explain the difference between the tank's volume and its capacity.
+        - Recommend whether the tank is big enough for the class's handwashing needs.
+      output: Your calculations and a recommendation to the school.
+      materials: Paper, pencil and a calculator if available.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-10-c, p7-mtc-10-d, p7-mtc-10-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment, health]
+      objective: Uses area, volume and capacity to plan rainwater harvesting.
+      criteria:
+        - name: Finds the area
+          outcome: p7-mtc-10-c
+          evidence: The roof area
+          further_practice: Finds the perimeter instead of the area.
+          developing: Uses the right formula with an error.
+          demonstrating: Finds the area correctly with units.
+        - name: Explains volume and capacity
+          outcome: p7-mtc-10-d
+          evidence: The explanation
+          further_practice: Uses the words as if they mean the same thing.
+          developing: Explains one of them correctly.
+          demonstrating: Explains the difference clearly using the tank.
+        - name: Calculates volume and capacity
+          outcome: p7-mtc-10-e
+          evidence: The tank's volume, capacity and the rain needed
+          further_practice: Uses a wrong formula for the cylinder.
+          developing: Finds the volume but makes an error converting to litres.
+          demonstrating: Finds the volume, capacity and rain needed correctly with units.
+        - name: Makes a recommendation
+          evidence: The recommendation
+          further_practice: Gives no recommendation.
+          developing: Recommends without using the results.
+          demonstrating: Recommends clearly using the calculations.
+
+  - code: p7-mtc-11
+    name: Algebra
+    term: 3
+    periods: 20
+    pages: 166–167
+    competency: The learner forms and solves algebraic expressions, equations and inequalities to represent and solve problems from real life.
+    subtopics:
+      - {code: p7-mtc-11-1, name: "Algebraic expressions"}
+      - {code: p7-mtc-11-2, name: "Substitution"}
+      - {code: p7-mtc-11-3, name: "Equations"}
+      - {code: p7-mtc-11-4, name: "Inequalities and solution sets"}
+      - {code: p7-mtc-11-5, name: "Algebra in real-life situations"}
+    outcomes:
+      - {code: p7-mtc-11-a, subtopic: p7-mtc-11-1, kinds: [s], text: "Simplify algebraic expressions involving unknowns."}
+      - {code: p7-mtc-11-b, subtopic: p7-mtc-11-2, kinds: [s], text: "Substitute values for unknowns in expressions."}
+      - {code: p7-mtc-11-c, subtopic: p7-mtc-11-3, kinds: [s, u], text: "Solve simple equations and explain each step."}
+      - {code: p7-mtc-11-d, subtopic: p7-mtc-11-4, kinds: [s], text: "Solve inequalities and write their solution sets."}
+      - {code: p7-mtc-11-e, subtopic: p7-mtc-11-5, kinds: [s, gs], text: "Form expressions and equations from word problems and solve them."}
+    activities:
+      - Use boxes and bottle tops to model unknowns and simplify expressions.
+      - Play guess-my-number games with a partner and write the rule as an equation.
+      - Show solution sets of inequalities on number lines.
+      - Write word problems from home and school, such as sharing money or buying items, as equations and solve them.
+    assessment:
+      - Observe learners modelling and solving equations.
+      - Ask learners to explain each step of solving an equation and what a solution set means.
+      - Look at learners' expressions, equations and solution sets.
+    skills: [critical-thinking, creativity, communication]
+    values: [honesty, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Sharing the profit from the school garden
+      situation: The P7 class sold tomatoes from the school garden. Group A earned twice as much as Group B, and Group C earned 5,000 shillings more than Group B. Together they earned 85,000 shillings. Each group wants to buy watering cans that cost 7,000 shillings each without spending more than it earned.
+      tasks:
+        - Write an expression for each group's earnings using one unknown.
+        - Form and solve an equation to find what each group earned.
+        - Write an inequality for the number of watering cans Group B can buy and give its solution set.
+        - Check your answers by substitution and explain your steps.
+      output: Your expressions, equation, inequality, solution set and check.
+      materials: Paper and pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p7-mtc-11-b, p7-mtc-11-d, p7-mtc-11-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Forms and solves equations and inequalities to share money fairly.
+      criteria:
+        - name: Forms and solves the equation
+          outcome: p7-mtc-11-e
+          evidence: The expressions and the equation
+          further_practice: Guesses the amounts without an equation.
+          developing: Forms the equation but makes an error solving it.
+          demonstrating: Forms and solves the equation correctly.
+        - name: Solves the inequality
+          outcome: p7-mtc-11-d
+          evidence: The inequality and solution set
+          further_practice: Writes an equation instead of an inequality.
+          developing: Writes the inequality with an error in the solution set.
+          demonstrating: Writes the inequality and its solution set correctly.
+        - name: Checks by substitution
+          outcome: p7-mtc-11-b
+          evidence: The check
+          further_practice: Does not check.
+          developing: Checks part of the answer.
+          demonstrating: Substitutes to check every answer and explains the steps.
+
+projects:
+  - code: p7-mtc-project-1
+    title: Running a class tuck shop for a term
+    type: entrepreneurship
+    problem: Learners often leave school to buy snacks during break. Plan a small class tuck shop and use mathematics to decide what to sell, at what prices, and whether it makes a profit.
+    background: A tuck shop buys goods at wholesale prices and sells them at a small profit. Good records show what sells well and whether the shop is worth running.
+    delivers: A business plan with prices, a record of sales over two weeks shown in a pie chart, averages of daily sales, and a report on profit or loss with recommendations.
+    materials: Exercise book, price lists from shops, a mathematical set.
+    weeks: 4
+    objectives:
+      - Survey classmates to find which snacks they want.
+      - Work out buying and selling prices and expected profit using percentages.
+      - Record daily sales and present them in a pie chart.
+      - Find the mean, median, mode and range of daily sales.
+      - Report on the profit or loss and recommend improvements.
+    safety: Sell only clean, packed snacks approved by the school, and keep money safely with the class teacher.
+    reflection: What did running the tuck shop teach you about using mathematics to make decisions?
+    topics: [p7-mtc-03, p7-mtc-05, p7-mtc-07]
+    outcomes: [p7-mtc-03-f, p7-mtc-05-e, p7-mtc-07-a, p7-mtc-07-d]
+    skills: [critical-thinking, creativity, communication, mathematics-ict]
+    issues: [socio-economic, health]
+    objective: Uses operations, percentages and data handling to plan and evaluate a small business.
+    teacher_notes: Each learner keeps their own records and report. Check the price survey before learners start selling.
+    milestones:
+      - {title: "Survey and choose products", description: "Survey at least 20 classmates and choose three snacks to sell.", evidence: research_notes}
+      - {title: "Price the goods", description: "Find wholesale prices and set selling prices with a profit percentage.", evidence: data_calculations}
+      - {title: "Record sales", description: "Record sales each day for two weeks in a table.", evidence: observation_records}
+      - {title: "Present and report", description: "Present the sales in a pie chart, find the averages and write a report on profit or loss.", evidence: progress_report}
+    criteria:
+      - name: Prices goods with percentages
+        outcome: p7-mtc-05-e
+        evidence: The price list and profit working
+        further_practice: Sets prices without working out profit.
+        developing: Works out profit percentages with some errors.
+        demonstrating: Sets sensible prices and works out profit percentages correctly.
+      - name: Calculates costs and profit
+        outcome: p7-mtc-03-f
+        evidence: The record of costs, sales and profit
+        further_practice: Records money without totals.
+        developing: Totals costs and sales with errors in the profit.
+        demonstrating: Calculates costs, sales and profit correctly and checks them.
+      - name: Presents sales data
+        outcome: p7-mtc-07-a
+        evidence: The pie chart
+        further_practice: Draws a chart that does not match the records.
+        developing: Draws an accurate chart with weak labels.
+        demonstrating: Draws an accurate, labelled pie chart of sales.
+      - name: Uses averages to decide
+        outcome: p7-mtc-07-d
+        evidence: The averages and recommendations
+        further_practice: Finds one average without using it.
+        developing: Finds the averages but makes weak recommendations.
+        demonstrating: Finds the averages correctly and uses them to recommend improvements.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly how mathematics helped them make decisions.
+
+  - code: p7-mtc-project-2
+    title: Designing a model classroom block
+    type: technology_design
+    problem: Your school plans to build a new classroom block. Design a scale model and use mathematics to estimate the floor space, the roof area and the water its roof could collect.
+    background: Builders use scale drawings, angles and measurements to plan buildings before they start, and work out areas and volumes to estimate materials.
+    delivers: A scale drawing of the block, a model made from local materials, and a report with the floor area, roof area, and the volume of a water tank for the block.
+    materials: Cardboard, boxes, glue, ruler, mathematical set and tape measure.
+    weeks: 4
+    objectives:
+      - Measure an existing classroom and choose a scale.
+      - Make a scale drawing of the new block with constructed parallel walls and right angles.
+      - Build a model from local materials.
+      - Calculate the floor area, roof area and the volume of a tank for the block.
+      - Present the design and explain the mathematics used.
+    safety: Use scissors and blades carefully and only under the teacher's guidance.
+    reflection: How did scale drawing and measurement help you plan the building?
+    topics: [p7-mtc-08, p7-mtc-10]
+    outcomes: [p7-mtc-08-a, p7-mtc-08-f, p7-mtc-10-c, p7-mtc-10-e]
+    skills: [creativity, critical-thinking, mathematics-ict, communication]
+    issues: [environment]
+    objective: Uses construction, scale drawing and measurement to design a building.
+    milestones:
+      - {title: "Measure and choose a scale", description: "Measure an existing classroom and record the measurements and the scale chosen.", evidence: data_calculations}
+      - {title: "Scale drawing", description: "Make a scale drawing of the block with its walls, doors and windows.", evidence: design_description}
+      - {title: "Build the model", description: "Build the model and describe how you made it.", evidence: progress_report}
+      - {title: "Calculate and present", description: "Calculate the areas and the tank volume and prepare your presentation.", evidence: presentation_notes}
+    criteria:
+      - name: Constructs walls and angles
+        outcome: p7-mtc-08-a
+        evidence: The scale drawing
+        further_practice: Draws walls freehand.
+        developing: Draws most walls parallel with instruments.
+        demonstrating: Constructs parallel walls and right angles accurately.
+      - name: Uses scale
+        outcome: p7-mtc-08-f
+        evidence: The scale drawing and model
+        further_practice: Uses no consistent scale.
+        developing: Uses a scale with some errors.
+        demonstrating: Uses the scale correctly throughout the drawing and model.
+      - name: Calculates areas
+        outcome: p7-mtc-10-c
+        evidence: The floor and roof areas
+        further_practice: Calculates areas with wrong formulae.
+        developing: Calculates one area correctly.
+        demonstrating: Calculates both areas correctly with units.
+      - name: Calculates the tank volume
+        outcome: p7-mtc-10-e
+        evidence: The tank volume and capacity
+        further_practice: Uses a wrong formula.
+        developing: Finds the volume but not the capacity in litres.
+        demonstrating: Finds the volume and capacity correctly.
+      - name: Presents the design
+        evidence: The presentation notes
+        further_practice: Lists the measurements only.
+        developing: Explains the design but not the mathematics.
+        demonstrating: Explains the design and the mathematics clearly.

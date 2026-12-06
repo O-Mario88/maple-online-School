@@ -1,0 +1,151 @@
+package syllabus
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+const p7Maths = "data/ug-primary/p7/mathematics.yaml"
+
+// Importing a syllabus places its topics, outcomes and elements on the Maple Primary adaptation and publishes its
+// Activities of Integration and Project Work as Maple's; importing again changes nothing twice, and a topic taken
+// out of the file is reported, never deleted. Everything runs in a transaction that is rolled back.
+func TestImportPlacesAndKeepsTheP7MathsSyllabus(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	f, err := Load(p7Maths)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := w.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback(ctx) })
+
+	first, err := Import(ctx, tx, p7Maths, f)
+	if err != nil {
+		t.Fatalf("first import: %v", err)
+	}
+	topics, outcomes := len(f.Topics), outcomeCount(f)
+	if first.TopicsAdded+first.TopicsUpdated != topics || first.OutcomesAdded+first.OutcomesUpdated != outcomes {
+		t.Fatalf("first import placed %+v, want %d topics and %d outcomes", first, topics, outcomes)
+	}
+	assertStored(t, ctx, tx, topics, outcomes, len(f.Projects))
+	var aoi int64
+	if err := tx.QueryRow(ctx, `SELECT id FROM learning_activities WHERE syllabus_code = $1`, activityCode(f.Topics[0])).Scan(&aoi); err != nil {
+		t.Fatal(err)
+	}
+	q := dbgen.New(tx)
+	if a, err := q.ActivityByID(ctx, aoi); err != nil || !a.OutcomesVerified {
+		t.Fatalf("an imported activity assesses outcomes from a held syllabus: verified %v, %v", a.OutcomesVerified, err)
+	}
+	var class, subject int64
+	if err := tx.QueryRow(ctx, `SELECT class_level_id, subject_id FROM learning_activities WHERE id = $1`, aoi).Scan(&class, &subject); err != nil {
+		t.Fatal(err)
+	}
+	listed, err := q.LearnerActivities(ctx, dbgen.LearnerActivitiesParams{Kind: "integration", ClassLevelID: class, SubjectID: subject, Schools: []int64{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range listed {
+		if !a.OutcomesVerified {
+			t.Errorf("the learner's list shows %q as verified too, never illustrative", a.Title)
+		}
+	}
+	projects, err := q.LearnerProjects(ctx, dbgen.LearnerProjectsParams{ClassLevelID: class, SubjectID: subject, Schools: []int64{}})
+	if err != nil || len(projects) == 0 || !projects[0].OutcomesVerified {
+		t.Errorf("Project Work on the syllabus is verified: %+v %v", projects, err)
+	}
+
+	// An admin retired one of the activities: importing again leaves it archived.
+	if _, err := tx.Exec(ctx, `UPDATE learning_activities SET status = 'archived' WHERE id = $1`, aoi); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Import(ctx, tx, p7Maths, f)
+	if err != nil {
+		t.Fatalf("second import: %v", err)
+	}
+	var status string
+	if err := tx.QueryRow(ctx, `SELECT status FROM learning_activities WHERE id = $1`, aoi).Scan(&status); err != nil || status != "archived" {
+		t.Fatalf("an archived activity stays archived: %q %v", status, err)
+	}
+	if again.Activities[activities.ImportKept] != 1 {
+		t.Errorf("the archived activity is reported as kept: %s", again)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE learning_activities SET status = 'published' WHERE id = $1`, aoi); err != nil {
+		t.Fatal(err)
+	}
+	if again.TopicsAdded != 0 || again.OutcomesAdded != 0 || again.Activities[activities.ImportAdded] != 0 {
+		t.Fatalf("importing again added something: %s", again)
+	}
+	assertStored(t, ctx, tx, topics, outcomes, len(f.Projects))
+
+	dropped := f.Topics[len(f.Topics)-1].Code
+	shorter := f
+	shorter.Topics = f.Topics[:len(f.Topics)-1]
+	shorter.Projects = projectsWithout(f.Projects, dropped)
+	kept, err := Import(ctx, tx, p7Maths, shorter)
+	if err != nil {
+		t.Fatalf("import without %s: %v", dropped, err)
+	}
+	if !slices.Contains(kept.MissingTopics, dropped) {
+		t.Fatalf("a topic taken out of the file should be reported, got %v", kept.MissingTopics)
+	}
+	assertStored(t, ctx, tx, topics, outcomes, len(f.Projects))
+}
+
+func outcomeCount(f File) int {
+	n := 0
+	for _, t := range f.Topics {
+		n += len(t.Outcomes)
+	}
+	return n
+}
+
+func projectsWithout(projects []Project, topic string) []Project {
+	var out []Project
+	for _, p := range projects {
+		if !slices.Contains(p.Topics, topic) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func assertStored(t *testing.T, ctx context.Context, tx pgx.Tx, topics, outcomes, projects int) {
+	t.Helper()
+	var gotTopics, gotOutcomes, untagged, elements, aoi, proj int
+	err := tx.QueryRow(ctx, `
+		SELECT
+		  (SELECT count(*) FROM curriculum_topic t JOIN curriculum_curriculumversion v ON v.id = t.version_id
+		    WHERE v.basis = 'maple_adaptation' AND t.code LIKE 'p7-mtc-%'),
+		  (SELECT count(*) FROM curriculum_topiccompetency c JOIN curriculum_topic t ON t.id = c.topic_id
+		    WHERE t.code LIKE 'p7-mtc-%'),
+		  (SELECT count(*) FROM curriculum_topiccompetency c JOIN curriculum_topic t ON t.id = c.topic_id
+		    WHERE t.code LIKE 'p7-mtc-%' AND cardinality(c.kinds) = 0),
+		  (SELECT count(*) FROM curriculum_topic_elements e JOIN curriculum_topic t ON t.id = e.topic_id
+		    WHERE t.code LIKE 'p7-mtc-%'),
+		  (SELECT count(*) FROM learning_activities WHERE syllabus_code LIKE 'p7-mtc-%-aoi'
+		    AND kind = 'integration' AND origin = 'maple' AND status = 'published'),
+		  (SELECT count(*) FROM learning_activities WHERE syllabus_code LIKE 'p7-mtc-project-%'
+		    AND kind = 'project' AND origin = 'maple' AND status = 'published')`).
+		Scan(&gotTopics, &gotOutcomes, &untagged, &elements, &aoi, &proj)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotTopics != topics || gotOutcomes != outcomes || aoi != topics || proj != projects {
+		t.Fatalf("stored %d topics, %d outcomes, %d activities of integration, %d projects; want %d, %d, %d, %d",
+			gotTopics, gotOutcomes, aoi, proj, topics, outcomes, topics, projects)
+	}
+	if untagged != 0 || elements == 0 {
+		t.Fatalf("%d outcomes have no kinds and topics have %d elements", untagged, elements)
+	}
+}

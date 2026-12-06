@@ -22,10 +22,6 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 )
 
-// outcomesVerified says whether a topic's outcomes come from a syllabus Maple holds. None does until the NCDC
-// syllabuses are imported (phase 2b), which records it for each outcome.
-const outcomesVerified = false
-
 // alignmentRank orders a topic's resources: reviewed and aligned first, legacy last.
 var alignmentRank = map[string]int{"aligned": 0, "partially_aligned": 1, "supplementary": 2, "unverified": 3, "legacy": 4}
 
@@ -64,6 +60,19 @@ type QuestionPaper struct {
 	Label   string `json:"label"`
 }
 
+// TopicSyllabus is where a topic imported from a syllabus Maple holds sits in it (docs/curriculum-primary.md): the
+// curriculum it belongs to and whether that is official or Maple's adaptation, the competency, when it is taught and
+// the pages of the source it comes from.
+type TopicSyllabus struct {
+	Basis      string `json:"basis"`
+	Curriculum string `json:"curriculum"`
+	Competency string `json:"competency"`
+	Term       *int16 `json:"term"`
+	Periods    *int16 `json:"periods"`
+	Source     string `json:"source"`
+	Pages      string `json:"pages"`
+}
+
 // Question is a part of a past paper mapped to the topic.
 type Question struct {
 	ID       int64         `json:"id"`
@@ -77,10 +86,12 @@ type Question struct {
 
 // TopicPage is GET /api/v1/learner/subjects/{key}/topics/{topic}/.
 type TopicPage struct {
-	Subject   Subject         `json:"subject"`
-	Topic     Topic           `json:"topic"`
-	Outcomes  []Outcome       `json:"outcomes"`
+	Subject  Subject   `json:"subject"`
+	Topic    Topic     `json:"topic"`
+	Outcomes []Outcome `json:"outcomes"`
+	// Verified says the topic and its outcomes come from a syllabus Maple holds, which Syllabus then describes.
 	Verified  bool            `json:"verified"`
+	Syllabus  *TopicSyllabus  `json:"syllabus"`
 	Lessons   []Lesson        `json:"lessons"`
 	Resources []TopicResource `json:"resources"`
 	Questions []Question      `json:"questions"`
@@ -118,7 +129,12 @@ func (h *Handler) topic(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.Viewer, s Subject, t Topic) (TopicPage, error) {
-	p := TopicPage{Subject: s, Topic: t, Verified: outcomesVerified, Outcomes: []Outcome{}, Lessons: []Lesson{}, Exercises: []activities.ExerciseSummary{}}
+	p := TopicPage{Subject: s, Topic: t, Outcomes: []Outcome{}, Lessons: []Lesson{}, Exercises: []activities.ExerciseSummary{}}
+	syllabus, err := h.topicSyllabus(ctx, t.ID)
+	if err != nil {
+		return p, err
+	}
+	p.Syllabus, p.Verified = syllabus, syllabus != nil
 	outcomes, err := h.q.TopicOutcomes(ctx, t.ID)
 	if err != nil {
 		return p, fmt.Errorf("outcomes: %w", err)
@@ -148,6 +164,26 @@ func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.V
 		}
 	}
 	return p, nil
+}
+
+// topicSyllabus is where the topic sits in a syllabus Maple holds, nil when none gives it.
+func (h *Handler) topicSyllabus(ctx context.Context, topic int64) (*TopicSyllabus, error) {
+	rows, err := h.q.TopicSyllabus(ctx, topic)
+	if err != nil {
+		return nil, fmt.Errorf("syllabus: %w", err)
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	r := rows[0]
+	ts := &TopicSyllabus{Basis: r.Basis, Curriculum: r.ShortName, Competency: r.Competency, Source: r.SourceTitle, Pages: r.SourcePages}
+	if r.Term.Valid {
+		ts.Term = &r.Term.Int16
+	}
+	if r.Periods.Valid {
+		ts.Periods = &r.Periods.Int16
+	}
+	return ts, nil
 }
 
 // topicResources is the items placed on the topic that the learner may see, in the catalogue's order within each

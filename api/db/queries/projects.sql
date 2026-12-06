@@ -28,7 +28,8 @@ SELECT * FROM project_milestones WHERE activity_id = $1 ORDER BY position;
 SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, b.project_type, b.grouping, b.weeks,
        coalesce(t.status, '')::text AS team_status,
        (SELECT count(*) FROM project_milestones pm WHERE pm.activity_id = a.id)::int AS milestones,
-       (SELECT count(*) FROM project_milestone_work w WHERE w.team_id = t.id AND w.status IN ('submitted', 'accepted'))::int AS handed_in
+       (SELECT count(*) FROM project_milestone_work w WHERE w.team_id = t.id AND w.status IN ('submitted', 'accepted'))::int AS handed_in,
+       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
 FROM learning_activities a
 JOIN project_briefs b ON b.activity_id = a.id
 LEFT JOIN project_team_members m ON m.learner_id = sqlc.arg(learner_id)

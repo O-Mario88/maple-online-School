@@ -139,42 +139,48 @@ func (s *store) create(ctx context.Context, user identity.User, in ActivityInput
 	var out Activity
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		version, err := checkCurriculum(ctx, q, in, who)
+		id, err := insertActivity(ctx, q, in, who, pgtype.Int8{Int64: user.ID, Valid: true})
 		if err != nil {
-			return err
-		}
-		school := pgtype.Int8{Int64: who.school, Valid: who.origin == "school"}
-		rubricOrigin := map[string]string{"maple": "maple_formative", "school": "school_formative"}[who.origin]
-		rubric, err := q.CreateRubric(ctx, dbgen.CreateRubricParams{Title: in.Rubric.Title, Objective: in.Rubric.Objective,
-			Origin: rubricOrigin, InstitutionID: school, CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}})
-		if err != nil {
-			return fmt.Errorf("create rubric: %w", err)
-		}
-		if err := addCriteria(ctx, q, rubric, in.Rubric.Criteria); err != nil {
-			return err
-		}
-		if err := groupsNeedASchool(in, who); err != nil {
-			return err
-		}
-		id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Kind: in.Kind, Title: in.Title, Framing: in.Framing, VersionID: version,
-			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
-			SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
-			Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
-			Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
-			Status: statusOf(in), CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}})
-		if err != nil {
-			return fmt.Errorf("create activity: %w", err)
-		}
-		if err := linkCurriculum(ctx, q, id, in); err != nil {
-			return err
-		}
-		if err := writeBrief(ctx, q, id, in); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)
 		return err
 	})
 	return out, err
+}
+
+// insertActivity writes a checked activity, its rubric and its curriculum mapping for its owner.
+func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who owner, author pgtype.Int8) (int64, error) {
+	version, err := checkCurriculum(ctx, q, in, who)
+	if err != nil {
+		return 0, err
+	}
+	school := pgtype.Int8{Int64: who.school, Valid: who.origin == "school"}
+	rubricOrigin := map[string]string{"maple": "maple_formative", "school": "school_formative"}[who.origin]
+	rubric, err := q.CreateRubric(ctx, dbgen.CreateRubricParams{Title: in.Rubric.Title, Objective: in.Rubric.Objective,
+		Origin: rubricOrigin, InstitutionID: school, CreatedBy: author})
+	if err != nil {
+		return 0, fmt.Errorf("create rubric: %w", err)
+	}
+	if err := addCriteria(ctx, q, rubric, in.Rubric.Criteria); err != nil {
+		return 0, err
+	}
+	if err := groupsNeedASchool(in, who); err != nil {
+		return 0, err
+	}
+	id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Kind: in.Kind, Title: in.Title, Framing: in.Framing, VersionID: version,
+		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
+		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
+		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
+		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
+		Status: statusOf(in), CreatedBy: author})
+	if err != nil {
+		return 0, fmt.Errorf("create activity: %w", err)
+	}
+	if err := linkCurriculum(ctx, q, id, in); err != nil {
+		return 0, err
+	}
+	return id, writeBrief(ctx, q, id, in)
 }
 
 // replace rewrites an activity while no learner has started it.
@@ -189,46 +195,52 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 		if cur.Started {
 			return bad("Learners have started this activity, so it can't be rewritten. Archive it and write a new one.")
 		}
-		if cur.Kind != in.Kind {
-			return bad("An activity keeps its kind. Write a new one instead.")
-		}
-		who := owner{origin: cur.Origin, school: cur.InstitutionID.Int64}
-		if err := groupsNeedASchool(in, who); err != nil {
-			return err
-		}
-		version, err := checkCurriculum(ctx, q, in, who)
-		if err != nil {
-			return err
-		}
-		if err := q.UpdateRubric(ctx, dbgen.UpdateRubricParams{ID: cur.RubricID, Title: in.Rubric.Title, Objective: in.Rubric.Objective}); err != nil {
-			return fmt.Errorf("update rubric: %w", err)
-		}
-		if err := q.DeleteRubricCriteria(ctx, cur.RubricID); err != nil {
-			return fmt.Errorf("clear criteria: %w", err)
-		}
-		if err := addCriteria(ctx, q, cur.RubricID, in.Rubric.Criteria); err != nil {
-			return err
-		}
-		if err := q.UpdateActivity(ctx, dbgen.UpdateActivityParams{ID: id, Title: in.Title, Framing: in.Framing, VersionID: version,
-			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
-			SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
-			Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
-			AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in)}); err != nil {
-			return fmt.Errorf("update activity: %w", err)
-		}
-		if err := clearCurriculum(ctx, q, id); err != nil {
-			return err
-		}
-		if err := linkCurriculum(ctx, q, id, in); err != nil {
-			return err
-		}
-		if err := writeBrief(ctx, q, id, in); err != nil {
+		if err := rewriteActivity(ctx, q, id, cur, in); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)
 		return err
 	})
 	return out, err
+}
+
+// rewriteActivity replaces a locked activity's content, rubric criteria and curriculum mapping; it keeps its kind and
+// owner.
+func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.LockActivityRow, in ActivityInput) error {
+	if cur.Kind != in.Kind {
+		return bad("An activity keeps its kind. Write a new one instead.")
+	}
+	who := owner{origin: cur.Origin, school: cur.InstitutionID.Int64}
+	if err := groupsNeedASchool(in, who); err != nil {
+		return err
+	}
+	version, err := checkCurriculum(ctx, q, in, who)
+	if err != nil {
+		return err
+	}
+	if err := q.UpdateRubric(ctx, dbgen.UpdateRubricParams{ID: cur.RubricID, Title: in.Rubric.Title, Objective: in.Rubric.Objective}); err != nil {
+		return fmt.Errorf("update rubric: %w", err)
+	}
+	if err := q.DeleteRubricCriteria(ctx, cur.RubricID); err != nil {
+		return fmt.Errorf("clear criteria: %w", err)
+	}
+	if err := addCriteria(ctx, q, cur.RubricID, in.Rubric.Criteria); err != nil {
+		return err
+	}
+	if err := q.UpdateActivity(ctx, dbgen.UpdateActivityParams{ID: id, Title: in.Title, Framing: in.Framing, VersionID: version,
+		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
+		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
+		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
+		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in)}); err != nil {
+		return fmt.Errorf("update activity: %w", err)
+	}
+	if err := clearCurriculum(ctx, q, id); err != nil {
+		return err
+	}
+	if err := linkCurriculum(ctx, q, id, in); err != nil {
+		return err
+	}
+	return writeBrief(ctx, q, id, in)
 }
 
 // archive takes a published activity away from learners who have not started it; their work stays.

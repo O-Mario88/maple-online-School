@@ -11,6 +11,7 @@ export type TopicPage = components['schemas']['LearnerTopicPage'];
 export type TopicResource = TopicPage['resources'][number];
 export type TopicQuestion = TopicPage['questions'][number];
 export type TopicPart = TopicResource['parts'][number];
+export type TopicSyllabus = NonNullable<TopicPage['syllabus']>;
 type QuestionPaper = TopicQuestion['paper'];
 
 const ALIGNMENT_BADGES: Readonly<Record<TopicResource['alignment'], { label: string; tone: BadgeTone } | null>> = {
@@ -24,6 +25,18 @@ const ALIGNMENT_BADGES: Readonly<Record<TopicResource['alignment'], { label: str
 /** The badge for a reviewer's decision; none for a resource nobody has reviewed. */
 export function alignmentBadge(status: TopicResource['alignment']): { label: string; tone: BadgeTone } | null {
   return ALIGNMENT_BADGES[status];
+}
+
+/** A topic from a syllabus Maple holds: Maple's adaptation says it is Maple's, never the authority's official one. */
+export function syllabusBadge(s: TopicSyllabus): { label: string; tone: BadgeTone } {
+  return s.basis === 'maple_adaptation' ? { label: 'Maple CBC Adaptation', tone: 'accent' } : { label: 'Verified Syllabus', tone: 'good' };
+}
+
+/** "Term 2 · 16 periods · Adapted from Primary Seven Curriculum, Set One, pp. 149–151", leaving out what is unknown. */
+export function syllabusLine(s: TopicSyllabus): string {
+  const from = s.source ? [`${s.basis === 'maple_adaptation' ? 'Adapted from' : 'From'} ${s.source}`, pagesLabel(s.pages)].filter(Boolean).join(', ') : '';
+  const periods = s.periods === null ? '' : `${s.periods} ${s.periods === 1 ? 'period' : 'periods'}`;
+  return [s.term === null ? '' : `Term ${s.term}`, periods, from].filter(Boolean).join(' · ');
 }
 
 /** "p. 4" or "pp. 10–14" from a page or a range. */

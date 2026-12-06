@@ -33,6 +33,7 @@ import {
   EVIDENCE_PROMPTS,
   LEVEL_LABELS,
   LEVELS,
+  mapleLabel,
   missingEvidence,
   toAttemptInput,
   verificationLine,
@@ -84,7 +85,7 @@ function Brief({ activity: a, attempt }: { activity: ActivityDetail; attempt: Ac
       <View style={st.band}>
         <View style={st.badges}>
           <Badge label="Activity of Integration" tone="info" />
-          {a.origin === 'maple' ? <Badge label="Illustrative Maple activity" tone="neutral" /> : null}
+          {a.origin === 'maple' ? <Badge label={mapleLabel(a, 'activity')} tone={a.outcomes_verified ? 'accent' : 'neutral'} /> : null}
           {a.status === 'archived' ? <Badge label="Closed" tone="neutral" /> : null}
           {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
         </View>
@@ -156,7 +157,7 @@ function PracticalBrief({ activity: a, brief, attempt }: { activity: ActivityDet
         <View style={st.badges}>
           <Badge label="Practical" tone="info" />
           <Badge label={brief.supervision === 'supervised' ? 'With your teacher' : 'On your own'} tone="neutral" />
-          {a.origin === 'maple' ? <Badge label="Illustrative Maple practical" tone="neutral" /> : null}
+          {a.origin === 'maple' ? <Badge label={mapleLabel(a, 'practical')} tone={a.outcomes_verified ? 'accent' : 'neutral'} /> : null}
           {a.status === 'archived' ? <Badge label="Closed" tone="neutral" /> : null}
           {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
         </View>

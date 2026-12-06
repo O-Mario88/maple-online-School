@@ -22,9 +22,11 @@ ORDER BY (SELECT max(a.recorded_at)
 LIMIT 1;
 
 -- name: CourseTopics :many
+-- A class's topics of a subject: those imported from a syllabus Maple holds first, in its order (migration 00072),
+-- then any others.
 SELECT id, name, "order" FROM curriculum_topic
 WHERE subject_id = $1 AND class_level_id = $2
-ORDER BY "order", id;
+ORDER BY version_id IS NULL, "order", id;
 
 -- name: CourseOutcomes :many
 -- The topics' competencies in the curriculum's active version.

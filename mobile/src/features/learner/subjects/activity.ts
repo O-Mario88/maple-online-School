@@ -66,12 +66,21 @@ export function attemptBadge(status: AttemptStatus): { label: string; tone: Badg
   return BADGES[status];
 }
 
+/**
+ * Whose it is when it is Maple's: written on a syllabus Maple holds (docs/curriculum-primary.md), or illustrative until
+ * its outcomes come from one. A school's own needs no words.
+ */
+export function mapleLabel(a: { origin: string; outcomes_verified: boolean }, what: 'activity' | 'project' | 'practical'): string {
+  if (a.origin !== 'maple') return '';
+  return a.outcomes_verified ? `Maple CBC ${what}` : `Illustrative Maple ${what}`;
+}
+
 /** "3 steps · Due Sat 12 Dec", with whose it is when it is Maple's and Closed once archived. */
 export function activityLine(a: ActivitySummary, now: Date = new Date()): string {
   return [
     `${a.steps} ${a.steps === 1 ? 'step' : 'steps'}`,
     a.due_at ? `Due ${shortDate(a.due_at, now)}` : '',
-    a.origin === 'maple' ? 'Illustrative Maple activity' : '',
+    mapleLabel(a, 'activity'),
     a.status === 'archived' ? 'Closed' : '',
   ]
     .filter(Boolean)

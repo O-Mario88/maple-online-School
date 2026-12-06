@@ -1,4 +1,18 @@
-import { alignmentBadge, coverage, pagesLabel, paperHref, partLine, questionLine, questionTitle, resourceLine, type TopicQuestion, type TopicResource } from './topic-workspace';
+import {
+  alignmentBadge,
+  coverage,
+  pagesLabel,
+  paperHref,
+  partLine,
+  questionLine,
+  questionTitle,
+  resourceLine,
+  syllabusBadge,
+  syllabusLine,
+  type TopicQuestion,
+  type TopicResource,
+  type TopicSyllabus,
+} from './topic-workspace';
 
 const resource = (over: Partial<TopicResource> = {}): TopicResource => ({
   id: 'r1',
@@ -89,5 +103,29 @@ describe('past paper questions', () => {
 
   it('opens the paper page', () => {
     expect(paperHref(question().paper)).toEqual({ pathname: '/past-papers/[board]/[subject]/[year]', params: { board: 'uneb-uce', subject: 'mathematics', year: '2019' } });
+  });
+});
+
+const syllabus = (over: Partial<TopicSyllabus> = {}): TopicSyllabus => ({
+  basis: 'maple_adaptation',
+  curriculum: 'Maple Primary CBC adaptation',
+  competency: 'Uses fractions to share and compare quantities.',
+  term: 2,
+  periods: 16,
+  source: 'Primary Seven Curriculum, Set One',
+  pages: '149–151',
+  ...over,
+});
+
+describe('where a topic sits in a syllabus Maple holds', () => {
+  it("labels Maple's adaptation as Maple's, never as the official syllabus", () => {
+    expect(syllabusBadge(syllabus())).toEqual({ label: 'Maple CBC Adaptation', tone: 'accent' });
+    expect(syllabusBadge(syllabus({ basis: 'official' }))).toEqual({ label: 'Verified Syllabus', tone: 'good' });
+  });
+
+  it('says when it is taught and the pages it is adapted from', () => {
+    expect(syllabusLine(syllabus())).toBe('Term 2 · 16 periods · Adapted from Primary Seven Curriculum, Set One, pp. 149–151');
+    expect(syllabusLine(syllabus({ basis: 'official', term: null, periods: null, pages: '' }))).toBe('From Primary Seven Curriculum, Set One');
+    expect(syllabusLine(syllabus({ term: null, periods: 1, source: '', pages: '' }))).toBe('1 period');
   });
 });

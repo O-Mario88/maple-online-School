@@ -18,7 +18,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        coalesce(i.name, '')::text AS school_name, a.allow_revision, a.due_at, a.status, a.created_at, a.updated_at, a.published_at,
        coalesce(u.full_name, '')::text AS author_name,
        r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
-       r.moderation_status AS rubric_moderation
+       r.moderation_status AS rubric_moderation, learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
 FROM learning_activities a
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
@@ -64,6 +64,7 @@ type ActivityByIDRow struct {
 	RubricObjective     string
 	RubricOrigin        string
 	RubricModeration    string
+	OutcomesVerified    bool
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -104,6 +105,7 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.RubricObjective,
 		&i.RubricOrigin,
 		&i.RubricModeration,
+		&i.OutcomesVerified,
 	)
 	return i, err
 }
@@ -707,7 +709,7 @@ func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (Latest
 
 const learnerActivities = `-- name: LearnerActivities :many
 SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, cardinality(a.tasks)::int AS steps,
-       coalesce(at.status, '')::text AS attempt_status
+       coalesce(at.status, '')::text AS attempt_status, learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
 FROM learning_activities a
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = $1
 WHERE a.kind = $2 AND a.class_level_id = $3 AND a.subject_id = $4
@@ -725,15 +727,16 @@ type LearnerActivitiesParams struct {
 }
 
 type LearnerActivitiesRow struct {
-	ID            int64
-	Title         string
-	Framing       string
-	Origin        string
-	Status        string
-	DueAt         pgtype.Timestamptz
-	PublishedAt   pgtype.Timestamptz
-	Steps         int32
-	AttemptStatus string
+	ID               int64
+	Title            string
+	Framing          string
+	Origin           string
+	Status           string
+	DueAt            pgtype.Timestamptz
+	PublishedAt      pgtype.Timestamptz
+	Steps            int32
+	AttemptStatus    string
+	OutcomesVerified bool
 }
 
 // A class and subject's activities of one kind the learner may see, with their attempt's status (” before they start).
@@ -762,6 +765,7 @@ func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesPa
 			&i.PublishedAt,
 			&i.Steps,
 			&i.AttemptStatus,
+			&i.OutcomesVerified,
 		); err != nil {
 			return nil, err
 		}

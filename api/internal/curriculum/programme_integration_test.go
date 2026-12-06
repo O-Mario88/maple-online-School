@@ -126,12 +126,24 @@ func TestLowerSecondaryCarriesItsCompetencyBasedFramework(t *testing.T) {
 			primary = level
 		}
 	}
-	if primary["curriculum"] != nil {
-		t.Errorf("Primary has no framework recorded yet: %v", primary["curriculum"])
+	// Primary carries Maple's competency-based adaptation of the NCDC books (migration 00072), labelled as Maple's and
+	// never as an official NCDC curriculum, with the Lower Secondary framework it is written to.
+	adapted, ok := primary["curriculum"].(map[string]any)
+	if !ok {
+		t.Fatalf("Primary carries Maple's adaptation: %v", primary["curriculum"])
+	}
+	if adapted["basis"] != "maple_adaptation" || adapted["curriculum_authority"] != "NCDC (adapted by Maple)" {
+		t.Errorf("Primary's curriculum must read as Maple's adaptation: %v", adapted)
+	}
+	if n := len(adapted["elements"].([]any)); n != 25 {
+		t.Errorf("Primary is written to the Lower Secondary framework's 25 elements, got %d", n)
 	}
 	cur, ok := lower["curriculum"].(map[string]any)
 	if !ok {
 		t.Fatalf("Lower Secondary names its curriculum (CBC-01): %v", lower["curriculum"])
+	}
+	if cur["basis"] != "official" {
+		t.Errorf("Lower Secondary is NCDC's own curriculum: basis %v", cur["basis"])
 	}
 	for field, want := range map[string]any{
 		"name": "Uganda Lower Secondary — Competency-Based Curriculum (CBC)", "curriculum_authority": "NCDC",

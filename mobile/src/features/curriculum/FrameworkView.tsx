@@ -29,21 +29,29 @@ function sourceLine(source: NonNullable<Source>): string {
 }
 
 /**
- * A level's competency-based curriculum (docs/curriculum-cbc.md §6): its name and authorities, then the framework's
+ * A level's competency-based curriculum (docs/curriculum-cbc.md §6): its name and authorities, Maple's adaptation
+ * labelled as Maple's and never as official (docs/curriculum-primary.md), then the framework's
  * Key Learning Outcomes, generic skills, values and cross-cutting issues, each with the framework's pages.
  */
 export function FrameworkView({ curriculum }: { curriculum: LevelCurriculum }) {
   const { styles } = useStyles(makeStyles);
+  const adapted = curriculum.basis === 'maple_adaptation';
   return (
     <Section title={curriculum.name} description={`${curriculum.version_label} · the framework every subject in this level follows`}>
       <Card>
         <View style={styles.badges}>
-          <Badge label={curriculum.status === 'active' ? 'Current curriculum' : 'Approved'} tone="good" />
+          {adapted ? <Badge label="Maple CBC Adaptation" tone="accent" /> : <Badge label={curriculum.status === 'active' ? 'Current curriculum' : 'Approved'} tone="good" />}
           <Badge label={`Curriculum: ${curriculum.curriculum_authority}`} tone="accent" />
           <Badge label={`Examinations: ${curriculum.exam_authority}`} tone="info" />
           <Badge label={curriculum.qualification} />
         </View>
-        {curriculum.source ? <Body muted>{`Source: ${sourceLine(curriculum.source)}`}</Body> : null}
+        {adapted ? (
+          <Body>
+            Maple&apos;s own adaptation, written to the Lower Secondary competency-based standard: each topic has a competency, learning outcomes, activities, an assessment strategy and an Activity of
+            Integration, and each subject has Project Work, all traced to the pages of the source documents. It is not an official curriculum document.
+          </Body>
+        ) : null}
+        {curriculum.source ? <Body muted>{`${adapted ? 'Main source' : 'Source'}: ${sourceLine(curriculum.source)}`}</Body> : null}
       </Card>
       <Grid min={340}>
         {frameworkSections(curriculum).map((s) => (

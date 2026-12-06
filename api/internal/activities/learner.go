@@ -42,7 +42,7 @@ func (s *store) forSubject(ctx context.Context, p Place, kind string) ([]Summary
 	out := make([]Summary, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Summary{ID: r.ID, Title: r.Title, Framing: r.Framing, Origin: r.Origin, Status: r.Status, Steps: r.Steps,
-			DueAt: timePtr(r.DueAt), AttemptStatus: r.AttemptStatus})
+			DueAt: timePtr(r.DueAt), AttemptStatus: r.AttemptStatus, OutcomesVerified: r.OutcomesVerified})
 	}
 	return out, nil
 }

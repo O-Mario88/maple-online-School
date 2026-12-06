@@ -168,3 +168,42 @@ func TestATopicWorkspaceIsOnlyForTheLearnersOwnSubjectsTopics(t *testing.T) {
 		t.Errorf("no question is mapped to Decimals: %v", q)
 	}
 }
+
+// A topic imported from a syllabus Maple holds (docs/curriculum-primary.md) is verified and says where it sits: the
+// competency, the term and periods, and the pages of the source it was adapted from, labelled as Maple's adaptation.
+func TestATopicFromAHeldSyllabusSaysWhereItSits(t *testing.T) {
+	tw := newTopicWorld(t)
+	l := tw.libraryWorld
+	topic := l.topics[1]
+	l.exec(`UPDATE curriculum_topic SET version_id = (SELECT id FROM curriculum_curriculumversion WHERE basis = 'maple_adaptation'),
+		code = 'test-topic-' || id, term = 2, periods = 16, competency = 'Uses decimals to solve problems at home and in trade.',
+		source_document_id = (SELECT id FROM curriculum_source_documents WHERE code = 'ncdc-p7-set-one-2012'), source_pages = '149–151'
+		WHERE id = $1`, topic)
+
+	code, body := tw.get(tw.learner, tw.topicPath(topic))
+	if code != http.StatusOK {
+		t.Fatalf("GET topic = %d %v", code, body)
+	}
+	if body["verified"] != true {
+		t.Errorf("a topic from a held syllabus is verified: %v", body["verified"])
+	}
+	syllabus, _ := body["syllabus"].(map[string]any)
+	for field, want := range map[string]any{
+		"basis": "maple_adaptation", "curriculum": "Maple Primary CBC adaptation", "competency": "Uses decimals to solve problems at home and in trade.",
+		"term": float64(2), "periods": float64(16), "source": "Primary Seven Curriculum, Set One", "pages": "149–151",
+	} {
+		if syllabus[field] != want {
+			t.Errorf("syllabus %s = %v, want %v", field, syllabus[field], want)
+		}
+	}
+
+	_, subject := tw.get(tw.learner, fmt.Sprintf("class-%d/", tw.class))
+	if topics := list(subject["topics"]); len(topics) != 2 || topics[0]["id"] != float64(topic) {
+		t.Errorf("the held syllabus's topics come first, then any others: %v", topics)
+	}
+
+	_, other := tw.get(tw.learner, tw.topicPath(tw.topics[0]))
+	if other["verified"] != false || other["syllabus"] != nil {
+		t.Errorf("a topic no held syllabus gives has no syllabus: %v %v", other["verified"], other["syllabus"])
+	}
+}

@@ -26,7 +26,7 @@ func (s *store) projectsFor(ctx context.Context, p Place) ([]ProjectSummary, err
 	for _, r := range rows {
 		out = append(out, ProjectSummary{ID: r.ID, Title: r.Title, Framing: r.Framing, Origin: r.Origin, Status: r.Status,
 			Type: r.ProjectType, Grouping: r.Grouping, Weeks: int16Ptr(r.Weeks), DueAt: timePtr(r.DueAt), TeamStatus: r.TeamStatus,
-			Milestones: r.Milestones, HandedIn: r.HandedIn})
+			Milestones: r.Milestones, HandedIn: r.HandedIn, OutcomesVerified: r.OutcomesVerified})
 	}
 	return out, nil
 }

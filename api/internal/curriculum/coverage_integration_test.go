@@ -196,8 +196,8 @@ func TestOnlyPlatformAdminsReadCoverage(t *testing.T) {
 			t.Errorf("nor mark a kind not applicable: %d", code)
 		}
 	}
-	p7 := (&alignmentFixture{w: f.w}).classID("P7")
-	if code, _ := f.w.Call(f.admin, http.MethodGet, fmt.Sprintf("/api/v1/curriculum/coverage/classes/%d/", p7), nil); code != http.StatusNotFound {
+	s5 := (&alignmentFixture{w: f.w}).classID("S5")
+	if code, _ := f.w.Call(f.admin, http.MethodGet, fmt.Sprintf("/api/v1/curriculum/coverage/classes/%d/", s5), nil); code != http.StatusNotFound {
 		t.Errorf("a class whose level has no curriculum has no coverage: %d", code)
 	}
 	if code, _ := f.w.Call(f.admin, http.MethodGet, fmt.Sprintf("%ssubjects/%d/", f.summaryPath, f.biology+1_000_000), nil); code != http.StatusNotFound {

@@ -3,12 +3,21 @@
 -- and archived resources are never placed; a resource nobody has reviewed is unverified.
 
 -- name: TopicOutcomes :many
--- The topic's outcomes in the curriculum's active version.
+-- The topic's outcomes in the curriculum's active version, in the syllabus's order.
 SELECT tc.id, tc.description, COALESCE(tc.code, '')::text AS code
 FROM curriculum_topiccompetency tc
 JOIN curriculum_curriculumversion v ON v.id = tc.curriculum_version_id AND v.is_active
 WHERE tc.topic_id = $1
-ORDER BY tc.id;
+ORDER BY tc.position, tc.id;
+
+-- name: TopicSyllabus :many
+-- Where a topic imported from a syllabus Maple holds sits in it (migration 00072): no row until one is imported.
+SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.source_pages,
+       COALESCE(d.title, '')::text AS source_title
+FROM curriculum_topic t
+JOIN curriculum_curriculumversion v ON v.id = t.version_id
+LEFT JOIN curriculum_source_documents d ON d.id = t.source_document_id
+WHERE t.id = $1;
 
 -- name: TopicItemPlacements :many
 -- The catalogue items on a topic: one row for each mapping a reviewer made to it, with the part and the outcomes

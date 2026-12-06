@@ -35,11 +35,14 @@ type ProgrammeLevel struct {
 // LevelCurriculum is an education level's curriculum version (migration 00051): what learners call it, who sets
 // and examines it, how far it is approved, the document it comes from and its framework elements.
 type LevelCurriculum struct {
-	ID                  int64              `json:"id"`
-	Name                string             `json:"name"`
-	ShortName           string             `json:"short_name"`
-	VersionLabel        string             `json:"version_label"`
-	Status              string             `json:"status"`
+	ID           int64  `json:"id"`
+	Name         string `json:"name"`
+	ShortName    string `json:"short_name"`
+	VersionLabel string `json:"version_label"`
+	Status       string `json:"status"`
+	// Basis says whose curriculum this is: official (the authority's own) or maple_adaptation (Maple's adaptation of
+	// the authority's documents, docs/curriculum-primary.md), which is never shown as official.
+	Basis               string             `json:"basis"`
 	CurriculumAuthority string             `json:"curriculum_authority"`
 	ExamAuthority       string             `json:"exam_authority"`
 	Qualification       string             `json:"qualification"`
@@ -139,7 +142,7 @@ func levelCurriculum(v dbgen.ProgrammeFrameworksRow, elements []FrameworkElement
 	if elements == nil {
 		elements = []FrameworkElement{}
 	}
-	c := &LevelCurriculum{ID: v.ID, Name: v.DisplayName, ShortName: v.ShortName, VersionLabel: v.VersionLabel, Status: v.Status,
+	c := &LevelCurriculum{ID: v.ID, Name: v.DisplayName, ShortName: v.ShortName, VersionLabel: v.VersionLabel, Status: v.Status, Basis: v.Basis,
 		CurriculumAuthority: v.CurriculumAuthority, ExamAuthority: v.ExamAuthority, Qualification: v.Qualification, Elements: elements}
 	if v.EffectiveDate.Valid {
 		d := v.EffectiveDate.Time.Format(time.DateOnly)

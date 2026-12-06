@@ -164,15 +164,23 @@ WHERE $1::bigint IS NULL OR topic_id = $1::bigint
 ORDER BY topic_id, id
 `
 
-func (q *Queries) ListCompetencies(ctx context.Context, topicID pgtype.Int8) ([]CurriculumTopiccompetency, error) {
+type ListCompetenciesRow struct {
+	ID                  int64
+	Description         string
+	Code                pgtype.Text
+	CurriculumVersionID int64
+	TopicID             int64
+}
+
+func (q *Queries) ListCompetencies(ctx context.Context, topicID pgtype.Int8) ([]ListCompetenciesRow, error) {
 	rows, err := q.db.Query(ctx, listCompetencies, topicID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CurriculumTopiccompetency{}
+	items := []ListCompetenciesRow{}
 	for rows.Next() {
-		var i CurriculumTopiccompetency
+		var i ListCompetenciesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Description,
@@ -410,7 +418,7 @@ func (q *Queries) ProgrammeFrameworkElements(ctx context.Context, country string
 
 const programmeFrameworks = `-- name: ProgrammeFrameworks :many
 SELECT v.id, v.education_level_id::bigint AS level_id, v.version_label, v.display_name, v.short_name,
-       v.curriculum_authority, v.exam_authority, v.qualification, v.status, v.effective_date,
+       v.curriculum_authority, v.exam_authority, v.qualification, v.status, v.effective_date, v.basis,
        COALESCE(d.title, '')::text AS source_title, COALESCE(d.authority, '')::text AS source_authority,
        d.year AS source_year, COALESCE(d.isbn, '')::text AS source_isbn, COALESCE(d.status, '')::text AS source_status
 FROM curriculum_curriculumversion v
@@ -433,6 +441,7 @@ type ProgrammeFrameworksRow struct {
 	Qualification       string
 	Status              string
 	EffectiveDate       pgtype.Date
+	Basis               string
 	SourceTitle         string
 	SourceAuthority     string
 	SourceYear          pgtype.Int4
@@ -461,6 +470,7 @@ func (q *Queries) ProgrammeFrameworks(ctx context.Context, country string) ([]Pr
 			&i.Qualification,
 			&i.Status,
 			&i.EffectiveDate,
+			&i.Basis,
 			&i.SourceTitle,
 			&i.SourceAuthority,
 			&i.SourceYear,

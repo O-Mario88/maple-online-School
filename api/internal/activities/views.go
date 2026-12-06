@@ -11,10 +11,6 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
-// outcomesVerified says whether outcomes come from a syllabus Maple holds. None does until the NCDC syllabuses are
-// imported (phase 2b); until then a Maple activity is shown as illustrative.
-const outcomesVerified = false
-
 // Criterion is one criterion of a rubric.
 type Criterion struct {
 	ID           int64       `json:"id"`
@@ -109,6 +105,8 @@ type Summary struct {
 	Steps         int32      `json:"steps"`
 	DueAt         *time.Time `json:"due_at"`
 	AttemptStatus string     `json:"attempt_status"`
+	// OutcomesVerified says its outcomes come from a syllabus Maple holds, so a Maple activity is not illustrative.
+	OutcomesVerified bool `json:"outcomes_verified"`
 }
 
 // Assessment is the latest assessment of an attempt.
@@ -249,7 +247,7 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 		Materials: a.Materials, Minutes: int32Ptr(a.Minutes), EvidenceKinds: a.EvidenceKinds, TeacherNotes: a.TeacherNotes,
 		Origin: a.Origin, SchoolID: int64Ptr(a.InstitutionID), SchoolName: a.SchoolName, AuthorName: a.AuthorName,
 		AllowRevision: a.AllowRevision, DueAt: timePtr(a.DueAt), Status: a.Status, PublishedAt: timePtr(a.PublishedAt),
-		UpdatedAt: a.UpdatedAt.Time, OutcomesVerified: outcomesVerified,
+		UpdatedAt: a.UpdatedAt.Time, OutcomesVerified: a.OutcomesVerified,
 		Rubric: Rubric{ID: a.RubricID, Title: a.RubricTitle, Objective: a.RubricObjective, Origin: a.RubricOrigin, Moderation: a.RubricModeration},
 	}
 	if out.Rubric.Criteria, err = loadCriteria(ctx, q, a.RubricID); err != nil {

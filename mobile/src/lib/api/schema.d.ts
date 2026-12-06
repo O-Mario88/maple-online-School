@@ -3842,7 +3842,7 @@ export interface paths {
         };
         /**
          * A topic workspace in the signed-in learner's Subject Library
-         * @description One topic of one of the learner's subjects (docs/curriculum-cbc.md, phase 4): its outcomes in the active curriculum version, with verified false until the outcomes come from a syllabus Maple holds; the class's recorded lessons on it; the catalogue items the curriculum review placed on it that the learner may see, each with its review's status (unverified when nobody has reviewed it), the parts mapped here and the outcomes they cover, aligned first and legacy last; and the parts of published past papers mapped to it, with the paper's label. An item a reviewer has mapped sits where its mappings say, not under the catalogue's one topic. Misclassified and archived resources are never shown. 404 when the subject isn't one of theirs or the topic isn't the subject's. Learners only.
+         * @description One topic of one of the learner's subjects (docs/curriculum-cbc.md, phase 4): its outcomes in the active curriculum version, with verified and syllabus once the topic comes from a syllabus Maple holds; the class's recorded lessons on it; the catalogue items the curriculum review placed on it that the learner may see, each with its review's status (unverified when nobody has reviewed it), the parts mapped here and the outcomes they cover, aligned first and legacy last; and the parts of published past papers mapped to it, with the paper's label. An item a reviewer has mapped sits where its mappings say, not under the catalogue's one topic. Misclassified and archived resources are never shown. 404 when the subject isn't one of theirs or the topic isn't the subject's. Learners only.
          */
         get: {
             parameters: {
@@ -15338,7 +15338,7 @@ export interface components {
             descriptors: components["schemas"]["ActivityDescriptors"];
             max_marks: number | null;
         };
-        /** @description An Activity of Integration, a project or a practical (kind), a project with its brief in project and a practical in practical (null otherwise). outcomes_verified stays false until the outcomes come from a syllabus Maple holds; a Maple activity is illustrative, and only an official rubric is a national one. */
+        /** @description An Activity of Integration, a project or a practical (kind), a project with its brief in project and a practical in practical (null otherwise). outcomes_verified is true when every outcome it assesses comes from a topic imported from a syllabus Maple holds (docs/curriculum-primary.md); a Maple activity is illustrative, and only an official rubric is a national one. */
         Activity: {
             /** Format: int64 */
             id: number;
@@ -15504,6 +15504,8 @@ export interface components {
             due_at: string | null;
             /** @enum {string} */
             attempt_status: "" | "in_progress" | "submitted" | "returned" | "assessed";
+            /** @description Its outcomes come from a syllabus Maple holds (docs/curriculum-primary.md), so a Maple one is not illustrative. */
+            outcomes_verified: boolean;
         };
         /**
          * @description How a question is answered. Maple marks the first four; the others are compared with the model answer. Diagram interpretation waits for uploads.
@@ -15926,6 +15928,8 @@ export interface components {
             milestones: number;
             /** @description Milestones the team has handed in */
             handed_in: number;
+            /** @description Its outcomes come from a syllabus Maple holds (docs/curriculum-primary.md), so a Maple one is not illustrative. */
+            outcomes_verified: boolean;
         };
         LearnerProject: components["schemas"]["LearnerProjectSummary"] & {
             subject_key: string;
@@ -16084,8 +16088,23 @@ export interface components {
                 /** @description The outcome's code, or empty without one. */
                 code: string;
             }[];
-            /** @description Whether the outcomes come from a syllabus Maple holds; false until the NCDC syllabuses are imported. */
+            /** @description Whether the topic and its outcomes come from a syllabus Maple holds, which syllabus then describes. */
             verified: boolean;
+            /** @description Where the topic sits in a syllabus Maple holds (docs/curriculum-primary.md); null until one is imported. A maple_adaptation basis is Maple's adaptation, never the authority's official syllabus. */
+            syllabus: {
+                /** @enum {string} */
+                basis: "official" | "maple_adaptation";
+                /** @example Maple Primary CBC adaptation */
+                curriculum: string;
+                /** @description What the learner can do with the topic, or empty when the syllabus gives none. */
+                competency: string;
+                term: number | null;
+                periods: number | null;
+                /** @example Primary Seven Curriculum, Set One */
+                source: string;
+                /** @example 149–151 */
+                pages: string;
+            } | null;
             lessons: {
                 /** Format: int64 */
                 id: number;
@@ -18069,6 +18088,11 @@ export interface components {
             version_label: string;
             /** @enum {string} */
             status: "approved" | "active";
+            /**
+             * @description Whose curriculum this is. maple_adaptation is Maple's competency-based adaptation of the authority's documents (docs/curriculum-primary.md) and is never shown as the authority's official curriculum.
+             * @enum {string}
+             */
+            basis: "official" | "maple_adaptation";
             /** @example NCDC */
             curriculum_authority: string;
             /** @example UNEB */

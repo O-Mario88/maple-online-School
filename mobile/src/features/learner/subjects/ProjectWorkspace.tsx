@@ -12,7 +12,7 @@ import { MILESTONE_EVIDENCE_LABELS, PROJECT_TYPE_LABELS } from '@/features/teach
 import { dayMonthYear } from '@/lib/format/dates';
 
 import { Block, Bullet, Rubric, st } from './ActivityWorkspace';
-import type { ActivityDetail } from './activity';
+import { type ActivityDetail, mapleLabel } from './activity';
 import { type ProjectBrief, type ProjectTeam, teamBadge } from './project';
 import { useLearnerProject } from './project-api';
 import { ProjectWork } from './ProjectWork';
@@ -67,7 +67,7 @@ function Brief({ activity: a, brief, team }: BriefProps) {
         <View style={st.badges}>
           <Badge label={brief.grouping === 'group' ? 'Group project' : 'Project'} tone="info" />
           <Badge label={PROJECT_TYPE_LABELS[brief.type]} tone="neutral" />
-          {a.origin === 'maple' ? <Badge label="Illustrative Maple project" tone="neutral" /> : null}
+          {a.origin === 'maple' ? <Badge label={mapleLabel(a, 'project')} tone={a.outcomes_verified ? 'accent' : 'neutral'} /> : null}
           {a.status === 'archived' ? <Badge label="Closed" tone="neutral" /> : null}
           {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
         </View>

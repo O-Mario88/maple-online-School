@@ -109,7 +109,7 @@ SELECT sqlc.arg(account_id), unnest(sqlc.arg(subject_ids)::bigint[]);
 -- name: ProgrammeFrameworks :many
 -- Each education level's curriculum version in a country's tracks (migration 00051), with its source document.
 SELECT v.id, v.education_level_id::bigint AS level_id, v.version_label, v.display_name, v.short_name,
-       v.curriculum_authority, v.exam_authority, v.qualification, v.status, v.effective_date,
+       v.curriculum_authority, v.exam_authority, v.qualification, v.status, v.effective_date, v.basis,
        COALESCE(d.title, '')::text AS source_title, COALESCE(d.authority, '')::text AS source_authority,
        d.year AS source_year, COALESCE(d.isbn, '')::text AS source_isbn, COALESCE(d.status, '')::text AS source_status
 FROM curriculum_curriculumversion v

@@ -173,6 +173,7 @@ describe("a level's curriculum framework", () => {
     short_name: 'Uganda Lower Secondary CBC',
     version_label: 'Framework 2019',
     status: 'active',
+    basis: 'official',
     curriculum_authority: 'NCDC',
     exam_authority: 'UNEB',
     qualification: 'Uganda Certificate of Education (UCE)',

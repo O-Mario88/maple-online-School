@@ -455,6 +455,7 @@ type CurriculumCurriculumversion struct {
 	Status              string
 	SourceDocumentID    pgtype.Int8
 	EffectiveDate       pgtype.Date
+	Basis               string
 }
 
 type CurriculumEducationlevel struct {
@@ -509,12 +510,35 @@ type CurriculumSubjectselectionrule struct {
 	TrackID     int64
 }
 
+type CurriculumSubtopic struct {
+	ID       int64
+	Name     string
+	TopicID  int64
+	Code     pgtype.Text
+	Position int32
+}
+
 type CurriculumTopic struct {
-	ID           int64
-	Name         string
-	Order        int32
-	ClassLevelID int64
-	SubjectID    int64
+	ID               int64
+	Name             string
+	Order            int32
+	ClassLevelID     int64
+	SubjectID        int64
+	VersionID        pgtype.Int8
+	Code             pgtype.Text
+	Term             pgtype.Int2
+	Periods          pgtype.Int2
+	Strand           string
+	Competency       string
+	Activities       []string
+	Assessment       []string
+	SourceDocumentID pgtype.Int8
+	SourcePages      string
+}
+
+type CurriculumTopicElement struct {
+	TopicID   int64
+	ElementID int64
 }
 
 type CurriculumTopiccompetency struct {
@@ -523,6 +547,10 @@ type CurriculumTopiccompetency struct {
 	Code                pgtype.Text
 	CurriculumVersionID int64
 	TopicID             int64
+	SubtopicID          pgtype.Int8
+	Position            int32
+	Kinds               []string
+	SourcePages         string
 }
 
 type EducationLevelExam struct {
@@ -945,6 +973,7 @@ type LearningActivity struct {
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
 	PublishedAt         pgtype.Timestamptz
+	SyllabusCode        pgtype.Text
 }
 
 type LearningActivityCompetency struct {

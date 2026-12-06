@@ -51,6 +51,8 @@ type ProjectSummary struct {
 	TeamStatus string     `json:"team_status"`
 	Milestones int32      `json:"milestones"`
 	HandedIn   int32      `json:"handed_in"`
+	// OutcomesVerified says its outcomes come from a syllabus Maple holds, so a Maple project is not illustrative.
+	OutcomesVerified bool `json:"outcomes_verified"`
 }
 
 // TeamMember is a member of a team. Staff also see each member's attempt: their view of each criterion, their

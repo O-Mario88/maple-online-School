@@ -67,6 +67,7 @@ const summary = (over: Partial<ProjectSummary> = {}): ProjectSummary => ({
   team_status: '',
   milestones: 2,
   handed_in: 0,
+  outcomes_verified: false,
   ...over,
 });
 
@@ -82,6 +83,7 @@ describe('a project in learners’ words', () => {
     expect(projectLine(summary({ grouping: 'individual', team_status: 'active', handed_in: 1, origin: 'maple', weeks: 1 }), NOW)).toBe(
       'Agricultural · Individual · 1 week · 1 of 2 milestones handed in · Illustrative Maple project',
     );
+    expect(projectLine(summary({ origin: 'maple', outcomes_verified: true }), NOW)).toBe('Agricultural · Group project · 4 weeks · Maple CBC project');
   });
 
   it('reads the project in the address only when it is one of the list’s', () => {
