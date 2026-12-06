@@ -42,10 +42,13 @@ const availability = (act: AcademicsActions | undefined, action: string) => {
   return { disabled, accessibilityState: { disabled }, accessibilityHint: disabled ? NOT_YET : undefined };
 };
 
-/** The colour a status takes: green for live, blue for coming up, grey for closed. */
+/**
+ * The colour a status takes: green for live, blue for coming up or arranged per learner, grey for closed or a subject
+ * the school doesn't teach.
+ */
 function statusTone(status: string): Tone {
-  if (status === 'Upcoming') return 'blue';
-  if (status === 'Closed') return 'grey';
+  if (status === 'Upcoming' || status === 'By arrangement') return 'blue';
+  if (status === 'Closed' || status === 'Not offered') return 'grey';
   return 'green';
 }
 

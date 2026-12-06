@@ -32,7 +32,7 @@ const uganda: Programme = {
   ],
 };
 
-const page = (extra: Partial<SetupPage> = {}): SetupPage => ({ role: 'student', setup: null, countries: [{ code: 'UG', name: 'Uganda' }], ...extra });
+const page = (extra: Partial<SetupPage> = {}): SetupPage => ({ role: 'student', setup: null, countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [], ...extra });
 
 describe('the set-up wizard from the API', () => {
   it("offers the curriculum's classes that have subjects, with the account's role fixed", () => {
@@ -146,6 +146,15 @@ describe("a learner's subjects where the class has CBC rules", () => {
   it("ticks the new class's compulsory subjects when the class changes", () => {
     expect(subjectsOnMove(s3(), ['English', 'Biology', 'French'])).toEqual(['English', 'French']);
     expect(subjectsOnMove(s1(), ['French', 'Art'])).toEqual(['English', 'Biology', 'French']);
+  });
+
+  it("offers only the electives the learner's school teaches in a class it has set up", () => {
+    const atSchool = wizardFromApi(page({ school_offerings: [{ class_level_id: 11, subject_ids: [35] }] }), [lowerSecondary]).countries[0].curricula[0].classes;
+    expect(atSchool[0].subjects.map((s) => s.name)).toEqual(['ICT']);
+    expect(atSchool[0].compulsory?.map((s) => s.name)).toEqual(['English', 'Biology']);
+    expect(atSchool[1].subjects.map((s) => s.name)).toEqual(['French', 'ICT', 'Art']);
+    const teacher = wizardFromApi(page({ role: 'teacher', school_offerings: [{ class_level_id: 11, subject_ids: [35] }] }), [lowerSecondary]);
+    expect(teacher.countries[0].curricula[0].classes[0].subjects.map((s) => s.name)).toContain('French');
   });
 
   it('sends the compulsory subjects with the electives', () => {

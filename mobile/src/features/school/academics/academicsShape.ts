@@ -214,8 +214,8 @@ export interface AcademicsPage {
   tables: readonly AdminTable[];
 }
 
-/** What a real build opens for an Academics button. */
-export type AcademicsTarget = 'term' | 'grade' | 'curriculum';
+/** What a real build opens for an Academics button: a form, the school's subject matrix or the curriculum page. */
+export type AcademicsTarget = 'term' | 'grade' | 'matrix' | 'curriculum';
 
 const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'Add Term': 'term',
@@ -224,7 +224,7 @@ const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'New Academic Year': 'term',
   'Add Grade': 'grade',
   'Add Subject': 'curriculum',
-  'Manage Matrix': 'curriculum',
+  'Manage Matrix': 'matrix',
 };
 
 /** The form an Academics button opens, or null when the API has no form for it yet (shown disabled). */

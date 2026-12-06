@@ -1,5 +1,7 @@
 import type { Programme } from '@/lib/curriculum/programme';
 
+import { subjectOffering, type SchoolOfferings } from './offerings';
+
 import { localToday } from './attendance';
 import { classesByLevel } from './academics';
 import type { Class, ClassLevel, Term } from './types';
@@ -16,6 +18,8 @@ export interface AcademicsInput {
   /** Learners on each class list, by class id. */
   classLearners: ReadonlyMap<number, number>;
   programme: Programme | null;
+  /** The school's subject matrix (phase 6a); null until it loads, and in builds without it. */
+  offerings?: SchoolOfferings | null;
   today?: Date;
 }
 
@@ -69,7 +73,23 @@ function yearRows(terms: readonly Term[], today: string): Row[] {
     });
 }
 
-function subjectRows(programme: Programme | null): Row[] {
+/** A subject's classes, status and type: by the school's matrix for an elective it lists, else by the curriculum. */
+type SubjectKind = 'Core' | 'Elective' | 'Alternative';
+
+function subjectState(offerings: SchoolOfferings | null, code: string, curriculumClasses: string, kind: SubjectKind): [string, string] {
+  if (!offerings) return [curriculumClasses, 'Active'];
+  // An alternative such as General Science is arranged for a learner who needs it, never offered to a class.
+  if (kind === 'Alternative') return [curriculumClasses, 'By arrangement'];
+  const at = kind === 'Core' ? null : subjectOffering(offerings, code);
+  if (!at) return [curriculumClasses, 'Offered'];
+  if (!at.offered) return ['—', 'Not offered'];
+  const first = at.classes[0];
+  const last = at.classes.at(-1) ?? first;
+  return [first === last ? first : `${first} – ${last}`, 'Offered'];
+}
+
+function subjectRows(programme: Programme | null, offerings: SchoolOfferings | null): Row[] {
+  const alternatives = new Set((programme?.tracks ?? []).flatMap((t) => t.rules.filter((r) => r.kind === 'alternative').map((r) => String(r.subject ?? ''))));
   const subjects = new Map<string, { name: string; first: string; last: string; firstGrade: number; lastGrade: number; core: boolean }>();
   for (const track of programme?.tracks ?? []) {
     for (const level of track.levels) {
@@ -92,7 +112,11 @@ function subjectRows(programme: Programme | null): Row[] {
   }
   return [...subjects.entries()]
     .sort(([, a], [, b]) => a.name.localeCompare(b.name))
-    .map(([code, s], i) => [String(i + 1), s.name, code, s.first === s.last ? s.first : `${s.first} – ${s.last}`, s.core ? 'Core' : 'Elective', 'Active']);
+    .map(([code, s], i) => {
+      const kind: SubjectKind = s.core ? 'Core' : alternatives.has(code) ? 'Alternative' : 'Elective';
+      const [classes, status] = subjectState(offerings, code, s.first === s.last ? s.first : `${s.first} – ${s.last}`, kind);
+      return [String(i + 1), s.name, code, classes, kind, status];
+    });
 }
 
 /** The Academics design's tables filled from the API; grading and competency stay empty until the API serves them. */
@@ -111,7 +135,7 @@ export function academicsData(input: AcademicsInput): AcademicsData {
       String(g.classes.reduce((n, c) => n + (input.classLearners.get(c.id) ?? 0), 0)),
       'Active',
     ]),
-    subjects: subjectRows(input.programme),
+    subjects: subjectRows(input.programme, input.offerings ?? null),
     grading: [],
     competency: [],
   };

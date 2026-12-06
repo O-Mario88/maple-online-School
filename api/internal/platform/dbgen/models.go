@@ -1811,6 +1811,19 @@ type SchedulingTimetableslot struct {
 	SubjectID       pgtype.Int8
 }
 
+type SchoolOfferingClass struct {
+	InstitutionID int64
+	ClassLevelID  int64
+	UpdatedBy     pgtype.Int8
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type SchoolSubjectOffering struct {
+	InstitutionID int64
+	ClassLevelID  int64
+	SubjectID     int64
+}
+
 type SeedCbcRule struct {
 	Payload []byte
 }

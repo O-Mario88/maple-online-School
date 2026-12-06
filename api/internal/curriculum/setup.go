@@ -37,12 +37,20 @@ type SetupCountry struct {
 	Name string `json:"name"`
 }
 
-// SetupPage is GET /api/v1/curriculum/setup/: the account's role, its set-up (null until saved) and
-// the countries it can choose from. The curricula, classes and subjects come from /programmes/{country}/.
+// SetupOffering is the electives a learner's school offers in a class it has set up (phase 6a).
+type SetupOffering struct {
+	ClassLevelID int64   `json:"class_level_id"`
+	SubjectIDs   []int64 `json:"subject_ids"`
+}
+
+// SetupPage is GET /api/v1/curriculum/setup/: the account's role, its set-up (null until saved), the countries it
+// can choose from and, for a learner at a school, the electives the school offers in each class it has set up.
+// The curricula, classes and subjects come from /programmes/{country}/.
 type SetupPage struct {
-	Role      string         `json:"role"`
-	Setup     *Setup         `json:"setup"`
-	Countries []SetupCountry `json:"countries"`
+	Role            string          `json:"role"`
+	Setup           *Setup          `json:"setup"`
+	Countries       []SetupCountry  `json:"countries"`
+	SchoolOfferings []SetupOffering `json:"school_offerings"`
 }
 
 // SetupHandler serves an account's set-up. Saving checks every choice against the curriculum.
@@ -61,6 +69,7 @@ func (h *SetupHandler) Mount(r chi.Router) {
 		r.Get("/api/v1/curriculum/setup/", h.get)
 		r.Put("/api/v1/curriculum/setup/", h.put)
 		newAlignmentHandler(h.pool).mount(r)
+		newOfferingsHandler(h.pool).mount(r)
 	})
 }
 
@@ -103,6 +112,14 @@ func (h *SetupHandler) page(ctx context.Context, user identity.User) (SetupPage,
 	for _, c := range rows {
 		page.Countries = append(page.Countries, SetupCountry{Code: c.Code, Name: c.Name})
 	}
+	offerings, err := q.LearnerSchoolOfferings(ctx, user.ID)
+	if err != nil {
+		return SetupPage{}, fmt.Errorf("school offerings: %w", err)
+	}
+	page.SchoolOfferings = make([]SetupOffering, 0, len(offerings))
+	for _, o := range offerings {
+		page.SchoolOfferings = append(page.SchoolOfferings, SetupOffering{ClassLevelID: o.ClassLevelID, SubjectIDs: o.SubjectIds})
+	}
 	s, err := q.AccountSetup(ctx, user.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return page, nil
@@ -140,7 +157,7 @@ func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in
 			}
 		}
 		if learner {
-			if err := checkLearnerCombination(ctx, q, in, subjects); err != nil {
+			if err := checkLearnerCombination(ctx, q, account, in, subjects); err != nil {
 				return err
 			}
 		}
@@ -157,8 +174,9 @@ func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in
 	})
 }
 
-// checkLearnerCombination applies the class's subject rules (combination.go) to a learner's chosen subjects.
-func checkLearnerCombination(ctx context.Context, q *dbgen.Queries, in Setup, subjects []int64) error {
+// checkLearnerCombination applies the class's subject rules (combination.go) to a learner's chosen subjects, then
+// holds their electives to those their school offers in the class (offerings_rules.go).
+func checkLearnerCombination(ctx context.Context, q *dbgen.Queries, account int64, in Setup, subjects []int64) error {
 	rows, err := q.ProgrammeRows(ctx, in.Country)
 	if err != nil {
 		return fmt.Errorf("programme rows: %w", err)
@@ -182,5 +200,17 @@ func checkLearnerCombination(ctx context.Context, q *dbgen.Queries, in Setup, su
 			payloads = append(payloads, json.RawMessage(r.RulePayload))
 		}
 	}
-	return CheckLearnerSubjects(className, offered, ClassRulesFor(className, payloads), subjects)
+	rules := ClassRulesFor(className, payloads)
+	if err := CheckLearnerSubjects(className, offered, rules, subjects); err != nil {
+		return err
+	}
+	schools, err := q.LearnerSchoolOfferings(ctx, account)
+	if err != nil {
+		return fmt.Errorf("school offerings: %w", err)
+	}
+	var schoolOffered []int64
+	if i := slices.IndexFunc(schools, func(o dbgen.LearnerSchoolOfferingsRow) bool { return o.ClassLevelID == in.ClassLevelID }); i >= 0 {
+		schoolOffered = append([]int64{}, schools[i].SubjectIds...)
+	}
+	return CheckSchoolElectives(className, offered, rules, schoolOffered, subjects)
 }

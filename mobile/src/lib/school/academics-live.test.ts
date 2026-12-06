@@ -91,6 +91,37 @@ describe('academicsData', () => {
     ]);
   });
 
+  it("marks each elective offered or not by the school's subject matrix, once it has loaded", () => {
+    const elective = (offered: boolean) => ({ id: 2, code: 'ART', name: 'Art', group: 'Electives', offered });
+    const matrix = (offered: boolean) => ({
+      school_id: 1,
+      school_name: 'Kampala Hill',
+      classes: [{ class_level_id: 1, class_name: 'S1', level_name: 'Lower Secondary', set: true, updated_by: '', updated_at: null, min_electives: 1, max_electives: 1, compulsory: [], electives: [elective(offered)] }],
+    });
+    const rows = (offered: boolean) =>
+      academicsData({ school: { name: 'Kampala Hill', country: 'Uganda', level: 'Secondary' }, learners: 0, terms: [], classes: [], levels: [], classLearners: new Map(), programme, offerings: matrix(offered), today }).rows.subjects;
+    expect(rows(false)).toEqual([
+      ['1', 'Art', 'ART', '—', 'Elective', 'Not offered'],
+      ['2', 'Mathematics', 'MATH', 'S1 – S4', 'Core', 'Offered'],
+    ]);
+    expect(rows(true)[0]).toEqual(['1', 'Art', 'ART', 'S1', 'Elective', 'Offered']);
+  });
+
+  it('shows an alternative such as General Science as arranged per learner, not a subject the school offers', () => {
+    const withAlternative = {
+      ...programme,
+      tracks: programme.tracks.map((t) => ({
+        ...t,
+        rules: [{ key: 'alt-general-science', kind: 'alternative', classes: ['S1'], subject: 'GSC', replaces: ['MATH'], requires: 'approved_accommodation' }],
+        levels: t.levels.map((l) => ({ ...l, classes: l.classes.map((c) => (c.name === 'S1' ? { ...c, subjects: [...c.subjects, { id: 9, code: 'GSC', name: 'General Science', compulsory: false }] } : c)) })),
+      })),
+    } as unknown as Programme;
+    const input = { school: { name: 'Kampala Hill', country: 'Uganda', level: 'Secondary' }, learners: 0, terms: [], classes: [], levels: [], classLearners: new Map(), programme: withAlternative, today };
+    const gsc = (offerings: Parameters<typeof academicsData>[0]['offerings']) => academicsData({ ...input, offerings }).rows.subjects.find((r) => r[2] === 'GSC');
+    expect(gsc({ school_id: 1, school_name: 'Kampala Hill', classes: [] })).toEqual(['2', 'General Science', 'GSC', 'S1', 'Alternative', 'By arrangement']);
+    expect(gsc(null)?.slice(4)).toEqual(['Alternative', 'Active']);
+  });
+
   it('leaves grading and competency empty until the API has them, and counts every table', () => {
     expect(data.rows.grading).toEqual([]);
     expect(data.rows.competency).toEqual([]);

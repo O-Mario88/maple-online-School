@@ -94,7 +94,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
-| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | After 5 |
+| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | In parts (§10): 6a, school subject offerings, built; 6b approved accommodations, 6c curriculum-first publishing and review, 6d schemes of work and lesson plans to follow |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
@@ -276,11 +276,11 @@ designs. Phase 5 lands in parts, each its own change:
      the class level's curriculum version, the school's academic term, the situation, supporting information, the
      task's steps, the expected output, available materials, time, the expected evidence, teacher instructions
      (never sent to learners), the rubric, who wrote it (Maple or a school), status (draft, published, archived),
-     whether learners may improve and resubmit, and an optional due date. A cover picture waits for uploads (§10).
+     whether learners may improve and resubmit, and an optional due date. A cover picture waits for uploads (§11).
      An archived activity stays readable to a learner who started it, and can't be changed. `learning_activity_topics`, `…_competencies` and `…_elements` record its topics, outcomes, generic skills
      and cross-cutting issues.
    - `activity_attempts`: one per learner and activity: their plan, response, evidence for each expected kind in
-     their own words (photos wait for uploads, §10), their own view of each criterion, their reflection, status (in
+     their own words (photos wait for uploads, §11), their own view of each criterion, their reflection, status (in
      progress, submitted, returned for improvement, assessed), how many times they handed it in, and times.
    - `activity_assessments` and `activity_assessment_criteria`: every assessment a teacher makes, kept: the level,
      marks and comment for each criterion, the overall feedback, and whether the work was returned for improvement.
@@ -375,7 +375,7 @@ designs. Phase 5 lands in parts, each its own change:
    - `project_milestones`: up to twelve, in order, each with a title, what to do, the kind of evidence (research
      notes, observation records, design description, data tables and calculations, progress report, presentation
      notes)
-     and an optional due date. Photographs, sketches and video wait for uploads (§10), so a team describes them in
+     and an optional due date. Photographs, sketches and video wait for uploads (§11), so a team describes them in
      words.
    - `project_teams` and `project_team_members`: a team is one learner, or a group a teacher forms. The proposal
      (title, aim, method, resources), the milestones' work, the journal and the final report are the team's. Each
@@ -582,11 +582,68 @@ competency evidence: only an assessed rubric criterion is (5a).
   opened a fresh try, the teacher's row then read one learner, one try and an average of 56%, and Create
   Assignment refused to rewrite the tried exercise.
 
-## 10. Held, and why
+## 10. Phase 6: teacher and school workflows
+
+Phase 6 puts the curriculum into the school's own work: what it teaches, the accommodations it arranges, what its
+teachers publish and how they plan. It is built in parts, each its own change:
+
+| Part | Specification | Scope | Status |
+|---|---|---|---|
+| 6a. School subject offerings | §9 | The electives a school teaches in each class; its learners choose among those | Built 2026-12-06 |
+| 6b. Approved accommodations | §9, R6 | A school's authorised staff approve General Science or Sign Language for a learner, seen only by those who need to | Next |
+| 6c. Curriculum-first publishing and review | §44–46 | Teachers place what they write on the curriculum before publishing; mappings they propose wait for a reviewer | After 6b |
+| 6d. Schemes of work and lesson plans | §47–48 | A term's scheme of work by topic and week, and lessons planned against its outcomes | After 6c |
+
+### 6a: what this change builds
+
+The specification (§9) separates the subjects the country makes available, those a school offers and those a learner
+takes. Until now Maple knew the first and the last; a school could not say it teaches French but not Chinese.
+
+1. **Migration 00062** (`api/db/migrations/00062_school_subject_offerings.sql`): `school_offering_classes`, a class
+   whose electives a school has chosen, with who chose them and when, and `school_subject_offerings`, the electives
+   it offers there. A class the school has not set up offers every elective the curriculum lists, so nothing changes
+   for a school until its leaders decide. Compulsory subjects are always offered, and an alternative such as General
+   Science is arranged per learner (6b), so a school chooses only among a class's electives.
+2. **The API** (`internal/curriculum/offerings.go`, `offerings_rules.go`; OpenAPI `SchoolOfferings`):
+   - `GET /api/v1/curriculum/schools/{school}/offerings/`, for the school's active leaders only: every class with
+     electives at the levels the school teaches (a primary school sees no secondary class), its compulsory subjects,
+     how many electives its learners take, and each elective with its curriculum group and whether the school
+     offers it.
+   - `PUT …/offerings/{class}/` replaces a class's electives. Each must be one of its electives (never a compulsory
+     subject or an alternative), and there must be at least as many as its learners must take.
+   - **A learner at a school** chooses among the electives it offers: `GET /api/v1/curriculum/setup/` carries
+     `school_offerings`, and saving refuses another ("Your school does not offer ICT in S1. Choose from the
+     electives it offers."). A learner at no school, or in a class their school has not set up, is held to the
+     curriculum alone. A set-up saved earlier is kept; the check applies when it is next saved.
+3. **The apps.**
+   - *Academics › Subjects & Matrix* (`LiveAcademics.tsx`, `academics-live.ts`): each subject reads *Offered* with
+     the classes the school offers it in, or *Not offered*; General Science and Sign Language read *Alternative*,
+     *By arrangement*. *Manage Matrix* opens the subject matrix (`OfferingsSheet.tsx`, `lib/school/offerings.ts`):
+     a class, who set it and when (or that it offers every elective until the school chooses), its compulsory
+     subjects, how many electives its learners take, then its electives in the curriculum's groups to tick, and
+     *Save S1 Electives*. On a phone it opens from the Subjects section.
+   - `/get-started` (`wizard.ts`): a learner's elective chips are those their school offers in the class.
+
+### 6a: checks
+
+- Go: `offerings_integration_test.go` (leaders only; a secondary school sees no primary class; the class's
+  compulsory subjects, range and groups; every elective until set; refusals for no elective, a compulsory subject,
+  an alternative and a subject the class lacks; who set it; a learner held to the school's electives, a class not
+  set up and a learner at no school not).
+- Apps: `offerings.test.ts` (offered ids, groups, ticking without changing the list, the elective rule, the
+  minimum, who set it, where a subject is offered), `academics-live.test.ts` (offered, not offered, alternatives),
+  `academicsShape.test.ts` (*Manage Matrix* opens the matrix), `wizard.test.ts` (a learner's chips follow the
+  school; a teacher's do not).
+- Checked in a browser on a copy of the design database: the headteacher of Kampala Hill School set S1 to offer
+  Agriculture and French, the sheet then read who set it, the table showed Arabic from S2 and the two alternatives
+  *By arrangement*, and the school's learner, moving to S1 on `/get-started`, was offered exactly those two
+  electives; the sheet fits a phone with S3's three groups.
+
+## 11. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
 - UCE weightings, Activity of Integration frequency and project rules: no UNEB or NCDC assessment guidance is held.
-- Approving General Science or Sign Language for a learner: needs the school accommodation workflow (phase 6) and
+- Approving General Science or Sign Language for a learner: needs the school accommodation workflow (phase 6b, §10) and
   must stay visible only to authorised staff.
 - Photos as activity evidence and an activity's cover picture: they need the API's upload signing, which is being
   changed by other work; until then evidence is the learner's own words.

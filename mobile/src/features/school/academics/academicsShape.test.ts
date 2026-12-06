@@ -5,7 +5,8 @@ describe('what the Academics buttons do in a real build', () => {
     expect(academicsAction('Add Term')).toBe('term');
     expect(academicsAction('New Academic Year')).toBe('term');
     expect(academicsAction('Add Grade')).toBe('grade');
-    expect(academicsAction('Manage Matrix')).toBe('curriculum');
+    expect(academicsAction('Manage Matrix')).toBe('matrix');
+    expect(academicsAction('Add Subject')).toBe('curriculum');
   });
 
   test('anything the API has no form for yet is unavailable, never a toast', () => {

@@ -19,17 +19,18 @@ export function FormLabel({ children }: { children: string }) {
   return <Text style={styles.label}>{children}</Text>;
 }
 
-export function Choices({ children }: { children: ReactNode }) {
+export function Choices({ children, multiple = false }: { children: ReactNode; multiple?: boolean }) {
   return (
-    <View style={styles.choices} accessibilityRole="radiogroup">
+    <View style={styles.choices} accessibilityRole={multiple ? undefined : 'radiogroup'}>
       {children}
     </View>
   );
 }
 
-export function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+/** A pill choice: one of a set (a radio), or with `multiple` one of many that can be ticked together (a checkbox). */
+export function Choice({ label, on, onPress, multiple = false }: { label: string; on: boolean; onPress: () => void; multiple?: boolean }) {
   return (
-    <Pressable style={[styles.choice, on && styles.choiceOn]} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+    <Pressable style={[styles.choice, on && styles.choiceOn]} onPress={onPress} accessibilityRole={multiple ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }}>
       <Text style={[styles.choiceText, on && styles.choiceTextOn]}>{label}</Text>
     </Pressable>
   );

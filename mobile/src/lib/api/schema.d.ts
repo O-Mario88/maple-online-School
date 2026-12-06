@@ -5958,7 +5958,7 @@ export interface paths {
         };
         /**
          * Save the account's set-up
-         * @description The class must belong to the country's curriculum and the subjects to the class. For a learner, a class with subject rules (Uganda Lower Secondary) also needs every compulsory subject, the class's number of electives (one at S1–S2, one or two at S3–S4) and no alternative such as General Science that a school hasn't arranged; the 400 says what to change. The subjects replace the old ones.
+         * @description The class must belong to the country's curriculum and the subjects to the class. For a learner, a class with subject rules (Uganda Lower Secondary) also needs every compulsory subject, the class's number of electives (one at S1–S2, one or two at S3–S4) and no alternative such as General Science that a school hasn't arranged; a learner at a school that has set up the class's electives may take only those it offers. The 400 says what to change. The subjects replace the old ones.
          */
         put: {
             parameters: {
@@ -5990,6 +5990,132 @@ export interface paths {
                     content?: never;
                 };
                 401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schools/{school}/offerings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The electives a school offers in each class (school leaders)
+         * @description Every class with electives at the levels the school teaches, from its country's curriculum, with its compulsory subjects and which electives the school offers (docs/curriculum-cbc.md, phase 6a). A class the school has not set up offers every elective. Alternatives such as General Science are arranged per learner and are not listed. Only the school's active leaders may read it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The school's offerings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolOfferings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schools/{school}/offerings/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the electives a school offers in a class (school leaders)
+         * @description Replaces the electives the school offers in the class. Each must be one of the class's electives (not a compulsory subject or an alternative), and there must be at least as many as its learners must choose. The school's learners then choose among these.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        subject_ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The school's offerings after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolOfferings"];
+                    };
+                };
+                /** @description Electives the class cannot offer */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         post?: never;
@@ -15537,6 +15663,42 @@ export interface components {
                 code: string;
                 name: string;
             }[];
+            /** @description For a learner at a school, the electives it offers in each class it has set up. */
+            school_offerings: {
+                /** Format: int64 */
+                class_level_id: number;
+                subject_ids: number[];
+            }[];
+        };
+        OfferingSubject: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            name: string;
+            /** @description The elective's group in the class (empty when the curriculum names none) */
+            group: string;
+            offered: boolean;
+        };
+        OfferingClass: {
+            /** Format: int64 */
+            class_level_id: number;
+            class_name: string;
+            level_name: string;
+            /** @description Whether the school has chosen its electives; until then it offers them all */
+            set: boolean;
+            updated_by: string;
+            /** Format: date-time */
+            updated_at: string | null;
+            min_electives: number | null;
+            max_electives: number | null;
+            compulsory: components["schemas"]["OfferingSubject"][];
+            electives: components["schemas"]["OfferingSubject"][];
+        };
+        SchoolOfferings: {
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            classes: components["schemas"]["OfferingClass"][];
         };
         /** @enum {string} */
         AlignmentStatus: "aligned" | "partially_aligned" | "supplementary" | "legacy" | "unverified" | "misclassified" | "archived";

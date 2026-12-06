@@ -16,13 +16,15 @@ import { academicsData, type AcademicsKey } from '@/lib/school/academics-live';
 import { adminMe, countryName } from '@/lib/school/admin-me';
 import { useClasses, useClassLevels, useSchools } from '@/lib/school/queries';
 import { rosterGroups } from '@/lib/school/roster';
+import { useSchoolOfferings } from '@/lib/school/offerings-queries';
 import { useMembers } from '@/lib/school/roster-queries';
 import { useTerms } from '@/lib/school/timetable-queries';
 
 import { AddGradeSheet, AddTermSheet } from './AcademicsForms';
+import { OfferingsSheet } from './OfferingsSheet';
 
 const LEVEL_NAMES: Readonly<Record<string, string>> = { primary: 'Primary', secondary: 'Secondary', nursery: 'Nursery' };
-type Sheet = 'term' | 'grade' | null;
+type Sheet = 'term' | 'grade' | 'matrix' | null;
 
 /** The designed Academics page on the school's real data. */
 function SchoolAcademics({ school }: { school: SchoolRef }) {
@@ -36,6 +38,8 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
   const members = useMembers();
   const detail = schools.data?.find((s) => s.id === school.id);
   const programme = useProgramme(detail?.country_code ?? 'UG');
+  // The subject matrix only refines the Subjects table, so the page doesn't wait for it.
+  const offerings = useSchoolOfferings(school.id);
   const schoolClasses = (classes.data ?? []).filter((c) => c.institution === school.id);
   const rosters = useQueries({
     queries: schoolClasses.map((c) => ({
@@ -69,6 +73,7 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
     levels: levels.data ?? [],
     classLearners: new Map(schoolClasses.map((c, i) => [c.id, rosters[i]?.data?.students.length ?? 0])),
     programme: programme.data ?? null,
+    offerings: offerings.data ?? null,
   });
   const page: AcademicsPage = {
     me: adminMe(me.data, school.id, unread.data ?? 0),
@@ -95,6 +100,7 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
     <>
       {wide ? <AdminAcademicsDesk a={page} act={act} /> : <AdminAcademicsPhone a={page} act={act} />}
       <AddTermSheet visible={sheet === 'term'} onClose={() => setSheet(null)} school={school.id} />
+      <OfferingsSheet visible={sheet === 'matrix'} onClose={() => setSheet(null)} school={school.id} />
       <AddGradeSheet
         visible={sheet === 'grade'}
         onClose={() => setSheet(null)}
