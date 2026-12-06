@@ -95,7 +95,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
-| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, built; 7b, the content development queue, next |
+| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, and 7b, the content development queue, built; 7c, learner progress and portfolio, next |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
 ## 6. Phase 2a: what this change builds
@@ -877,8 +877,8 @@ evidence. It is built in parts, each its own change, on the pages that already h
 | Part | Specification | Scope | Status |
 |---|---|---|---|
 | 7a. Coverage matrix and outcome coverage | §56–57, 78 | For each class, subject and topic, which kinds of resource Maple offers (Available, Partially covered, Missing, Draft, Under review, Requires update, Not applicable) and, for each learning outcome, its resources, practice, assessment and what needs review; on Maple Command › Curriculum review | Built 2026-12-06 |
-| 7b. Content development queue | §58 | A verified gap becomes a task for a teacher, tracked to approval and publication; nothing generated is published to fill a gap | Next |
-| 7c. Learner progress and portfolio | §50–52 | The learner's Progress page by subject, topic and outcome, with curriculum coverage kept apart from competency achievement, and one portfolio of their work and verified evidence | After 7b |
+| 7b. Content development queue | §58 | A verified gap becomes a task for a teacher, tracked to approval and publication; nothing generated is published to fill a gap | Built 2026-12-06 |
+| 7c. Learner progress and portfolio | §50–52 | The learner's Progress page by subject, topic and outcome, with curriculum coverage kept apart from competency achievement, and one portfolio of their work and verified evidence | Next |
 | 7d. Parent reporting and teacher recommendations | §53, 88 | Progress in plain language for a learner's parents, without rankings; suggested next steps for a teacher from a learner's gaps | After 7c |
 | 7e. School academic oversight | §54 | The coverage matrix and competency progress for a school's own classes, subjects and teachers | After 7d |
 
@@ -937,7 +937,78 @@ review, a publication or an archive shows at once and nothing is stored twice.
   with a reason (Kinds missing went from 35 to 34), project work for every topic of Mathematics, and practicals made
   to apply again. On a phone the subjects, the matrix and both sheets fit the screen.
 
+### 7b: what this change builds
+
+The coverage matrix (7a) already says where Maple falls short; §58 asks for those gaps to become work for qualified
+teachers, tracked until what they write is approved and published, without anything generated filling a gap.
+
+1. **Gaps, found automatically.** A gap is a kind of resource on a topic of the verified curriculum (the class's
+   active, else newest approved, version) that reads *Missing*, *Partially covered* or *Requires update*, with the
+   topic's outcomes that no fully aligned resource of the kind covers yet. A kind marked not applicable is never a
+   gap; one under review or in draft is already being worked on. Gaps are worked out when asked, from 7a's matrix, so
+   a review, a publication or an archive changes the queue at once.
+2. **What a teacher can be asked for.** What a teacher adds to Maple's library: books and chapters, notes, recorded
+   lessons, assignments and assessment resources. Exercises, Activities of Integration, project work and practicals
+   are written by Maple's platform admins (5a–5d) and past-paper questions come from UNEB papers, so those gaps are
+   listed but not assigned.
+3. **Qualified teachers.** A teacher whose application to teach Maple approved lists the subject (Dec 2026
+   application form); their levels and how many open tasks they have are shown to whoever assigns.
+4. **A task** names the class, subject, topic and kind, the outcomes it must cover (the gap's, or fewer), a brief and
+   an optional due date, the teacher and who assigned it. Only one open task waits on a topic's kind at a time. The
+   teacher is told in their notifications.
+5. **Approval and publication tracking.** The teacher answers a task with a Maple-wide library item placed on the
+   topic and its outcomes. Such an item always waits for Maple's academic review (6c), so the task follows it:
+   *Assigned*, *In review*, *Changes requested* (with the reviewer's note), *Published*. The teacher may decline a
+   task with a reason, and an admin may cancel one that is not yet published; both are kept. Nothing is published by
+   the queue itself, and nothing generated is published to fill a gap (§58).
+6. **Migration 00071** (`content_tasks`, `content_task_outcomes`).
+7. **The API** (`internal/curriculum/content_*.go`): `GET /api/v1/curriculum/content-queue/classes/{class}/` (a
+   class's gaps by subject and topic, each with its open task; platform admins),
+   `GET /api/v1/curriculum/content-tasks/` (every task for platform admins, a class's with `?class_level_id=`; a
+   teacher's own otherwise), `GET …/content-tasks/teachers/` (the qualified teachers for a class's subject),
+   `POST …/content-tasks/` (assign), `POST …/content-tasks/{id}/cancel/`, `…/decline/` and `…/submit/` (the
+   teacher's item).
+8. **The app, on the pages that already hold the work.** *Maple Command › Curriculum review* gains a *Development*
+   view beside *Resources* and *Coverage*: a class's gaps by subject and topic with *Assign*, and its tasks by stage.
+   A kind's sheet in *Coverage* shows its open task wherever it stands, or for a gap *Assign to a Teacher*, or who
+   fills a kind no teacher is asked for. Once the teacher's item waits in review the kind reads *Under review* and
+   leaves the gaps, while its task stays in the view's *Tasks*. On the *Library* page, a teacher's *Content Requests*
+   lists their tasks; *Start* opens *Add to the Library* placed on the task's topic and outcomes for every Maple
+   learner (the audience is not offered), and saving answers the task. An item of theirs that already fits can be
+   sent instead, and a task can be declined with a reason.
+
+### 7b: checks
+
+- Go: `content_tasks_integration_test.go` (only Maple's platform admins read the queue, list the qualified teachers,
+  assign or cancel; the queue's gaps come from the coverage matrix with the outcomes they leave, a kind marked not
+  applicable is no gap and exercises, activities, practicals and past-paper questions are listed but not assignable;
+  only a verified teacher approved for the subject is assigned, a teacher waiting on their application or approved
+  for another subject is refused, the outcomes must be among the gap's, a second open task on the same kind is
+  refused, and the teacher is told; the task follows its item from *Assigned* to *In review*, *Changes requested*
+  with the reviewer's note, and *Published*, and an item of another topic, kind or author, or one not Maple-wide, is
+  refused; a declined or cancelled task keeps its reason, frees the gap and tells the other side),
+  `content_queue_test.go` (a task's stage follows its item; only missing, partially covered and outdated cells are
+  gaps).
+- Apps: `content.test.ts` (a subject's gap line, a gap's detail and who fills a kind no teacher is asked for, a
+  task's checks, its library type and placement, its order and dates in words).
+- Checked in a browser on a copy of the design database, with Sarah N.'s application approved for Mathematics: as
+  Amina Kato, *Development* listed S1's subjects with their gaps; Mathematics showed 35 gaps, of which Maple's
+  admins fill 16; Notes on Number Bases was assigned to Sarah N. with both outcomes and a brief and read *Assigned*,
+  and Assignments on Number Bases was assigned from its *Coverage* sheet with a due date. As Sarah N., the *Library*
+  page showed *Content Requests*; *Start* opened *Add for "Notes · Number Bases"* placed on S1 Mathematics, Number
+  Bases and both outcomes, and *Submit for Review* saved a Maple-wide item that answered the task, which then read
+  *In review*, as did the Notes sheet in *Coverage*. At phone width Sarah N. declined the assignments with a reason;
+  Amina Kato was told, the task read *Declined* and the gap could be assigned again.
+
 ## 12. Held, and why
+
+- Asking a teacher for exercises, Activities of Integration, project work or practicals: these are written by Maple's
+  platform admins in the apps' own forms (5a–5d), which do not yet let a teacher write for Maple; the queue lists
+  those gaps but does not assign them.
+- Matching a teacher's levels to the class: the application records levels in words (for example lower secondary),
+  not classes, so whoever assigns reads the levels shown beside each teacher.
+- Telling a teacher of a task other than in their notifications (by email or SMS): it waits for the decision on
+  which messages Maple sends outside the app.
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
 - UCE weightings, Activity of Integration frequency and project rules: no UNEB or NCDC assessment guidance is held.

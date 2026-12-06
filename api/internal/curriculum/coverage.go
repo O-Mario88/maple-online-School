@@ -203,6 +203,9 @@ type CoverageCell struct {
 	Counted   int            `json:"counted"`
 	Pending   int            `json:"pending"`
 	Exemption *CellExemption `json:"exemption"`
+	// uncovered are the topic's outcomes no fully aligned resource of the kind covers yet; the content queue (7b)
+	// asks for them.
+	uncovered []int64
 }
 
 type CellExemption struct {

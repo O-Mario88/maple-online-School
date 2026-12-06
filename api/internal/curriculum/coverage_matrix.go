@@ -153,6 +153,11 @@ func cellOf(kind string, outcomes []coverageOutcome, resources map[string]*cover
 		}
 		best = max(best, stateRank[r.state])
 	}
+	for _, o := range outcomes {
+		if !slices.Contains(full, o.ID) {
+			cell.uncovered = append(cell.uncovered, o.ID)
+		}
+	}
 	switch {
 	case cell.Counted > 0 && anyFull && coversAll(outcomes, full):
 		cell.Status = "available"

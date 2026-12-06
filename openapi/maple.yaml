@@ -2469,6 +2469,118 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/content-queue/classes/{class}/:
+    get:
+      summary: A class's content gaps (platform admins)
+      description: >-
+        Every topic's kind of resource that reads missing, partially covered or requires update in the class's coverage
+        matrix, by subject, with the outcomes it leaves uncovered and the task working on it (docs/curriculum-cbc.md,
+        7b). A kind marked not applicable is never a gap; one under review or in draft is already being worked on.
+      parameters:
+        - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class's gaps
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContentQueue" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/content-tasks/:
+    get:
+      summary: Content development tasks
+      description: >-
+        Every task for a platform admin (one class's with class_level_id), newest first; anyone else reads only the
+        tasks asked of them, with their items that could answer each open one.
+      parameters:
+        - { name: class_level_id, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The tasks
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContentTaskList" } } }
+        "400": { description: A class id that isn't one }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: Ask a teacher to fill a gap (platform admins)
+      description: >-
+        For books, notes, recorded lessons, assignments or assessment resources on a topic whose kind is a gap, for
+        some of the outcomes it leaves uncovered, from a teacher Maple approved for the subject. The teacher is told.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContentTaskInput" } } }
+      responses:
+        "201":
+          description: The task
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContentTask" } } }
+        "400": { description: Not a gap, a kind teachers don't write, outcomes the gap doesn't leave, an unapproved teacher, a short brief or a past date }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: A teacher is already working on that kind of the topic }
+  /api/v1/curriculum/content-tasks/teachers/:
+    get:
+      summary: Teachers who may be asked (platform admins)
+      description: Teachers Maple approved to teach whose application lists the class's subject, with their levels and open tasks.
+      parameters:
+        - { name: class_level_id, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: subject_id, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The teachers
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContentTeacherList" } } }
+        "400": { description: No class or a subject the class doesn't take }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/curriculum/content-tasks/{id}/submit/:
+    post:
+      summary: Answer a task with a library item (its teacher)
+      description: >-
+        One of the teacher's items for every Maple learner on the task's topic, of its kind and not answering another
+        open task. The task then follows the item through Maple's academic review.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContentAnswerInput" } } }
+      responses:
+        "200":
+          description: The task
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContentTask" } } }
+        "400": { description: An item that doesn't fit the task }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The task is published, declined or cancelled }
+  /api/v1/curriculum/content-tasks/{id}/decline/:
+    post:
+      summary: Decline a task (its teacher)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContentReasonInput" } } }
+      responses:
+        "200":
+          description: The task, declined
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContentTask" } } }
+        "400": { description: No reason }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The task is published, declined or cancelled }
+  /api/v1/curriculum/content-tasks/{id}/cancel/:
+    post:
+      summary: Cancel a task (platform admins)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContentReasonInput" } } }
+      responses:
+        "200":
+          description: The task, cancelled
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContentTask" } } }
+        "400": { description: No reason }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The task is published, declined or cancelled }
   /api/v1/curriculum/alignment/levels/{level}/:
     get:
       summary: A level's resources and past papers for curriculum review (platform admins)
@@ -7704,6 +7816,143 @@ components:
         subject_id: { type: integer, format: int64 }
         topic_id: { type: integer, format: int64, nullable: true }
         kind: { $ref: "#/components/schemas/CoverageKind" }
+        reason: { type: string, minLength: 3, maxLength: 500 }
+    ContentTaskKind:
+      type: string
+      description: The kinds a teacher is asked for
+      enum: [books, notes, videos, assignments, assessments]
+    ContentTaskStage:
+      type: string
+      description: Where a task stands, read from the library item that answers it
+      enum: [assigned, in_review, changes_requested, published, declined, cancelled]
+    ContentPerson:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    ContentOutcome:
+      type: object
+      required: [id, code, description]
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        description: { type: string }
+    ContentQueue:
+      type: object
+      required: [class, curriculum, subjects]
+      properties:
+        class: { $ref: "#/components/schemas/CoverageRef" }
+        curriculum: { $ref: "#/components/schemas/CoverageCurriculum" }
+        subjects:
+          type: array
+          items:
+            type: object
+            required: [id, name, gaps]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              gaps: { type: array, items: { $ref: "#/components/schemas/ContentGap" } }
+    ContentGap:
+      type: object
+      required: [topic_id, topic_name, kind, status, outcomes, assignable, task]
+      properties:
+        topic_id: { type: integer, format: int64 }
+        topic_name: { type: string }
+        kind: { $ref: "#/components/schemas/CoverageKind" }
+        status: { $ref: "#/components/schemas/CoverageStatus" }
+        outcomes: { type: array, description: "The topic's outcomes no fully aligned resource of the kind covers", items: { $ref: "#/components/schemas/ContentOutcome" } }
+        assignable: { type: boolean, description: "Whether a teacher can be asked for it" }
+        task:
+          type: object
+          nullable: true
+          required: [id, stage, assignee, due_on]
+          properties:
+            id: { type: integer, format: int64 }
+            stage: { $ref: "#/components/schemas/ContentTaskStage" }
+            assignee: { $ref: "#/components/schemas/ContentPerson" }
+            due_on: { type: string, format: date, nullable: true }
+    ContentTaskItem:
+      type: object
+      required: [id, title, content_type, publication_status]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        content_type: { type: string }
+        publication_status: { type: string }
+    ContentTask:
+      type: object
+      required: [id, class, subject, topic, kind, outcomes, brief, due_on, assignee, assigned_by_name, created_at, stage,
+        closing_reason, closed_by_name, closed_at, item, review, candidates]
+      properties:
+        id: { type: integer, format: int64 }
+        class: { $ref: "#/components/schemas/CoverageRef" }
+        subject: { $ref: "#/components/schemas/CoverageRef" }
+        topic: { $ref: "#/components/schemas/CoverageRef" }
+        kind: { $ref: "#/components/schemas/ContentTaskKind" }
+        outcomes: { type: array, items: { $ref: "#/components/schemas/ContentOutcome" } }
+        brief: { type: string }
+        due_on: { type: string, format: date, nullable: true }
+        assignee: { $ref: "#/components/schemas/ContentPerson" }
+        assigned_by_name: { type: string }
+        created_at: { type: string, format: date-time }
+        stage: { $ref: "#/components/schemas/ContentTaskStage" }
+        closing_reason: { type: string }
+        closed_by_name: { type: string }
+        closed_at: { type: string, format: date-time, nullable: true }
+        item:
+          allOf: [{ $ref: "#/components/schemas/ContentTaskItem" }]
+          nullable: true
+        review:
+          type: object
+          nullable: true
+          required: [decision, note, reviewer_name, reviewed_at]
+          properties:
+            decision: { type: string, enum: [approved, changes_requested] }
+            note: { type: string }
+            reviewer_name: { type: string }
+            reviewed_at: { type: string, format: date-time }
+        candidates: { type: array, description: "The teacher's own items that could answer an open task; empty for anyone else", items: { $ref: "#/components/schemas/ContentTaskItem" } }
+    ContentTaskList:
+      type: object
+      required: [results]
+      properties:
+        results: { type: array, items: { $ref: "#/components/schemas/ContentTask" } }
+    ContentTeacherList:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, name, levels, open_tasks]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              levels: { type: array, items: { type: string } }
+              open_tasks: { type: integer, format: int64 }
+    ContentTaskInput:
+      type: object
+      required: [class_level_id, subject_id, topic_id, kind, outcome_ids, brief, assignee_id]
+      properties:
+        class_level_id: { type: integer, format: int64 }
+        subject_id: { type: integer, format: int64 }
+        topic_id: { type: integer, format: int64 }
+        kind: { $ref: "#/components/schemas/ContentTaskKind" }
+        outcome_ids: { type: array, items: { type: integer, format: int64 } }
+        brief: { type: string, minLength: 10, maxLength: 1000 }
+        due_on: { type: string, format: date }
+        assignee_id: { type: integer, format: int64 }
+    ContentAnswerInput:
+      type: object
+      required: [item_id]
+      properties:
+        item_id: { type: string, format: uuid }
+    ContentReasonInput:
+      type: object
+      required: [reason]
+      properties:
         reason: { type: string, minLength: 3, maxLength: 500 }
     AlignmentLevelPage:
       type: object

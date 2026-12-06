@@ -384,6 +384,31 @@ type CompetencyEvidence struct {
 	RecordedAt   pgtype.Timestamptz
 }
 
+type ContentTask struct {
+	ID                  int64
+	ClassLevelID        int64
+	SubjectID           int64
+	TopicID             int64
+	CurriculumVersionID int64
+	Kind                string
+	Brief               string
+	DueOn               pgtype.Date
+	AssigneeID          int64
+	AssignedBy          pgtype.Int8
+	ItemID              pgtype.UUID
+	Status              string
+	ClosingReason       string
+	ClosedBy            pgtype.Int8
+	ClosedAt            pgtype.Timestamptz
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}
+
+type ContentTaskOutcome struct {
+	TaskID       int64
+	CompetencyID int64
+}
+
 type CoverageExemption struct {
 	ID           int64
 	ClassLevelID int64

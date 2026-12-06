@@ -75,6 +75,7 @@ func (h *SetupHandler) Mount(r chi.Router) {
 		newAccommodationsHandler(h.pool).mount(r)
 		newSchemesHandler(h.pool).mount(r)
 		newCoverageHandler(h.pool).mount(r)
+		newContentHandler(h.pool).mount(r)
 	})
 }
 

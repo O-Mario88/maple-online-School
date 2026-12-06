@@ -5,12 +5,15 @@ import { Badge } from '@/components/ui';
 import { Choice, Choices, FORM, FormCard, FormLabel, FormMessage, FormRow, Input, OutlineButton, PrimaryButton } from '@/features/shared/DesignForm';
 import { useTopicOutcomes } from '@/features/teacher/activities/activities-api';
 import { useMe } from '@/lib/auth/auth-context';
+import { starterType, taskPlacement, taskTitle, type ContentTask } from '@/lib/curriculum/content';
+import { useAnswerTask } from '@/lib/curriculum/content-queries';
 import { parseLessonTime } from '@/lib/lessons/lessons';
 import { checkNewLink, type LibraryChoice, type LibraryItem } from '@/lib/library/library';
 import { useAddItem, useLibrary, useReviewQueue, useReviseItem, useShareWithClass } from '@/lib/library/queries';
 import { currentReview, type Destination, emptyPlacement, mySubmissions, needsPlacement, type Placement, placementInput, placementLine, placementOf, placementProblem, reviewBadge, reviewLine, saveAction, savedMessage, waitsForReview } from '@/lib/library/review';
 import { useClasses } from '@/lib/school/queries';
 
+import { ContentRequests } from './ContentRequests';
 import { LibraryReview } from './LibraryReview';
 import { PlacementFields } from './PlacementFields';
 
@@ -35,27 +38,31 @@ interface AddItemProps {
   admin: boolean;
   /** An item of the author's to revise, or null to add one. */
   editing: LibraryItem | null;
+  /** A content request the new item answers (7b): it goes to every Maple learner, placed where the request says. */
+  task: ContentTask | null;
   onDone: () => void;
 }
 
 /**
  * Staff add an item by link, to a school library, their own shelf, or Maple's, or revise one returned to them. An item
- * beyond its author is placed on the curriculum first (§44, docs/curriculum-cbc.md 6c).
+ * beyond its author is placed on the curriculum first (§44, docs/curriculum-cbc.md 6c). Started from a content request,
+ * it is placed as asked and saving sends it for the request.
  */
-function AddItem({ choices, admin, editing, onDone }: AddItemProps) {
+function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
   const add = useAddItem();
+  const answer = useAnswerTask();
   const revise = useReviseItem();
   const [title, setTitle] = useState(editing?.title ?? '');
   const [link, setLink] = useState(editing?.external_url ?? '');
-  const [type, setType] = useState(editing?.content_type ?? 'notes');
-  const [where, setWhere] = useState<Where>(editing ? whereOf(editing) : choices[0] ? { scope: 'institution', school: choices[0].id } : { scope: 'private' });
-  const [placement, setPlacement] = useState<Placement>(editing ? placementOf(editing) : emptyPlacement());
+  const [type, setType] = useState(editing?.content_type ?? (task ? starterType(task.kind) : 'notes'));
+  const [where, setWhere] = useState<Where>(editing ? whereOf(editing) : task ? { scope: 'global' } : choices[0] ? { scope: 'institution', school: choices[0].id } : { scope: 'private' });
+  const [placement, setPlacement] = useState<Placement>(editing ? placementOf(editing) : task ? taskPlacement(task) : emptyPlacement());
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const placing = needsPlacement(where.scope);
   const outcomes = useTopicOutcomes(placing && !placement.supplementary && placement.topic !== null ? [placement.topic] : []);
   const fileOnly = editing !== null && !editing.external_url;
-  const busy = add.busy || revise.busy;
+  const busy = add.busy || revise.busy || answer.isPending;
   // Which of the author's schools review what they add, so the button says so before they save.
   const reviewed = useReviewQueue(true).data?.reviewed_libraries ?? [];
 
@@ -68,6 +75,14 @@ function AddItem({ choices, admin, editing, onDone }: AddItemProps) {
     const body = { title: title.trim(), content_type: type, ...(fileOnly ? {} : { external_url: link.trim() }), ...audience, ...(placing ? placementInput(placement) : {}) };
     const done = editing ? await revise.submit({ id: editing.id, body }) : await add.submit(body);
     if (done.status !== 'done') return;
+    if (task) {
+      const sent = await answer.mutateAsync({ id: task.id, item: done.value.id }).then(
+        () => true,
+        () => false,
+      );
+      if (sent) onDone();
+      return;
+    }
     setSaved(savedMessage(done.value));
     if (editing) {
       onDone();
@@ -80,7 +95,8 @@ function AddItem({ choices, admin, editing, onDone }: AddItemProps) {
 
   const action = saveAction(where, { editing: editing !== null, admin, reviewed });
   return (
-    <FormCard title={editing ? `Revise “${editing.title}”` : 'Add to the Library'}>
+    <FormCard title={editing ? `Revise “${editing.title}”` : task ? `Add for “${taskTitle(task)}”` : 'Add to the Library'}>
+      {task ? <Text style={styles.muted}>For {task.class.name} {task.subject.name}, placed as Maple asked and seen by every Maple learner once it passes academic review. Saving sends it for the request.</Text> : null}
       <FormRow>
         <Input label="Title" value={title} onChangeText={setTitle} maxLength={500} placeholder="e.g. UNEB Biology 2024 Paper 1" />
       </FormRow>
@@ -95,7 +111,8 @@ function AddItem({ choices, admin, editing, onDone }: AddItemProps) {
           <Choice key={t.value} label={t.label} on={type === t.value} onPress={() => setType(t.value)} />
         ))}
       </Choices>
-      <FormLabel>Who can see it</FormLabel>
+      {task ? null : <FormLabel>Who can see it</FormLabel>}
+      {task ? null : (
       <Choices>
         {choices.map((c) => (
           <Choice key={c.id} label={`${c.name} library${waitsForReview({ scope: 'institution', school: c.id }, admin, reviewed) ? ' (after review)' : ''}`} on={where.scope === 'institution' && where.school === c.id} onPress={() => setWhere({ scope: 'institution', school: c.id })} />
@@ -103,11 +120,12 @@ function AddItem({ choices, admin, editing, onDone }: AddItemProps) {
         <Choice label="Only me (draft)" on={where.scope === 'private'} onPress={() => setWhere({ scope: 'private' })} />
         <Choice label={admin ? 'All Maple learners' : 'All Maple learners (after review)'} on={where.scope === 'global'} onPress={() => setWhere({ scope: 'global' })} />
       </Choices>
+      )}
       {placing ? <PlacementFields placement={placement} onChange={setPlacement} outcomes={outcomes.outcomes} outcomesLoading={outcomes.loading} /> : null}
-      <FormMessage text={problem ?? add.error?.message ?? revise.error?.message} />
+      <FormMessage text={problem ?? add.error?.message ?? revise.error?.message ?? answer.error?.message} />
       <FormMessage text={saved} good />
       <PrimaryButton label={action} busy={busy} onPress={save} />
-      {editing ? (
+      {editing || task ? (
         <View style={styles.actions}>
           <OutlineButton label="Cancel" onPress={onDone} />
         </View>
@@ -202,15 +220,36 @@ function ShareWithClass() {
 export function LibraryStaff({ choices }: { choices: LibraryChoice[] }) {
   const me = useMe();
   const [editing, setEditing] = useState<LibraryItem | null>(null);
+  const [task, setTask] = useState<ContentTask | null>(null);
   const admin = me.data?.role === 'admin';
+  const close = () => {
+    setEditing(null);
+    setTask(null);
+  };
   return (
     <View style={styles.panel}>
       <Text style={styles.h2} accessibilityRole="header">
         For Teachers
       </Text>
       <LibraryReview />
-      <AddItem key={editing?.id ?? 'new'} choices={choices} admin={admin} editing={editing} onDone={() => setEditing(null)} />
-      {me.data ? <MySubmissions me={me.data.id} onRevise={setEditing} /> : null}
+      {me.data && !admin ? (
+        <ContentRequests
+          onStart={(t) => {
+            setEditing(null);
+            setTask(t);
+          }}
+        />
+      ) : null}
+      <AddItem key={editing?.id ?? (task ? `task-${task.id}` : 'new')} choices={choices} admin={admin} editing={editing} task={editing ? null : task} onDone={close} />
+      {me.data ? (
+        <MySubmissions
+          me={me.data.id}
+          onRevise={(item) => {
+            setTask(null);
+            setEditing(item);
+          }}
+        />
+      ) : null}
       <ShareWithClass />
     </View>
   );

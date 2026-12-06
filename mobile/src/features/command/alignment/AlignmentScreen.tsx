@@ -14,11 +14,12 @@ import { useProgramme } from '@/lib/curriculum/queries';
 
 import { useAlignmentLevel, type ResourceRef } from './alignment-api';
 import { CoverageView } from './CoverageView';
+import { DevelopmentView } from './DevelopmentView';
 import { ReviewSheet } from './ReviewSheet';
 
 const COUNTRY = 'UG';
 
-type ReviewView = 'resources' | 'coverage';
+type ReviewView = 'resources' | 'coverage' | 'development';
 
 export function AlignmentScreen() {
   const programme = useProgramme(COUNTRY);
@@ -63,12 +64,14 @@ export function AlignmentScreen() {
           options={[
             { value: 'resources' as const, label: 'Resources' },
             { value: 'coverage' as const, label: 'Coverage' },
+            { value: 'development' as const, label: 'Development' },
           ]}
           value={view}
           onChange={setView}
         />
       ) : null}
       {view === 'coverage' && level !== null ? <CoverageView key={level} programme={programme.data} level={level} /> : null}
+      {view === 'development' && level !== null ? <DevelopmentView key={level} programme={programme.data} level={level} /> : null}
       {view === 'resources' && list.isError ? <Banner tone="danger" title="Could not load the review" body={list.error.message} /> : null}
       {view !== 'resources' ? null : list.data ? (
         <View style={styles.stack}>

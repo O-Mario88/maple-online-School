@@ -21,7 +21,10 @@ import {
   type SubjectCoverage,
   type TopicCoverage,
 } from '@/lib/curriculum/coverage';
+import { dueLabel, isOpen, STAGE_HINTS, STAGE_LABELS, stageTone, whoFills } from '@/lib/curriculum/content';
+import { useContentQueue, useContentTasks } from '@/lib/curriculum/content-queries';
 
+import { AssignTaskForm } from './AssignTaskForm';
 import { useExemptions } from './coverage-api';
 
 interface CoverageCellSheetProps {
@@ -56,11 +59,57 @@ export function CoverageCellSheet({ matrix, topic, cell, onClose }: CoverageCell
           {cell.status === 'missing' || cell.status === 'under_review' || cell.status === 'requires_update' ? (
             <Body muted>Resources are mapped and reviewed in the Resources view; a review shows here as soon as it is saved.</Body>
           ) : null}
+          <CellDevelopment matrix={matrix} topic={topic} cell={cell} onDone={onClose} />
           <ExemptForm matrix={matrix} topic={topic} cell={cell} changes={changes} onDone={onClose} />
         </>
       )}
     </Sheet>
   );
+}
+
+const GAP_STATUSES: readonly CoverageCell['status'][] = ['missing', 'partial', 'requires_update'];
+
+interface CellDevelopmentProps {
+  matrix: SubjectCoverage;
+  topic: TopicCoverage;
+  cell: CoverageCell;
+  onDone: () => void;
+}
+
+/**
+ * The kind's open task wherever it stands (7b), else, for a gap, a form to ask a teacher to fill it; kinds no teacher
+ * is asked for say who fills them.
+ */
+function CellDevelopment({ matrix, topic, cell, onDone }: CellDevelopmentProps) {
+  const isGap = GAP_STATUSES.includes(cell.status);
+  const tasks = useContentTasks(matrix.class.id);
+  const queue = useContentQueue(isGap ? matrix.class.id : null);
+  const task = tasks.data?.find((t) => t.topic.id === topic.id && t.kind === cell.kind && isOpen(t.stage));
+  if (tasks.isError || queue.isError) return <ErrorText message={tasks.error?.message ?? queue.error?.message} />;
+  if (task) {
+    return (
+      <Section title="Content development" description="A teacher was asked for this. The task is followed in the Development view.">
+        <View style={styles.head}>
+          <Badge label={STAGE_LABELS[task.stage]} tone={stageTone(task.stage)} />
+          <Body>{STAGE_HINTS[task.stage]}</Body>
+          <Type role="meta">
+            {task.assignee.name} · {dueLabel(task.due_on)}
+            {task.item ? ` · ${task.item.title}` : ''}
+          </Type>
+        </View>
+      </Section>
+    );
+  }
+  const gap = isGap && tasks.data ? queue.data?.subjects.find((s) => s.id === matrix.subject.id)?.gaps.find((g) => g.topic_id === topic.id && g.kind === cell.kind) : undefined;
+  if (!gap) return null;
+  if (!gap.assignable) {
+    return (
+      <Section title="Content development">
+        <Body muted>No teacher is asked for {KIND_LABELS[cell.kind].toLowerCase()}: they are {whoFills(cell.kind)}.</Body>
+      </Section>
+    );
+  }
+  return <AssignTaskForm classId={matrix.class.id} subjectId={matrix.subject.id} subjectName={matrix.subject.name} gap={gap} onDone={onDone} />;
 }
 
 interface ExemptFormProps {

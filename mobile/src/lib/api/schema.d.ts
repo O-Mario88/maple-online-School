@@ -7086,6 +7086,371 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/content-queue/classes/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's content gaps (platform admins)
+         * @description Every topic's kind of resource that reads missing, partially covered or requires update in the class's coverage matrix, by subject, with the outcomes it leaves uncovered and the task working on it (docs/curriculum-cbc.md, 7b). A kind marked not applicable is never a gap; one under review or in draft is already being worked on.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's gaps */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentQueue"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/content-tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Content development tasks
+         * @description Every task for a platform admin (one class's with class_level_id), newest first; anyone else reads only the tasks asked of them, with their items that could answer each open one.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    class_level_id?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tasks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentTaskList"];
+                    };
+                };
+                /** @description A class id that isn't one */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * Ask a teacher to fill a gap (platform admins)
+         * @description For books, notes, recorded lessons, assignments or assessment resources on a topic whose kind is a gap, for some of the outcomes it leaves uncovered, from a teacher Maple approved for the subject. The teacher is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContentTaskInput"];
+                };
+            };
+            responses: {
+                /** @description The task */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentTask"];
+                    };
+                };
+                /** @description Not a gap */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description A teacher is already working on that kind of the topic */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/content-tasks/teachers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teachers who may be asked (platform admins)
+         * @description Teachers Maple approved to teach whose application lists the class's subject, with their levels and open tasks.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class_level_id: number;
+                    subject_id: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The teachers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentTeacherList"];
+                    };
+                };
+                /** @description No class or a subject the class doesn't take */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/content-tasks/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a task with a library item (its teacher)
+         * @description One of the teacher's items for every Maple learner on the task's topic, of its kind and not answering another open task. The task then follows the item through Maple's academic review.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContentAnswerInput"];
+                };
+            };
+            responses: {
+                /** @description The task */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentTask"];
+                    };
+                };
+                /** @description An item that doesn't fit the task */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The task is published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/content-tasks/{id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a task (its teacher) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContentReasonInput"];
+                };
+            };
+            responses: {
+                /** @description The task, declined */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentTask"];
+                    };
+                };
+                /** @description No reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The task is published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/content-tasks/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a task (platform admins) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContentReasonInput"];
+                };
+            };
+            responses: {
+                /** @description The task, cancelled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentTask"];
+                    };
+                };
+                /** @description No reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The task is published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/alignment/levels/{level}/": {
         parameters: {
             query?: never;
@@ -17155,6 +17520,130 @@ export interface components {
             /** Format: int64 */
             topic_id?: number | null;
             kind: components["schemas"]["CoverageKind"];
+            reason: string;
+        };
+        /**
+         * @description The kinds a teacher is asked for
+         * @enum {string}
+         */
+        ContentTaskKind: "books" | "notes" | "videos" | "assignments" | "assessments";
+        /**
+         * @description Where a task stands, read from the library item that answers it
+         * @enum {string}
+         */
+        ContentTaskStage: "assigned" | "in_review" | "changes_requested" | "published" | "declined" | "cancelled";
+        ContentPerson: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        ContentOutcome: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            description: string;
+        };
+        ContentQueue: {
+            class: components["schemas"]["CoverageRef"];
+            curriculum: components["schemas"]["CoverageCurriculum"];
+            subjects: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                gaps: components["schemas"]["ContentGap"][];
+            }[];
+        };
+        ContentGap: {
+            /** Format: int64 */
+            topic_id: number;
+            topic_name: string;
+            kind: components["schemas"]["CoverageKind"];
+            status: components["schemas"]["CoverageStatus"];
+            /** @description The topic's outcomes no fully aligned resource of the kind covers */
+            outcomes: components["schemas"]["ContentOutcome"][];
+            /** @description Whether a teacher can be asked for it */
+            assignable: boolean;
+            task: {
+                /** Format: int64 */
+                id: number;
+                stage: components["schemas"]["ContentTaskStage"];
+                assignee: components["schemas"]["ContentPerson"];
+                /** Format: date */
+                due_on: string | null;
+            } | null;
+        };
+        ContentTaskItem: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            content_type: string;
+            publication_status: string;
+        };
+        ContentTask: {
+            /** Format: int64 */
+            id: number;
+            class: components["schemas"]["CoverageRef"];
+            subject: components["schemas"]["CoverageRef"];
+            topic: components["schemas"]["CoverageRef"];
+            kind: components["schemas"]["ContentTaskKind"];
+            outcomes: components["schemas"]["ContentOutcome"][];
+            brief: string;
+            /** Format: date */
+            due_on: string | null;
+            assignee: components["schemas"]["ContentPerson"];
+            assigned_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+            stage: components["schemas"]["ContentTaskStage"];
+            closing_reason: string;
+            closed_by_name: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            item: components["schemas"]["ContentTaskItem"] | null;
+            review: {
+                /** @enum {string} */
+                decision: "approved" | "changes_requested";
+                note: string;
+                reviewer_name: string;
+                /** Format: date-time */
+                reviewed_at: string;
+            } | null;
+            /** @description The teacher's own items that could answer an open task; empty for anyone else */
+            candidates: components["schemas"]["ContentTaskItem"][];
+        };
+        ContentTaskList: {
+            results: components["schemas"]["ContentTask"][];
+        };
+        ContentTeacherList: {
+            results: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                levels: string[];
+                /** Format: int64 */
+                open_tasks: number;
+            }[];
+        };
+        ContentTaskInput: {
+            /** Format: int64 */
+            class_level_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /** Format: int64 */
+            topic_id: number;
+            kind: components["schemas"]["ContentTaskKind"];
+            outcome_ids: number[];
+            brief: string;
+            /** Format: date */
+            due_on?: string;
+            /** Format: int64 */
+            assignee_id: number;
+        };
+        ContentAnswerInput: {
+            /** Format: uuid */
+            item_id: string;
+        };
+        ContentReasonInput: {
             reason: string;
         };
         AlignmentLevelPage: {
