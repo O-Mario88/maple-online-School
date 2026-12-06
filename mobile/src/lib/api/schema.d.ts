@@ -6302,6 +6302,601 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/schemes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The user's schemes of work and, where they approve, every scheme of their school
+         * @description Schemes of work plan a term's teaching of one class and subject week by week from the verified curriculum (docs/curriculum-cbc.md, phase 6d). A school's class teachers, subject teachers, headteacher, deputy and director of studies write them; its headteacher, deputy and director of studies approve them and read every one. Lists the user's own schemes and, at schools where they approve, the school's; with each school they write for, its terms and the classes at the levels it teaches with the subjects it teaches in them.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The schemes and what a new one may be written for */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchemesPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a teacher or leader who writes schemes at any school */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Start a scheme of work
+         * @description For one of the school's terms, a class it teaches and a subject it teaches in that class; one per author, term, class and subject. With from_curriculum, the scheme starts with a week per official topic of the class and subject, in the curriculum's order, with the topic's outcomes; Maple holds no official timings, so the weeks are the school's own plan.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchemeInput"];
+                };
+            };
+            responses: {
+                /** @description The new scheme */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Scheme"];
+                    };
+                };
+                /** @description No such term, or a class or subject the school does not teach */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a scheme writer, or another school's term */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The author already has a scheme for that term */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schemes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A scheme of work with its weeks and what they may be built from
+         * @description Read by its author and by the headteacher, deputy and director of studies of its school.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The scheme */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Scheme"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such scheme the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Save a scheme's weeks (its author)
+         * @description Replaces the weeks; a week without an id is new, and a week left out is removed unless it has lesson plans. Each week is on an official topic of the class and subject (with outcomes of that topic only) or on a supplementary topic the teacher names (with none), never both. Changing a submitted or approved scheme returns it to draft; changing only reflections does not.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        weeks: components["schemas"]["SchemeWeekInput"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The scheme as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Scheme"];
+                    };
+                };
+                /** @description A week that does not fit the curriculum */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the scheme's author */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such scheme the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description A removed week has lesson plans */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Delete a scheme without lesson plans (its author) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the scheme's author */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such scheme the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The scheme has lesson plans */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schemes/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a scheme for approval (its author)
+         * @description An approver's own scheme is approved when they submit it, since nobody approves their own.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The scheme, submitted or approved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Scheme"];
+                    };
+                };
+                /** @description The scheme has no weeks */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the scheme's author */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such scheme the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Already submitted or approved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schemes/{id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a submitted scheme or ask for changes (headteacher, deputy, director of studies) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchemeReviewInput"];
+                };
+            };
+            responses: {
+                /** @description The scheme after the review */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Scheme"];
+                    };
+                };
+                /** @description Not approve or request_changes, changes requested without a note, or a note too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The reviewer's own scheme */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such scheme the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The scheme is not waiting for approval */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schemes/{id}/entries/{entry}/lessons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                entry: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a lesson from a week of an approved scheme (its author)
+         * @description The plan starts from the week: its topic and subtopic as the title, its outcomes, learning activities and assessment methods.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    entry: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The new lesson plan */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonPlan"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the scheme's author */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such scheme or week */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The scheme is not approved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/lesson-plans/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A lesson plan
+         * @description Read by the scheme's author and the school's approvers. Its author is also offered what may be attached: library items of the class and subject published for all of Maple or for the school (or their own), and Maple's or the school's published activities, projects, practicals and exercises.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonPlan"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such lesson plan the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Save a lesson plan (its author) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LessonPlanInput"];
+                };
+            };
+            responses: {
+                /** @description The lesson plan as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonPlan"];
+                    };
+                };
+                /** @description No title, an unknown strategy, an outcome not of the week, a resource the school may not use, or a part too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the plan's author */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such lesson plan the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Delete a lesson plan (its author) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the plan's author */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such lesson plan the user may read */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/alignment/levels/{level}/": {
         parameters: {
             query?: never;
@@ -16000,6 +16595,229 @@ export interface components {
                 name: string;
             }[];
             accommodations: components["schemas"]["Accommodation"][];
+        };
+        /** @enum {string} */
+        SchemeStatus: "draft" | "submitted" | "approved" | "changes_requested";
+        SchemeSummary: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            term_name: string;
+            class_name: string;
+            subject_name: string;
+            author_name: string;
+            status: components["schemas"]["SchemeStatus"];
+            /** Format: int64 */
+            weeks: number;
+            /** Format: int64 */
+            lessons: number;
+            mine: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SchemeChoice: {
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            approves: boolean;
+            terms: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+            }[];
+            classes: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                level_name: string;
+                subjects: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                }[];
+            }[];
+        };
+        SchemesPage: {
+            schemes: components["schemas"]["SchemeSummary"][];
+            can_approve: boolean;
+            choices: components["schemas"]["SchemeChoice"][];
+        };
+        SchemeOutcome: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            description: string;
+        };
+        SchemeWeek: {
+            /** Format: int64 */
+            id: number;
+            week: number;
+            /** Format: int64 */
+            topic_id: number | null;
+            topic_name: string;
+            supplementary_topic: string;
+            subtopic: string;
+            competency: string;
+            learning_activities: string;
+            teaching_resources: string;
+            assessment_methods: string;
+            /** @description 40-minute periods */
+            periods: number | null;
+            reflection: string;
+            outcome_ids: number[];
+            element_ids: number[];
+            lessons: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** Format: date-time */
+                updated_at: string;
+            }[];
+        };
+        Scheme: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            /** Format: int64 */
+            term_id: number;
+            term_name: string;
+            term_start: string;
+            term_end: string;
+            /** Format: int64 */
+            class_level_id: number;
+            class_name: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject_name: string;
+            /** Format: int64 */
+            author_id: number;
+            author_name: string;
+            status: components["schemas"]["SchemeStatus"];
+            /** Format: date-time */
+            submitted_at: string | null;
+            review: {
+                /** @enum {string} */
+                decision: "approve" | "request_changes";
+                by: string;
+                /** Format: date-time */
+                at: string;
+                note: string;
+            } | null;
+            can_edit: boolean;
+            can_review: boolean;
+            /** Format: date-time */
+            updated_at: string;
+            weeks: components["schemas"]["SchemeWeek"][];
+            topics: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                outcomes: components["schemas"]["SchemeOutcome"][];
+            }[];
+            elements: {
+                /** Format: int64 */
+                id: number;
+                /** @enum {string} */
+                kind: "generic_skill" | "cross_cutting_issue";
+                name: string;
+            }[];
+        };
+        SchemeInput: {
+            /** Format: int64 */
+            term_id: number;
+            /** Format: int64 */
+            class_level_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            from_curriculum?: boolean;
+        };
+        SchemeWeekInput: {
+            /** Format: int64 */
+            id?: number | null;
+            week: number;
+            /** Format: int64 */
+            topic_id?: number | null;
+            supplementary_topic?: string;
+            subtopic?: string;
+            competency?: string;
+            learning_activities?: string;
+            teaching_resources?: string;
+            assessment_methods?: string;
+            periods?: number | null;
+            reflection?: string;
+            outcome_ids?: number[];
+            element_ids?: number[];
+        };
+        SchemeReviewInput: {
+            /** @enum {string} */
+            decision: "approve" | "request_changes";
+            note?: string;
+        };
+        LessonResource: {
+            /** @enum {string} */
+            kind: "library_item" | "activity" | "exercise";
+            id: string;
+            title: string;
+            /** @description The item's content type, the activity's kind or the exercise's difficulty */
+            detail: string;
+        };
+        LessonPlan: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            scheme_id: number;
+            /** Format: int64 */
+            entry_id: number;
+            week: number;
+            topic_name: string;
+            subtopic: string;
+            class_name: string;
+            subject_name: string;
+            title: string;
+            strategies: string[];
+            minutes: number | null;
+            prior_learning: string;
+            introduction: string;
+            activities: string;
+            facilitation: string;
+            application: string;
+            assessment: string;
+            reflection: string;
+            follow_up: string;
+            outcome_ids: number[];
+            resources: components["schemas"]["LessonResource"][];
+            week_outcomes: components["schemas"]["SchemeOutcome"][];
+            available_resources: components["schemas"]["LessonResource"][];
+            can_edit: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        LessonPlanInput: {
+            title: string;
+            strategies?: ("discussion" | "demonstration" | "inquiry" | "experiment" | "group_work" | "role_play" | "field_work" | "problem_solving" | "question_and_answer" | "case_study" | "storytelling" | "brainstorming")[];
+            minutes?: number | null;
+            prior_learning?: string;
+            introduction?: string;
+            activities?: string;
+            facilitation?: string;
+            application?: string;
+            assessment?: string;
+            reflection?: string;
+            follow_up?: string;
+            outcome_ids?: number[];
+            resources?: {
+                /** @enum {string} */
+                kind: "library_item" | "activity" | "exercise";
+                id: string;
+            }[];
         };
         /** @enum {string} */
         AlignmentStatus: "aligned" | "partially_aligned" | "supplementary" | "legacy" | "unverified" | "misclassified" | "archived";

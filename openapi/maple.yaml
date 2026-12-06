@@ -2243,6 +2243,168 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "Not the school's headteacher, deputy or director of studies" }
         "404": { description: No such school or arrangement }
+  /api/v1/curriculum/schemes/:
+    get:
+      summary: The user's schemes of work and, where they approve, every scheme of their school
+      description: >-
+        Schemes of work plan a term's teaching of one class and subject week by week from the verified curriculum
+        (docs/curriculum-cbc.md, phase 6d). A school's class teachers, subject teachers, headteacher, deputy and
+        director of studies write them; its headteacher, deputy and director of studies approve them and read every
+        one. Lists the user's own schemes and, at schools where they approve, the school's; with each school they
+        write for, its terms and the classes at the levels it teaches with the subjects it teaches in them.
+      responses:
+        "200":
+          description: The schemes and what a new one may be written for
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchemesPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not a teacher or leader who writes schemes at any school }
+    post:
+      summary: Start a scheme of work
+      description: >-
+        For one of the school's terms, a class it teaches and a subject it teaches in that class; one per author,
+        term, class and subject. With from_curriculum, the scheme starts with a week per official topic of the class
+        and subject, in the curriculum's order, with the topic's outcomes; Maple holds no official timings, so the
+        weeks are the school's own plan.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchemeInput" } } }
+      responses:
+        "201":
+          description: The new scheme
+          content: { application/json: { schema: { $ref: "#/components/schemas/Scheme" } } }
+        "400": { description: "No such term, or a class or subject the school does not teach" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not a scheme writer, or another school's term" }
+        "409": { description: The author already has a scheme for that term, class and subject }
+  /api/v1/curriculum/schemes/{id}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A scheme of work with its weeks and what they may be built from
+      description: Read by its author and by the headteacher, deputy and director of studies of its school.
+      responses:
+        "200":
+          description: The scheme
+          content: { application/json: { schema: { $ref: "#/components/schemas/Scheme" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No such scheme the user may read }
+    put:
+      summary: Save a scheme's weeks (its author)
+      description: >-
+        Replaces the weeks; a week without an id is new, and a week left out is removed unless it has lesson plans.
+        Each week is on an official topic of the class and subject (with outcomes of that topic only) or on a
+        supplementary topic the teacher names (with none), never both. Changing a submitted or approved scheme
+        returns it to draft; changing only reflections does not.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weeks]
+              properties:
+                weeks: { type: array, maxItems: 40, items: { $ref: "#/components/schemas/SchemeWeekInput" } }
+      responses:
+        "200":
+          description: The scheme as saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/Scheme" } } }
+        "400": { description: A week that does not fit the curriculum, or a part too long }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not the scheme's author }
+        "404": { description: No such scheme the user may read }
+        "409": { description: A removed week has lesson plans }
+    delete:
+      summary: Delete a scheme without lesson plans (its author)
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not the scheme's author }
+        "404": { description: No such scheme the user may read }
+        "409": { description: The scheme has lesson plans }
+  /api/v1/curriculum/schemes/{id}/submit/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Submit a scheme for approval (its author)
+      description: An approver's own scheme is approved when they submit it, since nobody approves their own.
+      responses:
+        "200":
+          description: The scheme, submitted or approved
+          content: { application/json: { schema: { $ref: "#/components/schemas/Scheme" } } }
+        "400": { description: The scheme has no weeks }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not the scheme's author }
+        "404": { description: No such scheme the user may read }
+        "409": { description: Already submitted or approved }
+  /api/v1/curriculum/schemes/{id}/review/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Approve a submitted scheme or ask for changes (headteacher, deputy, director of studies)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchemeReviewInput" } } }
+      responses:
+        "200":
+          description: The scheme after the review
+          content: { application/json: { schema: { $ref: "#/components/schemas/Scheme" } } }
+        "400": { description: "Not approve or request_changes, changes requested without a note, or a note too long" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: The reviewer's own scheme }
+        "404": { description: No such scheme the user may read }
+        "409": { description: The scheme is not waiting for approval }
+  /api/v1/curriculum/schemes/{id}/entries/{entry}/lessons/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: entry, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Plan a lesson from a week of an approved scheme (its author)
+      description: >-
+        The plan starts from the week: its topic and subtopic as the title, its outcomes, learning activities and
+        assessment methods.
+      responses:
+        "201":
+          description: The new lesson plan
+          content: { application/json: { schema: { $ref: "#/components/schemas/LessonPlan" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not the scheme's author }
+        "404": { description: No such scheme or week }
+        "409": { description: The scheme is not approved }
+  /api/v1/curriculum/lesson-plans/{id}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A lesson plan
+      description: >-
+        Read by the scheme's author and the school's approvers. Its author is also offered what may be attached:
+        library items of the class and subject published for all of Maple or for the school (or their own), and
+        Maple's or the school's published activities, projects, practicals and exercises.
+      responses:
+        "200":
+          description: The lesson plan
+          content: { application/json: { schema: { $ref: "#/components/schemas/LessonPlan" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No such lesson plan the user may read }
+    put:
+      summary: Save a lesson plan (its author)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LessonPlanInput" } } }
+      responses:
+        "200":
+          description: The lesson plan as saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/LessonPlan" } } }
+        "400": { description: "No title, an unknown strategy, an outcome not of the week, a resource the school may not use, or a part too long" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not the plan's author }
+        "404": { description: No such lesson plan the user may read }
+    delete:
+      summary: Delete a lesson plan (its author)
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not the plan's author }
+        "404": { description: No such lesson plan the user may read }
   /api/v1/curriculum/alignment/levels/{level}/:
     get:
       summary: A level's resources and past papers for curriculum review (platform admins)
@@ -7091,6 +7253,253 @@ components:
               id: { type: integer, format: int64 }
               name: { type: string }
         accommodations: { type: array, items: { $ref: "#/components/schemas/Accommodation" } }
+    SchemeStatus:
+      type: string
+      enum: [draft, submitted, approved, changes_requested]
+    SchemeSummary:
+      type: object
+      required: [id, school_id, school_name, term_name, class_name, subject_name, author_name, status, weeks, lessons, mine, updated_at]
+      properties:
+        id: { type: integer, format: int64 }
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        term_name: { type: string }
+        class_name: { type: string }
+        subject_name: { type: string }
+        author_name: { type: string }
+        status: { $ref: "#/components/schemas/SchemeStatus" }
+        weeks: { type: integer, format: int64 }
+        lessons: { type: integer, format: int64 }
+        mine: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    SchemeChoice:
+      type: object
+      required: [school_id, school_name, approves, terms, classes]
+      properties:
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        approves: { type: boolean }
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, name, start_date, end_date]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              start_date: { type: string, format: date }
+              end_date: { type: string, format: date }
+        classes:
+          type: array
+          items:
+            type: object
+            required: [id, name, level_name, subjects]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              level_name: { type: string }
+              subjects:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: integer, format: int64 }
+                    name: { type: string }
+    SchemesPage:
+      type: object
+      required: [schemes, can_approve, choices]
+      properties:
+        schemes: { type: array, items: { $ref: "#/components/schemas/SchemeSummary" } }
+        can_approve: { type: boolean }
+        choices: { type: array, items: { $ref: "#/components/schemas/SchemeChoice" } }
+    SchemeOutcome:
+      type: object
+      required: [id, code, description]
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        description: { type: string }
+    SchemeWeek:
+      type: object
+      required: [id, week, topic_id, topic_name, supplementary_topic, subtopic, competency, learning_activities,
+        teaching_resources, assessment_methods, periods, reflection, outcome_ids, element_ids, lessons]
+      properties:
+        id: { type: integer, format: int64 }
+        week: { type: integer, minimum: 1, maximum: 20 }
+        topic_id: { type: integer, format: int64, nullable: true }
+        topic_name: { type: string }
+        supplementary_topic: { type: string }
+        subtopic: { type: string }
+        competency: { type: string }
+        learning_activities: { type: string }
+        teaching_resources: { type: string }
+        assessment_methods: { type: string }
+        periods: { type: integer, nullable: true, description: 40-minute periods }
+        reflection: { type: string }
+        outcome_ids: { type: array, items: { type: integer, format: int64 } }
+        element_ids: { type: array, items: { type: integer, format: int64 } }
+        lessons:
+          type: array
+          items:
+            type: object
+            required: [id, title, updated_at]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              updated_at: { type: string, format: date-time }
+    Scheme:
+      type: object
+      required: [id, school_id, school_name, term_id, term_name, term_start, term_end, class_level_id, class_name,
+        subject_id, subject_name, author_id, author_name, status, submitted_at, review, can_edit, can_review,
+        updated_at, weeks, topics, elements]
+      properties:
+        id: { type: integer, format: int64 }
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        term_id: { type: integer, format: int64 }
+        term_name: { type: string }
+        term_start: { type: string }
+        term_end: { type: string }
+        class_level_id: { type: integer, format: int64 }
+        class_name: { type: string }
+        subject_id: { type: integer, format: int64 }
+        subject_name: { type: string }
+        author_id: { type: integer, format: int64 }
+        author_name: { type: string }
+        status: { $ref: "#/components/schemas/SchemeStatus" }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        review:
+          type: object
+          nullable: true
+          required: [decision, by, at, note]
+          properties:
+            decision: { type: string, enum: [approve, request_changes] }
+            by: { type: string }
+            at: { type: string, format: date-time }
+            note: { type: string }
+        can_edit: { type: boolean }
+        can_review: { type: boolean }
+        updated_at: { type: string, format: date-time }
+        weeks: { type: array, items: { $ref: "#/components/schemas/SchemeWeek" } }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [id, name, outcomes]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              outcomes: { type: array, items: { $ref: "#/components/schemas/SchemeOutcome" } }
+        elements:
+          type: array
+          items:
+            type: object
+            required: [id, kind, name]
+            properties:
+              id: { type: integer, format: int64 }
+              kind: { type: string, enum: [generic_skill, cross_cutting_issue] }
+              name: { type: string }
+    SchemeInput:
+      type: object
+      required: [term_id, class_level_id, subject_id]
+      properties:
+        term_id: { type: integer, format: int64 }
+        class_level_id: { type: integer, format: int64 }
+        subject_id: { type: integer, format: int64 }
+        from_curriculum: { type: boolean }
+    SchemeWeekInput:
+      type: object
+      required: [week]
+      properties:
+        id: { type: integer, format: int64, nullable: true }
+        week: { type: integer, minimum: 1, maximum: 20 }
+        topic_id: { type: integer, format: int64, nullable: true }
+        supplementary_topic: { type: string, maxLength: 120 }
+        subtopic: { type: string, maxLength: 200 }
+        competency: { type: string, maxLength: 1000 }
+        learning_activities: { type: string, maxLength: 2000 }
+        teaching_resources: { type: string, maxLength: 1000 }
+        assessment_methods: { type: string, maxLength: 1000 }
+        periods: { type: integer, minimum: 0, maximum: 40, nullable: true }
+        reflection: { type: string, maxLength: 2000 }
+        outcome_ids: { type: array, items: { type: integer, format: int64 } }
+        element_ids: { type: array, items: { type: integer, format: int64 } }
+    SchemeReviewInput:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, request_changes] }
+        note: { type: string, maxLength: 1000 }
+    LessonResource:
+      type: object
+      required: [kind, id, title, detail]
+      properties:
+        kind: { type: string, enum: [library_item, activity, exercise] }
+        id: { type: string }
+        title: { type: string }
+        detail: { type: string, description: "The item's content type, the activity's kind or the exercise's difficulty" }
+    LessonPlan:
+      type: object
+      required: [id, scheme_id, entry_id, week, topic_name, subtopic, class_name, subject_name, title, strategies,
+        minutes, prior_learning, introduction, activities, facilitation, application, assessment, reflection,
+        follow_up, outcome_ids, resources, week_outcomes, available_resources, can_edit, updated_at]
+      properties:
+        id: { type: integer, format: int64 }
+        scheme_id: { type: integer, format: int64 }
+        entry_id: { type: integer, format: int64 }
+        week: { type: integer }
+        topic_name: { type: string }
+        subtopic: { type: string }
+        class_name: { type: string }
+        subject_name: { type: string }
+        title: { type: string }
+        strategies: { type: array, items: { type: string } }
+        minutes: { type: integer, nullable: true }
+        prior_learning: { type: string }
+        introduction: { type: string }
+        activities: { type: string }
+        facilitation: { type: string }
+        application: { type: string }
+        assessment: { type: string }
+        reflection: { type: string }
+        follow_up: { type: string }
+        outcome_ids: { type: array, items: { type: integer, format: int64 } }
+        resources: { type: array, items: { $ref: "#/components/schemas/LessonResource" } }
+        week_outcomes: { type: array, items: { $ref: "#/components/schemas/SchemeOutcome" } }
+        available_resources: { type: array, items: { $ref: "#/components/schemas/LessonResource" } }
+        can_edit: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    LessonPlanInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 200 }
+        strategies:
+          type: array
+          items:
+            type: string
+            enum: [discussion, demonstration, inquiry, experiment, group_work, role_play, field_work, problem_solving,
+              question_and_answer, case_study, storytelling, brainstorming]
+        minutes: { type: integer, minimum: 1, maximum: 240, nullable: true }
+        prior_learning: { type: string, maxLength: 2000 }
+        introduction: { type: string, maxLength: 2000 }
+        activities: { type: string, maxLength: 4000 }
+        facilitation: { type: string, maxLength: 2000 }
+        application: { type: string, maxLength: 2000 }
+        assessment: { type: string, maxLength: 2000 }
+        reflection: { type: string, maxLength: 2000 }
+        follow_up: { type: string, maxLength: 2000 }
+        outcome_ids: { type: array, items: { type: integer, format: int64 } }
+        resources:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [kind, id]
+            properties:
+              kind: { type: string, enum: [library_item, activity, exercise] }
+              id: { type: string }
     AlignmentStatus:
       type: string
       enum: [aligned, partially_aligned, supplementary, legacy, unverified, misclassified, archived]

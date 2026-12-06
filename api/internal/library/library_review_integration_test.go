@@ -37,16 +37,26 @@ func newCurriculumShelf(t *testing.T) curriculumShelf {
 		WHERE sc.class_level_id = $1 AND s.code = 'CHE'`, s.s1)
 	s.cells = scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Cells (library review test)', 950, $1, $2) RETURNING id`, s.s1, s.biology)
 	s.matter = scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Matter (library review test)', 951, $1, $2) RETURNING id`, s.s1, s.chemistry)
+	// On the version the server reviews against (ClassLevelVersion), not merely the newest: other packages' tests
+	// add versions to the level while this one runs.
 	outcome := `INSERT INTO curriculum_topiccompetency (description, code, curriculum_version_id, topic_id)
 		SELECT $2, '', v.id, t.id FROM curriculum_topic t JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
-		JOIN curriculum_curriculumversion v ON v.education_level_id = cl.level_id WHERE t.id = $1 ORDER BY v.id DESC LIMIT 1 RETURNING id`
+		JOIN curriculum_curriculumversion v ON v.education_level_id = cl.level_id AND v.status IN ('approved', 'active')
+		WHERE t.id = $1 ORDER BY (v.status = 'active') DESC, v.is_active DESC, v.id DESC LIMIT 1 RETURNING id`
 	s.outcome = scalar(outcome, s.cells, "Describes the parts of a cell (library review test)")
 	s.otherOutcome = scalar(outcome, s.matter, "Describes the states of matter (library review test)")
 	t.Cleanup(func() {
 		topics := []int64{s.cells, s.matter}
-		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE topic_id = ANY($1)`, topics)
-		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE topic_id = ANY($1)`, topics)
-		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = ANY($1)`, topics)
+		for _, q := range []string{
+			`DELETE FROM resources_contentauditlog WHERE content_item_id IN (SELECT id FROM resources_contentitem WHERE topic_id = ANY($1))`,
+			`DELETE FROM resources_contentitem WHERE topic_id = ANY($1)`,
+			`DELETE FROM curriculum_topiccompetency WHERE topic_id = ANY($1)`,
+			`DELETE FROM curriculum_topic WHERE id = ANY($1)`,
+		} {
+			if _, err := s.w.Pool.Exec(ctx, q, topics); err != nil {
+				t.Errorf("the test's topics outlive it: %v", err)
+			}
+		}
 	})
 	return s
 }

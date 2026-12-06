@@ -26,6 +26,13 @@ var Accommodations = []string{"headteacher", "deputy", "dos"}
 // teachers add (docs/curriculum-cbc.md phase 6c): the headteacher, deputy and director of studies.
 var LibraryReviewers = []string{"headteacher", "deputy", "dos"}
 
+// SchemeWriters write schemes of work and plan lessons for their school's classes (docs/curriculum-cbc.md phase
+// 6d): its class and subject teachers, headteacher, deputy and director of studies.
+var SchemeWriters = []string{"class_teacher", "subject_teacher", "headteacher", "deputy", "dos"}
+
+// SchemeApprovers approve their school's schemes of work and read every one of them (phase 6d).
+var SchemeApprovers = []string{"headteacher", "deputy", "dos"}
+
 // Office runs a school's fees and admissions without leading it (the registrar). They see the
 // school's classes, to bill and admit by class, but don't change them.
 var Office = []string{"registrar"}

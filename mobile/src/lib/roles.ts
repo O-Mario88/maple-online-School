@@ -90,6 +90,19 @@ export function libraryReviewSchools(memberships: readonly SchoolMembership[]): 
   return schoolsWithRoles(memberships, LIBRARY_REVIEW_ROLES);
 }
 
+/**
+ * Roles that write schemes of work and plan lessons, and those that approve schemes and read every one of their
+ * school's. Match the Go API's roles.SchemeWriters and roles.SchemeApprovers (docs/curriculum-cbc.md phase 6d).
+ */
+const SCHEME_WRITER_ROLES = new Set(['class_teacher', 'subject_teacher', 'headteacher', 'deputy', 'dos']);
+const SCHEME_APPROVER_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools where the person writes schemes of work, and whether they approve them there. */
+export function schemeSchools(memberships: readonly SchoolMembership[]): (SchoolRef & { approves: boolean })[] {
+  const approves = new Set(schoolsWithRoles(memberships, SCHEME_APPROVER_ROLES).map((s) => s.id));
+  return schoolsWithRoles(memberships, SCHEME_WRITER_ROLES).map((s) => ({ ...s, approves: approves.has(s.id) }));
+}
+
 /** Schools the person leads: where they can change the timetable, terms, rooms and report cards. */
 export function leaderSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
   return schoolsWithRoles(memberships, LEADER_ROLES);

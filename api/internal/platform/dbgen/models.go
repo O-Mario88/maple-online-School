@@ -926,6 +926,38 @@ type LearningActivityTopic struct {
 	TopicID    int64
 }
 
+type LessonPlan struct {
+	ID            int64
+	EntryID       int64
+	Title         string
+	Strategies    []string
+	Minutes       pgtype.Int4
+	PriorLearning string
+	Introduction  string
+	Activities    string
+	Facilitation  string
+	Application   string
+	Assessment    string
+	Reflection    string
+	FollowUp      string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type LessonPlanOutcome struct {
+	PlanID       int64
+	CompetencyID int64
+}
+
+type LessonPlanResource struct {
+	PlanID     int64
+	Position   int32
+	Kind       string
+	ItemID     pgtype.UUID
+	ActivityID pgtype.Int8
+	ExerciseID pgtype.Int8
+}
+
 type LessonsLesson struct {
 	ID            int64
 	Title         string
@@ -1832,6 +1864,50 @@ type SchedulingTimetableslot struct {
 	TermID          int64
 	IsDraft         bool
 	SubjectID       pgtype.Int8
+}
+
+type SchemeEntry struct {
+	ID                 int64
+	SchemeID           int64
+	Position           int32
+	Week               int32
+	TopicID            pgtype.Int8
+	SupplementaryTopic string
+	Subtopic           string
+	Competency         string
+	LearningActivities string
+	TeachingResources  string
+	AssessmentMethods  string
+	Periods            pgtype.Int4
+	Reflection         string
+}
+
+type SchemeEntryElement struct {
+	EntryID   int64
+	ElementID int64
+}
+
+type SchemeEntryOutcome struct {
+	EntryID      int64
+	CompetencyID int64
+}
+
+type SchemesOfWork struct {
+	ID                  int64
+	InstitutionID       int64
+	TermID              int64
+	ClassLevelID        int64
+	SubjectID           int64
+	AuthorID            int64
+	CurriculumVersionID pgtype.Int8
+	Status              string
+	SubmittedAt         pgtype.Timestamptz
+	ReviewDecision      pgtype.Text
+	ReviewedBy          pgtype.Int8
+	ReviewedAt          pgtype.Timestamptz
+	ReviewNote          string
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
 }
 
 type SchoolAccommodation struct {

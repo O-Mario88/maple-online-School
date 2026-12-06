@@ -73,6 +73,7 @@ func (h *SetupHandler) Mount(r chi.Router) {
 		newAlignmentHandler(h.pool).mount(r)
 		newOfferingsHandler(h.pool).mount(r)
 		newAccommodationsHandler(h.pool).mount(r)
+		newSchemesHandler(h.pool).mount(r)
 	})
 }
 

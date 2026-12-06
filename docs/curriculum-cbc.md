@@ -94,7 +94,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 3. Resource mapping | §19–24, 64, 84 | Many-to-many resource ↔ topic/outcome mappings (chapters and questions too), alignment status, the classification of existing resources, legacy paper labels | Built 2026-12-05 (§7); learner-facing use in phase 4 |
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
-| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | In parts (§10): 6a, school subject offerings, 6b, approved accommodations, and 6c, curriculum-first publishing and review, built; 6d schemes of work and lesson plans next |
+| 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
@@ -592,7 +592,7 @@ teachers publish and how they plan. It is built in parts, each its own change:
 | 6a. School subject offerings | §9 | The electives a school teaches in each class; its learners choose among those | Built 2026-12-06 |
 | 6b. Approved accommodations | §9, R6 | A school's authorised staff approve General Science or Sign Language for a learner, seen only by those who need to | Built 2026-12-06 |
 | 6c. Curriculum-first publishing and review | §44–46 | Teachers place what they write on the curriculum before publishing; mappings they propose wait for a reviewer | Built 2026-12-06 |
-| 6d. Schemes of work and lesson plans | §47–48 | A term's scheme of work by topic and week, and lessons planned against its outcomes | Next |
+| 6d. Schemes of work and lesson plans | §47–48 | A term's scheme of work by topic and week, and lessons planned against its outcomes | Built 2026-12-06 |
 
 ### 6a: what this change builds
 
@@ -787,6 +787,86 @@ the same for the library, where teachers add notes, videos, past papers, textboo
   shelf read *Academically Approved*. On a phone, Sarah's form read *Kampala Hill School library (after review)*
   and *Submit for Review*, the long outcome wrapped inside the form, and the review sheet fitted the screen.
 
+### 6d: what this change builds
+
+The specification asks that schools and teachers prepare schemes of work from the verified curriculum (§47) and plan
+lessons from the approved scheme, attaching Maple's resources (§48). Teachers already reach this from Class Spaces,
+whose *Scheme of Work* links open the Curriculum page, so schemes and lesson plans live there for staff; no new page.
+
+1. **Migration 00069** (`api/db/migrations/00069_schemes_of_work.sql`):
+   - `schemes_of_work`: a school's scheme for one term (the school's own `scheduling_academicterm`), class and
+     subject, by one author, with the curriculum version of the class's level, its status and the last review
+     (who, when and the note). One per author, term, class and subject.
+   - `scheme_entries`: its weeks: the week (1–20), an official topic of the class and subject or a supplementary
+     topic the teacher names, a subtopic, the competency, the learning activities, teaching resources, assessment
+     methods, the recommended time in 40-minute periods (§49) and the teacher's reflection.
+   - `scheme_entry_outcomes` and `scheme_entry_elements`: the topic's learning outcomes, and the version's generic
+     skills and cross-cutting issues, a week covers.
+   - `lesson_plans`: a lesson planned from a week of an approved scheme: its title, the teaching strategies used
+     (any of several, none compulsory), length, prior learning, introduction, learner-centred activities, teacher
+     facilitation, practical application, assessment, reflection and follow-up learning, each optional.
+   - `lesson_plan_outcomes` (a subset of the week's) and `lesson_plan_resources`: library items (books, videos,
+     notes, past papers), Activities of Integration, projects, practicals and exercises attached to it.
+2. **Who.** A school's class teachers, subject teachers, headteacher, deputy and director of studies write schemes
+   for its classes (`roles.SchemeWriters`); its headteacher, deputy and director of studies approve them
+   (`roles.SchemeApprovers`), and see every scheme of the school. Learners, parents and other staff do not.
+3. **A scheme's life.** *Draft* until its author submits it; then *Submitted* until an approver approves it or asks
+   for changes with a note (*Changes requested*). An approver's own scheme is approved when submitted, and nobody
+   approves their own. Changing an approved or submitted scheme returns it to *Draft*; writing a week's reflection
+   after teaching it does not. A scheme without lesson plans may be deleted.
+4. **From the curriculum (§47).** A new scheme may start from the curriculum: one week per official topic of the class
+   and subject in the curriculum's order, with the topic's outcomes. Maple holds no official timings, so the weeks
+   are the school's plan, and the scheme says so: it is never presented as an official national scheme of work.
+5. **Lesson plans (§48).** *Plan a Lesson* on a week of an approved scheme writes a plan from it: its topic and
+   subtopic as the title, its outcomes, learning activities and assessment methods. The author then edits it and
+   attaches what learners will use. Only resources of the class and subject that the author's school may use can
+   be attached.
+6. **The API** (`internal/curriculum/schemes*.go`, mounted with the other curriculum routes):
+   `GET/POST /api/v1/curriculum/schemes/`, `GET/PUT/DELETE /api/v1/curriculum/schemes/{id}/`,
+   `POST …/schemes/{id}/submit/`, `POST …/schemes/{id}/review/`, `POST …/schemes/{id}/entries/{entry}/lessons/`
+   and `GET/PUT/DELETE /api/v1/curriculum/lesson-plans/{id}/`.
+7. **The apps** (*Curriculum* page, `SchemesOfWork.tsx`, `SchemeEditor.tsx`, `SchemeWeek.tsx`, `LessonPlanSheet.tsx`,
+   `lib/curriculum/schemes.ts`; the app asks only a school's scheme writers):
+   - *Schemes of Work* above the national programme: what the scheme is (the school's plan, not an official national
+     scheme), *Waiting for your approval* for approvers, *Your schemes*, *Your school's schemes*, each with its
+     status, term, weeks, lesson plans and author, and *New Scheme of Work*: the school, one of its terms, a class it
+     teaches, a subject it teaches there, and a week for each curriculum topic or none.
+   - A scheme opens in place (`?scheme=`): its class, subject, term and dates, school, author, status and the last
+     review, then each week: its topic (or supplementary topic), subtopic, periods, outcomes, competency, activities,
+     resources, assessment, generic skills, cross-cutting issues and reflection. Its author edits a week in place
+     (choosing an official topic ticks all its outcomes to narrow down), adds and removes weeks (not one with lesson
+     plans), *Save Weeks*, *Submit for Approval* and *Delete Scheme* (confirmed in place, only without lesson plans);
+     an approver reads it and has *Your Review* with a note, *Approve* and *Request Changes* (which needs the note).
+   - On an approved scheme each week lists its lesson plans and *Plan a Lesson*, which opens the new plan in a sheet:
+     title, minutes, strategies, the week's outcomes it covers, the eight parts and the resources it may attach, then
+     *Save Lesson Plan* and *Delete Lesson Plan*. An approver reads the plan without editing it.
+
+### 6d: checks
+
+- Go: `schemes_integration_test.go` (only a school's class and subject teachers and leaders write schemes, only for
+  its own terms, classes it teaches and subjects it teaches there; one per author, term, class and subject; a scheme
+  from the curriculum has a week per topic with its outcomes; refusals for a week numbered outside 1–20, over 40
+  periods, both or neither of a topic and a supplementary topic, a supplementary topic with outcomes, a topic of
+  another subject, another topic's outcomes and a value named as a generic skill; only the author edits,
+  submits and deletes, and a removed week with lesson plans is refused; a submitted or approved scheme changed goes
+  back to draft and one with only a reflection changed does not; a colleague never reads it, an approver does;
+  nobody approves their own, an approver's own is approved when submitted, changes need a note; lessons only from an
+  approved scheme, starting from the week; a plan's outcomes only the week's, its strategies only the list, its
+  resources only the school's or Maple's published ones of the class and subject, its length 1–240 minutes and a
+  title; deleting a plan, then the scheme).
+  `library_review_integration_test.go` now reports a failed clean-up and removes the items' audit log first: a silent
+  failure there had left test topics behind.
+- Apps: `schemes.test.ts` (statuses, grouping, a scheme's line, a week's topic, weeks back to what the server saves,
+  a new week, choosing a topic, a week's problems, a review's note, a plan back to what the server saves and its
+  problems, resource labels), `roles.test.ts` (who writes and who approves schemes).
+- Checked in a browser on a copy of the design database (with outcomes added to S1 Mathematics for the check): Sarah
+  N. started S1 Mathematics for Term 3 2026 from the curriculum (four weeks with their outcomes), deleted it, started
+  it again, wrote week 1's subtopic, competency, activities and periods, narrowed its outcomes, ticked Communication
+  and Life skills, saved and submitted it. The headteacher of Kampala Hill School found it waiting for approval and
+  approved it; Sarah planned a lesson from week 1, gave it 80 minutes, Group Work and Demonstration and an
+  introduction, and saved it, with the school's two Number Bases library items offered to attach. The headteacher read
+  the plan without editing it. On a phone the week's form and the lesson plan sheet fit the screen.
+
 ## 11. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
@@ -812,3 +892,11 @@ the same for the library, where teachers add notes, videos, past papers, textboo
   which will read both.
 - Curriculum coverage figures: the coverage matrix is built in phase 7 from real mappings; the reference's
   percentages are illustrative and are not shown.
+- Official timings for a scheme's weeks and §49's time allocations: no NCDC guidance on weeks or periods per topic
+  is held, so weeks and periods are the school's own plan, and a scheme says it is not an official national scheme.
+- Schemes for teachers who teach on Maple without a school: a scheme belongs to a school's term, and Maple keeps no
+  terms for independent teachers yet.
+- Colleagues reading each other's schemes (a department sharing one): for now only the author and the school's
+  headteacher, deputy and director of studies read a scheme, until schools say who else should.
+- Linking a lesson plan to a scheduled lesson on the timetable: the teacher pages, where lessons are scheduled, are
+  being redesigned in other work, which should offer a week's plans when a lesson is set.

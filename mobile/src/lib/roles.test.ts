@@ -1,4 +1,4 @@
-import { accommodationSchools, admissionsSchools, libraryReviewSchools, homeFor, isLeader, isStaff, leaderSchools } from './roles';
+import { accommodationSchools, admissionsSchools, libraryReviewSchools, homeFor, isLeader, isStaff, leaderSchools, schemeSchools } from './roles';
 
 describe('isLeader', () => {
   it('is true only for active school leadership roles', () => {
@@ -95,5 +95,24 @@ describe('libraryReviewSchools', () => {
       { institution_id: 3, institution_name: 'Gamma', role: 'dos', status: 'left' },
     ];
     expect(libraryReviewSchools(memberships)).toEqual([{ id: 1, name: 'Alpha' }]);
+  });
+});
+
+describe('schemeSchools', () => {
+  it('lists the schools where the person writes schemes of work, and whether they approve them there', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'subject_teacher', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'class_teacher', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'dos', status: 'active' },
+      { institution_id: 4, institution_name: 'Delta', role: 'registrar', status: 'active' },
+      { institution_id: 5, institution_name: 'Epsilon', role: 'exam_officer', status: 'active' },
+      { institution_id: 6, institution_name: 'Zeta', role: 'headteacher', status: 'left' },
+      { institution_id: 7, institution_name: 'Eta', role: 'student', status: 'active' },
+    ];
+    expect(schemeSchools(memberships)).toEqual([
+      { id: 1, name: 'Alpha', approves: false },
+      { id: 2, name: 'Beta', approves: false },
+      { id: 3, name: 'Gamma', approves: true },
+    ]);
   });
 });
