@@ -2405,6 +2405,70 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: Not the plan's author }
         "404": { description: No such lesson plan the user may read }
+  /api/v1/curriculum/coverage/classes/{class}/:
+    get:
+      summary: A class's curriculum coverage, subject by subject (platform admins)
+      description: >-
+        For each subject the class takes: its topics, its learning outcomes and how many Maple teaches, practises and
+        assesses, and its matrix cells by status (docs/curriculum-cbc.md, 7a). Outcomes are counted, never resources.
+        Computed when asked from the curriculum and academic reviews and Maple's published activities and exercises.
+      parameters:
+        - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class's coverage
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassCoverage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/coverage/classes/{class}/subjects/{subject}/:
+    get:
+      summary: A class's subject as a coverage matrix (platform admins)
+      description: >-
+        Every topic of the class and subject by kind of resource (books, notes, recorded lessons, exercises,
+        assignments, past-paper questions, Activities of Integration, project work, practicals and assessment
+        resources), each Available, Partially covered, Under review, Requires update, Draft, Missing or Not
+        applicable, with each topic's learning outcomes and what covers them. Only Maple-wide resources that are
+        published, not archived and reviewed count, each once per topic.
+      parameters:
+        - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: subject, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The subject's matrix
+          content: { application/json: { schema: { $ref: "#/components/schemas/SubjectCoverage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/coverage/exemptions/:
+    post:
+      summary: Mark a kind of resource not applicable (platform admins)
+      description: >-
+        To one topic, or to every topic of the class's subject when topic_id is left out, with the reason. The matrix
+        then never reports that kind missing there.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CoverageExemptionInput" } } }
+      responses:
+        "201":
+          description: The subject's matrix as it now stands
+          content: { application/json: { schema: { $ref: "#/components/schemas/SubjectCoverage" } } }
+        "400": { description: An unknown kind, no reason, or a subject or topic not the class's }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: That kind is already marked not applicable there }
+  /api/v1/curriculum/coverage/exemptions/{id}/:
+    delete:
+      summary: Undo a kind marked not applicable (platform admins)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The subject's matrix as it now stands
+          content: { application/json: { schema: { $ref: "#/components/schemas/SubjectCoverage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/alignment/levels/{level}/:
     get:
       summary: A level's resources and past papers for curriculum review (platform admins)
@@ -7534,6 +7598,113 @@ components:
         paper_label: { type: string, description: "The PaperLabel for papers; empty for items" }
         mappings: { type: integer, format: int64, description: How many mappings it has }
         reviewed_at: { type: string, format: date-time, nullable: true }
+    CoverageKind:
+      type: string
+      enum: [books, notes, videos, exercises, assignments, paper_questions, integration, projects, practicals, assessments]
+    CoverageStatus:
+      type: string
+      enum: [available, partial, under_review, requires_update, draft, missing, not_applicable]
+    CoverageRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    CoverageCurriculum:
+      type: object
+      required: [id, short_name]
+      properties:
+        id: { type: integer, format: int64 }
+        short_name: { type: string }
+    ClassCoverage:
+      type: object
+      required: [class, curriculum, kinds, subjects]
+      properties:
+        class: { $ref: "#/components/schemas/CoverageRef" }
+        curriculum: { $ref: "#/components/schemas/CoverageCurriculum" }
+        kinds: { type: array, items: { $ref: "#/components/schemas/CoverageKind" } }
+        subjects: { type: array, items: { $ref: "#/components/schemas/SubjectCoverageSummary" } }
+    SubjectCoverageSummary:
+      type: object
+      required: [id, name, topics, outcomes, outcomes_with_resources, outcomes_with_practice, outcomes_assessed, cells]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        topics: { type: integer }
+        outcomes: { type: integer }
+        outcomes_with_resources: { type: integer }
+        outcomes_with_practice: { type: integer }
+        outcomes_assessed: { type: integer }
+        cells: { type: object, description: "How many of its cells have each status", additionalProperties: { type: integer } }
+    SubjectCoverage:
+      type: object
+      required: [class, subject, curriculum, kinds, topics, exemptions]
+      properties:
+        class: { $ref: "#/components/schemas/CoverageRef" }
+        subject: { $ref: "#/components/schemas/CoverageRef" }
+        curriculum: { $ref: "#/components/schemas/CoverageCurriculum" }
+        kinds: { type: array, items: { $ref: "#/components/schemas/CoverageKind" } }
+        topics: { type: array, items: { $ref: "#/components/schemas/TopicCoverage" } }
+        exemptions: { type: array, items: { $ref: "#/components/schemas/CoverageExemption" } }
+    TopicCoverage:
+      type: object
+      required: [id, name, applicable, available, cells, outcomes]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        applicable: { type: integer, description: "Kinds that apply to the topic" }
+        available: { type: integer, description: "Of those, how many are available" }
+        cells: { type: array, items: { $ref: "#/components/schemas/CoverageCell" } }
+        outcomes: { type: array, items: { $ref: "#/components/schemas/OutcomeCoverage" } }
+    CoverageCell:
+      type: object
+      required: [kind, status, counted, pending, exemption]
+      properties:
+        kind: { $ref: "#/components/schemas/CoverageKind" }
+        status: { $ref: "#/components/schemas/CoverageStatus" }
+        counted: { type: integer, description: "Resources that count, each once" }
+        pending: { type: integer, description: "Resources waiting for review, needing update or in draft" }
+        exemption:
+          type: object
+          nullable: true
+          required: [id, reason, whole_subject]
+          properties:
+            id: { type: integer, format: int64 }
+            reason: { type: string }
+            whole_subject: { type: boolean }
+    OutcomeCoverage:
+      type: object
+      required: [id, code, description, resources, practice, assessments, learners_with_evidence, needs_review, missing]
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        description: { type: string }
+        resources: { type: integer, description: "Counted books, notes, videos, assignments and assessment resources that teach it" }
+        practice: { type: integer, description: "Counted exercises and past papers that practise it" }
+        assessments: { type: integer, description: "Counted activities that assess it" }
+        learners_with_evidence: { type: integer, format: int64 }
+        needs_review: { type: boolean }
+        missing: { type: boolean }
+    CoverageExemption:
+      type: object
+      required: [id, kind, topic_id, topic_name, reason, created_by_name, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { $ref: "#/components/schemas/CoverageKind" }
+        topic_id: { type: integer, format: int64, nullable: true, description: "None: every topic of the subject" }
+        topic_name: { type: string }
+        reason: { type: string }
+        created_by_name: { type: string }
+        created_at: { type: string, format: date-time }
+    CoverageExemptionInput:
+      type: object
+      required: [class_level_id, subject_id, kind, reason]
+      properties:
+        class_level_id: { type: integer, format: int64 }
+        subject_id: { type: integer, format: int64 }
+        topic_id: { type: integer, format: int64, nullable: true }
+        kind: { $ref: "#/components/schemas/CoverageKind" }
+        reason: { type: string, minLength: 3, maxLength: 500 }
     AlignmentLevelPage:
       type: object
       required: [level, counts, total, page, page_size, resources]

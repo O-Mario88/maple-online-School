@@ -95,7 +95,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
-| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | After 6 |
+| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, built; 7b, the content development queue, next |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
 ## 6. Phase 2a: what this change builds
@@ -276,11 +276,11 @@ designs. Phase 5 lands in parts, each its own change:
      the class level's curriculum version, the school's academic term, the situation, supporting information, the
      task's steps, the expected output, available materials, time, the expected evidence, teacher instructions
      (never sent to learners), the rubric, who wrote it (Maple or a school), status (draft, published, archived),
-     whether learners may improve and resubmit, and an optional due date. A cover picture waits for uploads (§11).
+     whether learners may improve and resubmit, and an optional due date. A cover picture waits for uploads (§12).
      An archived activity stays readable to a learner who started it, and can't be changed. `learning_activity_topics`, `…_competencies` and `…_elements` record its topics, outcomes, generic skills
      and cross-cutting issues.
    - `activity_attempts`: one per learner and activity: their plan, response, evidence for each expected kind in
-     their own words (photos wait for uploads, §11), their own view of each criterion, their reflection, status (in
+     their own words (photos wait for uploads, §12), their own view of each criterion, their reflection, status (in
      progress, submitted, returned for improvement, assessed), how many times they handed it in, and times.
    - `activity_assessments` and `activity_assessment_criteria`: every assessment a teacher makes, kept: the level,
      marks and comment for each criterion, the overall feedback, and whether the work was returned for improvement.
@@ -375,7 +375,7 @@ designs. Phase 5 lands in parts, each its own change:
    - `project_milestones`: up to twelve, in order, each with a title, what to do, the kind of evidence (research
      notes, observation records, design description, data tables and calculations, progress report, presentation
      notes)
-     and an optional due date. Photographs, sketches and video wait for uploads (§11), so a team describes them in
+     and an optional due date. Photographs, sketches and video wait for uploads (§12), so a team describes them in
      words.
    - `project_teams` and `project_team_members`: a team is one learner, or a group a teacher forms. The proposal
      (title, aim, method, resources), the milestones' work, the journal and the final report are the team's. Each
@@ -867,7 +867,77 @@ whose *Scheme of Work* links open the Curriculum page, so schemes and lesson pla
   introduction, and saved it, with the school's two Number Bases library items offered to attach. The headteacher read
   the plan without editing it. On a phone the week's form and the lesson plan sheet fit the screen.
 
-## 11. Held, and why
+## 11. Phase 7: analytics and portfolios
+
+Phase 7 reports on what the earlier phases record: what Maple offers for each topic and outcome, what is missing and
+who fills it, what each learner has done and shown, and what parents and schools are told. Nothing here is counted
+from how many resources there are or how long someone spent; every figure rests on reviewed mappings and recorded
+evidence. It is built in parts, each its own change, on the pages that already hold the work:
+
+| Part | Specification | Scope | Status |
+|---|---|---|---|
+| 7a. Coverage matrix and outcome coverage | §56–57, 78 | For each class, subject and topic, which kinds of resource Maple offers (Available, Partially covered, Missing, Draft, Under review, Requires update, Not applicable) and, for each learning outcome, its resources, practice, assessment and what needs review; on Maple Command › Curriculum review | Built 2026-12-06 |
+| 7b. Content development queue | §58 | A verified gap becomes a task for a teacher, tracked to approval and publication; nothing generated is published to fill a gap | Next |
+| 7c. Learner progress and portfolio | §50–52 | The learner's Progress page by subject, topic and outcome, with curriculum coverage kept apart from competency achievement, and one portfolio of their work and verified evidence | After 7b |
+| 7d. Parent reporting and teacher recommendations | §53, 88 | Progress in plain language for a learner's parents, without rankings; suggested next steps for a teacher from a learner's gaps | After 7c |
+| 7e. School academic oversight | §54 | The coverage matrix and competency progress for a school's own classes, subjects and teachers | After 7d |
+
+### 7a: what this change builds
+
+Maple's platform admins need to see, for every verified topic, which kinds of resource exist and which outcomes they
+actually cover (§56–57). The figures are computed when asked, from the reviews phases 3 and 6c already keep, so a
+review, a publication or an archive shows at once and nothing is stored twice.
+
+1. **Kinds of resource (§56):** books and chapters (textbooks, PDFs, documents), notes (notes, revision, slides),
+   recorded lessons (videos), exercises, assignments (assignments, worksheets), past-paper questions, Activities of
+   Integration, project work, practicals and assessment resources (mock examinations).
+2. **What counts.** Only what Maple offers every learner: a Maple-wide library item or a past paper that is published
+   and not archived and either reviewed in *Curriculum review* as aligned or partially aligned with a mapping to the
+   topic, or placed on the topic and approved in its academic review (6c); a published Maple exercise, Activity of
+   Integration, project or practical on the topic. A resource counts once for a topic however many of its chapters
+   are mapped there. Its outcomes are the ones the review or the activity names; a mapping without outcomes covers
+   none.
+3. **A cell's status.** *Not applicable* when an admin has said so for the topic or for the class's subject, with a
+   reason. Otherwise *Available* when what counts covers every outcome of the topic (a topic without outcomes yet
+   needs only one fully aligned resource), *Partially covered* when something counts but not that; else *Under
+   review* (published but not yet reviewed, or waiting in academic review), *Requires update* (reviewed as legacy),
+   *Draft*, or *Missing*. A topic reads how many of its applicable kinds are available; a kind that does not apply is
+   never reported missing.
+4. **Outcome coverage (§57).** For each outcome: the resources that teach it, the exercises and paper questions that
+   practise it, the activities that assess it and how many learners have evidence on it, whether something mapped
+   to it waits for review, and whether nothing covers it. Outcomes are counted, never resources.
+5. **Migration 00070** (`coverage_exemptions`): a kind marked not applicable for a class's subject or one topic,
+   with the reason, who and when.
+6. **The API** (`internal/curriculum/coverage*.go`, platform admins only, like *Curriculum review*):
+   `GET /api/v1/curriculum/coverage/classes/{class}/` (each subject's topics, outcomes and cells by status),
+   `GET …/coverage/classes/{class}/subjects/{subject}/` (the matrix and the outcomes),
+   `POST /api/v1/curriculum/coverage/exemptions/` and `DELETE …/coverage/exemptions/{id}/`.
+7. **The app** (*Maple Command › Curriculum review*, no new page): *Resources* and *Coverage* views. Coverage picks a
+   class of the level, lists its subjects with their outcome coverage, and opens a subject's matrix of topics by
+   kind, each topic's outcomes, and *Not applicable* with a reason for a kind, which can be undone.
+
+### 7a: checks
+
+- Go: `coverage_integration_test.go` (only Maple's platform admins read coverage or mark a kind not applicable;
+  every topic of the class and subject is listed and nothing counts before it is reviewed; a draft, an item waiting
+  in academic review and a legacy review read Draft, Under review and Requires update; a resource mapped to one
+  outcome of two leaves the topic Partially covered and the other outcome Missing, and counts once however many of its
+  chapters are mapped; publishing an exercise or an activity shows at once; a kind marked not applicable for a topic
+  or for every topic of the subject is never missing, the same kind twice is refused, a reason is required and
+  undoing it brings the kind back; an unknown kind, a topic of another subject and a subject the class does not take
+  are refused), `coverage_matrix_test.go` (the kinds follow §56, a cell counts each resource once and judges it by
+  its outcomes, and a topic without outcomes needs one fully aligned resource).
+- Apps: `coverage.test.ts` (a subject's line and badge, a cell's detail, a topic's line, an outcome's line and badge,
+  an exemption's reason, a level's classes).
+- Checked in a browser on a copy of the design database, with a Maple-wide textbook, video and notes reviewed or
+  placed on S1 Mathematics and a published Maple exercise: as Amina Kato, *Coverage* listed S1's subjects; Mathematics
+  showed 3 of 8 outcomes taught, 1 of 8 practised and 0 assessed, Number Bases with books Available, recorded lessons
+  and exercises Partially covered, Working with Integers with books Partially covered and notes Requiring update and
+  its second outcome Missing, and the other topics Missing. Practicals were marked not applicable for Number Bases
+  with a reason (Kinds missing went from 35 to 34), project work for every topic of Mathematics, and practicals made
+  to apply again. On a phone the subjects, the matrix and both sheets fit the screen.
+
+## 12. Held, and why
 
 - Official topics and learning outcomes: no NCDC syllabus is held yet (§3).
 - UCE weightings, Activity of Integration frequency and project rules: no UNEB or NCDC assessment guidance is held.
@@ -888,10 +958,13 @@ whose *Scheme of Work* links open the Curriculum page, so schemes and lesson pla
   gives its data in words or a table typed as text.
 - An item a teacher shares straight with a class (the teacher pages' Library, being redesigned in other work) is
   not yet asked for its place on the curriculum; that form should ask for it as *Add to the Library* now does.
-- Copying an approved Maple-wide placement into *Curriculum review*'s mappings waits for phase 7's coverage matrix,
-  which will read both.
-- Curriculum coverage figures: the coverage matrix is built in phase 7 from real mappings; the reference's
-  percentages are illustrative and are not shown.
+- Copying an approved Maple-wide placement into *Curriculum review*'s mappings: the coverage matrix (7a) reads both
+  as they are, so nothing needs copying for coverage; a reviewer wanting one record still maps the item by hand.
+- Curriculum coverage percentages: the coverage matrix (7a) counts outcomes and resources from real reviews and
+  shows no percentage; the reference's percentages are illustrative and are not shown. School coverage, with a
+  school's own items and its teachers' class assignments, is 7e.
+- Recorded lessons in the coverage matrix are Maple-wide videos; a class's recorded live lessons belong to its school
+  and count in 7e.
 - Official timings for a scheme's weeks and §49's time allocations: no NCDC guidance on weeks or periods per topic
   is held, so weeks and periods are the school's own plan, and a scheme says it is not an official national scheme.
 - Schemes for teachers who teach on Maple without a school: a scheme belongs to a school's term, and Maple keeps no

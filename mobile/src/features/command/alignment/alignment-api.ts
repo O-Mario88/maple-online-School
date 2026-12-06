@@ -66,6 +66,8 @@ export function useAlignmentChanges(ref: ResourceRef) {
   const path = { kind: ref.kind, ref: ref.id };
   const settle = (review?: AlignmentReview) => {
     if (review) client.setQueryData([...KEY, 'review', ref.kind, ref.id], review);
+    // A review changes what counts towards the coverage matrix (7a).
+    void client.invalidateQueries({ queryKey: ['curriculum', 'coverage'] });
     return client.invalidateQueries({ queryKey: [...KEY, 'level'] });
   };
   const save = useMutation({

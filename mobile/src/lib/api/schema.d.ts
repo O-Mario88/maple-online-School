@@ -6897,6 +6897,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/coverage/classes/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's curriculum coverage, subject by subject (platform admins)
+         * @description For each subject the class takes: its topics, its learning outcomes and how many Maple teaches, practises and assesses, and its matrix cells by status (docs/curriculum-cbc.md, 7a). Outcomes are counted, never resources. Computed when asked from the curriculum and academic reviews and Maple's published activities and exercises.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's coverage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassCoverage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/coverage/classes/{class}/subjects/{subject}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's subject as a coverage matrix (platform admins)
+         * @description Every topic of the class and subject by kind of resource (books, notes, recorded lessons, exercises, assignments, past-paper questions, Activities of Integration, project work, practicals and assessment resources), each Available, Partially covered, Under review, Requires update, Draft, Missing or Not applicable, with each topic's learning outcomes and what covers them. Only Maple-wide resources that are published, not archived and reviewed count, each once per topic.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    class: number;
+                    subject: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subject's matrix */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SubjectCoverage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/coverage/exemptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a kind of resource not applicable (platform admins)
+         * @description To one topic, or to every topic of the class's subject when topic_id is left out, with the reason. The matrix then never reports that kind missing there.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CoverageExemptionInput"];
+                };
+            };
+            responses: {
+                /** @description The subject's matrix as it now stands */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SubjectCoverage"];
+                    };
+                };
+                /** @description An unknown kind */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description That kind is already marked not applicable there */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/coverage/exemptions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo a kind marked not applicable (platform admins) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subject's matrix as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SubjectCoverage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/alignment/levels/{level}/": {
         parameters: {
             query?: never;
@@ -16859,6 +17048,114 @@ export interface components {
             mappings: number;
             /** Format: date-time */
             reviewed_at: string | null;
+        };
+        /** @enum {string} */
+        CoverageKind: "books" | "notes" | "videos" | "exercises" | "assignments" | "paper_questions" | "integration" | "projects" | "practicals" | "assessments";
+        /** @enum {string} */
+        CoverageStatus: "available" | "partial" | "under_review" | "requires_update" | "draft" | "missing" | "not_applicable";
+        CoverageRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        CoverageCurriculum: {
+            /** Format: int64 */
+            id: number;
+            short_name: string;
+        };
+        ClassCoverage: {
+            class: components["schemas"]["CoverageRef"];
+            curriculum: components["schemas"]["CoverageCurriculum"];
+            kinds: components["schemas"]["CoverageKind"][];
+            subjects: components["schemas"]["SubjectCoverageSummary"][];
+        };
+        SubjectCoverageSummary: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            topics: number;
+            outcomes: number;
+            outcomes_with_resources: number;
+            outcomes_with_practice: number;
+            outcomes_assessed: number;
+            /** @description How many of its cells have each status */
+            cells: {
+                [key: string]: number;
+            };
+        };
+        SubjectCoverage: {
+            class: components["schemas"]["CoverageRef"];
+            subject: components["schemas"]["CoverageRef"];
+            curriculum: components["schemas"]["CoverageCurriculum"];
+            kinds: components["schemas"]["CoverageKind"][];
+            topics: components["schemas"]["TopicCoverage"][];
+            exemptions: components["schemas"]["CoverageExemption"][];
+        };
+        TopicCoverage: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Kinds that apply to the topic */
+            applicable: number;
+            /** @description Of those, how many are available */
+            available: number;
+            cells: components["schemas"]["CoverageCell"][];
+            outcomes: components["schemas"]["OutcomeCoverage"][];
+        };
+        CoverageCell: {
+            kind: components["schemas"]["CoverageKind"];
+            status: components["schemas"]["CoverageStatus"];
+            /** @description Resources that count, each once */
+            counted: number;
+            /** @description Resources waiting for review, needing update or in draft */
+            pending: number;
+            exemption: {
+                /** Format: int64 */
+                id: number;
+                reason: string;
+                whole_subject: boolean;
+            } | null;
+        };
+        OutcomeCoverage: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            description: string;
+            /** @description Counted books, notes, videos, assignments and assessment resources that teach it */
+            resources: number;
+            /** @description Counted exercises and past papers that practise it */
+            practice: number;
+            /** @description Counted activities that assess it */
+            assessments: number;
+            /** Format: int64 */
+            learners_with_evidence: number;
+            needs_review: boolean;
+            missing: boolean;
+        };
+        CoverageExemption: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["CoverageKind"];
+            /**
+             * Format: int64
+             * @description None: every topic of the subject
+             */
+            topic_id: number | null;
+            topic_name: string;
+            reason: string;
+            created_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CoverageExemptionInput: {
+            /** Format: int64 */
+            class_level_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /** Format: int64 */
+            topic_id?: number | null;
+            kind: components["schemas"]["CoverageKind"];
+            reason: string;
         };
         AlignmentLevelPage: {
             level: components["schemas"]["AlignmentLevel"];

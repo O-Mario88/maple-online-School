@@ -384,6 +384,17 @@ type CompetencyEvidence struct {
 	RecordedAt   pgtype.Timestamptz
 }
 
+type CoverageExemption struct {
+	ID           int64
+	ClassLevelID int64
+	SubjectID    int64
+	TopicID      pgtype.Int8
+	Kind         string
+	Reason       string
+	CreatedBy    pgtype.Int8
+	CreatedAt    pgtype.Timestamptz
+}
+
 type CurriculumClasslevel struct {
 	ID                     int64
 	Name                   string

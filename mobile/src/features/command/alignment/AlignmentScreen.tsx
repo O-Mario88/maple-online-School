@@ -1,6 +1,7 @@
 /**
  * Maple Command › Curriculum review (/command/alignment): how every catalogue resource and past paper in a
- * level stands against its curriculum version (docs/curriculum-cbc.md, phase 3). Platform admins only; the
+ * level stands against its curriculum version (docs/curriculum-cbc.md, phase 3), and, in the Coverage view, what
+ * those reviews add up to for each class, subject, topic and learning outcome (7a). Platform admins only; the
  * API refuses everyone else. Nothing is marked aligned, CBC or official until a reviewer says so here.
  */
 import { useState } from 'react';
@@ -12,9 +13,12 @@ import { STATUS_LABELS, STATUSES, reviewLevels, statusTone, summaryDetail, type 
 import { useProgramme } from '@/lib/curriculum/queries';
 
 import { useAlignmentLevel, type ResourceRef } from './alignment-api';
+import { CoverageView } from './CoverageView';
 import { ReviewSheet } from './ReviewSheet';
 
 const COUNTRY = 'UG';
+
+type ReviewView = 'resources' | 'coverage';
 
 export function AlignmentScreen() {
   const programme = useProgramme(COUNTRY);
@@ -24,6 +28,7 @@ export function AlignmentScreen() {
   const [status, setStatus] = useState<AlignmentStatus | null>(null);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<ResourceRef | null>(null);
+  const [view, setView] = useState<ReviewView>('resources');
   const list = useAlignmentLevel(level, status, page);
   const { wide } = useShell();
 
@@ -38,7 +43,7 @@ export function AlignmentScreen() {
       width="wide"
       eyebrow="Maple Command"
       title="Curriculum review"
-      subtitle="How each resource and past paper lines up with its level's curriculum. Nothing counts as aligned, CBC or official until a reviewer marks it here.">
+      subtitle="How each resource and past paper lines up with its level's curriculum, and what Maple covers for every topic and outcome. Nothing counts as aligned, CBC or official until a reviewer marks it here.">
       {programme.isPending ? <Loading label="Loading the curriculum" /> : null}
       {programme.isError ? <Banner tone="danger" title="Could not load the curriculum" body={programme.error.message} /> : null}
       {programme.data && levels.length === 0 ? (
@@ -52,8 +57,20 @@ export function AlignmentScreen() {
           onChange={(v) => pick({ level: Number(v) })}
         />
       ) : null}
-      {list.isError ? <Banner tone="danger" title="Could not load the review" body={list.error.message} /> : null}
-      {list.data ? (
+      {levels.length > 0 ? (
+        <Segmented
+          label="View"
+          options={[
+            { value: 'resources' as const, label: 'Resources' },
+            { value: 'coverage' as const, label: 'Coverage' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      ) : null}
+      {view === 'coverage' && level !== null ? <CoverageView key={level} programme={programme.data} level={level} /> : null}
+      {view === 'resources' && list.isError ? <Banner tone="danger" title="Could not load the review" body={list.error.message} /> : null}
+      {view !== 'resources' ? null : list.data ? (
         <View style={styles.stack}>
           <Body muted>
             {list.data.level.name} is reviewed against {list.data.level.curriculum.short_name}.
