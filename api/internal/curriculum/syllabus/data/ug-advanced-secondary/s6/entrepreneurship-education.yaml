@@ -1,0 +1,155 @@
+# S6 Entrepreneurship Education: the NCDC Advanced Secondary Curriculum Entrepreneurship Education Syllabus (2025),
+# Senior Six (planner p. 8, detailed syllabus pp. 30–44), imported as the official syllabus of Curriculum 2025
+# (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, 8 to 14, its terms and periods, 96 a
+# term and 288 for the year. The syllabus names no subtopics, so outcomes stand under their topic; each keeps its kinds
+# and printed page, and Insurance b's "(k, s, g)" is read as k, s and gs. The suggested activities and assessment
+# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple
+# writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Entrepreneurship Education
+source: ncdc-asc-entrepreneurship-2025
+
+topics:
+  - code: s6-ent-08
+    name: Small and Medium Enterprises (SMEs)
+    term: 1
+    periods: 46
+    pages: "30–31"
+    competency: The learner appreciates the importance of engaging in family business and recognizing gender partnership in the operation of a business for self and community development.
+    outcomes:
+      - {code: s6-ent-08-a, kinds: [u, gs, v], pages: "30", text: "Explore the role of small and medium enterprises; reasons for SMEs' high rate of failures in Uganda and solutions; and the need for sustainable growth."}
+      - {code: s6-ent-08-b, kinds: [u, gs, v], pages: "30", text: "Examine the importance of family businesses; challenges associated with family businesses and solutions to overcome the challenges associated with family businesses in Uganda."}
+      - {code: s6-ent-08-c, kinds: [u, gs, v], pages: "31", text: "Examine the factors that enhance gender partnership; barriers to women's participation in entrepreneurship and solutions to the barriers to women's participation in entrepreneurship."}
+    activities:
+      - Share out the study of small and medium enterprises, why so many fail in Uganda and how they can grow sustainably, and teach each other.
+      - Visit the community to find family-run businesses, why they matter, the problems they face and how these can be solved, and report back.
+      - Search and discuss what strengthens gender partnership in business and what holds women back from entrepreneurship.
+    assessment:
+      - Observe investigations and discussions for planning, teamwork and fluent reading.
+      - Comment on reports and presentations on SMEs, family business and gender partnership.
+    skills: [critical-thinking, communication, diversity]
+    values: [hard-work, justice, social-responsibility]
+    issues: [socio-economic, mixed-abilities]
+
+  - code: s6-ent-09
+    name: Insurance in Business
+    term: 1
+    periods: 30
+    pages: "32–33"
+    competency: The learner utilises insurance services to safeguard businesses against risks that may result in financial losses to ensure sustainability.
+    outcomes:
+      - {code: s6-ent-09-a, kinds: [k, u, gs, v], pages: "32", text: "Examine the concept of insurance including meaning; common terms used; types and classes of insurance and principles governing the operation of insurance in the community."}
+      - {code: s6-ent-09-b, kinds: [k, s, gs], pages: "32", text: "Analyse the importance of insurance; insurance documentation; steps followed when processing an insurance contract/policy; challenges faced by the insurance business and the solutions for sustainability."}
+    activities:
+      - Search and discuss what insurance is, its terms, kinds, classes and principles.
+      - Find out why businesses insure, the documents used, how a policy is processed and the challenges facing insurers in Uganda.
+      - Listen to an insurance expert and write a report from the talk.
+    assessment:
+      - Observe searches and the guest talk for attentive listening and relevant questions.
+      - Comment on learners' reports on insurance in business.
+    skills: [critical-thinking, communication, ict]
+    values: [honesty, integrity]
+    issues: [socio-economic]
+
+  - code: s6-ent-10
+    name: Capital Markets
+    term: 1
+    periods: 20
+    pages: "34–35"
+    competency: The learner applies knowledge of Capital Markets by exploiting capital-raising opportunities and undertaking investments for self and national development.
+    outcomes:
+      - {code: s6-ent-10-a, kinds: [k, u, gs], pages: "34", text: "Examine the role of Capital Markets: terms used; key players; and their laws and regulations in the economic development of Uganda."}
+      - {code: s6-ent-10-b, kinds: [k, u, gs], pages: "34", text: "Explore the process followed to access investment products in capital markets, utilise them for the benefit of self and society."}
+      - {code: s6-ent-10-c, kinds: [k, u, gs], pages: "35", text: "Utilise the different business financing opportunities in Uganda's securities exchange, process and benefits of listing a company and capital raising options for business growth within the Capital Markets of Uganda."}
+    activities:
+      - Read about capital markets or browse the Capital Markets Authority's website for their terms, players, laws and role in Uganda's economy.
+      - Discuss the investment products on Uganda's capital markets and how to access them.
+      - Read a case study on how companies raise money through the securities exchange and what listing involves.
+    assessment:
+      - Probe learners' reasoning about capital markets and investment products.
+      - Comment on reports on capital markets in Uganda.
+    skills: [critical-thinking, communication, ict]
+    values: [integrity, patriotism]
+    issues: [socio-economic]
+
+  - code: s6-ent-11
+    name: Human Resources in an Enterprise
+    term: 2
+    periods: 56
+    pages: "36–38"
+    competency: The learner applies human resource recruitment skills and motivation principles to enhance effective employee performance for the success of the enterprise.
+    outcomes:
+      - {code: s6-ent-11-a, kinds: [s, gs, v], pages: "36", text: "Explore the labour requirements and procedures followed when recruiting employees for an enterprise to increase productivity."}
+      - {code: s6-ent-11-b, kinds: [k, u, gs, v], pages: "37", text: "Evaluate the effectiveness of motivation strategies and remuneration for enhancing employee performance in an enterprise."}
+      - {code: s6-ent-11-c, kinds: [u, s, gs, v], pages: "38", text: "Design strategies for managing labour turnover in an enterprise."}
+    activities:
+      - Discuss human resource management, how a business decides what staff it needs and how it recruits them.
+      - Explore ways of paying and motivating workers, and read a case study on training employees.
+      - Study in the business community why workers leave, what it costs and how firms keep them.
+    assessment:
+      - Probe learners' reasoning on recruitment, motivation and pay.
+      - Comment on write-ups, essays and field reports.
+    skills: [critical-thinking, communication, cooperation]
+    values: [justice, hard-work, respect]
+    issues: [socio-economic, life-skills]
+
+  - code: s6-ent-12
+    name: Finance in an Enterprise
+    term: 2
+    periods: 40
+    pages: "39–40"
+    competency: The learner generates and interprets financial statements for the purpose of determining the profitability and financial position of an enterprise in order to make appropriate financial decisions for the benefit of self and the community.
+    outcomes:
+      - {code: s6-ent-12-a, kinds: [u, gs, v], pages: "39", text: "Estimate the financial requirements for a selected business and effectively manage the flow of funds in an enterprise."}
+      - {code: s6-ent-12-b, kinds: [s, gs, v], pages: "39", text: "Prepare and interpret financial statements in an enterprise."}
+    activities:
+      - Brainstorm what money a business needs and the controls that manage money coming in and going out, and prepare a cash flow statement from a case study.
+      - Use the school business club's records or another business's to prepare financial statements showing profit and financial position.
+      - Compute and interpret profitability, efficiency and liquidity ratios from a given set of statements.
+    assessment:
+      - Observe learners preparing statements for accurate numbers, sound reasoning and integrity.
+      - Display statements for a gallery walk and comment on their accuracy and interpretation.
+    skills: [mathematics, critical-thinking, communication]
+    values: [honesty, integrity, hard-work]
+    issues: [socio-economic]
+
+  - code: s6-ent-13
+    name: Taxation
+    term: 3
+    periods: 56
+    pages: "41–43"
+    competency: The learner complies with tax laws and guidelines in Uganda to become tax compliant and contribute to community and national development.
+    outcomes:
+      - {code: s6-ent-13-a, kinds: [k, s, gs, v], pages: "41", text: "Examine the role of taxation in the economic development of the country."}
+      - {code: s6-ent-13-b, kinds: [u, s, gs, v], pages: "42", text: "Comply with tax laws including factors influencing and factors limiting tax compliance in a country with reference to Uganda."}
+      - {code: s6-ent-13-c, kinds: [u, s, gs, v], pages: "43", text: "Demonstrate computation of different taxes paid in Uganda."}
+    activities:
+      - Brainstorm what taxation is and its terms, and debate its role in Uganda's development.
+      - Use Uganda Revenue Authority materials to discuss the canons of a good tax system, tax compliance and the effects of not complying.
+      - Calculate the taxes paid in Uganda, including taxes on international trade.
+    assessment:
+      - Check calculations for the right formulae, substitution and answers.
+      - Comment on write-ups and presentations on tax compliance.
+    skills: [mathematics, critical-thinking, communication]
+    values: [honesty, patriotism, integrity]
+    issues: [citizenship, socio-economic]
+
+  - code: s6-ent-14
+    name: Business Competition
+    term: 3
+    periods: 40
+    pages: "44"
+    competency: The learner manages and sustains a business in a competitive environment.
+    outcomes:
+      - {code: s6-ent-14-a, kinds: [u, gs, v], pages: "44", text: "Evaluate and manage business competition in an enterprise."}
+    activities:
+      - Discuss what business competition is and its kinds.
+      - Read about what a business should weigh when studying its competitors, how to keep a competitive advantage and how competition affects business.
+    assessment:
+      - Observe discussions for teamwork, fluent reading and respect for others.
+      - Comment on learners' work on competition.
+    skills: [critical-thinking, communication, cooperation]
+    values: [honesty, hard-work, respect]
+    issues: [socio-economic]

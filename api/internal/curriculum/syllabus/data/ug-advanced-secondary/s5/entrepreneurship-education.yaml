@@ -1,0 +1,165 @@
+# S5 Entrepreneurship Education: the NCDC Advanced Secondary Curriculum Entrepreneurship Education Syllabus (2025),
+# Senior Five (planner p. 8, detailed syllabus pp. 10–29), imported as the official syllabus of Curriculum 2025
+# (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms and
+# periods, 96 a term and 288 for the year. The syllabus names no subtopics, so outcomes stand under their topic; each
+# keeps its kinds and printed page. Social Entrepreneurship letters its outcomes a, b and a again; Maple keeps them in
+# order as a, b and c. Where an outcome prints a list inside it (i), ii), iii)) the list is joined into its sentence, and
+# two slips are mended: "characteristics potential customers" in Marketing a reads "characteristics of potential
+# customers", and Production d, broken across the columns, reads as one sentence. The suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
+# Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Entrepreneurship Education
+source: ncdc-asc-entrepreneurship-2025
+
+topics:
+  - code: s5-ent-01
+    name: Introduction to Entrepreneurship Education
+    term: 1
+    periods: 56
+    pages: "10–12"
+    competency: The learner appreciates the role of entrepreneurship through the application of entrepreneurial skills and building a unique personal brand for the benefit of self and society.
+    outcomes:
+      - {code: s5-ent-01-a, kinds: [u, gs, v], pages: "10", text: "Examine the role of entrepreneurship in economic development reflecting on the benefits and challenges of self-employment and paid employment in Uganda."}
+      - {code: s5-ent-01-b, kinds: [s, gs, v], pages: "11", text: "Demonstrate entrepreneurial skills used in business operations."}
+      - {code: s5-ent-01-c, kinds: [s, gs, v], pages: "11", text: "Create a unique personal brand; the importance of developing a personal brand; guidelines on personal branding for a selected business."}
+    activities:
+      - Brainstorm what entrepreneurship is and how entrepreneurs have driven Uganda's economic development, using real examples.
+      - Read a case study on self-employment and paid employment and debate which to choose.
+      - Search and discuss the skills entrepreneurs use and how each helps a business.
+      - Explore what personal branding is and why it matters, then develop a personal brand for a chosen business and display it.
+    assessment:
+      - Observe brainstorms and debates for logical reasoning, confidence and honesty.
+      - Ask probing questions about self-employment and entrepreneurial skills, and comment on case-study answers, essays and brands.
+    skills: [critical-thinking, communication, creativity]
+    values: [hard-work, honesty, integrity]
+    issues: [socio-economic, life-skills]
+
+  - code: s5-ent-02
+    name: The Entrepreneurial Environment
+    term: 1
+    periods: 40
+    pages: "13–14"
+    competency: The learner analyses the political, economic, social, demographic, and global environment to undertake opportunities, and manage and sustain an enterprise for self and community benefit.
+    outcomes:
+      - {code: s5-ent-02-a, kinds: [k, u, gs, v], pages: "13", text: "Examine the factors that influence different types; characteristics of entrepreneurial environments and organisations supporting Entrepreneurship in Uganda."}
+    activities:
+      - Use textbook extracts and ICT to discuss the kinds and features of entrepreneurial environments and the organisations that support entrepreneurs in Uganda.
+      - Visit a nearby business community to find out the social, economic, political and demographic factors that affect starting, growing and sustaining a business, and report back.
+    assessment:
+      - Observe the visit and discussion for questioning, cooperation and accurate recording.
+      - Comment on learners' reports on the business environment.
+    skills: [critical-thinking, communication, ict]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic, citizenship]
+
+  - code: s5-ent-03
+    name: Business Ideas and Opportunities
+    term: 2
+    periods: 20
+    pages: "15"
+    competency: The learner scans the environment, generates ideas, and selects viable business opportunities for self and community benefit.
+    outcomes:
+      - {code: s5-ent-03-a, kinds: [s, gs, v], pages: "15", text: "Generate and evaluate business ideas from different sources."}
+      - {code: s5-ent-03-b, kinds: [s, gs, v], pages: "15", text: "Evaluate and select a profitable business opportunity."}
+    activities:
+      - Generate business ideas from the community, the media and learners' own interests, and weigh them against set factors.
+      - Search and discuss the kinds of business opportunity and what makes one good, then choose a profitable one and report on the choice.
+    assessment:
+      - Ask learners why they generated and rejected particular ideas.
+      - Comment on field reports and the case made for the chosen opportunity.
+    skills: [critical-thinking, creativity, communication]
+    values: [hard-work, creativity]
+    issues: [socio-economic]
+
+  - code: s5-ent-04
+    name: Business Planning
+    term: 2
+    periods: 30
+    pages: "16–17"
+    competency: The learner follows the correct steps of preparing a business plan, and designs a workable business plan for the benefit of self and society.
+    outcomes:
+      - {code: s5-ent-04-a, kinds: [k, s, gs, v], pages: "16", text: "Examine the rationale for writing a business plan, the steps followed when preparing a business plan, and the challenges for its implementation."}
+      - {code: s5-ent-04-b, kinds: [k, s, gs, v], pages: "17", text: "Analyse the structure of a business plan."}
+      - {code: s5-ent-04-c, kinds: [s, gs, v], pages: "17", text: "Prepare a workable business plan for a selected business."}
+    activities:
+      - Discuss why businesses write plans, the steps in preparing one and what gets in the way of carrying it out.
+      - Compare the structure of several business plans found online.
+      - Write a business plan for a chosen business and present it for peer critique.
+    assessment:
+      - Ask probing questions on the parts of a business plan.
+      - Assess each business plan for completeness, realism and clear presentation.
+    skills: [critical-thinking, communication, mathematics]
+    values: [hard-work, integrity]
+    issues: [socio-economic]
+
+  - code: s5-ent-05
+    name: Production in an Enterprise
+    term: 2
+    periods: 46
+    pages: "18–22"
+    competency: The learner produces quality products by using appropriate inputs and technology to minimise production costs and satisfy customer needs in the community.
+    outcomes:
+      - {code: s5-ent-05-a, kinds: [u, s, gs, v], pages: "18", text: "Examine the production process of a selected product and the factors affecting production decisions in a business."}
+      - {code: s5-ent-05-b, kinds: [s, gs, v], pages: "19", text: "Design and use relevant documents for purchasing business inputs and apply appropriate tools for inventory management in business."}
+      - {code: s5-ent-05-c, kinds: [u, gs, v], pages: "20", text: "Examine the appropriate technology including the concept of technology, types of technology, characteristics of appropriate technology, and factors that influence the choice of technology in business to be used by an enterprise."}
+      - {code: s5-ent-05-d, kinds: [s, gs, v], pages: "20", text: "Examine quality management strategies including mechanisms for controlling business assets and ways of ensuring the production of quality products in a selected business."}
+      - {code: s5-ent-05-e, kinds: [s, gs, v], pages: "21", text: "Apply effective time management skills in business covering the indicators of poor time management in business, advantages of good time management and disadvantages/costs of poor time management, and ways of ensuring effective time management in business."}
+      - {code: s5-ent-05-f, kinds: [s, gs, v], pages: "22", text: "Estimate production costs for the requirements of producing a given product and suggest measures to minimise them in an enterprise."}
+      - {code: s5-ent-05-g, kinds: [s, gs, v], pages: "22", text: "Produce a quality product, use appropriate packaging material and design an appropriate label for an enterprise."}
+    activities:
+      - Visit a local manufacturer or read about production to trace how a product is made and what shapes production decisions.
+      - Visit a trading centre or the school canteen to record and design purchasing documents and inventory tools.
+      - Discuss how to choose machinery, equipment and technology, how to protect business assets and keep quality, and role-play good and poor time management.
+      - Cost the inputs for a product, prepare a production budget, then make, package and label the product.
+    assessment:
+      - Observe visits, role-plays and production for teamwork, numeracy and care for the environment.
+      - Check purchasing documents, budgets and finished products, and give feedback.
+    skills: [critical-thinking, creativity, mathematics]
+    values: [hard-work, integrity, honesty]
+    issues: [environment, socio-economic]
+
+  - code: s5-ent-06
+    name: Marketing in an Enterprise
+    term: 3
+    periods: 50
+    pages: "23–26"
+    competency: The learner demonstrates proficiency in marketing products to customers by conducting thorough market research and utilising effective promotional strategies to maintain competitiveness in business.
+    outcomes:
+      - {code: s5-ent-06-a, kinds: [k, u, gs, v], pages: "23", text: "Explore the components of a marketing mix; characteristics of potential customers; market segmentation and creative selling process in an enterprise."}
+      - {code: s5-ent-06-b, kinds: [u, s, gs, v], pages: "24", text: "Evaluate various sales promotion methods; types of advertising media and factors influencing the choice of the most effective medium of advertising used by the business community."}
+      - {code: s5-ent-06-c, kinds: [s, gs, v], pages: "25", text: "Evaluate and select the most appropriate distribution channel considering the factors considered when selecting the appropriate distribution channel for selected business products."}
+      - {code: s5-ent-06-d, kinds: [s, gs, v], pages: "25", text: "Develop a market survey tool and conduct market research to establish the customers of a selected product."}
+    activities:
+      - Discuss the target market, the marketing mix, market segmentation and creative selling.
+      - Study in the business community how firms promote sales, advertise and distribute their goods, and design an advert for a gallery walk.
+      - Design a questionnaire or interview guide and use it to research the customers of a chosen product.
+    assessment:
+      - Observe field studies for teamwork and clear explanation.
+      - Check reports, adverts and research tools for clarity, relevance and depth.
+    skills: [critical-thinking, communication, creativity]
+    values: [hard-work, honesty]
+    issues: [socio-economic]
+
+  - code: s5-ent-07
+    name: Social Entrepreneurship
+    term: 3
+    periods: 46
+    pages: "27–29"
+    competency: The learner identifies social challenges within the community and develops innovative, sustainable enterprises that address these challenges, contributing to community development and environmental conservation.
+    outcomes:
+      - {code: s5-ent-07-a, kinds: [u, gs, v], pages: "27", text: "Evaluate the characteristics; types and importance of social entrepreneurship; the steps followed to become a social entrepreneur; the negative (PEDVU) and positive (CHEWS) opportunities in the community."}
+      - {code: s5-ent-07-b, kinds: [u, s, gs, v], pages: "28", text: "Evaluate the social enterprise plan; theory of change; the opportunity; the innovation; management and operations and sustainability in the community."}
+      - {code: s5-ent-07-c, kinds: [u, gs, v], pages: "29", text: "Investigate the threats businesses have on the natural environment and the strategies taken to manage these environmental threats in the community."}
+    activities:
+      - Read about social entrepreneurship and identify negative (PEDVU) and positive (CHEWS) opportunities in the community.
+      - Pick a social problem in the community and role-play a social enterprise that solves it, using the parts of a social enterprise plan.
+      - Visit a nearby community to find how businesses harm the natural environment and what they do about it.
+    assessment:
+      - Ask probing questions on opportunities and the parts of a social enterprise plan.
+      - Assess role-plays and field reports for workable, fair solutions.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [social-responsibility, justice, creativity]
+    issues: [environment, socio-economic]

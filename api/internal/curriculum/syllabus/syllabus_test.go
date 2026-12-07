@@ -140,8 +140,10 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 		{"s6/economics", "Economics", "ncdc-asc-economics-2025", []string{"06", "07", "08", "09", "10", "11"}, 288, []int{1, 1, 2, 2, 3, 3}},
 		{"s5/christian-religious-education", "Christian Religious Education", "ncdc-asc-cre-2025", []string{"01", "02", "03", "04", "05", "06", "07"}, 288, []int{1, 1, 2, 2, 2, 3, 3}},
 		{"s6/christian-religious-education", "Christian Religious Education", "ncdc-asc-cre-2025", []string{"08", "09", "10", "11", "12", "13", "14", "15", "16", "17"}, 288, []int{1, 1, 1, 2, 2, 2, 2, 3, 3, 3}},
+		{"s5/entrepreneurship-education", "Entrepreneurship Education", "ncdc-asc-entrepreneurship-2025", []string{"01", "02", "03", "04", "05", "06", "07"}, 288, []int{1, 1, 2, 2, 2, 3, 3}},
+		{"s6/entrepreneurship-education", "Entrepreneurship Education", "ncdc-asc-entrepreneurship-2025", []string{"08", "09", "10", "11", "12", "13", "14"}, 288, []int{1, 1, 1, 2, 2, 3, 3}},
 	}
-	noSubtopics := map[string]bool{"Economics": true} // its planner and detailed syllabus name no subtopics
+	noSubtopics := map[string]bool{"Economics": true, "Entrepreneurship Education": true} // their planners and detailed syllabuses name no subtopics
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {
 			f, err := Load("data/ug-advanced-secondary/" + c.file + ".yaml")

@@ -135,7 +135,7 @@ func TestImportPlacesLowerSecondarySyllabusesOnTheOfficialFramework(t *testing.T
 func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 	for _, c := range []struct {
 		subject, file, code, source string
-		topics, outcomes, placed    int // placed: outcomes under a subtopic; Economics prints none
+		topics, outcomes, placed    int // placed: outcomes under a subtopic; Economics and Entrepreneurship print none
 	}{
 		{"Biology", "biology", "bio", "ncdc-asc-biology-2025", 9, 30, 30},
 		{"Chemistry", "chemistry", "che", "ncdc-asc-chemistry-2025", 13, 71, 71},
@@ -144,6 +144,7 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 		{"Clothing and Textile", "clothing-and-textiles", "cat", "ncdc-asc-clothing-textile-2025", 9, 30, 30},
 		{"Economics", "economics", "eco", "ncdc-asc-economics-2025", 11, 52, 0},
 		{"Christian Religious Education", "christian-religious-education", "cre", "ncdc-asc-cre-2025", 17, 68, 68},
+		{"Entrepreneurship Education", "entrepreneurship-education", "ent", "ncdc-asc-entrepreneurship-2025", 14, 40, 0},
 	} {
 		t.Run(c.subject, func(t *testing.T) {
 			w := testkit.New(t)
