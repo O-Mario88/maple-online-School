@@ -98,6 +98,9 @@ Primary follows Lower Secondary at primary level.
 | NR8 | Lower Secondary syllabuses, learning outcomes | A few outcomes print no kind, an unclosed or broken one, or a kind the syllabus does not define for outcomes: Biology 1.3.2 g and 10.2 e print none, 1.5 c prints "(a)", 4.1 b prints "(s", 5.1 e prints "(u, v/a)" and 11.2 d prints "(u, a)"; Chemistry 16 e prints none, 12 b prints "(u, g s)" and 12 c prints "(u, v/a)". Chemistry 1.2 also skips the letter d, and its 2.1 e repeats 2.1 b word for word. Physics prints values and attitudes as "v/a" throughout; its S1 1 a closes its kinds twice, its S1 Heat Transfer is headed "Topic 4" in sixth place, its S2 topic 1 letters its outcomes a to d twice with d printed twice, and its S3 Sound Waves prints one outcome with no letter. General Science restarts its lettering for each part of most topics (up to seven runs in a topic) and names two of the parts (S1 Measurement and Density); its S1 10 a prints empty brackets, S2 1 d and S4 5 a print no kind, S2 4 a prints "(k,)", and S3 3 h and i are printed twice, the first i with "(u, )". History and Political Education prints each kind in its own brackets, often prints "a" beside other kinds, and prints 53 of its 193 outcomes with no kind; it letters S3 Local Government Systems' third outcome a again, names sub-topics in five topics (S1 Local and External Trade Contacts, S2 World Wars, S4 Pan-Africanism, the Liberation of South Africa, and Peace and Conflict Resolution), dates the Uganda crisis 1967 in S3 7 a and b and 1966 in c, and prints an outcome-like line among S4 2.1's activities. Nutrition and Food Technology also prints "a" beside other kinds, prints S4 Nutrition and the Life Cycle a with no kind and S2 Lipids b's kinds as "(u.s)"; it leaves S1 Introduction's seventh outcome unlettered, restarts S1 Kitchen Equipment and Planning's lettering for kitchen planning, prints a stray "planning a kitchen (u, s)" after S1 Safety in the Home e, prints S2 Processing and Preservation of Fruits' g before f, and heads its seventh topic "Topic 6" under Nutrients where the planner says Value Addition. Technology and Design prints S1 Health, Safety, Security and Environment d and S4 Maintenance and Repair of Simple Machines b with no kind and S3 Building Drawing b's kinds as "(k, u. s)", and letters S2 Engineering Materials' two outcomes d and e. Art and Design prints S1 Multimedia: Collage a, S2 Introduction to Painting a, S2 Ancient Roman Art d, S3 Relief Sculpture a and S3 Drawing from Landscape a with no kind, S1 Ancient Egyptian Art c with no kind and a stray "(k, u,)" after d, S2 The Graphic Art Language d's kinds unclosed and "a" in both S1 Basketry topics; it letters S1 Basketry II d to f, S3 Study of the Human Figure d and e and S4 Making and Presenting a Portfolio c and d, and heads S1 Exploring Space, Line and Shape Drawing and Painting where the planner says Art Theory. Arabic prints S1 School Compound g with no kind, its d as "(g.s)", values and attitudes as "v/a" or "v,a", and S4 Transport h and k with their kinds closed twice; its S4 Transport headings name the theme Transport and Communication where the planner says Transport. Physical Education prints S2's fifth and sixth topics as 11.1 and 11.2 and S3's twelfth as 22.1; it omits the theme from six headings (S3 Badminton and Intermediate Hockey, Cricket and Basketball; S4 Swimming Techniques, Variation in Aerobics Sessions and Lifesaving Techniques in Swimming) and the periods from S2 Factors in Performance of Physical Activities, whose c breaks off after "recognize"; it prints S3 PE and Sports at National and International Level b and the three S4 Practical Assessment outcomes with no kind, and S3 Intermediate Badminton e's kinds on the next line. Agriculture prints S2 Legume and Oil Seed Growing's heading (2.2B) at the foot of its page, below its own competency and outcomes; it skips the letters c and l in S2 Beverage Production and o in Fruit Crop Production; it prints a stray "to" before Beverage Production i and only "(a, v)" after a stray comma for Domestic Animal Rearing g; it heads S3 Pasture "Management or Conservation" where the planner and its competency mean both; and it prints S3 Livestock Feed Making c and S4 Milk Products a as lists of parts, each part with its own kinds. | Maple tags an outcome with no usable kind by its verb, reads an unclosed or broken kind as printed and reads a (attitudes, which the syllabus groups with values as v/a) as v. It keeps the printed letters where one is skipped and keeps a repeated outcome once; where letters repeat it letters the outcomes on in printed order, and a lone unlettered outcome is lettered a; an unlettered outcome among lettered ones takes the letter they skip, and a stray fragment is dropped. A misnumbered topic keeps its place, and parts the syllabus names become subtopics. Where a heading's theme differs from the planner's, the planner's is kept. Where a syllabus gives a date two ways, Maple keeps the right one throughout (the 1966 crisis), and a line printed among the activities stays an activity. A heading that omits its theme or periods takes the planner's; an outcome that breaks off is completed with the one word it needs ("recognize them"), and one that names its kinds in its own words ("understanding, knowledge and skills") is tagged by them. A heading printed below its own competency and outcomes heads them; an outcome printed as parts with their own kinds stays one outcome, its parts listed and its kinds joined; a stray word is dropped, and an outcome whose kinds lose one after a stray comma is tagged by its verb as well (u for "understand"). Each file's header names what it changes. |
 | NR9 | Lower Secondary syllabuses, periods and terms | A topic's heading can give other periods, or another term, than the class's programme planner. Physics: S2 Magnets and Magnetic Fields 8 (planner 10), S3 Refraction, Dispersion and Colour 16 (18), S4 Introduction to Current Electricity 18 (14), Electromagnetic Effects 12 (16), Electric Energy Distribution and Consumption 24 (28) and Atomic Models 16 (20), whose heading also says Term 1 where the planner says Term 2. History and Political Education's planner prints a year's total its topics do not add up to: S2 108 (the topics, which the headings repeat, add up to 106) and S4 114 (116). Its S4 Pan-Africanism runs from Term 1 into Term 2 (2.4 IGAD). Nutrition and Food Technology's S3 planner gives Stocks, Soups, Sauces and Gravy 1 period where its heading gives 14, the figure the planner's own total of 144 needs; its S4 planner lists Table Setting and Food Service (12) and Consolidation of Skills (20) as two topics, which the syllabus prints as one topic of 32 periods. Art and Design's S1 planner prints a total of 72 though its topics add up to 76, and five S3 headings differ from its planner: Pottery 12 (planner 14, named Pottery (slabbing)), Techniques in Fabric Decoration 12 (14), Study of the Human Figure 10 (12), Drawing from Landscape 12 (14, named Perspective) and Carving 14 (12). Arabic's planner runs each class's topics across the terms in blocks, and every topic heading prints 18 periods: in S1 and S2 the blocks agree, but in S3 they give 26, 26, 26 and 34 (112, though the planner prints 108) and in S4 26, 26, 26 and 18 (96, the planner's total, before the examination); S2 My Family, S3 Marketing a Product and S4 Travelling Abroad begin a term before their headings say. Physical Education's S4 planner splits Practical Assessment's 20 periods into Aesthetics 6, Athletics 6 and Games 8, which the syllabus prints as one topic. | Maple keeps the planner's periods and term, so each class's year adds up as the syllabus plans it; where the planner's own total disagrees with its topics, Maple keeps each topic's periods and the year is their sum. A topic that runs into the next term is placed in the term it begins. A planner misprint its own total contradicts is read from the heading, and where the planner splits a topic the syllabus prints as one, Maple keeps the printed topic with the planner's parts as its subtopics. Each file's header names the headings that differ. |
 | NR10 | Lower Secondary syllabuses, the school's choice | Physical Education leaves part of the year to the school: S3 teaches two of six games in Term 1 (Basketball, Rugby, Hockey, Cricket, Badminton, Table Tennis), Aerobics or Swimming in Term 2 and two of the six at the intermediate level in Term 3, and S4 Aerobics or Swimming in Term 1 and again in Term 2. Agriculture leaves the school Root and Stem Tuber Growing or Legume and Oil Seed Growing in S2 Term 1, Pasture Management and Conservation or Hydroponics Farming in S3 Term 2 and Value Addition to Vegetables or to Fruits in S4 Term 3; within S2 Domestic Animal Rearing it rears one of poultry, fish, rabbits or goats, and within Perennial Crop Production it grows one of beverage crops, fruit or agroforestry, each printed with its own outcomes. Each option has the full periods of the planner's line it fills. | Each option is a topic of its own, kept with its group's name and how many of the group a school teaches (migration 00076); the options of a group are taught in the same term for the same periods, and a class's year counts each group once for each topic it picks. A topic whose subtopics the school picks one of marks them optional, and each optional subtopic's outcomes keep its own printed page. The learner's topic page and subject list, Curriculum review's Coverage view and a scheme of work's topic list say "School's choice" and name the options; Maple covers every option, and a new scheme of work leaves a group's topics out for its author to add the ones the school teaches. Projects draw only on topics every school teaches. Which option a school picked is not recorded yet. |
+| NR11 | Advanced Assessment Framework, Tables 3–4 | The framework works the five performance levels out for items of five and six bases only: the score range divided by five, rounded to a whole interval (3.6 to 4), each level one interval from the minimum up. | Maple applies the same rule to any number of bases, and to a construct's combined bases: the interval is the range divided by five, rounded to the nearest whole; Elementary starts at the minimum, each level takes one interval and Exceptional takes the rest up to the maximum. This gives Tables 3 and 4 exactly. An item has two to eight bases, so every level can be reached. |
+| NR12 | Advanced Secondary assessment guidelines, constructs | A guideline can name a construct two ways: Biology's third construct is "Analysis of animal systems and behaviours…" in its linkage table (p. 4) and "Organismal systems and homeostasis" in its paper structure (p. 38). A topic can also belong to two constructs (Biology's Coordination, Inheritance and Evolution, and Growth in Plants and Development in Insects). | Maple names each construct as the guideline's linkage table does and keeps the other name as a note. A topic keeps every construct the table gives it; each Activity of Integration on it assesses one of them, the one its outcomes belong to in the guideline's table of constructs. |
+| NR13 | General Paper, 2025 syllabus | The file has almost no text layer (7,519 characters for 38 pages). | It is read with on-device OCR, as the nine files in section 2 were, before its import. |
 
 ## 5. Phases
 
@@ -109,7 +112,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N2. Source library | Every held document becomes a source of its level with its kind (framework, syllabus, assessment framework, assessment guidelines, sample items, prototype, teacher's guide, guideline). The Advanced Secondary Curriculum 2025 becomes a draft version of its level with its subject constructs and papers (Table 1). P4 Mathematics joins the Primary sources. The Curriculum page lists what is held and what is awaited. | Built |
 | N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | Built: all twelve, Biology, Chemistry, Physics, General Science, History and Political Education, ICT, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic, Physical Education and Agriculture, with the topics a school chooses held as NR10 sets out |
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Built: N4a the score grid, N4b Project Work standards and N4c Maple's own items; all 368 Lower Secondary Activities of Integration carry a grid and all 96 projects a driving question and a presenting milestone (section 10) |
-| N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Planned |
+| N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | In progress: planned in section 11; N5a next |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
 | N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned |
@@ -450,3 +453,93 @@ material), the steps, the output, the minutes and the outcomes assessed. N4a add
   a grid takes no scores.
 - The total is the sum, out of 10, and is shown beside Maple's levels, never in place of them.
 - A driving question longer than 300 characters is refused; none at all is allowed, and the standards panel says so.
+
+## 11. N5: what this change builds
+
+N5 brings the Advanced Secondary Curriculum (2025) into the catalogue and its assessment into the builders, Marking
+and the progress pages teachers, learners and parents already use. It comes in five parts, each shipped on its own:
+N5a imports the ten syllabuses held, N5b their assessment constructs, N5c scores an S5–S6 Activity of Integration by
+bases of assessment, N5d gives the construct levels and the subject grade, and N5e writes Maple's own S5–S6 items.
+
+### What the documents set
+
+- **The ten 2025 syllabuses** (Agriculture, Biology, Chemistry, Clothing and Textiles, CRE, Economics,
+  Entrepreneurship Education, Food and Nutrition, Geography, General Paper) follow the Lower Secondary layout: a
+  programme planner across S5 and S6 by term (topics numbered on through both years, their subtopics and periods),
+  then each topic's competency and learning outcomes tagged k, u, s, gs and v/a, with suggested learning activities
+  and a sample assessment strategy (Biology pp. 8–10). They print no sample Activities of Integration. Their opening
+  pages list the generic skills, cross-cutting issues and values every Advanced Secondary subject develops (Biology
+  pp. 3–4) and encourage projects (p. 5), which the framework does not assess.
+- **The Assessment Framework (2026)** sets an Activity of Integration at the end of every topic, scenario-based and
+  drawing on earlier topics, replacing school tests; its scores are reported to parents and never count towards
+  UNEB grading (p. 3). It scores an item on an analytic rubric whose bases of assessment score 4 to 1 (Table 2,
+  pp. 12–14: interpreting the task; generating ideas, connecting them and presenting them coherently; making an
+  informed judgement), turns the score into one of five performance levels (Tables 3–4, NR2, NR3, NR11), combines a
+  construct's items by their bases (p. 16), gives each level a weight from 5 to 1 (Table 5) and the subject a grade
+  A–E from the average weight (Table 6, p. 18), with a descriptor for each construct beside it.
+- **The ten subject guidelines (2026)** held (Agriculture, Biology, Chemistry, Clothing and Textile, CRE, Economics,
+  Food and Nutrition, ICT, Literature, Principal Mathematics) give each subject's assessment objectives, the topics
+  each construct draws on (their section 1.2), a table of constructs with outcomes and indicators of mastery, the
+  papers, sample items with rubrics customised from Table 2, and descriptors of each performance level per construct.
+  Entrepreneurship Education, Geography and General Paper have syllabuses but no guidelines; Literature, Principal
+  Mathematics and Subsidiary ICT have guidelines but no syllabuses.
+
+### N5a: the syllabuses
+
+- **Curriculum 2025 becomes the active Advanced Secondary curriculum** with its first subject. It gains its
+  framework elements (generic skills, cross-cutting issues and values, from the syllabuses' opening pages).
+  Subjects whose syllabus is not held have no S5–S6 topics, as today, and the Curriculum page lists them as
+  awaited.
+- **A syllabus set `ug-advanced-secondary`**, read by the existing import: `s5/<subject>.yaml` and
+  `s6/<subject>.yaml`, each topic keeping the planner's number, term and periods, its subtopics and its outcomes
+  with their pages, as N3 did (NR8 and NR9 apply). Files carry no Activity of Integration yet (N5e).
+- **Order:** the seven subjects with guidelines first (Biology, Chemistry, Agriculture, Food and Nutrition, Clothing
+  and Textiles, Economics, CRE), then Entrepreneurship Education, Geography and General Paper (NR13). One subject per
+  commit.
+
+### N5b: assessment constructs
+
+- **Constructs** are stored for each subject whose guideline is held (ten subjects): the number, the name (NR12),
+  the description, the assessment objective and the guideline's pages, as many as Table 1 counts for the subject.
+  Each imported topic is linked to the constructs the guideline's section 1.2 gives it.
+- **Where they show:** the Curriculum page's end-of-cycle assessment names each subject's constructs and their
+  topics; the learner's topic page, a scheme of work's topic list and Curriculum review's Coverage view name a topic's
+  construct. Entrepreneurship Education, Geography and General Paper show their construct count from Table 1 and
+  "Constructs awaiting the subject's assessment guidelines".
+
+### N5c: the S5–S6 Activity of Integration
+
+- **The bases grid.** An S5–S6 Activity of Integration is scored on bases of assessment instead of the Lower
+  Secondary grid: two to eight bases, each saying in the teacher's words what scores 4, 3, 2 and 1 for this task.
+  The builder's rubric card starts it from Table 2's five bases in Maple's words, and the activity names the
+  construct it assesses (one of its topic's, NR12).
+- **Marking** asks for each basis's score, shows the total between its minimum (the number of bases) and maximum
+  (four times that) and the performance level (NR11).
+- **The learner** sees the bases before starting and the scores, total and level in the feedback. The rubric's note
+  says the score is a school Activity of Integration, reported to parents, and does not count towards UNEB.
+
+### N5d: construct levels and the subject grade
+
+- For each construct, the learner's assessed S5–S6 Activities of Integration are combined: their scores added and
+  their bases counted, giving the construct's performance level and weight (Table 5). Once every construct has one,
+  the subject's average weight gives the grade A–E (Table 6). Each construct shows its level's descriptor, written in
+  Maple's words from the guideline's descriptors with their pages.
+- They appear on the existing learner progress page, the parent's report and the teacher's class progress, always
+  labelled as the school's record from Activities of Integration, never as a UNEB result or prediction.
+
+### N5e: Maple's own S5–S6 items
+
+- Each imported topic gains an Activity of Integration in Maple's words on the bases grid, following the guidelines'
+  sample items: a real situation with any data the learner needs, tasks that bring the topic together with earlier
+  ones, and four to six bases. One subject per commit, and a test holds every Advanced Secondary file to the format,
+  as N4c's does.
+
+### Checks
+
+- Every imported topic has its term, periods and outcomes with pages, and each class's year adds up as its planner
+  does.
+- A subject's constructs match Table 1's count, and every topic of a subject with a guideline belongs to at least
+  one of them.
+- A bases grid needs two to eight bases with all four descriptions; marking needs every basis scored 1 to 4.
+- The levels for five and six bases reproduce Tables 3 and 4; the grade for weights 3, 2 and 5 is C (p. 18).
+- No screen shows a school score, level or grade as a UNEB result.
