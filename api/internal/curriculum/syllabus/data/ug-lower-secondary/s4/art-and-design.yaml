@@ -50,6 +50,20 @@ topics:
       issues: [life-skills]
       objective: Draws expressive figures from observation.
       teacher_notes: Ask each model's permission to display the work.
+      grid:
+        relevance:
+          three: "The portrait honours a community worker's role and dignity."
+          two: "Draws a portrait without the worker's role."
+          one: "Draws without the display."
+        accuracy:
+          three: "The pose sketches, measured drawing, tone, two media and expression are correct."
+          two: "Mostly correct; proportions slip."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The work moves from sketches to the final portrait."
+          two: "Mostly ordered; a stage is missing."
+          one: "Stages are not connected."
+        excellence: "Captures the worker's character so others recognise them."
       criteria:
         - name: Uses elements and principles
           outcome: s4-art-01-a
@@ -103,6 +117,20 @@ topics:
       issues: [socio-economic]
       objective: Designs and prints an original fabric.
       teacher_notes: Paper stencils work where screen film is not available.
+      grid:
+        relevance:
+          three: "The fabric suits culture day and draws from the region's crafts and plants."
+          two: "Prints a fabric not drawn from the region."
+          one: "Prints without culture day."
+        accuracy:
+          three: "The environment's influence, motif, repeat, registration and finish are correct."
+          two: "Mostly correct; registration slips."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The design sheet leads to the printed length."
+          two: "Mostly linked; the repeat changed."
+          one: "Sheet and fabric do not match."
+        excellence: "Works out how much fabric the school needs and its cost."
       criteria:
         - name: Uses the environment
           outcome: s4-art-02-a
@@ -161,6 +189,20 @@ topics:
       issues: [life-skills]
       objective: Interprets a text through illustration.
       teacher_notes: Any short local story will do.
+      grid:
+        relevance:
+          three: "The illustrations bring three moments of the folk tale to life for children."
+          two: "Illustrates moments that do not carry the story."
+          one: "Illustrates without the tale."
+        accuracy:
+          three: "How illustration supports text, the consistent style and two media are correct."
+          two: "Mostly correct; style varies."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The three illustrations tell the story in order."
+          two: "Mostly ordered; one is weaker."
+          one: "Illustrations are inconsistent."
+        excellence: "Shows the tale's Ugandan setting in clothing and landscape."
       criteria:
         - name: Understands illustration
           outcome: s4-art-03-a
@@ -214,6 +256,20 @@ topics:
       issues: [citizenship]
       objective: Compares East African art across time.
       teacher_notes: A visit to a gallery may replace the pictures.
+      grid:
+        relevance:
+          three: "The display compares an older and a contemporary work for school visitors."
+          two: "Describes both but compares them thinly."
+          one: "Describes one work only."
+        accuracy:
+          three: "The movements and styles, the interpretations and the link to today's society are correct."
+          two: "Mostly correct; a style or date is wrong."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The two panels mirror each other so the comparison is clear."
+          two: "Mostly clear; panels are uneven."
+          one: "The display is disorganised."
+        excellence: "Explains what changed in society between the two works."
       criteria:
         - name: Describes movements and styles
           outcome: s4-art-04-a
@@ -274,6 +330,20 @@ topics:
       issues: [health, environment]
       objective: Makes batik safely and responsibly.
       teacher_notes: Supervise hot wax at all times.
+      grid:
+        relevance:
+          three: "The hanging shows healthy families for the waiting room, made safely."
+          two: "Makes a hanging on another theme."
+          one: "Makes batik without the hanging."
+        accuracy:
+          three: "The wax and dye tests, the use of colour, line and balance, and the safety and disposal rules are correct."
+          two: "Mostly correct; wax lines crack."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The process note follows the making in order."
+          two: "Mostly ordered; tests are not used."
+          one: "The note is disorganised."
+        excellence: "Chooses colours that calm patients in the waiting room."
       criteria:
         - name: Experiments with media
           outcome: s4-art-05-a
@@ -332,6 +402,20 @@ topics:
       issues: [life-skills]
       objective: Paints and evaluates a figurative composition.
       teacher_notes: Large paper may replace canvas.
+      grid:
+        relevance:
+          three: "The painting captures the market's people and mood for the hotel."
+          two: "Paints the market but not its mood."
+          one: "Paints an unrelated subject."
+        accuracy:
+          three: "The composition, focus, colour and perspective and the evaluation are correct."
+          two: "Mostly correct; focus is weak."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The evaluation compares the painting with the master clearly."
+          two: "Mostly linked; the comparison is thin."
+          one: "Painting and evaluation are not linked."
+        excellence: "Leads the viewer's eye through the market to the centre of focus."
       criteria:
         - name: Paints the composition
           outcome: s4-art-06-a
@@ -384,6 +468,20 @@ topics:
       issues: [life-skills]
       objective: Designs a publication to a brief.
       teacher_notes: The chosen design can be printed.
+      grid:
+        relevance:
+          three: "The cover and contents page suit the year's issue."
+          two: "Designs a cover without the contents page."
+          one: "Designs without the magazine."
+        accuracy:
+          three: "The three ideas, the size, lettering and illustration are correct."
+          two: "Mostly correct; text is hard to read."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The presentation explains the layout choices clearly."
+          two: "Mostly clear; choices lack reasons."
+          one: "Design and explanation are not linked."
+        excellence: "Makes the cover reflect the year's main events."
       criteria:
         - name: Generates and plans ideas
           outcome: s4-art-07-a
@@ -437,6 +535,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: Evaluates Ugandan contemporary art and its contribution.
       teacher_notes: Learners may record the script.
+      grid:
+        relevance:
+          three: "The script explains why the artist's work matters to Uganda."
+          two: "Describes the work but not why it matters."
+          one: "Describes art without the artist."
+        accuracy:
+          three: "The elements and principles, interpretation, evaluation and contribution to development are correct."
+          two: "Mostly correct; one judgement is unsupported."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The script flows for listeners."
+          two: "Mostly ordered; reads as notes."
+          one: "Points are not written as a script."
+        excellence: "Points listeners to careers in art that the artist's path shows."
       criteria:
         - name: Describes elements and effects
           outcome: s4-art-08-a
@@ -495,6 +607,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Makes a product from waste fabric.
       teacher_notes: Hand stitching is enough.
+      grid:
+        relevance:
+          three: "The bag shows the tailor that offcuts can become products."
+          two: "Makes a bag that would not sell."
+          one: "Sews without the tailor's offcuts."
+        accuracy:
+          three: "Appliqué and patchwork are rightly explained, and the cutting, stitching and finish are correct."
+          two: "Mostly correct; seams are uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The bag follows its plan."
+          two: "Mostly matches; the plan changed."
+          one: "Plan and bag do not match."
+        excellence: "Prices the bag and estimates how many the offcuts could make."
       criteria:
         - name: Explores the techniques
           outcome: s4-art-09-a
@@ -547,6 +673,20 @@ topics:
       issues: [life-skills]
       objective: Composes pictures deliberately.
       teacher_notes: Rearrange the still life for each picture.
+      grid:
+        relevance:
+          three: "The three pictures suit the calendar, each with a different composition."
+          two: "Makes pictures with the same composition."
+          one: "Makes pictures without the calendar."
+        accuracy:
+          three: "The three guidelines, their diagrams and the pictures' constructions are correct."
+          two: "Mostly correct; one construction is unclear."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "Each picture is paired with its diagram."
+          two: "Mostly paired; one diagram is missing."
+          one: "Pictures and diagrams are not linked."
+        excellence: "Matches each picture's subject to a month or season."
       criteria:
         - name: Understands construction
           outcome: s4-art-10-a
@@ -599,6 +739,20 @@ topics:
       issues: [socio-economic, health]
       objective: Decorates fabric by tie and dye.
       teacher_notes: Use gloves and dispose of dye safely.
+      grid:
+        relevance:
+          three: "The T-shirts match the drama club's colours for the festival."
+          two: "Dyes shirts in the wrong colours."
+          one: "Dyes without the club's order."
+        accuracy:
+          three: "The process, tying, dyeing, finishing and comparison with the plan are correct."
+          two: "Mostly correct; colours bleed."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The result is compared honestly with the plan."
+          two: "Mostly compared; differences unexplained."
+          one: "No comparison is made."
+        excellence: "Makes the shirts match so the club looks like one team."
       criteria:
         - name: Understands the process
           outcome: s4-art-11-a
@@ -651,6 +805,20 @@ topics:
       issues: [life-skills]
       objective: Presents a professional portfolio.
       teacher_notes: This prepares learners for the S4 project and further study.
+      grid:
+        relevance:
+          three: "The portfolio meets what an art school asks for."
+          two: "Assembles work but without a statement."
+          one: "Collects work without the application."
+        accuracy:
+          three: "What schools look for, the selection, mounting, photography and statement are correct."
+          two: "Mostly correct; mounting is uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The portfolio is ordered with a cover and contents."
+          two: "Mostly ordered; pieces are out of place."
+          one: "The portfolio is disorganised."
+        excellence: "Shows growth across the four years in the choice of works."
       criteria:
         - name: Understands the portfolio's purpose
           outcome: s4-art-12-c
@@ -668,6 +836,7 @@ topics:
 projects:
   - code: s4-art-project-1
     title: A textile enterprise
+    driving_question: "Could a class textile enterprise keep local textile skills alive and earn money?"
     type: entrepreneurship
     problem: Imported fabrics are expensive and local textile skills are fading. Set up a class textile enterprise that designs, makes and sells a range of printed, batik, tie and dye and patchwork products.
     background: Textile decoration can create jobs and keep local design alive.
@@ -761,6 +930,7 @@ projects:
 
   - code: s4-art-project-2
     title: The S4 exhibition and portfolio
+    driving_question: "How can an exhibition show what each learner can do at the end of Lower Secondary?"
     type: creative_arts
     problem: At the end of Lower Secondary each learner needs to show what they can do. Curate an exhibition of the class's figure work, paintings, illustrations and publications, with a catalogue on Ugandan art today, and present personal portfolios.
     background: Exhibitions and portfolios open doors to further study and careers in art.

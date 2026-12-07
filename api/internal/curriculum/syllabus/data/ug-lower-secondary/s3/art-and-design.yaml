@@ -56,6 +56,20 @@ topics:
       issues: [citizenship]
       objective: Expresses the cultural environment in an artwork.
       teacher_notes: Value personal expression over technical polish.
+      grid:
+        relevance:
+          three: "The work expresses a community tradition for culture day."
+          two: "Shows a tradition but expresses little."
+          one: "Makes art unrelated to culture day."
+        accuracy:
+          three: "The sketches, the media trial and the use of form, colour, balance and movement are correct."
+          two: "Mostly correct; one element is weak."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The statement explains how the work expresses the occasion."
+          two: "Mostly linked; the statement is thin."
+          one: "Work and statement are not linked."
+        excellence: "Shows the tradition's meaning, not only how it looks."
       criteria:
         - name: Uses elements and principles
           outcome: s3-art-01-a
@@ -115,6 +129,20 @@ topics:
       issues: [socio-economic]
       objective: Designs and analyses a brand symbol.
       teacher_notes: Discourage copying existing logos.
+      grid:
+        relevance:
+          three: "The logo shows trust and growth for the savings group."
+          two: "Makes a logo but the message is unclear."
+          one: "Makes a logo unrelated to the group."
+        accuracy:
+          three: "The qualities of a symbol, the monochrome and two-colour versions and the analysis are correct."
+          two: "Mostly correct; the logo fails in one version."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The development sheet shows how the idea grew into the logo."
+          two: "Mostly ordered; steps are missing."
+          one: "The sheet is disorganised."
+        excellence: "Tests the logo at passbook size and banner size."
       criteria:
         - name: Explains symbol design
           outcome: s3-art-02-a
@@ -173,6 +201,20 @@ topics:
       issues: [citizenship]
       objective: Designs an effective poster.
       teacher_notes: Check readability from across the room.
+      grid:
+        relevance:
+          three: "The poster gives date, place and events in a few seconds."
+          two: "Gives the facts but takes long to read."
+          one: "Makes a poster unrelated to sports day."
+        accuracy:
+          three: "Effective posters are rightly explained, and imagery, text and colours are handled well."
+          two: "Mostly correct; too many colours."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The final poster shows the changes made from feedback."
+          two: "Mostly improved; feedback ignored in places."
+          one: "No improvement from feedback."
+        excellence: "Gives a classmate feedback that helps their poster improve."
       criteria:
         - name: Explains poster design
           outcome: s3-art-03-a
@@ -226,6 +268,20 @@ topics:
       issues: [environment]
       objective: Builds a functional pot by slabbing.
       teacher_notes: Dry slowly under plastic to prevent cracks.
+      grid:
+        relevance:
+          three: "The planter suits the garden club and can stand outside."
+          two: "Makes a planter that is weak or the wrong shape."
+          one: "Builds slabs without the planter."
+        accuracy:
+          three: "The slab steps, slip and coil joints and the decoration are correct."
+          two: "Mostly correct; joints crack."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The planter follows its measured sketch."
+          two: "Mostly matches; sizes changed."
+          one: "Sketch and planter do not match."
+        excellence: "Adds drainage so the herbs grow well."
       criteria:
         - name: Follows the ceramic process
           outcome: s3-art-04-a
@@ -286,6 +342,20 @@ topics:
       issues: [health, socio-economic]
       objective: Decorates fabric to a saleable standard, safely.
       teacher_notes: Use cold-water dyes where hot wax is unsafe.
+      grid:
+        relevance:
+          three: "The cover suits the hotel and uses local plant or animal motifs."
+          two: "Decorates a cover not to a sellable standard."
+          one: "Decorates without the hotel's order."
+        accuracy:
+          three: "The comparison, motif, technique and safety rules are correct."
+          two: "Mostly correct; the decoration is uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The design sheet leads from motif to cover."
+          two: "Mostly linked; steps are missing."
+          one: "Sheet and cover do not match."
+        excellence: "Prices the cover for the hotel."
       criteria:
         - name: Adapts traditions
           outcome: s3-art-05-a
@@ -344,6 +414,20 @@ topics:
       issues: [life-skills]
       objective: Draws the human figure in proportion.
       teacher_notes: Keep poses short and models clothed.
+      grid:
+        relevance:
+          three: "The drawings show children walking, sitting and playing for the story book."
+          two: "Draws figures but not the poses needed."
+          one: "Draws figures unrelated to the book."
+        accuracy:
+          three: "The proportions, three poses, tone, clothing and media trial are correct."
+          two: "Mostly correct; proportions slip in one pose."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The drawings share one style suited to the book."
+          two: "Mostly consistent; styles differ."
+          one: "Drawings are inconsistent."
+        excellence: "Gives the figures character that young readers will enjoy."
       criteria:
         - name: Understands body form
           outcome: s3-art-06-d
@@ -396,6 +480,20 @@ topics:
       issues: [socio-economic, health]
       objective: Designs and makes product packaging to a brief.
       teacher_notes: Any local product may replace honey.
+      grid:
+        relevance:
+          three: "The label and box make the honey stand out and inform buyers."
+          two: "Designs a label without the facts buyers need."
+          one: "Designs packaging unrelated to the honey."
+        accuracy:
+          three: "The required label facts, attractiveness, box net and prototype fit are correct."
+          two: "Mostly correct; the box does not fit."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "Sketches lead to a prototype that matches them."
+          two: "Mostly matches; the prototype differs."
+          one: "Sketches and prototype do not match."
+        excellence: "Keeps the packaging cheap enough for the group to use."
       criteria:
         - name: Understands packaging design
           outcome: s3-art-07-a
@@ -449,6 +547,20 @@ topics:
       issues: [citizenship]
       objective: Models a relief panel.
       teacher_notes: Panels can join into one large relief.
+      grid:
+        relevance:
+          three: "The panel shows moments from the school's history for the anniversary."
+          two: "Shows a scene not from the school's history."
+          one: "Models without the anniversary."
+        accuracy:
+          three: "The three kinds of relief and the modelled depth are correct."
+          two: "Mostly correct; depth is flat."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The panel follows its sketch."
+          two: "Mostly matches; the scene changed."
+          one: "Sketch and panel do not match."
+        excellence: "Uses depth to make the most important moment stand out."
       criteria:
         - name: Explains relief sculpture
           outcome: s3-art-08-a
@@ -501,6 +613,20 @@ topics:
       issues: [environment]
       objective: Creates depth using perspective.
       teacher_notes: Mark the eye level before learners begin.
+      grid:
+        relevance:
+          three: "The drawings show the street for the council's display."
+          two: "Draws a street but not the main street."
+          one: "Draws without the council's display."
+        accuracy:
+          three: "Linear and aerial perspective are rightly explained and used."
+          two: "Mostly correct; vanishing lines drift."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The drawing and painting work together as one view."
+          two: "Mostly linked; the two do not match."
+          one: "Parts are not connected."
+        excellence: "Suggests in the drawing how the street could grow."
       criteria:
         - name: Understands perspective
           outcome: s3-art-09-a
@@ -553,6 +679,20 @@ topics:
       issues: [health]
       objective: Carves a relief safely.
       teacher_notes: Demonstrate safe cutting away from the body.
+      grid:
+        relevance:
+          three: "The plaque suits a teacher's office door."
+          two: "Carves a plaque that is hard to read."
+          one: "Carves without the plaque."
+        accuracy:
+          three: "Carving and modelling are rightly compared, and the transfer, carving and textures are correct and safe."
+          two: "Mostly correct; letters are uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The process note follows the carving in order."
+          two: "Mostly ordered; steps are missing."
+          one: "The note is disorganised."
+        excellence: "Finishes the plaque so it lasts on a door."
       criteria:
         - name: Explains carving
           outcome: s3-art-10-a
@@ -606,6 +746,20 @@ topics:
       issues: [citizenship]
       objective: Explains and evaluates Renaissance art.
       teacher_notes: Keep talks to two minutes each.
+      grid:
+        relevance:
+          three: "The study and talk introduce parents to the Renaissance."
+          two: "Makes a study but the talk is thin."
+          one: "Describes art without the gallery talk."
+        accuracy:
+          three: "Renaissance society and science, chiaroscuro or sfumato, and the master's work are correct."
+          two: "Mostly correct; the technique is weak."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The talk notes lead the parents from context to works."
+          two: "Mostly ordered; notes are thin."
+          one: "Notes are disorganised."
+        excellence: "Links a Renaissance idea to something parents see in Uganda."
       criteria:
         - name: Explains the context
           outcome: s3-art-11-a
@@ -665,6 +819,20 @@ topics:
       issues: [citizenship]
       objective: Interprets African art in its society.
       teacher_notes: Encourage respectful language about sacred objects.
+      grid:
+        relevance:
+          three: "The labels explain the masks to young visitors."
+          two: "Writes labels too hard for young visitors."
+          one: "Describes masks without the exhibition."
+        accuracy:
+          three: "The elements and principles, the masks' purposes and meanings and the societies are correct."
+          two: "Mostly correct; one meaning is wrong."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "Each label is short and paired with its sketch."
+          two: "Mostly clear; labels are long."
+          one: "Labels and sketches do not match."
+        excellence: "Writes respectfully about the masks' sacred meanings."
       criteria:
         - name: Identifies elements and principles
           outcome: s3-art-12-a
@@ -688,6 +856,7 @@ topics:
 projects:
   - code: s3-art-project-1
     title: A brand for a local business
+    driving_question: "How can good design help a small local business win customers?"
     type: entrepreneurship
     problem: Many small local businesses have no logo, packaging or posters and lose customers to bigger brands. Work with a local business to design its brand identity, packaging and a launch poster.
     background: A clear brand, honest packaging and good posters help small businesses grow.
@@ -763,6 +932,7 @@ projects:
 
   - code: s3-art-project-2
     title: Art of our people
+    driving_question: "What does the art of our people say about our society, beside art from elsewhere?"
     type: creative_arts
     problem: Young people know more about art from abroad than about their own. Create an exhibition that sets the class's own works about the local culture beside studies of African and Renaissance art, showing what each says about its society.
     background: Art from every society reflects its beliefs, technology and way of life.

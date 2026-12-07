@@ -54,6 +54,20 @@ topics:
       issues: [environment, citizenship]
       objective: Explains and records the value of art in the environment.
       teacher_notes: Accept photographs where learners cannot sketch on site.
+      grid:
+        relevance:
+          three: "The page shows visitors the school's surroundings and the community's crafts."
+          two: "Shows the compound or the crafts, not both."
+          one: "Sketches without the visitors' guide."
+        accuracy:
+          three: "Art and design are rightly explained, the sketches show nature's influence and the craft's heritage is correct."
+          two: "Mostly correct; one example does not fit."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "Sketches and notes are arranged as a guide page."
+          two: "Mostly clear; notes and sketches do not match."
+          one: "The page is disorganised."
+        excellence: "Includes a craftsperson's own words about their work."
       criteria:
         - name: Explains art and design
           outcome: s1-art-01-a
@@ -111,6 +125,20 @@ topics:
       issues: [socio-economic]
       objective: Uses and analyses the basic elements of art.
       teacher_notes: Focus on the elements rather than drawing skill.
+      grid:
+        relevance:
+          three: "The drawing captures the market's busy spaces and shapes for the exhibition."
+          two: "Draws the market but line, shape and space are not used deliberately."
+          one: "Draws without the market."
+        accuracy:
+          three: "Line, shape and space are used with control, and the two artworks are rightly described."
+          two: "Mostly correct; one element is weakly handled."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The study explains how the drawing's choices create its effect."
+          two: "Mostly linked; choices are listed, not explained."
+          one: "Drawing and study are not linked."
+        excellence: "Uses line to show the market's movement and noise."
       criteria:
         - name: Creates with the elements
           outcome: s1-art-02-a
@@ -163,6 +191,20 @@ topics:
       issues: [environment]
       objective: Uses natural resources creatively and responsibly.
       teacher_notes: Check that no protected plants are used.
+      grid:
+        relevance:
+          three: "The drawing is made with materials from nature, keeping the project going."
+          two: "Draws but with few natural materials."
+          one: "Draws with bought materials only."
+        accuracy:
+          three: "The materials are prepared well, the drawing handles them with control and the plants are not harmed."
+          two: "Mostly correct; one material is poorly prepared."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The note explains making and disposal clearly."
+          two: "Mostly clear; disposal is missing."
+          one: "The note is disorganised."
+        excellence: "Finds a natural material that gives an effect a pencil cannot."
       criteria:
         - name: Uses natural resources creatively
           outcome: s1-art-03-a
@@ -215,6 +257,20 @@ topics:
       issues: [life-skills]
       objective: Designs lettering to carry a message.
       teacher_notes: Encourage original lettering rather than copying.
+      grid:
+        relevance:
+          three: "The lettering suits the canteen and reads from a distance."
+          two: "Letters the board but it is hard to read from afar."
+          one: "Designs lettering unrelated to the canteen."
+        accuracy:
+          three: "The design steps, the words, the style and the constructed lettering are correct and even."
+          two: "Mostly correct; spacing is uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The notes explain the choices in the order a designer works."
+          two: "Mostly ordered; notes are thin."
+          one: "Notes and design are not linked."
+        excellence: "Tests the lettering at a distance and adjusts it."
       criteria:
         - name: Explains the design process
           outcome: s1-art-04-a
@@ -272,6 +328,20 @@ topics:
       issues: [environment]
       objective: Uses collage to communicate a theme.
       teacher_notes: Use only clean, safe waste.
+      grid:
+        relevance:
+          three: "The collage carries the club's clean-compound message from school waste."
+          two: "Makes a collage but the message is unclear."
+          one: "Makes a collage unrelated to the club."
+        accuracy:
+          three: "Collage and mixed media are rightly explained, and the materials are cut, arranged and fixed well."
+          two: "Mostly correct; pieces are loose."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The composition follows the sketch and the statement explains it."
+          two: "Mostly linked; the statement is thin."
+          one: "Collage and statement are not linked."
+        excellence: "Uses the waste's own colours and textures to strengthen the message."
       criteria:
         - name: Uses mixed media vocabulary
           outcome: s1-art-05-a
@@ -325,6 +395,20 @@ topics:
       issues: [socio-economic]
       objective: Designs and prints a fabric pattern.
       teacher_notes: Supervise cutting tools.
+      grid:
+        relevance:
+          three: "The sample shows the guest house a cloth with a local plant pattern."
+          two: "Prints a pattern not drawn from local plants."
+          one: "Prints without the table cloth."
+        accuracy:
+          three: "Printmaking is rightly explained, and both techniques give a clean, even repeat."
+          two: "Mostly correct; the repeat drifts."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The process record follows each step with sketches."
+          two: "Mostly ordered; steps are missing."
+          one: "The record is incomplete."
+        excellence: "Shows how the pattern would join across a full cloth."
       criteria:
         - name: Explains the concepts
           outcome: s1-art-06-a
@@ -382,6 +466,20 @@ topics:
       issues: [socio-economic, health]
       objective: Uses clay to make a functional pot.
       teacher_notes: Pots may be small; firing is not required.
+      grid:
+        relevance:
+          three: "The pot can keep the classroom's water cool."
+          two: "Makes a pot that leaks or is too small."
+          one: "Forms clay without making the pot."
+        accuracy:
+          three: "Why clay cools water is right, the clay is prepared well and the coils are joined and smoothed."
+          two: "Mostly correct; coils separate in places."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The pot follows its design sketch."
+          two: "Mostly matches; the form changed without reason."
+          one: "Pot and sketch do not match."
+        excellence: "Decorates the pot with a pattern from local tradition."
       criteria:
         - name: Uses natural resources creatively
           outcome: s1-art-07-a
@@ -435,6 +533,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Makes a functional, decorative basket responsibly.
       teacher_notes: The basket may be finished over several lessons.
+      grid:
+        relevance:
+          three: "The basket suits the craft shop and its materials spare the wetland."
+          two: "Makes a basket but ignores the wetland."
+          one: "Makes a basket unrelated to the shop."
+        accuracy:
+          three: "The environment's influence, responsible collection and the coiling are correct."
+          two: "Mostly correct; the coil is uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The notes and basket show the plan being followed."
+          two: "Mostly linked; the plan is thin."
+          one: "Notes and basket are not linked."
+        excellence: "Explains the meaning of the traditional pattern to tourists."
       criteria:
         - name: Makes a basket
           outcome: s1-art-08-a
@@ -494,6 +606,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Makes and prices a basket for sale.
       teacher_notes: Soak stems before weaving.
+      grid:
+        relevance:
+          three: "The basket and price help the women's group stock its stall."
+          two: "Makes a basket but no price."
+          one: "Makes a basket unrelated to the stall."
+        accuracy:
+          three: "The material choice, the environment's influence and the weaving are correct."
+          two: "Mostly correct; the weave is loose."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The price follows from the materials and time used."
+          two: "Mostly linked; the price is a guess."
+          one: "Notes, price and basket are not linked."
+        excellence: "Compares the price with baskets in the market."
       criteria:
         - name: Makes a basket
           outcome: s1-art-09-d
@@ -552,6 +678,20 @@ topics:
       issues: [citizenship]
       objective: Explains and compares prehistoric art.
       teacher_notes: A visit to a rock art site may replace the pictures.
+      grid:
+        relevance:
+          three: "The panel compares Nyero with Europe's caves for the museum corner."
+          two: "Shows both sites but compares them thinly."
+          one: "Shows one site only."
+        accuracy:
+          three: "The timeline, styles and the copies in earth colours are correct."
+          two: "Mostly correct; a date or style is wrong."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The panel sets the copies, timeline and comparison side by side."
+          two: "Mostly clear; parts are crowded."
+          one: "The panel is disorganised."
+        excellence: "Explains what the paintings may have meant to the people who made them."
       criteria:
         - name: Explains the development of styles
           outcome: s1-art-10-a
@@ -607,6 +747,20 @@ topics:
       issues: [citizenship]
       objective: Explains ancient Egyptian art in its context.
       teacher_notes: Keep the language simple for the primary pupils.
+      grid:
+        relevance:
+          three: "The chart explains Egyptian art in terms primary pupils understand."
+          two: "Explains the art but too hard for pupils."
+          one: "Describes Egypt without the chart."
+        accuracy:
+          three: "The features, the copied painting's elements and principles, beliefs and the pyramids are correct."
+          two: "Mostly correct; one feature is wrong."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The chart is laid out for pupils, with the copy at its centre."
+          two: "Mostly clear; text is crowded."
+          one: "The chart is disorganised."
+        excellence: "Adds a simple activity that lets pupils try an Egyptian convention."
       criteria:
         - name: Describes Egyptian art
           outcome: s1-art-11-a
@@ -636,6 +790,7 @@ topics:
 projects:
   - code: s1-art-project-1
     title: A craft exhibition from local materials
+    driving_question: "How can an exhibition help young people value the crafts made from local materials?"
     type: creative_arts
     problem: Local craftspeople lack a place to show their work, and young people know little about the crafts. Hold a school exhibition of baskets, pots, collages and printed fabrics made from local materials, with labels that explain them.
     background: Crafts from the natural environment carry culture, earn income and can be made responsibly.
@@ -723,6 +878,7 @@ projects:
 
   - code: s1-art-project-2
     title: An illustrated art history timeline
+    driving_question: "How can an illustrated timeline help learners picture art history?"
     type: creative_arts
     problem: Learners find art history hard to picture. Make an illustrated timeline for the art room, from rock art to ancient Egypt, with lettered titles and drawings that use the elements of art.
     background: Drawing, lettering and research together make history visible and memorable.

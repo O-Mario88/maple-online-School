@@ -52,6 +52,20 @@ topics:
       issues: [life-skills]
       objective: Uses and analyses texture, tone and value.
       teacher_notes: Light the still life from one side so the tones are clear.
+      grid:
+        relevance:
+          three: "The still life shows younger learners how tone and texture make objects real."
+          two: "Draws objects but tone or texture is weak."
+          one: "Draws without the still life."
+        accuracy:
+          three: "The value scale, the tones, texture and the analysis of the master are correct."
+          two: "Mostly correct; the tonal range is narrow."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The analysis compares the drawing with the master clearly."
+          two: "Mostly linked; the comparison is thin."
+          one: "Drawing and analysis are not linked."
+        excellence: "Shows reflected light or a cast shadow convincingly."
       criteria:
         - name: Experiments with texture, tone and value
           outcome: s2-art-01-a
@@ -107,6 +121,20 @@ topics:
       issues: [health]
       objective: Designs a poster that communicates clearly.
       teacher_notes: Display the best posters where they are needed.
+      grid:
+        relevance:
+          three: "The poster reminds everyone to wash hands, readable at a glance."
+          two: "Makes a poster that takes long to read."
+          one: "Makes a poster on another message."
+        accuracy:
+          three: "How posters communicate, the two techniques, lettering and the evaluation are correct."
+          two: "Mostly correct; lettering is uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The evaluation explains why the chosen illustration is stronger."
+          two: "Mostly linked; the choice lacks a reason."
+          one: "Poster and evaluation are not linked."
+        excellence: "Places the poster where people will see it at the right moment."
       criteria:
         - name: Explains graphic communication
           outcome: s2-art-02-a
@@ -171,6 +199,20 @@ topics:
       issues: [environment]
       objective: Designs and makes a mosaic from local materials.
       teacher_notes: Supervise the handling of broken tiles.
+      grid:
+        relevance:
+          three: "The mosaic shows the badge and uses discarded materials."
+          two: "Makes a mosaic but with bought materials."
+          one: "Makes a mosaic unrelated to the badge."
+        accuracy:
+          three: "How mosaics are made, the colour plan, joints and finish are correct."
+          two: "Mostly correct; joints are uneven."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The section follows the design and colour plan."
+          two: "Mostly matches; colours drift."
+          one: "Design and mosaic do not match."
+        excellence: "Plans how the whole entrance mosaic could be made by many learners."
       criteria:
         - name: Explains mosaic techniques
           outcome: s2-art-03-a
@@ -223,6 +265,20 @@ topics:
       issues: [socio-economic]
       objective: Prints a repeatable design.
       teacher_notes: Supervise cutting.
+      grid:
+        relevance:
+          three: "The cards can be printed many times for the fundraiser."
+          two: "Prints cards but they do not match."
+          one: "Prints without the fundraiser."
+        accuracy:
+          three: "The stages, the block cutting and the clean, even prints are correct."
+          two: "Mostly correct; prints are patchy."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The set matches, and the block shows the design clearly."
+          two: "Mostly matching; some cards differ."
+          one: "The set is uneven."
+        excellence: "Prices the cards so the club makes a profit."
       criteria:
         - name: Explains printmaking
           outcome: s2-art-04-a
@@ -277,6 +333,20 @@ topics:
       issues: [citizenship]
       objective: Models and analyses a sculpture in the round.
       teacher_notes: Keep work damp between lessons.
+      grid:
+        relevance:
+          three: "The sculpture shows a person at work for the community display."
+          two: "Models a figure but not at work."
+          one: "Models without the display."
+        accuracy:
+          three: "The two approaches, the sketches, form, balance, texture and the analysis are correct."
+          two: "Mostly correct; the figure is unbalanced."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The sculpture works from every side, following the sketches."
+          two: "Mostly matches; one side is unfinished."
+          one: "Sketches and sculpture do not match."
+        excellence: "Captures the effort or rhythm of the work in the pose."
       criteria:
         - name: Explores approaches
           outcome: s2-art-05-a
@@ -338,6 +408,20 @@ topics:
       issues: [socio-economic, citizenship]
       objective: Prepares and prices art for the public responsibly.
       teacher_notes: Learners' own works may stand in for the artist's.
+      grid:
+        relevance:
+          three: "Prepares the artist's works for the market and advises on selling fairly."
+          two: "Prepares the works but the advice is thin."
+          one: "Describes selling without the artist."
+        accuracy:
+          three: "The mounting, labels, prices, opportunities and copyright advice are correct."
+          two: "Mostly correct; the copyright advice is unclear."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The works and advice note are neat and in order."
+          two: "Mostly neat; labels are uneven."
+          one: "Work is untidy."
+        excellence: "Shows the artist how to set prices that cover costs and time."
       criteria:
         - name: Prepares works for the public
           outcome: s2-art-06-a
@@ -397,6 +481,20 @@ topics:
       issues: [environment]
       objective: Paints a composition using colour theory.
       teacher_notes: Primary colours plus white are enough.
+      grid:
+        relevance:
+          three: "The painting brightens the dining hall with the local landscape."
+          two: "Paints a landscape without warm and cool colours."
+          one: "Paints an unrelated subject."
+        accuracy:
+          three: "The colour wheel, the colour choices and the mixed tones are correct."
+          two: "Mostly correct; mixing is muddy."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The painting follows its sketch and plan."
+          two: "Mostly matches; the composition changed."
+          one: "Plan and painting do not match."
+        excellence: "Uses colour to give the landscape depth."
       criteria:
         - name: Understands colour theory
           outcome: s2-art-07-a
@@ -456,6 +554,20 @@ topics:
       issues: [citizenship]
       objective: Explains Greek art and its influence.
       teacher_notes: A walk to see local columns may replace the photographs.
+      grid:
+        relevance:
+          three: "The guide explains the Greek columns in town for the tour guide."
+          two: "Draws the orders but not the local buildings."
+          one: "Describes Greece without the town."
+        accuracy:
+          three: "Greek society, the three orders and the art form's values are correct."
+          two: "Mostly correct; one order is misidentified."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The guide page links each drawing to a building."
+          two: "Mostly linked; a building is missing."
+          one: "Drawings and text are not linked."
+        excellence: "Notes where a local building mixes the orders, and why."
       criteria:
         - name: Explains Greece's development
           outcome: s2-art-08-a
@@ -511,6 +623,20 @@ topics:
       issues: [citizenship]
       objective: Explains Roman art and its legacy.
       teacher_notes: Any local building with arches will do.
+      grid:
+        relevance:
+          three: "The leaflet explains the church's Roman features to visitors."
+          two: "Describes Rome but not the church."
+          one: "Describes buildings without Rome."
+        accuracy:
+          three: "Roman civilisation, the matched features, the art form and its influence are correct."
+          two: "Mostly correct; one feature is wrongly matched."
+          one: "The technique is poorly handled or the facts are wrong."
+        coherence:
+          three: "The leaflet leads visitors from the sketches to the explanation."
+          two: "Mostly clear; text is crowded."
+          one: "The leaflet is disorganised."
+        excellence: "Shows how the Roman arch lets the church span a wide space."
       criteria:
         - name: Describes Roman civilisation
           outcome: s2-art-09-a
@@ -540,6 +666,7 @@ topics:
 projects:
   - code: s2-art-project-1
     title: An art market day
+    driving_question: "How can learners show and sell the art they make?"
     type: entrepreneurship
     problem: Learners make good art but have no way to show or sell it. Plan and run an art market day where the class sells prints, mosaics, sculptures and paintings it has made, priced and presented properly.
     background: Artists earn a living by making, presenting and pricing work fairly and legally.
@@ -627,6 +754,7 @@ projects:
 
   - code: s2-art-project-2
     title: Ancient art in modern Uganda
+    driving_question: "Where does ancient Greek and Roman art appear in the buildings around us?"
     type: research
     problem: Many buildings and objects around us borrow from ancient Greek and Roman art without people knowing. Survey the area, find these borrowings, and present them in an illustrated exhibition with a graphic poster.
     background: Ancient art still shapes architecture, sculpture and design today.
