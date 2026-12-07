@@ -338,6 +338,7 @@ func (q *Queries) OfferedSubjectIDs(ctx context.Context, classLevelID int64) ([]
 const programmeAssessments = `-- name: ProgrammeAssessments :many
 SELECT v.id AS version_id, v.education_level_id::bigint AS level_id, v.version_label, v.status, a.pages,
        a.constructs, a.papers, s.id AS subject_id, COALESCE(s.code, '')::text AS subject_code, s.name::text AS subject_name,
+       (SELECT count(*) FROM curriculum_topic tp WHERE tp.version_id = a.version_id AND tp.subject_id = a.subject_id)::int AS topics,
        COALESCE(d.title, '')::text AS source_title, COALESCE(d.authority, '')::text AS source_authority,
        d.year AS source_year, COALESCE(d.isbn, '')::text AS source_isbn, COALESCE(d.status, '')::text AS source_status
 FROM curriculum_subject_assessments a
@@ -362,6 +363,7 @@ type ProgrammeAssessmentsRow struct {
 	SubjectID       int64
 	SubjectCode     string
 	SubjectName     string
+	Topics          int32
 	SourceTitle     string
 	SourceAuthority string
 	SourceYear      pgtype.Int4
@@ -370,7 +372,8 @@ type ProgrammeAssessmentsRow struct {
 }
 
 // Each subject's end-of-cycle assessment constructs and papers (migration 00075), on its level's newest version
-// that is not archived, with the document they come from.
+// that is not archived, with the document they come from. topics counts the subject's topics imported on the version,
+// so a subject whose guidelines are not held yet can say its constructs are awaited (phase N5b).
 func (q *Queries) ProgrammeAssessments(ctx context.Context, country string) ([]ProgrammeAssessmentsRow, error) {
 	rows, err := q.db.Query(ctx, programmeAssessments, country)
 	if err != nil {
@@ -391,11 +394,85 @@ func (q *Queries) ProgrammeAssessments(ctx context.Context, country string) ([]P
 			&i.SubjectID,
 			&i.SubjectCode,
 			&i.SubjectName,
+			&i.Topics,
 			&i.SourceTitle,
 			&i.SourceAuthority,
 			&i.SourceYear,
 			&i.SourceIsbn,
 			&i.SourceStatus,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const programmeConstructs = `-- name: ProgrammeConstructs :many
+SELECT k.version_id, k.subject_id, k.number, k.name, k.other_name, k.description, k.objective, k.pages,
+       COALESCE(d.title, '')::text AS source_title,
+       COALESCE(array_agg(tp.id ORDER BY cl.internal_canonical_grade, tp."order", tp.id) FILTER (WHERE tp.id IS NOT NULL),
+                '{}')::bigint[] AS topic_ids,
+       COALESCE(array_agg(tp.name::text ORDER BY cl.internal_canonical_grade, tp."order", tp.id) FILTER (WHERE tp.id IS NOT NULL),
+                '{}')::text[] AS topic_names,
+       COALESCE(array_agg(cl.name::text ORDER BY cl.internal_canonical_grade, tp."order", tp.id) FILTER (WHERE tp.id IS NOT NULL),
+                '{}')::text[] AS topic_classes
+FROM curriculum_assessment_constructs k
+JOIN curriculum_curriculumversion v ON v.id = k.version_id AND v.status <> 'archived'
+JOIN curriculum_educationlevel el ON el.id = v.education_level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+LEFT JOIN curriculum_source_documents d ON d.id = k.source_document_id
+LEFT JOIN curriculum_topic_constructs l ON l.construct_id = k.id
+LEFT JOIN curriculum_topic tp ON tp.id = l.topic_id
+LEFT JOIN curriculum_classlevel cl ON cl.id = tp.class_level_id
+WHERE c.code = $1::text
+GROUP BY k.id, d.title
+ORDER BY k.version_id, k.subject_id, k.number
+`
+
+type ProgrammeConstructsRow struct {
+	VersionID    int64
+	SubjectID    int64
+	Number       int16
+	Name         string
+	OtherName    string
+	Description  string
+	Objective    string
+	Pages        string
+	SourceTitle  string
+	TopicIds     []int64
+	TopicNames   []string
+	TopicClasses []string
+}
+
+// The assessment constructs each subject's assessment guidelines give (migration 00080), on a country's versions that
+// are not archived, each with the topics linked to it in class and curriculum order and the guidelines' title.
+func (q *Queries) ProgrammeConstructs(ctx context.Context, country string) ([]ProgrammeConstructsRow, error) {
+	rows, err := q.db.Query(ctx, programmeConstructs, country)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProgrammeConstructsRow{}
+	for rows.Next() {
+		var i ProgrammeConstructsRow
+		if err := rows.Scan(
+			&i.VersionID,
+			&i.SubjectID,
+			&i.Number,
+			&i.Name,
+			&i.OtherName,
+			&i.Description,
+			&i.Objective,
+			&i.Pages,
+			&i.SourceTitle,
+			&i.TopicIds,
+			&i.TopicNames,
+			&i.TopicClasses,
 		); err != nil {
 			return nil, err
 		}

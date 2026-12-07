@@ -353,10 +353,18 @@ const coverageTopics = `-- name: CoverageTopics :many
 SELECT t.id, t.subject_id, t.name::text AS name, COALESCE(t.choice_group, '')::text AS choice_group,
        COALESCE(t.choice_name, '')::text AS choice_name, COALESCE(t.choice_pick, 0)::int AS choice_pick,
        COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
-                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics,
+       COALESCE((SELECT array_agg(k.number::int ORDER BY k.number) FROM curriculum_topic_constructs l
+                 JOIN curriculum_assessment_constructs k ON k.id = l.construct_id WHERE l.topic_id = t.id), '{}')::int[] AS construct_numbers,
+       COALESCE((SELECT array_agg(k.name::text ORDER BY k.number) FROM curriculum_topic_constructs l
+                 JOIN curriculum_assessment_constructs k ON k.id = l.construct_id WHERE l.topic_id = t.id), '{}')::text[] AS construct_names,
+       COALESCE((SELECT a.constructs FROM curriculum_subject_assessments a
+                 WHERE a.version_id = t.version_id AND a.subject_id = t.subject_id
+                   AND NOT EXISTS (SELECT 1 FROM curriculum_assessment_constructs k
+                                   WHERE k.version_id = a.version_id AND k.subject_id = a.subject_id)), 0)::int AS constructs_awaited
 FROM curriculum_topic t
-WHERE class_level_id = $1 AND ($2::bigint IS NULL OR subject_id = $2)
-ORDER BY subject_id, "order", id
+WHERE t.class_level_id = $1 AND ($2::bigint IS NULL OR t.subject_id = $2)
+ORDER BY t.subject_id, t."order", t.id
 `
 
 type CoverageTopicsParams struct {
@@ -372,10 +380,15 @@ type CoverageTopicsRow struct {
 	ChoiceName        string
 	ChoicePick        int32
 	OptionalSubtopics []string
+	ConstructNumbers  []int32
+	ConstructNames    []string
+	ConstructsAwaited int32
 }
 
 // The class's topics, of one subject or all, in the curriculum's order.
 // What a topic leaves to the school (migration 00076): its group of the school's choice and its optional subtopics.
+// The end-of-cycle assessment constructs the topic counts towards (migration 00080), or, when its subject's assessment
+// guidelines are not held, how many constructs Table 1 gives the subject.
 func (q *Queries) CoverageTopics(ctx context.Context, arg CoverageTopicsParams) ([]CoverageTopicsRow, error) {
 	rows, err := q.db.Query(ctx, coverageTopics, arg.ClassLevelID, arg.SubjectID)
 	if err != nil {
@@ -393,6 +406,9 @@ func (q *Queries) CoverageTopics(ctx context.Context, arg CoverageTopicsParams) 
 			&i.ChoiceName,
 			&i.ChoicePick,
 			&i.OptionalSubtopics,
+			&i.ConstructNumbers,
+			&i.ConstructNames,
+			&i.ConstructsAwaited,
 		); err != nil {
 			return nil, err
 		}

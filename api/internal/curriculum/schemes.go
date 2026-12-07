@@ -122,8 +122,10 @@ type SchemeTopic struct {
 	Name string `json:"name"`
 	// Choice is what the topic leaves to the school, null when nothing: a new scheme leaves a group's topics out
 	// for its author to add the ones the school teaches.
-	Choice   *TopicChoice    `json:"choice"`
-	Outcomes []SchemeOutcome `json:"outcomes"`
+	Choice *TopicChoice `json:"choice"`
+	// Constructs is the end-of-cycle assessment constructs the topic counts towards, null when none are set.
+	Constructs *TopicConstructs `json:"constructs"`
+	Outcomes   []SchemeOutcome  `json:"outcomes"`
 }
 
 // SchemeElement is a generic skill or cross-cutting issue a week may develop.

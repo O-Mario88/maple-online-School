@@ -1,10 +1,16 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Badge, Body, Card, Grid, Section } from '@/components/ui';
+import { Badge, Body, Card, Chip, ChipRow, Grid, Section } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import {
+  type AssessmentConstruct,
   assessmentSourceLine,
+  awaitedConstructsLine,
+  constructTopicsByClass,
+  guidelineDifference,
+  guidelineLine,
   type LevelAssessment,
   plainNote,
   type SourceDocument,
@@ -13,6 +19,7 @@ import {
   type SourceShelf,
   sourceShelves,
   shelfLine,
+  type SubjectAssessment,
 } from '@/lib/curriculum/sources';
 import type { IconName } from '@/lib/icons';
 
@@ -40,7 +47,8 @@ const STATUS_LABELS: Record<LevelAssessment['status'], string> = {
 
 /**
  * How a level's subjects are assessed at the end of the cycle (docs/curriculum-ncdc.md, N2): each subject's
- * assessment constructs and papers from the assessment framework, with the pages they come from.
+ * assessment constructs and papers from the assessment framework, with the pages they come from; then the constructs
+ * each subject's assessment guidelines give, with the topics that count towards them (N5b).
  */
 export function AssessmentView({ assessment, levelName }: { assessment: LevelAssessment; levelName: string }) {
   const { styles } = useStyles(makeStyles);
@@ -81,10 +89,89 @@ export function AssessmentView({ assessment, levelName }: { assessment: LevelAss
               <Figure value={s.constructs} label={s.constructs === 1 ? 'construct' : 'constructs'} />
               <Figure value={s.papers} label={s.papers === 1 ? 'paper' : 'papers'} />
             </View>
+            {s.guideline ? <Badge label="Guidelines held" tone="good" /> : null}
+            {s.constructs_awaited ? <Badge label="Awaiting guidelines" tone="warning" /> : null}
           </View>
         ))}
       </Grid>
+      <ConstructsCard subjects={assessment.subjects} />
     </Section>
+  );
+}
+
+/**
+ * The constructs each subject's assessment guidelines give, one subject at a time, each with the topics that count
+ * towards it by class; then the subjects whose topics are in while their guidelines are awaited.
+ */
+function ConstructsCard({ subjects }: { subjects: readonly SubjectAssessment[] }) {
+  const { styles } = useStyles(makeStyles);
+  const held = subjects.filter((s) => s.guideline);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const awaited = awaitedConstructsLine(subjects);
+  if (held.length === 0 && !awaited) return null;
+  const subject = held.find((s) => s.id === chosen) ?? held[0];
+  const difference = subject ? guidelineDifference(subject) : null;
+  return (
+    <Card title="Constructs and their topics" subtitle="As each subject’s assessment guidelines link them" icon="clipboard">
+      {subject ? (
+        <>
+          <ChipRow>
+            {held.map((s) => (
+              <Chip key={s.id} label={s.name} selected={s.id === subject.id} onPress={() => setChosen(s.id)} />
+            ))}
+          </ChipRow>
+          <Text style={styles.heldDetail}>{guidelineLine(subject)}</Text>
+          {difference ? <Body muted>{difference}</Body> : null}
+          <View>
+            {subject.guideline?.constructs.map((c) => (
+              <ConstructRow key={c.number} construct={c} />
+            ))}
+          </View>
+        </>
+      ) : null}
+      {awaited ? (
+        <View style={styles.group}>
+          <Text style={styles.groupLabel}>Constructs awaiting the subject’s assessment guidelines</Text>
+          <View style={styles.badges}>
+            {subjects
+              .filter((s) => s.constructs_awaited)
+              .map((s) => (
+                <Badge key={s.id} label={`${s.name} · ${s.constructs} ${s.constructs === 1 ? 'construct' : 'constructs'}`} tone="warning" />
+              ))}
+          </View>
+          <Body muted>Their topics are imported; each is linked to its constructs once Maple holds the subject’s guidelines.</Body>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+/** One construct: its number and name, the other name its guidelines use, what it covers and its topics by class. */
+function ConstructRow({ construct }: { construct: AssessmentConstruct }) {
+  const { styles } = useStyles(makeStyles);
+  const groups = constructTopicsByClass(construct);
+  return (
+    <View style={styles.construct} accessible accessibilityLabel={`Construct ${construct.number}: ${construct.name}, ${construct.topics.length} topics`}>
+      <View style={styles.constructHead}>
+        <Text style={styles.constructNumber}>{construct.number}</Text>
+        <View style={styles.constructText}>
+          <Text style={styles.constructName}>{construct.name}</Text>
+          {construct.other_name ? <Text style={styles.heldDetail}>{`Also called ${construct.other_name}`}</Text> : null}
+          {construct.description ? <Text style={styles.constructDescription}>{construct.description}</Text> : null}
+        </View>
+      </View>
+      {groups.length === 0 ? <Text style={[styles.heldDetail, styles.constructTopics]}>Its topics are linked once Maple imports the subject’s syllabus.</Text> : null}
+      {groups.map((g) => (
+        <View key={g.className} style={styles.constructTopics}>
+          <Text style={styles.groupLabel}>{g.className}</Text>
+          <View style={styles.badges}>
+            {g.topics.map((name) => (
+              <Badge key={name} label={name} />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -219,5 +306,27 @@ function makeStyles(t: Theme) {
     referenceTitle: { ...Type.small, color: t.textSecondary },
     group: { gap: Spacing.two, paddingTop: Spacing.two },
     groupLabel: { ...Type.caption, color: t.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6 },
+    construct: {
+      gap: Spacing.two,
+      paddingVertical: Spacing.three,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: t.border,
+    },
+    constructHead: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
+    constructNumber: {
+      ...Type.bodyStrong,
+      color: t.accentText,
+      backgroundColor: t.accentSoft,
+      minWidth: 28,
+      paddingVertical: Spacing.half,
+      borderRadius: Radius.sm,
+      textAlign: 'center',
+      overflow: 'hidden',
+      fontVariant: ['tabular-nums'],
+    },
+    constructText: { flex: 1, gap: Spacing.half },
+    constructName: { ...Type.bodyStrong, color: t.text },
+    constructDescription: { ...Type.small, color: t.textSecondary },
+    constructTopics: { gap: Spacing.one, paddingLeft: 28 + Spacing.three },
   });
 }

@@ -7,6 +7,9 @@ import type { components } from '@/lib/api/schema';
 export type SourceDocument = components['schemas']['SourceDocument'];
 export type SourceKind = SourceDocument['kind'];
 export type LevelAssessment = components['schemas']['LevelAssessment'];
+export type SubjectAssessment = LevelAssessment['subjects'][number];
+export type ConstructGuideline = NonNullable<SubjectAssessment['guideline']>;
+export type AssessmentConstruct = ConstructGuideline['constructs'][number];
 
 /** The order a curriculum is built in: framework, syllabuses, how they are assessed, then the books. */
 const KIND_ORDER: readonly SourceKind[] = [
@@ -128,4 +131,44 @@ export function assessmentSourceLine(assessment: LevelAssessment): string {
   }
   if (assessment.pages) parts.push(`pp. ${assessment.pages}`);
   return parts.join(' · ');
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${n === 1 ? word : `${word}s`}`;
+}
+
+/** A construct's topics by the class they are taught in, keeping the order given (class, then curriculum order). */
+export function constructTopicsByClass(construct: AssessmentConstruct): { className: string; topics: string[] }[] {
+  const groups: { className: string; topics: string[] }[] = [];
+  for (const t of construct.topics) {
+    const last = groups[groups.length - 1];
+    if (last && last.className === t.class) last.topics.push(t.name);
+    else groups.push({ className: t.class, topics: [t.name] });
+  }
+  return groups;
+}
+
+/** "Biology Assessment Guidelines · 4 constructs · pp. 1–4", or empty while the guidelines are not held. */
+export function guidelineLine(subject: SubjectAssessment): string {
+  const g = subject.guideline;
+  if (!g) return '';
+  const pages = [...new Set(g.constructs.map((c) => c.pages).filter((p) => p.length > 0))];
+  const parts = [g.title, plural(g.constructs.length, 'construct')];
+  if (pages.length > 0) parts.push(`pp. ${pages.join(', ')}`);
+  return parts.join(' · ');
+}
+
+/** When the guidelines print another number of constructs than Table 1 counts (NR14), what Maple follows. */
+export function guidelineDifference(subject: SubjectAssessment): string | null {
+  const held = subject.guideline?.constructs.length;
+  if (held === undefined || held === subject.constructs) return null;
+  return `Table 1 of the Assessment Framework counts ${plural(subject.constructs, 'construct')}; Maple follows the guidelines’ ${held}.`;
+}
+
+/** "Geography (4 constructs) · General Paper (2 constructs)": subjects whose topics are in but whose guidelines are not. */
+export function awaitedConstructsLine(subjects: readonly SubjectAssessment[]): string {
+  return subjects
+    .filter((s) => s.constructs_awaited)
+    .map((s) => `${s.name} (${plural(s.constructs, 'construct')})`)
+    .join(' · ');
 }

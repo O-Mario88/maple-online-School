@@ -18,6 +18,7 @@ import { Maple, Radii, Space } from '@/constants/maple';
 import type { TopicProgress as TopicMeasures } from '@/lib/curriculum/progress';
 import { useSubjectProgress } from '@/lib/curriculum/progress-queries';
 import { choiceLine, SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
+import { constructsBadge, constructsLine } from '@/lib/curriculum/topic-constructs';
 
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { journeyProgress, learningJourney, type JourneyStep, type JourneyTarget } from './learning-journey';
@@ -188,15 +189,19 @@ function Outcomes({ page }: { page: TopicPage }) {
   if (page.outcomes.length === 0 && !syllabus) return <Type role="bodySecondary">The curriculum lists no learning outcomes for this topic yet.</Type>;
   const badge = syllabus ? syllabusBadge(syllabus) : { label: 'Awaiting verification', tone: 'warning' as const };
   const where = syllabus ? syllabusLine(syllabus) : '';
+  // A learner sees the constructs the topic counts towards; which are still awaited is the school's concern.
+  const constructs = syllabus?.constructs && syllabus.constructs.items.length > 0 ? syllabus.constructs : null;
   return (
     <View style={st.outcomes}>
       <View style={st.outcomesHead}>
         <Type role="label">What you will learn</Type>
         <Badge label={badge.label} tone={badge.tone} />
         {syllabus?.choice ? <Badge label={SCHOOL_CHOICE_LABEL} tone="info" /> : null}
+        {constructs ? <Badge label={constructsBadge(constructs)} tone="accent" /> : null}
       </View>
       {where ? <Type role="meta">{where}</Type> : null}
       {syllabus?.choice ? <Type role="meta">{choiceLine(syllabus.choice)}</Type> : null}
+      {constructs ? <Type role="meta">{`End-of-cycle assessment · ${constructsLine(constructs)}`}</Type> : null}
       {syllabus?.basis === 'maple_adaptation' ? <Type role="meta">Maple&apos;s competency-based adaptation of the NCDC syllabus. It is not an official NCDC document.</Type> : null}
       {page.verified ? null : <Type role="meta">Maple has not yet checked these against the NCDC syllabus, so take them as a guide.</Type>}
       {page.outcomes.map((o) => (

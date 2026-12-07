@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Choice, Choices, FORM, FormCard, FormLabel, FormRow, Input, OutlineButton, TextArea } from '@/features/shared/DesignForm';
 import { choiceLine, SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
+import { constructsLine } from '@/lib/curriculum/topic-constructs';
 import { MAX_PERIODS, MAX_WEEK, type Scheme, type SchemeWeek, type SchemeWeekInput, toggleId, withTopic } from '@/lib/curriculum/schemes';
 
 type Lessons = SchemeWeek['lessons'];
@@ -73,6 +74,7 @@ function WeekSummary({ scheme, week }: { scheme: Scheme; week: SchemeWeekInput }
       {facts ? <Text style={styles.muted}>{facts}</Text> : null}
       {topic == null && week.topic_id == null ? <Text style={styles.muted}>A supplementary topic has no official learning outcomes.</Text> : null}
       {topic?.choice ? <Text style={styles.muted}>{choiceLine(topic.choice)}</Text> : null}
+      {topic?.constructs ? <Text style={styles.muted}>{constructsLine(topic.constructs)}</Text> : null}
       {topic && topic.outcomes.length === 0 ? <Text style={styles.muted}>{NO_OUTCOMES}</Text> : null}
       {outcomes.length > 0 ? (
         <View style={styles.part}>
@@ -158,6 +160,7 @@ function WeekForm({ scheme, week, onChange }: { scheme: Scheme; week: SchemeWeek
         <Choice label="A supplementary topic" on={supplementary} onPress={() => onChange(withTopic(week, null, scheme.topics))} />
       </Choices>
       {topic?.choice ? <Text style={styles.muted}>{choiceLine(topic.choice)}</Text> : null}
+      {topic?.constructs ? <Text style={styles.muted}>{constructsLine(topic.constructs)}</Text> : null}
       {supplementary ? (
         <FormRow>
           <Input

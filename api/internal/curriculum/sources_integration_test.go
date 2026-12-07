@@ -1,6 +1,7 @@
 package curriculum
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
@@ -202,5 +203,84 @@ func TestAdvancedSecondaryCarriesTheAssessmentFrameworksConstructsAndPapers(t *t
 	}
 	if _, ok := levels["Lower Secondary"]["assessment"]; !ok {
 		t.Errorf("every level carries its assessment field, null when none is recorded")
+	}
+}
+
+// Each subject's end-of-cycle assessment names the constructs its assessment guidelines give, each with the topics
+// that count towards it, and a subject whose topics are imported before Maple holds its guidelines says its constructs
+// are awaited (phase N5b of docs/curriculum-ncdc.md).
+func TestEachSubjectNamesItsGuidelinesConstructsAndTheirTopics(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	scalar := func(q string, args ...any) int64 {
+		t.Helper()
+		var id int64
+		if err := w.Pool.QueryRow(ctx, q, args...).Scan(&id); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+		return id
+	}
+	construct := scalar(`SELECT k.id FROM curriculum_assessment_constructs k JOIN curriculum_subject s ON s.id = k.subject_id
+		WHERE s.code = 'BIO' AND k.number = 2`)
+	version := scalar(`SELECT version_id FROM curriculum_assessment_constructs WHERE id = $1`, construct)
+	s5 := scalar(`SELECT cl.id FROM curriculum_classlevel cl JOIN curriculum_curriculumversion v ON v.education_level_id = cl.level_id
+		WHERE v.id = $1 AND cl.name = 'S5'`, version)
+	topic := func(name, subject string) int64 {
+		return scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id, version_id)
+			VALUES ($1, 990, $2, (SELECT id FROM curriculum_subject WHERE code = $3), $4) RETURNING id`, name, s5, subject, version)
+	}
+	plants, weather := topic("Plant transport (constructs test)", "BIO"), topic("Weather (constructs test)", "GEO")
+	t.Cleanup(func() {
+		if _, err := w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = ANY($1)`, []int64{plants, weather}); err != nil {
+			t.Errorf("the test topics outlive the test: %v", err)
+		}
+	})
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_topic_constructs (topic_id, construct_id) VALUES ($1, $2)`, plants, construct); err != nil {
+		t.Fatal(err)
+	}
+
+	_, levels := programmeLevels(t)
+	subjects := map[string]map[string]any{}
+	for _, s := range levels["Advanced Secondary"]["assessment"].(map[string]any)["subjects"].([]any) {
+		subj := s.(map[string]any)
+		subjects[subj["code"].(string)] = subj
+	}
+
+	bio := subjects["BIO"]
+	guideline, _ := bio["guideline"].(map[string]any)
+	if guideline == nil || guideline["title"] != "Biology Assessment Guidelines" || bio["constructs_awaited"] != false {
+		t.Fatalf("Biology names its guidelines: %v", bio)
+	}
+	constructs := guideline["constructs"].([]any)
+	if len(constructs) != 4 {
+		t.Fatalf("Biology's guidelines give four constructs: %v", constructs)
+	}
+	second := constructs[1].(map[string]any)
+	if second["number"] != float64(2) || second["name"] != "Plant physiology and adaptation" || second["pages"] != "1–4" ||
+		second["description"] == "" || second["objective"] == "" {
+		t.Errorf("a construct keeps its number, name, description, objective and pages: %v", second)
+	}
+	var named bool
+	for _, x := range second["topics"].([]any) {
+		tp := x.(map[string]any)
+		if tp["id"] == float64(plants) {
+			named = tp["name"] == "Plant transport (constructs test)" && tp["class"] == "S5"
+		}
+	}
+	if !named {
+		t.Errorf("a construct lists the topics that count towards it, with their class: %v", second["topics"])
+	}
+	if third := constructs[2].(map[string]any); third["other_name"] != "Organismal systems and homeostasis" {
+		t.Errorf("a construct keeps the other name its guideline gives: %v", third)
+	}
+
+	if fn := subjects["FN"]; fn["constructs"] != float64(4) || len(fn["guideline"].(map[string]any)["constructs"].([]any)) != 3 {
+		t.Errorf("Food and Nutrition keeps Table 1's count beside its guidelines' three constructs (NR14): %v", fn)
+	}
+	if geo := subjects["GEO"]; geo["guideline"] != nil || geo["constructs_awaited"] != true || geo["constructs"] != float64(4) {
+		t.Errorf("Geography's topics are imported but its guidelines are not held, so its four constructs are awaited: %v", geo)
+	}
+	if mus := subjects["MUS"]; mus["guideline"] != nil || mus["constructs_awaited"] != false {
+		t.Errorf("a subject with nothing imported awaits nothing yet: %v", mus)
 	}
 }

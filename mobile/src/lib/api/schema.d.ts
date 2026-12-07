@@ -16206,6 +16206,7 @@ export interface components {
                 /** @example 149–151 */
                 pages: string;
                 choice: components["schemas"]["TopicChoice"];
+                constructs: components["schemas"]["TopicConstructs"];
             } | null;
             lessons: {
                 /** Format: int64 */
@@ -17715,6 +17716,7 @@ export interface components {
                 id: number;
                 name: string;
                 choice: components["schemas"]["TopicChoice"];
+                constructs: components["schemas"]["TopicConstructs"];
                 outcomes: components["schemas"]["SchemeOutcome"][];
             }[];
             elements: {
@@ -17928,6 +17930,7 @@ export interface components {
             id: number;
             name: string;
             choice: components["schemas"]["TopicChoice"];
+            constructs: components["schemas"]["TopicConstructs"];
             /** @description Kinds that apply to the topic */
             applicable: number;
             /** @description Of those, how many are available */
@@ -17935,6 +17938,15 @@ export interface components {
             cells: components["schemas"]["CoverageCell"][];
             outcomes: components["schemas"]["OutcomeCoverage"][];
         };
+        /** @description The end-of-cycle assessment constructs a topic counts towards (phase N5b), null when its curriculum sets none. items are those its subject's assessment guidelines link it to; while Maple awaits the guidelines, items is empty and awaiting is the number of constructs Table 1 gives the subject. */
+        TopicConstructs: {
+            items: {
+                number: number;
+                /** @example Plant physiology and adaptation */
+                name: string;
+            }[];
+            awaiting: number;
+        } | null;
         /** @description What a syllabus leaves to the school on a topic (migration 00076), null when nothing. kind topic: the topic is one of a group the school teaches pick of, options being the group's topics in the curriculum's order. kind subtopic: the school teaches one of the topic's optional subtopics, its options. Which a school picked is not recorded. */
         TopicChoice: {
             /** @enum {string} */
@@ -18317,10 +18329,36 @@ export interface components {
                 code: string;
                 /** @example Biology */
                 name: string;
-                /** @description The assessment constructs the subject is assessed by */
+                /** @description The assessment constructs the subject is assessed by, as Table 1 counts them; its guidelines may print another number (NR14). */
                 constructs: number;
                 /** @description Its end-of-cycle papers */
                 papers: number;
+                /** @description The constructs the subject's assessment guidelines give (phase N5b), null until Maple holds them. */
+                guideline: {
+                    /** @example Biology Assessment Guidelines */
+                    title: string;
+                    constructs: {
+                        number: number;
+                        name: string;
+                        /** @description The name the guidelines use elsewhere, or empty (NR12). */
+                        other_name: string;
+                        description: string;
+                        /** @description The assessment objective the construct is drawn from */
+                        objective: string;
+                        /** @example 1–4 */
+                        pages: string;
+                        /** @description The topics that count towards the construct, in class and curriculum order. */
+                        topics: {
+                            /** Format: int64 */
+                            id: number;
+                            name: string;
+                            /** @example S5 */
+                            class: string;
+                        }[];
+                    }[];
+                } | null;
+                /** @description The subject's topics are imported but Maple does not hold its assessment guidelines yet. */
+                constructs_awaited: boolean;
             }[];
         };
         ProgrammeRule: {

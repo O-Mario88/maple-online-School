@@ -31,13 +31,68 @@ type LevelAssessment struct {
 	Subjects     []SubjectAssessment `json:"subjects"`
 }
 
-// SubjectAssessment is one subject's number of assessment constructs and end-of-cycle papers.
+// SubjectAssessment is one subject's number of assessment constructs and end-of-cycle papers. Guideline is the
+// constructs its assessment guidelines give (phase N5b), null until Maple holds them; ConstructsAwaited says the
+// subject's topics are imported while its guidelines are not held yet. A guideline may print another number of
+// constructs than Constructs, which is Table 1's (NR14).
 type SubjectAssessment struct {
-	ID         int64  `json:"id"`
-	Code       string `json:"code"`
-	Name       string `json:"name"`
-	Constructs int16  `json:"constructs"`
-	Papers     int16  `json:"papers"`
+	ID                int64               `json:"id"`
+	Code              string              `json:"code"`
+	Name              string              `json:"name"`
+	Constructs        int16               `json:"constructs"`
+	Papers            int16               `json:"papers"`
+	Guideline         *ConstructGuideline `json:"guideline"`
+	ConstructsAwaited bool                `json:"constructs_awaited"`
+}
+
+// ConstructGuideline is a subject's assessment guidelines: their title and the constructs they give, in order.
+type ConstructGuideline struct {
+	Title      string                `json:"title"`
+	Constructs []AssessmentConstruct `json:"constructs"`
+}
+
+// AssessmentConstruct is one construct as its guidelines' linkage table gives it, with the topics that count
+// towards it in class and curriculum order. OtherName is the name the guidelines use elsewhere, empty when none (NR12).
+type AssessmentConstruct struct {
+	Number      int16            `json:"number"`
+	Name        string           `json:"name"`
+	OtherName   string           `json:"other_name"`
+	Description string           `json:"description"`
+	Objective   string           `json:"objective"`
+	Pages       string           `json:"pages"`
+	Topics      []ConstructTopic `json:"topics"`
+}
+
+// ConstructTopic is a topic that counts towards a construct, with the class it is taught in.
+type ConstructTopic struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Class string `json:"class"`
+}
+
+// TopicConstructs is the end-of-cycle assessment constructs a topic counts towards (phase N5b): those its subject's
+// guidelines link it to, or, while Maple awaits the guidelines, none and the number Table 1 gives the subject.
+type TopicConstructs struct {
+	Items    []TopicConstruct `json:"items"`
+	Awaiting int              `json:"awaiting"`
+}
+
+// TopicConstruct is a construct named with its number.
+type TopicConstruct struct {
+	Number int    `json:"number"`
+	Name   string `json:"name"`
+}
+
+// NewTopicConstructs builds a topic's constructs from its query columns, nil when its curriculum sets none for it.
+func NewTopicConstructs(numbers []int32, names []string, awaiting int32) *TopicConstructs {
+	if len(numbers) == 0 && awaiting == 0 {
+		return nil
+	}
+	items := make([]TopicConstruct, 0, len(numbers))
+	for i, n := range numbers {
+		items = append(items, TopicConstruct{Number: int(n), Name: names[i]})
+	}
+	return &TopicConstructs{Items: items, Awaiting: int(awaiting)}
 }
 
 func sourceDocument(r dbgen.ProgrammeSourcesRow) SourceDocument {
@@ -76,7 +131,8 @@ func attachSources(p *Programme, rows []dbgen.ProgrammeSourcesRow) {
 
 // attachAssessments gives each level the subject assessments of its newest version that has them; rows come
 // ordered by level, then newest version first.
-func attachAssessments(p *Programme, rows []dbgen.ProgrammeAssessmentsRow) {
+func attachAssessments(p *Programme, rows []dbgen.ProgrammeAssessmentsRow, constructs []dbgen.ProgrammeConstructsRow) {
+	guidelines := constructGuidelines(constructs)
 	byLevel := map[int64]*LevelAssessment{}
 	chosen := map[int64]int64{}
 	for _, r := range rows {
@@ -96,8 +152,9 @@ func attachAssessments(p *Programme, rows []dbgen.ProgrammeAssessmentsRow) {
 			}
 			byLevel[r.LevelID] = a
 		}
+		g := guidelines[[2]int64{r.VersionID, r.SubjectID}]
 		a.Subjects = append(a.Subjects, SubjectAssessment{ID: r.SubjectID, Code: r.SubjectCode, Name: r.SubjectName,
-			Constructs: r.Constructs, Papers: r.Papers})
+			Constructs: r.Constructs, Papers: r.Papers, Guideline: g, ConstructsAwaited: g == nil && r.Topics > 0})
 	}
 	for ti := range p.Tracks {
 		for li := range p.Tracks[ti].Levels {
@@ -105,4 +162,24 @@ func attachAssessments(p *Programme, rows []dbgen.ProgrammeAssessmentsRow) {
 			level.Assessment = byLevel[level.ID]
 		}
 	}
+}
+
+// constructGuidelines groups the constructs by version and subject, in the query's order.
+func constructGuidelines(rows []dbgen.ProgrammeConstructsRow) map[[2]int64]*ConstructGuideline {
+	out := map[[2]int64]*ConstructGuideline{}
+	for _, r := range rows {
+		key := [2]int64{r.VersionID, r.SubjectID}
+		g, ok := out[key]
+		if !ok {
+			g = &ConstructGuideline{Title: r.SourceTitle, Constructs: []AssessmentConstruct{}}
+			out[key] = g
+		}
+		topics := make([]ConstructTopic, 0, len(r.TopicIds))
+		for i, id := range r.TopicIds {
+			topics = append(topics, ConstructTopic{ID: id, Name: r.TopicNames[i], Class: r.TopicClasses[i]})
+		}
+		g.Constructs = append(g.Constructs, AssessmentConstruct{Number: r.Number, Name: r.Name, OtherName: r.OtherName,
+			Description: r.Description, Objective: r.Objective, Pages: r.Pages, Topics: topics})
+	}
+	return out
 }

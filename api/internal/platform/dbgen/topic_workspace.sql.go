@@ -179,7 +179,15 @@ SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.strand, t.sourc
                  WHERE o.version_id = t.version_id AND o.class_level_id = t.class_level_id
                    AND o.subject_id = t.subject_id AND o.choice_group = t.choice_group), '{}')::text[] AS choice_options,
        COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
-                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics,
+       COALESCE((SELECT array_agg(k.number::int ORDER BY k.number) FROM curriculum_topic_constructs l
+                 JOIN curriculum_assessment_constructs k ON k.id = l.construct_id WHERE l.topic_id = t.id), '{}')::int[] AS construct_numbers,
+       COALESCE((SELECT array_agg(k.name::text ORDER BY k.number) FROM curriculum_topic_constructs l
+                 JOIN curriculum_assessment_constructs k ON k.id = l.construct_id WHERE l.topic_id = t.id), '{}')::text[] AS construct_names,
+       COALESCE((SELECT a.constructs FROM curriculum_subject_assessments a
+                 WHERE a.version_id = t.version_id AND a.subject_id = t.subject_id
+                   AND NOT EXISTS (SELECT 1 FROM curriculum_assessment_constructs k
+                                   WHERE k.version_id = a.version_id AND k.subject_id = a.subject_id)), 0)::int AS constructs_awaited
 FROM curriculum_topic t
 JOIN curriculum_curriculumversion v ON v.id = t.version_id
 LEFT JOIN curriculum_source_documents d ON d.id = t.source_document_id
@@ -199,11 +207,16 @@ type TopicSyllabusRow struct {
 	ChoicePick        int32
 	ChoiceOptions     []string
 	OptionalSubtopics []string
+	ConstructNumbers  []int32
+	ConstructNames    []string
+	ConstructsAwaited int32
 }
 
 // Where a topic imported from a syllabus Maple holds sits in it (migration 00072): no row until one is imported.
 // What it leaves to the school (migration 00076): the group of topics it is one of, with the group's topics in the
 // curriculum's order, and the optional subtopics the school picks one of.
+// The end-of-cycle assessment constructs the topic counts towards (migration 00080), or, when its subject's assessment
+// guidelines are not held, how many constructs Table 1 gives the subject.
 func (q *Queries) TopicSyllabus(ctx context.Context, id int64) ([]TopicSyllabusRow, error) {
 	rows, err := q.db.Query(ctx, topicSyllabus, id)
 	if err != nil {
@@ -226,6 +239,9 @@ func (q *Queries) TopicSyllabus(ctx context.Context, id int64) ([]TopicSyllabusR
 			&i.ChoicePick,
 			&i.ChoiceOptions,
 			&i.OptionalSubtopics,
+			&i.ConstructNumbers,
+			&i.ConstructNames,
+			&i.ConstructsAwaited,
 		); err != nil {
 			return nil, err
 		}

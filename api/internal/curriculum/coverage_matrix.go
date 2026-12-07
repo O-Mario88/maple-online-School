@@ -54,6 +54,7 @@ type coverageTopic struct {
 	ID, SubjectID int64
 	Name          string
 	Choice        *TopicChoice
+	Constructs    *TopicConstructs
 }
 
 type coverageOutcome struct {
@@ -215,7 +216,7 @@ func buildTopics(topics []coverageTopic, outcomes map[int64][]coverageOutcome, s
 	merged := mergeSignals(signals)
 	out := make([]TopicCoverage, 0, len(topics))
 	for _, t := range topics {
-		row := TopicCoverage{ID: t.ID, Name: t.Name, Choice: t.Choice, Cells: make([]CoverageCell, 0, len(coverageKinds)), Outcomes: []OutcomeCoverage{}}
+		row := TopicCoverage{ID: t.ID, Name: t.Name, Choice: t.Choice, Constructs: t.Constructs, Cells: make([]CoverageCell, 0, len(coverageKinds)), Outcomes: []OutcomeCoverage{}}
 		for _, kind := range coverageKinds {
 			cell := cellOf(kind, outcomes[t.ID], merged[t.ID][kind], exemptionFor(exemptions, t, kind))
 			if cell.Status != "not_applicable" {

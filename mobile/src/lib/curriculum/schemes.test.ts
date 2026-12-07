@@ -122,12 +122,13 @@ describe('withTopic', () => {
       id: 5,
       name: 'Map Reading',
       choice: null,
+      constructs: null,
       outcomes: [
         { id: 1, code: 'a', description: 'Reads a scale' },
         { id: 2, code: 'b', description: 'Gives a grid reference' },
       ],
     },
-    { id: 6, name: 'Weather', choice: null, outcomes: [{ id: 3, code: 'a', description: 'Records the weather' }] },
+    { id: 6, name: 'Weather', choice: null, constructs: null, outcomes: [{ id: 3, code: 'a', description: 'Records the weather' }] },
   ];
   it('covers all of a newly chosen topic’s outcomes, and a supplementary topic none', () => {
     const w = toWeekInputs([week({})])[0];

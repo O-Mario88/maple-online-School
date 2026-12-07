@@ -127,7 +127,11 @@ func (s *PostgresStore) Programme(ctx context.Context, country string) (Programm
 	if err != nil {
 		return Programme{}, fmt.Errorf("programme assessments: %w", err)
 	}
-	attachAssessments(&p, assessments)
+	constructs, err := s.q.ProgrammeConstructs(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme constructs: %w", err)
+	}
+	attachAssessments(&p, assessments, constructs)
 	return p, nil
 }
 

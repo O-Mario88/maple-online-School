@@ -6425,7 +6425,7 @@ components:
           type: object
           nullable: true
           description: Where the topic sits in a syllabus Maple holds (docs/curriculum-primary.md); null until one is imported. A maple_adaptation basis is Maple's adaptation, never the authority's official syllabus.
-          required: [basis, curriculum, competency, term, periods, strand, source, pages, choice]
+          required: [basis, curriculum, competency, term, periods, strand, source, pages, choice, constructs]
           properties:
             basis: { type: string, enum: [official, maple_adaptation] }
             curriculum: { type: string, example: Maple Primary CBC adaptation }
@@ -6436,6 +6436,7 @@ components:
             source: { type: string, example: "Primary Seven Curriculum, Set One" }
             pages: { type: string, example: "149–151" }
             choice: { $ref: "#/components/schemas/TopicChoice" }
+            constructs: { $ref: "#/components/schemas/TopicConstructs" }
         lessons:
           type: array
           items:
@@ -7972,11 +7973,12 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, choice, outcomes]
+            required: [id, name, choice, constructs, outcomes]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
               choice: { $ref: "#/components/schemas/TopicChoice" }
+              constructs: { $ref: "#/components/schemas/TopicConstructs" }
               outcomes: { type: array, items: { $ref: "#/components/schemas/SchemeOutcome" } }
         elements:
           type: array
@@ -8198,15 +8200,34 @@ components:
         exemptions: { type: array, items: { $ref: "#/components/schemas/CoverageExemption" } }
     TopicCoverage:
       type: object
-      required: [id, name, choice, applicable, available, cells, outcomes]
+      required: [id, name, choice, constructs, applicable, available, cells, outcomes]
       properties:
         id: { type: integer, format: int64 }
         name: { type: string }
         choice: { $ref: "#/components/schemas/TopicChoice" }
+        constructs: { $ref: "#/components/schemas/TopicConstructs" }
         applicable: { type: integer, description: "Kinds that apply to the topic" }
         available: { type: integer, description: "Of those, how many are available" }
         cells: { type: array, items: { $ref: "#/components/schemas/CoverageCell" } }
         outcomes: { type: array, items: { $ref: "#/components/schemas/OutcomeCoverage" } }
+    TopicConstructs:
+      type: object
+      nullable: true
+      description: >-
+        The end-of-cycle assessment constructs a topic counts towards (phase N5b), null when its curriculum sets none.
+        items are those its subject's assessment guidelines link it to; while Maple awaits the guidelines, items is
+        empty and awaiting is the number of constructs Table 1 gives the subject.
+      required: [items, awaiting]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [number, name]
+            properties:
+              number: { type: integer, minimum: 1 }
+              name: { type: string, example: Plant physiology and adaptation }
+        awaiting: { type: integer, minimum: 0 }
     TopicChoice:
       type: object
       nullable: true
@@ -8585,13 +8606,43 @@ components:
           type: array
           items:
             type: object
-            required: [id, code, name, constructs, papers]
+            required: [id, code, name, constructs, papers, guideline, constructs_awaited]
             properties:
               id: { type: integer, format: int64 }
               code: { type: string, example: BIO }
               name: { type: string, example: Biology }
-              constructs: { type: integer, description: The assessment constructs the subject is assessed by }
+              constructs: { type: integer, description: "The assessment constructs the subject is assessed by, as Table 1 counts them; its guidelines may print another number (NR14)." }
               papers: { type: integer, description: Its end-of-cycle papers }
+              guideline:
+                type: object
+                nullable: true
+                description: The constructs the subject's assessment guidelines give (phase N5b), null until Maple holds them.
+                required: [title, constructs]
+                properties:
+                  title: { type: string, example: Biology Assessment Guidelines }
+                  constructs:
+                    type: array
+                    items:
+                      type: object
+                      required: [number, name, other_name, description, objective, pages, topics]
+                      properties:
+                        number: { type: integer, minimum: 1 }
+                        name: { type: string }
+                        other_name: { type: string, description: "The name the guidelines use elsewhere, or empty (NR12)." }
+                        description: { type: string }
+                        objective: { type: string, description: The assessment objective the construct is drawn from }
+                        pages: { type: string, example: "1–4" }
+                        topics:
+                          type: array
+                          description: The topics that count towards the construct, in class and curriculum order.
+                          items:
+                            type: object
+                            required: [id, name, class]
+                            properties:
+                              id: { type: integer, format: int64 }
+                              name: { type: string }
+                              class: { type: string, example: S5 }
+              constructs_awaited: { type: boolean, description: "The subject's topics are imported but Maple does not hold its assessment guidelines yet." }
     ProgrammeRule:
       type: object
       required: [key, kind, classes]

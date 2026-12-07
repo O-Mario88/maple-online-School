@@ -2,6 +2,7 @@ package curriculum
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -645,6 +646,54 @@ func TestASchemeLeavesTheSchoolsChoiceToItsAuthor(t *testing.T) {
 	for _, row := range matrix.Topics {
 		if slices.Contains(options, row.ID) && (row.Choice == nil || row.Choice.Name != "One fieldwork study" || len(row.Choice.Options) != 2) {
 			t.Errorf("the coverage matrix shows %s's group: %+v", row.Name, row.Choice)
+		}
+	}
+}
+
+// A scheme's topics and the coverage matrix name the end-of-cycle assessment constructs each topic counts towards, or
+// how many its subject has while Maple awaits its assessment guidelines (phase N5b of docs/curriculum-ncdc.md).
+func TestASchemeAndCoverageNameEachTopicsConstructs(t *testing.T) {
+	f := newSchemeFixture(t)
+	ctx := context.Background()
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := f.w.Pool.Exec(ctx, q, args...); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	// The test links a fixture topic to a Biology construct only to see a link carried; the importer links a topic
+	// to its own subject's constructs.
+	exec(`INSERT INTO curriculum_topic_constructs (topic_id, construct_id) SELECT $1, k.id FROM curriculum_assessment_constructs k
+		JOIN curriculum_subject s ON s.id = k.subject_id WHERE s.code = 'BIO' AND k.number = 2`, f.topics[0])
+	// On the 2025 Advanced Secondary curriculum, Geography's four constructs await its guidelines.
+	exec(`UPDATE curriculum_topic SET version_id = (SELECT version_id FROM curriculum_assessment_constructs LIMIT 1) WHERE id = $1`, f.topics[1])
+
+	want := map[int64]*TopicConstructs{
+		f.topics[0]: {Items: []TopicConstruct{{Number: 2, Name: "Plant physiology and adaptation"}}},
+		f.topics[1]: {Items: []TopicConstruct{}, Awaiting: 4},
+	}
+	s := f.create(t, f.teacher, true)
+	got := map[int64]any{}
+	for _, x := range s["topics"].([]any) {
+		got[idOf(x)] = x.(map[string]any)["constructs"]
+	}
+	for id, w := range want {
+		raw, _ := json.Marshal(w)
+		var asJSON any
+		_ = json.Unmarshal(raw, &asJSON)
+		if !reflect.DeepEqual(got[id], asJSON) {
+			t.Errorf("the scheme offers topic %d with its constructs: got %v, want %v", id, got[id], asJSON)
+		}
+	}
+
+	matrix, err := (&coverageStore{pool: f.w.Pool}).subject(ctx, f.s1, f.geography)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range matrix.Topics {
+		w, ok := want[row.ID]
+		if ok && !reflect.DeepEqual(row.Constructs, w) {
+			t.Errorf("the coverage matrix names %s's constructs: got %+v, want %+v", row.Name, row.Constructs, w)
 		}
 	}
 }

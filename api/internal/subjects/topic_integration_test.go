@@ -226,6 +226,23 @@ func TestATopicFromAHeldSyllabusSaysWhereItSits(t *testing.T) {
 		t.Errorf("the subject's list names the group: %v", subject["topics"])
 	}
 
+	// A topic names the end-of-cycle assessment constructs it counts towards (phase N5b), none on a curriculum that
+	// sets none. The test borrows a Biology construct only to see a link carried.
+	if syllabus["constructs"] != nil {
+		t.Errorf("a topic of a curriculum without constructs names none: %v", syllabus["constructs"])
+	}
+	l.exec(`INSERT INTO curriculum_topic_constructs (topic_id, construct_id) SELECT $1, k.id FROM curriculum_assessment_constructs k
+		JOIN curriculum_subject s ON s.id = k.subject_id WHERE s.code = 'BIO' AND k.number = 2`, topic)
+	_, linked := tw.get(tw.learner, tw.topicPath(topic))
+	constructs, _ := linked["syllabus"].(map[string]any)["constructs"].(map[string]any)
+	items, _ := constructs["items"].([]any)
+	if len(items) != 1 || constructs["awaiting"] != float64(0) {
+		t.Fatalf("the topic names the construct it counts towards: %v", constructs)
+	}
+	if c := items[0].(map[string]any); c["number"] != float64(2) || c["name"] != "Plant physiology and adaptation" {
+		t.Errorf("a construct is named with its number: %v", c)
+	}
+
 	_, other := tw.get(tw.learner, tw.topicPath(tw.topics[0]))
 	if other["verified"] != false || other["syllabus"] != nil {
 		t.Errorf("a topic no held syllabus gives has no syllabus: %v %v", other["verified"], other["syllabus"])

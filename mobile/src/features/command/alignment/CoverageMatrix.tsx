@@ -23,6 +23,7 @@ import {
   type TopicCoverage,
 } from '@/lib/curriculum/coverage';
 import { choiceLine, SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
+import { constructsLine } from '@/lib/curriculum/topic-constructs';
 
 import { useSubjectCoverage } from './coverage-api';
 import { CoverageCellSheet } from './CoverageCellSheet';
@@ -85,6 +86,7 @@ function TopicCard({ topic, onOpen }: { topic: TopicCoverage; onOpen: (c: Covera
   return (
     <Card title={topic.name} subtitle={topicLine(topic)} icon="map">
       {topic.choice ? <Row icon="layers" title={SCHOOL_CHOICE_LABEL} detail={`${choiceLine(topic.choice)} Maple covers every option.`} /> : null}
+      {topic.constructs ? <Row icon="target" title="End-of-cycle assessment" detail={constructsLine(topic.constructs)} /> : null}
       <Grid min={150}>
         {topic.cells.map((c) => (
           <CellTile key={c.kind} cell={c} onPress={() => onOpen(c)} />

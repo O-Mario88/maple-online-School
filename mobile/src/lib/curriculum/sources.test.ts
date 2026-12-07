@@ -1,4 +1,18 @@
-import { assessmentSourceLine, plainNote, type SourceDocument, sourceCountsLine, sourceDetail, sourceShelves, shelfLine } from './sources';
+import {
+  assessmentSourceLine,
+  awaitedConstructsLine,
+  type AssessmentConstruct,
+  constructTopicsByClass,
+  guidelineDifference,
+  guidelineLine,
+  plainNote,
+  type SourceDocument,
+  sourceCountsLine,
+  sourceDetail,
+  sourceShelves,
+  shelfLine,
+  type SubjectAssessment,
+} from './sources';
 
 function doc(over: Partial<SourceDocument>): SourceDocument {
   return {
@@ -89,5 +103,54 @@ describe('lines', () => {
         subjects: [],
       }),
     ).toBe('Assessment Framework for the Advanced Secondary Curriculum · NCDC 2026 · pp. 4–11');
+  });
+});
+
+function construct(over: Partial<AssessmentConstruct>): AssessmentConstruct {
+  return { number: 1, name: 'A construct', other_name: '', description: '', objective: '', pages: '1–4', topics: [], ...over };
+}
+
+function subject(over: Partial<SubjectAssessment>): SubjectAssessment {
+  return { id: 1, code: 'BIO', name: 'Biology', constructs: 4, papers: 2, guideline: null, constructs_awaited: false, ...over };
+}
+
+describe('constructs', () => {
+  it('groups a construct’s topics by the class they are taught in, in the order given', () => {
+    const c = construct({
+      topics: [
+        { id: 1, name: 'Cell structure', class: 'S5' },
+        { id: 2, name: 'Plant transport', class: 'S5' },
+        { id: 3, name: 'Genetics', class: 'S6' },
+      ],
+    });
+    expect(constructTopicsByClass(c)).toEqual([
+      { className: 'S5', topics: ['Cell structure', 'Plant transport'] },
+      { className: 'S6', topics: ['Genetics'] },
+    ]);
+    expect(constructTopicsByClass(construct({}))).toEqual([]);
+  });
+
+  it('names the guidelines with their constructs and pages', () => {
+    const bio = subject({ guideline: { title: 'Biology Assessment Guidelines', constructs: [construct({}), construct({ number: 2 })] } });
+    expect(guidelineLine(bio)).toBe('Biology Assessment Guidelines · 2 constructs · pp. 1–4');
+    expect(guidelineLine(subject({}))).toBe('');
+  });
+
+  it('says when the guidelines give another number of constructs than Table 1', () => {
+    const three = [construct({}), construct({ number: 2 }), construct({ number: 3 })];
+    const fn = subject({ name: 'Food and Nutrition', constructs: 4, guideline: { title: 'Food and Nutrition Assessment Guidelines', constructs: three } });
+    expect(guidelineDifference(fn)).toBe('Table 1 of the Assessment Framework counts 4 constructs; Maple follows the guidelines’ 3.');
+    expect(guidelineDifference(subject({ constructs: 3, guideline: { title: 'x', constructs: three } }))).toBeNull();
+    expect(guidelineDifference(subject({}))).toBeNull();
+  });
+
+  it('lists the subjects whose constructs await their guidelines, with Table 1’s count', () => {
+    const subjects = [
+      subject({ code: 'GEO', name: 'Geography', constructs: 4, constructs_awaited: true }),
+      subject({ code: 'GP', name: 'General Paper', constructs: 2, constructs_awaited: true }),
+      subject({ code: 'MUS', name: 'Music' }),
+    ];
+    expect(awaitedConstructsLine(subjects)).toBe('Geography (4 constructs) · General Paper (2 constructs)');
+    expect(awaitedConstructsLine([subject({})])).toBe('');
   });
 });

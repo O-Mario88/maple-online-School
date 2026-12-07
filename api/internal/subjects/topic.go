@@ -75,6 +75,9 @@ type TopicSyllabus struct {
 	Pages      string `json:"pages"`
 	// Choice is what the syllabus leaves to the school on the topic, null when nothing.
 	Choice *curriculum.TopicChoice `json:"choice"`
+	// Constructs is the end-of-cycle assessment constructs the topic counts towards (phase N5b), null when its
+	// curriculum sets none.
+	Constructs *curriculum.TopicConstructs `json:"constructs"`
 }
 
 // Question is a part of a past paper mapped to the topic.
@@ -232,7 +235,7 @@ func (h *Handler) topicSyllabus(ctx context.Context, topic int64) (*TopicSyllabu
 	}
 	r := rows[0]
 	ts := &TopicSyllabus{Basis: r.Basis, Curriculum: r.ShortName, Competency: r.Competency, Strand: r.Strand,
-		Source: r.SourceTitle, Pages: r.SourcePages}
+		Source: r.SourceTitle, Pages: r.SourcePages, Constructs: curriculum.NewTopicConstructs(r.ConstructNumbers, r.ConstructNames, r.ConstructsAwaited)}
 	if r.Term.Valid {
 		ts.Term = &r.Term.Int16
 	}
