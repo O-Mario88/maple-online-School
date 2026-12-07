@@ -1,0 +1,204 @@
+# S5 Christian Religious Education: the NCDC Advanced Secondary Curriculum Christian Religious Education Syllabus
+# (2025), Senior Five (planner pp. 9–12, detailed syllabus pp. 14–31), imported as the official syllabus of Curriculum
+# 2025 (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms
+# and its subtopics. The planner prints periods only for subtopics, so each topic takes the duration printed at its head
+# in the detailed syllabus; the planner's subtopic periods add up differently for Prophetism in Israel (39, heading 45)
+# and Wisdom Literature (24, heading 18), and both readings give 288 periods for the year. The syllabus numbers its
+# outcomes in several ways (i), a., c) and unnumbered bullets, with repeats), so Maple letters them a, b, c in order.
+# Each outcome keeps its kinds (v/a read as v, NR8) and printed page and sits under the planner subtopic it is about.
+# The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus
+# prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Christian Religious Education
+source: ncdc-asc-cre-2025
+
+topics:
+  - code: s5-cre-01
+    name: The Pentateuch
+    term: 1
+    periods: 51
+    pages: "14–16"
+    competency: The learner demonstrates an understanding of the Pentateuch by analysing the centrality of God and mankind, divine election and salvation, the significance of covenants, and the role of priests in order to guide spiritual, moral and ethical issues in modern times.
+    subtopics:
+      - {code: s5-cre-01-creation, name: The Creation of the Universe}
+      - {code: s5-cre-01-god, name: Nature of God}
+      - {code: s5-cre-01-man, name: Nature of Man}
+      - {code: s5-cre-01-salvation, name: The Theme of Salvation}
+      - {code: s5-cre-01-covenant, name: The Covenant and Election}
+      - {code: s5-cre-01-priesthood, name: Priesthood}
+    outcomes:
+      - {code: s5-cre-01-a, kinds: [u, v, s, gs], subtopic: s5-cre-01-creation, pages: "14", text: "Analyse the creation accounts in Genesis 1 and 2 to understand the biblical perspective on the origin of man and the universe as desired by God."}
+      - {code: s5-cre-01-b, kinds: [u, v, gs], subtopic: s5-cre-01-creation, pages: "14", text: "Demonstrate an appreciation for God's creation by analysing the place of man in creation to develop a personal and intimate relationship with God through love and worship."}
+      - {code: s5-cre-01-c, kinds: [u, v, gs], subtopic: s5-cre-01-god, pages: "14", text: "Demonstrate appreciation for God by exploring His attributes as revealed through His works in the Pentateuch, and develop a deeper reverence for Him."}
+      - {code: s5-cre-01-d, kinds: [u, v, gs], subtopic: s5-cre-01-man, pages: "15", text: "Analyse the nature of man as presented in the Pentateuch by reading scriptures to recognise the uniqueness, purpose, and shortfalls of mankind."}
+      - {code: s5-cre-01-e, kinds: [u, v, gs], subtopic: s5-cre-01-salvation, pages: "15", text: "Analyse the theme of divine election and salvation as presented through key personalities and events in the Pentateuch, providing a foundation for evaluating modern ideas of deliverance from sin."}
+      - {code: s5-cre-01-f, kinds: [u, v, gs], subtopic: s5-cre-01-priesthood, pages: "16", text: "Evaluate the concept of priesthood in Israel as described in Leviticus, examining the responsibilities and significance of priests in religious and social contexts, and reflecting on their influence on ancient Israelite society and their enduring impact on society today."}
+    activities:
+      - Read the two creation accounts in Genesis 1 and 2, compare them and debate how they are interpreted.
+      - Read selected texts from Genesis to Deuteronomy to describe God's attributes and the nature, purpose and failings of mankind.
+      - Trace election, salvation and the Abrahamic and Mosaic covenants through the Pentateuch's key people and events.
+      - Read Leviticus on the ordination and duties of priests and compare the rules for priests then with those of church leaders today.
+    assessment:
+      - Listen to learners read and discuss the texts, noting fluency, accuracy and respect for others' views.
+      - Check essays and group products for accurate use of scripture and sound comparison.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, integrity]
+    issues: [life-skills]
+
+  - code: s5-cre-02
+    name: Theocracy in Israel
+    term: 1
+    periods: 21
+    pages: "17–18"
+    competency: The learner analyses the Israelites' transition from migrant to settled life by focusing on the conquest, settlement and the role of judges in upholding the covenant faith and theocratic rule, in order to relate to the judicial roles in contemporary society.
+    subtopics:
+      - {code: s5-cre-02-judges, name: Israel in the Time of Judges}
+      - {code: s5-cre-02-eli, name: Priest Eli}
+      - {code: s5-cre-02-samuel, name: Samuel the Last Judge}
+    outcomes:
+      - {code: s5-cre-02-a, kinds: [u, s, v, gs], subtopic: s5-cre-02-judges, pages: "17", text: "Investigate Canaanite religion and the role of judges in ancient Israel, evaluating their impact on the moral, social, and political development of the Israelite community and its relevance to contemporary society."}
+      - {code: s5-cre-02-b, kinds: [u, v, s, gs], subtopic: s5-cre-02-eli, pages: "17", text: "Evaluate the priestly leadership of Eli and his family by using biblical scriptures to examine the consequences of their spiritual complacency and apply these insights to develop the value of accountability and discipline in church leadership today."}
+      - {code: s5-cre-02-c, kinds: [u, v, gs], subtopic: s5-cre-02-samuel, pages: "18", text: "Evaluate Samuel's leadership by examining his roles as a priest, prophet and judge to relate and guide modern leaders."}
+    activities:
+      - Read Joshua and Judges to trace the conquest and settlement, the work of the judges and how Canaanite religion led to syncretism.
+      - Act out the covenant renewal ceremony and write a reflection on what it meant.
+      - Read 1 Samuel on Eli's household and on Samuel as priest, prophet and judge, and compare their leadership with church leaders today.
+    assessment:
+      - Observe group reading and drama, noting understanding, creativity and teamwork.
+      - Mark essays comparing Samuel's leadership with modern leaders for depth, evidence and relevance.
+    skills: [critical-thinking, communication, cooperation]
+    values: [integrity, justice, social-responsibility]
+    issues: [citizenship]
+
+  - code: s5-cre-03
+    name: Monarchism in Israel
+    term: 2
+    periods: 45
+    pages: "19–21"
+    competency: The learner develops an understanding of monarchism in ancient Israel by analysing the establishment, leadership, and impact of key monarchs, and assessing the socio-political, religious, and cultural implications for ancient Israelite society, and relates it to modern governance and leadership.
+    subtopics:
+      - {code: s5-cre-03-demand, name: Demand for Human Kingship in Israel}
+      - {code: s5-cre-03-leadership, name: Leadership Under Human Kingship}
+      - {code: s5-cre-03-division, name: The Division of the Kingdom}
+      - {code: s5-cre-03-reformers, name: Reformist Kings in Israel}
+    outcomes:
+      - {code: s5-cre-03-a, kinds: [u, v, s, gs], subtopic: s5-cre-03-demand, pages: "19", text: "Analyse the demand for human kingship in Israel by exploring the societal, political, and religious factors that drove this shift from theocratic leadership, and evaluating its impact on Israelite governance and identity."}
+      - {code: s5-cre-03-b, kinds: [u, v, gs], subtopic: s5-cre-03-leadership, pages: "20", text: "Analyse the leadership styles and governance of human kings in Israel by exploring the political, social, and religious impact of their rule on the development and identity of ancient Israelite society and lessons learnt from their leadership."}
+      - {code: s5-cre-03-c, kinds: [u, v, s, gs], subtopic: s5-cre-03-division, pages: "21", text: "Analyse the division of the kingdom of Israel by examining biblical scriptures to assess the roles of key figures and consequences, in order to appreciate God's power, sovereignty, and the importance of leadership accountability in modern society."}
+      - {code: s5-cre-03-d, kinds: [u, v, s, gs], subtopic: s5-cre-03-reformers, pages: "21", text: "Evaluate the reforms enacted by kings in Israel, examining the social, political, and religious changes they implemented, and assessing their impact on the development and preservation of Israelite society."}
+    activities:
+      - Read 1 Samuel 8 and debate theocracy against monarchy, including God's warnings through Samuel about kings.
+      - Trace how Saul, David and Solomon rose to power, what they achieved and where they failed, and relate their styles to leaders today.
+      - Read the account of the divided kingdom and the reforming kings, and present the causes, key figures and results.
+    assessment:
+      - Listen to debates and seminars for well-reasoned questions and answers.
+      - Mark essays on kingship in Israel for accuracy, use of scripture and links to modern governance.
+    skills: [critical-thinking, communication, cooperation]
+    values: [integrity, justice, national-unity]
+    issues: [citizenship]
+
+  - code: s5-cre-04
+    name: Prophetism in Israel
+    term: 2
+    periods: 45
+    pages: "22–24"
+    competency: Learners appreciate the significance of prophetic work in ancient Israel, by examining the social, political, and economic contexts of the time, exploring the theme of the broken covenant, and analysing the general messages delivered by the selected prophets in order to build a contemporary understanding of justice, leadership, and community values.
+    subtopics:
+      - {code: s5-cre-04-situation, name: "The Social, Political and Economic Situation in Israel at the Time of Prophets"}
+      - {code: s5-cre-04-covenant, name: The Theme of the Broken Covenant}
+      - {code: s5-cre-04-message, name: The Message of the Prophets}
+    outcomes:
+      - {code: s5-cre-04-a, kinds: [u, v, gs], subtopic: s5-cre-04-situation, pages: "22", text: "Analyse the social, political, and economic contexts of the prophets' time, assessing their relevance and connections to contemporary issues."}
+      - {code: s5-cre-04-b, kinds: [u, s, v, gs], subtopic: s5-cre-04-covenant, pages: "23", text: "Analyse the themes of the broken covenant, call for repentance, judgement and the day of the Lord, hope and individual responsibility, as addressed by selected prophets, relating their messages to contemporary social, ethical, and spiritual issues."}
+      - {code: s5-cre-04-c, kinds: [u, v, gs], subtopic: s5-cre-04-message, pages: "23", text: "Synthesise the core messages of Old Testament prophets by analysing their books, identifying major themes, and exploring their relevance, to inform responses to modern ethical, social, and spiritual issues."}
+    activities:
+      - Search Amos, Isaiah and Ezekiel for the social, political and economic wrongs of their day and compare them with wrongs today.
+      - Discuss the song of the vineyard in Isaiah 5 and other evidence of the broken covenant, and suggest how people today can restore their relationship with God.
+      - Read the selected prophetic books for their main themes and present how they speak to justice and leadership now.
+    assessment:
+      - Converse with learners as they read and relate the prophets' messages to modern times.
+      - Check essays and summaries for accurate themes and sound application.
+    skills: [critical-thinking, communication, ict]
+    values: [justice, integrity, social-responsibility]
+    issues: [socio-economic, citizenship]
+
+  - code: s5-cre-05
+    name: Wisdom Literature
+    term: 2
+    periods: 18
+    pages: "25–26"
+    competency: The learner demonstrates appreciation of perseverance and worship in ancient Israel through applying the teachings of Job and Psalms; analysing the themes of suffering, faith, and divine justice in Job; and exploring the expressions of worship, lament, and thanksgiving in Psalms to enable people in the modern society connect these ancient insights to contemporary issues.
+    subtopics:
+      - {code: s5-cre-05-psalms, name: The Book of Psalms}
+      - {code: s5-cre-05-job, name: The Book of Job and Teaching}
+    outcomes:
+      - {code: s5-cre-05-a, kinds: [u, v, s, gs], subtopic: s5-cre-05-job, pages: "25", text: "Analyse the themes of suffering, justice, and patience in the book of Job, relating them to contemporary challenges to explore resilience and meaning in adversity."}
+      - {code: s5-cre-05-b, kinds: [u, v, gs], subtopic: s5-cre-05-job, pages: "25", text: "Evaluate the significance of dialogue and reflection in the Book of Job, applying these insights to modern discussions about empathy, support, and understanding during crises."}
+      - {code: s5-cre-05-c, kinds: [u, v, gs], subtopic: s5-cre-05-psalms, pages: "26", text: "Appreciate the emotional and spiritual expressions in Psalms 2, 20, 22, 47, and 147, and reflect on how these texts shape contemporary worship practices and personal devotional life."}
+    activities:
+      - Read Job and trace its themes of suffering, justice and patience, relating them to hardships people face today.
+      - Act out the dialogues between Job, his wife and his friends and discuss what they teach about supporting people in crisis.
+      - Read the selected Psalms and tabulate the feelings and kinds of worship each expresses.
+    assessment:
+      - Watch the drama for accuracy, expression and faithfulness to the text.
+      - Check learners' tables and summaries of the Psalms for accuracy.
+    skills: [critical-thinking, communication, creativity]
+    values: [respect, hard-work]
+    issues: [health, life-skills]
+
+  - code: s5-cre-06
+    name: The Pre-Gospel Period
+    term: 3
+    periods: 24
+    pages: "27–28"
+    competency: The learner examines the historical, cultural, and religious context of the apostolic period, by evaluating the New Testament canonisation process, and reflecting on its significance and influence on modern Christian practice.
+    subtopics:
+      - {code: s5-cre-06-linkage, name: Linkage Between Old and New Testament}
+      - {code: s5-cre-06-apostolic, name: The Apostolic Period}
+      - {code: s5-cre-06-canon, name: Canonisation of The New Testament}
+    outcomes:
+      - {code: s5-cre-06-a, kinds: [u, v, gs], subtopic: s5-cre-06-linkage, pages: "27", text: "Investigate the link between the Old and New Testaments, focusing on the theme of Messiahship, to understand how the Old Testament foreshadows and lays the groundwork for the New Testament."}
+      - {code: s5-cre-06-b, kinds: [u, v, gs], subtopic: s5-cre-06-apostolic, pages: "27", text: "Explore the features of the early church by analysing the message of the original gospel and early worship practices to gain insight into the birth of Christianity and how it shapes modern Christian practices."}
+      - {code: s5-cre-06-c, kinds: [u, v, s, gs], subtopic: s5-cre-06-canon, pages: "28", text: "Assess the origin, development, and criteria underlying the compilation of the New Testament Canon, recognising its divine inspiration to deepen reverence of the New Testament as the inspired Word of God that is relevant to the contemporary church."}
+    activities:
+      - Read Old Testament promises of a Messiah beside their New Testament fulfilment and summarise how the two Testaments connect.
+      - Research the Kerygma, the period of the oral gospel and early Christian worship.
+      - Trace how and why the New Testament books were gathered into one canon.
+    assessment:
+      - Observe group reading and discussion for participation and accuracy.
+      - Check summaries comparing the Testaments and the stages of canonisation.
+    skills: [critical-thinking, communication, ict]
+    values: [respect, integrity]
+    issues: [life-skills]
+
+  - code: s5-cre-07
+    name: The Gospels
+    term: 3
+    periods: 84
+    pages: "29–31"
+    competency: The learner demonstrates an understanding of the selected themes and perspectives in the Gospels of John and Mark, recognising their unique contributions to the development of Christian faith, and applies them to address contemporary issues.
+    subtopics:
+      - {code: s5-cre-07-baptist, name: The Ministry of John The Baptist}
+      - {code: s5-cre-07-teachings, name: Jesus' Teachings During the Public Ministry in the Gospels}
+      - {code: s5-cre-07-kingdom, name: Manifestations of the Kingdom of God in Jesus' Ministry}
+      - {code: s5-cre-07-reactions, name: Reactions to Jesus' Public Ministry}
+      - {code: s5-cre-07-passion, name: "The Passion, Death and Resurrection of Jesus"}
+    outcomes:
+      - {code: s5-cre-07-a, kinds: [u, v, s, gs], subtopic: s5-cre-07-baptist, pages: "29", text: "Analyse the preaching of John the Baptist as depicted in the Gospels of Mark and John, assessing his messages of repentance and preparing the way for Jesus, and reflecting on the relevance of these teachings to modern Christians."}
+      - {code: s5-cre-07-b, kinds: [u, v, gs], subtopic: s5-cre-07-teachings, pages: "29", text: "Examine the different methods used by Jesus to convey his message about the kingdom of God in John and Mark through analysing parables and discourses drawing their relevance to Christians today."}
+      - {code: s5-cre-07-c, kinds: [u, v, s, gs], subtopic: s5-cre-07-kingdom, pages: "30", text: "Evaluate the significance of miracles in the Gospel of Mark and signs in John by analysing their implications and exploring how these events can inspire faith and hope in the contemporary world."}
+      - {code: s5-cre-07-d, kinds: [u, v, s, gs], subtopic: s5-cre-07-reactions, pages: "30", text: "Analyse the instances of acceptance, controversies, and opposition that Jesus encountered in the Gospel according to Mark drawing the relevance of unwavering faith and commitment in the contemporary world."}
+      - {code: s5-cre-07-e, kinds: [u, v, s, gs], subtopic: s5-cre-07-passion, pages: "31", text: "Analyse the passion, death, and resurrection of Jesus Christ by examining the biblical texts in Mark reflecting on how these events can inspire resilience, empathy and compassion in their own lives and communities."}
+    activities:
+      - Compare John the Baptist's message and ministry in Mark and John.
+      - Read selected parables in Mark and discourses in John for what they teach about the kingdom of God.
+      - Study selected miracles in Mark and signs in John, and how different groups received or opposed Jesus.
+      - Read Mark 14 to 16, watch or role-play the passion, and discuss its key events and what they mean for Christians today.
+    assessment:
+      - Converse with learners as they read and interpret the texts, noting fluency and accuracy.
+      - Check summarised notes and presentations for correct interpretation and relevant lessons.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, integrity, social-harmony]
+    issues: [life-skills]

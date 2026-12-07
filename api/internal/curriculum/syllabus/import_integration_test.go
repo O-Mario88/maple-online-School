@@ -143,6 +143,7 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 		{"Food and Nutrition", "food-and-nutrition", "fdn", "ncdc-asc-food-nutrition-2025", 16, 59, 59},
 		{"Clothing and Textile", "clothing-and-textiles", "cat", "ncdc-asc-clothing-textile-2025", 9, 30, 30},
 		{"Economics", "economics", "eco", "ncdc-asc-economics-2025", 11, 52, 0},
+		{"Christian Religious Education", "christian-religious-education", "cre", "ncdc-asc-cre-2025", 17, 68, 68},
 	} {
 		t.Run(c.subject, func(t *testing.T) {
 			w := testkit.New(t)

@@ -1,0 +1,296 @@
+# S6 Christian Religious Education: the NCDC Advanced Secondary Curriculum Christian Religious Education Syllabus
+# (2025), Senior Six (planner pp. 10–12, detailed syllabus pp. 32–54), imported as the official syllabus of Curriculum
+# 2025 (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, 8 to 17, its terms and its
+# subtopics. The planner prints periods only for subtopics, so each topic takes the duration printed at its head in the
+# detailed syllabus, which gives 288 periods for the year; the planner's subtopic periods add up differently for The
+# Epistles (51, heading 54), Sex and Sexuality (30, heading 27) and the three Term 3 topics (18 each, heading 24), 270
+# in all. The planner numbers Work's first subtopic 11.1, read as 12.1. The Epistles' outcome on holy living in 1 Peter
+# sits under Baptism, the subtopic the planner puts in its place, and International Order prints no outcome for Law,
+# Order and International Relations. The syllabus numbers its outcomes in several ways (i), a. and unnumbered bullets),
+# so Maple letters them a, b, c in order. Each outcome keeps its kinds (v/a read as v, NR8; "gas" read as gs) and
+# printed page and sits under the planner subtopic it is about. The suggested activities and assessment strategy are
+# Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own
+# in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Christian Religious Education
+source: ncdc-asc-cre-2025
+
+topics:
+  - code: s6-cre-08
+    name: The Epistles
+    term: 1
+    periods: 54
+    pages: "32–35"
+    competency: The learner develops an appreciation of key apostolic teachings through examining the Letters of 1 Corinthians, 1 Peter, and James, following selected themes to explore how these teachings can provide practical guidance and inspiration for addressing modern issues.
+    subtopics:
+      - {code: s6-cre-08-spirit, name: The Holy Spirit}
+      - {code: s6-cre-08-conduct, name: Unethical Conduct in the Church}
+      - {code: s6-cre-08-charity, name: Charity}
+      - {code: s6-cre-08-faith, name: Faith}
+      - {code: s6-cre-08-prayer, name: Prayer and Patience}
+      - {code: s6-cre-08-wealth, name: Poverty and Wealth}
+      - {code: s6-cre-08-baptism, name: Baptism}
+      - {code: s6-cre-08-suffering, name: Suffering and Endurance}
+      - {code: s6-cre-08-relationships, name: Relationships and Submission}
+    outcomes:
+      - {code: s6-cre-08-a, kinds: [u, v, s, gs], subtopic: s6-cre-08-spirit, pages: "32", text: "Examine the role of the Holy Spirit as presented in the epistles through exploring themes and reflecting on the ways the Holy Spirit influences modern Christian practices and choices."}
+      - {code: s6-cre-08-b, kinds: [u, v, s, gs], subtopic: s6-cre-08-conduct, pages: "32", text: "Critique the unethical behaviour of the Christians in the early church by examining themes in the epistles to guide Christian behaviour today."}
+      - {code: s6-cre-08-c, kinds: [u, v, gs], subtopic: s6-cre-08-charity, pages: "33", text: "Appreciate the virtue of charity through analysing the message and principles in the epistles to inform and inspire contemporary Christian practices and attitudes toward the needy."}
+      - {code: s6-cre-08-d, kinds: [u, v, s, gs], subtopic: s6-cre-08-faith, pages: "33", text: "Analyse the teachings on faith in the epistle of James exploring themes of trust, perseverance, and belief in God's promises, and reflecting on how they strengthen contemporary Christian faith and practice."}
+      - {code: s6-cre-08-e, kinds: [u, v, s, gs], subtopic: s6-cre-08-prayer, pages: "34", text: "Analyse the themes of prayer and patience and the use of the tongue in the epistle of James through evaluating these teachings and how they can be applied to address contemporary issues."}
+      - {code: s6-cre-08-f, kinds: [u, v, s, gs], subtopic: s6-cre-08-wealth, pages: "34", text: "Appreciate the teachings about wealth and poverty by analysing scriptures in the letter of James to gain insights on stewardship, contentment, generosity, and social justice in modern churches."}
+      - {code: s6-cre-08-g, kinds: [u, v, s, gs], subtopic: s6-cre-08-baptism, pages: "35", text: "Examine the theme of holy living through analysing texts in 1 Peter in order to encourage righteousness and positive living among modern Christians."}
+      - {code: s6-cre-08-h, kinds: [u, v, s, gs], subtopic: s6-cre-08-suffering, pages: "35", text: "Examine the teachings of 1 Peter on the aspect of suffering by exploring the messages of hope, perseverance, endurance and faith in adversity, reflecting on how these teachings can provide strength and inspiration to Christians during the time of suffering."}
+      - {code: s6-cre-08-i, kinds: [u, v, s, gs], subtopic: s6-cre-08-relationships, pages: "35", text: "Analyse human relationships addressed in 1 Peter and how these teachings influence Christian relations today."}
+    activities:
+      - Read 1 Corinthians 12 to 14 on the gifts of the Holy Spirit and compare the Spirit's work in the early church with churches today.
+      - Study the wrongdoing Paul and James address in the early church and draw lessons for Christian conduct now.
+      - Read James on charity, faith, prayer, patience, the tongue, wealth and poverty, and discuss how each applies to modern Christians.
+      - Read 1 Peter on holy living, suffering and relationships, and present what it offers Christians facing hardship.
+    assessment:
+      - Listen to learners read and discuss the epistles, noting fluency, attentiveness and accurate interpretation.
+      - Use oral quizzes and check summaries for correct teachings and relevant lessons.
+    skills: [critical-thinking, communication, cooperation]
+    values: [integrity, respect, social-responsibility]
+    issues: [life-skills, socio-economic]
+
+  - code: s6-cre-09
+    name: Sex and Sexuality
+    term: 1
+    periods: 27
+    pages: "36–38"
+    competency: The learner develops an appreciation for the purpose of sex and sexuality basing on the traditional African, contemporary, and biblical dimensions in order to develop right attitudes and proper decision-making skills.
+    subtopics:
+      - {code: s6-cre-09-traditional, name: The African Traditional Perspective of Sex and Sexuality}
+      - {code: s6-cre-09-modern, name: Modern Perspective of Sex and Sexuality}
+      - {code: s6-cre-09-deviations, name: Sex Deviations in the Modern Society}
+      - {code: s6-cre-09-biblical, name: The Biblical Teachings About Sex and Sexuality}
+    outcomes:
+      - {code: s6-cre-09-a, kinds: [u, v, s, gs], subtopic: s6-cre-09-traditional, pages: "36", text: "Analyse African traditional perspectives on sex and sexuality by exploring their cultural, social, and spiritual dimensions, and reflect on their influence on modern attitudes and decision-making regarding sexuality."}
+      - {code: s6-cre-09-b, kinds: [u, v, s, gs], subtopic: s6-cre-09-modern, pages: "36", text: "Assess the modern understanding of sex and sexuality in order to develop respect and a positive attitude towards sex and sexuality."}
+      - {code: s6-cre-09-c, kinds: [u, v, s, gs], subtopic: s6-cre-09-deviations, pages: "37", text: "Analyse deviant sexual practices in contemporary society to enhance an enriched understanding of the dangers of sex misuse and promote informed decision making."}
+      - {code: s6-cre-09-d, kinds: [u, v, s, gs], subtopic: s6-cre-09-biblical, pages: "38", text: "Analyse the biblical teaching about sex and sexuality in order to appreciate the proper understanding of sex as a divine gift to mankind."}
+    activities:
+      - Research traditional African understanding of sex, sexuality and sex education through ICT or cultural institutions, and identify values worth keeping.
+      - Compare modern and traditional understanding of sex and sexuality, including what learners know of sexually transmitted infections.
+      - Examine the forms, causes and dangers of sexual deviance and debate ways to curb it.
+      - Read selected biblical texts on sex as God's gift and discuss how churches uphold them.
+    assessment:
+      - Observe research and discussion, noting accuracy, teamwork and respect for others' views.
+      - Check written summaries for correct interpretation of the texts and sound reasoning.
+    skills: [critical-thinking, communication, ict]
+    values: [respect, integrity]
+    issues: [health, life-skills]
+
+  - code: s6-cre-10
+    name: Marriage
+    term: 1
+    periods: 27
+    pages: "39–40"
+    competency: The learner appreciates marriage as a sacred institution which elevates the roles of both men and women based on the traditional, contemporary and Christian dimensions thereby assigning them the vital responsibilities of bearing and nurturing children to become responsible citizens.
+    subtopics:
+      - {code: s6-cre-10-traditional, name: Traditional Perspective of Marriage}
+      - {code: s6-cre-10-modern, name: Modern Perspective of Marriage}
+      - {code: s6-cre-10-biblical, name: The Biblical Teachings about Marriage}
+    outcomes:
+      - {code: s6-cre-10-a, kinds: [u, v, s, gs], subtopic: s6-cre-10-traditional, pages: "39", text: "Analyse the traditional African and contemporary perspectives about dating and courtship, examining its impact on marriage."}
+      - {code: s6-cre-10-b, kinds: [u, v, s, gs], subtopic: s6-cre-10-traditional, pages: "39", text: "Evaluate the value of bride wealth in the contemporary society."}
+      - {code: s6-cre-10-c, kinds: [u, v, s, gs], subtopic: s6-cre-10-modern, pages: "40", text: "Examine the modern and the traditional African understanding of marriage in order to uphold the institution of marriage in the modern society."}
+      - {code: s6-cre-10-d, kinds: [u, v, s, gs], subtopic: s6-cre-10-biblical, pages: "40", text: "Analyse the biblical teaching about marriage through reading scriptures in order to appreciate and uphold marriage as a divine institution."}
+    activities:
+      - Find out the values and challenges of dating and courtship from ICT, community members or a cultural institution.
+      - Research bride wealth in traditional and modern society and weigh which parts agree with Christian teaching.
+      - Compare traditional and modern understanding of marriage, then read biblical texts on marriage and summarise their teaching.
+    assessment:
+      - Observe research and presentations for research skills, cooperation and individual participation.
+      - Check summaries for accurate reading and interpretation of the biblical texts.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, integrity, social-responsibility]
+    issues: [life-skills]
+
+  - code: s6-cre-11
+    name: Family Life
+    term: 2
+    periods: 27
+    pages: "41–42"
+    competency: The learner appreciates family as a divine institution and a foundation of human civilisation basing on traditional, contemporary and Christian dimensions to evaluate and guide contemporary family trends.
+    subtopics:
+      - {code: s6-cre-11-traditional, name: The African Traditional Perspective to Family Life}
+      - {code: s6-cre-11-modern, name: Modern Perspective of Family Life}
+      - {code: s6-cre-11-parenthood, name: Responsible Parenthood}
+      - {code: s6-cre-11-biblical, name: The Biblical Teachings on Family Life}
+    outcomes:
+      - {code: s6-cre-11-a, kinds: [u, v, s, gs], subtopic: s6-cre-11-traditional, pages: "41", text: "Examine the traditional African approaches to family life and use the positive aspects to form a basic understanding of an ideal family."}
+      - {code: s6-cre-11-b, kinds: [u, v, s, gs], subtopic: s6-cre-11-modern, pages: "41", text: "Analyse the modern trends of family life to arrive at a clear understanding of the modern family challenges and how they can be mitigated."}
+      - {code: s6-cre-11-c, kinds: [u, v, s, gs], subtopic: s6-cre-11-parenthood, pages: "42", text: "Evaluate modern parenting styles to suggest practises that can shape positive and responsible character traits among children living in a highly challenging technological and selfish environment."}
+      - {code: s6-cre-11-d, kinds: [u, v, s, gs], subtopic: s6-cre-11-biblical, pages: "42", text: "Analyse the biblical teachings about family life in order to appreciate God's will in contemporary Christian families."}
+    activities:
+      - Learn about traditional African family life from elders, proverbs, newspapers or cultural institutions.
+      - Compare family life today with traditional society and suggest answers to modern family challenges.
+      - Brainstorm kinds of parenting today and write on which build responsible children.
+      - Read biblical texts on the family and summarise God's purpose for it.
+    assessment:
+      - Observe discussions and presentations for cooperation, fluency and logical ideas.
+      - Check essays and notes for accurate information and interpretation.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, social-responsibility, social-harmony]
+    issues: [life-skills]
+
+  - code: s6-cre-12
+    name: Work
+    term: 2
+    periods: 33
+    pages: "43–45"
+    competency: The learner appreciates the divine origin of work, by examining its historical significance, and humanity's creative ability basing on traditional, contemporary and biblical teachings in order to foster a positive attitude towards work and develop the world.
+    subtopics:
+      - {code: s6-cre-12-traditional, name: The African Traditional Perspective to Work}
+      - {code: s6-cre-12-modern, name: Modern Perspective of Work}
+      - {code: s6-cre-12-ideologies, name: Ideologies about Work}
+      - {code: s6-cre-12-ethics, name: Professional Ethics}
+      - {code: s6-cre-12-biblical, name: The Biblical Teachings about Work}
+    outcomes:
+      - {code: s6-cre-12-a, kinds: [u, v, gs], subtopic: s6-cre-12-traditional, pages: "43", text: "Explore the traditional African understanding of work and draw ideals that can transform modern attitudes towards work."}
+      - {code: s6-cre-12-b, kinds: [u, v, gs], subtopic: s6-cre-12-modern, pages: "43", text: "Examine the complexities of work and vocation in the contemporary society and develop strategies to improve work relations."}
+      - {code: s6-cre-12-c, kinds: [u, v, gs], subtopic: s6-cre-12-ideologies, pages: "44", text: "Assess ideologies about work through analysing capitalism and socialism in order to promote fairness in the field of work."}
+      - {code: s6-cre-12-d, kinds: [u, v, s, gs], subtopic: s6-cre-12-ethics, pages: "44", text: "Evaluate the standards of behaviour and competences expected in work by analysing the medical, legal and teaching ethics in order to foster professional integrity and compliance with the laws, regulations and codes that govern professions today."}
+      - {code: s6-cre-12-e, kinds: [u, v, s, gs], subtopic: s6-cre-12-biblical, pages: "45", text: "Appreciate biblical teachings about work to enhance their understanding of God's purpose and plan for work, in order to apply principles of ethics, integrity, and morality in modern workplace environments."}
+    activities:
+      - Research how traditional African societies understood work and which of their values could change attitudes today.
+      - Discuss work and vocation today and ways to improve relations at work.
+      - Research capitalism and socialism, keep a portfolio of findings and discuss how Christians view each.
+      - Learn the professional ethics of teaching, medicine and law from resource people, then read what the Bible teaches about work.
+    assessment:
+      - Observe research and presentations for communication skills and accurate facts.
+      - Check portfolios and summaries for depth and relevance.
+    skills: [critical-thinking, communication, ict]
+    values: [hard-work, integrity, honesty]
+    issues: [socio-economic, life-skills]
+
+  - code: s6-cre-13
+    name: Leisure
+    term: 2
+    periods: 24
+    pages: "46–47"
+    competency: The learner demonstrates an understanding of leisure in view of traditional, contemporary and biblical teachings in order to promote a positive attitude towards the use of leisure.
+    subtopics:
+      - {code: s6-cre-13-traditional, name: The African Traditional Perspective to Leisure}
+      - {code: s6-cre-13-modern, name: Modern Perspective of Leisure}
+      - {code: s6-cre-13-biblical, name: The Biblical Teachings on Leisure}
+    outcomes:
+      - {code: s6-cre-13-a, kinds: [u, s, v, gs], subtopic: s6-cre-13-traditional, pages: "46", text: "Examine the understanding of leisure in traditional African society through analysing traditional beliefs in order to uphold the expected morals regarding the use of leisure."}
+      - {code: s6-cre-13-b, kinds: [u, v, s, gs], subtopic: s6-cre-13-modern, pages: "46", text: "Explore the contemporary leisure industry to develop informed judgment about the current trends of leisure."}
+      - {code: s6-cre-13-c, kinds: [u, v, s, gs], subtopic: s6-cre-13-biblical, pages: "47", text: "Analyse biblical teachings on leisure to develop insights into God's design for rest, relationships, and responsible leisure practices."}
+    activities:
+      - Brainstorm how traditional African societies used leisure and the morals that guided it.
+      - Discuss today's leisure industry and judge its trends.
+      - Read Bible verses on rest and leisure and draw principles for using free time well.
+    assessment:
+      - Listen during brainstorming and discussion for accurate facts and fluent speech.
+      - Check how well learners interpret the Bible verses on leisure.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, integrity]
+    issues: [health, life-skills]
+
+  - code: s6-cre-14
+    name: Money and Wealth
+    term: 2
+    periods: 24
+    pages: "48–49"
+    competency: The learner appreciates the acceptable means of acquiring and spending money and wealth, its impact on society in relation to traditional, contemporary and biblical teachings, in order to develop the rightful attitude towards money and wealth.
+    subtopics:
+      - {code: s6-cre-14-traditional, name: The African Traditional Perspective to Money and Wealth}
+      - {code: s6-cre-14-modern, name: Modern Perspective of Money and Wealth}
+      - {code: s6-cre-14-biblical, name: Biblical Teachings on Money and Wealth}
+    outcomes:
+      - {code: s6-cre-14-a, kinds: [u, v, s, gs], subtopic: s6-cre-14-traditional, pages: "48", text: "Analyse the traditional African understanding of acquisition and utilisation of money and wealth with reference to African societies in order to develop a proper attitude towards money and wealth in the contemporary world."}
+      - {code: s6-cre-14-b, kinds: [u, v, s, gs], subtopic: s6-cre-14-modern, pages: "48", text: "Assess the sources and importance of money through analysing the current economic activities in society, in order to comply with the honest means of earning and spending money."}
+      - {code: s6-cre-14-c, kinds: [u, v, s, gs], subtopic: s6-cre-14-biblical, pages: "49", text: "Examine biblical teachings on money and wealth, to gain insights into responsible earning and stewardship practices."}
+    activities:
+      - Investigate traditional African views of wealth from varied sources and write an essay on them.
+      - Discuss how money is earned and used in today's economy and which ways are honest.
+      - Read biblical teaching on money and wealth and present lessons on stewardship.
+    assessment:
+      - Observe discussions for cooperation and the quality of arguments.
+      - Check essays and summaries for accuracy and relevance.
+    skills: [critical-thinking, communication, mathematics]
+    values: [honesty, integrity, hard-work]
+    issues: [socio-economic]
+
+  - code: s6-cre-15
+    name: Law, Crime and Punishment
+    term: 3
+    periods: 24
+    pages: "50–51"
+    competency: The learner appreciates the importance of obedience to God's law and state laws by examining traditional African, contemporary and biblical teachings in order to cultivate harmonious relationships between man and fellow man, man and God and man and the environment.
+    subtopics:
+      - {code: s6-cre-15-law, name: Law and Morality}
+      - {code: s6-cre-15-crime, name: Crime}
+      - {code: s6-cre-15-punishment, name: Punishment}
+    outcomes:
+      - {code: s6-cre-15-a, kinds: [u, v, s, gs], subtopic: s6-cre-15-law, pages: "50", text: "Appreciate the purpose of the law in promoting moral uprightness by evaluating traditional and contemporary societal conduct and its impact on maintaining social order and harmony."}
+      - {code: s6-cre-15-b, kinds: [u, v, s, gs], subtopic: s6-cre-15-crime, pages: "50", text: "Analyse the causes and impact of crime in order to deduce solutions to crime and promote observance of the laws."}
+      - {code: s6-cre-15-c, kinds: [u, v, s, gs], subtopic: s6-cre-15-punishment, pages: "51", text: "Evaluate the forms, purpose and determinants of punishment to create a crime-free society to promote justice and harmony in society."}
+    activities:
+      - Research why and how laws are made, and how traditional societies administered justice.
+      - Brainstorm the causes and effects of crime today and suggest ways to reduce it.
+      - Research the forms and purposes of punishment and read scripture on law, crime and punishment.
+    assessment:
+      - Observe discussions and presentations for participation, confidence and respect for others' views.
+      - Check written summaries for accuracy and correct reading of scripture.
+    skills: [critical-thinking, communication, cooperation]
+    values: [justice, integrity, social-responsibility]
+    issues: [citizenship]
+
+  - code: s6-cre-16
+    name: The State and the Citizen
+    term: 3
+    periods: 24
+    pages: "52–53"
+    competency: The learner appreciates the duties and rights of the state and citizens, basing on contemporary and biblical perspectives to create harmonious co-existence between the church and the state.
+    subtopics:
+      - {code: s6-cre-16-duties, name: Duties of the State and the Citizen}
+      - {code: s6-cre-16-church, name: The Church and the State}
+      - {code: s6-cre-16-prejudice, name: Prejudice and Discrimination}
+      - {code: s6-cre-16-ecumenism, name: Ecumenism and Christian Unity}
+    outcomes:
+      - {code: s6-cre-16-a, kinds: [u, v, s, gs], subtopic: s6-cre-16-duties, pages: "52", text: "Analyse the duties and rights of the state and citizens in order to demonstrate the spirit of patriotism and responsible living."}
+      - {code: s6-cre-16-b, kinds: [u, v, s, gs], subtopic: s6-cre-16-church, pages: "52", text: "Evaluate the relationship between the church and the state through analysing the activities of each institution in order to defend and promote a harmonious relationship between the two."}
+      - {code: s6-cre-16-c, kinds: [u, v, s, gs], subtopic: s6-cre-16-prejudice, pages: "52", text: "Analyse the concept of prejudice and discrimination in order to inspire and promote the spirit of togetherness and respect for one another."}
+      - {code: s6-cre-16-d, kinds: [u, v, s, gs], subtopic: s6-cre-16-ecumenism, pages: "53", text: "Appreciate the value of unity among different Christian denominations and churches in East Africa in order to develop unity and cooperation."}
+    activities:
+      - Research the rights and duties of the state and the citizen and debate them.
+      - Compare the roles of church and state and how each supports the other.
+      - Research the forms and causes of prejudice and discrimination and ways to overcome them.
+      - Study ecumenical bodies in East Africa and what they do for Christian unity.
+    assessment:
+      - Observe research and debates for analysis, fluency and respect for the rules of debate.
+      - Check notes and presentations for consistent, accurate ideas.
+    skills: [critical-thinking, communication, diversity]
+    values: [patriotism, national-unity, respect]
+    issues: [citizenship]
+
+  - code: s6-cre-17
+    name: International Order
+    term: 3
+    periods: 24
+    pages: "54"
+    competency: The learner appreciates the causes of armed conflict with their associated problems through analysing the different international aims and objectives in order to promote harmonious international relations.
+    subtopics:
+      - {code: s6-cre-17-peace, name: Peace and Armed Conflict}
+      - {code: s6-cre-17-refugees, name: Refugee Problems and Internally Displaced Persons in Africa}
+      - {code: s6-cre-17-relations, name: "Law, Order and International Relations"}
+    outcomes:
+      - {code: s6-cre-17-a, kinds: [u, v, s, gs], subtopic: s6-cre-17-peace, pages: "54", text: "Analyse the causes of armed conflict, their impact, and modern ways of achieving international peace in order to promote harmonious living."}
+      - {code: s6-cre-17-b, kinds: [u, v, s, gs], subtopic: s6-cre-17-refugees, pages: "54", text: "Examine the refugee problem and internal displacement in society in order to enable learners have a wider perspective of handling challenges in life and promoting peace, in accordance with international standards and God's will."}
+    activities:
+      - Research the causes and effects of armed conflict, the idea of a just war and how dialogue builds peace.
+      - Find biblical teaching that helps resolve conflict.
+      - Research the causes and effects of the refugee crisis and internal displacement, and propose solutions.
+    assessment:
+      - Observe research and group work for cooperation and self-directed learning.
+      - Check essays and presentations for accuracy and workable solutions.
+    skills: [critical-thinking, communication, diversity]
+    values: [social-harmony, respect, justice]
+    issues: [citizenship, socio-economic]
