@@ -54,6 +54,20 @@ topics:
       issues: [environment]
       objective: Classifies local animals and gives advice on protecting them.
       teacher_notes: Remind learners not to touch stinging or biting animals and to return animals where they were found.
+      grid:
+        relevance:
+          three: "A visitor could use the guide to name the animals' groups and help protect them."
+          two: "The guide helps but the key or the protection is weak."
+          one: "The guide would not help a visitor."
+        accuracy:
+          three: "The animals are sorted rightly into vertebrates and invertebrates and their classes, and the key works."
+          two: "Mostly right; one animal is in the wrong group."
+          one: "Most animals are in the wrong groups."
+        coherence:
+          three: "The records, the groups and the key agree, and the key asks one question at a time."
+          two: "Mostly clear; a question in the key is vague."
+          one: "The guide is hard to follow."
+        excellence: "Adds where in the compound each animal is most often seen."
       criteria:
         - name: Classifies vertebrates
           outcome: p6-sci-01-a
@@ -128,6 +142,20 @@ topics:
       issues: [health]
       objective: Investigates sound and recommends a way to reduce harmful noise.
       teacher_notes: Keep volumes low throughout the experiment.
+      grid:
+        relevance:
+          three: "Recommends a way to cut the noise that the school could use."
+          two: "Recommends a way that would be hard for the school to use."
+          one: "Makes no recommendation."
+        accuracy:
+          three: "The test is fair, with one thing changed, and the results are explained by sound travelling through materials."
+          two: "Mostly right; the test is not fully fair or the explanation slips."
+          one: "The test or explanation is mostly wrong."
+        coherence:
+          three: "The plan, results table and recommendation follow each other."
+          two: "Mostly clear; the recommendation is not linked to the results."
+          one: "The parts do not connect."
+        excellence: "Suggests planting trees or a hedge between the road and the classroom."
       criteria:
         - name: Plans and carries out a fair test
           outcome: p6-sci-02-c
@@ -193,6 +221,20 @@ topics:
       skills: [communication, critical-thinking]
       issues: [health]
       objective: Explains how blood circulates and promotes healthy choices.
+      grid:
+        relevance:
+          three: "The messages would help learners keep their hearts healthy."
+          two: "The messages help but are general."
+          one: "No messages for learners."
+        accuracy:
+          three: "The heart is labelled rightly, blood flow is shown correctly, the pulse rises after exercise for the right reason and the diseases and prevention are right."
+          two: "Mostly right; one label or direction of flow is wrong."
+          one: "The heart or explanations are mostly wrong."
+        coherence:
+          three: "The drawing, pulse readings and messages follow each other."
+          two: "Mostly clear; the readings are not explained."
+          one: "The work is hard to follow."
+        excellence: "Shows the class's pulse readings in a table or bar graph."
       criteria:
         - name: Draws the heart
           outcome: p6-sci-03-a
@@ -266,6 +308,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains the dangers of alcohol, smoking and drugs and shows how to refuse them.
       teacher_notes: Some learners may live with family members who drink or smoke; keep the talk free of blame.
+      grid:
+        relevance:
+          three: "The talk and role-play would help a young person refuse cigarettes and alcohol."
+          two: "The talk informs but the refusal is weak."
+          one: "The work would not help the friend."
+        accuracy:
+          three: "The effects on the person, family and community and the reasons young people start are true."
+          two: "Mostly right; one effect or reason is wrong."
+          one: "The effects are mostly wrong."
+        coherence:
+          three: "The role-play shows clear steps to refuse, and the poster's message is short and clear."
+          two: "Mostly clear; the steps are muddled."
+          one: "The work is hard to follow."
+        excellence: "Names a trusted adult or service a young person can turn to."
       criteria:
         - name: Explains effects of alcohol
           outcome: p6-sci-04-a
@@ -339,6 +395,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Classifies and propagates plants for a school nursery.
       teacher_notes: The growth record can be completed over two weeks after the first lesson.
+      grid:
+        relevance:
+          three: "Tells the school which plants to grow and why they are worth growing."
+          two: "Gives the plants but little on their value."
+          one: "Makes no choice of plants."
+        accuracy:
+          three: "The plants are classified rightly, dispersal is explained correctly and propagation is done and recorded well."
+          two: "Mostly right; one plant or method is wrong."
+          one: "Most of the work is wrong."
+        coherence:
+          three: "The growth records are dated and in a table, and the advice follows from them."
+          two: "Mostly clear; some records are missing."
+          one: "The records are hard to follow."
+        excellence: "Works out a selling price for the seedlings."
       criteria:
         - name: Classifies the plants
           outcome: p6-sci-05-a
@@ -412,6 +482,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [socio-economic, health]
       objective: Advises on managing a small dairy farm using scientific knowledge.
+      grid:
+        relevance:
+          three: "The farm plan would help the parent start a small dairy farm well."
+          two: "The plan helps but leaves out one part."
+          one: "No farm plan the parent could use."
+        accuracy:
+          three: "The breed, grazing and watering, milk hygiene and pests and diseases are right for a small dairy farm."
+          two: "Mostly right; one part is wrong."
+          one: "Most of the advice is wrong."
+        coherence:
+          three: "The plan is set out in parts with a labelled shed drawing."
+          two: "Mostly clear; the drawing lacks labels."
+          one: "The plan is hard to follow."
+        excellence: "Suggests how to keep records of milk produced each day."
       criteria:
         - name: Recommends a breed
           outcome: p6-sci-06-a
@@ -482,6 +566,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [environment]
       objective: Explains how resources are used and plans their conservation.
+      grid:
+        relevance:
+          three: "The three actions would help the community save the wetland."
+          two: "The actions help but some are hard to carry out."
+          one: "The actions are not about the wetland."
+        accuracy:
+          three: "The resources are listed and classed rightly as renewable or not, and the effects of overuse are right."
+          two: "Mostly right; one resource is classed wrongly."
+          one: "Most resources are classed wrongly."
+        coherence:
+          three: "The resources, their uses and the actions follow each other."
+          two: "Mostly clear; the actions are not linked to the overuse."
+          one: "The parts do not connect."
+        excellence: "Suggests a way people can earn from the wetland without draining it."
       criteria:
         - name: Identifies resources
           outcome: p6-sci-07-a
@@ -552,6 +650,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [health]
       objective: Explains breathing and recommends ways to protect the lungs at home.
+      grid:
+        relevance:
+          three: "The ways to reduce smoke would protect children's lungs in village homes."
+          two: "The ways help but some are costly or hard."
+          one: "The ways are not about kitchen smoke."
+        accuracy:
+          three: "The respiratory system is labelled rightly, the model is used to explain breathing correctly and smoke's harm is right."
+          two: "Mostly right; one label or step is wrong."
+          one: "The labels or explanation are mostly wrong."
+        coherence:
+          three: "The drawing, model and recommendations follow each other."
+          two: "Mostly clear; the recommendations are not linked."
+          one: "The parts do not connect."
+        excellence: "Describes a low-cost stove or chimney a family could build."
       criteria:
         - name: Labels the system
           outcome: p6-sci-08-a
@@ -617,6 +729,20 @@ topics:
       issues: [health]
       objective: Prepares and explains safe water for families.
       teacher_notes: Learners must not drink the filtered water during the lesson.
+      grid:
+        relevance:
+          three: "The chart would help parents make water from the well safe at home."
+          two: "The chart helps but leaves out a step."
+          one: "No chart parents could use."
+        accuracy:
+          three: "The dangers of well water are right, the filter clears the water and the need to boil or treat it is explained correctly."
+          two: "Mostly right; boiling or treating is not explained."
+          one: "The explanation is mostly wrong."
+        coherence:
+          three: "The chart's steps are in order, with pictures parents can follow."
+          two: "Mostly clear; the steps are out of order."
+          one: "The chart is hard to follow."
+        excellence: "Says how to store safe water so it stays clean."
       criteria:
         - name: Explains safe water
           outcome: p6-sci-09-a
@@ -682,6 +808,20 @@ topics:
       skills: [communication, cooperation]
       issues: [health, life-skills]
       objective: Gives safe first aid and prevents accidents in a real setting.
+      grid:
+        relevance:
+          three: "The guide would help kitchen helpers act quickly in both emergencies."
+          two: "The guide helps with one emergency well."
+          one: "The guide would not help the kitchen."
+        accuracy:
+          three: "The first aid steps for a scald and for fainting are correct and safe."
+          two: "Mostly right; one step is wrong."
+          one: "The steps are mostly wrong or unsafe."
+        coherence:
+          three: "The steps are in order, clear and shown well to the group."
+          two: "Mostly clear; a step is skipped."
+          one: "The guide is hard to follow."
+        excellence: "Says when the helpers should call a health worker."
       criteria:
         - name: First aid for scalds
           outcome: p6-sci-10-a
@@ -745,6 +885,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [health]
       objective: Inspects latrines and recommends improvements for health.
+      grid:
+        relevance:
+          three: "The proposal would make the latrines cleaner and safer to use."
+          two: "The proposal helps but leaves out maintenance."
+          one: "No proposal the head teacher could use."
+        accuracy:
+          three: "The latrine type, how it works, the health risks and the comparison are right."
+          two: "Mostly right; one risk or difference is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The description, risks and recommendations follow each other."
+          two: "Mostly clear; the comparison is not used."
+          one: "The parts do not connect."
+        excellence: "Plans a cleaning rota that shares the work fairly."
       criteria:
         - name: Describes the latrine
           outcome: p6-sci-11-a
@@ -818,6 +972,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains growing up and healthy choices in a respectful guide.
       teacher_notes: Teach this topic with the senior woman and senior man teachers, following school and PIASCY guidance. Learners may work in single-sex groups.
+      grid:
+        relevance:
+          three: "The guide would help P5 and P6 learners understand their changes and whom to ask."
+          two: "The guide helps but leaves out whom to ask."
+          one: "The guide would not help the learners."
+        accuracy:
+          three: "The changes, hygiene, dangers of teenage pregnancy and reasons for family planning are explained correctly and respectfully."
+          two: "Mostly right; one explanation is unclear."
+          one: "The explanations are mostly wrong."
+        coherence:
+          three: "The guide is set out in short sections with headings, in a respectful tone."
+          two: "Mostly clear; sections run together."
+          one: "The guide is hard to follow."
+        excellence: "Ends with a reassuring word that changes are normal."
       criteria:
         - name: Describes adolescence
           outcome: p6-sci-12-a
@@ -841,6 +1009,7 @@ topics:
 projects:
   - code: p6-sci-project-1
     title: Building a low-cost water filter for the home
+    driving_question: "How can a family make its drinking water cleaner with materials it already has?"
     type: technology_design
     problem: Many families drink water from open sources that cause diarrhoea. Design, build and test a low-cost filter that families can make at home, and explain how to make the water safe to drink.
     background: Filters remove dirt but not all germs. Clean water also needs boiling or treating. A good design uses cheap, local materials.
@@ -891,6 +1060,7 @@ projects:
 
   - code: p6-sci-project-2
     title: Investigating how plants are dispersed and grown in our area
+    driving_question: "How do plants in our area spread, and which way of growing new ones works best?"
     type: scientific_investigation
     problem: Farmers want to know which crops and trees can be raised cheaply from seeds and cuttings. Investigate how local plants are dispersed and which propagation method grows them best.
     background: Plants spread their seeds in different ways and can be propagated by seeds or vegetatively. A fair test shows which method works best.
@@ -913,7 +1083,7 @@ projects:
       - {title: "Collect and classify", description: "Collect plants and seeds and classify them.", evidence: research_notes}
       - {title: "Plan the test", description: "Plan a fair test of two propagation methods.", evidence: design_description}
       - {title: "Record growth", description: "Record growth every few days.", evidence: data_calculations}
-      - {title: "Report", description: "Write and present your report.", evidence: progress_report}
+      - {title: "Report and present", description: "Write your report and present which method grew better plants to the class.", evidence: presentation_notes}
     criteria:
       - name: Classifies plants
         outcome: p6-sci-05-a
