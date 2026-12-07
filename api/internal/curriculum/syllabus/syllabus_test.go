@@ -395,7 +395,7 @@ func checkItemFormat(t *testing.T, name string) {
 // Mathematics is written in it from the start (N7a); N7b and N7c bring the other files to it a subject at a time, and
 // each joins this list when it is done, until the test reads every primary file.
 func TestPrimaryItemsFollowTheNCDCFormat(t *testing.T) {
-	for _, file := range []string{"p4/mathematics", "p7/mathematics", "p7/english", "p7/integrated-science", "p7/social-studies", "p7/religious-education", "p7/local-language", "p7/cape", "p6/mathematics", "p6/english", "p6/integrated-science", "p6/social-studies"} {
+	for _, file := range []string{"p4/mathematics", "p7/mathematics", "p7/english", "p7/integrated-science", "p7/social-studies", "p7/religious-education", "p7/local-language", "p7/cape", "p6/mathematics", "p6/english", "p6/integrated-science", "p6/social-studies", "p6/local-language"} {
 		checkItemFormat(t, "data/ug-primary/"+file+".yaml")
 	}
 }

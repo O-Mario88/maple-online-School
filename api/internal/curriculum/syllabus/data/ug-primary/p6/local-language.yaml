@@ -52,6 +52,20 @@ topics:
       issues: [life-skills]
       objective: Writes class rules in the local language using norms and proverbs.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "Parents and learners could read and follow the rules."
+          two: "The rules are clear but some do not suit the class."
+          one: "The rules are not for the class."
+        accuracy:
+          three: "Should, must, ought and their negatives are used correctly, and the norms and proverb are true and fit."
+          two: "Mostly right; one modal or norm is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The rules are numbered, short and linked to the norms and proverb."
+          two: "Mostly clear; the norms are not linked to the rules."
+          one: "The rules are hard to follow."
+        excellence: "Adds a rule about respecting elders and visitors."
       criteria:
         - name: Explains norms
           outcome: p6-lln-01-b
@@ -115,6 +129,20 @@ topics:
       issues: [life-skills]
       objective: Uses formal language to apply and be interviewed for a post.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The letter and interview would give the panel good reason to choose the candidate."
+          two: "They are useful but do not show why the candidate suits the post."
+          one: "The letter is not an application for the post."
+        accuracy:
+          three: "The formal letter's layout and language are correct in the local language."
+          two: "Mostly right; one part of the layout is wrong."
+          one: "The letter is mostly wrong."
+        coherence:
+          three: "The letter and dialogue agree, and the interview is acted clearly with turns."
+          two: "Mostly clear; the interview loses its order."
+          one: "The work is hard to follow."
+        excellence: "Prepares an answer to a hard question the panel may ask."
       criteria:
         - name: Writes a formal letter
           outcome: p6-lln-02-a
@@ -177,6 +205,20 @@ topics:
       issues: [socio-economic]
       objective: Describes a livelihood in a story using rich language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The story would tell radio listeners how people in the community earn a living."
+          two: "The story informs but is not suited to radio."
+          one: "The story is not about earning a living."
+        accuracy:
+          three: "The worker's activities and the animal's advantages are true, and the adverbs and proverb are used correctly."
+          two: "Mostly right; one adverb or fact is wrong."
+          one: "The facts or language are mostly wrong."
+        coherence:
+          three: "The story has a clear beginning, middle and end that listeners could follow."
+          two: "Mostly clear; the end is weak."
+          one: "The story is hard to follow."
+        excellence: "Adds sounds or a song that would bring the story alive on radio."
       criteria:
         - name: Describes the livelihood
           outcome: p6-lln-03-a
@@ -239,6 +281,20 @@ topics:
       issues: [health]
       objective: Writes health messages in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The message would help families keep themselves and their homes healthy."
+          two: "The message helps but is general."
+          one: "The message is not about health."
+        accuracy:
+          three: "The present tense and possessive pronouns are used correctly, and the hygiene advice is right."
+          two: "Mostly right; some pronouns are wrong."
+          one: "The language or advice is mostly wrong."
+        coherence:
+          three: "The routine, the advice and the composition follow each other."
+          two: "Mostly clear; the composition repeats itself."
+          one: "The message is hard to follow."
+        excellence: "Suggests where the health team should share the message."
       criteria:
         - name: Uses tense and pronouns
           outcome: p6-lln-04-a
@@ -301,6 +357,20 @@ topics:
       issues: [health]
       objective: Describes and teaches a traditional game in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The younger learners could play the game after the lesson."
+          two: "They could play part of the game."
+          one: "The game is not taught."
+        accuracy:
+          three: "The game and its apparatus are named rightly and the steps use adverbs correctly."
+          two: "Mostly right; one step or adverb is wrong."
+          one: "The steps or language are mostly wrong."
+        coherence:
+          three: "The steps are in order and the teaching is clear and patient."
+          two: "Mostly clear; a step is skipped."
+          one: "The teaching is hard to follow."
+        excellence: "Tells the younger learners what the game teaches."
       criteria:
         - name: Describes the game
           outcome: p6-lln-05-a
@@ -356,6 +426,20 @@ topics:
       issues: [citizenship]
       objective: Writes and delivers a campaign speech in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The speech would win the class's trust for the post."
+          two: "The speech is good but makes promises the monitor cannot keep."
+          one: "The speech is not about being monitor."
+        accuracy:
+          three: "The election process is explained rightly and the speech's language is correct."
+          two: "Mostly right; the process or language slips."
+          one: "The process or language is mostly wrong."
+        coherence:
+          three: "The speech greets the class, makes clear promises and ends well, and is delivered clearly."
+          two: "Mostly clear; the delivery is weak."
+          one: "The speech is hard to follow."
+        excellence: "Explains how the monitor will listen to the class."
       criteria:
         - name: Explains the election
           outcome: p6-lln-06-a
@@ -418,6 +502,20 @@ topics:
       issues: [health]
       objective: Describes a traditional dish in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The recipe could be cooked by a visitor at the culture day."
+          two: "The recipe is useful but leaves out a step."
+          one: "The recipe is not of a traditional food."
+        accuracy:
+          three: "The ingredients are named rightly, the steps are in the correct tense and the belief and proverb are true."
+          two: "Mostly right; one tense is wrong."
+          one: "The recipe or language is mostly wrong."
+        coherence:
+          three: "The ingredients come first and the steps follow in order."
+          two: "Mostly clear; the steps are out of order."
+          one: "The recipe is hard to follow."
+        excellence: "Says which season or occasion the food is made for."
       criteria:
         - name: Identifies the food
           outcome: p6-lln-07-a
@@ -484,6 +582,20 @@ topics:
       issues: [life-skills]
       objective: Summarises news in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The summary gives noticeboard readers the main news."
+          two: "The summary is useful but leaves out a main point."
+          one: "The summary is not of the article."
+        accuracy:
+          three: "The type of media and information are named rightly and the summary's language is correct."
+          two: "Mostly right; a word or tense is wrong."
+          one: "The summary is mostly wrong."
+        coherence:
+          three: "The summary is short and gives the main points in order."
+          two: "Mostly clear; it is too long."
+          one: "The summary is hard to follow."
+        excellence: "Gives the summary a headline that makes readers want to read on."
       criteria:
         - name: Identifies information
           outcome: p6-lln-08-b
@@ -539,6 +651,20 @@ topics:
       issues: [life-skills]
       objective: Uses the local language for practical writing.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The form, announcement and advertisement would bring parents to the open day."
+          two: "They help but one is weak."
+          one: "They would not help the open day."
+        accuracy:
+          three: "The form is designed and filled in rightly, and the conjunctions and spelling are correct."
+          two: "Mostly right; one field or conjunction is wrong."
+          one: "The form or language is mostly wrong."
+        coherence:
+          three: "Each piece gives the date, time and place clearly."
+          two: "Mostly clear; a detail is missing from one piece."
+          one: "The work is hard to follow."
+        excellence: "Adds what parents should bring or expect on the day."
       criteria:
         - name: Fills in a form
           outcome: p6-lln-09-a
@@ -556,6 +682,7 @@ topics:
 projects:
   - code: p6-lln-project-1
     title: A community radio programme in our language
+    driving_question: "What does our community need to hear, and how can a radio programme in our language tell it?"
     type: creative_arts
     problem: Many young people listen to radio in English and are losing their local language. Produce a short radio-style programme in the local language about life in the community.
     background: Local-language radio informs and entertains communities and keeps the language alive.
@@ -605,6 +732,7 @@ projects:
 
   - code: p6-lln-project-2
     title: A booklet of our community's wisdom
+    driving_question: "What wisdom do our elders hold that the next generation should not lose?"
     type: research
     problem: Proverbs, taboos and traditional knowledge are disappearing. Collect and write down your community's wisdom in a booklet for the school library.
     background: Elders hold proverbs, taboos and knowledge about food and behaviour that teach values.
