@@ -52,6 +52,20 @@ topics:
       issues: [citizenship]
       objective: Uses maps, latitude and longitude to plan a real journey across Africa.
       teacher_notes: Accept grid references to the nearest whole degree.
+      grid:
+        relevance:
+          three: "Gives the coach each country's place, capital, region, the water bodies and the climate to expect."
+          two: "Gives most of this; the water bodies or the climate are missing."
+          one: "Marks some countries but does not help the coach."
+        accuracy:
+          three: "The countries, capitals and regions are placed rightly, and the latitudes, longitudes and hemispheres are close."
+          two: "Mostly right; one capital or region is wrong."
+          one: "Most places are wrong."
+        coherence:
+          three: "The map has a key and labels, and the note follows the order of the journey."
+          two: "Mostly clear; the map lacks a key or the note jumps about."
+          one: "The map and note are hard to use."
+        excellence: "Shows which country the team will reach first if it flies from Entebbe and why."
       criteria:
         - name: Uses latitude and longitude
           outcome: p7-sst-01-a
@@ -116,6 +130,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Explains how physical features form and how people can use and conserve them.
       teacher_notes: Use features from the learners' own region where possible.
+      grid:
+        relevance:
+          three: "Gives the district a plan for using the mountain and the lake well, with their uses, problems and conservation."
+          two: "Gives most of this; the conservation or the problems are thin."
+          one: "Describes the features but gives no plan."
+        accuracy:
+          three: "The diagrams show volcanic and faulting processes correctly, and the uses, problems and examples are right."
+          two: "Mostly right; one diagram or example is wrong."
+          one: "The diagrams or facts are mostly wrong."
+        coherence:
+          three: "Each diagram is labelled and the explanation moves from formation to use to conservation."
+          two: "Mostly clear; labels are missing."
+          one: "The parts do not connect."
+        excellence: "Links the falling catch and the soil loss to a cause the district can act on."
       criteria:
         - name: Locates features
           outcome: p7-sst-02-a
@@ -188,6 +216,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Interprets climate data and advises on farming and protecting the climate.
       teacher_notes: Use real data for a town in the learners' region.
+      grid:
+        relevance:
+          three: "Advises the farmers on when to plant and how to protect the climate, from the rainfall pattern."
+          two: "Gives advice that only partly rests on the rainfall pattern."
+          one: "Describes the weather but gives no advice."
+        accuracy:
+          three: "The climate graph is drawn rightly, and the climatic region, its causes and the human activities are correct."
+          two: "Mostly right; one bar or cause is wrong."
+          one: "The graph or the facts are mostly wrong."
+        coherence:
+          three: "The graph is titled and labelled, and the advice follows from what it shows."
+          two: "Mostly clear; the advice is not linked to the graph."
+          one: "The parts do not connect."
+        excellence: "Shows the best planting months on the graph itself."
       criteria:
         - name: Interprets climate data
           outcome: p7-sst-03-b
@@ -260,6 +302,20 @@ topics:
       issues: [environment]
       objective: Explains the importance of vegetation and plans to conserve it as population grows.
       teacher_notes: Learners may use a real forest such as Budongo, Mabira or Bwindi.
+      grid:
+        relevance:
+          three: "Gives the town council a plan that keeps the forest, its wildlife and its tourists while meeting people's needs."
+          two: "Gives a plan; it ignores people's needs or the wildlife."
+          one: "Describes the forest but gives no plan."
+        accuracy:
+          three: "The vegetation type and its other location are right, and the reasons for settlement and the forest's value are correct."
+          two: "Mostly right; one location or reason is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The explanation of the problem leads clearly to the plan's steps."
+          two: "Mostly clear; some steps do not follow from the problem."
+          one: "Points are listed with no order."
+        excellence: "Suggests an alternative to charcoal that the townspeople could afford."
       criteria:
         - name: Locates vegetation
           outcome: p7-sst-04-a
@@ -330,6 +386,20 @@ topics:
       issues: [citizenship]
       objective: Explains the migration of Africa's peoples and promotes respect for diversity.
       teacher_notes: Handle any teasing sensitively. Learners need not share their own group if they prefer not to.
+      grid:
+        relevance:
+          three: "Gives the cultural day a display and a message that help learners respect each other's peoples."
+          two: "Gives a display; the message is weak."
+          one: "Lists tribes but makes nothing for the cultural day."
+        accuracy:
+          three: "The ethnic groups, tribes, routes and reasons for migration are right."
+          two: "Mostly right; one route or reason is wrong."
+          one: "The groups or routes are mostly wrong."
+        coherence:
+          three: "The map has a key, and the display moves from origins to the message."
+          two: "Mostly clear; the map lacks a key."
+          one: "The parts do not connect."
+        excellence: "Shows something each group brought to Uganda that the whole class enjoys today."
       criteria:
         - name: Identifies ethnic groups
           outcome: p7-sst-05-a
@@ -403,6 +473,20 @@ topics:
       issues: [citizenship]
       objective: Explains colonisation and its effects fairly for a public audience.
       teacher_notes: Encourage balanced language and facts that can be checked.
+      grid:
+        relevance:
+          three: "The map and cards give parents a clear and fair account of colonisation and what it means today."
+          two: "Most cards are clear; one is thin or one-sided."
+          one: "Lists facts but makes no display for parents."
+        accuracy:
+          three: "The colonial powers, the reasons, the three systems of rule and the effects are right."
+          two: "Mostly right; one system or power is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "Each card has one purpose, and together they move from arrival to rule to today."
+          two: "Mostly clear; the cards repeat each other."
+          one: "The cards are hard to follow."
+        excellence: "Gives a parent a question to discuss with their child about one effect today."
       criteria:
         - name: Explains why foreigners came
           outcome: p7-sst-06-a
@@ -474,6 +558,20 @@ topics:
       issues: [citizenship]
       objective: Applies lessons from Africa's independence to democratic choices at school.
       teacher_notes: Accept either recommendation when it is well reasoned.
+      grid:
+        relevance:
+          three: "Gives the head teacher a recommended system and rules for a free and fair school election, drawn from Africa's history."
+          two: "Gives a recommendation; the rules or the comparison are thin."
+          one: "Describes history but gives no advice for the council."
+        accuracy:
+          three: "Nationalism and patriotism are explained correctly, and the leader's work and the two systems' strengths and weaknesses are right."
+          two: "Mostly right; one advantage or fact is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The history, the comparison and the recommendation follow each other, and the rules are clear."
+          two: "Mostly clear; the recommendation is not linked to the comparison."
+          one: "The parts do not connect."
+        excellence: "Plans how losing candidates will still serve the school."
       criteria:
         - name: Explains nationalism
           outcome: p7-sst-07-a
@@ -544,6 +642,20 @@ topics:
       issues: [socio-economic, citizenship]
       objective: Explains how regional cooperation and the AU affect trade and daily life.
       teacher_notes: Learners may interview a local trader with permission.
+      grid:
+        relevance:
+          three: "Helps the trader see how regional cooperation can ease trade, with the problems and solutions."
+          two: "Helps partly; the problems or the AU are thin."
+          one: "Names organisations but does not help the trader."
+        accuracy:
+          three: "The member states are shaded rightly, and the advantages, problems and the AU's work are correct."
+          two: "Mostly right; one member state or advantage is wrong."
+          one: "The map or facts are mostly wrong."
+        coherence:
+          three: "The map has a key, and the explanation moves from what the trader faces to what cooperation offers."
+          two: "Mostly clear; the map lacks a key."
+          one: "The parts do not connect."
+        excellence: "Names a document or one-stop border post that would cut the trader's delays."
       criteria:
         - name: Explains the AU
           outcome: p7-sst-08-b
@@ -610,6 +722,20 @@ topics:
       issues: [socio-economic, environment]
       objective: Uses African case studies to advise on developing local resources.
       teacher_notes: Accept other case studies if learners know them better.
+      grid:
+        relevance:
+          three: "Advises the council on an irrigation scheme that creates work and protects the river, learning from Gezira."
+          two: "Gives advice; it misses work or the river."
+          one: "Describes Gezira but gives no advice."
+        accuracy:
+          three: "How Gezira works, its benefits, the Ugandan scheme and the problems and solutions are right."
+          two: "Mostly right; one benefit or problem is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The description, comparison and advice build on each other."
+          two: "Mostly clear; the comparison is not used in the advice."
+          one: "The parts do not connect."
+        excellence: "Suggests crops the district's scheme could grow for nearby markets."
       criteria:
         - name: Identifies and cares for resources
           outcome: p7-sst-09-a
@@ -680,6 +806,20 @@ topics:
       issues: [citizenship, health]
       objective: Explains how world organisations protect people's rights in a real situation.
       teacher_notes: Be sensitive to learners who are refugees themselves.
+      grid:
+        relevance:
+          three: "Shows who helps the refugee families, what rights the children have and how they are protected."
+          two: "Shows most of this; the rights or the challenge are thin."
+          one: "Describes the UN in general, not the settlement."
+        accuracy:
+          three: "The UN's purpose, organs, agencies and the rights named are correct."
+          two: "Mostly right; one agency or organ is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The answer moves from the UN to its agencies to the children's rights in order."
+          two: "Mostly clear; the rights are not linked to the agencies."
+          one: "The parts do not connect."
+        excellence: "Suggests one thing the class could do to welcome refugee children to school."
       criteria:
         - name: Explains the UN
           outcome: p7-sst-10-a
@@ -709,6 +849,7 @@ topics:
 projects:
   - code: p7-sst-project-1
     title: An atlas of Africa's resources and climate
+    driving_question: "How do Africa's land, climate and resources shape the way its people live and work?"
     type: research
     problem: Learners and visitors often know little about Africa beyond Uganda. Produce a small atlas that shows Africa's physical features, climate, vegetation and resources and explains how they shape people's lives.
     background: An atlas uses maps, keys, graphs and short notes to give information about places.
@@ -766,6 +907,7 @@ projects:
 
   - code: p7-sst-project-2
     title: Our community and Africa's journey
+    driving_question: "How did the events that shaped Africa change life in our own community?"
     type: community
     problem: Many young people do not know how their community's history connects to Africa's migrations, colonial rule and independence. Collect and share the community's story.
     background: Oral history records what elders remember; it can be compared with what books say.
