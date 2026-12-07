@@ -55,6 +55,20 @@ topics:
       issues: [socio-economic]
       objective: Plans a small poultry and bee project with scientific reasons.
       teacher_notes: Accept any system the learner can justify for the family's means.
+      grid:
+        relevance:
+          three: "The advice would help the family keep 50 layers and the beehive well in a small compound."
+          two: "The advice helps with the birds or the bees, not both."
+          one: "The advice does not suit the family."
+        accuracy:
+          three: "The hen is labelled rightly, the signs of a good layer are true, and the poultry system and safe honey harvesting are right."
+          two: "Mostly right; one label or step is wrong."
+          one: "Most of the advice is wrong."
+        coherence:
+          three: "The advice is set out under feeding, housing, protection and bees."
+          two: "Mostly clear; the parts run together."
+          one: "The advice is hard to follow."
+        excellence: "Works out how many trays of eggs the family might sell each week."
       criteria:
         - name: Labels the fowl
           outcome: p5-sci-01-a
@@ -124,6 +138,20 @@ topics:
       issues: [socio-economic]
       objective: Uses standard measurement to answer a fairness question.
       teacher_notes: Groups share instruments; each learner records their own table.
+      grid:
+        relevance:
+          three: "The class shows the market committee clearly why standard measures are fairer."
+          two: "The class shows it but the reason is weak."
+          one: "The work does not help the committee."
+        accuracy:
+          three: "Mass and volume are measured and recorded with the right units, and floating, displacement and density are worked out correctly."
+          two: "Mostly right; one measurement or unit is wrong."
+          one: "Most measurements are wrong."
+        coherence:
+          three: "The table of results leads to the explanation for the committee."
+          two: "Mostly clear; the table lacks units."
+          one: "The work is hard to follow."
+        excellence: "Suggests how the committee can check traders' measures."
       criteria:
         - name: Explains standard units
           outcome: p5-sci-02-a
@@ -194,6 +222,20 @@ topics:
       issues: [health]
       objective: Explains immunisation to encourage parents.
       teacher_notes: Use the current national immunisation schedule from the health centre.
+      grid:
+        relevance:
+          three: "The work would help parents understand why they should bring their babies."
+          two: "The work informs but would not persuade parents."
+          one: "The work is not about immunisation."
+        accuracy:
+          three: "Immunity and vaccines are explained correctly, and the vaccines, diseases and ages on the chart are right."
+          two: "Mostly right; one vaccine or age is wrong."
+          one: "The chart is mostly wrong."
+        coherence:
+          three: "The chart is set out in clear rows and the explanation is simple enough for a parent."
+          two: "Mostly clear; the chart is crowded."
+          one: "The work is hard to follow."
+        excellence: "Answers one worry a parent might have about vaccines."
       criteria:
         - name: Explains immunity
           outcome: p5-sci-03-a
@@ -256,6 +298,20 @@ topics:
       issues: [health]
       objective: Uses knowledge of digestion to advise the school on healthy eating.
       teacher_notes: Avoid naming any real vendor.
+      grid:
+        relevance:
+          three: "The explanation would help learners stop getting stomach aches."
+          two: "The explanation informs but gives weak prevention."
+          one: "The explanation is not about the stomach aches."
+        accuracy:
+          three: "The digestive system is labelled rightly and digestion is described in the right order; the likely causes are germs from unsafe food."
+          two: "Mostly right; one organ or step is wrong."
+          one: "The system or causes are mostly wrong."
+        coherence:
+          three: "The drawing, the journey of the meal and the advice follow each other."
+          two: "Mostly clear; the advice is not linked."
+          one: "The parts do not connect."
+        excellence: "Suggests safe snacks learners could buy or bring."
       criteria:
         - name: Labels the system
           outcome: p5-sci-04-a
@@ -321,6 +377,20 @@ topics:
       issues: [environment]
       objective: Investigates soil and plans its conservation.
       teacher_notes: Learners carry out the plan in the garden if possible.
+      grid:
+        relevance:
+          three: "The plan would keep the garden's soil and make the crops grow well."
+          two: "The plan keeps the soil or makes it fertile, not both."
+          one: "No plan the school could use."
+        accuracy:
+          three: "The soils are compared rightly by components and drainage, and erosion and the harm of plastic are explained correctly."
+          two: "Mostly right; one comparison or cause is wrong."
+          one: "The comparison is mostly wrong."
+        coherence:
+          three: "The drawing shows each conservation method in its place and matches the explanation."
+          two: "Mostly clear; the drawing lacks labels."
+          one: "The work is hard to follow."
+        excellence: "Plans how to remove the plastic bags safely."
       criteria:
         - name: Describes the soils
           outcome: p5-sci-05-a
@@ -393,6 +463,20 @@ topics:
       issues: [life-skills]
       objective: Uses heat investigations to solve a canteen problem.
       teacher_notes: The teacher pours the hot water; learners keep their hands away.
+      grid:
+        relevance:
+          three: "The cook could keep the tea hot and stop cups burning hands."
+          two: "The advice helps with one problem only."
+          one: "The advice does not help the cook."
+        accuracy:
+          three: "The states of matter and dissolving are right, the test is fair with the thermometer read correctly, and heat loss by conduction, convection and radiation is explained."
+          two: "Mostly right; one state or kind of heat loss is wrong."
+          one: "The test or explanation is mostly wrong."
+        coherence:
+          three: "The results table leads to the recommendation."
+          two: "Mostly clear; the recommendation is not linked."
+          one: "The parts do not connect."
+        excellence: "Suggests a cheap cover or holder the canteen could make."
       criteria:
         - name: Describes matter
           outcome: p5-sci-06-a
@@ -464,6 +548,20 @@ topics:
       issues: [socio-economic]
       objective: Advises a farmer on growing and storing tuber crops.
       teacher_notes: A local agricultural extension worker can be invited.
+      grid:
+        relevance:
+          three: "The advice would help the farmer save the next cassava harvest."
+          two: "The advice helps with the crop or the storage, not both."
+          one: "The advice does not help the farmer."
+        accuracy:
+          three: "Cassava is rightly named a root tuber with true examples of each kind, and cassava mosaic disease, its whitefly carrier and storage are explained correctly."
+          two: "Mostly right; one example or control is wrong."
+          one: "The advice is mostly wrong."
+        coherence:
+          three: "The advice follows the season from planting to storage."
+          two: "Mostly clear; the order slips."
+          one: "The advice is hard to follow."
+        excellence: "Suggests a way to process cassava so it keeps longer."
       criteria:
         - name: Classifies tubers
           outcome: p5-sci-07-a
@@ -532,6 +630,20 @@ topics:
       issues: [health]
       objective: Uses knowledge of bacteria and fungi to advise a family.
       teacher_notes: Keep mould samples sealed; learners do not open or smell them.
+      grid:
+        relevance:
+          three: "The advice would help the family keep bread, treat ringworm and stay safe with mushrooms."
+          two: "The advice helps with some of these."
+          one: "The advice does not help the family."
+        accuracy:
+          three: "The mould results are reported rightly, and the useful and harmful bacteria and fungi and their examples are correct."
+          two: "Mostly right; one example is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The results lead to the explanation and the advice."
+          two: "Mostly clear; the advice is not linked."
+          one: "The parts do not connect."
+        excellence: "Warns clearly never to eat a wild mushroom one is unsure of."
       criteria:
         - name: Describes bacteria
           outcome: p5-sci-08-a
@@ -595,6 +707,20 @@ topics:
       issues: [environment]
       objective: Classifies and manages changes in the environment.
       teacher_notes: Body changes are taught with care and assessed in class discussion, not in this activity.
+      grid:
+        relevance:
+          three: "The suggestions would help the school manage each change."
+          two: "The suggestions help with some of the changes."
+          one: "The suggestions do not help the school."
+        accuracy:
+          three: "Rusting and rotting are rightly classed as chemical changes and the landslide as a physical change, with the right characteristic for each."
+          two: "Mostly right; one change is classed wrongly."
+          one: "Most changes are classed wrongly."
+        coherence:
+          three: "Each change, its effect and its management are set out together."
+          two: "Mostly clear; the parts are mixed."
+          one: "The work is hard to follow."
+        excellence: "Suggests how the community could warn people before a landslide."
       criteria:
         - name: Classifies changes
           outcome: p5-sci-09-b
@@ -651,6 +777,20 @@ topics:
       issues: [socio-economic]
       objective: Advises on keeping goats and pigs well.
       teacher_notes: A veterinary worker can check learners' advice.
+      grid:
+        relevance:
+          three: "The advice would help the parent house, feed and keep the animals healthy."
+          two: "The advice helps but leaves out the sick goat or the housing."
+          one: "The advice does not help the parent."
+        accuracy:
+          three: "The pig and goat are labelled rightly, the breeds and products are right, and the sick goat is rightly kept apart and shown to an animal health worker."
+          two: "Mostly right; one label or breed is wrong."
+          one: "The advice is mostly wrong."
+        coherence:
+          three: "The advice is set out under housing, feeding and health."
+          two: "Mostly clear; the parts run together."
+          one: "The advice is hard to follow."
+        excellence: "Draws a simple shelter that keeps the pigs and goats apart."
       criteria:
         - name: Labels and names breeds
           outcome: p5-sci-10-a
@@ -713,6 +853,20 @@ topics:
       issues: [health]
       objective: Plans nutrition for vulnerable family members.
       teacher_notes: Treat food customs with respect in discussion.
+      grid:
+        relevance:
+          three: "The advice would help the family feed the baby, the grandfather and the aunt well."
+          two: "The advice helps some of the family."
+          one: "The advice does not help the family."
+        accuracy:
+          three: "The breast feeding advice is correct, the meals are balanced from the family's food, and the effect of the egg taboo is explained rightly."
+          two: "Mostly right; one meal lacks a food group."
+          one: "The advice is mostly wrong."
+        coherence:
+          three: "The meals are set out by time of day and the talk on the taboo is respectful."
+          two: "Mostly clear; the tone slips."
+          one: "The work is hard to follow."
+        excellence: "Suggests another food rich in protein the aunt could eat if the family keeps the custom."
       criteria:
         - name: Advises on infant feeding
           outcome: p5-sci-11-a
@@ -776,6 +930,20 @@ topics:
       issues: [health]
       objective: Applies Primary Health Care to improve a village.
       teacher_notes: Carry out a school version of the plan if the village day is not possible.
+      grid:
+        relevance:
+          three: "The plan would make the village healthier and care for the elderly neighbour."
+          two: "The plan helps the village but not the neighbour, or the reverse."
+          one: "The plan does not help the village."
+        accuracy:
+          three: "Primary Health Care and its elements are explained correctly, and the spring cleaning and rubbish disposal are safe."
+          two: "Mostly right; one element is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The explanation leads to the plan, with who does what on the day."
+          two: "Mostly clear; duties are missing."
+          one: "The plan is hard to follow."
+        excellence: "Plans how to keep the spring clean after the community day."
       criteria:
         - name: Explains PHC
           outcome: p5-sci-12-a
@@ -799,6 +967,7 @@ topics:
 projects:
   - code: p5-sci-project-1
     title: A school poultry or tuber project
+    driving_question: "How can the school raise birds or tubers that feed learners or earn money?"
     type: entrepreneurship
     problem: The school wants to produce some of its own food and earn a little income. Run a small poultry or tuber crop project for a term.
     background: A small farm project needs good planning, daily care, records and a plan for harvest and sale.
@@ -822,7 +991,7 @@ projects:
       - {title: "Plan", description: "Choose the project and write the plan.", evidence: design_description}
       - {title: "Care", description: "Care for the crop or birds and record what you do.", evidence: observation_records}
       - {title: "Solve problems", description: "Record pests or diseases and how you controlled them.", evidence: progress_report}
-      - {title: "Report", description: "Report the harvest and what it earned or fed.", evidence: presentation_notes}
+      - {title: "Present", description: "Present the harvest and what it earned or fed to the class.", evidence: presentation_notes}
     criteria:
       - name: Manages the birds
         outcome: p5-sci-01-c
@@ -856,6 +1025,7 @@ projects:
 
   - code: p5-sci-project-2
     title: Keeping our water and food safe
+    driving_question: "How can our families keep their food and water free of germs and mould?"
     type: scientific_investigation
     problem: Learners fall sick from germs in water and food. Investigate where germs grow at school and at home and how to stop them.
     background: Bacteria and fungi grow where it is warm, damp and dirty; simple hygiene stops most diseases they cause.
