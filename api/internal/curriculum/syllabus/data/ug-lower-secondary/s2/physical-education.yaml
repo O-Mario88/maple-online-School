@@ -53,6 +53,20 @@ topics:
       issues: [life-skills]
       objective: "Makes an informed decision about a career in sport."
       teacher_notes: "Learners may use their own profile instead."
+      grid:
+        relevance:
+          three: "The recommendation helps the classmate choose between the academy and school."
+          two: "Weighs the choice but gives no recommendation."
+          one: "Describes sport careers without the classmate."
+        accuracy:
+          three: "The profile, opportunities and risks and the psychological factors are correct."
+          two: "Mostly correct; one risk is overlooked."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The recommendation follows from the profile and the weighing."
+          two: "Mostly linked; reasons are thin."
+          one: "Profile and recommendation are not linked."
+        excellence: "Finds a way the classmate could keep both doors open."
       criteria:
         - name: "Examines own qualities, strengths and weaknesses"
           outcome: s2-pe-01-a
@@ -116,6 +130,20 @@ topics:
       issues: [health]
       objective: "Builds and uses a safe fitness circuit."
       teacher_notes: "Adapt stations for learners with disabilities."
+      grid:
+        relevance:
+          three: "The circuit gets the class fitter on the school field."
+          two: "Sets up stations that miss a fitness type."
+          one: "Exercises without the circuit."
+        accuracy:
+          three: "The fitness components, the six stations, safe performance and the records are correct."
+          two: "Mostly correct; one station tests the wrong component."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The records lead to a clear account of strengths and limits."
+          two: "Mostly linked; the explanation is thin."
+          one: "Records and explanation are not linked."
+        excellence: "Sets a personal target from the results."
       criteria:
         - name: "Performs health-related fitness exercises safely"
           outcome: s2-pe-02-a
@@ -189,6 +217,20 @@ topics:
       issues: [health]
       objective: "Designs and performs a safe personal gymnastics routine."
       teacher_notes: "Pair learners of similar size for partner balances."
+      grid:
+        relevance:
+          three: "The routine is safe for the dormitory each morning without equipment."
+          two: "Designs a routine that needs equipment or space."
+          one: "Performs without the routine."
+        accuracy:
+          three: "The rolls, balances, partner balances and the fitness each improves are correct."
+          two: "Mostly correct; one balance is unsafe."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The routine card matches the performed routine."
+          two: "Mostly matching; steps are missing."
+          one: "Card and routine do not match."
+        excellence: "Makes the routine short enough to do before breakfast."
       criteria:
         - name: "Performs rolls and balances safely"
           outcome: s2-pe-03-a
@@ -263,6 +305,20 @@ topics:
       issues: [life-skills, citizenship]
       objective: "Handles disagreeable behaviour in sport safely and fairly."
       teacher_notes: "Keep self-defence practice gentle and supervised."
+      grid:
+        relevance:
+          three: "The role-play and code tackle the trouble at the match."
+          two: "Sorts the behaviour but the role-play is weak."
+          one: "Describes behaviour without the match."
+        accuracy:
+          three: "The sorting, the fair play rules and the safe self-defence are correct."
+          two: "Mostly correct; one rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The code of conduct follows from what happened."
+          two: "Mostly linked; rules are general."
+          one: "Code and events are not linked."
+        excellence: "Shows prefects calming the crowd without force."
       criteria:
         - name: "Tells agreeable from disagreeable behaviour in society"
           outcome: s2-pe-04-a
@@ -337,6 +393,20 @@ topics:
       issues: [health]
       objective: "Prepares a safe jumping area and jumps with good technique."
       teacher_notes: "Loosen the landing area before each session."
+      grid:
+        relevance:
+          three: "Gives the school a safe jumping area and uses it well."
+          two: "Builds the area but it is not safe."
+          one: "Jumps without the area."
+        accuracy:
+          three: "The events, the equipment, the long and high jump technique and the safety rules are correct."
+          two: "Mostly correct; the landing is too hard."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The area is laid out and the rules match it."
+          two: "Mostly matching; rules are thin."
+          one: "Area and rules do not match."
+        excellence: "Uses free local materials for a soft landing."
       criteria:
         - name: "Explains the jumping events"
           outcome: s2-pe-05-a
@@ -416,6 +486,20 @@ topics:
       issues: [health]
       objective: "Runs a safe throwing session with improvised implements."
       teacher_notes: "Throw only on a signal, in one direction, and collect together."
+      grid:
+        relevance:
+          three: "Runs a safe throwing session that prevents last year's near miss."
+          two: "Runs the session but safety lapses."
+          one: "Throws without the session."
+        accuracy:
+          three: "The events, implements, safety rules, the three throws and the judging are correct."
+          two: "Mostly correct; one technique is weak."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The mini-competition is organised and the rules are kept throughout."
+          two: "Mostly organised; rules slip."
+          one: "The session is disorganised."
+        excellence: "Marks the throwing area so no one stands in the danger zone."
       criteria:
         - name: "Explains the jumping and throwing events"
           outcome: s2-pe-06-a
@@ -503,6 +587,20 @@ topics:
       issues: [health, life-skills]
       objective: "Plans active and safe use of leisure time."
       teacher_notes: "Survey can be done at home over a weekend."
+      grid:
+        relevance:
+          three: "The plan gives a learner an active holiday instead of idleness."
+          two: "Sets a goal but no steps."
+          one: "Describes leisure without the holidays."
+        accuracy:
+          three: "Leisure and recreation, the local activities, the reasons and the survey trend are correct."
+          two: "Mostly correct; the trend is unsupported."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The goal follows from the survey, with clear steps."
+          two: "Mostly linked; steps are vague."
+          one: "Survey and plan are not linked."
+        excellence: "Chooses an activity that also helps the family or community."
       criteria:
         - name: "Knows what leisure and recreation are"
           outcome: s2-pe-07-a
@@ -578,6 +676,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of handball with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a handball club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the handball club."
+        accuracy:
+          three: "The equipment is safe, and passing, catching, dribbling, shooting and goalkeeping, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s2-pe-08-a
@@ -651,6 +763,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of soccer with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a soccer club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the soccer club."
+        accuracy:
+          three: "The equipment is safe, and passing, receiving, dribbling, heading and shooting, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Includes learners of every ability in the mini-game."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s2-pe-09-a
@@ -680,6 +806,7 @@ topics:
 projects:
   - code: s2-pe-project-1
     title: "Equipping the school for athletics and games"
+    driving_question: "How can we equip our school for athletics and games from local materials?"
     type: technology_design
     problem: "The school lacks equipment for jumping, throwing, handball and soccer. Design and make a safe set of improvised equipment and show how it is used."
     background: "Local materials can give every learner the chance to practise when bought equipment is scarce."
@@ -749,6 +876,7 @@ projects:
 
   - code: s2-pe-project-2
     title: "My fitness and leisure plan"
+    driving_question: "How can each learner plan to stay fit and use free time well for a term?"
     type: research
     problem: "Learners want to stay fit and use their free time well, but do not know their own fitness or how to plan for it. Test your fitness, research leisure options and make a personal plan for a term."
     background: "Knowing one's fitness and setting goals keeps learners active for life."

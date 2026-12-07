@@ -70,6 +70,20 @@ topics:
       issues: [health]
       objective: "Explains performance from the body and the mind."
       teacher_notes: "Learners with health conditions record others rather than run."
+      grid:
+        relevance:
+          three: "The report explains why the team tires and gives goals for the season."
+          two: "Explains fitness or motivation, not both."
+          one: "Describes the body without the team."
+        accuracy:
+          three: "The body systems, the pulse and breathing readings, non-communicable diseases, motivation and the encouragement test are correct."
+          two: "Mostly correct; one reading is misread."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report moves from the tests to the goals."
+          two: "Mostly linked; goals are vague."
+          one: "Tests and goals are not linked."
+        excellence: "Sets goals that are measurable over the season."
       criteria:
         - name: "Analyses the body systems in performance"
           outcome: s3-pe-01-a
@@ -146,6 +160,20 @@ topics:
       issues: [health]
       objective: "Runs and officiates relays and hurdles by the rules."
       teacher_notes: "Use low or improvised hurdles."
+      grid:
+        relevance:
+          three: "Prepares the teams to exchange inside the zone and run the hurdles."
+          two: "Trains the exchange but not the hurdles."
+          one: "Runs without the relays."
+        accuracy:
+          three: "The officiating, the take-over zone and lane rules, both exchanges and the hurdles sequence are correct."
+          two: "Mostly correct; one exchange is late."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The officiated races are fair and recorded clearly."
+          two: "Mostly fair; records are thin."
+          one: "Races are disorganised."
+        excellence: "Spots and corrects a teammate's exchange fault."
       criteria:
         - name: "Applies the rules of running events"
           outcome: s3-pe-02-a
@@ -210,6 +238,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of basketball with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a basketball club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the basketball club."
+        accuracy:
+          three: "The equipment is safe, and dribbling, the chest and bounce pass, the lay-up and the set shot, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s3-pe-03-a
@@ -286,6 +328,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of rugby with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a rugby club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the rugby club."
+        accuracy:
+          three: "The equipment is safe, and the backward pass, catching, running with the ball and safe tackling, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s3-pe-04-a
@@ -362,6 +418,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of hockey with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a hockey club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the hockey club."
+        accuracy:
+          three: "The equipment is safe, and the grip, the push pass, stopping, dribbling and hitting, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s3-pe-05-a
@@ -438,6 +508,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of cricket with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a cricket club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the cricket club."
+        accuracy:
+          three: "The equipment is safe, and batting strokes, the bowling action, fielding and catching, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s3-pe-06-a
@@ -514,6 +598,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of badminton with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a badminton club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the badminton club."
+        accuracy:
+          three: "The equipment is safe, and the grip, the serve, the clear, the drop shot and footwork, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s3-pe-07-a
@@ -590,6 +688,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of table tennis with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a table tennis club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the table tennis club."
+        accuracy:
+          three: "The equipment is safe, and the grip, the ready stance, the serve and the forehand and backhand push, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s3-pe-08-a
@@ -663,6 +775,20 @@ topics:
       issues: [life-skills, citizenship]
       objective: "Analyses the media's influence on sport."
       teacher_notes: "Choose current local examples."
+      grid:
+        relevance:
+          three: "The analysis advises the school on what to tell learners about doping and betting."
+          two: "Analyses the media but the recommendation is thin."
+          one: "Describes sport media without the issues."
+        accuracy:
+          three: "The media, the effects on fans, television's influence and the doping and betting issues are correct."
+          two: "Mostly correct; one effect is overstated."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The recommendation follows from the analysis."
+          two: "Mostly linked; reasons are thin."
+          one: "Analysis and recommendation are not linked."
+        excellence: "Proposes a way to help learners resist betting adverts."
       criteria:
         - name: "Knows the types of media"
           outcome: s3-pe-09-a
@@ -729,6 +855,20 @@ topics:
       issues: [health]
       objective: "Leads a safe basic aerobics class."
       teacher_notes: "Keep the intensity moderate for mixed fitness levels."
+      grid:
+        relevance:
+          three: "The class and leaflet suit staff on wellness day."
+          two: "Leads a routine too hard for the staff."
+          one: "Performs without leading the staff."
+        accuracy:
+          three: "Aerobics is rightly explained, and the routine and safety advice are correct."
+          two: "Mostly correct; one step is unsafe for beginners."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The class flows with clear cues, and the leaflet matches it."
+          two: "Mostly fluent; cues are unclear."
+          one: "The class is disorganised."
+        excellence: "Offers easier and harder options so every staff member can join."
       criteria:
         - name: "Explains aerobics and its value"
           outcome: s3-pe-10-a
@@ -795,6 +935,20 @@ topics:
       issues: [health, life-skills]
       objective: "Shows basic swimming and water safety."
       teacher_notes: "A qualified lifeguard must be present for every water session."
+      grid:
+        relevance:
+          three: "Prepares the class to be safe at the lake, including non-swimmers."
+          two: "Covers swimmers but not non-swimmers."
+          one: "Swims without the trip."
+        accuracy:
+          three: "The open-water dangers, water confidence, the floats, safety rules, poster and game are correct."
+          two: "Mostly correct; one rule is missing."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The rules, poster and game work together for the trip."
+          two: "Mostly linked; the poster repeats little."
+          one: "Parts are not connected."
+        excellence: "Plans a buddy system for the trip."
       criteria:
         - name: "Explains water safety and swimming"
           outcome: s3-pe-11-a
@@ -878,6 +1032,20 @@ topics:
       issues: [health]
       objective: "Prepares, judges and performs the jumping events."
       teacher_notes: "Check landing areas before each round."
+      grid:
+        relevance:
+          three: "Prepares and judges the zonal jumping events."
+          two: "Prepares the areas but judging is weak."
+          one: "Jumps without hosting the events."
+        accuracy:
+          three: "The areas, the equipment, judging and measuring, and both jumps are correct."
+          two: "Mostly correct; one measurement is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The event runs safely with results recorded."
+          two: "Mostly orderly; results are incomplete."
+          one: "The event is disorganised."
+        excellence: "Measures jumps accurately enough for results to be trusted."
       criteria:
         - name: "Sets up the jumping areas"
           outcome: s3-pe-12-a
@@ -961,6 +1129,20 @@ topics:
       issues: [citizenship]
       objective: "Explains the pathway and value of sport from school to world level."
       teacher_notes: "Use Ugandan athletes as examples."
+      grid:
+        relevance:
+          three: "The talk shows the sports club the path from school sport to the Olympics."
+          two: "Charts competitions but the talk is thin."
+          one: "Describes sport without the pathway."
+        accuracy:
+          three: "The role of school sport, the levels, community support, continental competitions, peace and the Olympics are correct."
+          two: "Mostly correct; a level is missing."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The chart and talk follow the pathway in order."
+          two: "Mostly ordered; parts are repeated."
+          one: "The talk is disorganised."
+        excellence: "Uses a Ugandan athlete's path as the example."
       criteria:
         - name: "Explains the role of sport in schools"
           outcome: s3-pe-13-a
@@ -1045,6 +1227,20 @@ topics:
       issues: [health]
       objective: "Tests fitness and plans training from the results."
       teacher_notes: "Players who are unwell are recorded but not tested."
+      grid:
+        relevance:
+          three: "Gives the coach test results and a six-week programme."
+          two: "Tests the players but the programme is thin."
+          one: "Trains without the team."
+        accuracy:
+          three: "The exercises, training principles, programme, fitness and back tests and hygiene reminders are correct."
+          two: "Mostly correct; one test is done wrongly."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The programme follows from the test results."
+          two: "Mostly linked; results are not used."
+          one: "Results and programme are not linked."
+        excellence: "Plans a re-test to show whether the programme worked."
       criteria:
         - name: "Performs training exercises for fitness components"
           outcome: s3-pe-14-a
@@ -1128,6 +1324,20 @@ topics:
       issues: [health, life-skills]
       objective: "Plans and leads a safe rugby training session."
       teacher_notes: "Where no junior team exists, groups coach each other."
+      grid:
+        relevance:
+          three: "The session prepares the junior rugby team for its tournament."
+          two: "Runs a session that does not suit the juniors or the tournament."
+          one: "Plays rugby without coaching the juniors."
+        accuracy:
+          three: "The plan, conditioning, the spin pass, side-step, rucks and mauls, tactics, injury prevention and first aid are correct."
+          two: "Mostly correct; one skill or tactic is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The session runs as planned from warm-up to cool-down."
+          two: "Mostly ordered; timings slip."
+          one: "The session is disorganised."
+        excellence: "Adapts a drill when a junior struggles, so every player improves."
       criteria:
         - name: "Applies the skills and tactics of rugby in a game"
           outcome: s3-pe-15-a
@@ -1205,6 +1415,20 @@ topics:
       issues: [health, life-skills]
       objective: "Plans and leads a safe hockey training session."
       teacher_notes: "Where no junior team exists, groups coach each other."
+      grid:
+        relevance:
+          three: "The session prepares the junior hockey team for its tournament."
+          two: "Runs a session that does not suit the juniors or the tournament."
+          one: "Plays hockey without coaching the juniors."
+        accuracy:
+          three: "The plan, conditioning, the reverse stick, the drag flick and tackling, tactics, injury prevention and first aid are correct."
+          two: "Mostly correct; one skill or tactic is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The session runs as planned from warm-up to cool-down."
+          two: "Mostly ordered; timings slip."
+          one: "The session is disorganised."
+        excellence: "Adapts a drill when a junior struggles, so every player improves."
       criteria:
         - name: "Performs the intermediate skills of hockey"
           outcome: s3-pe-16-a
@@ -1282,6 +1506,20 @@ topics:
       issues: [health, life-skills]
       objective: "Plans and leads a safe cricket training session."
       teacher_notes: "Where no junior team exists, groups coach each other."
+      grid:
+        relevance:
+          three: "The session prepares the junior cricket team for its tournament."
+          two: "Runs a session that does not suit the juniors or the tournament."
+          one: "Plays cricket without coaching the juniors."
+        accuracy:
+          three: "The plan, conditioning, the drive, the pull shot and spin and pace bowling, tactics, injury prevention and first aid are correct."
+          two: "Mostly correct; one skill or tactic is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The session runs as planned from warm-up to cool-down."
+          two: "Mostly ordered; timings slip."
+          one: "The session is disorganised."
+        excellence: "Adapts a drill when a junior struggles, so every player improves."
       criteria:
         - name: "Applies the skills and tactics of cricket in a game"
           outcome: s3-pe-17-a
@@ -1359,6 +1597,20 @@ topics:
       issues: [health, life-skills]
       objective: "Plans and leads a safe basketball training session."
       teacher_notes: "Where no junior team exists, groups coach each other."
+      grid:
+        relevance:
+          three: "The session prepares the junior basketball team for its tournament."
+          two: "Runs a session that does not suit the juniors or the tournament."
+          one: "Plays basketball without coaching the juniors."
+        accuracy:
+          three: "The plan, conditioning, the jump shot, crossover dribble and screens, tactics, injury prevention and first aid are correct."
+          two: "Mostly correct; one skill or tactic is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The session runs as planned from warm-up to cool-down."
+          two: "Mostly ordered; timings slip."
+          one: "The session is disorganised."
+        excellence: "Adapts a drill when a junior struggles, so every player improves."
       criteria:
         - name: "Applies the skills and tactics of basketball in a game"
           outcome: s3-pe-18-a
@@ -1436,6 +1688,20 @@ topics:
       issues: [health, life-skills]
       objective: "Plans and leads a safe badminton training session."
       teacher_notes: "Where no junior team exists, groups coach each other."
+      grid:
+        relevance:
+          three: "The session prepares the junior badminton team for its tournament."
+          two: "Runs a session that does not suit the juniors or the tournament."
+          one: "Plays badminton without coaching the juniors."
+        accuracy:
+          three: "The plan, conditioning, the smash, net shots and doubles play, tactics, injury prevention and first aid are correct."
+          two: "Mostly correct; one skill or tactic is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The session runs as planned from warm-up to cool-down."
+          two: "Mostly ordered; timings slip."
+          one: "The session is disorganised."
+        excellence: "Adapts a drill when a junior struggles, so every player improves."
       criteria:
         - name: "Applies the skills and tactics of badminton in a game"
           outcome: s3-pe-19-a
@@ -1513,6 +1779,20 @@ topics:
       issues: [health, life-skills]
       objective: "Plans and leads a safe table tennis training session."
       teacher_notes: "Where no junior team exists, groups coach each other."
+      grid:
+        relevance:
+          three: "The session prepares the junior table tennis team for its tournament."
+          two: "Runs a session that does not suit the juniors or the tournament."
+          one: "Plays table tennis without coaching the juniors."
+        accuracy:
+          three: "The plan, conditioning, topspin, backspin and the smash, tactics, injury prevention and first aid are correct."
+          two: "Mostly correct; one skill or tactic is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The session runs as planned from warm-up to cool-down."
+          two: "Mostly ordered; timings slip."
+          one: "The session is disorganised."
+        excellence: "Adapts a drill when a junior struggles, so every player improves."
       criteria:
         - name: "Applies the skills and tactics of table tennis in a game"
           outcome: s3-pe-20-a
@@ -1548,6 +1828,7 @@ topics:
 projects:
   - code: s3-pe-project-1
     title: "A fitness testing day for the class"
+    driving_question: "How fit is our class, and how can a training programme improve it?"
     type: scientific_investigation
     problem: "Nobody knows how fit learners in the class are or whether fitness changes over a term. Test the class's fitness, analyse the results and recommend a training programme."
     background: "Fitness testing turns opinion into evidence that guides training."
@@ -1617,6 +1898,7 @@ projects:
 
   - code: s3-pe-project-2
     title: "Sport in the news"
+    driving_question: "What does the way sport is reported tell us about sport in Uganda and the world?"
     type: research
     problem: "Learners follow sport closely but rarely think about how it is reported or organised. Follow sport in the media for a month and report on what it shows about sport in Uganda and the world."
     background: "Understanding the media and how competitions are organised makes learners informed fans and future officials."

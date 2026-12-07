@@ -51,6 +51,20 @@ topics:
       issues: [health]
       objective: "Explains Physical Education and its value to a family."
       teacher_notes: "Learners may read their letters to the class."
+      grid:
+        relevance:
+          three: "The letter answers the parents' doubt with Physical Education's benefits."
+          two: "Explains the subject but does not answer the parents."
+          one: "Describes sport without the parents' concern."
+        accuracy:
+          three: "Physical Education, sport and games and the benefits are correctly explained."
+          two: "Mostly correct; one benefit or difference is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The letter is courteous and builds its case in order."
+          two: "Mostly ordered; letter form is missing."
+          one: "The letter is disorganised."
+        excellence: "Links the benefits to better learning in examination subjects."
       criteria:
         - name: "Explains what Physical Education is"
           outcome: s1-pe-01-a
@@ -113,6 +127,20 @@ topics:
       issues: [health, life-skills]
       objective: "Gives safe first aid for common sports injuries."
       teacher_notes: "Learners take turns as casualty and first aider; never practise on real injuries."
+      grid:
+        relevance:
+          three: "Gives first aid to all three casualties and reports what was done."
+          two: "Treats two casualties well."
+          one: "Describes first aid without the casualties."
+        accuracy:
+          three: "DRABC in order, the first aid for each case and the box items are correct."
+          two: "Mostly correct; one step is out of order."
+          one: "Several steps are wrong or unsafe."
+        coherence:
+          three: "The report records each case and action in order."
+          two: "Mostly ordered; details are missing."
+          one: "The report is incomplete."
+        excellence: "Decides which casualty to treat first and explains why."
       criteria:
         - name: "Explains first aid and a healthy lifestyle"
           outcome: s1-pe-02-a
@@ -180,6 +208,20 @@ topics:
       issues: [health]
       objective: "Leads a safe warm-up and cool-down for others."
       teacher_notes: "Groups can each design a routine for a different sport."
+      grid:
+        relevance:
+          three: "The warm-up and cool-down prevent the pulled muscles seen at games time."
+          two: "Leads a routine that misses key body parts."
+          one: "Exercises without the class's problem."
+        accuracy:
+          three: "The body parts, injury prevention and the routine's exercises are correct and safe."
+          two: "Mostly correct; one exercise is unsuitable."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The routine card and led session follow the same order."
+          two: "Mostly matching; the card is thin."
+          one: "Card and session do not match."
+        excellence: "Keeps the class moving so no time is lost."
       criteria:
         - name: "Knows the body and its use in activity"
           outcome: s1-pe-03-a
@@ -245,6 +287,20 @@ topics:
       issues: [health]
       objective: "Creates and performs a safe movement sequence."
       teacher_notes: "Check the surface for stones before practice."
+      grid:
+        relevance:
+          three: "The sequence and introduction suit the parents' day display."
+          two: "Performs but the introduction is missing."
+          one: "Moves without the display."
+        accuracy:
+          three: "Educational gymnastics is rightly explained, and the shapes, movements and spotting are correct."
+          two: "Mostly correct; one balance is unsafe."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The sequence flows with control from shape to shape."
+          two: "Mostly fluent; pauses break the flow."
+          one: "The sequence is disjointed."
+        excellence: "Adds a link that shows the pair working as one."
       criteria:
         - name: "Explains educational gymnastics and its value"
           outcome: s1-pe-04-a
@@ -303,6 +359,20 @@ topics:
       issues: [health]
       objective: "Plans a balance of exercise, rest and hygiene."
       teacher_notes: "Handle personal hygiene sensitively."
+      grid:
+        relevance:
+          three: "The plan and checklist help the tired boarder."
+          two: "Gives a plan or a checklist, not both."
+          one: "Describes health without the boarder."
+        accuracy:
+          three: "Exercise and rest, the balance of the week and the hygiene steps are correct."
+          two: "Mostly correct; the sleep is too short."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan is set out day by day and the checklist is short."
+          two: "Mostly clear; days are missing."
+          one: "Plan and checklist are disorganised."
+        excellence: "Fits the plan to the boarding school's timetable."
       criteria:
         - name: "Knows the meaning of exercise and rest"
           outcome: s1-pe-05-a
@@ -371,6 +441,20 @@ topics:
       issues: [health]
       objective: "Prepares and runs a relay team safely."
       teacher_notes: "Keep hurdles low and light so that they fall when touched."
+      grid:
+        relevance:
+          three: "Equips the house and improves its relay before the competition."
+          two: "Trains the team but the equipment or trial is missing."
+          one: "Runs without the relay."
+        accuracy:
+          three: "The events and judging, the equipment, safety rules, drills, starts, exchanges and hurdling are correct."
+          two: "Mostly correct; the exchange is weak."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The training record shows the team improving over the sessions."
+          two: "Mostly recorded; times are missing."
+          one: "No record is kept."
+        excellence: "Shows the team's time improving between two trials."
       criteria:
         - name: "Explains running in athletics"
           outcome: s1-pe-06-a
@@ -464,6 +548,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of rounders with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a rounders club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the rounders club."
+        accuracy:
+          three: "The equipment is safe, and bowling, batting, fielding and running between posts, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Referees fairly and settles a dispute calmly."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s1-pe-07-a
@@ -538,6 +636,20 @@ topics:
       issues: [health]
       objective: "Relates diet to skill performance."
       teacher_notes: "Use foods families can afford."
+      grid:
+        relevance:
+          three: "The meal plan helps the netball team last three matches."
+          two: "Plans meals but not for the match day."
+          one: "Describes diet without the team."
+        accuracy:
+          three: "The open and closed skills, their types, the effect of tiredness and the meal plan are correct."
+          two: "Mostly correct; one skill is wrongly typed."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan times meals and snacks around the matches."
+          two: "Mostly timed; gaps remain."
+          one: "The plan is disorganised."
+        excellence: "Uses affordable local foods in the plan."
       criteria:
         - name: "Performs different types of skills"
           outcome: s1-pe-08-a
@@ -611,6 +723,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of netball with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a netball club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the netball club."
+        accuracy:
+          three: "The equipment is safe, and passing, catching, footwork, shooting and dodging, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Includes learners of every ability in the mini-game."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s1-pe-09-a
@@ -678,6 +804,20 @@ topics:
       issues: [health, life-skills]
       objective: "Organises and plays a safe game of volleyball with improvised equipment."
       teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      grid:
+        relevance:
+          three: "Starts a volleyball club with safe equipment, a played mini-game and rules for break time."
+          two: "Plays a game but the equipment or club rules are missing."
+          one: "Practises skills without starting the volleyball club."
+        accuracy:
+          three: "The equipment is safe, and serving, the forearm pass, setting and the spike, the rules and the safety precautions are correct."
+          two: "Mostly correct; one skill or rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The warm-up, drills and mini-game follow in order, and the club rules are clear."
+          two: "Mostly ordered; the rules note is thin."
+          one: "The session is disorganised."
+        excellence: "Includes learners of every ability in the mini-game."
       criteria:
         - name: "Makes safe improvised equipment"
           outcome: s1-pe-10-a
@@ -707,6 +847,7 @@ topics:
 projects:
   - code: s1-pe-project-1
     title: "A safe class sports day"
+    driving_question: "How can our class sports day run without avoidable injuries?"
     type: community
     problem: "The class sports day ends every year with avoidable injuries and confusion. Plan and run a safe class sports day with warm-ups, races and games, and first aid ready."
     background: "Well-prepared events keep everyone active and safe and teach responsibility."
@@ -782,6 +923,7 @@ projects:
 
   - code: s1-pe-project-2
     title: "Healthy habits for active learners"
+    driving_question: "What habits help active learners stay healthy?"
     type: research
     problem: "Many learners in the school skip breakfast, sleep little and rarely exercise. Find out the habits of learners in your class and make a guide to healthy habits for active learners."
     background: "Exercise, rest, hygiene and diet together decide how well learners feel and perform."

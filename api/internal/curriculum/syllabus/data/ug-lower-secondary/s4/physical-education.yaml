@@ -63,6 +63,20 @@ topics:
       issues: [health, life-skills]
       objective: "Uses physical activity to manage stress."
       teacher_notes: "Refer learners in distress to the counsellor."
+      grid:
+        relevance:
+          three: "The session and plan help candidates stay healthy through the examinations."
+          two: "Leads a session but the plan is thin."
+          one: "Exercises without the candidates."
+        accuracy:
+          three: "The health advice, stress-relief exercises and the fitness components' value are correct."
+          two: "Mostly correct; one exercise is unsuitable."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The plan fits the examination timetable."
+          two: "Mostly fitted; clashes remain."
+          one: "The plan is disorganised."
+        excellence: "Includes a short routine candidates can do between papers."
       criteria:
         - name: "Shows ways of keeping healthy"
           outcome: s4-pe-01-a
@@ -131,6 +145,20 @@ topics:
       issues: [health]
       objective: "Plans and leads an intermediate aerobics session."
       teacher_notes: "Adapt the intensity for older participants."
+      grid:
+        relevance:
+          three: "The session suits the women's group each week."
+          two: "Leads a session too hard or too easy for the group."
+          one: "Performs without the group."
+        accuracy:
+          three: "The basic movements, the two intermediate steps and the strength and flexibility section are correct."
+          two: "Mostly correct; one step is poorly taught."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The plan and led session follow the same order."
+          two: "Mostly matching; timings slip."
+          one: "Plan and session do not match."
+        excellence: "Adapts the session for older members of the group."
       criteria:
         - name: "Performs basic movements with mastery"
           outcome: s4-pe-02-a
@@ -196,6 +224,20 @@ topics:
       issues: [health, life-skills]
       objective: "Swims basic strokes safely."
       teacher_notes: "A qualified lifeguard must be present for every water session."
+      grid:
+        relevance:
+          three: "Swims and marshals for the school's first gala."
+          two: "Swims but marshalling is weak."
+          one: "Swims without the gala."
+        accuracy:
+          three: "The entry, glide, kick, two strokes and pool rules are correct."
+          two: "Mostly correct; one stroke is weak."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The marshalling is calm and consistent."
+          two: "Mostly consistent; lapses occur."
+          one: "Marshalling is disorganised."
+        excellence: "Spots a safety risk at the gala and deals with it."
       criteria:
         - name: "Applies basic water movements"
           outcome: s4-pe-03-a
@@ -259,6 +301,20 @@ topics:
       issues: [health]
       objective: "Throws and officiates the javelin and hammer safely."
       teacher_notes: "Use light or improvised hammers and keep everyone behind the cage line."
+      grid:
+        relevance:
+          three: "Officiates the district throws and enters throws of their own."
+          two: "Throws but officiating is weak."
+          one: "Throws without the meet."
+        accuracy:
+          three: "The sector and circle, the rules on fouls and measurement, the javelin and hammer throws are correct."
+          two: "Mostly correct; one rule is misapplied."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The results are recorded clearly and the area stays safe."
+          two: "Mostly clear; records are incomplete."
+          one: "The event is disorganised."
+        excellence: "Explains a foul decision clearly to the thrower."
       criteria:
         - name: "Sets up the throwing area"
           outcome: s4-pe-04-a
@@ -337,6 +393,20 @@ topics:
       issues: [mixed-abilities, citizenship, health]
       objective: "Plans inclusive access to sport in a community."
       teacher_notes: "Invite a person with a disability to advise if possible."
+      grid:
+        relevance:
+          three: "The proposal opens the village's sport to girls and people with disabilities."
+          two: "Proposes changes but leaves a group out."
+          one: "Describes sport without the village."
+        accuracy:
+          three: "The barriers, the right to sport, the accessible field, women's status, the inclusive session and the event are correct."
+          two: "Mostly correct; one barrier is overlooked."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The proposal moves from barriers to a session and event."
+          two: "Mostly linked; the event stands apart."
+          one: "Parts are not connected."
+        excellence: "Involves the excluded groups in planning the session."
       criteria:
         - name: "Explains access to sport for different groups"
           outcome: s4-pe-05-a
@@ -418,6 +488,20 @@ topics:
       issues: [citizenship]
       objective: "Uses sport to promote peace."
       teacher_notes: "Mix teams so that each has players from both sides."
+      grid:
+        relevance:
+          three: "The tournament plan and game help the two villages meet again."
+          two: "Plans a tournament that does not build trust."
+          one: "Plays without the villages."
+        accuracy:
+          three: "Peace and development, the tournament's role, sportsmanship and the mixed-team game are correct."
+          two: "Mostly correct; one value is missing."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The programme builds from trust games to the tournament."
+          two: "Mostly ordered; teams are not mixed."
+          one: "The programme is disorganised."
+        excellence: "Mixes players from both villages in every team."
       criteria:
         - name: "Explains peace and development"
           outcome: s4-pe-06-a
@@ -492,6 +576,20 @@ topics:
       issues: [health]
       objective: "Designs and manages a culturally rich aerobics session."
       teacher_notes: "Invite learners to bring dances from their own communities."
+      grid:
+        relevance:
+          three: "The demonstration celebrates traditional dances for culture day."
+          two: "Performs aerobics with few dance steps."
+          one: "Performs without culture day."
+        accuracy:
+          three: "The session, the dance steps, the safety and the plan are correct."
+          two: "Mostly correct; one step is unsafe."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The demonstration follows its written plan."
+          two: "Mostly matching; timings slip."
+          one: "Plan and demonstration do not match."
+        excellence: "Explains the meaning of the dances to the audience."
       criteria:
         - name: "Performs a complete aerobics session"
           outcome: s4-pe-07-a
@@ -560,6 +658,20 @@ topics:
       issues: [health, life-skills]
       objective: "Performs safe lifesaving rescues."
       teacher_notes: "A qualified lifeguard must be present; prefer non-contact rescues."
+      grid:
+        relevance:
+          three: "Prepares learners to act as assistant lifeguards."
+          two: "Performs rescues but the checklist is missing."
+          one: "Swims without the lifeguard role."
+        accuracy:
+          three: "The lifesaving skills, the rescue technique, spotting and survival skills are correct."
+          two: "Mostly correct; one rescue step is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The checklist follows the order of a rescue."
+          two: "Mostly ordered; steps are missing."
+          one: "The checklist is disorganised."
+        excellence: "Chooses the safest rescue for the case and explains why."
       criteria:
         - name: "Performs basic lifesaving skills"
           outcome: s4-pe-08-a
@@ -628,6 +740,20 @@ topics:
       issues: [health]
       objective: "Demonstrates and explains skills in athletics, aesthetics and games."
       teacher_notes: "Record performances on video for moderation where possible."
+      grid:
+        relevance:
+          three: "The showcase shows new learners what Physical Education offers."
+          two: "Demonstrates but explains little."
+          one: "Performs without the showcase."
+        accuracy:
+          three: "The run, jump, throw, aesthetics activity and games, with their equipment, rules and safety, are correct."
+          two: "Mostly correct; one rule is wrong."
+          one: "Several skills or rules are wrong, or the work is unsafe."
+        coherence:
+          three: "The showcase moves through each activity with clear explanations."
+          two: "Mostly ordered; explanations are thin."
+          one: "The showcase is disorganised."
+        excellence: "Inspires the new learners by showing how each activity is enjoyed."
       criteria:
         - name: "Demonstrates running, jumping and throwing"
           outcome: s4-pe-09-a
@@ -651,6 +777,7 @@ topics:
 projects:
   - code: s4-pe-project-1
     title: "Sport for all in our community"
+    driving_question: "How can sport in our community include everyone and build peace?"
     type: community
     problem: "Many people near the school, especially girls, women and people with disabilities, never take part in sport. Plan and run an inclusive community sports event that promotes peace and active living."
     background: "Inclusive sport improves health, builds friendships and brings communities together."
@@ -726,6 +853,7 @@ projects:
 
   - code: s4-pe-project-2
     title: "Fit for examinations"
+    driving_question: "How can physical activity help candidates through the examination term?"
     type: research
     problem: "Candidates stop exercising in the examination term, and stress rises. Research how physical activity helps candidates and produce a fitness and stress programme for the class."
     background: "Physical activity improves mood, sleep and concentration."
