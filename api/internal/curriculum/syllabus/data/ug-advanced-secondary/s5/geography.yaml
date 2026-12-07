@@ -1,14 +1,15 @@
-# S5 Geography: the NCDC Advanced Secondary Curriculum Geography Syllabus (2025), Senior Five (planner pp. 8–9,
-# detailed syllabus pp. 11–40), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
-# 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics: Term 1 is 66
-# periods and Terms 2 and 3 are 108 each, 282 for the year. Each outcome keeps its kinds (v/a read as v, NR8) and
-# printed page and sits under the planner subtopic it is about; where an outcome's activities span two subtopics it
-# sits under the one its words name. The syllabus restarts its outcome letters at some subtopics (Agriculture and
-# Development prints a, b, a, a, a, b), so Maple letters each topic's outcomes a, b, c in order. Population Migrations'
-# two outcomes print "(c)", not a kind, and are tagged by their verbs (NR8): predicting as u and s, developing a plan
-# as s and gs. Small slips are mended, such as "develops a plan" in Drainage d. The suggested activities and
-# assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
-# Integration; Maple writes its own in N5e. Pages are printed pages.
+# S5 Geography: the NCDC Advanced Secondary Curriculum Geography Syllabus (2025), Senior Five (planner pp. 8–9, detailed
+# syllabus pp. 11–40), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics: Term 1 is 66 periods and
+# Terms 2 and 3 are 108 each, 282 for the year. Each outcome keeps its kinds (v/a read as v, NR8) and printed page and
+# sits under the planner subtopic it is about; where an outcome's activities span two subtopics it sits under the one
+# its words name. The syllabus restarts its outcome letters at some subtopics (Agriculture and Development prints a, b,
+# a, a, a, b), so Maple letters each topic's outcomes a, b, c in order. Population Migrations' two outcomes print "(c)",
+# not a kind, and are tagged by their verbs (NR8): predicting as u and s, developing a plan as s and gs. Small slips are
+# mended, such as "develops a plan" in Drainage d. The suggested activities and assessment strategy are Maple's short
+# summaries of the syllabus's own. The syllabus prints no Activities of Integration: each topic's is Maple's own (N5e),
+# scored on bases of assessment in the Assessment Framework's item format. The Geography assessment guideline is
+# awaited, so the topics have no constructs and the items count towards none until it is held. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S5
@@ -37,6 +38,64 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [respect, hard-work]
     issues: [environment]
+    integration:
+      title: Earth tremors in Fort Portal
+      situation: "Several earth tremors have been felt in Fort Portal this year, and after one a rumour spread that the ground would open and swallow the town. Parents asked the school what lies beneath the Rwenzori region and why tremors happen there. The head teacher asks your class to prepare a short public talk and a model that explains the Earth's structure and what the tremors mean."
+      support: "Notes for the task: the Earth's equatorial radius is about 6,378 km and its polar radius about 6,357 km. The continental crust is about 35 km thick on average and the oceanic crust about 7 km. The boundary between mantle and outer core lies at about 2,900 km depth. Earthquake P-waves pass through solids and liquids; S-waves pass only through solids, and no S-waves reach the far side of the Earth beyond about 103° from an earthquake's centre."
+      tasks:
+        - Describe the shape of the Earth and its external features, and work out the difference between its equatorial and polar radii and the crust's thickness as a share of the radius.
+        - Explain the layers of the Earth's interior and how seismic waves reveal them.
+        - In groups, build a scale model or diagram of the Earth's layers for the talk.
+        - Explain how the Earth's internal properties drive the tectonic activity of the Albertine rift and the Rwenzori region, and write the talk's advice to the public on tremors.
+      output: The model or diagram and the talk's script.
+      materials: Card, string, colours, a ruler, the notes and a calculator.
+      minutes: 90
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s5-geo-01-a, s5-geo-01-b]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [environment]
+      objective: Explains the Earth's structure and its link to tectonic activity in a region.
+      construct: 0
+      teacher_notes: "The equatorial radius exceeds the polar by about 21 km, so the Earth is an oblate spheroid. The continental crust is about 0.55 per cent of the radius, a thin skin. P- and S-waves change speed and direction at the Moho and other boundaries, and the S-wave shadow shows the outer core is liquid. Convection in the mantle moves the plates; the Albertine rift is part of the East African rift, where the crust is being pulled apart, so tremors are common, but the ground does not open to swallow towns. Advice should cover safe building, drop-cover-hold and avoiding panic. Observe the model for correct order and rough scale. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the public needs the Earth's structure explained to understand the tremors and act safely."
+          three: "Identifies the need with a minor gap."
+          two: "Describes the layers without the tremors."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the Earth's shape, layers, seismic evidence and plate movement accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the interior to plate movement, the rift and the tremors felt in Fort Portal."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct, the model is accurate and the talk is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Corrects the rumour and gives sound safety advice, with reasons."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Analyses the Earth's external structure
+          outcome: s5-geo-01-a
+          evidence: The shape, features and calculations
+          further_practice: The external structure is not described.
+          developing: It is described with wrong figures.
+          demonstrating: It is described and the figures are correct.
+        - name: Assesses the Earth's internal properties
+          outcome: s5-geo-01-b
+          evidence: The layers, the seismic evidence and the link to the rift
+          further_practice: The interior is not explained.
+          developing: Layers are named without evidence or the rift.
+          demonstrating: Layers, evidence and tectonic activity are linked.
 
   - code: s5-geo-02
     name: The Origin of Continents and Ocean Basins
@@ -61,6 +120,70 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [respect, integrity]
     issues: [environment]
+    integration:
+      title: Do continents move? A debate at a Kabale school
+      situation: "In a debate at a school in Kabale, one learner argued that continents have never moved and that the idea is only a guess. Another said the Western Rift Valley near Kabale proves Africa is splitting. The debate's judges want the class to settle the question with evidence and to show what the continents and East Africa may look like in the future."
+      support: "Notes for the task: the Atlantic Ocean widens by about 2.5 cm a year, and the East African rift opens by roughly 7 mm a year. The same fossils of the plant Glossopteris and the reptile Mesosaurus are found in South America, Africa, India and Antarctica. Rocks scratched by ancient glaciers are found in parts of Africa and India that are now warm. The rocks of the ocean floor are youngest near mid-ocean ridges and record reversals of the Earth's magnetism in matching stripes on either side."
+      tasks:
+        - Evaluate the continental drift theory, using the evidence given and other evidence you can find, including on the internet if available.
+        - Work out how much the Atlantic and the East African rift would widen in 10 million years, and sketch the likely future positions of the continents and of East Africa.
+        - Explain how continental drift has shaped relief and landforms, such as rift valleys, block mountains and fold mountains, using examples from Uganda.
+        - Write the judges' ruling, explaining how scientific inquiry turned Wegener's idea from a disputed guess into accepted theory.
+      output: The evaluation, the sketches and the judges' ruling.
+      materials: Atlas maps, tracing paper, the notes, a calculator and internet access if available.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-geo-02-a, s5-geo-02-b, s5-geo-02-c]
+      skills: [critical-thinking, communication, ict]
+      issues: [environment]
+      objective: Evaluates continental drift with evidence and predicts its future effects.
+      construct: 0
+      teacher_notes: "In 10 million years the Atlantic would widen by about 250 km and the East African rift by about 70 km. The fit of the coasts, matching fossils and rocks, glacial evidence and the magnetic stripes of the sea floor support drift; Wegener could not explain the force, which seafloor spreading and plate tectonics later supplied. Landforms include the Western and Eastern rifts, the Rwenzori block mountains and fold mountains such as the Atlas. A good ruling explains how evidence changed scientists' minds. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the question must be settled by evidence and used to predict future change."
+          three: "Identifies the need with a minor gap."
+          two: "Retells the theory without judging it."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses the evidence for drift, its mechanism and its landforms accurately."
+          three: "Uses most of these accurately."
+          two: "Uses some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the evidence to the theory and the movement to Uganda's landforms and the future."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures and sketches are correct and the ruling is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives a ruling justified by the weight of the evidence."
+          three: "Gives a ruling with partial reasons."
+          two: "Gives a ruling without reasons."
+          one: "Gives no ruling."
+      criteria:
+        - name: Evaluates the continental drift theory
+          outcome: s5-geo-02-a
+          evidence: The evaluation of the evidence
+          further_practice: The theory is not evaluated.
+          developing: Evidence is listed without judging it.
+          demonstrating: The evidence and its limits are weighed.
+        - name: Predicts future continents and landforms
+          outcome: s5-geo-02-b
+          evidence: The calculations and sketches
+          further_practice: No prediction is made.
+          developing: The prediction is made with wrong figures.
+          demonstrating: The figures and sketches are correct.
+        - name: Appreciates scientific inquiry
+          outcome: s5-geo-02-c
+          evidence: The landforms and the ruling
+          further_practice: Inquiry is not discussed.
+          developing: Landforms are named without the story of the theory.
+          demonstrating: Landforms and how evidence changed minds are explained.
 
   - code: s5-geo-03
     name: World Development
@@ -90,6 +213,76 @@ topics:
     skills: [critical-thinking, mathematics, communication]
     values: [social-responsibility, patriotism]
     issues: [socio-economic, environment]
+    integration:
+      title: Two districts and the road to development
+      situation: "A national youth forum has invited your class to compare two districts in Uganda and to propose how the poorer one can catch up without destroying its environment. Delegates disagree about whether higher incomes alone mean development and whether the gap can ever close."
+      support: "Figures for the task, for District A in the north and District B in the central region: adult literacy 58 and 82 per cent; households with electricity 12 and 45 per cent; deaths of children under five per 1,000 births 85 and 45; average household income 180,000 and 420,000 shillings a month; paved roads 2 and 9 km per 100 km². Suppose District A's household income grows by 6 per cent a year."
+      tasks:
+        - Use the indicators to analyse the level of development in each district, saying which indicators measure economic and which social development.
+        - Work out what District A's household income would be in ten years at 6 per cent a year, and predict whether the gap will close.
+        - Analyse the conditions that slow development in District A, physical, historical, economic and political.
+        - Propose a sustainable development strategy for District A that the forum could put to government.
+      output: A paper for the forum with the analysis, the calculation and the strategy.
+      materials: The data, a calculator and a map of Uganda.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-geo-03-b, s5-geo-03-c, s5-geo-03-d, s5-geo-03-e]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [socio-economic, environment]
+      objective: Measures development with indicators and proposes a sustainable strategy.
+      construct: 0
+      teacher_notes: "District B leads on every indicator. At 6 per cent a year District A's income would reach about 322,000 shillings in ten years (180,000 × 1.06¹⁰), still below District B's income today, so the gap closes only if A grows faster than B. Causes include past insecurity, distance from markets, poor roads, a harsher climate and less investment. A sustainable strategy combines infrastructure, education and health with care for land, water and trees. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that development must be measured broadly and a sustainable way forward proposed."
+          three: "Identifies the need with a minor gap."
+          two: "Compares incomes only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses indicators, causes of inequality and sustainable development accurately."
+          three: "Uses most of these accurately."
+          two: "Uses some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the indicators and projection to the causes and the strategy."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The projection is correct and the paper is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a sustainable strategy justified by the evidence."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Analyses the level of development
+          outcome: s5-geo-03-b
+          evidence: The use of the indicators
+          further_practice: The indicators are not used.
+          developing: They are compared without interpretation.
+          demonstrating: They are compared and interpreted.
+        - name: Predicts the trend of development
+          outcome: s5-geo-03-c
+          evidence: The projection and prediction
+          further_practice: No prediction is made.
+          developing: The projection is wrong or not interpreted.
+          demonstrating: The projection is correct and interpreted.
+        - name: Analyses causes of inequality
+          outcome: s5-geo-03-d
+          evidence: The conditions slowing District A
+          further_practice: Causes are not analysed.
+          developing: Causes are listed without explanation.
+          demonstrating: Causes are explained for District A.
+        - name: Proposes a sustainable strategy
+          outcome: s5-geo-03-e
+          evidence: The strategy
+          further_practice: No strategy is proposed.
+          developing: The strategy ignores sustainability.
+          demonstrating: The strategy is practical and sustainable.
 
   - code: s5-geo-04
     name: Agriculture and Development
@@ -120,6 +313,76 @@ topics:
     skills: [critical-thinking, communication, mathematics]
     values: [hard-work, social-responsibility]
     issues: [socio-economic, environment]
+    integration:
+      title: From subsistence to commercial farming in Nakaseke
+      situation: "Most families in a Nakaseke parish grow maize, beans and cassava mainly for home use on two or three hectares, with hand hoes and saved seed. A government programme now gives the parish a revolving fund, and an investor proposes clearing a large area for mechanised maize. Some farmers fear losing their land; others want tractors and fertiliser. The parish chief asks your class for advice."
+      support: "Figures for the task, per hectare of maize: with saved seed and no fertiliser the yield is about 1.5 tonnes; with improved seed and fertiliser about 4 tonnes, at an extra cost of 600,000 shillings. Maize sells at 800 shillings a kg."
+      tasks:
+        - Explain the types and characteristics of subsistence farming in the parish and its challenges.
+        - Work out the extra net income from improved seed and fertiliser on one hectare and on two, and evaluate programmes and strategies to improve subsistence farming.
+        - Propose the type of commercial agriculture that suits the parish, given its land, climate, people and markets.
+        - Form and justify an opinion on adopting western-type farming, such as large-scale mechanised maize, and evaluate programmes to modernise agriculture.
+      output: Advice to the parish chief with the calculation.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-geo-04-b, s5-geo-04-c, s5-geo-04-d, s5-geo-04-f]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [socio-economic, environment]
+      objective: Evaluates ways to improve and modernise farming in a locality.
+      construct: 0
+      teacher_notes: "Traditional yields earn about 1,200,000 shillings a hectare and improved yields 3,200,000, or 2,600,000 after the extra cost, a gain of 1,400,000 a hectare and 2,800,000 on two. Subsistence farming suffers from small plots, low inputs, poor storage and weak markets. Suitable commercial options include smallholder cash crops with cooperatives, dairy or out-grower schemes. Western-type farming raises output but can displace families, degrade soils and depend on costly inputs, so opinions should weigh both. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the parish must raise farm output without losing its land or soils."
+          three: "Identifies the need with a minor gap."
+          two: "Discusses one option only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains subsistence and commercial farming and modernisation accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the figures and local conditions to each option and programme."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculation is correct and the advice is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives balanced advice and a justified opinion on western-type farming."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Explains subsistence farming
+          outcome: s5-geo-04-b
+          evidence: The types, characteristics and challenges
+          further_practice: It is not explained.
+          developing: Features are listed without challenges.
+          demonstrating: Types, features and challenges are explained.
+        - name: Evaluates strategies for subsistence farming
+          outcome: s5-geo-04-c
+          evidence: The calculation and evaluation
+          further_practice: Strategies are not evaluated.
+          developing: The gain is worked without evaluation.
+          demonstrating: The gain is correct and strategies weighed.
+        - name: Proposes commercial agriculture
+          outcome: s5-geo-04-d
+          evidence: The proposed type and its reasons
+          further_practice: No type is proposed.
+          developing: A type is proposed without local reasons.
+          demonstrating: A type fits the parish's conditions.
+        - name: Forms an opinion on western-type farming
+          outcome: s5-geo-04-f
+          evidence: The opinion and its reasons
+          further_practice: No opinion is given.
+          developing: An opinion is given without reasons.
+          demonstrating: A balanced, justified opinion is given.
 
   - code: s5-geo-05
     name: Soil Development and Management
@@ -151,6 +414,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [hard-work, social-responsibility]
     issues: [environment]
+    integration:
+      title: The soils of the school's hillside
+      situation: "The school farm lies on a hillside, from a rocky hilltop down to a swampy valley. Crops do well on the middle slope, poorly at the top, and the valley floods. Gullies are forming where the path runs down the slope. The farm manager asks your class to study the soils and recommend how each part of the hillside should be used and protected."
+      support: "A jar test for the task: a sample from the middle slope, shaken in water and left to settle, gave 400 ml of soil: 200 ml of sand at the bottom, 120 ml of silt and 80 ml of clay on top. Notes for the task: a soil with about half sand, a third silt and a fifth clay is a loam."
+      tasks:
+        - In groups, dig or examine a soil pit or road cutting, draw and describe the soil profile, and record the colour, texture and depth of each horizon.
+        - Work out the percentages in the jar test, name the soil's texture, and explain how the composition and properties of soil affect land use.
+        - Describe the soil catena down the hillside and infer the best land use for the hilltop, slope and valley.
+        - Propose a soil conservation plan for the farm, including the gullies on the path.
+      output: The profile drawing, the field notes and the farm plan.
+      materials: Hoes or spades, a clear jar, water, a measuring cylinder, a tape measure and colour charts if available.
+      minutes: 120
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s5-geo-05-a, s5-geo-05-c, s5-geo-05-d, s5-geo-05-f]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [environment]
+      objective: Studies soil profiles and catena to recommend land use and conservation.
+      construct: 0
+      teacher_notes: "The jar test gives 50 per cent sand, 30 per cent silt and 20 per cent clay, a loam, which holds water and nutrients well. The catena runs from thin, stony soils on the hilltop, through deeper, well-drained soils on the slope, to grey, waterlogged clays in the valley. Suitable uses are trees or grazing on top, crops on the slope and rice, fish ponds or protected wetland below. Conservation includes contour bunds, terraces, cover crops, mulching and checking gullies with stones and grass. Observe safe digging, careful recording and teamwork. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that each part of the hillside needs a land use and protection suited to its soil."
+          three: "Identifies the need with a minor gap."
+          two: "Describes soils without land use."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains soil composition, profile, catena and conservation accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the field observations and test results to land use and conservation."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The profile, percentages and plan are accurate and clear."
+          three: "Mostly accurate and clear."
+          two: "Partly accurate or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Recommends practical land use and conservation justified by the evidence."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Analyses soil composition and properties
+          outcome: s5-geo-05-a
+          evidence: The jar test and its meaning for land use
+          further_practice: The test is not worked.
+          developing: The percentages are worked without meaning.
+          demonstrating: The texture is named and linked to land use.
+        - name: Deduces the soil profile
+          outcome: s5-geo-05-c
+          evidence: The profile drawing and field notes
+          further_practice: No profile is recorded.
+          developing: Horizons are drawn without description.
+          demonstrating: Horizons are drawn and described accurately.
+        - name: Infers land use from the catena
+          outcome: s5-geo-05-d
+          evidence: The catena and land use
+          further_practice: The catena is not described.
+          developing: It is described without land use.
+          demonstrating: Each part has a fitting land use.
+        - name: Proposes soil conservation
+          outcome: s5-geo-05-f
+          evidence: The conservation plan
+          further_practice: No plan is proposed.
+          developing: Measures do not fit the farm.
+          demonstrating: Measures fit each part and the gullies.
 
   - code: s5-geo-06
     name: Population and Development
@@ -180,6 +513,76 @@ topics:
     skills: [critical-thinking, mathematics, communication]
     values: [social-responsibility, national-unity]
     issues: [socio-economic, health]
+    integration:
+      title: A fast-growing town in Hoima
+      situation: "Hoima has grown quickly as people arrive looking for work linked to the oil industry, and schools, clinics and water points are crowded. The town's planners ask your class to study its population and advise how to plan for the next ten years and how to manage the migration."
+      support: "Figures for the task: the town's population was 48,000 in 2015 and 72,000 in 2025, on an area of 120 km². Of today's people, 46 per cent are under 15, 51 per cent are 15 to 64 and 3 per cent are 65 or older. Most newcomers are young men from rural districts."
+      tasks:
+        - Work out the town's population density and its average yearly growth rate, and describe how its people are distributed.
+        - Project the population in 2035 if growth continues at the same rate, and work out the dependency ratio.
+        - Infer the effects of the town's population structure on schools, health, water, jobs and housing.
+        - Predict the causes and effects of the migration into the town and develop a plan for managing it.
+      output: A report for the planners with the calculations and the plan.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-geo-06-a, s5-geo-06-c, s5-geo-06-d, s5-geo-06-e]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [socio-economic, health]
+      objective: Analyses a town's population and plans for its growth and migration.
+      construct: 0
+      teacher_notes: "Density is 600 people a km². The population grew by half in ten years, about 4.1 per cent a year, so at the same rate it would reach 108,000 by 2035. The dependency ratio is (46 + 3) ÷ 51 × 100, about 96, so almost one dependant for every person of working age. Effects include crowded schools and clinics and a need for jobs and housing. Migration is driven by jobs and services and brings labour but also slums, unbalanced sex ratios and pressure on services; a plan should cover services, housing, skills and rural development. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the planners need the population's size, structure and movement to plan services."
+          three: "Identifies the need with a minor gap."
+          two: "Computes figures without the plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses density, growth, structure and migration accurately."
+          three: "Uses most of these accurately."
+          two: "Uses some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the figures to services, jobs and housing and to the plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a practical plan justified by the analysis."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Investigates distribution and density
+          outcome: s5-geo-06-a
+          evidence: The density, growth rate and distribution
+          further_practice: They are not worked.
+          developing: Some figures are wrong.
+          demonstrating: The figures are correct and explained.
+        - name: Infers the impact of population structure
+          outcome: s5-geo-06-c
+          evidence: The dependency ratio and its effects
+          further_practice: Structure is not analysed.
+          developing: The ratio is worked without effects.
+          demonstrating: The ratio is correct and its effects inferred.
+        - name: Predicts migration and its impact
+          outcome: s5-geo-06-d
+          evidence: The causes and effects of migration
+          further_practice: Migration is not discussed.
+          developing: Causes are given without effects.
+          demonstrating: Causes and effects are predicted.
+        - name: Develops a migration plan
+          outcome: s5-geo-06-e
+          evidence: The plan for managing migration
+          further_practice: No plan is given.
+          developing: The plan is vague.
+          demonstrating: The plan is practical and fits the town.
 
   - code: s5-geo-07
     name: Drainage and the Role of Rivers in Shaping the Landscape
@@ -208,6 +611,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [social-responsibility, hard-work]
     issues: [environment, socio-economic]
+    integration:
+      title: A field study of River Mpanga
+      situation: "Your class visits River Mpanga in Kamwenge, where farmers want to irrigate their gardens in the dry season and a youth group has proposed a small hydro-electric scheme at a waterfall downstream. Before the district decides, it wants a study of the river and the drainage of the region."
+      support: "Measurements for the task at a straight stretch of the river: width 6 m, mean depth 0.5 m, and a float took 25 seconds to travel 20 m. Notes for the task: earth movements in the Pleistocene uplifted the land along the Western Rift, tilting the land eastwards, reversing some rivers and forming Lake Kyoga and the present Lake Victoria."
+      tasks:
+        - Using maps and diagrams, describe the drainage system of Uganda and where River Mpanga fits in it.
+        - Assess how Pleistocene earth movements shaped Uganda's drainage and its resources.
+        - Work out the river's velocity and discharge, and infer from your observations, photographs and maps the channel processes and landforms along the river.
+        - Develop a plan for using the river's resources for irrigation and power without harming people downstream or the environment.
+      output: The field notes, sketches, calculations and the plan.
+      materials: A tape measure, a float, a stopwatch, a topographic map and a camera or phone if available.
+      minutes: 120
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s5-geo-07-a, s5-geo-07-b, s5-geo-07-c, s5-geo-07-d]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [environment, socio-economic]
+      objective: Studies a river and its drainage to plan the use of its resources.
+      construct: 0
+      teacher_notes: "The float's speed is 20 ÷ 25 = 0.8 m a second; the cross-section is 6 × 0.5 = 3 m², so discharge is about 2.4 m³ a second (surface floats overestimate mean velocity slightly). Uganda's drainage centres on Lakes Victoria, Kyoga and Albert and the Nile, with rift lakes in the west; uplift reversed rivers such as the Kafu and Katonga and created swampy, back-tilted valleys. Channel processes include erosion on outer bends, deposition on inner bends, rapids and falls on resistant rock. A good plan shares water between irrigation and power, protects river banks and considers people downstream. Observe safe conduct at the river. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the river must be understood before its resources are used."
+          three: "Identifies the need with a minor gap."
+          two: "Describes the river without the plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains Uganda's drainage, its evolution and river processes accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the measurements and observations to the river's potential and the plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the notes, sketches and plan are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a fair, sustainable plan justified by the study."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Describes Uganda's drainage system
+          outcome: s5-geo-07-a
+          evidence: The map and description
+          further_practice: The system is not described.
+          developing: It is described without a map or the river's place.
+          demonstrating: It is mapped and the river placed in it.
+        - name: Assesses the evolution of drainage
+          outcome: s5-geo-07-b
+          evidence: The account of Pleistocene earth movements
+          further_practice: Evolution is not assessed.
+          developing: Movements are named without effects.
+          demonstrating: Movements and their effects on drainage and resources are explained.
+        - name: Infers river channel processes
+          outcome: s5-geo-07-c
+          evidence: The measurements, observations and inferences
+          further_practice: Processes are not inferred.
+          developing: Measurements are taken without inference.
+          demonstrating: The discharge is correct and processes inferred.
+        - name: Develops a plan for the river's resources
+          outcome: s5-geo-07-d
+          evidence: The resource plan
+          further_practice: No plan is developed.
+          developing: The plan ignores people or environment.
+          demonstrating: The plan is practical and sustainable.
 
   - code: s5-geo-08
     name: Energy Production
@@ -239,3 +712,73 @@ topics:
     skills: [critical-thinking, mathematics, ict]
     values: [social-responsibility, integrity]
     issues: [environment, socio-economic]
+    integration:
+      title: Cooking fuel for a Masindi boarding school
+      situation: "A boarding school in Masindi burns large amounts of firewood each term, and the forest near the school is shrinking. The bursar is considering briquettes made from farm waste, a biogas plant using the school's pit latrines and kitchen waste, or solar water heating. The board also wants to know how the school's choice fits Uganda's energy situation. It asks your class for a report."
+      support: "Figures for the task: the school burns 40 m³ of firewood a term at 70,000 shillings a m³. The same cooking would need 14 tonnes of briquettes at 150,000 shillings a tonne, and new stoves for briquettes cost 3,000,000 shillings once. Yearly electricity use per person, for the task: Country A 150 kWh, Country B 2,500 kWh, Country C 12,000 kWh."
+      tasks:
+        - Describe the main energy resources and their distribution in Uganda, and compare energy use in countries at different levels of development, using the figures and other sources on the internet if available.
+        - Analyse the economic, environmental and social factors that affect which energy sources the school and the country develop.
+        - Work out the school's fuel cost each term with firewood and with briquettes, and how many terms the new stoves would take to pay for themselves, and assess the environmental effects of each source.
+        - Evaluate policies that promote sustainable energy, and recommend the school's energy choice with reasons.
+      output: A report to the board with the calculations and the recommendation.
+      materials: The data, a calculator and internet access if available.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-geo-08-b, s5-geo-08-c, s5-geo-08-d, s5-geo-08-e]
+      skills: [critical-thinking, mathematics, ict]
+      issues: [environment, socio-economic]
+      objective: Compares energy sources and recommends a sustainable choice.
+      construct: 0
+      teacher_notes: "Firewood costs 2,800,000 shillings a term and briquettes 2,100,000, saving 700,000 a term, so the stoves pay for themselves in a little over four terms (about 4.3). Country B uses about 17 times and Country C 80 times as much electricity per person as Country A, reflecting industry and incomes. Factors include cost, supply, technology, policy and environmental effects; firewood causes deforestation and smoke, while briquettes, biogas and solar reduce both. Policies include rural electrification, clean cooking and tree planting. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the school's choice must be affordable, sustainable and fit the national picture."
+          three: "Identifies the need with a minor gap."
+          two: "Compares costs only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains energy resources, use, factors, impacts and policies accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the costs and impacts to the school's choice and national policy."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Recommends a sustainable choice justified by cost and environment."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Compares energy production and consumption
+          outcome: s5-geo-08-b
+          evidence: The comparison of the countries
+          further_practice: No comparison is made.
+          developing: Figures are compared without reasons.
+          demonstrating: Differences are explained by development.
+        - name: Analyses factors in energy development
+          outcome: s5-geo-08-c
+          evidence: The factors for the school and country
+          further_practice: Factors are not analysed.
+          developing: Factors are listed without application.
+          demonstrating: Factors are applied to the choice.
+        - name: Assesses environmental impact
+          outcome: s5-geo-08-d
+          evidence: The costs, payback and impacts
+          further_practice: Impacts are not assessed.
+          developing: Costs or impacts are missing.
+          demonstrating: Costs are correct and impacts weighed.
+        - name: Evaluates sustainable energy policies
+          outcome: s5-geo-08-e
+          evidence: The policies and the recommendation
+          further_practice: Policies are not evaluated.
+          developing: Policies are listed without judging them.
+          demonstrating: Policies are judged and shape the recommendation.

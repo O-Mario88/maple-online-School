@@ -1,14 +1,15 @@
-# S6 Geography: the NCDC Advanced Secondary Curriculum Geography Syllabus (2025), Senior Six (planner p. 9,
-# detailed syllabus pp. 41–71), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
-# 11, N5a). Topics keep the planner's numbers, 9 to 14, its terms, periods and subtopics: Terms 1 and 2 are 108
-# periods each and Term 3, before the examinations, 48, 264 for the year. The planner numbers Topic 14's subtopics
-# 14.1, 14.4 and 14.3, with no 14.2; Maple keeps them in that order. Each outcome keeps its kinds (v/a and a/v read as
-# v, NR8) and printed page and sits under the planner subtopic it is about; where an outcome's activities span two
-# subtopics it sits under the one its words name, so Lake and Sea Coasts a, on coastal landforms, sits under Landforms
-# Due to Wave Action. The syllabus restarts its outcome letters at some subtopics, so Maple letters each topic's
-# outcomes a, b, c in order. The suggested activities and assessment strategy are Maple's short summaries of the
-# syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed
-# pages.
+# S6 Geography: the NCDC Advanced Secondary Curriculum Geography Syllabus (2025), Senior Six (planner p. 9, detailed
+# syllabus pp. 41–71), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the planner's numbers, 9 to 14, its terms, periods and subtopics: Terms 1 and 2 are 108 periods each and
+# Term 3, before the examinations, 48, 264 for the year. The planner numbers Topic 14's subtopics 14.1, 14.4 and 14.3,
+# with no 14.2; Maple keeps them in that order. Each outcome keeps its kinds (v/a and a/v read as v, NR8) and printed
+# page and sits under the planner subtopic it is about; where an outcome's activities span two subtopics it sits under
+# the one its words name, so Lake and Sea Coasts a, on coastal landforms, sits under Landforms Due to Wave Action. The
+# syllabus restarts its outcome letters at some subtopics, so Maple letters each topic's outcomes a, b, c in order. The
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no
+# Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment in the Assessment
+# Framework's item format. The Geography assessment guideline is awaited, so the topics have no constructs and the items
+# count towards none until it is held. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -57,6 +58,76 @@ topics:
     skills: [critical-thinking, mathematics, ict]
     values: [social-responsibility, integrity]
     issues: [environment, health]
+    integration:
+      title: A school weather station in Entebbe
+      situation: "A school in Entebbe has kept a weather station for a year. Fishermen nearby say afternoon storms over the lake have become more violent, and farmers say the rains now start weeks later than when they were young. The school wants to publish a weekly forecast for the community and a plan for adapting to the changing climate. It asks your class to analyse a week's readings and prepare both."
+      support: "Readings for one week, days 1 to 7: maximum temperature °C 28, 29, 27, 30, 31, 26, 27; minimum temperature °C 16, 17, 16, 18, 18, 15, 16; relative humidity at 9 am per cent 72, 80, 88, 65, 60, 90, 85; rainfall mm 0, 12, 25, 0, 0, 38, 5. Farmers' records for the task: the first planting rains came in mid-March twenty years ago and in early April in recent years."
+      tasks:
+        - Work out the week's mean maximum, mean minimum, mean daily temperature, mean daily range and total rainfall, and relate the humidity to the days with rain, using a spreadsheet if available.
+        - Explain the local winds and storms over Lake Victoria, such as lake and land breezes, and how pressure and temperature drive them.
+        - Assess the natural and human causes of the changes the farmers and fishermen report.
+        - Write next week's forecast notice for the community and an action plan for adapting to and reducing climate change in the area.
+      output: The analysis, the forecast notice and the action plan.
+      materials: The readings, a calculator and a computer if available.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-geo-09-f, s6-geo-09-h, s6-geo-09-m, s6-geo-09-o]
+      skills: [critical-thinking, mathematics, ict]
+      issues: [environment, health]
+      objective: Analyses weather data to forecast and plans for a changing climate.
+      construct: 0
+      teacher_notes: "The mean maximum is about 28.3 °C and the mean minimum about 16.6 °C, giving a mean daily temperature of about 22.4 °C and a mean daily range of about 11.7 °C; total rainfall is 80 mm. Rain fell on the four days with humidity of 80 per cent or more and not on the drier days. By day the land heats faster, pressure falls and a lake breeze blows in; at night a land breeze blows out, and air converging over the lake rises to form night and morning storms there. Causes of change include natural variation, global warming, deforestation and wetland loss. A good plan covers early-maturing crops, water harvesting, tree planting and storm warnings for fishermen. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the community needs a forecast from the data and a plan for a changing climate."
+          three: "Identifies the need with a minor gap."
+          two: "Works the data without the forecast or plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains humidity and rain, local winds and climate change accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the readings to the forecast and the reported changes to the plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the notice and plan are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes practical actions justified by the data and causes."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Predicts precipitation from humidity
+          outcome: s6-geo-09-f
+          evidence: The statistics and the humidity and rain link
+          further_practice: The data is not analysed.
+          developing: Statistics are worked without the link.
+          demonstrating: The statistics are correct and the link explained.
+        - name: Explains winds at different scales
+          outcome: s6-geo-09-h
+          evidence: The explanation of lake and land breezes
+          further_practice: Winds are not explained.
+          developing: Breezes are named without their causes.
+          demonstrating: Their causes and effects are explained.
+        - name: Assesses the causes of climate change
+          outcome: s6-geo-09-m
+          evidence: The natural and human causes
+          further_practice: Causes are not assessed.
+          developing: Causes are listed without evidence.
+          demonstrating: Causes are weighed with evidence.
+        - name: Develops a climate action plan
+          outcome: s6-geo-09-o
+          evidence: The forecast notice and action plan
+          further_practice: No plan is given.
+          developing: The plan is vague.
+          demonstrating: The plan is practical and local.
 
   - code: s6-geo-10
     name: Settlement and Urban Growth
@@ -88,6 +159,70 @@ topics:
     skills: [critical-thinking, mathematics, creativity]
     values: [social-responsibility, social-harmony]
     issues: [environment, socio-economic, health]
+    integration:
+      title: Planning for Mukono's growth
+      situation: "Mukono has spread fast along the Jinja road. New houses have been built in a wetland that now floods, traffic jams stretch for kilometres at rush hour, and garbage piles up in markets. The municipal council plans a new land use plan and invites schools to propose ideas. It asks your class to study the town's growth and its problems and to propose a plan."
+      support: "Figures for the task: the built-up area grew from 12 km² in 2010 to 30 km² in 2025. The town produces about 120 tonnes of solid waste a day, of which 50 tonnes are collected."
+      tasks:
+        - Analyse the types, patterns and functions of urban settlement in Mukono and the effects of its growth on the surrounding area.
+        - Work out the growth of the built-up area and the share of waste collected, and collect and analyse further information on the town's problems from residents, maps or the internet.
+        - Propose innovative solutions to the problems of housing, flooding, traffic and waste.
+        - Draw a sketch land use plan for Mukono's growth that balances economic development, people's welfare and the environment, with a key.
+      output: The analysis, the calculations and the sketch land use plan with its explanation.
+      materials: A map of Mukono, the data, a calculator, paper and colours.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-geo-10-d, s6-geo-10-e, s6-geo-10-f]
+      skills: [critical-thinking, mathematics, creativity]
+      issues: [environment, socio-economic, health]
+      objective: Analyses urban growth and proposes a land use plan to manage it.
+      construct: 0
+      teacher_notes: "The built-up area grew by 18 km², 150 per cent, and only about 42 per cent of waste is collected, leaving about 70 tonnes a day. Mukono is a linear and nucleated town with residential, commercial, industrial and educational functions, growing as Kampala spreads. Solutions include protecting wetlands, affordable planned housing, public transport and bypasses, waste sorting and recycling. A good plan zones land, keeps wetlands green and plans roads and services. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the plan must manage growth while protecting people and the environment."
+          three: "Identifies the need with a minor gap."
+          two: "Lists problems without a plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains urban settlement, its problems and land use planning accurately with fresh solutions."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the figures and problems to the solutions and the plan's zones."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the sketch plan is clear with a key."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a balanced, workable plan justified by the analysis."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Analyses urban settlement
+          outcome: s6-geo-10-d
+          evidence: The types, patterns, functions and effects
+          further_practice: The town is not analysed.
+          developing: Features are listed without effects.
+          demonstrating: Features and effects are explained.
+        - name: Proposes solutions to settlement problems
+          outcome: s6-geo-10-e
+          evidence: The data analysis and solutions
+          further_practice: No solutions are given.
+          developing: Solutions are given without evidence.
+          demonstrating: Solutions follow from the evidence.
+        - name: Proposes a land use plan
+          outcome: s6-geo-10-f
+          evidence: The sketch plan and explanation
+          further_practice: No plan is drawn.
+          developing: The plan lacks balance or a key.
+          demonstrating: The plan balances growth, welfare and environment.
 
   - code: s6-geo-11
     name: Slope Development
@@ -116,6 +251,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [social-responsibility, hard-work]
     issues: [environment, health]
+    integration:
+      title: Landslide risk on the slopes of Mount Elgon
+      situation: "A village on the slopes of Mount Elgon has cleared trees to grow more coffee and bananas on steep slopes, and cracks have appeared in some gardens after heavy rains. In the past, landslides nearby buried homes, and the government offered to resettle families elsewhere, but many returned. The district disaster committee asks your class to assess the risk and propose what to do."
+      support: "Figures for the task: a garden's slope rises 140 m over a horizontal distance of 200 m. The soils are deep, weathered volcanic clays. Past landslides followed three days of rainfall totalling more than 120 mm. This week's forecast is 50 mm, 45 mm and 40 mm on three successive days."
+      tasks:
+        - Explain how slopes develop and how slope form influences the physical environment and people's activities on the mountain.
+        - Work out the slope angle and use it, the soils and the forecast to predict whether a landslide is likely this week.
+        - Appraise the programmes that have tried to reduce and respond to landslides, including resettlement, and why families return.
+        - Propose strategies for preventing mass wasting on the village's slopes, and a warning plan for the coming week.
+      output: The risk assessment and the proposals for the committee.
+      materials: The data, a calculator and a protractor or trigonometric tables.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-geo-11-a, s6-geo-11-b, s6-geo-11-c, s6-geo-11-d]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [environment, health]
+      objective: Assesses landslide risk and proposes measures to prevent it.
+      construct: 0
+      teacher_notes: "The gradient is 140 ÷ 200 = 0.7, an angle of about 35°, steep for deep clays. The forecast totals 135 mm over three days, above the 120 mm that preceded past slides, so a landslide is likely and people on the steepest, cracked slopes should move to safety. Slopes develop by weathering, mass wasting and erosion, retreating or declining over time. Resettlement fails when new land is poor, far or without services and families keep ties to their land. Prevention includes tree planting, terraces, drainage channels, avoiding cultivation on the steepest slopes and community warning systems. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the committee needs this week's risk judged and lasting prevention planned."
+          three: "Identifies the need with a minor gap."
+          two: "Explains landslides without the risk."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains slope development, mass wasting, programmes and prevention accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the slope, soils and rainfall to the risk and the proposals."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The angle and rainfall total are correct and the assessment is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Makes a clear risk call and practical proposals with reasons."
+          three: "Makes sound proposals with partial reasons."
+          two: "Makes proposals without reasons."
+          one: "Makes no proposal."
+      criteria:
+        - name: Assesses the influence of slope development
+          outcome: s6-geo-11-a
+          evidence: The explanation of slopes and human activity
+          further_practice: Slopes are not explained.
+          developing: Processes are named without effects on people.
+          demonstrating: Processes and effects are explained.
+        - name: Appraises landslide programmes
+          outcome: s6-geo-11-b
+          evidence: The appraisal of programmes and resettlement
+          further_practice: Programmes are not appraised.
+          developing: Programmes are described without judging them.
+          demonstrating: Strengths and failings are weighed.
+        - name: Predicts mass wasting
+          outcome: s6-geo-11-c
+          evidence: The angle, rainfall and prediction
+          further_practice: No prediction is made.
+          developing: The figures are wrong or not used.
+          demonstrating: The figures are correct and the prediction reasoned.
+        - name: Proposes prevention strategies
+          outcome: s6-geo-11-d
+          evidence: The prevention and warning plan
+          further_practice: No strategies are proposed.
+          developing: Strategies do not fit the village.
+          demonstrating: Strategies fit the slopes and the week's risk.
 
   - code: s6-geo-12
     name: Problems of Food Supply
@@ -142,6 +347,76 @@ topics:
     skills: [critical-thinking, mathematics, communication]
     values: [social-responsibility, justice]
     issues: [health, socio-economic]
+    integration:
+      title: The food gap in Kotido
+      situation: "Kotido district faces food shortages in most years. Rains fail often, cattle raiding has disrupted farming in the past, and many families depend on food aid in the lean season. A regional conference on food security asks your class to explain the district's food situation, compare it with richer regions and propose an action plan."
+      support: "Figures for the task: the district has about 300,000 people, each needing about 180 kg of cereals a year. In a typical year it produces 36,000 tonnes of cereals. In wealthier countries, for the task, cereal yields reach 6 tonnes a hectare against under 1 tonne in the district."
+      tasks:
+        - Examine how the level of economic development relates to food supply, comparing the district with wealthier regions.
+        - Work out the district's cereal needs and its shortfall, and explain the physical, economic, social and political causes of food shortage in the district and in Sub-Saharan Africa.
+        - Evaluate the policies and programmes that have tried to increase food supply in the district and in Uganda.
+        - Develop an action plan for the conference to reduce the district's food shortage.
+      output: A paper for the conference with the calculation and the action plan.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-geo-12-a, s6-geo-12-b, s6-geo-12-c, s6-geo-12-d]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [health, socio-economic]
+      objective: Explains food shortage and plans to reduce it.
+      construct: 0
+      teacher_notes: "The district needs 300,000 × 180 kg = 54,000 tonnes and produces 36,000, a shortfall of 18,000 tonnes, a third of its needs. Wealthier regions have irrigation, inputs, storage, research and markets that raise yields. Causes include unreliable rainfall, insecurity, poor soils, low inputs and weak roads and markets. Programmes such as food aid, irrigation, drought-tolerant crops and livestock support have had mixed results. A good plan combines water harvesting, drought-tolerant crops, storage, livestock health, markets and peace. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the conference needs the size and causes of the gap and a plan to close it."
+          three: "Identifies the need with a minor gap."
+          two: "Describes hunger without causes or plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains food supply, shortage, causes and programmes accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the shortfall and causes to the programmes and the plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculation is correct and the paper is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a practical plan justified by the causes and lessons from programmes."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Examines development and food supply
+          outcome: s6-geo-12-a
+          evidence: The comparison with wealthier regions
+          further_practice: No comparison is made.
+          developing: Differences are stated without reasons.
+          demonstrating: Differences are explained by development.
+        - name: Explains food shortages
+          outcome: s6-geo-12-b
+          evidence: The shortfall and its causes
+          further_practice: Shortage is not explained.
+          developing: The shortfall or causes are missing.
+          demonstrating: The shortfall is correct and causes explained.
+        - name: Evaluates food supply programmes
+          outcome: s6-geo-12-c
+          evidence: The evaluation of programmes
+          further_practice: Programmes are not evaluated.
+          developing: Programmes are listed without judging them.
+          demonstrating: Programmes are judged with reasons.
+        - name: Develops a food action plan
+          outcome: s6-geo-12-d
+          evidence: The action plan
+          further_practice: No plan is given.
+          developing: The plan is vague.
+          demonstrating: The plan is practical and fits the district.
 
   - code: s6-geo-13
     name: Lake and Sea Coasts
@@ -169,6 +444,76 @@ topics:
     skills: [critical-thinking, communication, creativity]
     values: [social-responsibility, hard-work]
     issues: [environment, socio-economic]
+    integration:
+      title: A Lake Victoria shore under pressure
+      situation: "On a stretch of the Lake Victoria shore in Mukono district, a beach used by fishermen and visitors is being eaten away by waves, and high lake levels recently flooded the landing site and a lakeside hotel. Investors want to build more hotels and a marina, while fishermen fear losing their landing site. The district asks your class to study the shore and propose a development plan."
+      support: "Observations for the task: the shoreline has moved back about 15 m in five years. A hotel stands 40 m from the water. Along the shore there are small bays, a sand spit at the mouth of a stream, low cliffs where hard rock meets the lake and a papyrus fringe in a sheltered inlet."
+      tasks:
+        - Explain how waves form the bays, spit and cliffs on this shore, with labelled sketches, and their significance for the shore's use.
+        - Work out the yearly rate of shoreline retreat and predict when the water would reach the hotel, and predict how the shore may change with lake level changes.
+        - Analyse the resources of the shore and how they could be developed.
+        - Propose a development plan for the shore that balances tourism, fishing and the environment.
+      output: The sketches, the prediction and the development plan.
+      materials: The observations, a calculator, paper and colours.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-geo-13-a, s6-geo-13-b, s6-geo-13-c, s6-geo-13-d]
+      skills: [critical-thinking, communication, creativity]
+      issues: [environment, socio-economic]
+      objective: Studies a lake shore's landforms and plans its development.
+      construct: 0
+      teacher_notes: "The shore retreats about 3 m a year, so at that rate the water would reach the hotel in about 13 years, sooner if lake levels rise. Waves erode headlands of hard rock into cliffs, form bays in softer rock and drift sand along the shore to build spits. Resources include beaches, fish, water, scenery and papyrus. A good plan sets buildings back from the shore, protects the landing site and papyrus, controls erosion and shares benefits with fishermen. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the shore's landforms and change must guide fair development."
+          three: "Identifies the need with a minor gap."
+          two: "Describes landforms without the plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains wave action, landforms, lake level change and resources accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the landforms and retreat rate to the resources and the plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The sketches and prediction are correct and the plan is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a balanced, sustainable plan justified by the study."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Analyses coastal landforms
+          outcome: s6-geo-13-a
+          evidence: The sketches and explanation
+          further_practice: Landforms are not explained.
+          developing: Landforms are named without processes.
+          demonstrating: Landforms and processes are explained with sketches.
+        - name: Predicts shore change
+          outcome: s6-geo-13-b
+          evidence: The retreat rate and predictions
+          further_practice: No prediction is made.
+          developing: The rate is wrong or not used.
+          demonstrating: The rate is correct and change predicted.
+        - name: Analyses the shore's resource potential
+          outcome: s6-geo-13-c
+          evidence: The resources and their development
+          further_practice: Resources are not analysed.
+          developing: Resources are listed without development.
+          demonstrating: Resources and how to develop them are explained.
+        - name: Proposes a coast development plan
+          outcome: s6-geo-13-d
+          evidence: The development plan
+          further_practice: No plan is proposed.
+          developing: The plan favours one group only.
+          demonstrating: The plan balances tourism, fishing and environment.
 
   - code: s6-geo-14
     name: Utilisation and Conservation of Natural Resources
@@ -197,3 +542,73 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [social-responsibility, patriotism]
     issues: [environment, socio-economic]
+    integration:
+      title: Saving a shrinking wetland near Mbarara
+      situation: "A wetland near Mbarara once filtered the town's water and gave papyrus, fish and grazing. Much of it has been drained for crops, brick making and buildings, and the river downstream now floods in the rains and runs low in the dry season. The town's water treatment costs have risen. An environment club asks your class to assess the area's resources and propose how to restore the wetland."
+      support: "Figures for the task: the wetland covered 850 ha in 2000 and 340 ha in 2025. Notes for the task: Ugandan law protects wetlands and requires permission for activities in them, but enforcement is weak."
+      tasks:
+        - Explain the nature and characteristics of natural resources, and assess the stock of resources in the area, including through a short field visit or interviews where possible.
+        - Work out the area and share of the wetland lost, and explain the wetland's environmental and economic value.
+        - Evaluate the policies and efforts to protect wetlands by examining the causes and effects of the wetland's loss.
+        - In groups, devise a plan to address the degradation and restore the wetland, involving the people who now use it.
+      output: The resource assessment, the calculation and the restoration plan.
+      materials: The data, a calculator and notebooks for the field visit.
+      minutes: 100
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s6-geo-14-b, s6-geo-14-c, s6-geo-14-d, s6-geo-14-e]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [environment, socio-economic]
+      objective: Assesses natural resources and plans the restoration of a wetland.
+      construct: 0
+      teacher_notes: "The wetland lost 510 ha, 60 per cent of its area. Wetlands store and filter water, control floods, support fish, papyrus and wildlife and store carbon. Causes of loss include population pressure, farming, brick making, building and weak enforcement; effects include floods, low dry-season flows and costlier water treatment. A good plan marks boundaries, offers alternative livelihoods, restores vegetation, involves users and strengthens enforcement. Observe the field visit for careful recording and respect for those interviewed. The bases score the item for the school's Activity of Integration record only; the Geography assessment guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that restoring the wetland must account for its value and the people who use it."
+          three: "Identifies the need with a minor gap."
+          two: "Describes the loss without a plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains resources, wetland value, policies and conservation accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate geography."
+        - name: Connecting ideas
+          four: "Links the loss and its causes to the effects downstream and the plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculation is correct and the assessment and plan are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a fair, practical restoration plan justified by the evidence."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Assesses the stock of resources
+          outcome: s6-geo-14-b
+          evidence: The resource assessment and field notes
+          further_practice: Resources are not assessed.
+          developing: Resources are listed without assessment.
+          demonstrating: Resources are assessed with evidence.
+        - name: Values wetlands
+          outcome: s6-geo-14-c
+          evidence: The loss and the wetland's value
+          further_practice: The wetland's value is not shown.
+          developing: The loss or the value is missing.
+          demonstrating: The loss is correct and the value explained.
+        - name: Evaluates wetland protection
+          outcome: s6-geo-14-d
+          evidence: The causes, effects and policies
+          further_practice: Protection is not evaluated.
+          developing: Causes are given without judging policies.
+          demonstrating: Policies are judged against causes and effects.
+        - name: Devises ways to address degradation
+          outcome: s6-geo-14-e
+          evidence: The restoration plan
+          further_practice: No plan is devised.
+          developing: The plan ignores the wetland's users.
+          demonstrating: The plan is practical and involves users.
