@@ -1,0 +1,591 @@
+# P4 English: Maple's competency-based adaptation of the NCDC Primary Four English Syllabus (2010, pp. 1–24). Every
+# topic and sub-topic of the book is kept in its term. The book prints periods for Topic 1 (22) and for sub-topics 4.A
+# (9), 6.A (14) and 6.B (9) only; those are kept, and Maple gives the rest so that each term has 70 periods, the term
+# total the P4 Integrated Science book gives a subject with the same seven periods a week (PR8). A school's scheme of
+# work may change them. The wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P4
+subject: English
+source: ncdc-p4-english-2010
+
+topics:
+  - code: p4-eng-01
+    name: Describing People and Objects
+    term: 1
+    periods: 22
+    pages: 1–3
+    competency: The learner describes and compares people and objects in speech and writing, using the present simple tense and comparatives.
+    subtopics:
+      - {code: p4-eng-01-1, name: "Describing people"}
+      - {code: p4-eng-01-2, name: "Describing objects"}
+    outcomes:
+      - {code: p4-eng-01-a, subtopic: p4-eng-01-1, kinds: [k, s], text: "Describe themselves and others, their looks and character, in the present simple tense."}
+      - {code: p4-eng-01-b, subtopic: p4-eng-01-1, kinds: [s], text: "Compare people using comparatives and superlatives such as taller and the tallest."}
+      - {code: p4-eng-01-c, subtopic: p4-eng-01-2, kinds: [s, gs], text: "Describe and compare objects by size, shape, colour and texture."}
+      - {code: p4-eng-01-d, subtopic: p4-eng-01-1, kinds: [s], text: "Write a paragraph of at least four sentences describing a person or object."}
+    activities:
+      - Play a guessing game describing a classmate's looks.
+      - Compare objects in the classroom by size, shape and colour.
+      - Read short descriptions and draw what they describe.
+    assessment:
+      - Listen to learners describing people and objects.
+      - Talk with learners about kind ways to describe others.
+      - Look at learners' paragraphs.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [mixed-abilities]
+    integration:
+      title: The lost child
+      situation: At the school sports day a small child is lost and the announcer needs a clear description of the child and the bag the child carries.
+      support: A picture of the child and the bag is provided.
+      tasks:
+        - Describe the child's looks and clothes in the present simple tense.
+        - Describe the bag and compare it with another bag that is not the child's.
+        - Write the announcement as a paragraph of at least four sentences.
+      output: A written announcement.
+      materials: Picture, exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p4-eng-01-a, p4-eng-01-b, p4-eng-01-c, p4-eng-01-d]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Describes a person and an object clearly to help find a lost child.
+      teacher_notes: Describing people is always done kindly; never use a learner's looks to mock them.
+      criteria:
+        - name: Describes the child
+          outcome: p4-eng-01-a
+          evidence: The announcement
+          further_practice: The description is unclear or in the wrong tense.
+          developing: Clear with some tense errors.
+          demonstrating: Clear and in the present simple tense.
+        - name: Compares
+          outcome: p4-eng-01-b
+          evidence: The comparison
+          further_practice: No comparative used.
+          developing: A comparative used with errors.
+          demonstrating: Comparatives used correctly.
+        - name: Describes the bag
+          outcome: p4-eng-01-c
+          evidence: The announcement
+          further_practice: One feature only.
+          developing: Two features.
+          demonstrating: Size, shape and colour given.
+        - name: Writes a paragraph
+          outcome: p4-eng-01-d
+          evidence: The announcement
+          further_practice: Fewer than four sentences.
+          developing: Four sentences with errors.
+          demonstrating: Four or more correct sentences.
+
+  - code: p4-eng-02
+    name: Giving Directions
+    term: 1
+    periods: 24
+    pages: 4–6
+    competency: The learner describes familiar places and gives and follows directions in speech and writing.
+    subtopics:
+      - {code: p4-eng-02-1, name: "Directing people to places"}
+    outcomes:
+      - {code: p4-eng-02-a, subtopic: p4-eng-02-1, kinds: [k, u], text: "Describe the main features of familiar places and where they are, using words such as near, opposite and between."}
+      - {code: p4-eng-02-b, subtopic: p4-eng-02-1, kinds: [s, gs], text: "Give and follow directions to a place in speech and writing."}
+    activities:
+      - Walk around the school and describe where places are.
+      - Give and follow directions in pairs.
+      - Draw a simple route map and write directions.
+    assessment:
+      - Observe learners giving and following directions.
+      - Talk with learners about landmarks.
+      - Look at learners' written directions.
+    skills: [communication, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Welcoming a visitor
+      situation: A visitor at the school gate asks the way to the head teacher's office and then to the clinic near the school.
+      support: Draw on what you know of the school and the area.
+      tasks:
+        - Describe where the office and clinic are, using landmarks.
+        - Write directions from the gate to each place.
+      output: Written directions with a simple route map.
+      materials: Exercise book, pencil and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p4-eng-02-a, p4-eng-02-b]
+      skills: [communication]
+      issues: [life-skills]
+      objective: Gives clear directions to a visitor.
+      teacher_notes: Let learners test each other's directions by following them.
+      criteria:
+        - name: Describes places
+          outcome: p4-eng-02-a
+          evidence: The directions
+          further_practice: No landmarks.
+          developing: Some landmarks.
+          demonstrating: Clear landmarks and position words.
+        - name: Gives directions
+          outcome: p4-eng-02-b
+          evidence: The directions and map
+          further_practice: The route cannot be followed.
+          developing: Mostly followable.
+          demonstrating: Clear, ordered and followable.
+
+  - code: p4-eng-03
+    name: What I Like and How I Feel
+    term: 1
+    periods: 24
+    pages: 7–8
+    competency: The learner expresses and compares likes and feelings, gives reasons and responds kindly to other people's feelings.
+    subtopics:
+      - {code: p4-eng-03-1, name: "What I like"}
+      - {code: p4-eng-03-2, name: "How I feel"}
+    outcomes:
+      - {code: p4-eng-03-a, subtopic: p4-eng-03-1, kinds: [s], text: "Express and compare likes and dislikes with reasons in the present simple tense."}
+      - {code: p4-eng-03-b, subtopic: p4-eng-03-2, kinds: [u, v, gs], text: "Express their feelings, identify other people's feelings and respond appropriately."}
+      - {code: p4-eng-03-c, subtopic: p4-eng-03-2, kinds: [s], text: "Write a short text about their own and others' likes and feelings."}
+    activities:
+      - Survey classmates' favourite foods and games.
+      - Act situations showing feelings and responses.
+      - Write about a happy or sad day.
+    assessment:
+      - Observe learners in role-plays.
+      - Talk with learners about responding to feelings.
+      - Look at learners' texts.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [life-skills]
+    integration:
+      title: A new classmate
+      situation: A new learner has joined the class, feels lonely and does not know anyone.
+      support: Think about what makes people feel welcome.
+      tasks:
+        - Write three sentences about what you like and ask what the new learner likes.
+        - Describe how the new learner may feel and what you would say.
+        - Write a short welcome note.
+      output: A welcome note.
+      materials: Card and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-eng-03-a, p4-eng-03-b, p4-eng-03-c]
+      skills: [communication, cooperation]
+      issues: [life-skills]
+      objective: Uses language of likes and feelings to welcome someone.
+      teacher_notes: Never ask a learner to share feelings they would rather keep private.
+      criteria:
+        - name: Expresses likes
+          outcome: p4-eng-03-a
+          evidence: The sentences
+          further_practice: No reasons.
+          developing: Reasons with errors.
+          demonstrating: Clear likes with reasons.
+        - name: Responds to feelings
+          outcome: p4-eng-03-b
+          evidence: The response
+          further_practice: The response is unkind or unclear.
+          developing: Kind but general.
+          demonstrating: Kind and fitting.
+        - name: Writes the note
+          outcome: p4-eng-03-c
+          evidence: The note
+          further_practice: Many errors.
+          developing: Few errors.
+          demonstrating: Clear and correct.
+
+  - code: p4-eng-04
+    name: Behaviour
+    term: 2
+    periods: 21
+    pages: 9–12
+    competency: The learner uses polite language, describes good and bad behaviour and their effects, and comments fairly on how people behave.
+    subtopics:
+      - {code: p4-eng-04-1, name: "Good behaviour (9 lessons)"}
+      - {code: p4-eng-04-2, name: "Bad behaviour"}
+    outcomes:
+      - {code: p4-eng-04-a, subtopic: p4-eng-04-1, kinds: [s, v], text: "Greet, thank, apologise and ask permission using courteous words."}
+      - {code: p4-eng-04-b, subtopic: p4-eng-04-2, kinds: [u], text: "Describe bad behaviour and explain its effects."}
+      - {code: p4-eng-04-c, subtopic: p4-eng-04-2, kinds: [s, gs], text: "Write a short story that shows good and bad behaviour."}
+    activities:
+      - Act dialogues using please, sorry and may I.
+      - List words for good and bad behaviour.
+      - Write a short story about behaviour.
+    assessment:
+      - Observe learners in dialogues.
+      - Talk with learners about the effects of behaviour.
+      - Look at learners' stories.
+    skills: [communication, critical-thinking]
+    values: [respect, integrity]
+    issues: [life-skills]
+    integration:
+      title: Making peace in the playground
+      situation: A learner took another's ball without asking and they quarrelled. The teacher asks you to help them make peace.
+      support: Use the courteous words you learnt.
+      tasks:
+        - Write a dialogue in which they apologise and ask permission politely.
+        - Explain what effects the bad behaviour had.
+        - Write a short story about what happened, with a good ending.
+      output: A dialogue and a short story.
+      materials: Exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-eng-04-a, p4-eng-04-b, p4-eng-04-c]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses polite language to resolve a quarrel.
+      teacher_notes: Use invented names, never classmates'.
+      criteria:
+        - name: Uses courteous words
+          outcome: p4-eng-04-a
+          evidence: The dialogue
+          further_practice: None used.
+          developing: Some used.
+          demonstrating: Used correctly throughout.
+        - name: Explains effects
+          outcome: p4-eng-04-b
+          evidence: The explanation
+          further_practice: No effect given.
+          developing: One effect.
+          demonstrating: Clear effects.
+        - name: Writes a story
+          outcome: p4-eng-04-c
+          evidence: The story
+          further_practice: Unclear.
+          developing: Clear with errors.
+          demonstrating: Clear and well ordered.
+
+  - code: p4-eng-05
+    name: Shopping
+    term: 2
+    periods: 26
+    pages: 13–14
+    competency: The learner buys and sells politely, reads price lists and uses countable and uncountable nouns, units, much, many, some and any correctly.
+    subtopics:
+      - {code: p4-eng-05-1, name: "Buying and selling"}
+    outcomes:
+      - {code: p4-eng-05-a, subtopic: p4-eng-05-1, kinds: [s, gs], text: "Use shopping language to ask for, buy and sell items."}
+      - {code: p4-eng-05-b, subtopic: p4-eng-05-1, kinds: [k, s], text: "Use countable and uncountable nouns, units, much, many, some and any correctly."}
+      - {code: p4-eng-05-c, subtopic: p4-eng-05-1, kinds: [s], text: "Read a price list and write a shopping list."}
+    activities:
+      - Set up a class shop and role-play buying and selling.
+      - Sort items into countable and uncountable.
+      - Read price lists and write shopping lists.
+    assessment:
+      - Observe learners in the class shop.
+      - Talk with learners about units.
+      - Look at learners' shopping lists.
+    skills: [communication, mathematics-ict]
+    values: [honesty]
+    issues: [socio-economic]
+    integration:
+      title: Shopping for a family meal
+      situation: Your parent sends you to the market with a fixed amount of money to buy things for supper.
+      support: A price list is provided.
+      tasks:
+        - Write a shopping list with units such as a kilogramme, a litre and a packet.
+        - Write the conversation with the seller using much, many, some and any.
+        - Read the price list and say what you can afford.
+      output: A shopping list and a conversation.
+      materials: Price list, exercise book and pen.
+      minutes: 50
+      evidence: [written_report, data_calculations]
+      outcomes: [p4-eng-05-a, p4-eng-05-b, p4-eng-05-c]
+      skills: [communication, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses shopping language and units correctly.
+      teacher_notes: Keep prices realistic for the area.
+      criteria:
+        - name: Uses shopping language
+          outcome: p4-eng-05-a
+          evidence: The conversation
+          further_practice: Impolite or unclear.
+          developing: Clear but not polite.
+          demonstrating: Polite and clear.
+        - name: Uses nouns and quantities
+          outcome: p4-eng-05-b
+          evidence: The list and conversation
+          further_practice: Many errors.
+          developing: Few errors.
+          demonstrating: Correct throughout.
+        - name: Reads prices
+          outcome: p4-eng-05-c
+          evidence: The list
+          further_practice: Prices misread.
+          developing: Mostly right.
+          demonstrating: Right and within the money.
+
+  - code: p4-eng-06
+    name: Time
+    term: 2
+    periods: 23
+    pages: 15–17
+    competency: The learner talks and writes about past events in order using the past simple and past continuous tenses with before and after.
+    subtopics:
+      - {code: p4-eng-06-1, name: "Past simple tense (14 lessons)"}
+      - {code: p4-eng-06-2, name: "Past continuous tense (9 lessons)"}
+    outcomes:
+      - {code: p4-eng-06-a, subtopic: p4-eng-06-1, kinds: [s], text: "Ask and answer questions and report events in the past simple tense, using before and after."}
+      - {code: p4-eng-06-b, subtopic: p4-eng-06-2, kinds: [s], text: "Describe what was happening using the past continuous tense."}
+      - {code: p4-eng-06-c, subtopic: p4-eng-06-1, kinds: [s, gs], text: "Write a short account of a past day in the right order."}
+    activities:
+      - Talk about what they did yesterday.
+      - Act what was happening when the bell rang.
+      - Write about a day in order.
+    assessment:
+      - Listen to learners' accounts.
+      - Talk with learners about order words.
+      - Look at learners' written accounts.
+    skills: [communication]
+    values: [honesty]
+    issues: [life-skills]
+    integration:
+      title: What happened on sports day
+      situation: The school newsletter wants a short account of last sports day from a P4 learner.
+      support: Use the times of the day.
+      tasks:
+        - Write what happened before and after lunch in the past simple tense.
+        - Describe what people were doing when the last race started, in the past continuous tense.
+        - Put the account in the right order.
+      output: A short written account.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p4-eng-06-a, p4-eng-06-b, p4-eng-06-c]
+      skills: [communication]
+      issues: [life-skills]
+      objective: Writes an ordered account of past events.
+      teacher_notes: Any recent school event will do.
+      criteria:
+        - name: Uses the past simple
+          outcome: p4-eng-06-a
+          evidence: The account
+          further_practice: Many errors.
+          developing: Few errors.
+          demonstrating: Correct with before and after.
+        - name: Uses the past continuous
+          outcome: p4-eng-06-b
+          evidence: The account
+          further_practice: Not used.
+          developing: Used with errors.
+          demonstrating: Used correctly.
+        - name: Orders events
+          outcome: p4-eng-06-c
+          evidence: The account
+          further_practice: Out of order.
+          developing: Mostly in order.
+          demonstrating: Clearly in order.
+
+  - code: p4-eng-07
+    name: Expression of the Future
+    term: 3
+    periods: 30
+    pages: 18–20
+    competency: The learner talks and writes about future plans, keeps a diary and plans and follows a personal study timetable.
+    subtopics:
+      - {code: p4-eng-07-1, name: "Expressing the future"}
+      - {code: p4-eng-07-2, name: "Keeping a diary"}
+      - {code: p4-eng-07-3, name: "Using study time"}
+    outcomes:
+      - {code: p4-eng-07-a, subtopic: p4-eng-07-1, kinds: [s], text: "Talk and write about future events and plans using will, shall and going to."}
+      - {code: p4-eng-07-b, subtopic: p4-eng-07-2, kinds: [s], text: "Record events in a diary with dates."}
+      - {code: p4-eng-07-c, subtopic: p4-eng-07-3, kinds: [s, v, gs], text: "Read a study timetable and write and follow their own."}
+    activities:
+      - Talk about plans for the holidays.
+      - Keep a class diary for a week.
+      - Write a personal study timetable.
+    assessment:
+      - Listen to learners talking about plans.
+      - Talk with learners about using time well.
+      - Look at learners' diaries and timetables.
+    skills: [communication, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Planning for the holidays
+      situation: The holidays are coming and you want to help at home, play and still revise for P5.
+      support: Use a blank weekly timetable.
+      tasks:
+        - Write your plans for the holidays using will and going to.
+        - Write a study timetable for one week.
+        - Write two diary entries for the first two days.
+      output: A plan, a timetable and two diary entries.
+      materials: Timetable sheet, exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-eng-07-a, p4-eng-07-b, p4-eng-07-c]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Plans and records time in English.
+      teacher_notes: Respect home duties; the plan should be realistic.
+      criteria:
+        - name: Expresses the future
+          outcome: p4-eng-07-a
+          evidence: The plan
+          further_practice: Wrong tense.
+          developing: Some errors.
+          demonstrating: Correct throughout.
+        - name: Keeps a diary
+          outcome: p4-eng-07-b
+          evidence: The diary entries
+          further_practice: No dates or events.
+          developing: Dated with gaps.
+          demonstrating: Dated and clear.
+        - name: Plans study time
+          outcome: p4-eng-07-c
+          evidence: The timetable
+          further_practice: Unrealistic or empty.
+          developing: Realistic with gaps.
+          demonstrating: Realistic and complete.
+
+  - code: p4-eng-08
+    name: Democracy
+    term: 3
+    periods: 40
+    pages: 21–24
+    competency: The learner uses the language of games and sports, music, dance and drama and elections to describe events, follow and give instructions and persuade others.
+    subtopics:
+      - {code: p4-eng-08-1, name: "Games and sports"}
+      - {code: p4-eng-08-2, name: "Music, dance and drama"}
+      - {code: p4-eng-08-3, name: "Elections"}
+    outcomes:
+      - {code: p4-eng-08-a, subtopic: p4-eng-08-1, kinds: [s], text: "Describe games and sports, give and follow instructions and use adjectives and ordinal numbers."}
+      - {code: p4-eng-08-b, subtopic: p4-eng-08-2, kinds: [s], text: "Describe a music festival or play using superlatives and recite a short poem."}
+      - {code: p4-eng-08-c, subtopic: p4-eng-08-3, kinds: [s, v, gs], text: "Write campaign messages and use who and whom correctly about elections."}
+    activities:
+      - Describe a race and the order of finishing.
+      - Recite poems and describe a festival.
+      - Hold a mock class election with posters.
+    assessment:
+      - Observe learners in the mock election.
+      - Talk with learners about fair elections.
+      - Look at learners' posters and descriptions.
+    skills: [communication, cooperation]
+    values: [integrity, national-unity]
+    issues: [citizenship]
+    integration:
+      title: Electing a games captain
+      situation: Your class is electing a games captain. Each candidate needs a campaign and the class needs a report of the election.
+      support: Candidates are invented.
+      tasks:
+        - Write a campaign message for a candidate who is good at sports, using adjectives.
+        - Write a poster for the election using who or whom.
+        - Report the result of the election and the class's sports day, with superlatives and ordinal numbers.
+      output: A campaign message, a poster and a short report.
+      materials: Paper, markers and exercise book.
+      minutes: 60
+      evidence: [written_report]
+      outcomes: [p4-eng-08-a, p4-eng-08-b, p4-eng-08-c]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Uses the language of sport and elections to persuade and report.
+      teacher_notes: Campaign messages must be honest and kind.
+      criteria:
+        - name: Describes sport
+          outcome: p4-eng-08-a
+          evidence: The campaign and report
+          further_practice: No adjectives or ordinals.
+          developing: Some used.
+          demonstrating: Used correctly.
+        - name: Uses superlatives
+          outcome: p4-eng-08-b
+          evidence: The report
+          further_practice: None used.
+          developing: Used with errors.
+          demonstrating: Used correctly.
+        - name: Writes for an election
+          outcome: p4-eng-08-c
+          evidence: The poster and message
+          further_practice: Unclear.
+          developing: Clear with errors in who and whom.
+          demonstrating: Clear, honest and correct.
+
+projects:
+  - code: p4-eng-project-1
+    title: Our class storybook about good behaviour
+    type: creative_arts
+    problem: Younger classes need simple stories in English about kindness and good behaviour. Write and share a class storybook.
+    background: Stories with clear characters and events help children learn language and good behaviour together.
+    delivers: Each learner's illustrated story page, the bound storybook and a reading to a younger class.
+    materials: Paper, pencils, colours and string to bind.
+    weeks: 3
+    objectives:
+      - Plan a short story with a character described clearly.
+      - Write and illustrate a page.
+      - Read the storybook to a younger class.
+    safety: Readings take place at school with a teacher present.
+    reflection: What did writing for younger children teach you?
+    topics: [p4-eng-01, p4-eng-04]
+    outcomes: [p4-eng-01-d, p4-eng-04-c]
+    skills: [communication, creativity, cooperation]
+    issues: [life-skills]
+    objective: Writes and shares a storybook about good behaviour.
+    teacher_notes: Every learner writes at least one page.
+    milestones:
+      - {title: "Plan", description: "Plan the story and its character.", evidence: design_description}
+      - {title: "Write", description: "Write and illustrate the page.", evidence: progress_report}
+      - {title: "Read", description: "Read the storybook to a younger class.", evidence: presentation_notes}
+    criteria:
+      - name: Describes the character
+        outcome: p4-eng-01-d
+        evidence: The story page
+        further_practice: The character is not described.
+        developing: Described in one sentence.
+        demonstrating: Described clearly in several sentences.
+      - name: Shows behaviour
+        outcome: p4-eng-04-c
+        evidence: The story page
+        further_practice: The behaviour is unclear.
+        developing: Shown without its effects.
+        demonstrating: Shown with its effects.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what writing for others taught them.
+
+  - code: p4-eng-project-2
+    title: A class market day
+    type: entrepreneurship
+    problem: The class wants to practise buying and selling in English and raise a little money for class materials.
+    background: A market day needs price lists, polite sellers and buyers, and records of what was sold.
+    delivers: Price lists, a record of sales and a short report on the day.
+    materials: Items made or brought by learners, paper and markers.
+    weeks: 3
+    objectives:
+      - Make price lists with units.
+      - Buy and sell politely in English.
+      - Record sales and report the day in the past tense.
+    safety: Money is handled only with the teacher.
+    reflection: What English did you need most on market day?
+    topics: [p4-eng-05, p4-eng-06]
+    outcomes: [p4-eng-05-a, p4-eng-05-c, p4-eng-06-c]
+    skills: [communication, mathematics-ict, cooperation]
+    issues: [socio-economic]
+    objective: Runs a market day in English.
+    teacher_notes: Items may be simple crafts or snacks made at school.
+    milestones:
+      - {title: "Prepare", description: "Make price lists.", evidence: design_description}
+      - {title: "Sell", description: "Buy and sell and record sales.", evidence: data_calculations}
+      - {title: "Report", description: "Write a report of the day.", evidence: progress_report}
+    criteria:
+      - name: Buys and sells politely
+        outcome: p4-eng-05-a
+        evidence: Observation of the market
+        further_practice: Impolite or unclear.
+        developing: Clear.
+        demonstrating: Polite and clear.
+      - name: Writes price lists
+        outcome: p4-eng-05-c
+        evidence: The price lists
+        further_practice: Units or prices missing.
+        developing: Mostly complete.
+        demonstrating: Complete with units.
+      - name: Reports the day
+        outcome: p4-eng-06-c
+        evidence: The report
+        further_practice: Wrong tense; out of order.
+        developing: Some errors.
+        demonstrating: Ordered and in the past tense.
+      - name: Reflects on the day
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what English they needed and why.

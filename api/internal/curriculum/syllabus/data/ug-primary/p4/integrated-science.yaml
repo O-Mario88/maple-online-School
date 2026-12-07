@@ -1,0 +1,795 @@
+# P4 Integrated Science: Maple's competency-based adaptation of the NCDC Primary Four Integrated Science Syllabus
+# (2009, pp. 1–24). Every topic of the book is kept in its term with the periods its topic outline prints (pp. xiii–xvi,
+# 70 a term); the book's themes (World of Living Things, Our Environment, Human Health, Human Body, Science in Human
+# Activities and Occupations) are named in each topic's competency. The book's text layer cannot be extracted, so it
+# was read from the printed pages (PR8). The wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed
+# pages.
+level: Primary
+version: Maple adaptation 2026
+class: P4
+subject: Integrated Science
+source: ncdc-p4-science-2009
+
+topics:
+  - code: p4-sci-01
+    name: Plant Life
+    term: 1
+    periods: 25
+    pages: 1–2
+    competency: In the World of Living Things, the learner identifies the parts of a flowering plant and their functions, investigates the conditions seeds need to germinate and explains how people use plants.
+    subtopics:
+      - {code: p4-sci-01-1, name: "Parts of a flowering plant and their functions"}
+      - {code: p4-sci-01-2, name: "Seeds and germination"}
+      - {code: p4-sci-01-3, name: "Uses of plants to people"}
+    outcomes:
+      - {code: p4-sci-01-a, subtopic: p4-sci-01-1, kinds: [k, s], text: "Draw and label a flowering plant and state the function of each part."}
+      - {code: p4-sci-01-b, subtopic: p4-sci-01-2, kinds: [k, s], text: "Describe the structure of a seed and the conditions needed for germination."}
+      - {code: p4-sci-01-c, subtopic: p4-sci-01-2, kinds: [s, gs], text: "Carry out a germination experiment and record its progress."}
+      - {code: p4-sci-01-d, subtopic: p4-sci-01-3, kinds: [u, v], text: "Explain how people use plants for food, medicine, building, fuel and money."}
+    activities:
+      - Uproot a small plant and name its parts.
+      - Soak and open seeds to see their parts.
+      - Germinate seeds under different conditions and record changes.
+    assessment:
+      - Observe learners setting up and recording the experiment.
+      - Talk with learners about why each condition matters.
+      - Look at learners' drawings and records.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Why did the beans not grow?
+      situation: A farmer planted beans in dry soil in a dark store and few came up. The farmer asks your class why.
+      support: Seeds, cups, soil and water are provided.
+      tasks:
+        - Describe the parts of a bean seed.
+        - Set up an experiment to show what seeds need to germinate and record it for a week.
+        - Explain to the farmer what went wrong and why beans are worth growing.
+      output: An experiment record and a short explanation.
+      materials: Bean seeds, cups, soil, water and a record sheet.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p4-sci-01-b, p4-sci-01-c, p4-sci-01-d]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Investigates germination to advise a farmer.
+      teacher_notes: Record the experiment over several days.
+      criteria:
+        - name: Describes the seed
+          outcome: p4-sci-01-b
+          evidence: The description
+          further_practice: Parts or conditions wrong.
+          developing: Some right.
+          demonstrating: Parts and conditions right.
+        - name: Carries out the experiment
+          outcome: p4-sci-01-c
+          evidence: The record
+          further_practice: Not set up fairly; no record.
+          developing: Set up with gaps in the record.
+          demonstrating: Fair set-up and full record.
+        - name: Explains the use of plants
+          outcome: p4-sci-01-d
+          evidence: The explanation
+          further_practice: No use given.
+          developing: One use.
+          demonstrating: Several uses explained.
+
+  - code: p4-sci-02
+    name: Growing Crops
+    term: 1
+    periods: 25
+    pages: 3–4
+    competency: In the World of Living Things, the learner grows a common annual crop using the right tools and practices and protects it from pests and diseases.
+    subtopics:
+      - {code: p4-sci-02-1, name: "Common annual crops, tools and materials"}
+      - {code: p4-sci-02-2, name: "Practices for growing an annual crop"}
+      - {code: p4-sci-02-3, name: "Pests, diseases and their control"}
+    outcomes:
+      - {code: p4-sci-02-a, subtopic: p4-sci-02-1, kinds: [k], text: "Name common annual crops and the garden tools and materials used to grow them."}
+      - {code: p4-sci-02-b, subtopic: p4-sci-02-2, kinds: [s, gs], text: "Carry out practices for growing an annual crop such as maize, beans or sorghum."}
+      - {code: p4-sci-02-c, subtopic: p4-sci-02-3, kinds: [u, s], text: "Recognise signs of pest and disease damage and suggest ways to control them."}
+    activities:
+      - Visit a garden and name crops and tools.
+      - Plant and care for a crop in the school garden.
+      - Collect damaged leaves and identify the cause.
+    assessment:
+      - Observe learners using tools and caring for crops.
+      - Talk with learners about pest control.
+      - Look at learners' garden records.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: The class garden
+      situation: The class has a small plot and wants to grow food for the school kitchen this term.
+      support: Seeds and tools are available.
+      tasks:
+        - List the tools and materials you need and what each is for.
+        - Plant the crop and record the practices you carry out each week.
+        - When you find pest or disease damage, describe it and say how you will control it.
+      output: A garden record.
+      materials: Seeds, hoes, watering can and a record book.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p4-sci-02-a, p4-sci-02-b, p4-sci-02-c]
+      skills: [cooperation, critical-thinking]
+      issues: [environment, socio-economic]
+      objective: Grows a crop and protects it.
+      teacher_notes: Supervise tool use. Use safe, non-chemical pest control.
+      criteria:
+        - name: Names tools and materials
+          outcome: p4-sci-02-a
+          evidence: The list
+          further_practice: Wrong.
+          developing: Some right.
+          demonstrating: Right with uses.
+        - name: Grows the crop
+          outcome: p4-sci-02-b
+          evidence: The garden and record
+          further_practice: Practices missed.
+          developing: Most practices done.
+          demonstrating: All practices done and recorded.
+        - name: Controls pests and diseases
+          outcome: p4-sci-02-c
+          evidence: The record
+          further_practice: Damage not recognised.
+          developing: Recognised without a control.
+          demonstrating: Recognised with a suitable control.
+
+  - code: p4-sci-03
+    name: Weather Changes Around Us
+    term: 1
+    periods: 10
+    pages: 5–6
+    competency: In Our Environment, the learner observes and records changes in the weather, explains the water cycle and how rain forms, and keeps a simple weather chart.
+    subtopics:
+      - {code: p4-sci-03-1, name: "The water cycle and rainfall"}
+      - {code: p4-sci-03-2, name: "A simple weather chart"}
+    outcomes:
+      - {code: p4-sci-03-a, subtopic: p4-sci-03-1, kinds: [k, u], text: "Describe the water cycle and explain how rain forms."}
+      - {code: p4-sci-03-b, subtopic: p4-sci-03-2, kinds: [s, gs], text: "Record the weather daily on a simple chart using symbols and interpret it."}
+    activities:
+      - Show evaporation and condensation with warm water and a cold lid.
+      - Draw the water cycle.
+      - Keep a class weather chart for two weeks.
+    assessment:
+      - Observe learners recording the weather.
+      - Talk with learners about the water cycle.
+      - Look at learners' charts.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Will it rain on sports day?
+      situation: The school wants to know whether the coming weeks are likely to be wet or dry for sports day.
+      support: Use your class weather chart.
+      tasks:
+        - Explain how rain forms using the water cycle.
+        - Read the weather chart and say which days were wettest.
+      output: A short report with the chart.
+      materials: Weather chart and exercise book.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p4-sci-03-a, p4-sci-03-b]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment]
+      objective: Uses weather records to advise the school.
+      teacher_notes: Keep the chart for at least two weeks before this activity.
+      criteria:
+        - name: Explains rain
+          outcome: p4-sci-03-a
+          evidence: The report
+          further_practice: Stages wrong.
+          developing: Some stages right.
+          demonstrating: All stages right and in order.
+        - name: Uses the weather chart
+          outcome: p4-sci-03-b
+          evidence: The chart and report
+          further_practice: Misread.
+          developing: Mostly right.
+          demonstrating: Read and interpreted correctly.
+
+  - code: p4-sci-04
+    name: Personal Hygiene
+    term: 1
+    periods: 10
+    pages: 7–8
+    competency: In Human Health, the learner keeps the body, clothing and bedding clean and explains why it matters.
+    subtopics:
+      - {code: p4-sci-04-1, name: "Keeping the body, clothing and bedding clean"}
+    outcomes:
+      - {code: p4-sci-04-a, subtopic: p4-sci-04-1, kinds: [k, u], text: "Explain why we keep our bodies, clothing and bedding clean and what goes wrong if we do not."}
+      - {code: p4-sci-04-b, subtopic: p4-sci-04-1, kinds: [s, v], text: "Demonstrate ways of keeping the body, clothing and bedding clean with the right materials."}
+    activities:
+      - List things used for keeping clean.
+      - Demonstrate handwashing, washing clothes and airing bedding.
+      - Make a personal hygiene checklist.
+    assessment:
+      - Observe demonstrations.
+      - Talk with learners about the effects of poor hygiene.
+      - Look at checklists.
+    skills: [communication]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A hygiene week
+      situation: Several pupils have skin infections and lice. The school starts a hygiene week.
+      support: Soap, water and basins are available.
+      tasks:
+        - Explain how poor hygiene causes such problems.
+        - Demonstrate washing hands and a piece of clothing correctly and make a checklist for the week.
+      output: A demonstration and a checklist.
+      materials: Soap, water, basins and paper.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p4-sci-04-a, p4-sci-04-b]
+      skills: [communication]
+      issues: [health]
+      objective: Practises and promotes personal hygiene.
+      teacher_notes: Never single out a learner's hygiene.
+      criteria:
+        - name: Explains hygiene
+          outcome: p4-sci-04-a
+          evidence: The explanation
+          further_practice: No link to health.
+          developing: General.
+          demonstrating: Clear links to the problems.
+        - name: Demonstrates cleaning
+          outcome: p4-sci-04-b
+          evidence: The demonstration
+          further_practice: Steps wrong.
+          developing: Mostly right.
+          demonstrating: Right steps and materials.
+
+  - code: p4-sci-05
+    name: Our Food
+    term: 2
+    periods: 25
+    pages: 9–10
+    competency: In Human Health, the learner groups foods by class and value, recognises deficiency diseases, prevents food contamination and prepares a simple dish hygienically.
+    subtopics:
+      - {code: p4-sci-05-1, name: "Classes of food, their values and uses"}
+      - {code: p4-sci-05-2, name: "Deficiency diseases"}
+      - {code: p4-sci-05-3, name: "Food contamination and preparing simple dishes"}
+    outcomes:
+      - {code: p4-sci-05-a, subtopic: p4-sci-05-1, kinds: [k, u], text: "Group local foods into their classes and state the value of each."}
+      - {code: p4-sci-05-b, subtopic: p4-sci-05-2, kinds: [k, u], text: "Name common deficiency diseases and the foods that prevent them."}
+      - {code: p4-sci-05-c, subtopic: p4-sci-05-3, kinds: [s, v, gs], text: "Explain how food gets contaminated and prepare a simple dish hygienically."}
+    activities:
+      - Sort local foods into classes.
+      - Plan a balanced meal.
+      - Prepare a simple dish with clean hands and utensils.
+    assessment:
+      - Observe food preparation.
+      - Talk with learners about balanced meals.
+      - Look at learners' meal plans.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A healthy school lunch
+      situation: Some pupils eat only posho every day and feel weak. The school asks P4 to plan a better lunch.
+      support: Use foods grown or sold locally.
+      tasks:
+        - Plan a lunch with foods from each class and state their values.
+        - Name a deficiency disease the plan prevents.
+        - Prepare one simple dish from the plan hygienically.
+      output: A meal plan and a dish.
+      materials: Local foods, utensils and water.
+      minutes: 80
+      evidence: [written_report, observations, recommended_solution]
+      outcomes: [p4-sci-05-a, p4-sci-05-b, p4-sci-05-c]
+      skills: [critical-thinking, cooperation]
+      issues: [health]
+      objective: Plans and prepares healthy food.
+      teacher_notes: Supervise cooking and check for allergies.
+      criteria:
+        - name: Groups foods
+          outcome: p4-sci-05-a
+          evidence: The meal plan
+          further_practice: Classes wrong.
+          developing: Some right.
+          demonstrating: Every class with its value.
+        - name: Links deficiency diseases
+          outcome: p4-sci-05-b
+          evidence: The plan
+          further_practice: Wrong.
+          developing: Disease named without the food.
+          demonstrating: Disease and preventing food right.
+        - name: Prepares food hygienically
+          outcome: p4-sci-05-c
+          evidence: The dish and explanation
+          further_practice: Unhygienic.
+          developing: Mostly hygienic.
+          demonstrating: Hygienic throughout with reasons.
+
+  - code: p4-sci-06
+    name: Human Body Organs
+    term: 2
+    periods: 10
+    pages: 11–12
+    competency: In the Human Body, the learner locates the major organs and describes how each helps the body work.
+    subtopics:
+      - {code: p4-sci-06-1, name: "Major organs and how the body works"}
+    outcomes:
+      - {code: p4-sci-06-a, subtopic: p4-sci-06-1, kinds: [k], text: "Name and locate the major organs: brain, heart, lungs, stomach, liver, kidneys and skin."}
+      - {code: p4-sci-06-b, subtopic: p4-sci-06-1, kinds: [u, v], text: "Describe the work of each organ and how to keep it healthy."}
+    activities:
+      - Draw a body outline and place the organs.
+      - Feel the heartbeat and breathing before and after exercise.
+      - Discuss habits that harm organs.
+    assessment:
+      - Observe learners locating organs.
+      - Talk with learners about healthy habits.
+      - Look at labelled drawings.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A body map for the clinic
+      situation: The school clinic wants a body map that explains the organs to younger pupils.
+      support: Use a life-size outline.
+      tasks:
+        - Place and label the major organs.
+        - Write what each organ does and one way to keep it healthy.
+      output: A labelled body map.
+      materials: Manila paper and markers.
+      minutes: 50
+      evidence: [written_report]
+      outcomes: [p4-sci-06-a, p4-sci-06-b]
+      skills: [communication]
+      issues: [health]
+      objective: Explains the body's organs.
+      teacher_notes: Use an outline, not a learner's body.
+      criteria:
+        - name: Locates organs
+          outcome: p4-sci-06-a
+          evidence: The body map
+          further_practice: Mostly wrong.
+          developing: Some right.
+          demonstrating: All right.
+        - name: Describes their work
+          outcome: p4-sci-06-b
+          evidence: The body map
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Right with a health tip each.
+
+  - code: p4-sci-07
+    name: The Teeth
+    term: 2
+    periods: 15
+    pages: 13–14
+    competency: In the Human Body, the learner describes the sets, types and structure of teeth and their functions and cares for the teeth to prevent disease.
+    subtopics:
+      - {code: p4-sci-07-1, name: "Sets, types, structure and functions of teeth"}
+      - {code: p4-sci-07-2, name: "Care, diseases and disorders of teeth"}
+    outcomes:
+      - {code: p4-sci-07-a, subtopic: p4-sci-07-1, kinds: [k, u], text: "Describe the two sets of teeth, the types of teeth and their functions, and draw the structure of a tooth."}
+      - {code: p4-sci-07-b, subtopic: p4-sci-07-2, kinds: [s, v], text: "Explain common tooth diseases and demonstrate how to care for teeth."}
+    activities:
+      - Count and name teeth using a mirror.
+      - Draw and label a tooth.
+      - Demonstrate brushing with a brush or chewing stick.
+    assessment:
+      - Observe brushing demonstrations.
+      - Talk with learners about sugary foods.
+      - Look at learners' drawings.
+    skills: [communication]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: Healthy smiles
+      situation: Many pupils have toothache after the school sells sweets at break.
+      support: A dental health worker can be invited.
+      tasks:
+        - Explain the types of teeth and what they do.
+        - Explain how tooth decay happens and demonstrate correct brushing.
+      output: An explanation and a demonstration.
+      materials: Toothbrush or chewing stick, mirror and chart.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p4-sci-07-a, p4-sci-07-b]
+      skills: [communication]
+      issues: [health]
+      objective: Explains and practises care of the teeth.
+      teacher_notes: Each learner uses their own brush only.
+      criteria:
+        - name: Describes teeth
+          outcome: p4-sci-07-a
+          evidence: The explanation
+          further_practice: Types wrong.
+          developing: Some right.
+          demonstrating: Types, sets and functions right.
+        - name: Cares for teeth
+          outcome: p4-sci-07-b
+          evidence: The demonstration
+          further_practice: Wrong method.
+          developing: Mostly right.
+          demonstrating: Right method with the cause of decay explained.
+
+  - code: p4-sci-08
+    name: Sanitation
+    term: 2
+    periods: 20
+    pages: 15–16
+    competency: In Human Health, the learner explains how poor sanitation spreads germs and disease and helps keep the home and school clean.
+    subtopics:
+      - {code: p4-sci-08-1, name: "Sanitation concerns, germs and diseases"}
+      - {code: p4-sci-08-2, name: "Ways of maintaining sanitation"}
+    outcomes:
+      - {code: p4-sci-08-a, subtopic: p4-sci-08-1, kinds: [k, u], text: "Explain how germs from poor sanitation cause disease."}
+      - {code: p4-sci-08-b, subtopic: p4-sci-08-2, kinds: [s, v, gs], text: "Carry out ways of maintaining sanitation such as safe waste disposal, clean latrines and handwashing."}
+    activities:
+      - Walk around the school and list sanitation concerns.
+      - Make a tippy tap.
+      - Clean and sort rubbish safely.
+    assessment:
+      - Observe sanitation activities.
+      - Talk with learners about germs.
+      - Look at learners' lists and plans.
+    skills: [cooperation, critical-thinking]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: A cleaner school compound
+      situation: Rubbish is piling up behind the classrooms and there is no water near the latrines.
+      support: Gloves, bags and jerrycans are available.
+      tasks:
+        - Explain how the rubbish and lack of handwashing can cause disease.
+        - Make a tippy tap and a plan for keeping the compound clean.
+      output: A tippy tap and a plan.
+      materials: Jerrycan, sticks, string, gloves and bags.
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [p4-sci-08-a, p4-sci-08-b]
+      skills: [cooperation, critical-thinking]
+      issues: [health, environment]
+      objective: Improves sanitation at school.
+      teacher_notes: Learners wear gloves and never handle sharp or medical waste.
+      criteria:
+        - name: Explains germs
+          outcome: p4-sci-08-a
+          evidence: The explanation
+          further_practice: No link to disease.
+          developing: General link.
+          demonstrating: Clear link with examples.
+        - name: Maintains sanitation
+          outcome: p4-sci-08-b
+          evidence: The tippy tap and plan
+          further_practice: Does not work; plan missing.
+          developing: Works; plan partly practical.
+          demonstrating: Works with a practical plan.
+
+  - code: p4-sci-09
+    name: Diarrhoeal Diseases and Worm Infestation
+    term: 3
+    periods: 20
+    pages: 17–18
+    competency: In Human Health, the learner explains how diarrhoeal diseases and intestinal worms spread, how to prevent and manage them, and prepares oral rehydration solution.
+    subtopics:
+      - {code: p4-sci-09-1, name: "Diarrhoeal diseases and oral rehydration"}
+      - {code: p4-sci-09-2, name: "Intestinal worms"}
+    outcomes:
+      - {code: p4-sci-09-a, subtopic: p4-sci-09-1, kinds: [k, u], text: "Explain the causes, prevention and treatment of diarrhoeal diseases."}
+      - {code: p4-sci-09-b, subtopic: p4-sci-09-1, kinds: [s], text: "Prepare oral rehydration or sugar-salt solution correctly."}
+      - {code: p4-sci-09-c, subtopic: p4-sci-09-2, kinds: [k, u], text: "Explain how worms enter the body, their signs and how to prevent and manage them."}
+    activities:
+      - Discuss how diarrhoea spreads.
+      - Mix ORS and sugar-salt solution with correct measures.
+      - Make a poster on preventing worms.
+    assessment:
+      - Observe the mixing of solutions.
+      - Talk with learners about prevention.
+      - Look at learners' posters.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A child with diarrhoea
+      situation: A younger sibling has diarrhoea and the clinic is far away. The family asks what to do first.
+      support: ORS packets, clean water, sugar and salt are available.
+      tasks:
+        - Explain what may have caused the diarrhoea and how to prevent it next time.
+        - Prepare a correct rehydration solution.
+        - Explain how worms could also be a cause and how to prevent them.
+      output: A prepared solution and a short explanation.
+      materials: ORS, sugar, salt, clean water, cup and spoon.
+      minutes: 50
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p4-sci-09-a, p4-sci-09-b, p4-sci-09-c]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Responds safely to diarrhoea and prevents disease.
+      teacher_notes: Stress that a child who does not improve must see a health worker.
+      criteria:
+        - name: Explains diarrhoea
+          outcome: p4-sci-09-a
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: Causes or prevention right.
+          demonstrating: Causes, prevention and treatment right.
+        - name: Prepares the solution
+          outcome: p4-sci-09-b
+          evidence: The solution
+          further_practice: Wrong measures.
+          developing: Minor errors.
+          demonstrating: Correct measures and clean.
+        - name: Explains worms
+          outcome: p4-sci-09-c
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Entry, signs and prevention right.
+
+  - code: p4-sci-10
+    name: Vectors and Diseases
+    term: 3
+    periods: 20
+    pages: 19–20
+    competency: In Human Health, the learner identifies common disease vectors, their life cycles and the diseases they spread, and controls them.
+    subtopics:
+      - {code: p4-sci-10-1, name: "Disease vectors, their structure and life cycles"}
+      - {code: p4-sci-10-2, name: "Diseases spread by vectors and their control"}
+    outcomes:
+      - {code: p4-sci-10-a, subtopic: p4-sci-10-1, kinds: [k], text: "Identify vectors such as mosquitoes, houseflies and tsetse flies, where they live and their life cycles."}
+      - {code: p4-sci-10-b, subtopic: p4-sci-10-2, kinds: [u, s, gs], text: "Explain the diseases each vector spreads and ways to prevent and control them."}
+    activities:
+      - Observe mosquito larvae in stagnant water.
+      - Draw life cycles.
+      - Clear breeding places around the school.
+    assessment:
+      - Observe learners in the field.
+      - Talk with learners about prevention.
+      - Look at learners' drawings.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: Fighting malaria at home
+      situation: Several pupils have missed school with malaria this term.
+      support: Look around the school and your homes.
+      tasks:
+        - Draw the life cycle of the mosquito and show where it breeds.
+        - Make a plan to stop mosquitoes breeding and to prevent bites.
+      output: A drawing and a prevention plan.
+      materials: Paper, pencils and a hand lens.
+      minutes: 50
+      evidence: [observations, recommended_solution]
+      outcomes: [p4-sci-10-a, p4-sci-10-b]
+      skills: [critical-thinking, cooperation]
+      issues: [health, environment]
+      objective: Plans to control a disease vector.
+      teacher_notes: Learners never drain or treat water without an adult.
+      criteria:
+        - name: Identifies the vector
+          outcome: p4-sci-10-a
+          evidence: The drawing
+          further_practice: Stages wrong.
+          developing: Some right.
+          demonstrating: All stages and breeding places right.
+        - name: Controls the vector
+          outcome: p4-sci-10-b
+          evidence: The plan
+          further_practice: Not practical.
+          developing: Partly practical.
+          demonstrating: Practical with the disease explained.
+
+  - code: p4-sci-11
+    name: Accidents, Poisoning and First Aid
+    term: 3
+    periods: 10
+    pages: 21
+    competency: In Human Health, the learner explains the causes of accidents and poisoning, recognises injuries and gives simple first aid with a first aid kit.
+    subtopics:
+      - {code: p4-sci-11-1, name: "Accidents, injuries and fractures"}
+      - {code: p4-sci-11-2, name: "Poisoning"}
+      - {code: p4-sci-11-3, name: "First aid and the first aid kit"}
+    outcomes:
+      - {code: p4-sci-11-a, subtopic: p4-sci-11-1, kinds: [k, u], text: "Describe causes of accidents and poisoning at home and school and how to prevent them."}
+      - {code: p4-sci-11-b, subtopic: p4-sci-11-3, kinds: [s, v, gs], text: "Give simple first aid for cuts, burns and a suspected fracture, using a first aid kit."}
+    activities:
+      - Survey dangers at home and school.
+      - Name items in a first aid kit.
+      - Practise first aid in role-plays.
+    assessment:
+      - Observe first aid practice.
+      - Talk with learners about calling for help.
+      - Look at learners' safety lists.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Accident in the playground
+      situation: A pupil falls from a tree and cuts their arm, and their leg may be broken.
+      support: A first aid kit is available.
+      tasks:
+        - Explain what caused the accident and how such accidents can be prevented.
+        - Show the first aid you would give and when to call an adult.
+      output: A demonstration and a short explanation.
+      materials: First aid kit.
+      minutes: 40
+      evidence: [observations, recommended_solution]
+      outcomes: [p4-sci-11-a, p4-sci-11-b]
+      skills: [critical-thinking, cooperation]
+      issues: [health, life-skills]
+      objective: Gives safe first aid and prevents accidents.
+      teacher_notes: Learners always call an adult first; they practise only on each other in role-play.
+      criteria:
+        - name: Prevents accidents
+          outcome: p4-sci-11-a
+          evidence: The explanation
+          further_practice: No prevention.
+          developing: General.
+          demonstrating: Specific and practical.
+        - name: Gives first aid
+          outcome: p4-sci-11-b
+          evidence: The demonstration
+          further_practice: Unsafe.
+          developing: Safe with errors.
+          demonstrating: Safe and correct, calling an adult.
+
+  - code: p4-sci-12
+    name: Keeping Rabbits
+    term: 3
+    periods: 20
+    pages: 22–24
+    competency: In Science in Human Activities and Occupations, the learner houses, feeds, breeds and cares for rabbits, recognises sickness and keeps records.
+    subtopics:
+      - {code: p4-sci-12-1, name: "Types and external parts of rabbits"}
+      - {code: p4-sci-12-2, name: "Housing, feeding and breeding"}
+      - {code: p4-sci-12-3, name: "Hygiene, diseases and records"}
+    outcomes:
+      - {code: p4-sci-12-a, subtopic: p4-sci-12-1, kinds: [k], text: "Name types of rabbits and their external parts."}
+      - {code: p4-sci-12-b, subtopic: p4-sci-12-2, kinds: [s, v], text: "Describe and provide suitable housing, feeding and breeding for rabbits."}
+      - {code: p4-sci-12-c, subtopic: p4-sci-12-3, kinds: [u, s, gs], text: "Recognise signs of a sick rabbit, suggest control and treatment, and keep rabbit records."}
+    activities:
+      - Visit a rabbit keeper.
+      - Build or plan a hutch from local materials.
+      - Keep feeding and health records.
+    assessment:
+      - Observe learners caring for rabbits.
+      - Talk with learners about signs of sickness.
+      - Look at learners' records.
+    skills: [cooperation, mathematics-ict]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic]
+    integration:
+      title: Starting a rabbit project
+      situation: The school has been given two rabbits and wants to keep them well and sell the young ones.
+      support: Local materials are available for a hutch.
+      tasks:
+        - Name the type of rabbit and its external parts.
+        - Plan a hutch and a feeding routine.
+        - Make a record sheet that includes signs of sickness to watch for.
+      output: A hutch plan, a feeding routine and a record sheet.
+      materials: Paper, pencils and local materials.
+      minutes: 60
+      evidence: [written_report, data_calculations, recommended_solution]
+      outcomes: [p4-sci-12-a, p4-sci-12-b, p4-sci-12-c]
+      skills: [cooperation, mathematics-ict]
+      issues: [socio-economic]
+      objective: Plans to keep rabbits well.
+      teacher_notes: Wash hands after handling animals.
+      criteria:
+        - name: Identifies parts
+          outcome: p4-sci-12-a
+          evidence: The plan
+          further_practice: Wrong.
+          developing: Some right.
+          demonstrating: All right.
+        - name: Plans housing and feeding
+          outcome: p4-sci-12-b
+          evidence: The plan
+          further_practice: Unsuitable.
+          developing: Partly suitable.
+          demonstrating: Suitable and complete.
+        - name: Keeps records and watches health
+          outcome: p4-sci-12-c
+          evidence: The record sheet
+          further_practice: No health signs.
+          developing: Some signs.
+          demonstrating: Complete with signs and actions.
+
+projects:
+  - code: p4-sci-project-1
+    title: A school vegetable and crop plot
+    type: entrepreneurship
+    problem: The school kitchen buys all its food. Grow a crop on a class plot and sell or give the harvest to the kitchen.
+    background: Growing crops well needs good seed, the right practices and protection from pests, and the harvest has value.
+    delivers: A plan, a weekly garden record, a harvest record and a reflection.
+    materials: Seeds, tools, a record book and water.
+    weeks: 10
+    objectives:
+      - Plan the plot and choose a crop.
+      - Plant and care for it, recording each week.
+      - Protect it from pests and diseases.
+      - Harvest, weigh and record the yield and its value.
+    safety: Use tools safely and do not use chemical pesticides.
+    reflection: What would you do differently next season?
+    topics: [p4-sci-01, p4-sci-02]
+    outcomes: [p4-sci-01-c, p4-sci-02-b, p4-sci-02-c]
+    skills: [cooperation, mathematics-ict, critical-thinking]
+    issues: [environment, socio-economic]
+    objective: Grows and harvests a crop and records its value.
+    teacher_notes: Assess each learner's records and part in the work.
+    milestones:
+      - {title: "Plan", description: "Plan the plot and crop.", evidence: design_description}
+      - {title: "Grow", description: "Plant and record weekly.", evidence: observation_records}
+      - {title: "Protect", description: "Record pests and controls.", evidence: progress_report}
+      - {title: "Harvest", description: "Record the yield and its value.", evidence: data_calculations}
+    criteria:
+      - name: Records growth
+        outcome: p4-sci-01-c
+        evidence: The weekly record
+        further_practice: Records are missing.
+        developing: Records have gaps.
+        demonstrating: Records are complete.
+      - name: Grows the crop
+        outcome: p4-sci-02-b
+        evidence: The plot and record
+        further_practice: Practices are missed.
+        developing: Most practices are done.
+        demonstrating: All practices are done well.
+      - name: Protects the crop
+        outcome: p4-sci-02-c
+        evidence: The record
+        further_practice: Damage is ignored.
+        developing: Damage noted without control.
+        demonstrating: Damage noted and controlled.
+      - name: Reflects on the plot
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what to change and why.
+
+  - code: p4-sci-project-2
+    title: A health and sanitation campaign
+    type: community
+    problem: Diarrhoea, malaria and accidents keep pupils out of school. Run a campaign that helps the school community stay healthy.
+    background: Many illnesses come from poor sanitation, vectors and unsafe places, and simple actions prevent them.
+    delivers: A survey of health risks, posters and demonstrations, an action such as a tippy tap station, and a record of what changed.
+    materials: Paper, markers, jerrycans and string.
+    weeks: 4
+    objectives:
+      - Survey health risks around the school.
+      - Choose two risks and plan actions.
+      - Carry out the actions and teach others.
+      - Record what changed and reflect.
+    safety: Wear gloves for cleaning and never handle sharp or medical waste.
+    reflection: Which action made the biggest difference, and why?
+    topics: [p4-sci-08, p4-sci-09, p4-sci-10]
+    outcomes: [p4-sci-08-b, p4-sci-09-a, p4-sci-10-b]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [health, environment]
+    objective: Runs a school health campaign.
+    teacher_notes: Link with the school health worker where possible.
+    milestones:
+      - {title: "Survey", description: "Survey the health risks.", evidence: research_notes}
+      - {title: "Plan", description: "Plan the actions.", evidence: design_description}
+      - {title: "Act", description: "Carry out the actions and teach others.", evidence: observation_records}
+      - {title: "Report", description: "Report what changed.", evidence: presentation_notes}
+    criteria:
+      - name: Maintains sanitation
+        outcome: p4-sci-08-b
+        evidence: The action
+        further_practice: The action is not done.
+        developing: The action is done in part.
+        demonstrating: The action is done and kept up.
+      - name: Teaches prevention of diarrhoea
+        outcome: p4-sci-09-a
+        evidence: The posters and demonstration
+        further_practice: Facts are wrong.
+        developing: Facts are partly right.
+        demonstrating: Facts are right and clear.
+      - name: Controls vectors
+        outcome: p4-sci-10-b
+        evidence: The action and record
+        further_practice: No vector action.
+        developing: A partial action.
+        demonstrating: A practical, recorded action.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly which action worked best and why.

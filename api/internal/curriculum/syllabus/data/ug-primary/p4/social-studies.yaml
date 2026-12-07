@@ -1,0 +1,487 @@
+# P4 Social Studies: Maple's competency-based adaptation of the NCDC Primary Four Social Studies Syllabus (2010,
+# pp. 1–24), whose theme is Living Together in Our District. Every topic and sub-topic of the book is kept in its term
+# with the periods the book prints; the wording is Maple's (docs/curriculum-primary.md §1, §3). The book is written
+# for the learner's own district, so the outcomes stay general and a school teaches them with its own district's
+# places, people, leaders and services, from current official figures. Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P4
+subject: Social Studies
+source: ncdc-p4-sst-2010
+
+topics:
+  - code: p4-sst-01
+    name: Location of Our District in Uganda
+    term: 1
+    periods: 16
+    pages: 1–3
+    competency: The learner uses compass directions and simple maps to locate their district in Uganda, describes its size and history and names its important places.
+    subtopics:
+      - {code: p4-sst-01-1, name: "Compass directions and maps"}
+      - {code: p4-sst-01-2, name: "Location and size of our district"}
+      - {code: p4-sst-01-3, name: "History and important places of our district"}
+    outcomes:
+      - {code: p4-sst-01-a, subtopic: p4-sst-01-1, kinds: [k, s], text: "Use the cardinal and semi-cardinal compass points and map symbols to read a simple map."}
+      - {code: p4-sst-01-b, subtopic: p4-sst-01-2, kinds: [k, s], text: "Locate their district on a map of Uganda, name its neighbours and its sub-counties, divisions or municipalities."}
+      - {code: p4-sst-01-c, subtopic: p4-sst-01-3, kinds: [k, u, v], text: "Describe the history of their district and why its important places matter."}
+    activities:
+      - Find directions in the school compound using the sun and a compass.
+      - Draw a sketch map of the school with a key.
+      - Locate the district on a map of Uganda and list its neighbours.
+    assessment:
+      - Observe learners using directions.
+      - Talk with learners about the district's history.
+      - Look at learners' maps.
+    skills: [critical-thinking, mathematics-ict]
+    values: [patriotism]
+    issues: [citizenship]
+    integration:
+      title: A district guide for visitors
+      situation: A pen-pal class from another district is visiting and wants to know where your district is and what to see.
+      support: A map of Uganda and of the district are provided.
+      tasks:
+        - Draw a map showing where your district is in Uganda, with a compass rose and key.
+        - Name the neighbouring districts and the sub-counties or divisions.
+        - Describe two important places and a short history of the district.
+      output: A map with a short guide.
+      materials: Maps, paper and colours.
+      minutes: 60
+      evidence: [written_report, data_calculations]
+      outcomes: [p4-sst-01-a, p4-sst-01-b, p4-sst-01-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Locates and describes the home district for visitors.
+      teacher_notes: Use the district's current official boundaries and names.
+      criteria:
+        - name: Uses a map
+          outcome: p4-sst-01-a
+          evidence: The map
+          further_practice: No directions or key.
+          developing: Directions or key with errors.
+          demonstrating: Correct compass rose and key.
+        - name: Locates the district
+          outcome: p4-sst-01-b
+          evidence: The map and guide
+          further_practice: Wrong location.
+          developing: Right location; neighbours incomplete.
+          demonstrating: Location, neighbours and divisions right.
+        - name: Describes history and places
+          outcome: p4-sst-01-c
+          evidence: The guide
+          further_practice: Not described.
+          developing: General.
+          demonstrating: Accurate with reasons they matter.
+
+  - code: p4-sst-02
+    name: Physical Features in Our District
+    term: 1
+    periods: 20
+    pages: 4–6
+    competency: The learner locates the main physical features of their district, explains their uses and dangers and cares for them.
+    subtopics:
+      - {code: p4-sst-02-1, name: "Main physical features and where they are"}
+      - {code: p4-sst-02-2, name: "Uses and dangers of physical features"}
+      - {code: p4-sst-02-3, name: "Caring for physical features"}
+    outcomes:
+      - {code: p4-sst-02-a, subtopic: p4-sst-02-1, kinds: [k, s], text: "Name and locate the main physical features of their district, such as hills, valleys, rivers, lakes and swamps."}
+      - {code: p4-sst-02-b, subtopic: p4-sst-02-2, kinds: [u], text: "Explain the uses and dangers of the physical features."}
+      - {code: p4-sst-02-c, subtopic: p4-sst-02-3, kinds: [v, gs], text: "Suggest and take part in ways of caring for physical features."}
+    activities:
+      - Walk to a nearby feature and observe it.
+      - Make a model of the district's features.
+      - Discuss how people use and harm the features.
+    assessment:
+      - Observe learners on the walk.
+      - Talk with learners about dangers near water.
+      - Look at learners' models and maps.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: Saving our river
+      situation: People are washing cars and dumping rubbish in the river that supplies the village with water.
+      support: Use what you know about the district's features.
+      tasks:
+        - Show the river and other main features on a sketch map.
+        - Explain how people use the river and the dangers it brings.
+        - Suggest three ways the community can care for it.
+      output: A sketch map and a short plan.
+      materials: Paper and colours.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-sst-02-a, p4-sst-02-b, p4-sst-02-c]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Plans to care for a physical feature.
+      teacher_notes: Visits to water are supervised.
+      criteria:
+        - name: Locates features
+          outcome: p4-sst-02-a
+          evidence: The map
+          further_practice: Features missing or misplaced.
+          developing: Some right.
+          demonstrating: Main features right.
+        - name: Explains uses and dangers
+          outcome: p4-sst-02-b
+          evidence: The plan
+          further_practice: Wrong.
+          developing: Uses or dangers only.
+          demonstrating: Both explained.
+        - name: Cares for features
+          outcome: p4-sst-02-c
+          evidence: The plan
+          further_practice: Not practical.
+          developing: One practical way.
+          demonstrating: Three practical ways.
+
+  - code: p4-sst-03
+    name: Vegetation in Our District
+    term: 2
+    periods: 25
+    pages: 7–9
+    competency: The learner identifies types of vegetation in their district, explains their uses and how people affect them, and helps care for them.
+    subtopics:
+      - {code: p4-sst-03-1, name: "Types of vegetation and their uses"}
+      - {code: p4-sst-03-2, name: "How people affect vegetation"}
+      - {code: p4-sst-03-3, name: "Caring for vegetation"}
+    outcomes:
+      - {code: p4-sst-03-a, subtopic: p4-sst-03-1, kinds: [k, u], text: "Identify natural and planted vegetation in their district and explain their uses."}
+      - {code: p4-sst-03-b, subtopic: p4-sst-03-2, kinds: [u], text: "Explain how people's activities affect vegetation and the effects."}
+      - {code: p4-sst-03-c, subtopic: p4-sst-03-3, kinds: [s, v, gs], text: "Plan and carry out a way of caring for vegetation, such as planting trees."}
+    activities:
+      - Observe vegetation around the school.
+      - Discuss bush burning and tree cutting.
+      - Plant and care for trees.
+    assessment:
+      - Observe tree planting.
+      - Talk with learners about effects of cutting trees.
+      - Look at learners' plans.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: A green school
+      situation: Trees around the school have been cut for firewood and the compound is dusty and hot.
+      support: Seedlings can be obtained from a nursery.
+      tasks:
+        - Describe the vegetation that used to be there and its uses.
+        - Explain the effects of cutting it.
+        - Plan where to plant trees and how to care for them.
+      output: A plan with a sketch of the compound.
+      materials: Paper, colours and seedlings.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-sst-03-a, p4-sst-03-b, p4-sst-03-c]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Plans to restore vegetation at school.
+      teacher_notes: Choose trees suited to the area.
+      criteria:
+        - name: Describes vegetation
+          outcome: p4-sst-03-a
+          evidence: The plan
+          further_practice: Wrong.
+          developing: Types or uses only.
+          demonstrating: Types and uses right.
+        - name: Explains effects
+          outcome: p4-sst-03-b
+          evidence: The plan
+          further_practice: No effect.
+          developing: One effect.
+          demonstrating: Several effects explained.
+        - name: Plans care
+          outcome: p4-sst-03-c
+          evidence: The plan
+          further_practice: Not practical.
+          developing: Partly practical.
+          demonstrating: Practical with care steps.
+
+  - code: p4-sst-04
+    name: People in Our District
+    term: 2
+    periods: 15
+    pages: 10–14
+    competency: The learner describes the history, settlement, work and social activities of the people in their district and respects their cultures.
+    subtopics:
+      - {code: p4-sst-04-1, name: "History and settlement of the people"}
+      - {code: p4-sst-04-2, name: "Work and social activities"}
+      - {code: p4-sst-04-3, name: "What shapes people's way of life"}
+    outcomes:
+      - {code: p4-sst-04-a, subtopic: p4-sst-04-1, kinds: [k, u], text: "Describe the history of the people in their district and how they settled."}
+      - {code: p4-sst-04-b, subtopic: p4-sst-04-2, kinds: [k, u, v], text: "Describe the work people do and the importance of their social activities."}
+      - {code: p4-sst-04-c, subtopic: p4-sst-04-3, kinds: [u, gs], text: "Explain the factors that shape people's way of life in their district."}
+    activities:
+      - Interview an elder about the district's history.
+      - List types of work in the community.
+      - Describe a ceremony or social activity.
+    assessment:
+      - Observe learners presenting interviews.
+      - Talk with learners about respecting other cultures.
+      - Look at learners' notes.
+    skills: [communication, critical-thinking]
+    values: [respect, national-unity]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Our people, our story
+      situation: The school is holding a district day and each class presents a part of the district's story.
+      support: An elder can be interviewed with the teacher.
+      tasks:
+        - Describe how people came to settle in the district.
+        - Describe three types of work and one social activity and why it matters.
+        - Explain what makes people live the way they do there.
+      output: A short presentation with notes.
+      materials: Exercise book and pen.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p4-sst-04-a, p4-sst-04-b, p4-sst-04-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Presents the story of the district's people.
+      teacher_notes: Respect every community in the district equally.
+      criteria:
+        - name: Describes history and settlement
+          outcome: p4-sst-04-a
+          evidence: The presentation
+          further_practice: Wrong.
+          developing: General.
+          demonstrating: Accurate and clear.
+        - name: Describes work and activities
+          outcome: p4-sst-04-b
+          evidence: The presentation
+          further_practice: Few examples.
+          developing: Examples without importance.
+          demonstrating: Examples with their importance.
+        - name: Explains way of life
+          outcome: p4-sst-04-c
+          evidence: The presentation
+          further_practice: No factor.
+          developing: One factor.
+          demonstrating: Several factors explained.
+
+  - code: p4-sst-05
+    name: Our Leaders in the District
+    term: 3
+    periods: 25
+    pages: 15–18
+    competency: The learner names the leaders of their district, explains how they are elected and what they do, and practises the rights and responsibilities of people in the district.
+    subtopics:
+      - {code: p4-sst-05-1, name: "Titles of leaders"}
+      - {code: p4-sst-05-2, name: "Electing leaders"}
+      - {code: p4-sst-05-3, name: "Roles of leaders"}
+      - {code: p4-sst-05-4, name: "Rights and responsibilities"}
+    outcomes:
+      - {code: p4-sst-05-a, subtopic: p4-sst-05-1, kinds: [k], text: "Name the titles of political, cultural, religious and civic leaders in their district."}
+      - {code: p4-sst-05-b, subtopic: p4-sst-05-2, kinds: [u, s], text: "Describe how leaders are elected and take part in a fair class election."}
+      - {code: p4-sst-05-c, subtopic: p4-sst-05-3, kinds: [u], text: "Explain the roles of different leaders."}
+      - {code: p4-sst-05-d, subtopic: p4-sst-05-4, kinds: [u, v, gs], text: "Explain the rights and responsibilities of people in the district."}
+    activities:
+      - List leaders from village to district.
+      - Hold a class election.
+      - Invite a local leader to talk to the class.
+    assessment:
+      - Observe the class election.
+      - Talk with learners about rights and responsibilities.
+      - Look at learners' charts.
+    skills: [communication, cooperation]
+    values: [integrity, justice]
+    issues: [citizenship]
+    integration:
+      title: Choosing a class leader fairly
+      situation: The class must choose a leader, and some learners want to give sweets for votes.
+      support: Use what you learnt about elections.
+      tasks:
+        - Describe how leaders are elected in the district and why elections must be fair.
+        - Run a fair class election and record the result.
+        - Explain what the class leader will do and the class's responsibilities.
+      output: An election record and a short explanation.
+      materials: Ballot papers, box and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p4-sst-05-b, p4-sst-05-c, p4-sst-05-d]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Runs and explains a fair election.
+      teacher_notes: Elections are about fairness, never popularity.
+      criteria:
+        - name: Runs a fair election
+          outcome: p4-sst-05-b
+          evidence: The election and record
+          further_practice: Unfair.
+          developing: Fair with errors.
+          demonstrating: Fair and well recorded.
+        - name: Explains roles
+          outcome: p4-sst-05-c
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: General.
+          demonstrating: Clear roles.
+        - name: Explains rights and responsibilities
+          outcome: p4-sst-05-d
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: Rights or responsibilities only.
+          demonstrating: Both explained.
+
+  - code: p4-sst-06
+    name: How to Meet People's Needs in Our District
+    term: 3
+    periods: 25
+    pages: 19–24
+    competency: The learner identifies the social services in their district and who provides them, explains the problems in meeting people's needs and cares for service centres.
+    subtopics:
+      - {code: p4-sst-06-1, name: "Social services and who provides them"}
+      - {code: p4-sst-06-2, name: "Problems in meeting people's needs"}
+      - {code: p4-sst-06-3, name: "Caring for social service centres"}
+    outcomes:
+      - {code: p4-sst-06-a, subtopic: p4-sst-06-1, kinds: [k, u], text: "Identify social services such as schools, health centres, water and roads and the people who provide them."}
+      - {code: p4-sst-06-b, subtopic: p4-sst-06-2, kinds: [u, gs], text: "Explain the problems in meeting people's needs and suggest solutions."}
+      - {code: p4-sst-06-c, subtopic: p4-sst-06-3, kinds: [v, s], text: "Describe and practise ways of caring for social service centres."}
+    activities:
+      - Map the social services near the school.
+      - Interview a service provider.
+      - Clean and care for the school compound or water point.
+    assessment:
+      - Observe care activities.
+      - Talk with learners about solutions.
+      - Look at learners' maps.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: The broken borehole
+      situation: The village borehole has broken and people walk far for water.
+      support: Use what you learnt about services and leaders.
+      tasks:
+        - Explain who provides water and other services in the district.
+        - Explain the problems the broken borehole causes and suggest solutions.
+        - Write rules to care for the borehole once it is repaired.
+      output: A short report with rules.
+      materials: Exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-sst-06-a, p4-sst-06-b, p4-sst-06-c]
+      skills: [critical-thinking, cooperation]
+      issues: [citizenship, socio-economic]
+      objective: Solves a problem with a social service.
+      teacher_notes: Link to the leaders studied in Topic 5.
+      criteria:
+        - name: Identifies services
+          outcome: p4-sst-06-a
+          evidence: The report
+          further_practice: Wrong.
+          developing: Services without providers.
+          demonstrating: Services and providers right.
+        - name: Suggests solutions
+          outcome: p4-sst-06-b
+          evidence: The report
+          further_practice: No solution.
+          developing: General.
+          demonstrating: Practical solutions.
+        - name: Cares for the service
+          outcome: p4-sst-06-c
+          evidence: The rules
+          further_practice: Not practical.
+          developing: Some practical.
+          demonstrating: Practical and clear.
+
+projects:
+  - code: p4-sst-project-1
+    title: A map and guide of our district
+    type: research
+    problem: Visitors and new pupils do not know the district's places, features and services. Research and make a map and guide.
+    background: A good map uses directions, a key and accurate places, and a guide explains why places matter.
+    delivers: Research notes, a map of the district with a key, a short guide and a class presentation.
+    materials: Maps, paper, colours and exercise books.
+    weeks: 4
+    objectives:
+      - Research the district's features, important places and services.
+      - Draw a map with a compass rose and key.
+      - Write a short guide.
+      - Present the map and guide.
+    safety: Research visits are made with the teacher.
+    reflection: What did you learn about your district that you did not know?
+    topics: [p4-sst-01, p4-sst-02, p4-sst-06]
+    outcomes: [p4-sst-01-a, p4-sst-02-a, p4-sst-06-a]
+    skills: [critical-thinking, communication, mathematics-ict]
+    issues: [citizenship]
+    objective: Researches and maps the home district.
+    teacher_notes: Use current official boundaries and names.
+    milestones:
+      - {title: "Research", description: "Collect information.", evidence: research_notes}
+      - {title: "Map", description: "Draw the map.", evidence: design_description}
+      - {title: "Present", description: "Present the map and guide.", evidence: presentation_notes}
+    criteria:
+      - name: Draws the map
+        outcome: p4-sst-01-a
+        evidence: The map
+        further_practice: No key or directions.
+        developing: Key or directions with errors.
+        demonstrating: Correct key and compass rose.
+      - name: Shows features
+        outcome: p4-sst-02-a
+        evidence: The map
+        further_practice: Features missing.
+        developing: Some features.
+        demonstrating: Main features right.
+      - name: Shows services
+        outcome: p4-sst-06-a
+        evidence: The map and guide
+        further_practice: Services missing.
+        developing: Some services.
+        demonstrating: Services and providers shown.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about the district.
+
+  - code: p4-sst-project-2
+    title: Caring for our school's surroundings
+    type: community
+    problem: Trees, water points and the compound around the school are being damaged. Plan and carry out a care project with the community.
+    background: Communities share vegetation, physical features and service centres, and everyone has a responsibility to care for them.
+    delivers: A survey of what needs care, an action plan with roles, a record of the work and a reflection.
+    materials: Seedlings, tools, gloves and exercise books.
+    weeks: 6
+    objectives:
+      - Survey what needs care around the school.
+      - Plan actions and roles with a local leader.
+      - Carry out the actions and record them.
+      - Report and reflect.
+    safety: Work only with the teacher present; wear gloves.
+    reflection: How did working with a leader change the project?
+    topics: [p4-sst-03, p4-sst-05, p4-sst-06]
+    outcomes: [p4-sst-03-c, p4-sst-05-d, p4-sst-06-c]
+    skills: [cooperation, critical-thinking]
+    issues: [environment, citizenship]
+    objective: Cares for shared surroundings with the community.
+    teacher_notes: Every learner takes a role.
+    milestones:
+      - {title: "Survey", description: "Survey what needs care.", evidence: research_notes}
+      - {title: "Plan", description: "Plan actions and roles.", evidence: design_description}
+      - {title: "Act", description: "Carry out and record the work.", evidence: observation_records}
+      - {title: "Report", description: "Report and reflect.", evidence: presentation_notes}
+    criteria:
+      - name: Cares for vegetation
+        outcome: p4-sst-03-c
+        evidence: The record
+        further_practice: No action.
+        developing: Some action.
+        demonstrating: Action done and kept up.
+      - name: Acts responsibly
+        outcome: p4-sst-05-d
+        evidence: The plan and record
+        further_practice: Responsibilities unclear.
+        developing: Some carried out.
+        demonstrating: Responsibilities carried out.
+      - name: Cares for service centres
+        outcome: p4-sst-06-c
+        evidence: The record
+        further_practice: No action.
+        developing: Some action.
+        demonstrating: Practical action recorded.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly how the leader changed the project.
