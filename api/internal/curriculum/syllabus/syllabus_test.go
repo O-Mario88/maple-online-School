@@ -128,6 +128,8 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 	}{
 		{"s5/biology", "Biology", "ncdc-asc-biology-2025", []string{"01", "02", "03", "04", "05"}, 306, []int{1, 2, 2, 3, 3}},
 		{"s6/biology", "Biology", "ncdc-asc-biology-2025", []string{"06", "07", "08", "09"}, 306, []int{1, 2, 2, 3}},
+		{"s5/chemistry", "Chemistry", "ncdc-asc-chemistry-2025", []string{"01", "02", "03", "04", "05", "06", "07"}, 324, []int{1, 1, 1, 2, 2, 2, 3}},
+		{"s6/chemistry", "Chemistry", "ncdc-asc-chemistry-2025", []string{"08", "09", "10", "11", "12", "13"}, 288, []int{1, 1, 2, 2, 3, 3}},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {

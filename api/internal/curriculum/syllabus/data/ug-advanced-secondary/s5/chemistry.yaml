@@ -1,0 +1,222 @@
+# S5 Chemistry: the NCDC Advanced Secondary Curriculum Chemistry Syllabus (2025), Senior Five (planner pp. 9–11,
+# detailed syllabus pp. 12–36), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11,
+# N5a). Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics; each outcome keeps
+# its kinds (v/a and a/v read as v, NR8) and printed page. 4.2 b prints its kinds as "(u, s v/a)", read as u, s and v.
+# Organic Chemistry I runs from Term 2 (6.1, 6.2) into Term 3 (6.3, 6.4) and is placed in Term 2, where it begins (NR9).
+# The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus
+# prints no Activities of Integration; Maple writes its own in N5e. The year is 324 periods, nine a week (p. 8), 108 a
+# term. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Chemistry
+source: ncdc-asc-chemistry-2025
+
+topics:
+  - code: s5-che-01
+    name: Moles and Equations
+    term: 1
+    periods: 51
+    pages: "12–15"
+    competency: The learner analyses stoichiometric relationships, evaluates experimental methods, and synthesises solutions to complex chemical problems.
+    subtopics:
+      - {code: s5-che-01-masses, name: "Masses of Atoms and Molecules, Accurate Relative Atomic Masses"}
+      - {code: s5-che-01-mole, name: "Amount of Substance, Mole Calculations"}
+      - {code: s5-che-01-formulae, name: Chemical Formulae and Chemical Equations}
+      - {code: s5-che-01-solutions, name: "Solutions and Concentration, Calculations Involving Gas Volumes"}
+    outcomes:
+      - {code: s5-che-01-a, kinds: [u, s], subtopic: s5-che-01-masses, pages: "12", text: "Evaluate the relationship between atomic masses and isotopic abundances in calculating accurate relative atomic masses."}
+      - {code: s5-che-01-b, kinds: [u, s], subtopic: s5-che-01-masses, pages: "12", text: "Synthesise methods to determine accurate relative atomic mass using given isotopic data."}
+      - {code: s5-che-01-c, kinds: [u, s], subtopic: s5-che-01-mole, pages: "13", text: "Analyse the concept of the mole as a fundamental unit of measurement for chemical substances and perform complex mole calculations in chemical reactions."}
+      - {code: s5-che-01-d, kinds: [u, s], subtopic: s5-che-01-mole, pages: "13", text: "Formulate strategies for calculating moles in compounds and reactions."}
+      - {code: s5-che-01-e, kinds: [u, s], subtopic: s5-che-01-formulae, pages: "14", text: "Construct balanced chemical equations for given reactions, including synthesis, decomposition, and combustion reactions."}
+      - {code: s5-che-01-f, kinds: [u, s], subtopic: s5-che-01-formulae, pages: "14", text: "Critically examine the relationships between empirical and molecular formulae in representing compounds."}
+      - {code: s5-che-01-g, kinds: [u, s], subtopic: s5-che-01-solutions, pages: "15", text: "Apply the principles of concentration and gas laws to accurately calculate molarity and gas volumes in various solutions and reactions."}
+    activities:
+      - Discuss isotopes and relative atomic mass from the Periodic Table, find out how a mass spectrometer works and calculate relative atomic masses from isotopic data.
+      - Discuss Avogadro's number and the mole with visuals, then solve multi-step mole problems in pairs, keeping the units right.
+      - Practise balancing equations with formulae and state symbols, find the empirical formula of magnesium oxide by experiment and work problem sets on empirical and molecular formulae.
+      - Prepare standard solutions, use them to standardise others, and calculate amounts of substance with Gay-Lussac's and Avogadro's laws.
+    assessment:
+      - Watch how learners take part in discussions and handle apparatus in the magnesium oxide experiment and titrations.
+      - Ask learners to explain how isotopic masses give relative atomic mass, their strategy in a mole problem and the gas laws behind a calculation.
+      - Check calculations, equations and formulae for accuracy and written explanations for coherence.
+    skills: [critical-thinking, cooperation, mathematics]
+    values: [respect]
+    issues: []
+
+  - code: s5-che-02
+    name: Atomic and Electronic Structure
+    term: 1
+    periods: 27
+    pages: "16–17"
+    competency: The learner deduces electronic configurations, evaluates their implications for chemical properties and bonding, and synthesises models to predict atomic behaviour in various contexts.
+    subtopics:
+      - {code: s5-che-02-configurations, name: Electron Configurations of Atoms and Ions}
+      - {code: s5-che-02-radioactivity, name: Radioactivity and Its Applications}
+    outcomes:
+      - {code: s5-che-02-a, kinds: [u, s], subtopic: s5-che-02-configurations, pages: "16", text: "Apply the Aufbau principle, Pauli exclusion principle, and Hund's rule to write electronic configurations of atoms and ions and use them to predict reactivity."}
+      - {code: s5-che-02-b, kinds: [k, u, s], subtopic: s5-che-02-radioactivity, pages: "17", text: "Examine the nature and types of radioactive decay and apply this knowledge to predict decay rates and half-lives in specific elements."}
+      - {code: s5-che-02-c, kinds: [u, v], subtopic: s5-che-02-radioactivity, pages: "17", text: "Evaluate the principles of radioactivity in real-life applications, such as in medicine, industry, and environmental science and the associated health, environmental, and ethical implications of radioactive materials."}
+    activities:
+      - Research the rules for writing electronic configurations, illustrate them with energy level diagrams and write and use the configurations of chosen atoms and ions to predict reactivity.
+      - Research nuclear stability, decay and half-life and solve problems on decay rates.
+      - Study cases of radioactivity in medicine, industry and the environment, present them and debate its safety and ethics.
+    assessment:
+      - Watch learners' confidence and respect for each other's views in discussions and the debate.
+      - Ask learners to explain the s, p, d and f filling rules and the safety and ethical issues of radioactive materials.
+      - Check configurations, half-life calculations and reports for accuracy and coherence.
+    skills: [critical-thinking, cooperation, communication, mathematics, ict]
+    values: [respect, social-responsibility]
+    issues: [health, environment]
+
+  - code: s5-che-03
+    name: Bonding and Structure
+    term: 1
+    periods: 30
+    pages: "18–19"
+    competency: The learner analyses the types of chemical bonds and molecular structures, and relates them to the properties and uses of substances in real-life contexts.
+    subtopics:
+      - {code: s5-che-03-ionic, name: Formation of Ionic and Metallic Bonds}
+      - {code: s5-che-03-covalent, name: Covalent Bonds and Molecular Structures}
+    outcomes:
+      - {code: s5-che-03-a, kinds: [u, s], subtopic: s5-che-03-ionic, pages: "18", text: "Justify the formation of ionic and metallic bonds based on electron transfer and electrostatic forces."}
+      - {code: s5-che-03-b, kinds: [u], subtopic: s5-che-03-ionic, pages: "18", text: "Evaluate the properties of ionic and metallic compounds in relation to bond strength and structural composition."}
+      - {code: s5-che-03-c, kinds: [u, s], subtopic: s5-che-03-covalent, pages: "19", text: "Analyse the formation of covalent bonds including dative covalency and explain molecular structures by applying VSEPR theory to predict molecular shapes and bond angles."}
+      - {code: s5-che-03-d, kinds: [u], subtopic: s5-che-03-covalent, pages: "19", text: "Analyse the polarity of molecules based on molecular structure and electron distribution."}
+    activities:
+      - Build models of electron transfer in ionic bonding and the electron sea in metallic bonding.
+      - Research how bond strength explains the properties of ionic and metallic substances and present the findings.
+      - Research covalent and dative bonds and VSEPR theory, then predict, draw and build 3D models of molecules and ions.
+      - Relate bond and molecular polarity to electronegativity, hydrogen bonding and van der Waals forces, and work exercises linking structure to properties.
+    assessment:
+      - Watch planning, care and teamwork as learners build models, and their confidence in discussion.
+      - Ask learners to justify a predicted shape from VSEPR theory and to tell bond polarity from molecular polarity.
+      - Check models, drawings and reports for accuracy.
+    skills: [critical-thinking, cooperation, creativity, communication]
+    values: [respect]
+    issues: []
+
+  - code: s5-che-04
+    name: Periodicity I
+    term: 2
+    periods: 33
+    pages: "20–23"
+    competency: The learner analyses the trends and periodic properties of elements, to explain and predict the reactivity and properties of elements in the Periodic Table.
+    subtopics:
+      - {code: s5-che-04-table, name: The Periodic Table}
+      - {code: s5-che-04-trends, name: Variation in Trends of Properties Across Periods and the Diagonal Relationships}
+      - {code: s5-che-04-group2, name: Trends in Properties of Group 2 Elements}
+    outcomes:
+      - {code: s5-che-04-a, kinds: [u, s], subtopic: s5-che-04-table, pages: "20", text: "Evaluate how the Periodic Table is organised based on atomic number and properties, recognising its historical significance."}
+      - {code: s5-che-04-b, kinds: [u, s, v], subtopic: s5-che-04-table, pages: "20", text: "Analyse the position of elements to predict their chemical behaviour, considering periodic trends."}
+      - {code: s5-che-04-c, kinds: [u, s], subtopic: s5-che-04-trends, pages: "21", text: "Analyse the periodic physical and chemical properties in the Periodic Table, identifying patterns and exceptions."}
+      - {code: s5-che-04-d, kinds: [u, s, v], subtopic: s5-che-04-trends, pages: "21", text: "Justify the variation in physical and chemical properties across period 3, incorporating diagonal relationships."}
+      - {code: s5-che-04-e, kinds: [s, v], subtopic: s5-che-04-group2, pages: "23", text: "Investigate the reactivity and properties of Group 2 elements and their compounds in relation to their applications in industry."}
+    activities:
+      - Trace the Periodic Table from Mendeleev to Moseley and explore the modern 18-group table's blocks, groups and periods, then predict how unknown elements behave from their position.
+      - Graph data on ionisation energy, electron affinity, radii and electronegativity to find trends and exceptions, teaching one trend each to the class.
+      - Study period 3 elements, their oxides and chlorides by research and experiment, test for magnesium and aluminium ions and compare the diagonal pairs lithium–magnesium and beryllium–aluminium.
+      - Test how Group 2 metals and their compounds react, decompose and dissolve, identify their ions, and make an industrial product from a Group 2 compound as a project.
+    assessment:
+      - Watch learners' planning, handling of apparatus and safety during experiments, and their reasoning in group work.
+      - Ask learners why the table is arranged as it is, how a trend arises and how Group 2 metals link to their industrial uses.
+      - Check graphs, predictions, presentations and reports for accuracy, depth and coherence.
+    skills: [critical-thinking, cooperation, communication, mathematics, ict]
+    values: [respect, hard-work]
+    issues: [environment]
+
+  - code: s5-che-05
+    name: Thermochemistry
+    term: 2
+    periods: 45
+    pages: "24–26"
+    competency: The learner analyses and evaluates thermodynamic principles and processes to predict the spontaneity and feasibility of chemical reactions and processes.
+    subtopics:
+      - {code: s5-che-05-profiles, name: Enthalpy Changes and Energy Profiles}
+      - {code: s5-che-05-hess, name: "Types of Enthalpy Changes and Hess's Law"}
+      - {code: s5-che-05-born-haber, name: Born-Haber Cycles and Lattice Energy}
+    outcomes:
+      - {code: s5-che-05-a, kinds: [u, s], subtopic: s5-che-05-profiles, pages: "24", text: "Synthesise energy profiles for exothermic and endothermic reactions, explaining the concept of enthalpy change."}
+      - {code: s5-che-05-b, kinds: [u, v], subtopic: s5-che-05-profiles, pages: "24", text: "Evaluate the role of activation energy in reaction mechanisms using energy profile diagrams."}
+      - {code: s5-che-05-c, kinds: [k, u], subtopic: s5-che-05-hess, pages: "25", text: "Analyse different types of enthalpy changes and the conditions under which they occur, including their significance in thermochemical equations."}
+      - {code: s5-che-05-d, kinds: [s], subtopic: s5-che-05-hess, pages: "25", text: "Apply Hess's law to calculate unknown enthalpy changes using energy cycles and enthalpy data."}
+      - {code: s5-che-05-e, kinds: [k, u, s], subtopic: s5-che-05-born-haber, pages: "26", text: "Analyse the concept of lattice energy, its role in the formation of ionic compounds, and describe the steps involved in constructing Born-Haber cycles."}
+      - {code: s5-che-05-f, kinds: [s], subtopic: s5-che-05-born-haber, pages: "26", text: "Apply Born-Haber cycles to solve problems involving the calculation of lattice energies and related thermodynamic quantities."}
+    activities:
+      - Draw and explain energy profiles, run experiments that release and absorb heat, and research activation energy.
+      - Research the enthalpies of reaction, formation, atomisation, combustion and neutralisation and bond energy with everyday examples.
+      - Draw energy cycles and use Hess's law and thermochemical equations to find unknown enthalpy changes.
+      - Build Born-Haber cycles, calculate lattice energies and use lattice and hydration energies to predict the stability and solubility of ionic compounds.
+    assessment:
+      - Watch learners' planning, handling of apparatus and safety in experiments, and their engagement in problem solving.
+      - Ask learners to explain exothermic and endothermic change, activation energy and why they chose a given energy cycle.
+      - Check energy profiles, cycles and calculations for accuracy.
+    skills: [critical-thinking, cooperation, mathematics]
+    values: [hard-work]
+    issues: []
+
+  - code: s5-che-06
+    name: Organic Chemistry I
+    term: 2
+    periods: 57
+    pages: "27–31"
+    competency: The learner analyses the structures, functional groups, and reactivity of organic compounds, and applies knowledge of organic reactions and organic reaction mechanisms to synthesise organic molecules.
+    subtopics:
+      - {code: s5-che-06-introduction, name: Introduction to Organic Compounds}
+      - {code: s5-che-06-hydrocarbons, name: "Alkanes, Alkenes and Alkynes"}
+      - {code: s5-che-06-halides, name: Halogen Compounds (Alkyl Halides)}
+      - {code: s5-che-06-benzene, name: Benzene and Methyl Benzene}
+    outcomes:
+      - {code: s5-che-06-a, kinds: [k, u], subtopic: s5-che-06-introduction, pages: "27", text: "Apply principles of organic chemistry to understand the classification and general characteristics of organic compounds, including functional groups, homologous series, and the concept of isomerism."}
+      - {code: s5-che-06-b, kinds: [u, s], subtopic: s5-che-06-introduction, pages: "27", text: "Use IUPAC nomenclature to name different organic compounds."}
+      - {code: s5-che-06-c, kinds: [k, u], subtopic: s5-che-06-hydrocarbons, pages: "28", text: "Apply principles of organic chemistry to differentiate between alkanes, alkenes, and alkynes, and explain their physical properties based on molecular structure."}
+      - {code: s5-che-06-d, kinds: [s], subtopic: s5-che-06-hydrocarbons, pages: "28", text: "Predict the reactivity and reaction mechanisms of alkanes, alkenes, and alkynes."}
+      - {code: s5-che-06-e, kinds: [k, u, s], subtopic: s5-che-06-halides, pages: "30", text: "Analyse the structure and properties of alkyl halides in terms of their reactivity with different reagents, identifying substitution and elimination reactions."}
+      - {code: s5-che-06-f, kinds: [u, v], subtopic: s5-che-06-halides, pages: "30", text: "Evaluate the uses and impacts of alkyl halides in industrial processes."}
+      - {code: s5-che-06-g, kinds: [k, u, s], subtopic: s5-che-06-benzene, pages: "31", text: "Compare benzene and methyl benzene in terms of structure, stability, and reactivity in electrophilic substitution reactions."}
+      - {code: s5-che-06-h, kinds: [u, v], subtopic: s5-che-06-benzene, pages: "31", text: "Analyse the environmental and health impacts of benzene derivatives."}
+    activities:
+      - Use molecular models to show carbon's bonds, functional groups, homologous series and isomers, and practise drawing and naming compounds by IUPAC rules.
+      - Compare the physical properties of alkanes, alkenes and alkynes, test for the double bond with bromine water and potassium manganate(VII), and write their reactions and mechanisms.
+      - Map substitution against elimination for alkyl halides and study cases of their industrial use and environmental effects.
+      - Compare benzene and methylbenzene, write electrophilic substitution mechanisms and study cases of benzene derivatives' effects on health and the environment.
+    assessment:
+      - Watch learners' handling of apparatus and safety in laboratory tests, and their involvement in model building and discussion.
+      - Ask learners to name compounds by IUPAC rules, explain a mechanism and weigh the industrial benefits and harms of halides and benzene derivatives.
+      - Check names, structures, mechanisms and reports for accuracy and coherence.
+    skills: [critical-thinking, cooperation, creativity, communication]
+    values: [respect, social-responsibility]
+    issues: [environment, health]
+
+  - code: s5-che-07
+    name: Equilibria I
+    term: 3
+    periods: 81
+    pages: "32–36"
+    competency: The learner analyses principles of chemical equilibrium and applies them to explain and solve problems related to industrial processes, ionic equilibria, buffer systems, and solubility equilibria in various chemical and real-world contexts.
+    subtopics:
+      - {code: s5-che-07-concept, name: The Concept of Chemical Equilibrium}
+      - {code: s5-che-07-industry, name: Equilibria and the Chemical Industry}
+      - {code: s5-che-07-ionic, name: "Ionic Equilibrium, Hydrolysis of Salts and Buffer Solutions"}
+      - {code: s5-che-07-solubility, name: Solubility Equilibria}
+    outcomes:
+      - {code: s5-che-07-a, kinds: [k, u, s], subtopic: s5-che-07-concept, pages: "32", text: "Evaluate the dynamic nature of chemical equilibrium and determination of equilibrium constants."}
+      - {code: s5-che-07-b, kinds: [u, s, v], subtopic: s5-che-07-concept, pages: "32", text: "Predict how closed systems respond to stress, by applying Le Chatelier's principle."}
+      - {code: s5-che-07-c, kinds: [u, v], subtopic: s5-che-07-industry, pages: "33", text: "Evaluate how temperature, concentration, and pressure influence chemical equilibrium and propose methods to optimise reaction conditions in industrial applications."}
+      - {code: s5-che-07-d, kinds: [k, u, s], subtopic: s5-che-07-ionic, pages: "34", text: "Apply the concepts of ionic equilibrium, including the dissociation of acids and bases, the pH scale, the hydrolysis of salts, and how buffer solutions maintain pH stability in chemical systems."}
+      - {code: s5-che-07-e, kinds: [u, v], subtopic: s5-che-07-ionic, pages: "35", text: "Evaluate the role of buffer solutions in biological and environmental systems, predicting their behaviour under acidic or basic conditions."}
+      - {code: s5-che-07-f, kinds: [k, u, s], subtopic: s5-che-07-solubility, pages: "35", text: "Investigate the factors affecting solubility equilibria, calculate solubility product (Ksp), and predict precipitation in different ionic solutions."}
+      - {code: s5-che-07-g, kinds: [s, v], subtopic: s5-che-07-solubility, pages: "35", text: "Apply the concept of solubility equilibria to real-life scenarios, such as water treatment and mineral formation."}
+    activities:
+      - Find Kc for the esterification of ethanol and ethanoic acid by experiment, solve problems on Kc and Kp, and shift equilibria in simulations to test Le Chatelier's principle.
+      - Analyse how the Haber and contact processes choose their temperature, pressure and catalyst.
+      - Work problems on acid and base dissociation, pH and salt hydrolysis, prepare buffers of a given pH and research buffers in living things and the environment.
+      - Measure the solubility and solubility product of salts such as calcium iodate, predict precipitation and study solubility in water treatment and geology.
+    assessment:
+      - Watch learners' planning, handling of apparatus, safety and use of simulation software in practical work.
+      - Ask learners to interpret their results, justify an industrial choice of conditions and explain why buffers matter.
+      - Check calculations of Kc, Kp, pH and Ksp and reports for accuracy and coherence.
+    skills: [critical-thinking, cooperation, communication, mathematics, ict]
+    values: [respect, social-responsibility]
+    issues: [environment, health]

@@ -1,0 +1,186 @@
+# S6 Chemistry: the NCDC Advanced Secondary Curriculum Chemistry Syllabus (2025), Senior Six (planner pp. 10–11,
+# detailed syllabus pp. 37–56), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11,
+# N5a). Topics keep the planner's numbers, 8 to 13, its terms, periods and subtopics; each outcome keeps its kinds (v/a
+# read as v, NR8) and printed page. Carboxylic Acids and Derivatives a prints no kind: Maple tags it by its verb,
+# "analyse", as u and s (NR8). The d-Block Transition Elements letters its outcomes a, a and b; Maple keeps them in
+# order as its three outcomes. The suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own in N5e. The year is 288
+# periods: 108 in each of Terms 1 and 2 and 72 in Term 3, before the examinations. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Chemistry
+source: ncdc-asc-chemistry-2025
+
+topics:
+  - code: s6-che-08
+    name: Equilibria II
+    term: 1
+    periods: 45
+    pages: "37–39"
+    competency: The learner applies principles of physical equilibria and colligative properties to analyse and predict changes in physical systems, including phase transitions and effects of solute concentration on solution behaviour, in scientific and real-world contexts.
+    subtopics:
+      - {code: s6-che-08-physical, name: Physical Equilibria}
+      - {code: s6-che-08-colligative, name: Colligative Properties}
+    outcomes:
+      - {code: s6-che-08-a, kinds: [u, s, v], subtopic: s6-che-08-physical, pages: "37", text: "Evaluate the principles of Raoult's law in ideal and non-ideal solutions, distinguishing their behaviours under varying conditions."}
+      - {code: s6-che-08-b, kinds: [u, s, v], subtopic: s6-che-08-physical, pages: "37–38", text: "Evaluate properties of two component systems involving immiscible liquid mixtures and their applications in real-life."}
+      - {code: s6-che-08-c, kinds: [u, s, v], subtopic: s6-che-08-physical, pages: "38", text: "Analyse the behaviour of solid-liquid mixtures and their applications in industry."}
+      - {code: s6-che-08-d, kinds: [u, s], subtopic: s6-che-08-colligative, pages: "39", text: "Analyse colligative properties such as boiling point elevation and freezing point depression, and relate them to solute concentration in different solutions."}
+    activities:
+      - Research miscible liquid pairs and Raoult's law, plot vapour pressure and boiling point against mole fraction, explore ideal and non-ideal mixtures in simulations and explain fractional distillation and azeotropes.
+      - Research immiscible liquids, steam distillation and solvent extraction, find a partition coefficient by experiment and solve related problems.
+      - Construct and explain phase diagrams for simple eutectic solid–liquid systems and their uses.
+      - Show by experiment how a non-volatile solute changes a solvent's freezing point, boiling point and vapour pressure, and calculate molecular masses from the changes.
+    assessment:
+      - Watch learners' planning, handling of apparatus and safety in the partition and freezing point experiments, and their part in drawing phase diagrams.
+      - Ask learners to explain Raoult's law and its deviations, the method behind a steam distillation problem and where colligative properties are used.
+      - Check graphs, phase diagrams, calculations and reports for accuracy and coherence.
+    skills: [critical-thinking, cooperation, communication, mathematics, ict]
+    values: [hard-work]
+    issues: []
+
+  - code: s6-che-09
+    name: Organic Chemistry II
+    term: 1
+    periods: 63
+    pages: "40–43"
+    competency: The learner analyses reaction mechanisms, evaluates reaction pathways and conditions, and designs multi-step syntheses to achieve target compounds (considering alcohols, phenols, carbonyl compounds).
+    subtopics:
+      - {code: s6-che-09-alcohols, name: Alcohols and Phenols}
+      - {code: s6-che-09-carbonyls, name: Carbonyl Compounds (Aldehydes and Ketones)}
+      - {code: s6-che-09-acids, name: Carboxylic Acids and Derivatives}
+    outcomes:
+      - {code: s6-che-09-a, kinds: [u, s], subtopic: s6-che-09-alcohols, pages: "40", text: "Analyse the structure, nomenclature, physical and chemical properties of alcohols and phenols."}
+      - {code: s6-che-09-b, kinds: [u, v], subtopic: s6-che-09-alcohols, pages: "40–41", text: "Evaluate the applications of alcohols and phenols in real life."}
+      - {code: s6-che-09-c, kinds: [u, s], subtopic: s6-che-09-carbonyls, pages: "41", text: "Analyse the structure, preparation and reactivity of aldehydes and ketones, identifying how functional groups affect chemical behaviour in different environments."}
+      - {code: s6-che-09-d, kinds: [u, v], subtopic: s6-che-09-carbonyls, pages: "42", text: "Evaluate the different applications of carbonyl compounds in real life."}
+      - {code: s6-che-09-e, kinds: [u, s], subtopic: s6-che-09-acids, pages: "42", text: "Analyse the structure, nomenclature, preparation and properties of carboxylic acids and their derivatives (esters, acyl chlorides)."}
+      - {code: s6-che-09-f, kinds: [u, v], subtopic: s6-che-09-acids, pages: "42–43", text: "Evaluate the different applications of carboxylic acids and their derivatives in real life."}
+    activities:
+      - Research the structure, naming, preparation and properties of alcohols and phenols, write their reactions and mechanisms, and test for them, telling the classes of alcohol apart.
+      - Research carbonyl compounds and work their addition, condensation, redox and iodine reactions with mechanisms, then identify them in test-tube experiments.
+      - Research carboxylic acids, esters and acyl chlorides, test the reactions of acids and compare their acid strengths.
+      - Study cases of alcohols, phenols, carbonyl compounds and carboxylic acids in daily life and make a useful product from one of them as a project.
+    assessment:
+      - Watch learners' planning, handling of apparatus and respect for each other in laboratory work and projects.
+      - Ask learners why alcohols and phenols react differently, why acid strengths vary and why they chose their project and method.
+      - Check laboratory and project reports for the right interpretation of results and accurate, coherent accounts of reactions.
+    skills: [critical-thinking, cooperation, creativity, communication]
+    values: [hard-work, social-responsibility]
+    issues: [health, socio-economic]
+
+  - code: s6-che-10
+    name: Electrochemistry
+    term: 2
+    periods: 54
+    pages: "44–46"
+    competency: The learner analyses redox reactions, electrochemical processes and electrochemical cells, applies the principles of electrode potentials to predict reaction spontaneity and electrolysis outcomes.
+    subtopics:
+      - {code: s6-che-10-redox, name: Redox Reactions and Oxidation Numbers}
+      - {code: s6-che-10-cells, name: Electrochemical Cells and Applications}
+      - {code: s6-che-10-electrolysis, name: "Electrolysis and Faraday's Laws"}
+    outcomes:
+      - {code: s6-che-10-a, kinds: [k, u, s], subtopic: s6-che-10-redox, pages: "44", text: "Analyse the concept of redox reactions, including the identification of oxidation and reduction processes, and assign oxidation numbers to elements in compounds and ions."}
+      - {code: s6-che-10-b, kinds: [u, s], subtopic: s6-che-10-redox, pages: "44", text: "Apply the rules for determining oxidation numbers to balance redox equations (in acidic and basic media) and predict the products of redox reactions in various chemical contexts, including redox titrations."}
+      - {code: s6-che-10-c, kinds: [u, s, v], subtopic: s6-che-10-redox, pages: "45", text: "Evaluate the importance of redox reactions in industrial and biological systems, explaining their impact on processes like respiration and corrosion."}
+      - {code: s6-che-10-d, kinds: [u, s], subtopic: s6-che-10-cells, pages: "45", text: "Analyse the structure and functioning of electrochemical cells, including galvanic (voltaic) and electrolytic cells, and describe the role of electrodes, electrolytes, and the movement of ions in these cells."}
+      - {code: s6-che-10-e, kinds: [u, s, v], subtopic: s6-che-10-cells, pages: "45–46", text: "Apply principles of electrochemistry to calculate cell potentials, predict the feasibility of redox reactions, and evaluate the industrial applications of electrochemical cells, such as in batteries, electroplating, and corrosion prevention."}
+      - {code: s6-che-10-f, kinds: [k, u, s], subtopic: s6-che-10-electrolysis, pages: "46", text: "Apply Faraday's laws to calculate the quantities of substances produced during electrolysis in various electrolytes."}
+    activities:
+      - Find oxidation numbers in compounds and ions, balance redox equations in acidic and basic media and carry out redox titrations with common reagents.
+      - Study cases of redox in industry and living things, such as respiration and corrosion, and carry out a redox project.
+      - Build a copper–zinc cell, measure its voltage and explain each electrode's reaction, then use electrode potentials to predict whether reactions go and how batteries and electroplating work.
+      - Recall electrolysis and use Faraday's laws to calculate what forms at each electrode.
+    assessment:
+      - Watch learners' teamwork and accuracy in presentations, titrations and projects.
+      - Ask learners to explain their method in a titration, Faraday's laws in practice and why they chose their project.
+      - Check the working cell, balanced equations, calculations and reports for accuracy and coherence.
+    skills: [critical-thinking, cooperation, creativity, mathematics]
+    values: [hard-work, social-responsibility]
+    issues: [environment, socio-economic]
+
+  - code: s6-che-11
+    name: Periodicity II
+    term: 2
+    periods: 54
+    pages: "47–52"
+    competency: The learner analyses the trends in the physical and chemical properties of Group 14 elements, Group 17 elements and d-block elements and relates these trends to their applications in industrial and environmental contexts.
+    subtopics:
+      - {code: s6-che-11-group14, name: Trends in Properties of Group 14 Elements and their Compounds}
+      - {code: s6-che-11-group17, name: Trends in Properties of Group 17 Elements and their Compounds}
+      - {code: s6-che-11-d-block, name: The d-Block Transition Elements}
+    outcomes:
+      - {code: s6-che-11-a, kinds: [k, u, s], subtopic: s6-che-11-group14, pages: "47", text: "Examine the general trends in physical properties, chemical reactivity, oxidation states, and bonding within Group 14 elements, with emphasis on their unique characteristics and variations down the group."}
+      - {code: s6-che-11-b, kinds: [u, s], subtopic: s6-che-11-group14, pages: "47–48", text: "Analyse the properties of chlorides and oxides of Group 14 elements and use them to explain the stability of the different oxidation states."}
+      - {code: s6-che-11-c, kinds: [u, v], subtopic: s6-che-11-group14, pages: "48", text: "Evaluate the applications and limitations of Group 14 elements and compounds in technology and industry."}
+      - {code: s6-che-11-d, kinds: [k, u, s], subtopic: s6-che-11-group17, pages: "49", text: "Examine the trends in electronegativity, boiling points, and reactivity of Group 17 elements and their compounds, relating them to their physical and chemical properties."}
+      - {code: s6-che-11-e, kinds: [u, s, v], subtopic: s6-che-11-group17, pages: "50", text: "Evaluate the impact of Group 17 elements in daily life and industry, particularly in disinfection and manufacturing, considering both advantages and environmental concerns."}
+      - {code: s6-che-11-f, kinds: [k, u, s], subtopic: s6-che-11-d-block, pages: "50", text: "Analyse the trends of the physical properties of the first series of the d-block elements (atomic radius, melting point, ionisation energy, density) across the period and compare them with s-block elements."}
+      - {code: s6-che-11-g, kinds: [k, u, s], subtopic: s6-che-11-d-block, pages: "51", text: "Evaluate the properties of transition elements, explaining concepts like variable oxidation states, complex formation, coloured ions, magnetic properties and catalytic behaviour."}
+      - {code: s6-che-11-h, kinds: [u, v], subtopic: s6-che-11-d-block, pages: "52", text: "Critique the role of transition metals in industrial processes, medicine, and biological systems, assessing both their utility and environmental or health risks."}
+    activities:
+      - Research Group 14 elements, their chlorides and oxides down the group, work exercises on trends and equations and identify lead(II) and tin(II) ions by test-tube experiments.
+      - Research the physical properties and reactions of the halogens with metals, hydrogen, alkalis and water and of their hydrides and oxoacids, and test for chloride, bromide and iodide ions.
+      - Compare the first-row transition elements with s-block elements, research their oxidation states, complexes, colours, magnetism and catalysis, name complex ions and identify common transition metal ions by test-tube experiments.
+      - Study cases and carry out projects on the uses, limits and risks of Group 14 and Group 17 elements and transition metals in industry, health and the environment.
+    assessment:
+      - Watch learners' collaboration in discussion and their practical skill in qualitative analysis and project work.
+      - Ask learners to reason through trend and redox problems and to justify their project choices.
+      - Check reports and worksheets for accuracy, coherence and creativity.
+    skills: [critical-thinking, cooperation, creativity, communication, ict]
+    values: [respect, social-responsibility]
+    issues: [environment, health]
+
+  - code: s6-che-12
+    name: Organic Chemistry III
+    term: 3
+    periods: 36
+    pages: "53–55"
+    competency: The learner analyses the chemical properties, industrial applications, and environmental impacts of amines and polymers, evaluates their social and ecological implications, and proposes innovations and sustainable solutions for addressing challenges in their use and disposal.
+    subtopics:
+      - {code: s6-che-12-amines, name: Amines}
+      - {code: s6-che-12-polymers, name: Polymers and Polymerisation}
+    outcomes:
+      - {code: s6-che-12-a, kinds: [k, u, s], subtopic: s6-che-12-amines, pages: "53", text: "Analyse the structure, nomenclature, preparation and properties of amines in relation to their functional group."}
+      - {code: s6-che-12-b, kinds: [u, s, v], subtopic: s6-che-12-amines, pages: "53", text: "Evaluate the industrial and biological significance of amines, and assess their roles in real life."}
+      - {code: s6-che-12-c, kinds: [u, s], subtopic: s6-che-12-polymers, pages: "54", text: "Synthesise information on the types of polymerisation (addition and condensation), including the mechanisms involved in forming polymers from monomers, and distinguish between natural and synthetic polymers based on their structures and properties."}
+      - {code: s6-che-12-d, kinds: [u, s, v], subtopic: s6-che-12-polymers, pages: "54", text: "Evaluate the environmental impact of polymers with emphasis on artificial polymers, proposing sustainable alternatives and analysing recycling techniques."}
+    activities:
+      - Research amines, build models of primary, secondary and tertiary amines, name them and test their reactions.
+      - Study amines in medicines and dyes and carry out a project on their everyday uses.
+      - Compare addition and condensation polymerisation from a video and the properties of the polymers each makes.
+      - Debate the pros and cons of synthetic polymers and carry out a project on recycling and sustainable alternatives.
+    assessment:
+      - Watch learners' teamwork, respect for each other, handling of apparatus and confidence in the debate.
+      - Ask learners how amines are used, how a polymer's properties follow from how it formed and how sound their alternatives to plastics are.
+      - Check reports and projects for accuracy, coherence, feasibility and usefulness.
+    skills: [critical-thinking, cooperation, creativity, communication, ict]
+    values: [respect, social-responsibility]
+    issues: [environment, health]
+
+  - code: s6-che-13
+    name: Reaction Kinetics
+    term: 3
+    periods: 36
+    pages: "55–56"
+    competency: The learner evaluates factors influencing reaction rates, and applies the principles of reaction, mechanisms and rate laws to predict the speed of chemical reactions under various conditions.
+    subtopics:
+      - {code: s6-che-13-rate-equations, name: Rate Equations and Orders of Reaction}
+      - {code: s6-che-13-factors, name: Factors Affecting Rates of Reactions}
+    outcomes:
+      - {code: s6-che-13-a, kinds: [u, s, v], subtopic: s6-che-13-rate-equations, pages: "55", text: "Deduce rate equations from experimental data, determine the order of reactions, and explain the significance of rate constants."}
+      - {code: s6-che-13-b, kinds: [u, s, v], subtopic: s6-che-13-factors, pages: "56", text: "Evaluate how temperature, concentration, surface area, and catalysts affect reaction rates by applying collision theory to support conclusions."}
+      - {code: s6-che-13-c, kinds: [u, s, v], subtopic: s6-che-13-factors, pages: "56", text: "Evaluate the influence of factors affecting reaction rates in industrial contexts, critically analysing how optimising reaction rates benefits production processes."}
+    activities:
+      - Research rate, rate law, molecularity and mechanism, and find orders, rate constants and half-lives from tables and graphs of kinetic data.
+      - Design experiments on the iodination of propanone and the decomposition of hydrogen peroxide to find their orders.
+      - Link temperature, concentration, surface area and catalysts to collision theory and find the activation energy of the ethanedioate–manganate(VII) reaction by experiment.
+      - Role-play industry chemists who use rate studies to speed up production in real cases.
+    assessment:
+      - Watch learners' co-operation, respect for each other's views and handling of apparatus.
+      - Ask learners how they read kinetic data and how rate factors can be used in real life.
+      - Check reports and case analyses for accuracy, coherence and sound use of the concepts.
+    skills: [critical-thinking, cooperation, communication, mathematics]
+    values: [respect, hard-work]
+    issues: [socio-economic]
