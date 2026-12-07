@@ -103,6 +103,9 @@ Primary follows Lower Secondary at primary level.
 | NR13 | General Paper, 2025 syllabus | The file has almost no text layer (7,519 characters for 38 pages). | It is read with on-device OCR, as the nine files in section 2 were, before its import. |
 | NR14 | Advanced Secondary assessment guidelines, number of constructs | Two guidelines print another number of constructs than the Assessment Framework's Table 1 counts: Agriculture prints four objectives and four constructs (its introduction and Table 1 say three), and Food and Nutrition three constructs, its third drawn from objectives 3 and 4 (Table 1 counts four). | Maple stores the constructs each guideline prints and keeps Table 1's count as printed; the guideline is the document that sets the subject's items. |
 | NR15 | Advanced Secondary assessment guidelines, performance level descriptors; Assessment Framework, Table 6 | The guidelines describe each construct's five levels in different places: Biology, Chemistry, CRE, Clothing and Textile, Literature and Principal Mathematics in a table of descriptors, Agriculture, Economics, Food and Nutrition and Subsidiary ICT in their grading rubrics. Chemistry's table puts stoichiometry with kinetics (AO3) and electrochemistry with equilibria (AO4), where its linkage table groups them the other way; Clothing and Textile describes constructs 2 and 3 only, construct 3 twice (in general and for a sample item); Food and Nutrition describes nutritional disorders and meal management apart, both within its third construct. Table 6 prints its ranges to one decimal place, leaving gaps such as 4.5 to 4.6. | Maple writes each construct's five descriptors in its own words from the guideline's table or rubrics, with their pages, keyed by assessment objective; uses Clothing and Textile's general descriptors for construct 3 and shows construct 1's level without a descriptor; and joins Food and Nutrition's two into one. The average weight is rounded to one decimal place, half up, before Table 6 is read, so 3.33 is a C as p. 18 reads it, and 4.55 an A. |
+| NR16 | Textbook Specification, pp. 3 and 6 | Content coverage asks for chapter text in size 12; page layout asks for size 11 in Cambria. | Maple's book PDFs set body text in Cambria 11 (the page layout rule, the more specific one), and the design and layout review checks a page reads at the reader's 100% zoom on a phone. |
+| NR17 | Textbook Specification, scope | The specification and the prototypes are for the Lower Secondary Curriculum (S1–S4). No specification for Advanced Secondary or Primary books is held. | S1–S4 books follow it as NCDC's. S5–S6 and P4–P7 books follow the same structure as Maple's own rule and say so. |
+| NR18 | Textbook Specification, evaluation scoring, pp. 10–11 | Learning time scores 10 if it is reflected and 0 if "greatly less than 70%", with nothing between; generic skills carries a stray "(greatly less than 70 %?)". | Maple scores time 10 when a chapter's share of the book's pages is at least 70% of its share of the year's periods, else 0, and generic skills 5 or 0. |
 
 ## 5. Phases
 
@@ -115,7 +118,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | Built: all twelve, Biology, Chemistry, Physics, General Science, History and Political Education, ICT, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic, Physical Education and Agriculture, with the topics a school chooses held as NR10 sets out |
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Built: N4a the score grid, N4b Project Work standards and N4c Maple's own items; all 368 Lower Secondary Activities of Integration carry a grid and all 96 projects a driving question and a presenting milestone (section 10) |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Built: planned in section 11; N5a built, all ten syllabuses imported (Biology, Chemistry, Agriculture, Food and Nutrition, Clothing and Textiles, Economics, CRE, Entrepreneurship Education, Geography and General Paper); N5b built, constructs stored, topics linked and both shown on the Curriculum page, the topic page, schemes of work and Coverage; N5c built, an S5–S6 Activity of Integration scored on bases of assessment for the construct it assesses in the builder, Marking and the learner's page; N5d built, each construct's level, weight and descriptor and the A–E subject grade on the learner's Progress page, the report card and the class's marks; N5e built, Maple's own 119 items on bases of assessment, one for every topic of all ten subjects; Entrepreneurship Education's, Geography's and General Paper's count towards no construct until their guidelines are held |
-| N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned |
+| N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned in section 12: N6a the book plan, N6b chapter structure, N6c the staged review and N6d books in use; N6a next |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
 | N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned |
 
@@ -628,3 +631,151 @@ bases of assessment, N5d gives the construct levels and the subject grade, and N
 - A bases grid needs two to eight bases with all four descriptions; marking needs every basis scored 1 to 4.
 - The levels for five and six bases reproduce Tables 3 and 4; the grade for weights 3, 2 and 5 is C (p. 18).
 - No screen shows a school score, level or grade as a UNEB result.
+
+## 12. N6: what this change builds
+
+N6 sets how Maple's own learner's books and teacher's guides are planned, written, checked and used, from NCDC's
+Textbook Specification, the S1 prototypes and teacher's guides, and NCDC's Material Development Process. Maple writes
+its own books (rule 3): the prototypes show the structure and never become a resource. Nothing here generates book
+content; teachers and Maple's writers write it, and reviewers approve it. It comes in four parts, each shipped on its
+own: N6a plans each book from the curriculum, N6b sets a chapter's parts for the learner's book and the teacher's
+guide, N6c reviews a book in NCDC's stages, and N6d puts approved books to work on the pages that already use the
+library.
+
+### What the documents set
+
+- **The learner's book** (Specification pp. 3–7): one book per class and subject, its chapters the syllabus's topics
+  in the programme planner's order, headings from the subtopics, and each chapter's length and time in line with its
+  periods. A chapter opens with its key words, competency and learning outcomes, then an introduction that makes the
+  learner think about the chapter (a question, statement, picture or short activity, pp. 24 and 34). Activities run
+  through the text rather than after it, from individual to group work, on stimulus material (cases, pictures,
+  tables, stories, research) and for learners of every ability; exercises learners can mark themselves; at least one
+  Activity of Integration as the chapter's last activity, on a problem situation that uses what the chapter taught;
+  and a summary tied to the opening outcomes. The book ends with a glossary of no more than three pages, an index,
+  references and any appendices (p. 6), and opens with a cover, title page, contents, preface, acknowledgements,
+  blurb, class and purpose (pp. 6–7). Language is plain British English for learners of average ability across the
+  country; examples, names, pictures and statistics are Ugandan and original (p. 4).
+- **Pictures and sensitivity** (pp. 5–6, 24): full colour, relevant, captioned and numbered, Ugandan, gender
+  sensitive and inclusive, each one something the learner is asked to work with; cultures, religions and minorities
+  treated fairly; decent dress, no pictures that point towards alcohol; women and men shown as equals at work and at
+  home.
+- **Assessment in the book** (p. 5): checks during and at the end of each chapter, self-assessment, questions at the
+  levels of knowledge, comprehension and application, practical work, projects and tasks at home or in the local
+  area, ending on the Activity of Integration.
+- **The teacher's guide** (pp. 7–8, 14): for each chapter, a background on what it is about and why it matters at
+  this class, the learning outcomes as the syllabus prints them, points to prepare before the lesson, the new terms
+  (for learners to explain in their own words), methods, materials, time, the procedure step by step in the learner's
+  book's order, how to assess (mainly formative), follow-up work and references; with help for large classes and for
+  high and low achievers, and the answers to the learner's book's exercises.
+- **Extents** (Appendix A, pp. 15–20): the specification sizes each book in pages from the planner's learning time,
+  for example 192 pages for S1 Biology, Chemistry, Physics, Agriculture and General Science, and 224 for every
+  Geography book.
+- **Evaluation** (pp. 9–13): a specimen chapter is scored out of 100, 40 for conformity to the syllabus (every
+  outcome present, time and sequence, organisation, generic skills, values) and 60 for content and presentation
+  (design, illustration, accuracy, language, gender balance, practice material, self-marked exercises, problem
+  solving, revision, assessment, preparation for examinations).
+- **The prototypes** (S1 Agriculture, Biology, CRE, Geography, General Science, Nutrition and Food Technology,
+  Technology and Design) follow this pattern: *Key Words* and *By the end of this chapter, you should be able to*
+  beside each other on the chapter's first page, an *Introduction*, numbered activities (*Activity 1.1*, *1.2*, …)
+  and exercises, then *Activity of Integration* and *Chapter Summary* (Biology S1 pp. 1–10). The Biology teacher's
+  guide opens each chapter with a *Chapter Overview*.
+- **NCDC's Material Development Process** (one page) takes a material through four levels, each ending in a
+  validation that can send the draft back: content development (a specialist's zero draft, the subject panel, a
+  first draft, the head of department); low-level quality assurance (a deputy director, quality assurance, a second
+  draft); high-level quality assurance (top management and the governance council committee, a third draft, quality
+  assurance again); and design and layout (illustration, design and layout with the specialist, validated, then
+  camera ready). Each level is checked by someone other than the writer and the level before.
+
+### What Maple has
+
+- The library already keeps books (`textbook`) and teacher's guides (`teacher_guide`), places an item on a class,
+  subject, topic and outcomes, and reviews it once before it is labelled approved (CBC 6c). Phase 3's alignment
+  review can map a chapter of a book to a topic (`part_kind` *chapter*).
+- The coverage matrix (CBC 7a) counts *books* on a topic, and the content development queue (CBC 7b) turns a missing
+  one into a task for a qualified teacher, tracked through 6c's review to publication.
+- The reader opens a PDF book with its contents, notes and highlights (library-reader.md); schemes of work and lesson
+  plans (CBC 6d) link library items to a topic's lessons.
+- Gaps: a teacher's guide is shown to learners like any other item, although it carries the answers; a book is
+  reviewed in one step with the same checks as a worksheet; and nothing says what a chapter must hold.
+
+### N6a: the book plan
+
+1. **A plan per class and subject**, worked out from the catalogue when asked, as 7a's matrix is: the learner's book
+   and the teacher's guide, their chapters the class's official topics in planner order (term, periods, competency,
+   outcomes and subtopics as headings), and each chapter's share of the book from its share of the year's periods.
+   The book's length starts from Appendix A's extent for that class and subject where one is printed, else 160 pages,
+   and can be changed by a platform admin; Primary and Advanced Secondary plans say they follow Maple's rule (NR17).
+2. **Where each chapter stands**, from what the library holds: *Not started*, *Assigned* (a 7b task), *In review*
+   (the stage, N6c), *Changes requested*, *Approved*. A whole book placed on the class and subject counts for the
+   chapters its alignment review maps.
+3. **On the page that holds the work.** *Maple Command › Curriculum review › Development* gains *Books* beside the
+   gaps and tasks: a class's subjects, each with its learner's book and teacher's guide, their chapters, pages,
+   periods and status, and *Assign* on a chapter not started.
+4. **A task for a chapter.** 7b's task for a topic's *books* gains which book it is for (the learner's book or the
+   teacher's guide), and its brief carries the chapter's plan: topic, competency, outcomes, subtopics, periods and the
+   parts N6b requires. Only one open task waits on a chapter of a book.
+5. **Checks:** the plan's chapters are the class's topics in planner order; shares add up to the book; a teacher's
+   guide task is never answered with a learner's item and the other way round.
+
+### N6b: chapter structure
+
+1. **A learner's book chapter** is submitted with its parts confirmed by its author: key words; competency and
+   learning outcomes on its first page; an introduction; activities in the text, numbered by chapter; at least five
+   exercises a learner can mark (p. 12); self-assessment; practical, project or home work where the topic calls for
+   it; the Activity of Integration as its last activity (for S1–S4 Maple's own item from N4c, for S5–S6 from N5e,
+   for P4–P7 Maple's primary item, or one written for the chapter on the same format); and a summary tied to the
+   outcomes. A whole book adds its front matter, a glossary of at most three pages, an index and references.
+2. **A teacher's guide chapter** confirms: background; the learning outcomes as the syllabus prints them; points to
+   prepare; new terms; methods; materials; time; the procedure in the learner's book's order; assessment; follow-up;
+   references; help for large classes and for high and low achievers; and the answers to the chapter's exercises. A
+   teacher's guide names the learner's book it goes with.
+3. **Teacher's guides are for staff.** The library, the reader, the subject library and search stop offering a
+   `teacher_guide` to learners and parents; teachers, school leaders and admins see it beside its learner's book.
+4. **Migration** (number taken at build time): the parts an author confirmed on an item, and a teacher's guide's
+   learner's book.
+5. **Checks:** a chapter cannot be submitted with a part unconfirmed; a learner never receives a teacher's guide
+   through any list, search or link.
+
+### N6c: the staged review
+
+1. **Books follow NCDC's levels.** A learner's book or teacher's guide for all of Maple, and a chapter of one, is
+   reviewed in four stages instead of 6c's one: *Subject review* (structure and conformity to the syllabus), *Quality
+   assurance* (accuracy, language, assessment and the specimen score), *Design and layout* (pictures, layout,
+   sensitivity and accessibility), then *Final approval*, after which it reads *Academically approved* and is
+   published. Any stage can send it back to its author with a note, and it starts again at the stage that returned
+   it. Each stage is decided by a reviewer who is neither the author nor the reviewer of an earlier stage, so a
+   book needs at least two reviewers besides its author; Maple's platform admins and the academic reviewers 6c
+   already allows can review. School-private books keep 6c's one review.
+2. **The checks of each stage** are written in Maple's words from pp. 3–13: subject review checks every outcome is
+   present, chapters follow the planner, time fits, content is organised as the syllabus is, generic skills and
+   values are developed; quality assurance checks facts, British English at the level of an average learner,
+   instructions every region reads the same way, assessment at three levels, self-marked exercises, problem solving,
+   revision and the Activity of Integration; design and layout checks pictures (relevant, captioned, numbered,
+   Ugandan, gender sensitive, used by the learner), page balance, sensitivity, readability at the reader's zoom
+   (NR16) and accessibility (contrast, alternative text, a reading order the reader can speak).
+3. **The specimen score.** Quality assurance scores a chapter out of 100 on Maple's restatement of the evaluation
+   criteria (40 conformity, 60 content and presentation, NR18). The score is kept with the review and shown to the
+   author and reviewers; final approval needs every check of every stage, and the score is advice, not a gate.
+4. **On the pages that hold the work.** *Academic Review* shows a book's stage, the earlier stages' decisions and
+   notes, that stage's checklist and, at quality assurance, the score sheet; *Your Submissions* shows the author
+   where their book stands and what was asked.
+5. **Migration:** a review's stage and score; earlier 6c reviews read as final approval.
+6. **Checks:** a book cannot skip a stage; nobody decides two stages of one book; editing an approved book takes the
+   label away and sends it back to subject review; a returned book restarts at the stage that returned it.
+
+### N6d: books in use
+
+1. **The topic.** The learner's topic workspace (CBC 4) and the subject library open the approved chapter for the
+   topic in the reader, at its first page.
+2. **The teacher.** The teacher's guide chapter is offered beside the topic's lessons in schemes of work and lesson
+   plans (CBC 6d), and in the reader's *Related Resources* for staff only.
+3. **Coverage.** The coverage matrix counts an approved chapter as *books* for its topic and outcomes; a teacher's
+   guide stays out of the learner's counts.
+4. **Checks:** a learner reaches the chapter for each topic that has one and never the guide; a teacher reaches both.
+
+### Checks
+
+- Every Lower Secondary book plan matches its class's planner: topics, order, terms and periods.
+- No prototype, teacher's guide or specification text is stored or shown as a resource; the plan cites pages.
+- A book reads *Academically approved* only after all four stages, decided by people other than its author.
+- No screen shows a teacher's guide to a learner or parent.
