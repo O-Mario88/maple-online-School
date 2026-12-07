@@ -14,6 +14,7 @@ export type ContentQueueSubject = ContentQueue['subjects'][number];
 export type ContentGap = components['schemas']['ContentGap'];
 export type ContentTask = components['schemas']['ContentTask'];
 export type ContentTaskKind = components['schemas']['ContentTaskKind'];
+export type TaskBook = components['schemas']['TaskBook'];
 export type ContentTaskStage = components['schemas']['ContentTaskStage'];
 export type ContentTaskInput = components['schemas']['ContentTaskInput'];
 export type ContentTaskItem = components['schemas']['ContentTaskItem'];
@@ -116,9 +117,15 @@ export function gapDetail(gap: ContentGap): string {
   return parts.join(' · ');
 }
 
-/** A task's title: its kind and topic. */
-export function taskTitle(task: Pick<ContentTask, 'kind' | 'topic'>): string {
-  return `${KIND_LABELS[task.kind]} · ${task.topic.name}`;
+/** What a chapter task of each book is called. */
+const BOOK_CHAPTER_LABELS: Record<Exclude<TaskBook, ''>, string> = {
+  learners_book: 'Learner’s book chapter',
+  teachers_guide: 'Teacher’s guide chapter',
+};
+
+/** A task's title: its kind, or the book it asks a chapter of, and its topic. */
+export function taskTitle(task: Pick<ContentTask, 'kind' | 'topic'> & { book?: TaskBook }): string {
+  return `${task.book ? BOOK_CHAPTER_LABELS[task.book] : KIND_LABELS[task.kind]} · ${task.topic.name}`;
 }
 
 /** A task's line for whoever assigned it. */
@@ -173,13 +180,17 @@ const KIND_TYPES: Record<ContentTaskKind, readonly string[]> = {
   assessments: ['mock_exam'],
 };
 
-/** The library type a task starts with. */
-export function starterType(kind: ContentTaskKind): string {
-  return KIND_TYPES[kind][0];
+/** The library type that holds each book's chapters (they match the server's book types). */
+const BOOK_TYPES: Record<Exclude<TaskBook, ''>, string> = { learners_book: 'textbook', teachers_guide: 'teacher_guide' };
+
+/** The library type a task starts with: its book's own, or its kind's first. */
+export function starterType(kind: ContentTaskKind, book: TaskBook = ''): string {
+  return book ? BOOK_TYPES[book] : KIND_TYPES[kind][0];
 }
 
-export function fitsKind(kind: ContentTaskKind, contentType: string): boolean {
-  return KIND_TYPES[kind].includes(contentType);
+/** Whether a library type answers a task: its book's own type for a chapter, else any of its kind's. */
+export function fitsKind(kind: ContentTaskKind, contentType: string, book: TaskBook = ''): boolean {
+  return book ? BOOK_TYPES[book] === contentType : KIND_TYPES[kind].includes(contentType);
 }
 
 /** Today as YYYY-MM-DD, in the device's day. */

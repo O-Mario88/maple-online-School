@@ -7440,6 +7440,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/book-plans/classes/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's book plans (platform admins)
+         * @description Each subject's learner's book and teacher's guide for the class, with its length, where the length comes from and how many of its chapters are approved or being written (docs/curriculum-ncdc.md, N6a). Lower Secondary books follow NCDC's Textbook Specification; other levels follow Maple's own rule (NR17).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's books */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookPlanSummary"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A subject's book plan (platform admins)
+         * @description A chapter per topic in planner order, with its term, periods, competency, subtopics and outcomes, its pages in each book by its share of the subject's periods, and where it stands from the library and from tasks.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    class: number;
+                    subject: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subject's books and chapters */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookPlan"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/pages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a book's length (platform admins)
+         * @description From 16 to 800 pages; 0 goes back to the specification's length, or Maple's default of 160.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    class: number;
+                    subject: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookPagesInput"];
+                };
+            };
+            responses: {
+                /** @description The subject's plan with the new length */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookPlan"];
+                    };
+                };
+                /** @description Not a book */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/content-tasks/teachers/": {
         parameters: {
             query?: never;
@@ -18211,6 +18356,7 @@ export interface components {
             subject: components["schemas"]["CoverageRef"];
             topic: components["schemas"]["CoverageRef"];
             kind: components["schemas"]["ContentTaskKind"];
+            book: components["schemas"]["TaskBook"];
             outcomes: components["schemas"]["ContentOutcome"][];
             brief: string;
             /** Format: date */
@@ -18257,12 +18403,92 @@ export interface components {
             /** Format: int64 */
             topic_id: number;
             kind: components["schemas"]["ContentTaskKind"];
+            book?: components["schemas"]["TaskBook"];
             outcome_ids: number[];
             brief: string;
             /** Format: date */
             due_on?: string;
             /** Format: int64 */
             assignee_id: number;
+        };
+        /**
+         * @description The book a books task asks a chapter of; empty for a task on the coverage matrix's gap
+         * @enum {string}
+         */
+        TaskBook: "" | "learners_book" | "teachers_guide";
+        /** @enum {string} */
+        BookKind: "learners_book" | "teachers_guide";
+        /** @enum {string} */
+        BookPagesFrom: "specification" | "default" | "set";
+        /** @enum {string} */
+        BookChapterStatus: "not_started" | "assigned" | "draft" | "in_review" | "changes_requested" | "needs_update" | "approved";
+        BookPlanSummary: {
+            class: components["schemas"]["CoverageRef"];
+            curriculum: components["schemas"]["CoverageCurriculum"];
+            /** @enum {string} */
+            rule: "specification" | "maple";
+            subjects: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                books: {
+                    book: components["schemas"]["BookKind"];
+                    pages: number;
+                    pages_from: components["schemas"]["BookPagesFrom"];
+                    chapters: number;
+                    approved: number;
+                    in_progress: number;
+                }[];
+            }[];
+        };
+        BookPlan: {
+            class: components["schemas"]["CoverageRef"];
+            subject: components["schemas"]["CoverageRef"];
+            curriculum: components["schemas"]["CoverageCurriculum"];
+            /** @enum {string} */
+            rule: "specification" | "maple";
+            periods: number;
+            books: {
+                book: components["schemas"]["BookKind"];
+                pages: number;
+                pages_from: components["schemas"]["BookPagesFrom"];
+            }[];
+            chapters: components["schemas"]["BookChapter"][];
+        };
+        BookChapter: {
+            number: number;
+            topic: components["schemas"]["CoverageRef"];
+            code: string;
+            term: number | null;
+            periods: number | null;
+            competency: string;
+            subtopics: string[];
+            outcomes: components["schemas"]["ContentOutcome"][];
+            books: {
+                book: components["schemas"]["BookKind"];
+                pages: number;
+                status: components["schemas"]["BookChapterStatus"];
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    title: string;
+                    content_type: string;
+                    status: string;
+                }[];
+                task: {
+                    /** Format: int64 */
+                    id: number;
+                    stage: components["schemas"]["ContentTaskStage"];
+                    assignee: components["schemas"]["ContentPerson"];
+                    /** Format: date */
+                    due_on: string | null;
+                } | null;
+            }[];
+        };
+        BookPagesInput: {
+            book: components["schemas"]["BookKind"];
+            /** @description 16 to 800, or 0 to go back to the specification's or Maple's default */
+            pages: number;
         };
         ContentAnswerInput: {
             /** Format: uuid */

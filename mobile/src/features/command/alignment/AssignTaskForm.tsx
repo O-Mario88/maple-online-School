@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { Body, Chip, ChipRow, ErrorText, Field, Loading, Section } from '@/components/ui';
 import { SheetButton } from '@/components/ui/Sheet';
+import { BOOK_LABELS, type BookKind } from '@/lib/curriculum/books';
 import { MAX_BRIEF, levelsLabel, taskProblem, todayISO, type ContentGap, type ContentTaskKind } from '@/lib/curriculum/content';
 import { useAssignTask, useQualifiedTeachers } from '@/lib/curriculum/content-queries';
 import { KIND_LABELS } from '@/lib/curriculum/coverage';
@@ -16,15 +17,19 @@ interface AssignTaskFormProps {
   subjectId: number;
   subjectName: string;
   gap: ContentGap;
+  /** Set when the task asks a chapter of one of the subject's books (N6a). */
+  book?: BookKind;
+  /** The chapter plan the brief starts from. */
+  starterBrief?: string;
   onDone: () => void;
 }
 
-export function AssignTaskForm({ classId, subjectId, subjectName, gap, onDone }: AssignTaskFormProps) {
+export function AssignTaskForm({ classId, subjectId, subjectName, gap, book, starterBrief = '', onDone }: AssignTaskFormProps) {
   const teachers = useQualifiedTeachers(classId, subjectId);
   const assign = useAssignTask();
   const [teacher, setTeacher] = useState<number | null>(null);
   const [outcomes, setOutcomes] = useState<number[]>(gap.outcomes.map((o) => o.id));
-  const [brief, setBrief] = useState('');
+  const [brief, setBrief] = useState(starterBrief);
   const [due, setDue] = useState('');
   const problem = taskProblem({ teacher, outcomes, brief, due, gapHasOutcomes: gap.outcomes.length > 0, today: todayISO() });
   const toggle = (id: number) => setOutcomes((now) => (now.includes(id) ? now.filter((o) => o !== id) : [...now, id]));
@@ -37,6 +42,7 @@ export function AssignTaskForm({ classId, subjectId, subjectName, gap, onDone }:
         subject_id: subjectId,
         topic_id: gap.topic_id,
         kind: gap.kind as ContentTaskKind,
+        ...(book ? { book } : {}),
         outcome_ids: outcomes,
         brief: brief.trim(),
         ...(due.trim() ? { due_on: due.trim() } : {}),
@@ -47,7 +53,11 @@ export function AssignTaskForm({ classId, subjectId, subjectName, gap, onDone }:
   return (
     <Section
       title="Assign to a Teacher"
-      description={`Ask a teacher Maple approved to teach ${subjectName} for ${KIND_LABELS[gap.kind].toLowerCase()} on ${gap.topic_name}. What they send waits for Maple’s academic review; nothing is published to fill a gap without it.`}
+      description={
+        book
+          ? `Ask a teacher Maple approved to teach ${subjectName} to write the ${BOOK_LABELS[book]} chapter on ${gap.topic_name}. What they send waits for Maple’s academic review before it joins the book.`
+          : `Ask a teacher Maple approved to teach ${subjectName} for ${KIND_LABELS[gap.kind].toLowerCase()} on ${gap.topic_name}. What they send waits for Maple’s academic review; nothing is published to fill a gap without it.`
+      }
     >
       {teachers.isPending ? <Loading label="Finding teachers" /> : null}
       <ErrorText message={teachers.error?.message} />

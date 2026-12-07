@@ -32,7 +32,7 @@ const (
 type contentHandler struct{ store *contentStore }
 
 func newContentHandler(pool *pgxpool.Pool) *contentHandler {
-	return &contentHandler{store: &contentStore{pool: pool, coverage: &coverageStore{pool: pool}}}
+	return &contentHandler{store: &contentStore{pool: pool, coverage: &coverageStore{pool: pool}, books: &bookPlanStore{pool: pool}}}
 }
 
 func (h *contentHandler) mount(r chi.Router) {
@@ -45,6 +45,9 @@ func (h *contentHandler) mount(r chi.Router) {
 		r.Get("/api/v1/curriculum/content-tasks/teachers/", h.teachers)
 		r.Post("/api/v1/curriculum/content-tasks/", h.create)
 		r.Post("/api/v1/curriculum/content-tasks/{id}/cancel/", h.cancel)
+		r.Get("/api/v1/curriculum/book-plans/classes/{class}/", h.bookPlans)
+		r.Get("/api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/", h.bookPlan)
+		r.Put("/api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/pages/", h.setBookPages)
 	})
 }
 
@@ -112,6 +115,7 @@ type ContentTaskInput struct {
 	SubjectID    int64   `json:"subject_id"`
 	TopicID      int64   `json:"topic_id"`
 	Kind         string  `json:"kind"`
+	Book         string  `json:"book"`
 	OutcomeIDs   []int64 `json:"outcome_ids"`
 	Brief        string  `json:"brief"`
 	DueOn        string  `json:"due_on"`
@@ -129,6 +133,8 @@ func checkTask(in ContentTaskInput, today time.Time) (ContentTaskInput, *time.Ti
 		return in, nil, errBadContent{"Choose one of the kinds of resource the matrix shows."}
 	case !slices.Contains(teacherKinds, in.Kind):
 		return in, nil, errBadContent{"Teachers are asked for books, notes, recorded lessons, assignments and assessment resources; Maple's admins write exercises and activities, and past-paper questions come from UNEB papers."}
+	case in.Book != "" && (in.Kind != "books" || !slices.Contains(bookKinds, in.Book)):
+		return in, nil, errBadContent{"Ask for a chapter of the learner's book or the teacher's guide, as a books task."}
 	case n < minBrief || n > maxBrief:
 		return in, nil, errBadContent{"Say in 10 to 1,000 characters what the teacher should write."}
 	}
@@ -290,6 +296,7 @@ type ContentTask struct {
 	Subject        CoverageRef       `json:"subject"`
 	Topic          CoverageRef       `json:"topic"`
 	Kind           string            `json:"kind"`
+	Book           string            `json:"book"`
 	Outcomes       []ContentOutcome  `json:"outcomes"`
 	Brief          string            `json:"brief"`
 	DueOn          *string           `json:"due_on"`

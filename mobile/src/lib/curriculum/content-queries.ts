@@ -9,6 +9,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
+import type { BookKind, BookPlan, BookPlanSummary } from './books';
 import type { ContentQueue, ContentTask, ContentTaskInput, ContentTeacher } from './content';
 
 type ApiError = components['schemas']['Error'] | undefined;
@@ -107,5 +108,49 @@ export function useAnswerTask() {
       return data;
     },
     onSuccess: settle,
+  });
+}
+
+/** A class's books, subject by subject (platform admins, docs/curriculum-ncdc.md N6a). */
+export function useBookPlans(classId: number | null, enabled = true) {
+  return useQuery({
+    queryKey: [...CONTENT_KEY, 'books', classId],
+    enabled: enabled && classId !== null,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<BookPlanSummary> => {
+      const { data, error } = await api.GET('/api/v1/curriculum/book-plans/classes/{class}/', { params: { path: { class: classId ?? 0 } } });
+      if (error || !data) fail(error, 'Could not load the book plans.');
+      return data;
+    },
+  });
+}
+
+/** A subject's two books and their chapters (platform admins). */
+export function useBookPlan(classId: number, subjectId: number) {
+  return useQuery({
+    queryKey: [...CONTENT_KEY, 'books', classId, subjectId],
+    queryFn: async (): Promise<BookPlan> => {
+      const { data, error } = await api.GET('/api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/', {
+        params: { path: { class: classId, subject: subjectId } },
+      });
+      if (error || !data) fail(error, 'Could not load the book plan.');
+      return data;
+    },
+  });
+}
+
+/** Setting a book's length, or 0 to go back to the specification's or Maple's default (platform admins). */
+export function useSetBookPages(classId: number, subjectId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ book, pages }: { book: BookKind; pages: number }): Promise<BookPlan> => {
+      const { data, error } = await api.PUT('/api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/pages/', {
+        params: { path: { class: classId, subject: subjectId } },
+        body: { book, pages },
+      });
+      if (error || !data) fail(error, 'Could not set the book’s length.');
+      return data;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: [...CONTENT_KEY, 'books', classId] }),
   });
 }

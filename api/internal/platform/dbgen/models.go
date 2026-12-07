@@ -246,6 +246,15 @@ type AttendanceLessonattendance struct {
 	StudentID        int64
 }
 
+type BookPlanExtent struct {
+	ClassLevelID int64
+	SubjectID    int64
+	Book         string
+	Pages        int16
+	SetBy        pgtype.Int8
+	SetAt        pgtype.Timestamptz
+}
+
 type Bootcamp struct {
 	ID          int64
 	Slug        string
@@ -409,6 +418,7 @@ type ContentTask struct {
 	ClosedAt            pgtype.Timestamptz
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
+	Book                string
 }
 
 type ContentTaskOutcome struct {

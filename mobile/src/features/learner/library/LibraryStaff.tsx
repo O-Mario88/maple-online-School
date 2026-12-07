@@ -24,6 +24,8 @@ const TYPES: readonly { value: string; label: string }[] = [
   { value: 'textbook', label: 'Textbook' },
   { value: 'worksheet', label: 'Worksheet' },
 ];
+// A teacher's guide carries the answers, so it is offered only for a guide chapter Maple asked for (N6a).
+const GUIDE_TYPE = { value: 'teacher_guide', label: 'Teacher guide' };
 const MAX_SHARE_CHOICES = 8;
 
 type Where = Destination;
@@ -54,7 +56,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
   const revise = useReviseItem();
   const [title, setTitle] = useState(editing?.title ?? '');
   const [link, setLink] = useState(editing?.external_url ?? '');
-  const [type, setType] = useState(editing?.content_type ?? (task ? starterType(task.kind) : 'notes'));
+  const [type, setType] = useState(editing?.content_type ?? (task ? starterType(task.kind, task.book) : 'notes'));
   const [where, setWhere] = useState<Where>(editing ? whereOf(editing) : task ? { scope: 'global' } : choices[0] ? { scope: 'institution', school: choices[0].id } : { scope: 'private' });
   const [placement, setPlacement] = useState<Placement>(editing ? placementOf(editing) : task ? taskPlacement(task) : emptyPlacement());
   const [problem, setProblem] = useState<string | null>(null);
@@ -107,7 +109,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       )}
       <FormLabel>Type</FormLabel>
       <Choices>
-        {TYPES.map((t) => (
+        {(task?.book === 'teachers_guide' || editing?.content_type === GUIDE_TYPE.value ? [...TYPES, GUIDE_TYPE] : TYPES).map((t) => (
           <Choice key={t.value} label={t.label} on={type === t.value} onPress={() => setType(t.value)} />
         ))}
       </Choices>

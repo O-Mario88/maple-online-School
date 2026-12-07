@@ -21,6 +21,7 @@ const contentNoteKind = "content_task"
 type contentStore struct {
 	pool     *pgxpool.Pool
 	coverage *coverageStore
+	books    *bookPlanStore
 }
 
 // queue is a class's gaps by subject, from the coverage matrix, each with the task working on it.
@@ -43,6 +44,9 @@ func (s *contentStore) queue(ctx context.Context, class int64) (*ContentQueue, e
 	}
 	working := map[gapRef]*ContentTaskBrief{}
 	for _, t := range rows {
+		if t.Book == bookGuide {
+			continue // a teacher's guide chapter fills no gap in the matrix
+		}
 		ref := gapRef{t.TopicID, t.Kind}
 		if stage := stageOf(t); active(stage) && working[ref] == nil {
 			working[ref] = &ContentTaskBrief{ID: t.ID, Stage: stage, Assignee: ContentPerson{ID: t.AssigneeID, Name: t.AssigneeName}, DueOn: dateOf(t.DueOn)}
@@ -107,7 +111,7 @@ func (s *contentStore) read(ctx context.Context, q *dbgen.Queries, p dbgen.Conte
 
 func taskOf(r dbgen.ContentTasksRow) ContentTask {
 	t := ContentTask{ID: r.ID, Class: CoverageRef{ID: r.ClassLevelID, Name: r.ClassName}, Subject: CoverageRef{ID: r.SubjectID, Name: r.SubjectName},
-		Topic: CoverageRef{ID: r.TopicID, Name: r.TopicName}, Kind: r.Kind, Outcomes: []ContentOutcome{}, Brief: r.Brief, DueOn: dateOf(r.DueOn),
+		Topic: CoverageRef{ID: r.TopicID, Name: r.TopicName}, Kind: r.Kind, Book: r.Book, Outcomes: []ContentOutcome{}, Brief: r.Brief, DueOn: dateOf(r.DueOn),
 		Assignee: ContentPerson{ID: r.AssigneeID, Name: r.AssigneeName}, AssignedByName: r.AssignedByName, CreatedAt: r.CreatedAt.Time,
 		Stage: stageOf(r), ClosingReason: r.ClosingReason, ClosedByName: r.ClosedByName, Candidates: []ContentTaskItem{}}
 	if r.ClosedAt.Valid {
@@ -138,7 +142,7 @@ func (s *contentStore) candidates(ctx context.Context, q *dbgen.Queries, r dbgen
 	}
 	out := []ContentTaskItem{}
 	for _, i := range rows {
-		if coverageKind(i.ContentType) == r.Kind {
+		if fitsTask(r.Kind, r.Book, i.ContentType) {
 			out = append(out, ContentTaskItem{ID: i.ID, Title: i.Title, ContentType: i.ContentType, PublicationStatus: i.PublicationStatus})
 		}
 	}
@@ -177,12 +181,16 @@ func (s *contentStore) create(ctx context.Context, in ContentTaskInput, due *tim
 		if err := q.LockTopicForTasks(ctx, in.TopicID); err != nil {
 			return fmt.Errorf("lock the topic: %w", err)
 		}
-		version, err := s.checkGap(ctx, q, in)
+		check := s.checkGap
+		if in.Book != "" {
+			check = s.checkChapter
+		}
+		version, err := check(ctx, q, in)
 		if err != nil {
 			return err
 		}
 		p := dbgen.CreateContentTaskParams{ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TopicID: in.TopicID, CurriculumVersionID: version,
-			Kind: in.Kind, Brief: in.Brief, AssigneeID: in.AssigneeID, AssignedBy: pgtype.Int8{Int64: admin, Valid: true}}
+			Kind: in.Kind, Book: in.Book, Brief: in.Brief, AssigneeID: in.AssigneeID, AssignedBy: pgtype.Int8{Int64: admin, Valid: true}}
 		if due != nil {
 			p.DueOn = pgtype.Date{Time: *due, Valid: true}
 		}
@@ -261,7 +269,7 @@ func (s *contentStore) checkGap(ctx context.Context, q *dbgen.Queries, in Conten
 		return 0, fmt.Errorf("read the topic's tasks: %w", err)
 	}
 	for _, t := range tasks {
-		if t.Kind == in.Kind && active(stageOf(t)) {
+		if t.Kind == in.Kind && t.Book != bookGuide && active(stageOf(t)) {
 			return 0, errContentState{"A teacher is already working on that. Cancel their task first to ask someone else."}
 		}
 	}
@@ -314,7 +322,11 @@ func (s *contentStore) answer(ctx context.Context, id, teacher int64, item strin
 		return nil, err
 	}
 	if !slices.ContainsFunc(fits, func(c ContentTaskItem) bool { return c.ID == item }) {
-		return nil, errBadContent{fmt.Sprintf("Choose one of your items for every Maple learner on %s that is %s.", r.TopicName, kindLabels[r.Kind])}
+		what := kindLabels[r.Kind]
+		if r.Book != "" {
+			what = "a chapter of the " + bookWords[r.Book]
+		}
+		return nil, errBadContent{fmt.Sprintf("Choose one of your items for every Maple learner on %s that is %s.", r.TopicName, what)}
 	}
 	var uid pgtype.UUID
 	if err := uid.Scan(item); err != nil {
@@ -365,6 +377,9 @@ func (s *contentStore) close(ctx context.Context, id int64, user identity.User, 
 
 // taskWhat names what a task asks for, as in "notes on Cells (S1 Biology)".
 func taskWhat(r dbgen.ContentTasksRow) string {
+	if r.Book != "" {
+		return fmt.Sprintf("the %s chapter on %s (%s %s)", bookWords[r.Book], r.TopicName, r.ClassName, r.SubjectName)
+	}
 	return fmt.Sprintf("%s on %s (%s %s)", kindLabels[r.Kind], r.TopicName, r.ClassName, r.SubjectName)
 }
 

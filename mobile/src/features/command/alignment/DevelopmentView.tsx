@@ -2,12 +2,13 @@
  * Curriculum review's Development view (docs/curriculum-cbc.md, 7b; specification §58): the gaps the coverage matrix
  * finds in a class of the level, subject by subject, and the tasks that fill them. A gap a teacher can write opens a
  * sheet to assign it; one a teacher is working on opens its task. Exercises, activities and past-paper questions are
- * listed but written by Maple's admins.
+ * listed but written by Maple's admins. Its Books view plans each subject's learner's book and teacher's guide, a chapter
+ * per topic (docs/curriculum-ncdc.md, N6a).
  */
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Badge, Banner, Body, Button, Card, Chip, ChipRow, EmptyState, Loading, Row } from '@/components/ui';
+import { Badge, Banner, Body, Button, Card, Chip, ChipRow, EmptyState, Loading, Row, Segmented } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Spacing } from '@/constants/theme';
 import {
@@ -27,7 +28,15 @@ import { coverageTone, KIND_LABELS, levelClasses, STATUS_LABELS } from '@/lib/cu
 import type { Programme } from '@/lib/curriculum/programme';
 
 import { AssignTaskForm } from './AssignTaskForm';
+import { BooksView } from './BooksView';
 import { TaskSheet } from './TaskSheet';
+
+type DevelopmentMode = 'gaps' | 'books';
+
+const MODES: readonly { value: DevelopmentMode; label: string }[] = [
+  { value: 'gaps', label: 'Gaps' },
+  { value: 'books', label: 'Books' },
+];
 
 interface DevelopmentViewProps {
   programme: Programme | undefined;
@@ -40,7 +49,8 @@ export function DevelopmentView({ programme, level }: DevelopmentViewProps) {
   const classId = chosen !== null && classes.some((c) => c.id === chosen) ? chosen : (classes[0]?.id ?? null);
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [openTask, setOpenTask] = useState<number | null>(null);
-  const queue = useContentQueue(classId);
+  const [mode, setMode] = useState<DevelopmentMode>('gaps');
+  const queue = useContentQueue(mode === 'gaps' ? classId : null);
   const tasks = useContentTasks(classId, classId !== null);
 
   if (classes.length === 0) {
@@ -64,12 +74,14 @@ export function DevelopmentView({ programme, level }: DevelopmentViewProps) {
           />
         ))}
       </ChipRow>
-      {queue.isError ? <Banner tone="danger" title="Could not load the gaps" body={queue.error.message} /> : null}
-      {!data && queue.isFetching ? <Loading label="Finding the gaps" /> : null}
-      {data && classId !== null && subject ? (
+      <Segmented label="Development view" options={MODES} value={mode} onChange={setMode} />
+      {mode === 'books' && classId !== null ? <BooksView key={classId} classId={classId} onOpenTask={setOpenTask} /> : null}
+      {mode === 'gaps' && queue.isError ? <Banner tone="danger" title="Could not load the gaps" body={queue.error.message} /> : null}
+      {mode === 'gaps' && !data && queue.isFetching ? <Loading label="Finding the gaps" /> : null}
+      {mode === 'gaps' && data && classId !== null && subject ? (
         <SubjectGaps classId={classId} className={data.class.name} subject={subject} tasks={tasks.data ?? []} onBack={() => setSubjectId(null)} onOpenTask={setOpenTask} />
       ) : null}
-      {data && !subject ? (
+      {mode === 'gaps' && data && !subject ? (
         <>
           <Body muted>
             Gaps are found in {data.class.name}’s coverage against {data.curriculum.short_name}: a kind of resource missing, partly covered or needing

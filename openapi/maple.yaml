@@ -2600,7 +2600,57 @@ paths:
         "400": { description: Not a gap, a kind teachers don't write, outcomes the gap doesn't leave, an unapproved teacher, a short brief or a past date }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: A teacher is already working on that kind of the topic }
+        "409": { description: A teacher is already working on that kind of the topic, or on that chapter of the book }
+  /api/v1/curriculum/book-plans/classes/{class}/:
+    get:
+      summary: A class's book plans (platform admins)
+      description: >-
+        Each subject's learner's book and teacher's guide for the class, with its length, where the length comes from and
+        how many of its chapters are approved or being written (docs/curriculum-ncdc.md, N6a). Lower Secondary books
+        follow NCDC's Textbook Specification; other levels follow Maple's own rule (NR17).
+      parameters:
+        - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class's books
+          content: { application/json: { schema: { $ref: "#/components/schemas/BookPlanSummary" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/:
+    get:
+      summary: A subject's book plan (platform admins)
+      description: >-
+        A chapter per topic in planner order, with its term, periods, competency, subtopics and outcomes, its pages in
+        each book by its share of the subject's periods, and where it stands from the library and from tasks.
+      parameters:
+        - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: subject, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The subject's books and chapters
+          content: { application/json: { schema: { $ref: "#/components/schemas/BookPlan" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/pages/:
+    put:
+      summary: Set a book's length (platform admins)
+      description: From 16 to 800 pages; 0 goes back to the specification's length, or Maple's default of 160.
+      parameters:
+        - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: subject, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BookPagesInput" } } }
+      responses:
+        "200":
+          description: The subject's plan with the new length
+          content: { application/json: { schema: { $ref: "#/components/schemas/BookPlan" } } }
+        "400": { description: Not a book, or pages out of range }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/content-tasks/teachers/:
     get:
       summary: Teachers who may be asked (platform admins)
@@ -8496,7 +8546,7 @@ components:
         publication_status: { type: string }
     ContentTask:
       type: object
-      required: [id, class, subject, topic, kind, outcomes, brief, due_on, assignee, assigned_by_name, created_at, stage,
+      required: [id, class, subject, topic, kind, book, outcomes, brief, due_on, assignee, assigned_by_name, created_at, stage,
         closing_reason, closed_by_name, closed_at, item, review, candidates]
       properties:
         id: { type: integer, format: int64 }
@@ -8504,6 +8554,7 @@ components:
         subject: { $ref: "#/components/schemas/CoverageRef" }
         topic: { $ref: "#/components/schemas/CoverageRef" }
         kind: { $ref: "#/components/schemas/ContentTaskKind" }
+        book: { $ref: "#/components/schemas/TaskBook" }
         outcomes: { type: array, items: { $ref: "#/components/schemas/ContentOutcome" } }
         brief: { type: string }
         due_on: { type: string, format: date, nullable: true }
@@ -8554,10 +8605,116 @@ components:
         subject_id: { type: integer, format: int64 }
         topic_id: { type: integer, format: int64 }
         kind: { $ref: "#/components/schemas/ContentTaskKind" }
+        book: { $ref: "#/components/schemas/TaskBook" }
         outcome_ids: { type: array, items: { type: integer, format: int64 } }
         brief: { type: string, minLength: 10, maxLength: 1000 }
         due_on: { type: string, format: date }
         assignee_id: { type: integer, format: int64 }
+    TaskBook:
+      type: string
+      enum: ["", learners_book, teachers_guide]
+      description: "The book a books task asks a chapter of; empty for a task on the coverage matrix's gap"
+    BookKind:
+      type: string
+      enum: [learners_book, teachers_guide]
+    BookPagesFrom:
+      type: string
+      enum: [specification, default, set]
+    BookChapterStatus:
+      type: string
+      enum: [not_started, assigned, draft, in_review, changes_requested, needs_update, approved]
+    BookPlanSummary:
+      type: object
+      required: [class, curriculum, rule, subjects]
+      properties:
+        class: { $ref: "#/components/schemas/CoverageRef" }
+        curriculum: { $ref: "#/components/schemas/CoverageCurriculum" }
+        rule: { type: string, enum: [specification, maple] }
+        subjects:
+          type: array
+          items:
+            type: object
+            required: [id, name, books]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              books:
+                type: array
+                items:
+                  type: object
+                  required: [book, pages, pages_from, chapters, approved, in_progress]
+                  properties:
+                    book: { $ref: "#/components/schemas/BookKind" }
+                    pages: { type: integer }
+                    pages_from: { $ref: "#/components/schemas/BookPagesFrom" }
+                    chapters: { type: integer }
+                    approved: { type: integer }
+                    in_progress: { type: integer }
+    BookPlan:
+      type: object
+      required: [class, subject, curriculum, rule, periods, books, chapters]
+      properties:
+        class: { $ref: "#/components/schemas/CoverageRef" }
+        subject: { $ref: "#/components/schemas/CoverageRef" }
+        curriculum: { $ref: "#/components/schemas/CoverageCurriculum" }
+        rule: { type: string, enum: [specification, maple] }
+        periods: { type: integer }
+        books:
+          type: array
+          items:
+            type: object
+            required: [book, pages, pages_from]
+            properties:
+              book: { $ref: "#/components/schemas/BookKind" }
+              pages: { type: integer }
+              pages_from: { $ref: "#/components/schemas/BookPagesFrom" }
+        chapters: { type: array, items: { $ref: "#/components/schemas/BookChapter" } }
+    BookChapter:
+      type: object
+      required: [number, topic, code, term, periods, competency, subtopics, outcomes, books]
+      properties:
+        number: { type: integer }
+        topic: { $ref: "#/components/schemas/CoverageRef" }
+        code: { type: string }
+        term: { type: integer, nullable: true }
+        periods: { type: integer, nullable: true }
+        competency: { type: string }
+        subtopics: { type: array, items: { type: string } }
+        outcomes: { type: array, items: { $ref: "#/components/schemas/ContentOutcome" } }
+        books:
+          type: array
+          items:
+            type: object
+            required: [book, pages, status, items, task]
+            properties:
+              book: { $ref: "#/components/schemas/BookKind" }
+              pages: { type: integer }
+              status: { $ref: "#/components/schemas/BookChapterStatus" }
+              items:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, content_type, status]
+                  properties:
+                    id: { type: string, format: uuid }
+                    title: { type: string }
+                    content_type: { type: string }
+                    status: { type: string }
+              task:
+                type: object
+                nullable: true
+                required: [id, stage, assignee, due_on]
+                properties:
+                  id: { type: integer, format: int64 }
+                  stage: { $ref: "#/components/schemas/ContentTaskStage" }
+                  assignee: { $ref: "#/components/schemas/ContentPerson" }
+                  due_on: { type: string, format: date, nullable: true }
+    BookPagesInput:
+      type: object
+      required: [book, pages]
+      properties:
+        book: { $ref: "#/components/schemas/BookKind" }
+        pages: { type: integer, description: "16 to 800, or 0 to go back to the specification's or Maple's default" }
     ContentAnswerInput:
       type: object
       required: [item_id]

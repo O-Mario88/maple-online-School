@@ -20,7 +20,7 @@ ORDER BY full_name, u.id;
 -- Tasks, newest first: one by id, a class's, a teacher's or a topic's. Each carries its item when the item still
 -- answers it (Maple-wide and not archived), whether that item's placement is approved, and the item's latest review.
 SELECT t.id, t.class_level_id, cl.name::text AS class_name, t.subject_id, s.name::text AS subject_name,
-       t.topic_id, tp.name::text AS topic_name, t.kind, t.brief, t.due_on, t.status, t.closing_reason, t.closed_at,
+       t.topic_id, tp.name::text AS topic_name, t.kind, t.book, t.brief, t.due_on, t.status, t.closing_reason, t.closed_at,
        t.created_at, t.assignee_id, COALESCE(a.full_name, '')::text AS assignee_name, t.assigned_by,
        COALESCE(b.full_name, '')::text AS assigned_by_name, COALESCE(c.full_name, '')::text AS closed_by_name,
        COALESCE(i.id::text, '')::text AS item_id, COALESCE(i.title, '')::text AS item_title,
@@ -56,9 +56,9 @@ WHERE o.task_id = ANY(sqlc.arg(task_ids)::bigint[])
 ORDER BY o.task_id, tc.id;
 
 -- name: CreateContentTask :one
-INSERT INTO content_tasks (class_level_id, subject_id, topic_id, curriculum_version_id, kind, brief, due_on, assignee_id, assigned_by)
+INSERT INTO content_tasks (class_level_id, subject_id, topic_id, curriculum_version_id, kind, book, brief, due_on, assignee_id, assigned_by)
 VALUES (sqlc.arg(class_level_id), sqlc.arg(subject_id), sqlc.arg(topic_id), sqlc.arg(curriculum_version_id), sqlc.arg(kind),
-        sqlc.arg(brief), sqlc.narg(due_on), sqlc.arg(assignee_id), sqlc.arg(assigned_by))
+        sqlc.arg(book), sqlc.arg(brief), sqlc.narg(due_on), sqlc.arg(assignee_id), sqlc.arg(assigned_by))
 RETURNING id;
 
 -- name: AddContentTaskOutcomes :exec

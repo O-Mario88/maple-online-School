@@ -161,7 +161,7 @@ func (q *Queries) ContentTaskOutcomes(ctx context.Context, taskIds []int64) ([]C
 
 const contentTasks = `-- name: ContentTasks :many
 SELECT t.id, t.class_level_id, cl.name::text AS class_name, t.subject_id, s.name::text AS subject_name,
-       t.topic_id, tp.name::text AS topic_name, t.kind, t.brief, t.due_on, t.status, t.closing_reason, t.closed_at,
+       t.topic_id, tp.name::text AS topic_name, t.kind, t.book, t.brief, t.due_on, t.status, t.closing_reason, t.closed_at,
        t.created_at, t.assignee_id, COALESCE(a.full_name, '')::text AS assignee_name, t.assigned_by,
        COALESCE(b.full_name, '')::text AS assigned_by_name, COALESCE(c.full_name, '')::text AS closed_by_name,
        COALESCE(i.id::text, '')::text AS item_id, COALESCE(i.title, '')::text AS item_title,
@@ -206,6 +206,7 @@ type ContentTasksRow struct {
 	TopicID        int64
 	TopicName      string
 	Kind           string
+	Book           string
 	Brief          string
 	DueOn          pgtype.Date
 	Status         string
@@ -253,6 +254,7 @@ func (q *Queries) ContentTasks(ctx context.Context, arg ContentTasksParams) ([]C
 			&i.TopicID,
 			&i.TopicName,
 			&i.Kind,
+			&i.Book,
 			&i.Brief,
 			&i.DueOn,
 			&i.Status,
@@ -285,9 +287,9 @@ func (q *Queries) ContentTasks(ctx context.Context, arg ContentTasksParams) ([]C
 }
 
 const createContentTask = `-- name: CreateContentTask :one
-INSERT INTO content_tasks (class_level_id, subject_id, topic_id, curriculum_version_id, kind, brief, due_on, assignee_id, assigned_by)
+INSERT INTO content_tasks (class_level_id, subject_id, topic_id, curriculum_version_id, kind, book, brief, due_on, assignee_id, assigned_by)
 VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8, $9)
+        $6, $7, $8, $9, $10)
 RETURNING id
 `
 
@@ -297,6 +299,7 @@ type CreateContentTaskParams struct {
 	TopicID             int64
 	CurriculumVersionID int64
 	Kind                string
+	Book                string
 	Brief               string
 	DueOn               pgtype.Date
 	AssigneeID          int64
@@ -310,6 +313,7 @@ func (q *Queries) CreateContentTask(ctx context.Context, arg CreateContentTaskPa
 		arg.TopicID,
 		arg.CurriculumVersionID,
 		arg.Kind,
+		arg.Book,
 		arg.Brief,
 		arg.DueOn,
 		arg.AssigneeID,

@@ -8,6 +8,7 @@ import {
   subjectGapLine,
   taskPlacement,
   taskProblem,
+  taskTitle,
   type ContentGap,
   type ContentTask,
 } from './content';
@@ -32,6 +33,7 @@ const task = (over: Partial<ContentTask> = {}): ContentTask => ({
   subject: { id: 2, name: 'Mathematics' },
   topic: { id: 1, name: 'Number Bases' },
   kind: 'notes',
+  book: '',
   outcomes: [],
   brief: 'Notes with worked examples.',
   due_on: null,
@@ -83,6 +85,18 @@ describe('the content development queue', () => {
     expect(fitsKind('assignments', 'worksheet')).toBe(true);
     expect(fitsKind('notes', 'slides')).toBe(true);
     expect(fitsKind('notes', 'video')).toBe(false);
+  });
+
+  it('asks a chapter of a book for the book’s own library type, and names the book in its title', () => {
+    expect(starterType('books', 'learners_book')).toBe('textbook');
+    expect(starterType('books', 'teachers_guide')).toBe('teacher_guide');
+    expect(fitsKind('books', 'teacher_guide', 'teachers_guide')).toBe(true);
+    expect(fitsKind('books', 'textbook', 'teachers_guide')).toBe(false);
+    expect(fitsKind('books', 'pdf', 'learners_book')).toBe(false);
+    expect(fitsKind('books', 'pdf')).toBe(true);
+    expect(taskTitle(task({ kind: 'books', book: 'teachers_guide' }))).toBe('Teacher’s guide chapter · Number Bases');
+    expect(taskTitle(task({ kind: 'books', book: 'learners_book' }))).toBe('Learner’s book chapter · Number Bases');
+    expect(taskTitle(task())).toBe('Notes · Number Bases');
   });
 
   it('places what answers a task on its class, subject, topic and outcomes', () => {

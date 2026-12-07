@@ -118,7 +118,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | Built: all twelve, Biology, Chemistry, Physics, General Science, History and Political Education, ICT, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic, Physical Education and Agriculture, with the topics a school chooses held as NR10 sets out |
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Built: N4a the score grid, N4b Project Work standards and N4c Maple's own items; all 368 Lower Secondary Activities of Integration carry a grid and all 96 projects a driving question and a presenting milestone (section 10) |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Built: planned in section 11; N5a built, all ten syllabuses imported (Biology, Chemistry, Agriculture, Food and Nutrition, Clothing and Textiles, Economics, CRE, Entrepreneurship Education, Geography and General Paper); N5b built, constructs stored, topics linked and both shown on the Curriculum page, the topic page, schemes of work and Coverage; N5c built, an S5–S6 Activity of Integration scored on bases of assessment for the construct it assesses in the builder, Marking and the learner's page; N5d built, each construct's level, weight and descriptor and the A–E subject grade on the learner's Progress page, the report card and the class's marks; N5e built, Maple's own 119 items on bases of assessment, one for every topic of all ten subjects; Entrepreneurship Education's, Geography's and General Paper's count towards no construct until their guidelines are held |
-| N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned in section 12: N6a the book plan, N6b chapter structure, N6c the staged review and N6d books in use; N6a next |
+| N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned in section 12: N6a the book plan, N6b chapter structure, N6c the staged review and N6d books in use; N6a built, a class's books and chapters under Curriculum review's Development with chapter tasks for either book; N6b next |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
 | N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned |
 
@@ -716,6 +716,25 @@ library.
    parts N6b requires. Only one open task waits on a chapter of a book.
 5. **Checks:** the plan's chapters are the class's topics in planner order; shares add up to the book; a teacher's
    guide task is never answered with a learner's item and the other way round.
+
+- **Built:** migration 00083 keeps a length a platform admin sets for a class and subject's book
+  (`book_plan_extents`, 16 to 800 pages) and the book a *books* task asks a chapter of (`content_tasks.book`, the
+  learner's book or the teacher's guide, only on a *books* task). The plan is worked out when asked
+  (`/api/v1/curriculum/book-plans/classes/{class}/` and `…/subjects/{subject}/`, platform admins only): chapters are
+  the class's topics in planner order, and each chapter's pages are its share of the periods by largest remainder, so
+  they add up to the book (equal shares when a topic has no periods). A learner's book in Lower Secondary takes
+  Appendix A's extent for the class and subject; every other book starts at 160 pages, and an admin's length replaces
+  either until it is cleared. A chapter reads *Approved* when an approved item of the book's type (`textbook` or
+  `teacher_guide`) for all of Maple holds the topic, whether placed on it or mapped to it by the alignment review;
+  otherwise it follows the chapter's open task, then its items (*Changes requested*, *In review*, *Needs update*,
+  *Draft*), else *Not started*. *Curriculum review › Development* gains *Gaps* and *Books*: a class's subjects with
+  each book's pages, chapters and how many are approved, then a subject's book at a time with each chapter's pages,
+  term, periods and status, its plan (competency, subtopics, outcomes and the items holding it) and *Assign Chapter*,
+  whose brief starts from the chapter's plan, and *Set Length*. A chapter task is refused on an approved chapter, on
+  one a teacher is writing or one waiting in review, and on a learner's book chapter while a teacher fills the
+  topic's *books* gap (and the other way round); it is answered only with an item of its book's type, and the library
+  offers *Teacher guide* only for a guide chapter Maple asked for. A teacher's guide task fills no gap in the coverage
+  matrix. The parts N6b requires join the brief when N6b is built.
 
 ### N6b: chapter structure
 
