@@ -234,6 +234,37 @@ export const CO_CURRICULAR_TABLE: AdminTableShape = {
   ],
 };
 
+/**
+ * Guidance and counselling (docs/curriculum-ncdc.md section 14, N8c): who counsels at the school and their follow-ups
+ * due. Real builds add it for the headteacher, deputy and director of studies, who see counts and due follow-ups only,
+ * never what was said or with whom.
+ */
+export const COUNSELLING_SECTION = {
+  key: 'counselling',
+  label: 'Guidance & Counselling',
+  body: 'Who counsels, sessions held and follow-ups due',
+  icon: 'heart',
+  tone: 'blue',
+  countLabel: 'Sessions',
+} as const satisfies (typeof ACADEMICS_SECTIONS)[number];
+
+export const COUNSELLING_TAB = { label: 'Counselling', icon: 'heart' } as const satisfies (typeof ACADEMICS_TABS)[number];
+
+export const COUNSELLING_TABLE: AdminTableShape = {
+  key: 'counselling',
+  title: 'Guidance & Counselling',
+  subtitle: 'Who counsels, and their follow-ups due this week. What is said in a session stays with its counsellor.',
+  icon: 'heart',
+  tone: 'blue',
+  actions: ['Manage Counselling'],
+  columns: [
+    { label: '#', flex: 0.4 },
+    { label: 'Counsellor', flex: 2 },
+    { label: 'Counsels as', flex: 1.8 },
+    { label: 'Follow-ups due', flex: 1.2 },
+  ],
+};
+
 /** Everything the Academics design draws, from sample data (design builds) or the API (real builds). */
 export interface AcademicsPage {
   me: { name: string; role: string; avatar?: number; initial: string; notifications: number };
@@ -248,8 +279,8 @@ export interface AcademicsPage {
   tables: readonly AdminTable[];
 }
 
-/** What a real build opens for an Academics button: a form, the school's subject matrix, its co-curricular programme or the curriculum page. */
-export type AcademicsTarget = 'term' | 'grade' | 'matrix' | 'curriculum' | 'programme';
+/** What a real build opens for an Academics button: a form, the school's subject matrix, its co-curricular programme, its counselling or the curriculum page. */
+export type AcademicsTarget = 'term' | 'grade' | 'matrix' | 'curriculum' | 'programme' | 'counselling';
 
 const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'Add Term': 'term',
@@ -260,6 +291,7 @@ const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'Add Subject': 'curriculum',
   'Manage Matrix': 'matrix',
   'Manage Programme': 'programme',
+  'Manage Counselling': 'counselling',
 };
 
 /** The form an Academics button opens, or null when the API has no form for it yet (shown disabled). */

@@ -14,6 +14,9 @@ import {
   CO_CURRICULAR_SECTION,
   CO_CURRICULAR_TAB,
   CO_CURRICULAR_TABLE,
+  COUNSELLING_SECTION,
+  COUNSELLING_TAB,
+  COUNSELLING_TABLE,
   type AcademicsPage,
 } from '@/features/school/academics/academicsShape';
 import { AdminAcademicsDesk, AdminAcademicsPhone, type AcademicsActions } from '@/features/school/academics/AdminAcademicsViews';
@@ -28,6 +31,8 @@ import { useSchoolAccommodations } from '@/lib/school/accommodations-queries';
 import { academicsData, type AcademicsKey } from '@/lib/school/academics-live';
 import { programmeRows } from '@/lib/school/cocurricular';
 import { useCoProgramme } from '@/lib/school/cocurricular-queries';
+import { counsellorRows } from '@/lib/school/counselling';
+import { useCounselSummary } from '@/lib/school/counselling-queries';
 import { adminMe, countryName } from '@/lib/school/admin-me';
 import { useClasses, useClassLevels, useSchools } from '@/lib/school/queries';
 import { rosterGroups } from '@/lib/school/roster';
@@ -37,11 +42,12 @@ import { useTerms } from '@/lib/school/timetable-queries';
 
 import { AddGradeSheet, AddTermSheet } from './AcademicsForms';
 import { ArrangementsSheet } from './ArrangementsSheet';
+import { CounsellingSheet } from './CounsellingSheet';
 import { OfferingsSheet } from './OfferingsSheet';
 import { ProgrammeSheet } from './ProgrammeSheet';
 
 const LEVEL_NAMES: Readonly<Record<string, string>> = { primary: 'Primary', secondary: 'Secondary', nursery: 'Nursery' };
-type Sheet = 'term' | 'grade' | 'matrix' | 'arrangements' | 'programme' | null;
+type Sheet = 'term' | 'grade' | 'matrix' | 'arrangements' | 'programme' | 'counselling' | null;
 
 /** The designed Academics page on the school's real data. */
 function SchoolAcademics({ school }: { school: SchoolRef }) {
@@ -63,6 +69,8 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
   // The co-curricular programme (N8a) is run by the same three roles; the page gains its part only for them.
   const runsProgramme = coCurricularSchools(me.data?.memberships ?? []).some((s) => s.id === school.id);
   const coProgramme = useCoProgramme(school.id, runsProgramme);
+  // So do they see the school's counselling counts and name who counsels (N8c); never what was said or with whom.
+  const counselling = useCounselSummary(school.id, runsProgramme);
   const schoolClasses = (classes.data ?? []).filter((c) => c.institution === school.id);
   const rosters = useQueries({
     queries: schoolClasses.map((c) => ({
@@ -111,12 +119,14 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
     sections: [
       ...ACADEMICS_SECTIONS.map((s) => ({ ...s, count: data.counts[s.key as AcademicsKey] ?? 0 })),
       ...(runsProgramme ? [{ ...CO_CURRICULAR_SECTION, count: coProgramme.data?.activities.length ?? 0 }] : []),
+      ...(runsProgramme ? [{ ...COUNSELLING_SECTION, count: counselling.data?.sessions ?? 0 }] : []),
     ],
-    tabs: runsProgramme ? [...ACADEMICS_TABS, CO_CURRICULAR_TAB] : ACADEMICS_TABS,
+    tabs: runsProgramme ? [...ACADEMICS_TABS, CO_CURRICULAR_TAB, COUNSELLING_TAB] : ACADEMICS_TABS,
     quickActions: ACADEMICS_QUICK_ACTIONS,
     tables: [
       ...ACADEMICS_TABLES.map((t) => ({ ...t, rows: data.rows[t.key as AcademicsKey] ?? [] })),
       ...(runsProgramme ? [{ ...CO_CURRICULAR_TABLE, rows: coProgramme.data ? programmeRows(coProgramme.data) : [] }] : []),
+      ...(runsProgramme ? [{ ...COUNSELLING_TABLE, rows: counselling.data ? counsellorRows(counselling.data) : [] }] : []),
     ],
   };
 
@@ -128,11 +138,15 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
       if (alternative) return openArrangements(alternative.subject_id);
       const target = academicsAction(action);
       if (target === 'curriculum') router.push('/curriculum');
-      else if (target === 'programme') setSheet(runsProgramme ? 'programme' : null);
+      else if (target === 'programme' || target === 'counselling') setSheet(runsProgramme ? target : null);
       else if (target) setSheet(target);
     },
     // Buttons the API has no form for yet are drawn disabled instead of answering with a toast.
-    isAvailable: (action) => (academicsAction(action) === 'programme' ? runsProgramme : academicsAction(action) !== null) || rowAlternative(action) !== undefined,
+    isAvailable: (action) => {
+      const target = academicsAction(action);
+      const leadsOnly = target === 'programme' || target === 'counselling';
+      return (leadsOnly ? runsProgramme : target !== null) || rowAlternative(action) !== undefined;
+    },
   };
 
   return (
@@ -141,6 +155,7 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
       <AddTermSheet visible={sheet === 'term'} onClose={() => setSheet(null)} school={school.id} />
       <OfferingsSheet visible={sheet === 'matrix'} onClose={() => setSheet(null)} school={school.id} onArrangements={(accommodations.data?.alternatives.length ?? 0) > 0 ? () => openArrangements() : undefined} />
       {runsProgramme ? <ProgrammeSheet visible={sheet === 'programme'} onClose={() => setSheet(null)} school={school.id} /> : null}
+      {runsProgramme ? <CounsellingSheet visible={sheet === 'counselling'} onClose={() => setSheet(null)} school={school.id} /> : null}
       {arranges ? <ArrangementsSheet key={arrangeFor ?? 0} visible={sheet === 'arrangements'} onClose={() => setSheet(null)} school={school.id} subject={arrangeFor} /> : null}
       <AddGradeSheet
         visible={sheet === 'grade'}

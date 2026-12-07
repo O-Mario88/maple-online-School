@@ -6834,6 +6834,389 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/counselling/guide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The guide to guidance and counselling for staff
+         * @description Maple's guide for counsellors and teachers, in Maple's words with the pages of NCDC's books it follows: the three stages of a session, attitudes and skills, confidentiality, referral, follow-up and closing, individual and group counselling, and life skills (docs/curriculum-ncdc.md section 14, N8c). Every member of staff may read it; learners and parents may not.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The guide */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounselGuide"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member of any school's staff */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/counselling/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The counsellor's own confidential record
+         * @description The schools where the user counsels (by the counselor role, or named by the school) with their learners, and the user's own sessions, newest first (docs/curriculum-ncdc.md section 14, N8c). A session is read by its author alone; no other user, the school's leaders included, can read it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounselMine"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description A learner or parent */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Record a counselling session
+         * @description Notes are kept only when the learner agreed to them. An individual session is with one learner and a group session with two or more, all the school's own.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CounselSessionInput"];
+                };
+            };
+            responses: {
+                /** @description The record with the new session */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounselMine"];
+                    };
+                };
+                /** @description The session breaks a rule */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Does not counsel at the school */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/counselling/{session}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the plan, referral or follow-up of one's own session, or close it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CounselSessionChange"];
+                };
+            };
+            responses: {
+                /** @description The record after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounselMine"];
+                    };
+                };
+                /** @description The change breaks a rule */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description A learner or parent */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such session of the user's */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/counselling/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A school's counselling summary, for its leaders
+         * @description How many sessions the school's counsellors held in a term, by style and area, how many were referred, the follow-ups due within a week or overdue by counsellor and day, and who counsels (docs/curriculum-ncdc.md section 14, N8c). Never what was said or with whom. Only the school's active headteacher, deputy and director of studies may read it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The term; none gives the active or latest term */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounselSummary"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/counselling/counsellors/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Name one of the school's teachers to counsel */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        user_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The summary after naming */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounselSummary"];
+                    };
+                };
+                /** @description Not one of the school's teachers */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/counselling/counsellors/{user}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take a named teacher off the school's counsellors
+         * @description Their sessions stay theirs alone to read.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    user: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The summary after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounselSummary"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/co-curricular/": {
         parameters: {
             query?: never;
@@ -18997,6 +19380,115 @@ export interface components {
                 /** @description Whether the learner belongs to any current activity */
                 placed: boolean;
             }[];
+        };
+        CounselGuide: {
+            title: string;
+            source: string;
+            sections: {
+                key: string;
+                title: string;
+                /** @description The books and printed pages the section follows */
+                pages: string;
+                points: string[];
+            }[];
+        };
+        CounselNamed: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        /** @enum {string} */
+        CounselArea: "academic" | "career" | "psychosocial";
+        /** @enum {string} */
+        CounselStyle: "individual" | "group";
+        CounselSession: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            /** Format: date */
+            held_on: string;
+            style: components["schemas"]["CounselStyle"];
+            area: components["schemas"]["CounselArea"];
+            learners: components["schemas"]["CounselNamed"][];
+            notes_agreed: boolean;
+            /** @description Empty unless the learner agreed to notes */
+            notes: string;
+            plan: string;
+            /** @description Where the learner was referred */
+            referral: string;
+            /** Format: date */
+            follow_up_on: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+        };
+        CounselMine: {
+            schools: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                learners: components["schemas"]["CounselNamed"][];
+            }[];
+            sessions: components["schemas"]["CounselSession"][];
+        };
+        CounselSessionInput: {
+            /** Format: int64 */
+            school_id: number;
+            /** Format: date */
+            held_on: string;
+            style: components["schemas"]["CounselStyle"];
+            area: components["schemas"]["CounselArea"];
+            learner_ids: number[];
+            notes_agreed?: boolean;
+            notes?: string;
+            plan?: string;
+            referral?: string;
+            /** Format: date */
+            follow_up_on?: string | null;
+        };
+        CounselSessionChange: {
+            plan?: string;
+            referral?: string;
+            /** Format: date */
+            follow_up_on?: string | null;
+            closed?: boolean;
+        };
+        CounselSummary: {
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            term: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: date */
+                start: string;
+                /** Format: date */
+                end: string;
+            } | null;
+            sessions: number;
+            individual: number;
+            group: number;
+            academic: number;
+            career: number;
+            psychosocial: number;
+            referred: number;
+            follow_ups: {
+                counsellor: string;
+                /** Format: date */
+                due_on: string;
+                sessions: number;
+                overdue: boolean;
+            }[];
+            counsellors: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description Counsels by the counselor role rather than named by the school */
+                by_role: boolean;
+            }[];
+            nameable: components["schemas"]["CounselNamed"][];
         };
         CoPatronActivity: {
             /** Format: int64 */

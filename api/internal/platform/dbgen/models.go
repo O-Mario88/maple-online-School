@@ -518,6 +518,35 @@ type ContentTaskOutcome struct {
 	CompetencyID int64
 }
 
+type CounsellingCounsellor struct {
+	InstitutionID int64
+	UserID        int64
+	NamedBy       pgtype.Int8
+	NamedAt       pgtype.Timestamptz
+}
+
+type CounsellingSession struct {
+	ID            int64
+	InstitutionID int64
+	AuthorID      int64
+	HeldOn        pgtype.Date
+	Style         string
+	Area          string
+	NotesAgreed   bool
+	Notes         string
+	Plan          string
+	Referral      string
+	FollowUpOn    pgtype.Date
+	ClosedAt      pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type CounsellingSessionLearner struct {
+	SessionID int64
+	LearnerID int64
+}
+
 type CoverageExemption struct {
 	ID           int64
 	ClassLevelID int64

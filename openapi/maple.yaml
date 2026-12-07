@@ -2420,6 +2420,118 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: Not a learner, or the activity is not open to their class }
         "404": { description: No such activity at the learner's school }
+  /api/v1/counselling/guide/:
+    get:
+      summary: The guide to guidance and counselling for staff
+      description: >-
+        Maple's guide for counsellors and teachers, in Maple's words with the pages of NCDC's books it follows: the
+        three stages of a session, attitudes and skills, confidentiality, referral, follow-up and closing, individual
+        and group counselling, and life skills (docs/curriculum-ncdc.md section 14, N8c). Every member of staff may
+        read it; learners and parents may not.
+      responses:
+        "200":
+          description: The guide
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounselGuide" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not a member of any school's staff }
+  /api/v1/counselling/:
+    get:
+      summary: The counsellor's own confidential record
+      description: >-
+        The schools where the user counsels (by the counselor role, or named by the school) with their learners, and
+        the user's own sessions, newest first (docs/curriculum-ncdc.md section 14, N8c). A session is read by its
+        author alone; no other user, the school's leaders included, can read it.
+      responses:
+        "200":
+          description: The record
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounselMine" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: A learner or parent }
+    post:
+      summary: Record a counselling session
+      description: >-
+        Notes are kept only when the learner agreed to them. An individual session is with one learner and a group
+        session with two or more, all the school's own.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CounselSessionInput" } } }
+      responses:
+        "201":
+          description: The record with the new session
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounselMine" } } }
+        "400": { description: The session breaks a rule, said in words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Does not counsel at the school, or a learner or parent }
+  /api/v1/counselling/{session}/:
+    put:
+      summary: Change the plan, referral or follow-up of one's own session, or close it
+      parameters:
+        - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CounselSessionChange" } } }
+      responses:
+        "200":
+          description: The record after the change
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounselMine" } } }
+        "400": { description: The change breaks a rule, said in words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: A learner or parent }
+        "404": { description: No such session of the user's }
+  /api/v1/schools/{school}/counselling/:
+    get:
+      summary: A school's counselling summary, for its leaders
+      description: >-
+        How many sessions the school's counsellors held in a term, by style and area, how many were referred, the
+        follow-ups due within a week or overdue by counsellor and day, and who counsels (docs/curriculum-ncdc.md
+        section 14, N8c). Never what was said or with whom. Only the school's active headteacher, deputy and
+        director of studies may read it.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: false, schema: { type: integer, format: int64 }, description: The term; none gives the active or latest term }
+      responses:
+        "200":
+          description: The summary
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounselSummary" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school }
+  /api/v1/schools/{school}/counselling/counsellors/:
+    post:
+      summary: Name one of the school's teachers to counsel
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: The summary after naming
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounselSummary" } } }
+        "400": { description: Not one of the school's teachers }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school }
+  /api/v1/schools/{school}/counselling/counsellors/{user}/:
+    delete:
+      summary: Take a named teacher off the school's counsellors
+      description: Their sessions stay theirs alone to read.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: user, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The summary after the change
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounselSummary" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school }
   /api/v1/teacher/co-curricular/:
     get:
       summary: The activities the user is patron of
@@ -8504,6 +8616,124 @@ components:
               id: { type: integer, format: int64 }
               name: { type: string }
               placed: { type: boolean, description: Whether the learner belongs to any current activity }
+    CounselGuide:
+      type: object
+      required: [title, source, sections]
+      properties:
+        title: { type: string }
+        source: { type: string }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [key, title, pages, points]
+            properties:
+              key: { type: string }
+              title: { type: string }
+              pages: { type: string, description: The books and printed pages the section follows }
+              points: { type: array, items: { type: string } }
+    CounselNamed:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    CounselArea: { type: string, enum: [academic, career, psychosocial] }
+    CounselStyle: { type: string, enum: [individual, group] }
+    CounselSession:
+      type: object
+      required: [id, school_id, school_name, held_on, style, area, learners, notes_agreed, notes, plan, referral, follow_up_on, closed_at]
+      properties:
+        id: { type: integer, format: int64 }
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        held_on: { type: string, format: date }
+        style: { $ref: "#/components/schemas/CounselStyle" }
+        area: { $ref: "#/components/schemas/CounselArea" }
+        learners: { type: array, items: { $ref: "#/components/schemas/CounselNamed" } }
+        notes_agreed: { type: boolean }
+        notes: { type: string, description: Empty unless the learner agreed to notes }
+        plan: { type: string }
+        referral: { type: string, description: Where the learner was referred, if anywhere }
+        follow_up_on: { type: string, format: date, nullable: true }
+        closed_at: { type: string, format: date-time, nullable: true }
+    CounselMine:
+      type: object
+      required: [schools, sessions]
+      properties:
+        schools:
+          type: array
+          items:
+            type: object
+            required: [id, name, learners]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              learners: { type: array, items: { $ref: "#/components/schemas/CounselNamed" } }
+        sessions: { type: array, items: { $ref: "#/components/schemas/CounselSession" } }
+    CounselSessionInput:
+      type: object
+      required: [school_id, held_on, style, area, learner_ids]
+      properties:
+        school_id: { type: integer, format: int64 }
+        held_on: { type: string, format: date }
+        style: { $ref: "#/components/schemas/CounselStyle" }
+        area: { $ref: "#/components/schemas/CounselArea" }
+        learner_ids: { type: array, items: { type: integer, format: int64 } }
+        notes_agreed: { type: boolean }
+        notes: { type: string, maxLength: 4000 }
+        plan: { type: string, maxLength: 1000 }
+        referral: { type: string, maxLength: 500 }
+        follow_up_on: { type: string, format: date, nullable: true }
+    CounselSessionChange:
+      type: object
+      properties:
+        plan: { type: string, maxLength: 1000 }
+        referral: { type: string, maxLength: 500 }
+        follow_up_on: { type: string, format: date, nullable: true }
+        closed: { type: boolean }
+    CounselSummary:
+      type: object
+      required: [school_id, school_name, term, sessions, individual, group, academic, career, psychosocial, referred, follow_ups, counsellors, nameable]
+      properties:
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        term:
+          type: object
+          nullable: true
+          required: [id, name, start, end]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            start: { type: string, format: date }
+            end: { type: string, format: date }
+        sessions: { type: integer }
+        individual: { type: integer }
+        group: { type: integer }
+        academic: { type: integer }
+        career: { type: integer }
+        psychosocial: { type: integer }
+        referred: { type: integer }
+        follow_ups:
+          type: array
+          items:
+            type: object
+            required: [counsellor, due_on, sessions, overdue]
+            properties:
+              counsellor: { type: string }
+              due_on: { type: string, format: date }
+              sessions: { type: integer }
+              overdue: { type: boolean }
+        counsellors:
+          type: array
+          items:
+            type: object
+            required: [id, name, by_role]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              by_role: { type: boolean, description: Counsels by the counselor role rather than named by the school }
+        nameable: { type: array, items: { $ref: "#/components/schemas/CounselNamed" } }
     CoPatronActivity:
       type: object
       required: [id, school_id, school_name, kind, club_area, name, meeting_day, start_time, end_time, members_count]
