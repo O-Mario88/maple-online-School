@@ -1,6 +1,7 @@
 package syllabus
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -261,32 +262,33 @@ func TestTheImportCarriesTheNCDCItemFormat(t *testing.T) {
 	}
 }
 
-// ncdcItemSubjects are the Lower Secondary subjects whose own items already follow NCDC's item format (N4c); each
-// gains its place here as its files gain their grids and driving questions, until every subject has.
-var ncdcItemSubjects = []string{"biology", "chemistry", "physics", "general-science", "history-and-political-education", "information-and-communication-technology", "nutrition-and-food-technology", "technology-and-design", "art-and-design", "arabic", "physical-education"}
-
-// In those subjects every Activity of Integration is scored on a grid written for its task, and every project has a
-// driving question and a milestone where the learner presents their work (docs/curriculum-ncdc.md section 10, N4c).
+// Every Lower Secondary syllabus file follows NCDC's item format (docs/curriculum-ncdc.md section 10, N4c): each
+// Activity of Integration is scored on a grid written for its task, and each project has a driving question and a
+// milestone where the learner presents their work. A subject added later must follow it from the start.
 func TestLowerSecondaryItemsFollowTheNCDCFormat(t *testing.T) {
-	for _, subject := range ncdcItemSubjects {
-		for _, class := range []string{"s1", "s2", "s3", "s4"} {
-			name := "data/ug-lower-secondary/" + class + "/" + subject + ".yaml"
-			f, err := Load(name)
-			if err != nil {
-				t.Fatal(err)
+	names, err := filepath.Glob("data/ug-lower-secondary/s[1-4]/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) < 48 {
+		t.Fatalf("found %d Lower Secondary syllabus files, want all twelve subjects in S1–S4", len(names))
+	}
+	for _, name := range names {
+		f, err := Load(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, topic := range f.Topics {
+			if topic.Integration != nil && topic.Integration.Grid == nil {
+				t.Errorf("%s: %s's Activity of Integration has no score grid", name, topic.Code)
 			}
-			for _, topic := range f.Topics {
-				if topic.Integration != nil && topic.Integration.Grid == nil {
-					t.Errorf("%s: %s's Activity of Integration has no score grid", name, topic.Code)
-				}
+		}
+		for _, p := range f.Projects {
+			if strings.TrimSpace(p.Question) == "" {
+				t.Errorf("%s: project %s has no driving question", name, p.Code)
 			}
-			for _, p := range f.Projects {
-				if strings.TrimSpace(p.Question) == "" {
-					t.Errorf("%s: project %s has no driving question", name, p.Code)
-				}
-				if !slices.ContainsFunc(p.Milestones, func(m Milestone) bool { return m.Evidence == "presentation_notes" }) {
-					t.Errorf("%s: project %s has no milestone where the learner presents", name, p.Code)
-				}
+			if !slices.ContainsFunc(p.Milestones, func(m Milestone) bool { return m.Evidence == "presentation_notes" }) {
+				t.Errorf("%s: project %s has no milestone where the learner presents", name, p.Code)
 			}
 		}
 	}

@@ -75,6 +75,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Advises on starting and running a small dairy unit."
       teacher_notes: "Outcomes m to o are assessed in the class's dairy unit project."
+      grid:
+        relevance:
+          three: "The pack gives the new dairy farmer clear advice for five cows."
+          two: "Advises on most areas; one is missing."
+          one: "Describes cattle without the farmer."
+        accuracy:
+          three: "The breeds, digestion and reproduction, breeding and selection, the ration, management systems, health plan, strip cup test and records are correct."
+          two: "Mostly correct; the ration is unbalanced."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The pack is organised by topic with the ration, plan and sheets in place."
+          two: "Mostly organised; sheets are missing."
+          one: "The pack is disorganised."
+        excellence: "Plans the herd's growth from five cows over three years."
       criteria:
         - name: "Distinguishes breeds of cattle"
           outcome: s3-agr-01-a
@@ -190,6 +204,20 @@ topics:
       issues: [socio-economic, environment]
       objective: "Makes affordable livestock feed from local materials."
       teacher_notes: "Check that no mouldy materials are used."
+      grid:
+        relevance:
+          three: "Gives the school a cheaper feed from its own wastes."
+          two: "Makes a feed but not from the school's wastes."
+          one: "Describes feeds without the school's cost."
+        accuracy:
+          three: "The feeds and types, the formula, the preparation and the mineral supplement are correct."
+          two: "Mostly correct; the formula is unbalanced."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The formula and sample match."
+          two: "Mostly matching; amounts differ."
+          one: "Formula and sample do not match."
+        excellence: "Works out how much the school saves per bag of feed."
       criteria:
         - name: "Knows the types of livestock feeds"
           outcome: s3-agr-02-a
@@ -266,6 +294,20 @@ topics:
       issues: [environment]
       objective: "Plans pasture that feeds cattle all year."
       teacher_notes: "Silage can be made in a sealed bag to save time."
+      grid:
+        relevance:
+          three: "The plan keeps the cattle fed through the dry season and saves the slope."
+          two: "Plans for feed or erosion, not both."
+          one: "Describes pasture without the farmer's problem."
+        accuracy:
+          three: "The pasture types and quality, the species, hay or silage, the irrigation design, erosion control and moisture keeping are correct."
+          two: "Mostly correct; one method is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan links each measure to the dry season or the slope."
+          two: "Mostly linked; a measure stands apart."
+          one: "Parts are not connected."
+        excellence: "Estimates how much hay or silage the herd needs for the dry season."
       criteria:
         - name: "Identifies and describes types of pasture"
           outcome: s3-agr-03-a
@@ -365,6 +407,20 @@ topics:
       issues: [environment, socio-economic]
       objective: "Sets up a hydroponic unit that can earn money."
       teacher_notes: "Fodder sprouts grow within a week and suit the time available."
+      grid:
+        relevance:
+          three: "The unit, budget and plan let the family grow crops without a garden."
+          two: "Builds a unit but the budget or marketing is missing."
+          one: "Describes hydroponics without the family."
+        accuracy:
+          three: "How hydroponics works, the two systems, the choice, the unit, the budget and safe nutrients are correct."
+          two: "Mostly correct; nutrients are applied unsafely."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The budget and marketing plan follow from the working unit."
+          two: "Mostly linked; figures are missing."
+          one: "Parts are not connected."
+        excellence: "Shows the family when the unit will pay for itself."
       criteria:
         - name: "Explains the principles of hydroponics"
           outcome: s3-agr-04-a
@@ -457,6 +513,20 @@ topics:
       issues: [socio-economic, life-skills]
       objective: "Plans a farmer's money from harvest to the next season."
       teacher_notes: "Use sample forms, never real personal details."
+      grid:
+        relevance:
+          three: "The budget and plan keep the farmer able to buy seed next season."
+          two: "Budgets but the savings plan is thin."
+          one: "Describes money without the farmer."
+        accuracy:
+          three: "Needs and wants, the five pillars, saving and investing, the bank comparison, the form and the budget are correct."
+          two: "Mostly correct; the budget does not balance."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice moves from what went wrong to a plan that works."
+          two: "Mostly linked; advice is general."
+          one: "Parts are not connected."
+        excellence: "Includes saving through a village savings group she can reach easily."
       criteria:
         - name: "Tells needs from wants"
           outcome: s3-agr-05-a
@@ -547,6 +617,20 @@ topics:
       issues: [environment, socio-economic]
       objective: "Builds an affordable, functional farm structure."
       teacher_notes: "A scaled model is acceptable where materials are short."
+      grid:
+        relevance:
+          three: "The store or model keeps the farm's feed safe from rain and rats."
+          two: "Builds a store that would not keep out rain or rats."
+          one: "Builds without the feed store."
+        accuracy:
+          three: "Safe tool use, mortar and bricks, the animals' needs, the budget and materials, the build and roof are correct."
+          two: "Mostly correct; the mortar mix is wrong."
+          one: "Several steps are wrong or unsafe."
+        coherence:
+          three: "The store follows its budget and materials list."
+          two: "Mostly matching; materials differ."
+          one: "Budget and store do not match."
+        excellence: "Raises the store floor to keep out damp and rats."
       criteria:
         - name: "Handles building tools safely"
           outcome: s3-agr-06-a
@@ -588,6 +672,7 @@ topics:
 projects:
   - code: s3-agr-project-1
     title: "Running the school dairy unit"
+    driving_question: "How can a dairy unit be run to give clean milk and products?"
     type: agricultural
     problem: "Help run the school's or a neighbouring farm's dairy cattle for a term: feed and house them, produce clean milk and handle the products."
     background: "Clean milk and well-fed, well-housed cattle are the base of a profitable dairy."
@@ -675,6 +760,7 @@ projects:
 
   - code: s3-agr-project-2
     title: "A savings plan for a young farmer"
+    driving_question: "How can a young farmer save and budget to build a poultry house?"
     type: entrepreneurship
     problem: "Plan the money of a young farmer who wants to build a poultry house next year: what to save, where to save it and how to budget for the building."
     background: "Farmers who save and budget can invest in buildings that raise their income."

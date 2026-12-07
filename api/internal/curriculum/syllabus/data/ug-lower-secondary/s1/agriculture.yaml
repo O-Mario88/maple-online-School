@@ -56,6 +56,20 @@ topics:
       issues: [socio-economic, citizenship]
       objective: "Makes the case for agriculture as a way of making a living."
       teacher_notes: "Groups may each prepare one part of the talk and present together."
+      grid:
+        relevance:
+          three: "The talk and handout show the youth group what agriculture offers them."
+          two: "Explains agriculture but does not answer the young people's view."
+          one: "Describes farming in general, not for the youth group."
+        accuracy:
+          three: "The history of farming, its value, the farming systems, record keeping, careers and workers' rights are correct."
+          two: "Mostly correct; one system or career is wrongly described."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The talk builds from the past to the opportunities, and the handout matches it."
+          two: "Mostly ordered; the handout repeats the talk."
+          one: "Talk and handout are disorganised."
+        excellence: "Uses a successful young farmer from the area as an example."
       criteria:
         - name: "Explains how farming grew from herding, gathering and hunting"
           outcome: s1-agr-01-a
@@ -134,6 +148,20 @@ topics:
       issues: [health, life-skills]
       objective: "Prepares a garden safely with the right tools and measures."
       teacher_notes: "Supervise all work with sharp tools closely."
+      grid:
+        relevance:
+          three: "Gets the garden and its tools ready for planting, safely."
+          two: "Prepares the tools or the plot, not both."
+          one: "Describes tools without the garden."
+        accuracy:
+          three: "The tool groups and uses, care and storage, plot measurements, unit conversions, safety rules and first aid are correct."
+          two: "Mostly correct; one conversion or measurement is wrong."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The inventory, plan and poster are clear for others to use."
+          two: "Mostly clear; the plan lacks measurements."
+          one: "The outputs are disorganised."
+        excellence: "Sets up a sign-out system so tools are returned clean."
       criteria:
         - name: "Identifies farm tools and their uses"
           outcome: s1-agr-02-a
@@ -219,6 +247,20 @@ topics:
       issues: [environment]
       objective: "Investigates a soil problem and recommends an improvement."
       teacher_notes: "Any local field with uneven growth works; groups can compare their results."
+      grid:
+        relevance:
+          three: "Tells the farmer why one side of the field fails and how to fix it."
+          two: "Tests the soils but the advice is thin."
+          one: "Describes soil without the farmer's field."
+        accuracy:
+          three: "The sampling, components, texture and structure, profiles, formation, pH and its meaning are correct."
+          two: "Mostly correct; one test is done wrongly."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The record compares the two sides and leads to the advice."
+          two: "Mostly linked; the advice does not use the results."
+          one: "Record and advice are not linked."
+        excellence: "Recommends an improvement the farmer can afford this season."
       criteria:
         - name: "Analyses soil and identifies its components"
           outcome: s1-agr-03-a
@@ -305,6 +347,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Grows and sells a vegetable safely and for a profit."
       teacher_notes: "The nursery can be judged over two weeks; the plan completes the task."
+      grid:
+        relevance:
+          three: "The plans let the school grow and sell vegetables to its own kitchen."
+          two: "Grows a vegetable but the sales plan is missing."
+          one: "Describes vegetables without the kitchen."
+        accuracy:
+          three: "The vegetables' value, the choice, the nursery, the bio-pesticide, handling, price and food safety rules are correct."
+          two: "Mostly correct; the bio-pesticide or price is wrong."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The plans run from nursery to sale in order."
+          two: "Mostly ordered; handling is missing."
+          one: "Plans are not connected."
+        excellence: "Prices the vegetable below the market while still making a profit."
       criteria:
         - name: "Explains the food and money value of local vegetables"
           outcome: s1-agr-04-a
@@ -352,6 +408,7 @@ topics:
 projects:
   - code: s1-agr-project-1
     title: "A school vegetable enterprise"
+    driving_question: "Can the school garden supply vegetables to our kitchen at a profit?"
     type: agricultural
     problem: "The school garden produces little and the kitchen buys vegetables expensively. Prepare the soil, grow a vegetable and sell it to the kitchen, keeping records of costs and sales."
     background: "A small vegetable enterprise teaches soil care, safe tool use and marketing together."
@@ -433,6 +490,7 @@ projects:
 
   - code: s1-agr-project-2
     title: "Farming in our community"
+    driving_question: "How do people in our community farm, and what can new learners learn from them?"
     type: research
     problem: "Find out how people in your community farm: their systems, tools, measures and careers, and how they keep safe. Make a guide for new S1 learners."
     background: "Local farming shows how agriculture supports families and the country."

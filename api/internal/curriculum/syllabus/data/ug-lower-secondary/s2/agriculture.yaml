@@ -71,6 +71,20 @@ topics:
       issues: [socio-economic, environment]
       objective: "Plans and grows a cereal from seed to store."
       teacher_notes: "The plot can be judged in stages through the term."
+      grid:
+        relevance:
+          three: "The plot and plan cut the school's maize costs from seed to store."
+          two: "Plants the maize but the plan stops before storage."
+          one: "Describes maize without the school's plot."
+        accuracy:
+          three: "The importance, the labelled plant and flowers, its needs and life cycle, seed selection, fertility, harvest and storage are correct."
+          two: "Mostly correct; one part or stage is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan follows the maize from seed to store."
+          two: "Mostly ordered; stages are missing."
+          one: "The plan is disorganised."
+        excellence: "Works out how many terms of posho the plot could supply."
       criteria:
         - name: "Explains why crops matter to people"
           outcome: s2-agr-01-a
@@ -183,6 +197,20 @@ topics:
       issues: [socio-economic, health]
       objective: "Grows a tuber crop and processes it so that it keeps."
       teacher_notes: "Where the crop cannot be grown in time, learners process roots bought locally."
+      grid:
+        relevance:
+          three: "The chips meet the trader's need and stop the cassava rotting."
+          two: "Grows cassava but the chips are poor or missing."
+          one: "Describes cassava without the village's loss."
+        accuracy:
+          three: "The value, planting material, management, careful harvest, chipping and the dryer are correct."
+          two: "Mostly correct; one step damages the roots."
+          one: "Several steps are wrong."
+        coherence:
+          three: "The record and report follow the crop from field to chips."
+          two: "Mostly ordered; records are thin."
+          one: "Record and report are not linked."
+        excellence: "Measures how long the dry chips keep compared with fresh roots."
       criteria:
         - name: "Explains the value of root and stem tubers"
           outcome: s2-agr-02-a
@@ -264,6 +292,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Improves the growing and storage of legumes and oil seeds."
       teacher_notes: "The germination test takes about a week; plan the task around it."
+      grid:
+        relevance:
+          three: "Advises the group on better germination and storage."
+          two: "Covers germination or storage, not both."
+          one: "Describes legumes without the group's losses."
+        accuracy:
+          three: "The seed structure, breaking dormancy, the value of legumes, the germination percentage, growing, handling and storage are correct."
+          two: "Mostly correct; the percentage is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice follows from the test and the plot."
+          two: "Mostly linked; the advice ignores the test."
+          one: "Test and advice are not linked."
+        excellence: "Explains why the group's seed failed last season."
       criteria:
         - name: "Explains the structure of a seed"
           outcome: s2-agr-03-a
@@ -400,6 +442,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Plans a small animal unit that can be run profitably."
       teacher_notes: "This activity assesses the outcomes every school teaches; the outcomes of the animal the school rears are assessed in Project Work, and the rest show as gaps in Coverage."
+      grid:
+        relevance:
+          three: "The plan helps the youth group start rearing the right animal."
+          two: "Plans for an animal without saying why it suits the group."
+          one: "Describes animals without the youth group."
+        accuracy:
+          three: "The animals and uses, the value, the choice, care, health checks, housing, digestion, reproduction, feeding and breeding are correct."
+          two: "Mostly correct; one need is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan runs from choice to housing to feeding and breeding."
+          two: "Mostly ordered; parts are missing."
+          one: "The plan is disorganised."
+        excellence: "Fits the plan to the size of the group's grant."
       criteria:
         - name: "Identifies farm animals and their purposes"
           outcome: s2-agr-04-a
@@ -545,6 +601,20 @@ topics:
       issues: [environment, socio-economic]
       objective: "Plans a profitable perennial crop enterprise."
       teacher_notes: "Assess the four criteria of the crop the school chose (beverage crops, fruit crops or agroforestry); the other options' criteria do not apply."
+      grid:
+        relevance:
+          three: "The budget and business plan help the family put its acre under a perennial crop."
+          two: "Budgets the crop but the business plan is thin."
+          one: "Describes the crop without the family."
+        accuracy:
+          three: "The crop's value and markets, the budget, harvesting and preparation and the marketing are correct."
+          two: "Mostly correct; one cost is missing."
+          one: "Several figures are wrong."
+        coherence:
+          three: "The business plan follows from the budget."
+          two: "Mostly linked; figures differ."
+          one: "Budget and plan are not linked."
+        excellence: "Shows when the family will earn back its investment."
       criteria:
         - name: "Beverage crops: explains their value and markets"
           outcome: s2-agr-05-beverage-a
@@ -622,6 +692,7 @@ topics:
 projects:
   - code: s2-agr-project-1
     title: "Rearing and selling our class animal"
+    driving_question: "Can we rear our class animal for a term and sell it at a profit?"
     type: agricultural
     problem: "Rear the animal your school chose (poultry, fish, rabbits or goats) for a term, keep it healthy, and sell it or its products at a profit."
     background: "Rearing an animal through to sale brings together housing, feeding, health and marketing."
@@ -715,6 +786,7 @@ projects:
 
   - code: s2-agr-project-2
     title: "From nursery to market"
+    driving_question: "How can a perennial crop nursery and a cereal plot earn money for our school?"
     type: entrepreneurship
     problem: "Grow seedlings of your school's perennial crop in a nursery alongside a cereal plot, and plan how both can earn money for the school."
     background: "Nurseries and cereals are among the quickest ways for a school farm to earn money."

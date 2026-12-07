@@ -57,6 +57,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Processes milk into safe products that keep."
       teacher_notes: "Insist on hand washing and clean utensils throughout."
+      grid:
+        relevance:
+          three: "The products let the farmer sell milk that keeps."
+          two: "Makes products but without testing the milk."
+          one: "Describes milk without the farmer."
+        accuracy:
+          three: "The quality tests, pasteurisation, homogenisation and the products are correct and hygienic."
+          two: "Mostly correct; one temperature or step is wrong."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The quality record follows each product."
+          two: "Mostly recorded; results are missing."
+          one: "The record is incomplete."
+        excellence: "Shows which product earns most from a litre of milk."
       criteria:
         - name: "Pasteurises and homogenises milk"
           outcome: s4-agr-01-a
@@ -128,6 +142,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Turns fresh meat into products that sell over a week."
       teacher_notes: "Keep raw meat cool and work surfaces clean."
+      grid:
+        relevance:
+          three: "The products let the butcher sell through the week."
+          two: "Makes a product but no marketing plan."
+          one: "Describes meat without the butcher."
+        accuracy:
+          three: "The products, safe handling, tool use, the product, smoking and packaging are correct and hygienic."
+          two: "Mostly correct; one hygiene step is missing."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The marketing plan follows from the products made."
+          two: "Mostly linked; the plan is general."
+          one: "Products and plan are not linked."
+        excellence: "Prices the products so the butcher earns more than from fresh meat."
       criteria:
         - name: "Knows sources of meat and meat products"
           outcome: s4-agr-02-a
@@ -207,6 +235,20 @@ topics:
       issues: [health, environment]
       objective: "Weighs biotechnology for local farmers."
       teacher_notes: "Encourage learners to separate evidence from opinion."
+      grid:
+        relevance:
+          three: "The briefing helps worried farmers decide on the new variety."
+          two: "Explains biotechnology but takes one side."
+          one: "Describes biotechnology without the district."
+        accuracy:
+          three: "Biotechnology, bioengineering and biosafety, how the variety was made, the case for and against and the trends are correct."
+          two: "Mostly correct; one claim is unsupported."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The briefing sets out the science, then both sides, then biosafety."
+          two: "Mostly ordered; sides are mixed."
+          one: "Points are scattered."
+        excellence: "Tells farmers where to check claims made by the seed company."
       criteria:
         - name: "Knows the meaning of biotechnology, bioengineering and biosafety"
           outcome: s4-agr-03-a
@@ -274,6 +316,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: "Advises a family on securing its land."
       teacher_notes: "Use sample documents only."
+      grid:
+        relevance:
+          three: "Advises the family how to secure its land and end the dispute."
+          two: "Explains tenure but the advice is thin."
+          one: "Describes land law without the family."
+        accuracy:
+          three: "The tenure types, the facts from the documents and map, reform and registration are correct."
+          two: "Mostly correct; one tenure type is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice moves from the facts to the steps to take."
+          two: "Mostly ordered; steps are missing."
+          one: "Points are scattered."
+        excellence: "Proposes a settlement that keeps the family together."
       criteria:
         - name: "Explains land tenure types and land law"
           outcome: s4-agr-04-a
@@ -338,6 +394,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: "Organises a farmers' group that works fairly."
       teacher_notes: "Rotate the chair and secretary roles."
+      grid:
+        relevance:
+          three: "The meeting starts a group that lets farmers sell together."
+          two: "Holds a meeting but the constitution is thin."
+          one: "Describes cooperatives without the farmers."
+        accuracy:
+          three: "The kinds of organisations, the principles and parliamentary procedure are correct."
+          two: "Mostly correct; one principle is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The minutes record the meeting in order, and the outline follows."
+          two: "Mostly ordered; minutes are incomplete."
+          one: "Minutes and outline are disorganised."
+        excellence: "Shows how much more members could earn by selling together."
       criteria:
         - name: "Knows farmers' organisations and their purposes"
           outcome: s4-agr-05-a
@@ -399,6 +469,20 @@ topics:
       issues: [environment, socio-economic]
       objective: "Adds value to farm wastes."
       teacher_notes: "Carbonise only in the open under supervision."
+      grid:
+        relevance:
+          three: "The samples and plan turn the farm's waste into fuel and money."
+          two: "Makes a product but no plan."
+          one: "Describes waste without the farm."
+        accuracy:
+          three: "The wastes and uses, the dung's use, the briquettes and the paper are correct."
+          two: "Mostly correct; the briquettes break."
+          one: "Several steps are wrong."
+        coherence:
+          three: "The plan links each waste to a product."
+          two: "Mostly linked; a waste is left out."
+          one: "Plan and samples are not linked."
+        excellence: "Estimates the firewood money the family would save."
       criteria:
         - name: "Knows materials for paper, biogas and briquettes"
           outcome: s4-agr-06-a
@@ -467,6 +551,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Processes vegetables so they sell all year."
       teacher_notes: "Sterilise jars before use."
+      grid:
+        relevance:
+          three: "The products let farmers sell vegetables in the dry season."
+          two: "Processes vegetables but no selling plan."
+          one: "Describes vegetables without the seasons."
+        accuracy:
+          three: "The local methods, drying, preserving with acid, salt or sugar and the labels are correct."
+          two: "Mostly correct; one label detail is missing."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The labels and plan follow from the products."
+          two: "Mostly linked; the plan is general."
+          one: "Parts are not connected."
+        excellence: "Compares the dry-season price with the cost of processing."
       criteria:
         - name: "Finds information on vegetable processing"
           outcome: s4-agr-07-a
@@ -542,6 +640,20 @@ topics:
       issues: [health, socio-economic]
       objective: "Turns surplus fruit into products for sale."
       teacher_notes: "Sterilise bottles and supervise all heating."
+      grid:
+        relevance:
+          three: "The juice and jam let the canteen use the school's mangoes."
+          two: "Makes products but no label or advert."
+          one: "Describes fruit without the canteen."
+        accuracy:
+          three: "The budget, water treatment, hygienic room, beverages, juice preservation and jam are correct."
+          two: "Mostly correct; one hygiene step is missing."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The budget, products, label and advert fit together."
+          two: "Mostly linked; the advert stands apart."
+          one: "Parts are not connected."
+        excellence: "Shows how much the canteen saves against bottled juice."
       criteria:
         - name: "Plans and budgets for a recipe"
           outcome: s4-agr-08-a
@@ -589,6 +701,7 @@ topics:
 projects:
   - code: s4-agr-project-1
     title: "A farm products enterprise"
+    driving_question: "How can adding value to farm products and wastes earn money for our school?"
     type: entrepreneurship
     problem: "Set up a small enterprise that adds value to milk, meat or farm wastes from the school or community farm, and sell the products at a school open day."
     background: "Value addition raises farm income and cuts waste."
@@ -664,6 +777,7 @@ projects:
 
   - code: s4-agr-project-2
     title: "Land, groups and new technology in our parish"
+    driving_question: "How do farmers in our parish hold land, work together and view new technology?"
     type: community
     problem: "Find out how farmers in your parish hold land, work together and view new technology, and hold a community meeting to share what you found."
     background: "Secure land, strong groups and sound information help farmers invest."
