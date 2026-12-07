@@ -7,7 +7,9 @@
 # on a societal need; Maple names the two by their terms. The outcome, which covers the whole project, sits under the
 # first. Its v/a is read as v (NR8). The guidelines for the Extended Essay's sections are on pp. 22–23. The suggested
 # activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no
-# Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+# Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment in the Assessment
+# Framework's item format. The General Paper assessment guideline is awaited, so the topics have no constructs and the
+# items count towards none until it is held. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -38,3 +40,55 @@ topics:
     skills: [communication, critical-thinking, mathematics, ict]
     values: [honesty, hard-work, social-responsibility]
     issues: [citizenship, socio-economic]
+    integration:
+      title: Defending an Extended Essay at a Kabale research day
+      situation: "A school in Kabale holds a research day at which each S6 learner presents their individual project to a panel that includes a district officer and a local leader. Your project is an Extended Essay of 3,000 to 4,000 words on a societal challenge in your own community, such as young people leaving farming, early marriage, land disputes, waste in the town or the cost of school. The panel will decide which findings to pass to the district."
+      support: "The panel's guidance, for the task: the essay must state the problem, objectives and research questions; review what others have written; explain how data was collected and from whom; present and analyse the findings with tables or charts; and end with conclusions and recommendations, with every source acknowledged. The presentation is ten minutes, followed by questions."
+      tasks:
+        - Carry out your research on the chosen challenge, collecting data from people in your community with the consent of those who take part.
+        - Analyse the data with suitable statistics and present it in tables or charts, using a computer if available.
+        - Write the Extended Essay within the word limit, with the parts the panel asks for and every source acknowledged.
+        - Present the findings to the panel, answer its questions and defend your recommendations for the district.
+      output: The Extended Essay and its presentation to the panel.
+      materials: Data collection tools, a notebook, a calculator, a computer if available and the library.
+      minutes: 120
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s6-gp-05-a]
+      skills: [communication, critical-thinking, mathematics, ict]
+      issues: [citizenship, socio-economic]
+      objective: Researches a societal challenge and presents and defends the findings in an Extended Essay.
+      construct: 0
+      teacher_notes: "The minutes are for the presentation and defence; the research and writing run through the term with the teacher's supervision. Check that the essay keeps to 3,000 to 4,000 words, that the research questions are answered by the findings, that the data is the learner's own and was collected with consent, that statistics such as percentages and averages are correct and that sources are acknowledged. At the defence look for a clear summary, honest answers about the study's limits and recommendations the district could act on. The bases score the item for the school's Activity of Integration record only; the General Paper guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Frames a clear, researchable problem in the community and keeps the essay to it."
+          three: "Frames the problem with a minor gap."
+          two: "Frames the problem vaguely."
+          one: "Does not frame a problem."
+        - name: Generating ideas
+          four: "Collects and analyses sound data and uses relevant literature."
+          three: "Does most of these soundly."
+          two: "Does some with weaknesses."
+          one: "Collects little or no data."
+        - name: Connecting ideas
+          four: "Links the questions, literature, findings and recommendations throughout."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The essay is well structured within the limit, the statistics correct and the presentation clear."
+          three: "Mostly structured, correct and clear."
+          two: "Partly structured or clear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Defends practical recommendations from the findings and states the study's limits."
+          three: "Defends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Carries out and presents an individual research project
+          outcome: s6-gp-05-a
+          evidence: The Extended Essay and its defence
+          further_practice: The project is incomplete or not the learner's own.
+          developing: The essay is complete but weak in data, structure or sources.
+          demonstrating: The essay answers its questions with sound data and is well defended.

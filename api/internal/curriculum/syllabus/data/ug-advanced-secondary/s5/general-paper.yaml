@@ -2,15 +2,17 @@
 # detailed syllabus pp. 12–21), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
 # 11, N5a). The file has almost no text layer, so it was read with on-device OCR and checked against the printed pages
 # (NR13). General Paper is taught three periods a week: Term 1 33 periods, Term 2 36 and Term 3 36, 105 for the year.
-# Topics keep the detailed syllabus's numbers, 1 to 4 here and 5 in S6; the planner prints Data Collection and
-# Analysis without a number and numbers its subtopics 3.3 to 3.5, under Extended Essay Writing, and the Individual
-# Project as its Topic 4. Each topic keeps the duration printed at its head and the planner's subtopics. Extended Essay
-# Writing, which runs from Term 2 into Term 3, sits in Term 2 where it begins (NR9). Where the planner prints two or
-# three subtopic lines in one numbered cell they are joined with semicolons. The syllabus prints no subtopics on its
-# detailed pages, so each outcome sits under the planner subtopic it is about. Each outcome keeps its kinds (v/a read as
-# v, and the separate v, a of the data-presentation outcome likewise, NR8) and printed page. The suggested activities
-# and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
-# Integration; Maple writes its own in N5e. Pages are printed pages.
+# Topics keep the detailed syllabus's numbers, 1 to 4 here and 5 in S6; the planner prints Data Collection and Analysis
+# without a number and numbers its subtopics 3.3 to 3.5, under Extended Essay Writing, and the Individual Project as its
+# Topic 4. Each topic keeps the duration printed at its head and the planner's subtopics. Extended Essay Writing, which
+# runs from Term 2 into Term 3, sits in Term 2 where it begins (NR9). Where the planner prints two or three subtopic
+# lines in one numbered cell they are joined with semicolons. The syllabus prints no subtopics on its detailed pages, so
+# each outcome sits under the planner subtopic it is about. Each outcome keeps its kinds (v/a read as v, and the
+# separate v, a of the data-presentation outcome likewise, NR8) and printed page. The suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
+# Integration: each topic's is Maple's own (N5e), scored on bases of assessment in the Assessment Framework's item
+# format. The General Paper assessment guideline is awaited, so the topics have no constructs and the items count
+# towards none until it is held. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S5
@@ -45,6 +47,70 @@ topics:
     skills: [communication, critical-thinking, creativity]
     values: [respect, integrity]
     issues: [citizenship, life-skills]
+    integration:
+      title: A road safety campaign for Arua's boda boda riders
+      situation: "Accidents involving boda boda motorcycles have risen in Arua city, and many riders carry three passengers and ride without helmets. The city council plans a road safety campaign and has asked schools to help. It wants messages for riders, passengers and pupils who use boda bodas to get to school, a view on which media will reach them best, and two learners to argue the council's case on a local radio talk show against a riders' leader who says the rules will cost riders their income."
+      support: "A survey of 200 riders, given for the task: 140 listen to radio every day, 90 use WhatsApp, 30 say they read posters at stages, and 120 say they attend their stage meetings. Most riders speak Lugbara and many also speak English and Swahili."
+      tasks:
+        - Write a short message for each audience, riders, passengers and pupils, choosing words, tone and language that fit each one.
+        - Work out what share of the riders each medium reaches, and analyse the value and limits of radio, WhatsApp, posters and stage meetings for this campaign.
+        - Prepare a radio spot or skit for the campaign and present it, with others critiquing its verbal and non-verbal features.
+        - Prepare and argue the council's case on the talk show, answering the riders' leader's concern about income.
+      output: The three messages, the media analysis, the radio spot and the argued case.
+      materials: Paper, a phone to record the spot if available and the survey figures.
+      minutes: 80
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s5-gp-01-a, s5-gp-01-b, s5-gp-01-c]
+      skills: [communication, critical-thinking, creativity]
+      issues: [citizenship, life-skills]
+      objective: Communicates a public message to different audiences through suitable media and argues a case.
+      construct: 0
+      teacher_notes: "Radio reaches 70 per cent of the riders surveyed, stage meetings 60 per cent, WhatsApp 45 per cent and posters 15 per cent, so radio and stage meetings should carry the campaign, with WhatsApp for reminders and posters at stages and schools. Messages should be short and direct, in Lugbara for most riders, firm but respectful to passengers and simple and memorable for pupils. A strong case acknowledges the riders' income, shows that accidents cost riders more in treatment and lost work, and offers ways forward such as cheaper helmets through stage groups. Observe the spot and the argument for clarity, register, listening and respect for the opponent. The bases score the item for the school's Activity of Integration record only; the General Paper guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that each audience needs its own message and medium and that the case must answer the riders' concern."
+          three: "Identifies the need with a minor gap."
+          two: "Writes one message for everyone."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Produces fitting messages, a sound media analysis and strong arguments."
+          three: "Produces most of these soundly."
+          two: "Produces some with weaknesses."
+          one: "Produces little that fits."
+        - name: Connecting ideas
+          four: "Links each audience to its words, language and medium, and the evidence to the case."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct, the spot is clear and the case is well ordered and delivered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Chooses media and argues the case with reasons and fairness to the other side."
+          three: "Chooses and argues with partial reasons."
+          two: "Chooses or argues without reasons."
+          one: "Makes no choice or case."
+      criteria:
+        - name: Conveys information to a scenario
+          outcome: s5-gp-01-a
+          evidence: The three messages and the radio spot
+          further_practice: The messages do not fit their audiences.
+          developing: Some messages fit their audience.
+          demonstrating: Each message fits its audience in words, tone and language.
+        - name: Analyses the value of media
+          outcome: s5-gp-01-b
+          evidence: The reach figures and media analysis
+          further_practice: The media are not analysed.
+          developing: The media are described without the figures.
+          demonstrating: The figures are correct and each medium is weighed.
+        - name: Argues a case in context
+          outcome: s5-gp-01-c
+          evidence: The argued case on the talk show
+          further_practice: No case is argued.
+          developing: The case ignores the opponent's concern.
+          demonstrating: The case is clear, reasoned and answers the concern.
 
   - code: s5-gp-02
     name: Language and Literature
@@ -73,6 +139,76 @@ topics:
     skills: [communication, critical-thinking, diversity]
     values: [respect, national-unity]
     issues: [citizenship]
+    integration:
+      title: Which language for Lira's lower primary classes?
+      situation: "At a parents' meeting at a primary school in Lira, some parents asked why their children are taught in Leb Lango in the lower classes when they want them to speak English early. Others said the children learn best in the language they speak at home and that the school should do more to keep Lango stories, proverbs and songs alive. The head teacher asks your class to prepare a presentation for the next meeting and items for the school's cultural day."
+      support: "Notes for the task: the families around the school speak Leb Lango at home; some speak Acholi, Luganda or Kiswahili; English is the language of most textbooks and examinations. Uganda's Constitution and its language-in-education policy set out official and national languages and the languages used for teaching at different levels; read them in the school library or online if available."
+      tasks:
+        - Describe the area, indigenous, first, second and foreign languages used in the school's community, with examples.
+        - Collect a proverb, riddle, folk song or story in Leb Lango or another local language and an English poem or story, and explain the form and purpose of each and when each is used.
+        - Write two versions of the same announcement about the cultural day, one for elders at a clan meeting and one for the school's parents' WhatsApp group, choosing style and diction for each.
+        - Explain Uganda's language policies on official language, national language and language in education, and use them to answer the parents' concern in the presentation.
+      output: The presentation for the parents' meeting, the collected texts and the two announcements.
+      materials: Paper, a phone to record oral texts if available, and the Constitution and policy documents if available.
+      minutes: 90
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s5-gp-02-a, s5-gp-02-b, s5-gp-02-c, s5-gp-02-d]
+      skills: [communication, critical-thinking, diversity]
+      issues: [citizenship]
+      objective: Explains the languages and literature of a community and uses language policy to answer a public concern.
+      construct: 0
+      teacher_notes: "Leb Lango is the area language and the first language of most pupils; English is a second language for them; Kiswahili may be a second language for some; French or Arabic, where taught, are foreign languages. The Constitution makes English the official language and Kiswahili the second official language, and the language-in-education policy uses the area language for teaching in the early primary years before moving to English, because children learn to read and understand best first in the language they know. Oral forms such as proverbs, riddles and songs teach values, entertain and keep history; written forms reach wider audiences. The elders' announcement should be formal and respectful, the WhatsApp one short and plain. A good presentation answers the parents with the reasons and shows how English is still built up. The bases score the item for the school's Activity of Integration record only; the General Paper guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the parents' concern must be answered from the community's languages and the policy."
+          three: "Identifies the need with a minor gap."
+          two: "Describes languages without the concern."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains language categories, literary forms, style and policy accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links the community's languages and literature to the policy and the parents' concern."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The presentation is clear and both announcements fit their audiences."
+          three: "Mostly clear and fitting."
+          two: "Partly clear or fitting."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Answers the parents with balanced reasons and respect for every language."
+          three: "Answers with partial reasons."
+          two: "Answers without reasons."
+          one: "Gives no answer."
+      criteria:
+        - name: Understands language categories
+          outcome: s5-gp-02-a
+          evidence: The languages of the community with examples
+          further_practice: The categories are not described.
+          developing: Some categories are confused.
+          demonstrating: Each category is described with a fitting example.
+        - name: Appreciates forms of literature
+          outcome: s5-gp-02-b
+          evidence: The collected texts and their explanation
+          further_practice: No texts are collected.
+          developing: Texts are collected without their form or purpose.
+          demonstrating: Form, purpose and use are explained.
+        - name: Applies style and diction
+          outcome: s5-gp-02-c
+          evidence: The two announcements
+          further_practice: Only one version is written.
+          developing: The versions differ little.
+          demonstrating: Each version fits its audience in style and diction.
+        - name: Understands language policies
+          outcome: s5-gp-02-d
+          evidence: The policies and the answer to the parents
+          further_practice: The policies are not explained.
+          developing: The policies are named without application.
+          demonstrating: The policies are explained and answer the concern.
 
   - code: s5-gp-03
     name: Extended Essay Writing
@@ -101,6 +237,88 @@ topics:
     skills: [communication, critical-thinking, cooperation]
     values: [honesty, hard-work, integrity]
     issues: [citizenship, socio-economic]
+    integration:
+      title: Idle school leavers at a Wakiso trading centre
+      situation: "At a trading centre in Wakiso, many young people who finished S4 or S6 in the last few years spend the day sitting at the stage, betting or doing occasional work. Some parents say the youth are lazy; the youth say there are no jobs and no money to start a business. A community-based organisation wants to understand the problem better and asks your class to plan an Extended Essay that could inform its work."
+      support: "Notes for the task, from a short survey by the organisation: of 50 school leavers aged 18 to 25 at the centre, 9 have regular work, 16 do casual work, 6 are in further training and 19 do neither. Twelve of them said they had applied to a government youth fund, and three had received money. Reports and articles on youth unemployment in Uganda can be found in the school library or online."
+      tasks:
+        - Explain the structure of an Extended Essay and the purpose of each part, using the organisation's request as the example.
+        - Generate possible topics from the situation, choose one, and explain why it can be addressed through an Extended Essay.
+        - Read two or three sources on youth unemployment in Uganda, summarise what is already known, and show how you would use it in your essay with references.
+        - Write two or three research questions and draft an outline of the introduction, body and conclusion that answers them.
+      output: The topic and its justification, the literature summary, the research questions and the essay outline.
+      materials: The survey figures and the library or internet if available.
+      minutes: 120
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-gp-03-a, s5-gp-03-b, s5-gp-03-c, s5-gp-03-d, s5-gp-03-e, s5-gp-03-f]
+      skills: [communication, critical-thinking, cooperation]
+      issues: [citizenship, socio-economic]
+      objective: Plans an Extended Essay on a community problem from topic to outline.
+      construct: 0
+      teacher_notes: "An Extended Essay has a title, an introduction with the background, problem, objectives and research questions, a body reviewing literature, methods and findings, a conclusion with recommendations, and references. In the survey 38 per cent do neither work nor training, 32 per cent do casual work, 18 per cent have regular work and 12 per cent are in training; only a quarter of the youth fund applicants received money. A focused topic is, for example, why school leavers at the centre do not start businesses, rather than unemployment in Uganda in general. Research questions should be answerable with the time and data available, and each part of the outline should answer one of them. Look for acknowledged sources and the learner's own words. The bases score the item for the school's Activity of Integration record only; the General Paper guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the organisation needs a focused, researchable essay plan on the problem."
+          three: "Identifies the need with a minor gap."
+          two: "Writes generally about unemployment."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Generates a focused topic, clear research questions and a sound outline."
+          three: "Generates most of these soundly."
+          two: "Generates some with weaknesses."
+          one: "Generates little that fits."
+        - name: Connecting ideas
+          four: "Links the survey and sources to the topic, questions and outline."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The plan is well ordered, the figures correct and sources acknowledged."
+          three: "Mostly ordered, correct and acknowledged."
+          two: "Partly ordered or acknowledged."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Justifies the chosen topic and questions with reasons."
+          three: "Justifies with partial reasons."
+          two: "Chooses without reasons."
+          one: "Makes no choice."
+      criteria:
+        - name: Comprehends the Extended Essay structure
+          outcome: s5-gp-03-a
+          evidence: The explanation of the structure and purpose
+          further_practice: The structure is not explained.
+          developing: Parts are named without their purpose.
+          demonstrating: Each part and its purpose are explained.
+        - name: Generates a topic from a scenario
+          outcome: s5-gp-03-b
+          evidence: The possible topics and the chosen one
+          further_practice: No topic is generated.
+          developing: The topic is too broad or not researchable.
+          demonstrating: The topic is focused and justified.
+        - name: Comprehends relevant information
+          outcome: s5-gp-03-c
+          evidence: The summary of the sources and survey
+          further_practice: The information is not summarised.
+          developing: The summary misses key points or figures.
+          demonstrating: The summary is accurate and relevant.
+        - name: Applies literature in the work
+          outcome: s5-gp-03-d
+          evidence: The use of sources with references
+          further_practice: No sources are used.
+          developing: Sources are copied or not acknowledged.
+          demonstrating: Sources are used in the learner's words and acknowledged.
+        - name: Writes research questions
+          outcome: s5-gp-03-e
+          evidence: The research questions
+          further_practice: No questions are written.
+          developing: The questions are vague or unanswerable.
+          demonstrating: The questions are clear, focused and answerable.
+        - name: Develops an introduction, body and conclusion
+          outcome: s5-gp-03-f
+          evidence: The essay outline
+          further_practice: No outline is drafted.
+          developing: The outline does not follow the questions.
+          demonstrating: Each part of the outline answers the questions.
 
   - code: s5-gp-04
     name: Data Collection and Analysis
@@ -127,3 +345,73 @@ topics:
     skills: [mathematics, critical-thinking, ict]
     values: [honesty, integrity]
     issues: [socio-economic]
+    integration:
+      title: How learners get to a Mukono school
+      situation: "A day school in Mukono has many learners arriving late, and the school board is considering whether to change the start time, ask the town council for a safe crossing, or negotiate a school bus. Before deciding, it wants data on how learners travel to school and how long it takes. It asks your class to collect, present and analyse the data."
+      support: "A pilot survey of 120 learners, given for the task: 54 walk, 30 use boda bodas, 24 use taxis and 12 cycle. Ten learners chosen at random took these numbers of minutes to reach school: 15, 20, 25, 30, 30, 35, 40, 45, 50, 60."
+      tasks:
+        - Analyse which methods of data collection, such as questionnaires, interviews, observation and records, suit this study, and develop a short questionnaire and an observation sheet for it.
+        - Work out the percentage of learners using each means of travel and the angles for a pie chart, and the mean, median, mode and range of the travel times.
+        - Present the data in the most suitable forms, such as a table, pie chart and bar graph, using a spreadsheet if available, and explain your choice of each.
+        - Interpret the results and advise the board on which of its options the data supports.
+      output: The tools, the calculations, the charts and the advice to the board.
+      materials: The data, graph paper, a protractor, a calculator and a computer if available.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-gp-04-a, s5-gp-04-b, s5-gp-04-c, s5-gp-04-d]
+      skills: [mathematics, critical-thinking, ict]
+      issues: [socio-economic]
+      objective: Collects, presents and analyses data to advise on a school problem.
+      construct: 0
+      teacher_notes: "Walking is 45 per cent (162°), boda bodas 25 per cent (90°), taxis 20 per cent (72°) and bicycles 10 per cent (36°). The travel times have a mean of 35 minutes, a median of 32.5, a mode of 30 and a range of 45. A pie chart suits the shares and a bar graph or table the times. Questionnaires suit many learners, interviews explain lateness and observation at the gate checks arrival times; questions should be short, clear and not leading. Since almost half walk and the times are long for some, a safe crossing and a later start may help more learners than a bus, though a bus would suit those far away; advice should be reasoned from the data and note that a sample of ten is small. The bases score the item for the school's Activity of Integration record only; the General Paper guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the board needs sound data, clearly presented, to choose among its options."
+          three: "Identifies the need with a minor gap."
+          two: "Works the figures without the board's decision."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Chooses suitable methods and tools and uses the statistics correctly."
+          three: "Does most of these correctly."
+          two: "Does some with errors."
+          one: "Gives little or incorrect work."
+        - name: Connecting ideas
+          four: "Links the methods, results and charts to the board's options."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the charts accurate, labelled and clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Advises the board from the data, noting its limits."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Analyses data collection methods
+          outcome: s5-gp-04-a
+          evidence: The choice of methods and its reasons
+          further_practice: Methods are not analysed.
+          developing: Methods are listed without fit to the study.
+          demonstrating: Methods are matched to the study with reasons.
+        - name: Develops data collection tools
+          outcome: s5-gp-04-b
+          evidence: The questionnaire and observation sheet
+          further_practice: No tools are developed.
+          developing: The tools have unclear or leading items.
+          demonstrating: The tools are clear and fit the study.
+        - name: Presents data suitably
+          outcome: s5-gp-04-c
+          evidence: The table and charts with reasons
+          further_practice: The data is not presented.
+          developing: The charts are inaccurate or unlabelled.
+          demonstrating: The charts are accurate, labelled and suitable.
+        - name: Understands statistical concepts
+          outcome: s5-gp-04-d
+          evidence: The percentages, angles and averages
+          further_practice: The statistics are not worked.
+          developing: Some statistics are wrong.
+          demonstrating: The statistics are correct and interpreted.
