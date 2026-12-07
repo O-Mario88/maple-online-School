@@ -1,14 +1,15 @@
-# S6 Agriculture: the NCDC Advanced Secondary Curriculum Agriculture Syllabus (2025), Senior Six (planner p. 9,
-# detailed syllabus pp. 23–34), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11,
-# N5a). Topics keep the syllabus's numbers, which restart at 1 for S6, and the planner's terms, periods and subtopics.
-# Crop Production and Husbandry runs from Term 1 (3.1, 40 periods) into Term 2 (3.2, 50) and is placed in Term 1, where
-# it begins (NR9). The syllabus lists each topic's outcomes for the whole topic: Maple places each under the planner
+# S6 Agriculture: the NCDC Advanced Secondary Curriculum Agriculture Syllabus (2025), Senior Six (planner p. 9, detailed
+# syllabus pp. 23–34), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the syllabus's numbers, which restart at 1 for S6, and the planner's terms, periods and subtopics. Crop
+# Production and Husbandry runs from Term 1 (3.1, 40 periods) into Term 2 (3.2, 50) and is placed in Term 1, where it
+# begins (NR9). The syllabus lists each topic's outcomes for the whole topic: Maple places each under the planner
 # subtopic it is about. Outcomes keep their kinds and the topic's first printed page; Land Policy and Soil Systems print
 # them as "(k, u, s, v, a gs)", read as k, u, s, v and gs (NR8), and Crop and Crop Product Marketing's third outcome
-# carries a stray "c)" that Maple drops. Each topic also names its assessment construct (Crop Production; Value
-# Addition for the Market), which N5b stores. The planner gives the year 225 periods (90, 81 and 54); Maple keeps it
-# (NR9). The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
-# syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+# carries a stray "c)" that Maple drops. Each topic also names its assessment construct (Crop Production; Value Addition
+# for the Market), which N5b stores. The planner gives the year 225 periods (90, 81 and 54); Maple keeps it (NR9). The
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no
+# Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment for one of its constructs,
+# after the Agriculture assessment guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -39,6 +40,64 @@ topics:
     skills: [critical-thinking, cooperation, communication]
     values: [justice, respect, social-harmony]
     issues: [citizenship, socio-economic]
+    integration:
+      title: Dividing a family kibanja in Masaka
+      situation: "A family farms a six-acre kibanja on mailo land in Masaka and pays the landlord a yearly ground rent. The father plans to divide it equally among his four children. The landlord has told the family he wants to sell the land. The family asks your class to explain their rights and the effects of dividing the land, and to advise them."
+      support: "On the whole six acres the family harvests about 1,000 kg of maize an acre. Neighbours who divided their land into plots under 1.5 acres harvest about 700 kg an acre, because of boundaries, shared tools and small fields. Maize sells at 900 shillings a kilogram. Uganda's land tenure systems are customary, freehold, mailo and leasehold; a lawful or bona fide occupant on registered land has security of occupancy while paying the ground rent."
+      tasks:
+        - Explain the four land tenure systems and the rights of a kibanja holder on mailo land, including what the landlord may and may not do.
+        - Work out the family's maize harvest and its value before and after dividing the land.
+        - Explain how land reforms, such as registering occupancy and consolidating plots, can help keep the land productive.
+        - Advise the family on how to protect their rights and keep the land productive.
+      output: A short advisory report to the family.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-agr-01-a, s6-agr-01-b]
+      skills: [critical-thinking, communication]
+      issues: [citizenship, socio-economic]
+      objective: Uses knowledge of land tenure and reform to advise a family on sustainable production.
+      construct: 2
+      teacher_notes: "The harvest falls from 6,000 kg (5,400,000 shillings) to 4,200 kg (3,780,000 shillings). Good advice keeps the land farmed as one unit, for example by the children farming it together, and registers the family's occupancy. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the family needs both secure rights and a way to keep the land productive."
+          three: "Identifies the need with a minor gap."
+          two: "Explains tenure without the family's choice."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the tenure systems, the occupant's rights and relevant reforms correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links tenure security and plot size to production and to the family's income."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The harvests and values are correct and the report is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives fair, practical advice that protects rights and production, justified by the analysis."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Applies knowledge of land tenure
+          outcome: s6-agr-01-a
+          evidence: The explanation of tenure and rights
+          further_practice: Tenure is not explained.
+          developing: The systems are named without the occupant's rights.
+          demonstrating: The systems and the kibanja holder's rights are explained.
+        - name: Demonstrates the impact of land reforms
+          outcome: s6-agr-01-b
+          evidence: The harvest comparison and reforms
+          further_practice: Reforms are not discussed.
+          developing: Reforms are named without their effect.
+          demonstrating: The effect of fragmentation and reforms on production is shown.
 
   - code: s6-agr-02
     name: Soil Systems
@@ -67,6 +126,70 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication, mathematics]
     values: [hard-work, respect]
     issues: [environment]
+    integration:
+      title: Bringing a Kabale school garden's soil back to life
+      situation: "The school garden in Kabale is on a terraced hillside. Its beans and cabbages have grown poorly for three seasons, and soil washes off the terraces in heavy rain. The agriculture teacher had the soil tested and asks your class to explain the results and plan how to restore the soil using local materials."
+      support: "Soil test: pH 4.8, organic matter 1.5%, nitrogen low, phosphorus low. A sedimentation test gave 30% sand, 20% silt and 50% clay. The garden is 0.25 hectares. To raise the pH by about one unit on this soil, apply about 2 tonnes of agricultural lime per hectare; lime costs 25,000 shillings for a 50 kg bag. Local materials: cow dung, crop residues, Tithonia (wild sunflower) and banana peels."
+      tasks:
+        - Interpret the soil test and the sedimentation result, and explain how acidity and low organic matter limit the crops.
+        - Work out how many bags of lime the garden needs and what they cost.
+        - Give a recipe and method for a liquid organic fertiliser and a compost made from the local materials.
+        - Plan how the school will manage the soil over the next year, including stopping erosion on the terraces.
+      output: A soil management plan with the lime calculation and fertiliser recipes.
+      materials: The data, soil samples, a jar for sedimentation and a calculator.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s6-agr-02-a, s6-agr-02-c, s6-agr-02-d]
+      skills: [critical-thinking, creativity, mathematics]
+      issues: [environment]
+      objective: Uses soil analysis to plan sustainable soil management with local materials.
+      construct: 2
+      teacher_notes: "The soil is a clay. The garden needs 500 kg of lime, 10 bags costing 250,000 shillings. Tithonia tea is a well-known local liquid fertiliser rich in nitrogen and potassium. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the plan must correct acidity and low fertility and stop erosion, using what the school has."
+          three: "Identifies the need with a minor gap."
+          two: "Explains the results without a plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Interprets the results correctly and gives sound liming, organic fertiliser and erosion-control methods."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links pH, organic matter and texture to nutrient supply, water and erosion."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The lime calculation is correct and the recipes and plan are clear and complete."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives a practical, affordable year-long plan, justified by the soil test and local materials."
+          three: "Gives a sound plan with partial reasons."
+          two: "Gives a plan without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Analyses soil and its properties
+          outcome: s6-agr-02-a
+          evidence: The interpretation of the soil test
+          further_practice: The results are not interpreted.
+          developing: Some results are interpreted.
+          demonstrating: All results are interpreted and linked to crop growth.
+        - name: Applies sustainable soil management
+          outcome: s6-agr-02-c
+          evidence: The soil management plan
+          further_practice: No plan is given.
+          developing: The plan leaves out liming or erosion.
+          demonstrating: The plan covers liming, organic matter and erosion.
+        - name: Prepares organic fertilisers
+          outcome: s6-agr-02-d
+          evidence: The fertiliser recipes
+          further_practice: No recipe is given.
+          developing: One recipe is given.
+          demonstrating: Both recipes use local materials with a clear method.
 
   - code: s6-agr-03
     name: Crop Production and Husbandry
@@ -93,6 +216,70 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication, mathematics]
     values: [hard-work, social-responsibility]
     issues: [environment, health, socio-economic]
+    integration:
+      title: A tomato enterprise for the rainy season in Mbale
+      situation: "A youth group in Mbale has half an acre and wants to grow tomatoes for the Mbale market. Last rainy season a neighbour lost much of his crop to late blight, and a worker fell ill after spraying without protective clothing. The group asks your class to plan the enterprise and say whether it will pay."
+      support: "Costs for half an acre for one season: seed and nursery 150,000 shillings; land preparation 300,000; manure and fertiliser 600,000; stakes and string 400,000; fungicides and pesticides 500,000; labour 1,000,000; protective clothing 250,000; total 3,200,000. Expected yield with good management: 4 tonnes. Late blight can cut the yield by 40% if not controlled. Tomatoes sell at about 1,500 shillings a kilogram. Fungicide label: pre-harvest interval 7 days."
+      tasks:
+        - Plan how to establish the crop, from the nursery and land preparation to transplanting, spacing and staking.
+        - Plan how to manage the crop, including integrated control of late blight and other pests and diseases.
+        - Work out the profit with good management and with an uncontrolled blight attack.
+        - Set out the safety and environmental practices for using and storing chemicals and disposing of their containers.
+      output: An enterprise plan with a budget for the youth group.
+      materials: The data and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-agr-03-a, s6-agr-03-b, s6-agr-03-c]
+      skills: [critical-thinking, creativity, mathematics]
+      issues: [environment, health, socio-economic]
+      objective: Plans and manages a crop enterprise for profit while protecting people and the environment.
+      construct: 2
+      teacher_notes: "With good management the crop earns 6,000,000 shillings, a profit of 2,800,000; an uncontrolled blight attack leaves 2.4 tonnes earning 3,600,000, a profit of 400,000. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the plan must protect the crop and the workers while making a profit."
+          three: "Identifies the need with a minor gap."
+          two: "Plans the crop without risk or profit."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives sound establishment, management and integrated pest management practices for tomatoes."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect practice."
+        - name: Connecting ideas
+          four: "Links good practice and disease control to yield, profit and safety."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The profits are correct and the plan is complete and easy to follow."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives a workable plan and a clear view on going ahead, justified by the figures and risks."
+          three: "Gives a sound plan with partial reasons."
+          two: "Gives a plan without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Establishes a crop enterprise
+          outcome: s6-agr-03-a
+          evidence: The establishment plan and budget
+          further_practice: No plan is made.
+          developing: The plan misses key steps.
+          demonstrating: The nursery, transplanting, spacing and staking are all planned.
+        - name: Manages the crop
+          outcome: s6-agr-03-b
+          evidence: The management plan
+          further_practice: Management is not planned.
+          developing: Pests and diseases are controlled by chemicals alone.
+          demonstrating: Integrated pest and disease management is planned.
+        - name: Applies health, safety and environmental practices
+          outcome: s6-agr-03-c
+          evidence: The chemical safety steps
+          further_practice: Safety is not addressed.
+          developing: Some safety steps are given.
+          demonstrating: Protective clothing, the pre-harvest interval, storage and disposal are covered.
 
   - code: s6-agr-04
     name: Crop Harvesting and Handling
@@ -119,6 +306,64 @@ topics:
     skills: [critical-thinking, cooperation, communication]
     values: [hard-work, integrity]
     issues: [health, socio-economic]
+    integration:
+      title: Maize that a Masindi buyer turned away
+      situation: "A farmer in Masindi harvested five tonnes of maize but a grain buyer turned it away. The maize was harvested in the rains, dried on bare ground and stored in sacks in a grass-thatched store. The farmer asks your class to explain why it was rejected and how to harvest and handle the next crop."
+      support: "The buyer's test: moisture 18% and aflatoxin 25 parts per billion. The buyer accepts maize with no more than 13.5% moisture and 10 parts per billion of aflatoxin, as the East African standard for maize grain requires. The farmer harvested 5,000 kg of grain at 25% moisture. Accepted maize sells at 900 shillings a kilogram."
+      tasks:
+        - Describe how to tell when maize is ready to harvest and the right ways to harvest, dry, shell and store it.
+        - Explain how aflatoxin forms, why it is dangerous and why the standards limit it.
+        - Work out the mass of grain once 5,000 kg at 25% moisture is dried to 13% moisture, and its value if accepted.
+        - Advise the farmer on harvesting and handling the next crop so that it meets the standards.
+      output: A short report and a harvest plan for the farmer.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-agr-04-a, s6-agr-04-b]
+      skills: [critical-thinking, communication]
+      issues: [health, socio-economic]
+      objective: Harvests and handles a crop so that it is safe and meets market standards.
+      construct: 2
+      teacher_notes: "Dry matter is 3,750 kg, so at 13% moisture the grain weighs about 4,310 kg, worth about 3,879,000 shillings. Good advice includes drying on tarpaulins or raised racks and storing in hermetic bags off the floor. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the farmer needs to know why the maize failed and how to meet the standards next time."
+          three: "Identifies the need with a minor gap."
+          two: "Describes harvesting without the rejection."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives correct signs of maturity, harvesting, drying and storage practices and explains aflatoxin."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each handling step to moisture, mould and the buyer's limits."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The drying calculation is correct and the plan is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives a practical harvest plan that meets the standards, justified by safety and income."
+          three: "Gives a sound plan with partial reasons."
+          two: "Gives a plan without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Demonstrates harvesting techniques
+          outcome: s6-agr-04-a
+          evidence: The harvest and handling plan
+          further_practice: No plan is given.
+          developing: The plan misses drying or storage.
+          demonstrating: Maturity, harvesting, drying and storage are all planned.
+        - name: Harvests to the regulations
+          outcome: s6-agr-04-b
+          evidence: The explanation of aflatoxin and the standards
+          further_practice: The standards are not discussed.
+          developing: The limits are named without why they matter.
+          demonstrating: The limits are explained and the plan meets them.
 
   - code: s6-agr-05
     name: Crop and Crop Product Marketing
@@ -144,3 +389,67 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics, ict]
     values: [hard-work, integrity]
     issues: [socio-economic]
+    integration:
+      title: Steadying Irish potato prices in Kabale
+      situation: "Irish potato farmers in Kabale say prices swing wildly: after a good price everyone plants more and the next season's price collapses. A farmers' group asks your class to explain the swings, work out their effect on a farmer's cash flow, and propose how the group can market its potatoes."
+      support: "Price of a 100 kg bag at harvest over four seasons: 120,000, 50,000, 130,000 and 60,000 shillings. Area planted in the district rose after each high price and fell after each low one. One acre costs 2,500,000 shillings a season and yields about 40 bags. A cold store in town charges 5,000 shillings a bag a month; three months after a glut harvest the price usually recovers to about 100,000 shillings a bag."
+      tasks:
+        - Use the cobweb theorem to explain the price swings and draw a cobweb diagram from the data.
+        - Work out a one-acre farmer's profit or loss at a high-price harvest, at a low-price harvest, and with three months' cold storage after a low-price harvest.
+        - Describe the marketing functions the group can carry out together, such as grading, storage, transport and collective selling.
+        - Propose a marketing and cash-flow plan for the group that steadies members' incomes.
+      output: A short marketing report with a cobweb diagram and cash flows.
+      materials: The data, graph paper and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-agr-05-a, s6-agr-05-b, s6-agr-05-c]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [socio-economic]
+      objective: Uses market theory and cash-flow planning to market a crop for steady income.
+      construct: 3
+      teacher_notes: "At 120,000 a bag the acre earns 4,800,000, a profit of 2,300,000; at 50,000 it earns 2,000,000, a loss of 500,000. Storing the 40 bags for three months costs 600,000 and they then sell for 4,000,000, a profit of 900,000. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the group needs to steady members' incomes despite the price swings."
+          three: "Identifies the need with a minor gap."
+          two: "Explains the swings without the group's plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the cobweb theorem and the marketing functions correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links planting decisions to prices, and storage and collective selling to cash flow."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The diagram and cash flows are correct and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Proposes a workable plan that steadies incomes, justified by the analysis."
+          three: "Proposes a sound plan with partial reasons."
+          two: "Proposes a plan without reasons."
+          one: "Proposes no plan."
+      criteria:
+        - name: Performs marketing functions
+          outcome: s6-agr-05-a
+          evidence: The marketing functions described
+          further_practice: The functions are not described.
+          developing: Some functions are described.
+          demonstrating: Grading, storage, transport and collective selling are planned.
+        - name: Manages cash flows
+          outcome: s6-agr-05-b
+          evidence: The cash flows
+          further_practice: No cash flows are worked.
+          developing: Some cash flows are correct.
+          demonstrating: All three cash flows are correct and used in the plan.
+        - name: Applies the cobweb theorem
+          outcome: s6-agr-05-c
+          evidence: The cobweb explanation and diagram
+          further_practice: The theorem is not used.
+          developing: The swings are described without the theorem.
+          demonstrating: The theorem and diagram explain the swings.
