@@ -51,6 +51,20 @@ topics:
       issues: [life-skills]
       objective: Shows an object's interior with sectional views.
       teacher_notes: Check hatching and the cutting plane line.
+      grid:
+        relevance:
+          three: "The drawing and model show the mechanic the pulley block's hidden parts."
+          two: "Draws a section but parts are unclear."
+          one: "Draws an unrelated object."
+        accuracy:
+          three: "The reason for sectioning, the unsectioned parts, the sectional view and end view are correct."
+          two: "Mostly correct; one hatching rule is wrong."
+          one: "Several errors in the section."
+        coherence:
+          three: "The drawing is neat and the cut model matches it."
+          two: "Mostly neat; the model differs."
+          one: "Work is untidy."
+        excellence: "Labels the parts so the mechanic can order replacements."
       criteria:
         - name: Explains sectioning
           outcome: s4-td-01-a
@@ -109,6 +123,20 @@ topics:
       issues: [environment]
       objective: Develops patterns for sheet products.
       teacher_notes: Add a seam allowance if learners are ready.
+      grid:
+        relevance:
+          three: "The developments give the tinsmith patterns that waste less metal."
+          two: "Develops one product well and the other poorly."
+          one: "Draws developments unrelated to the tinsmith."
+        accuracy:
+          three: "The method choices and the parallel and radial developments are correct."
+          two: "Mostly correct; one development does not fold true."
+          one: "Several errors in the developments."
+        coherence:
+          three: "The developments are neat and the models fold correctly."
+          two: "Mostly neat; seams are missing."
+          one: "Work is untidy."
+        excellence: "Arranges the patterns on a sheet to show how much metal is saved."
       criteria:
         - name: Chooses the method
           outcome: s4-td-02-a
@@ -173,6 +201,20 @@ topics:
       issues: [health, life-skills]
       objective: Plans and models domestic wiring and repairs electronics.
       teacher_notes: Use low-voltage supplies only.
+      grid:
+        relevance:
+          three: "Gives the trader a wiring plan and a working radio."
+          two: "Wires the board but the radio repair is missing."
+          one: "Describes electricity without the shop."
+        accuracy:
+          three: "The tools, wiring diagram, symbols, model board, components and repair are correct and safe."
+          two: "Mostly correct; one symbol or connection is wrong."
+          one: "Several errors or unsafe work."
+        coherence:
+          three: "The diagram matches the board and the repair record is clear."
+          two: "Mostly clear; diagram and board differ."
+          one: "Work is disorganised."
+        excellence: "Adds a fuse or breaker for each circuit and explains why."
       criteria:
         - name: Knows installation tools
           outcome: s4-td-03-a
@@ -252,6 +294,20 @@ topics:
       issues: [health, socio-economic]
       objective: Builds a simple structure with sound practice.
       teacher_notes: Wear gloves when handling cement.
+      grid:
+        relevance:
+          three: "The wall and roof section build toward the garden store."
+          two: "Builds the wall but not the roof, or the reverse."
+          one: "Describes building without the store."
+        accuracy:
+          three: "The tools, mortar mix, bond, level courses, roofing materials and roof section are correct."
+          two: "Mostly correct; the bond or mix is wrong."
+          one: "Several errors in the work."
+        coherence:
+          three: "The work is level and true, and the record is clear."
+          two: "Mostly true; courses drift."
+          one: "Work is untidy."
+        excellence: "Works out the bricks and cement the whole store would need."
       criteria:
         - name: Mixes mortar and uses tools
           outcome: s4-td-04-a
@@ -317,6 +373,20 @@ topics:
       issues: [health, environment]
       objective: Diagnoses and repairs domestic appliances safely.
       teacher_notes: Appliances must be unplugged before any work begins.
+      grid:
+        relevance:
+          three: "Repairs a neighbour's appliance safely and advises the owner."
+          two: "Diagnoses the fault but does not repair it."
+          one: "Describes electronics without the appliances."
+        accuracy:
+          three: "How each appliance works, the layout, the fault, the test and the repair are correct and safe."
+          two: "Mostly correct; one component is wrong."
+          one: "Several errors or unsafe work."
+        coherence:
+          three: "The diagram, repair and note follow one another."
+          two: "Mostly linked; the note is thin."
+          one: "Parts are not connected."
+        excellence: "Explains the safe disposal of the faulty part."
       criteria:
         - name: Understands appliance electronics
           outcome: s4-td-05-a
@@ -366,6 +436,20 @@ topics:
       issues: [health, socio-economic]
       objective: Maintains and repairs simple community machines.
       teacher_notes: Isolate blades and needles before maintenance.
+      grid:
+        relevance:
+          three: "Gives the workshop a maintenance plan for all three machines and maintains one."
+          two: "Plans for most machines; one is missing."
+          one: "Describes machines without the workshop."
+        accuracy:
+          three: "Each machine's parts, working principle, inspection and maintenance are correct."
+          two: "Mostly correct; one principle is wrong."
+          one: "Several errors or unsafe work."
+        coherence:
+          three: "The plan is set out machine by machine with dates."
+          two: "Mostly ordered; dates are missing."
+          one: "The plan is disorganised."
+        excellence: "Trains a workshop member to do the routine maintenance."
       criteria:
         - name: Understands the machines
           outcome: s4-td-06-a
@@ -389,6 +473,7 @@ topics:
 projects:
   - code: s4-td-project-1
     title: A sheet metal and drawing workshop
+    driving_question: "How can drawings and patterns help local tinsmiths and carpenters waste less?"
     type: technology_design
     problem: Local tinsmiths and carpenters work without drawings and waste material. Produce sectioned drawings and development patterns for three products they make, and make one product from the pattern.
     background: Sectional views and developments let makers plan accurately and save material.
@@ -458,6 +543,7 @@ projects:
 
   - code: s4-td-project-2
     title: A community fix-it day
+    driving_question: "How can a fix-it day make homes near our school safer?"
     type: community
     problem: Homes near the school have faulty wiring, broken appliances, cracked walls and neglected machines. Hold a supervised fix-it day that repairs what is safe to repair and advises on the rest.
     background: Electrical, electronic, building and maintenance skills can make homes safer and save families money.

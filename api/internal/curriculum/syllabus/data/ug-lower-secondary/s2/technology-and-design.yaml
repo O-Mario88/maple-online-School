@@ -50,6 +50,20 @@ topics:
       issues: [socio-economic]
       objective: Enlarges and reduces a design to scale.
       teacher_notes: The wall version may be drawn at a reduced scale on paper.
+      grid:
+        relevance:
+          three: "The logo is ready for the wall and the label."
+          two: "Scales the logo for one size only."
+          one: "Draws a logo without the group's needs."
+        accuracy:
+          three: "The scale factors and the geometric enlargement and reduction are correct."
+          two: "Mostly correct; one scale factor is wrong."
+          one: "Several constructions are wrong."
+        coherence:
+          three: "The three sizes keep the same shape and are neat."
+          two: "Mostly neat; the shape changes slightly."
+          one: "Work is untidy."
+        excellence: "Checks the small label version is still readable."
       criteria:
         - name: Explains scaling
           outcome: s2-td-01-a
@@ -100,6 +114,20 @@ topics:
       issues: [socio-economic]
       objective: Transforms a shape into another of equal area.
       teacher_notes: Accept small differences from rounding.
+      grid:
+        relevance:
+          three: "The constructions give the family a square plot of the same area."
+          two: "Constructs the triangle but not the square."
+          one: "Draws shapes without the family's plot."
+        accuracy:
+          three: "The transformations and the area check are correct."
+          two: "Mostly correct; the area check is inaccurate."
+          one: "Several steps are wrong."
+        coherence:
+          three: "The constructions are neat and the steps are clear."
+          two: "Mostly clear; construction lines are missing."
+          one: "Work is untidy."
+        excellence: "Explains to the family how they can be sure the swap is fair."
       criteria:
         - name: Constructs equal areas
           outcome: s2-td-02-a
@@ -144,6 +172,20 @@ topics:
       issues: [socio-economic]
       objective: Draws products pictorially for customers.
       teacher_notes: Simplify the furniture to blocks if needed.
+      grid:
+        relevance:
+          three: "The drawings help the carpenter's customers see the furniture at a glance."
+          two: "Draws one piece well and the other poorly."
+          one: "Draws objects unrelated to the catalogue."
+        accuracy:
+          three: "The isometric and oblique projections are correct."
+          two: "Mostly correct; one axis or angle is wrong."
+          one: "Several errors in projection."
+        coherence:
+          three: "The drawings are neat and the explanation is clear."
+          two: "Mostly neat; hidden detail is confusing."
+          one: "Work is untidy."
+        excellence: "Adds shading or a note that makes the catalogue more attractive."
       criteria:
         - name: Constructs 3D blocks
           outcome: s2-td-03-a
@@ -195,6 +237,20 @@ topics:
       issues: [life-skills]
       objective: Produces working views of an object.
       teacher_notes: Use first angle projection unless the class has learnt both.
+      grid:
+        relevance:
+          three: "The drawing gives the welder all they need to make the step."
+          two: "Draws the views but leaves out dimensions."
+          one: "Draws views of another object."
+        accuracy:
+          three: "The three views, scale, dimensions and projection symbol are correct."
+          two: "Mostly correct; one view or dimension is wrong."
+          one: "Several errors in the views."
+        coherence:
+          three: "The views are aligned and the explanation helps the welder read them."
+          two: "Mostly clear; views are not aligned."
+          one: "Work is untidy."
+        excellence: "Adds the material and thickness so the welder can cost the job."
       criteria:
         - name: Draws orthographic views
           outcome: s2-td-04-a
@@ -248,6 +304,20 @@ topics:
       issues: [health, life-skills]
       objective: Applies simple machines to a community task.
       teacher_notes: Test models with a small weight.
+      grid:
+        relevance:
+          three: "The drawings and model show families how to lift water more easily."
+          two: "Draws the machines but the model does not work."
+          one: "Describes machines without the well."
+        accuracy:
+          three: "The components and how the pulley and windlass help are correct."
+          two: "Mostly correct; one component is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The drawings are annotated and the model matches them."
+          two: "Mostly clear; annotations are thin."
+          one: "Drawings and model are not linked."
+        excellence: "Makes the model safe for children, for example with a brake or ratchet."
       criteria:
         - name: Identifies components
           outcome: s2-td-05-a
@@ -307,6 +377,20 @@ topics:
       issues: [health, life-skills]
       objective: Uses cutting, holding and shaping tools correctly.
       teacher_notes: Check that work is clamped before any cutting begins.
+      grid:
+        relevance:
+          three: "The coat hook is usable in the dormitory and made from the offcuts."
+          two: "Makes a hook that is weak or rough."
+          one: "Uses tools without making the hook."
+        accuracy:
+          three: "The cutting, clamping, shaping and tool care are correct and safe."
+          two: "Mostly correct; one operation is unsafe."
+          one: "Several operations are wrong or unsafe."
+        coherence:
+          three: "The hook is well finished and the tool note is clear."
+          two: "Mostly finished; edges are sharp."
+          one: "Work is untidy."
+        excellence: "Designs the hook so the whole dormitory's set could be made quickly."
       criteria:
         - name: Uses cutting tools
           outcome: s2-td-06-a
@@ -364,6 +448,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Selects and uses a material for a purpose.
       teacher_notes: A simple halving joint is enough for the test piece.
+      grid:
+        relevance:
+          three: "The recommendation and test piece answer the dining hall's bench needs."
+          two: "Recommends a material without testing it."
+          one: "Classifies materials without the benches."
+        accuracy:
+          three: "The classification, properties, choice and test piece are correct."
+          two: "Mostly correct; one property is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The table supports the choice and the test piece shows it."
+          two: "Mostly linked; the test piece is unrelated."
+          one: "Parts are not connected."
+        excellence: "Weighs the cost of twenty benches in each material."
       criteria:
         - name: Classifies materials
           outcome: s2-td-07-d
@@ -381,6 +479,7 @@ topics:
 projects:
   - code: s2-td-project-1
     title: Illustrated instructions for a simple machine
+    driving_question: "How can drawings and a model help new apprentices understand a machine?"
     type: technology_design
     problem: A local workshop repairs bicycles and wheelbarrows, but its new apprentices cannot read the drawings. Produce pictorial and orthographic drawings and a model of one machine part to train them.
     background: Pictorial and orthographic drawings, drawn to scale, are how makers share designs.
@@ -468,6 +567,7 @@ projects:
 
   - code: s2-td-project-2
     title: Furniture from local materials
+    driving_question: "How can we make classroom shelves from local materials with little waste?"
     type: technology_design
     problem: Classrooms lack shelves for books and bags. Design and make a small shelf unit from local or recycled materials, cut to equal-area panels where possible to reduce waste.
     background: Choosing materials, using tools correctly and planning cuts carefully make sound, economical furniture.

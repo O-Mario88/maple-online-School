@@ -55,6 +55,20 @@ topics:
       issues: [environment]
       objective: Analyses and improves a familiar product's design.
       teacher_notes: Accept any well-reasoned design; the sketch need not be to scale.
+      grid:
+        relevance:
+          three: "The sketch and report answer the head teacher with a better chair from local materials."
+          two: "Sketches a chair but ignores local materials or the comparison."
+          one: "Describes design without the school's chairs."
+        accuracy:
+          three: "The comparison, the elements and principles, the environmental effects and the end-of-life plan are correct."
+          two: "Mostly correct; one element or effect is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The sketch is annotated and the report leads from comparison to the new design."
+          two: "Mostly clear; labels are missing."
+          one: "Sketch and report are not linked."
+        excellence: "Designs the chair so a broken part can be replaced rather than the whole chair."
       criteria:
         - name: Explains function
           outcome: s1-td-01-a
@@ -117,6 +131,20 @@ topics:
       issues: [citizenship, health]
       objective: Uses the design process to meet a community need.
       teacher_notes: Keep models small; assess the process as much as the product.
+      grid:
+        relevance:
+          three: "The design gives the market a water point that answers the traders' needs."
+          two: "Designs a water point but the brief misses needs."
+          one: "Makes a model unrelated to the market."
+        accuracy:
+          three: "The brief, ideas, choice, model, test and revision follow the design process correctly."
+          two: "Mostly correct; a stage is skipped."
+          one: "Several stages are missing."
+        coherence:
+          three: "Each stage leads to the next, and the evaluation shows what changed."
+          two: "Mostly ordered; the evaluation is thin."
+          one: "Stages are not connected."
+        excellence: "Tests the model with water and solves the mud problem around the tap."
       criteria:
         - name: Identifies the community's need
           outcome: s1-td-02-a
@@ -174,6 +202,20 @@ topics:
       issues: [life-skills]
       objective: Uses drawing equipment accurately to lay out and construct.
       teacher_notes: Check the angles with a protractor afterwards.
+      grid:
+        relevance:
+          three: "The sheet gives the workshop a standard layout every class can use."
+          two: "Draws the sheet but the title block or border is missing."
+          one: "Draws lines without a standard sheet."
+        accuracy:
+          three: "The border, title block, line types and angle constructions are correct."
+          two: "Mostly correct; one line type or angle is wrong."
+          one: "Several constructions are wrong."
+        coherence:
+          three: "The sheet is neat, with lines of even weight and clear labels."
+          two: "Mostly neat; line weights vary."
+          one: "The sheet is untidy."
+        excellence: "Keeps construction lines light and visible so others can check the method."
       criteria:
         - name: Lays out the sheet
           outcome: s1-td-03-a
@@ -227,6 +269,20 @@ topics:
       issues: [life-skills]
       objective: Uses geometric shapes in a simple design.
       teacher_notes: Let learners choose any regular polygons.
+      grid:
+        relevance:
+          three: "The constructions and model give the school a gate sign from simple shapes."
+          two: "Constructs shapes but they do not form a sign."
+          one: "Draws shapes without the gate sign."
+        accuracy:
+          three: "The shapes identified, their purposes and the constructions are correct."
+          two: "Mostly correct; one construction is inaccurate."
+          one: "Several constructions are wrong."
+        coherence:
+          three: "The constructions and model match and are neat."
+          two: "Mostly neat; model and drawing differ."
+          one: "Work is untidy."
+        excellence: "Designs the sign so it can be cut with little waste."
       criteria:
         - name: Appreciates shapes
           outcome: s1-td-04-a
@@ -285,6 +341,20 @@ topics:
       issues: [life-skills]
       objective: Constructs and applies tangents to a machine.
       teacher_notes: A simple scale such as 1:10 is enough.
+      grid:
+        relevance:
+          three: "The constructions and model show the miller how the belt should run."
+          two: "Constructs the belts but does not answer the slipping problem."
+          one: "Draws tangents without the mill."
+        accuracy:
+          three: "The tangents identified and the open and crossed belt constructions are correct and to scale."
+          two: "Mostly correct; one tangent point is wrong."
+          one: "Several constructions are wrong."
+        coherence:
+          three: "The constructions are neat and the model matches them."
+          two: "Mostly neat; the model differs from the drawing."
+          one: "Work is untidy."
+        excellence: "Explains to the miller why the belt slips and how to stop it."
       criteria:
         - name: Identifies tangents
           outcome: s1-td-05-a
@@ -347,6 +417,20 @@ topics:
       issues: [health, environment]
       objective: Plans a safe, secure and responsible workshop.
       teacher_notes: A first aid demonstration may be observed alongside the plan.
+      grid:
+        relevance:
+          three: "The plan tackles the workshop's hazards, waste and missing tools."
+          two: "Covers most problems; one is missing."
+          one: "Describes safety without the workshop."
+        accuracy:
+          three: "The hazards and safety practices, first aid, waste disposal and security measures are correct."
+          two: "Mostly correct; one practice or first aid step is wrong."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The plan is organised by safety, environment and security, with clear actions."
+          two: "Mostly ordered; actions are buried."
+          one: "Points are scattered."
+        excellence: "Includes a check-out system so the teacher knows who has each tool."
       criteria:
         - name: Applies health and safety
           outcome: s1-td-06-a
@@ -409,6 +493,20 @@ topics:
       issues: [life-skills]
       objective: Measures and marks out accurately with well-kept tools.
       teacher_notes: Allow a tolerance of 1 mm.
+      grid:
+        relevance:
+          three: "The boards are marked to the drawing and the note helps the apprentice."
+          two: "Marks the boards but the note on tool care is missing."
+          one: "Describes tools without marking the boards."
+        accuracy:
+          three: "The tools chosen, their care, the marking and the check are correct."
+          two: "Mostly correct; one board is out of size."
+          one: "Several measurements are wrong."
+        coherence:
+          three: "The marking is fine and clear, and errors are recorded."
+          two: "Mostly clear; lines are thick."
+          one: "Marking is unclear."
+        excellence: "Explains exactly how the bent tape and thick lines caused the apprentice's errors."
       criteria:
         - name: Uses and cares for marking tools
           outcome: s1-td-07-a
@@ -459,6 +557,20 @@ topics:
       issues: [environment]
       objective: Chooses and works a material to suit a product.
       teacher_notes: Encourage reuse of waste materials.
+      grid:
+        relevance:
+          three: "The holder is one the shop could sell and is made from a local material."
+          two: "Makes a holder but it is weak or unattractive to sell."
+          one: "Compares materials without making a holder."
+        accuracy:
+          three: "The properties compared, the choice and the working of the material are correct."
+          two: "Mostly correct; one property is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The table supports the choice and the holder is well finished."
+          two: "Mostly clear; the finish is rough."
+          one: "Table and holder are not linked."
+        excellence: "Prices the holder so the shop can sell it at a profit."
       criteria:
         - name: Explains material properties
           outcome: s1-td-08-a
@@ -509,6 +621,20 @@ topics:
       issues: [life-skills]
       objective: Makes a product from a design using tools correctly.
       teacher_notes: Deburr sheet metal edges before handling.
+      grid:
+        relevance:
+          three: "The dustpan is usable in a classroom and made to the drawing."
+          two: "Makes a dustpan that is hard to use."
+          one: "Works without a plan or a dustpan."
+        accuracy:
+          three: "The planned steps, tools, marking, cutting, bending and joining are correct and safe."
+          two: "Mostly correct; one operation is wrong."
+          one: "Several operations are wrong or unsafe."
+        coherence:
+          three: "The sequence of operations is followed and the check notes any changes."
+          two: "Mostly ordered; the check is thin."
+          one: "Work is out of order."
+        excellence: "Improves the plan so the next dustpan takes less time."
       criteria:
         - name: Uses tools correctly
           outcome: s1-td-09-a
@@ -526,6 +652,7 @@ topics:
 projects:
   - code: s1-td-project-1
     title: A shelter for waiting parents
+    driving_question: "How can we shelter parents waiting at the school gate from sun and rain?"
     type: technology_design
     problem: Parents waiting at the school gate stand in the sun and rain. Design a shelter for them and build a scale model to present to the school committee.
     background: The design process turns a community need into a brief, ideas, a model and an evaluation.
@@ -613,6 +740,7 @@ projects:
 
   - code: s1-td-project-2
     title: A safe tool rack for the workshop
+    driving_question: "How can a tool rack keep our workshop's tools safe and easy to find?"
     type: technology_design
     problem: Tools in the school workshop lie on benches, get lost and cause accidents. Make a tool rack that keeps them safe, secure and easy to find.
     background: Making a useful product brings together safe working, marking out, materials and making processes.

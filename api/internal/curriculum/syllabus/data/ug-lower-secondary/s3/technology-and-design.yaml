@@ -51,6 +51,20 @@ topics:
       issues: [environment, life-skills]
       objective: Constructs loci for real products.
       teacher_notes: Any standard construction method is acceptable.
+      grid:
+        relevance:
+          three: "The constructions give the youth group its reflector and table curves."
+          two: "Constructs two of the three curves."
+          one: "Draws curves without the group's needs."
+        accuracy:
+          three: "The locus explanation, the parabola, the ellipse and the crank locus are correct."
+          two: "Mostly correct; one curve is inaccurate."
+          one: "Several constructions are wrong."
+        coherence:
+          three: "The constructions are neat with notes on their use."
+          two: "Mostly neat; notes are missing."
+          one: "Work is untidy."
+        excellence: "Marks the focus on the parabola and explains why the pot goes there."
       criteria:
         - name: Explains loci
           outcome: s3-td-01-a
@@ -99,6 +113,20 @@ topics:
       issues: [life-skills]
       objective: Uses scales to represent an area accurately.
       teacher_notes: Use real measurements of the school land if available.
+      grid:
+        relevance:
+          three: "The scaled plan fits the farm on one A3 sheet for the bursar."
+          two: "Draws the plan but it does not fit the sheet."
+          one: "Draws scales without the farm plan."
+        accuracy:
+          three: "The representative fraction, the plain and diagonal scales and the checked distances are correct."
+          two: "Mostly correct; one scale division is wrong."
+          one: "Several errors in the scales."
+        coherence:
+          three: "The scales and plan are neat and labelled."
+          two: "Mostly neat; labels are missing."
+          one: "Work is untidy."
+        excellence: "Adds the plots' areas so the bursar can plan crops."
       criteria:
         - name: Applies scale and proportion
           outcome: s3-td-02-a
@@ -143,6 +171,20 @@ topics:
       issues: [socio-economic]
       objective: Converts between projections for a customer.
       teacher_notes: A bracket with one curved and one cut face works well.
+      grid:
+        relevance:
+          three: "The drawings meet the foreign buyer's need for third angle views."
+          two: "Redraws in third angle but the symbol is missing."
+          one: "Draws in first angle only."
+        accuracy:
+          three: "The third angle views, symbol and pictorial drawing are correct."
+          two: "Mostly correct; one view is misplaced."
+          one: "Several errors in the views."
+        coherence:
+          three: "The drawings are neat and the explanation is clear for the workshop."
+          two: "Mostly clear; the explanation is thin."
+          one: "Work is untidy."
+        excellence: "Gives the workshop a quick way to check which projection a drawing uses."
       criteria:
         - name: Represents the object in different projections
           outcome: s3-td-03-a
@@ -190,6 +232,20 @@ topics:
       issues: [socio-economic]
       objective: Produces building drawings and a model for a client.
       teacher_notes: A scale of 1:50 suits the plan and model.
+      grid:
+        relevance:
+          three: "The drawings and model give the builder what is needed for the teacher's house."
+          two: "Draws the plan but the elevation is missing."
+          one: "Draws a building unrelated to the school."
+        accuracy:
+          three: "The floor plan, symbols, conventions, elevation and scale are correct."
+          two: "Mostly correct; one symbol or dimension is wrong."
+          one: "Several errors in the drawings."
+        coherence:
+          three: "The plan, elevation and model match and are neat."
+          two: "Mostly neat; model and drawings differ."
+          one: "Work is untidy."
+        excellence: "Places windows and doors for light and air in a hot climate."
       criteria:
         - name: Uses symbols and conventions
           outcome: s3-td-04-a
@@ -248,6 +304,20 @@ topics:
       issues: [life-skills]
       objective: Produces an assembly drawing and model of a component.
       teacher_notes: Show conventions for threads and hidden parts.
+      grid:
+        relevance:
+          three: "The drawing shows the workshop how the wheel parts fit together."
+          two: "Draws parts but not the assembly."
+          one: "Draws an unrelated object."
+        accuracy:
+          three: "The dimensioned sketches, sectioned assembly, conventions and model are correct."
+          two: "Mostly correct; one convention is wrong."
+          one: "Several errors in the drawing."
+        coherence:
+          three: "The drawing is neat and the model matches it."
+          two: "Mostly neat; the model differs."
+          one: "Work is untidy."
+        excellence: "Adds a parts list so the workshop can order materials."
       criteria:
         - name: Uses drawing conventions
           outcome: s3-td-05-a
@@ -300,6 +370,20 @@ topics:
       issues: [environment, health]
       objective: Diagnoses and treats defects in materials.
       teacher_notes: Work outdoors with gloves and masks.
+      grid:
+        relevance:
+          three: "Treats the samples and gives the school a maintenance note for the gate."
+          two: "Treats the samples but the note is missing."
+          one: "Describes defects without the gate."
+        accuracy:
+          three: "The defects and causes, the preservatives and the safe treatments are correct."
+          two: "Mostly correct; one preservative suits the wrong material."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The note gives clear steps and how often to repeat them."
+          two: "Mostly clear; timing is missing."
+          one: "The note is disorganised."
+        excellence: "Chooses a treatment the school can afford to repeat."
       criteria:
         - name: Identifies defects
           outcome: s3-td-06-a
@@ -360,6 +444,20 @@ topics:
       issues: [health]
       objective: Makes a product through cutting, shaping and assembly.
       teacher_notes: May run over several lessons.
+      grid:
+        relevance:
+          three: "The stove is usable for keeping the canteen's tea hot."
+          two: "Makes a stove that is unstable or leaks heat."
+          one: "Works sheet metal without making the stove."
+        accuracy:
+          three: "The cutting, shaping, assembly and safety measures are correct."
+          two: "Mostly correct; one process is wrong."
+          one: "Several operations are wrong or unsafe."
+        coherence:
+          three: "The process record follows the making in order."
+          two: "Mostly ordered; steps are missing."
+          one: "The record is incomplete."
+        excellence: "Designs the stove to use less charcoal, with a reason."
       criteria:
         - name: Cuts the parts
           outcome: s3-td-07-a
@@ -419,6 +517,20 @@ topics:
       issues: [health]
       objective: Selects and applies suitable joining methods.
       teacher_notes: Welding is done only under direct supervision.
+      grid:
+        relevance:
+          three: "Repairs the chair, hinge and bed frame or makes test pieces for each."
+          two: "Repairs most items; one is missing."
+          one: "Describes joining without the repairs."
+        accuracy:
+          three: "The adhesive, fasteners, joining method and safety precautions are correct."
+          two: "Mostly correct; one method suits the wrong job."
+          one: "Several choices are wrong or unsafe."
+        coherence:
+          three: "The repair record gives each job's method and reason."
+          two: "Mostly clear; reasons are missing."
+          one: "The record is incomplete."
+        excellence: "Explains which repair will last longest and why."
       criteria:
         - name: Uses adhesives
           outcome: s3-td-08-a
@@ -479,6 +591,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Provides renewable energy solutions for a home.
       teacher_notes: Briquettes need several days to dry; plan the timing.
+      grid:
+        relevance:
+          three: "The briquettes, stove model and solar sizing meet the family's energy needs."
+          two: "Covers cooking or lighting, not both."
+          one: "Describes energy without the family."
+        accuracy:
+          three: "The resources, briquette making, stove model, solar sizing and benefits are correct."
+          two: "Mostly correct; the sizing is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report links each product to the family's needs."
+          two: "Mostly linked; the sizing stands apart."
+          one: "Parts are not connected."
+        excellence: "Shows how much the family saves on kerosene and firewood in a month."
       criteria:
         - name: Appreciates renewable resources
           outcome: s3-td-09-a
@@ -536,6 +662,20 @@ topics:
       issues: [health, socio-economic]
       objective: Uses and maintains simple machines safely.
       teacher_notes: Isolate moving parts before maintenance.
+      grid:
+        relevance:
+          three: "The farm's pump, wheelbarrow and hoes are maintained and safe to use."
+          two: "Maintains some machines; one is left."
+          one: "Describes maintenance without the farm's machines."
+        accuracy:
+          three: "Safe use, the inspection, the maintenance and the repair are correct."
+          two: "Mostly correct; one step is wrong."
+          one: "Several steps are wrong or unsafe."
+        coherence:
+          three: "The log records each machine's work in order."
+          two: "Mostly clear; entries are incomplete."
+          one: "The log is missing."
+        excellence: "Sets a maintenance timetable the farm can follow."
       criteria:
         - name: Uses machines safely
           outcome: s3-td-10-a
@@ -553,6 +693,7 @@ topics:
 projects:
   - code: s3-td-project-1
     title: A model house with solar power
+    driving_question: "How can a family near our school get a low-cost, well-planned house with solar power?"
     type: technology_design
     problem: Many homes near the school have no electricity and are drawn and built without plans. Design a low-cost house, draw it to scale and build a model powered by a small solar panel.
     background: Building drawing, scales, materials and renewable energy together produce better, safer homes.
@@ -628,6 +769,7 @@ projects:
 
   - code: s3-td-project-2
     title: A workshop repair service
+    driving_question: "Could a repair service fix the broken things that pile up around our school?"
     type: entrepreneurship
     problem: Broken furniture, tools and simple machines pile up around the school and community. Run a repair service that fixes them, documented with drawings, and charge a small fee.
     background: Drawing, making processes, joining and maintenance skills can earn an income while reducing waste.
