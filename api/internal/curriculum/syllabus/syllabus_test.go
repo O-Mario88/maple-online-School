@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 )
 
 // Every syllabus Maple ships reads and passes every check, including the activity rules its Activities of
@@ -131,6 +133,8 @@ func TestValidateRefusesWhatTheStandardNeeds(t *testing.T) {
 		{"pages that are not page numbers", func(f *File) { f.Topics[0].Pages = "chapter one" }, "printed page numbers"},
 		{"no competency", func(f *File) { f.Topics[0].Competency = " " }, "competency is required"},
 		{"wrong evidence kind", func(f *File) { f.Topics[0].Integration.Evidence = []string{"photo"} }, "evidence"},
+		{"half a score grid", func(f *File) { g := fullGrid(); g.Accuracy.Two = " "; f.Topics[0].Integration.Grid = &g }, "Say what scores 3, 2 and 1"},
+		{"a long driving question", func(f *File) { f.Projects[0].Question = strings.Repeat("why ", 76) }, "driving question"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -215,5 +219,44 @@ func TestTaughtPeriodsCountEachChoiceOnce(t *testing.T) {
 	}
 	if got := f.TaughtPeriods(); got != 34 {
 		t.Fatalf("TaughtPeriods() = %d, want 34", got)
+	}
+}
+
+// fullGrid is a whole score grid in a syllabus file's form.
+func fullGrid() Grid {
+	band := func(part string) Band {
+		return Band{Three: part + " in full", Two: part + " mostly", One: part + " in part"}
+	}
+	return Grid{Relevance: band("Relevant"), Accuracy: band("Accurate"), Coherence: band("Coherent"), Excellence: "Goes further"}
+}
+
+// A syllabus file carries NCDC's item format to Maple's own items (docs/curriculum-ncdc.md section 10, N4c): an
+// Activity of Integration's score grid and a project's driving question reach the activity the import writes.
+func TestTheImportCarriesTheNCDCItemFormat(t *testing.T) {
+	f, err := Load("data/ug-primary/p7/mathematics.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := fullGrid()
+	f.Topics[0].Integration.Grid = &g
+	f.Projects[0].Question = "How should our class share a budget fairly?"
+	ph := &placeholders{}
+	aoi, err := activities.CheckActivity(integrationInput(1, 1, f.Topics[0], ph))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aoi.Rubric.ScoreGrid == nil || aoi.Rubric.ScoreGrid.Accuracy.Two != "Accurate mostly" || aoi.Rubric.ScoreGrid.Excellence != "Goes further" {
+		t.Errorf("the grid = %+v", aoi.Rubric.ScoreGrid)
+	}
+	project := projectInput(1, 1, f.Projects[0], ph)
+	if project.Project.DrivingQuestion != "How should our class share a budget fairly?" {
+		t.Errorf("the driving question = %q", project.Project.DrivingQuestion)
+	}
+	if err := f.Validate(); err != nil {
+		t.Fatalf("a file with a grid and a driving question: %v", err)
+	}
+	f.Topics[0].Integration.Grid = nil
+	if aoi := integrationInput(1, 1, f.Topics[0], ph); aoi.Rubric.ScoreGrid != nil {
+		t.Error("an activity without a grid gained one")
 	}
 }

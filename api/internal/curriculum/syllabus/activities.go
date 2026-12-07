@@ -81,8 +81,19 @@ func integrationInput(class, subject int64, t Topic, ids ids) activities.Activit
 		ExpectedOutput: a.Output, Materials: a.Materials, Minutes: &minutes, EvidenceKinds: a.Evidence,
 		TeacherNotes: a.TeacherNotes, TopicIDs: []int64{ids.topic(t.Code)}, CompetencyIDs: outcomeIDs(ids, a.Outcomes),
 		ElementIDs: elementIDs(ids, a.Skills, a.Issues),
-		Rubric:     activities.RubricInput{Title: a.Title, Objective: a.Objective, Criteria: criteria(a.Criteria, ids)},
-		Publish:    true}
+		Rubric: activities.RubricInput{Title: a.Title, Objective: a.Objective, Criteria: criteria(a.Criteria, ids),
+			ScoreGrid: scoreGrid(a.Grid)},
+		Publish: true}
+}
+
+// scoreGrid is a file's grid as the activities package takes it; none stays none.
+func scoreGrid(g *Grid) *activities.ScoreGrid {
+	if g == nil {
+		return nil
+	}
+	band := func(b Band) activities.ScoreBand { return activities.ScoreBand{Three: b.Three, Two: b.Two, One: b.One} }
+	return &activities.ScoreGrid{Relevance: band(g.Relevance), Accuracy: band(g.Accuracy), Coherence: band(g.Coherence),
+		Excellence: g.Excellence}
 }
 
 // projectInput is a piece of Project Work as the activities package takes it: individual, published, with no
@@ -102,8 +113,9 @@ func projectInput(class, subject int64, p Project, ids ids) activities.ActivityI
 		ClassLevelID: class, SubjectID: subject, Scenario: p.Problem, SupportingInfo: p.Background,
 		ExpectedOutput: p.Delivers, Materials: p.Materials, TeacherNotes: p.TeacherNotes, TopicIDs: topics,
 		CompetencyIDs: outcomeIDs(ids, p.Outcomes), ElementIDs: elementIDs(ids, p.Skills, p.Issues),
-		Project: &activities.ProjectInput{Type: p.Type, Grouping: "individual", Objectives: p.Objectives, Weeks: &weeks,
-			Safety: p.Safety, ReflectionPrompt: p.Reflection, ProposalRequired: &proposal, Milestones: milestones},
+		Project: &activities.ProjectInput{DrivingQuestion: p.Question, Type: p.Type, Grouping: "individual",
+			Objectives: p.Objectives, Weeks: &weeks, Safety: p.Safety, ReflectionPrompt: p.Reflection,
+			ProposalRequired: &proposal, Milestones: milestones},
 		Rubric:  activities.RubricInput{Title: p.Title, Objective: p.Objective, Criteria: criteria(p.Criteria, ids)},
 		Publish: true}
 }

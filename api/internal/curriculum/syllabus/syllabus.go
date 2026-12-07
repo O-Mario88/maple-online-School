@@ -92,6 +92,23 @@ type Integration struct {
 	TeacherNotes string      `yaml:"teacher_notes"`
 	Objective    string      `yaml:"objective"`
 	Criteria     []Criterion `yaml:"criteria"`
+	Grid         *Grid       `yaml:"grid"` // NCDC's score grid for this task, in Maple's words (N4c)
+}
+
+// Band says what scores 3, 2 and 1 look like on one part of a score grid.
+type Band struct {
+	Three string `yaml:"three"`
+	Two   string `yaml:"two"`
+	One   string `yaml:"one"`
+}
+
+// Grid is an Activity of Integration's score grid as the 2022 Lower Secondary sample items score an extended item
+// (docs/curriculum-ncdc.md section 10): relevance, accuracy and coherence from 0 to 3 and excellence 0 or 1.
+type Grid struct {
+	Relevance  Band   `yaml:"relevance"`
+	Accuracy   Band   `yaml:"accuracy"`
+	Coherence  Band   `yaml:"coherence"`
+	Excellence string `yaml:"excellence"`
 }
 
 // Milestone is one step of a project.
@@ -105,6 +122,7 @@ type Milestone struct {
 type Project struct {
 	Code         string      `yaml:"code"`
 	Title        string      `yaml:"title"`
+	Question     string      `yaml:"driving_question"` // the open question it answers (N4b, N4c)
 	Type         string      `yaml:"type"`
 	Problem      string      `yaml:"problem"`
 	Background   string      `yaml:"background"`
