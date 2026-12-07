@@ -58,6 +58,20 @@ topics:
       issues: [citizenship]
       objective: Explains how Uganda is governed and compares it with its neighbours.
       teacher_notes: Keep the discussion about structures, not about parties or politicians.
+      grid:
+        relevance:
+          three: "The welcome guide answers the new learner on who makes, carries out and judges laws."
+          two: "Explains the arms but the comparison is thin."
+          one: "Describes government without the new learner's questions."
+        accuracy:
+          three: "Country, nation, state and government, the structure chart, the features and the other country's system are correct."
+          two: "Mostly correct; one arm's role is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The guide is clear for a newcomer, with chart and table in place."
+          two: "Mostly clear; heavy terms in places."
+          one: "Points are scattered."
+        excellence: "Suggests an improvement to Uganda's structure with a reasoned case."
       criteria:
         - name: Distinguishes the terms
           outcome: s3-hpe-01-a
@@ -129,6 +143,20 @@ topics:
       issues: [citizenship]
       objective: Directs community problems to the right level of local government.
       teacher_notes: Use the names of the learners' own village, parish, sub-county and district.
+      grid:
+        relevance:
+          three: "The notice tells people whom to ask about the borehole and the boundary dispute."
+          two: "Explains local government but not the two problems."
+          one: "Describes local government without the village."
+        accuracy:
+          three: "The structure from village to district, each level's role, the challenges and the local courts are correct."
+          two: "Mostly correct; one level or court is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The notice is short and clear for villagers, with the chart."
+          two: "Mostly clear; too long for a notice."
+          one: "The notice is hard to follow."
+        excellence: "Adds the steps a villager should take to get the borehole fixed."
       criteria:
         - name: Explains local government's structure and roles
           outcome: s3-hpe-02-a
@@ -194,6 +222,20 @@ topics:
       issues: [citizenship]
       objective: Explains Uganda's constitution and applies it to the school's student council.
       teacher_notes: A copy of the constitution is available from the Uganda Law Reform Commission and many school libraries.
+      grid:
+        relevance:
+          three: "Uses the national model to draft three articles for the student council."
+          two: "Explains the constitution but the articles are thin."
+          one: "Describes the constitution without the student council."
+        accuracy:
+          three: "The symbols and values, the timeline of constitutions, citizens' part in 1995, parliament and the security organs and courts are correct."
+          two: "Mostly correct; a date or role is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The articles follow from the national model in a clear order."
+          two: "Mostly linked; an article does not follow."
+          one: "Parts are not connected."
+        excellence: "Writes an article that protects learners' rights as the constitution protects citizens'."
       criteria:
         - name: Explains the constitution and symbols
           outcome: s3-hpe-03-a
@@ -276,6 +318,20 @@ topics:
       issues: [citizenship, life-skills]
       objective: Applies democracy and good leadership to a school election.
       teacher_notes: Keep examples of parties factual and balanced; do not promote any party.
+      grid:
+        relevance:
+          three: "The session prepares voters for the prefects' election and tackles bribery and refusing results."
+          two: "Explains democracy but not last year's problems."
+          one: "Describes democracy without the school election."
+        accuracy:
+          three: "Democracy, its features, parties, the benefits and the qualities of leaders are correct."
+          two: "Mostly correct; one feature or role is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The notes and presentation lead to clear rules for voters and candidates."
+          two: "Mostly ordered; the rules are buried."
+          one: "Points are scattered."
+        excellence: "Plans an activity that lets learners practise accepting a result."
       criteria:
         - name: Explains democracy
           outcome: s3-hpe-04-a
@@ -351,6 +407,20 @@ topics:
       issues: [citizenship, health]
       objective: Explains the UN's work in Uganda.
       teacher_notes: Use the UN agencies active in the learners' own region.
+      grid:
+        relevance:
+          three: "The script explains the UN's work in the district for the radio station."
+          two: "Explains the UN but not its work in Uganda."
+          one: "Describes the UN in general."
+        accuracy:
+          three: "The UN's formation, aims, organs, peacekeeping, development, the three agencies and human rights are correct."
+          two: "Mostly correct; one agency's role is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The script flows for listeners from what the UN is to what it does here."
+          two: "Mostly ordered; it reads as notes."
+          one: "Points are not written as a script."
+        excellence: "Weighs where the UN has helped and where it has fallen short."
       criteria:
         - name: Explains the UN's history, aims and structure
           outcome: s3-hpe-05-a
@@ -426,6 +496,20 @@ topics:
       issues: [citizenship, life-skills]
       objective: Applies human rights and the rule of law to school life.
       teacher_notes: Agree how the charter will be shared with the administration before learners write it.
+      grid:
+        relevance:
+          three: "The charter answers both the learners' and the teachers' complaints."
+          two: "Lists rights but few responsibilities, or the reverse."
+          one: "Describes human rights without the school."
+        accuracy:
+          three: "Rights and responsibilities, the rule of law, civil society, violations and the Universal Declaration are correct."
+          two: "Mostly correct; one right or term is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The charter pairs each right with a responsibility clearly."
+          two: "Mostly clear; some rights lack a responsibility."
+          one: "The charter is disorganised."
+        excellence: "Includes a fair way for a learner to complain about a prefect."
       criteria:
         - name: Distinguishes rights and responsibilities
           outcome: s3-hpe-06-a
@@ -499,6 +583,20 @@ topics:
       issues: [citizenship]
       objective: Explains Uganda's post-independence crises and draws lessons for peace.
       teacher_notes: Some families suffered in these events; handle the topic with care and keep it factual and non-partisan.
+      grid:
+        relevance:
+          three: "The briefing helps the youth dialogue learn from the crises."
+          two: "Explains the crises but the lessons are thin."
+          one: "Describes the period without lessons for peace."
+        accuracy:
+          three: "The situation before 1966, the crisis and its results, the timeline to 1986 and the impact are correct."
+          two: "Mostly correct; a date or event is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The timeline and briefing lead from events to lessons."
+          two: "Mostly ordered; the lessons do not follow."
+          one: "Parts are not connected."
+        excellence: "Presents the crises fairly, without blaming whole communities."
       criteria:
         - name: Explains the background to the crisis
           outcome: s3-hpe-07-a
@@ -562,6 +660,20 @@ topics:
       issues: [citizenship]
       objective: Plans activities that put patriotism into practice.
       teacher_notes: Include service activities, such as cleaning a public place, alongside ceremonies.
+      grid:
+        relevance:
+          three: "The plan gives learners ways to serve the country in daily life."
+          two: "Plans the week but mostly with ceremonies."
+          one: "Describes patriotism without the week."
+        accuracy:
+          three: "Patriotism's meaning and value, the two profiles and the national days are correct."
+          two: "Mostly correct; a date or profile is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The plan sets out the week's days and activities clearly."
+          two: "Mostly clear; activities lack purpose."
+          one: "The plan is disorganised."
+        excellence: "Includes a service activity that helps the community during the week."
       criteria:
         - name: Explains patriotism
           outcome: s3-hpe-08-a
@@ -635,6 +747,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: Explains the contributions of Ugandans to nation building.
       teacher_notes: Keep political profiles balanced and evidence-based.
+      grid:
+        relevance:
+          three: "The gallery shows learners many ways to serve the nation."
+          two: "Profiles people but from one field only."
+          one: "Describes independence without the gallery."
+        accuracy:
+          three: "The background to independence and the four profiles are correct."
+          two: "Mostly correct; one contribution is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The gallery is arranged with its introduction leading into the profiles."
+          two: "Mostly ordered; profiles are uneven."
+          one: "The gallery is disorganised."
+        excellence: "Includes a woman and a person from the learners' own region among the profiles."
       criteria:
         - name: Explains the background to independence
           outcome: s3-hpe-09-a
@@ -664,6 +790,7 @@ topics:
 projects:
   - code: s3-hpe-project-1
     title: A school council that works
+    driving_question: "How can a student council give learners a real say in running our school?"
     type: community
     problem: Learners feel they have no say in how the school is run. Design and set up a student council modelled on Uganda's government and constitution, and run its first democratic election.
     background: Uganda's constitution sets out the arms of government, local government and the rights of citizens to elect their leaders.
@@ -757,6 +884,7 @@ projects:
 
   - code: s3-hpe-project-2
     title: Voices of our nation
+    driving_question: "How can elders and learners tell the story of Uganda since independence together?"
     type: creative_arts
     problem: Young people know little about Uganda's history since independence or the people who built the nation. Produce a short radio or stage documentary in which elders and learners tell that story.
     background: Uganda's history since 1962 includes crises, recovery and the work of patriotic citizens in many fields.

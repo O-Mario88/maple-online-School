@@ -58,6 +58,20 @@ topics:
       issues: [citizenship]
       objective: Explains how colonial administration worked and what it left behind.
       teacher_notes: A short interview with a local council or sub-county leader makes the link to today concrete.
+      grid:
+        relevance:
+          three: "Explains to the council how colonial rule shaped today's chiefs."
+          two: "Explains colonial rule but not the link to today."
+          one: "Describes colonial rule without the parish."
+        accuracy:
+          three: "Indirect rule in Uganda, direct rule in Tanganyika, the reasons, the features and the effects are correct."
+          two: "Mostly correct; one feature is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The table and report lead from the systems to today's administration."
+          two: "Mostly ordered; the table is incomplete."
+          one: "Parts are not connected."
+        excellence: "Points to one colonial habit in today's local administration that could change."
       criteria:
         - name: Describes administration in Uganda
           outcome: s2-hpe-01-a
@@ -131,6 +145,20 @@ topics:
       issues: [socio-economic]
       objective: Explains how the colonial economy shaped farming and transport today.
       teacher_notes: Use the crops and roads of the learners' own district as examples.
+      grid:
+        relevance:
+          three: "The history answers the farmers on coffee, cotton and the railway's route."
+          two: "Explains the colonial economy but not the farmers' questions."
+          one: "Describes the economy without the area."
+        accuracy:
+          three: "The economy before and after, its features, cash crops and plantations, industries, the railway's impact and the services are correct."
+          two: "Mostly correct; one cause or effect is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The history is illustrated and moves from causes to effects."
+          two: "Mostly ordered; the map is not used."
+          one: "Points are not connected."
+        excellence: "Suggests what the farmers could learn from this history for their choices today."
       criteria:
         - name: Compares before and after
           outcome: s2-hpe-02-a
@@ -228,6 +256,20 @@ topics:
       issues: [citizenship]
       objective: Explains why East Africans fought in the World Wars and how the wars changed the region.
       teacher_notes: The King's African Rifles and the porters of the Carrier Corps are good starting points.
+      grid:
+        relevance:
+          three: "The plaque text explains why East Africans fought and how the wars changed the region."
+          two: "Explains the wars but not East Africa's part."
+          one: "Describes the wars far from East Africa."
+        accuracy:
+          three: "The powers, why East Africa was drawn in, the changes, the East Africans named and the rise of independence movements are correct."
+          two: "Mostly correct; a date or role is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The timeline and the plaque agree and are short enough for a plaque."
+          two: "Mostly clear; the plaque is too long."
+          one: "The timeline and plaque disagree."
+        excellence: "Honours the soldiers' own experience, not only the generals' war."
       criteria:
         - name: Explains World War I
           outcome: s2-hpe-03-a
@@ -332,6 +374,20 @@ topics:
       issues: [citizenship]
       objective: Compares the independence struggles of the East African states.
       teacher_notes: Encourage learners to weigh peaceful and armed approaches fairly.
+      grid:
+        relevance:
+          three: "The display shows that the three countries won independence in different ways."
+          two: "Describes each country but compares them thinly."
+          one: "Describes one country only."
+        accuracy:
+          three: "The rise of nationalism, the approaches, the three timelines and the comparison are correct."
+          two: "Mostly correct; a date or approach is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The timelines sit side by side so the differences are clear."
+          two: "Mostly clear; the timelines use different scales."
+          one: "The display is disorganised."
+        excellence: "Explains why the three roads differed, not only how."
       criteria:
         - name: Explains the rise of nationalism
           outcome: s2-hpe-04-a
@@ -396,6 +452,20 @@ topics:
       issues: [socio-economic]
       objective: Explains post-independence challenges and proposes solutions.
       teacher_notes: Keep the discussion of power struggles factual and non-partisan.
+      grid:
+        relevance:
+          three: "The paper explains to the forum why problems remained and what can still be done."
+          two: "Explains the problems but the proposals are thin."
+          one: "Describes independence without the forum's question."
+        accuracy:
+          three: "The handovers and dates, the challenges and the chosen challenge's history are correct."
+          two: "Mostly correct; a date or challenge is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The paper moves from history to a present challenge to proposals."
+          two: "Mostly ordered; the proposals do not follow."
+          one: "Points are not connected."
+        excellence: "Proposes something young people themselves can do about the challenge."
       criteria:
         - name: Names the departing powers
           outcome: s2-hpe-05-a
@@ -453,6 +523,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: Explains the roles and challenges of CSOs and NGOs.
       teacher_notes: Choose organisations that actually work in the learners' district.
+      grid:
+        relevance:
+          three: "The guide tells families which organisation can help them in the drought."
+          two: "Describes organisations but not where families can turn."
+          one: "Describes NGOs in general."
+        accuracy:
+          three: "Why CSOs and NGOs formed, how they differ, the three organisations' roles and their challenges are correct."
+          two: "Mostly correct; one organisation's role is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The guide is easy for families to use, by kind of help."
+          two: "Mostly clear; it reads as an essay."
+          one: "Points are scattered."
+        excellence: "Adds how families can reach each organisation and what to bring."
       criteria:
         - name: Explains their origin
           outcome: s2-hpe-06-a
@@ -528,6 +612,20 @@ topics:
       issues: [socio-economic, environment]
       objective: Explains land ownership in Uganda and advises on a fair use of land.
       teacher_notes: Land is sensitive; use a made-up family rather than a real case.
+      grid:
+        relevance:
+          three: "The guide gives the chairperson plain advice for the two brothers."
+          two: "Explains land ownership but the advice is thin."
+          one: "Describes land history without the brothers."
+        accuracy:
+          three: "The types of ownership, traditional ownership in the three countries, the timeline since 1900 and the reforms are correct."
+          two: "Mostly correct; a reform or date is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The guide moves from types of ownership to history to advice."
+          two: "Mostly ordered; the timeline stands apart."
+          one: "Points are not connected."
+        excellence: "Proposes a fair settlement that keeps the family united."
       criteria:
         - name: Explains the types of ownership
           outcome: s2-hpe-07-a
@@ -600,6 +698,20 @@ topics:
       issues: [citizenship]
       objective: Explains and weighs the contribution of East African nationalists.
       teacher_notes: Encourage balance; every personality had strengths and failings.
+      grid:
+        relevance:
+          three: "The proposal makes a case to the board for each house name."
+          two: "Profiles the personalities but the case is thin."
+          one: "Describes the struggle without the house names."
+        accuracy:
+          three: "The problems of colonial rule, the three profiles, their deeds and costs are correct."
+          two: "Mostly correct; one deed or date is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "Each profile leads to its house name with a clear reason."
+          two: "Mostly ordered; one case lacks a reason."
+          one: "Profiles and proposal are not linked."
+        excellence: "Weighs each personality honestly, including their failings."
       criteria:
         - name: Explains the colonial problems
           outcome: s2-hpe-08-a
@@ -623,6 +735,7 @@ topics:
 projects:
   - code: s2-hpe-project-1
     title: The school history corner
+    driving_question: "How can our school show learners the road East Africa took to independence?"
     type: research
     problem: The school has no place where learners can see how East Africa was ruled and how it won its independence. Research and build a history corner on the road to independence.
     background: Colonial rule, the rise of nationalism and the work of East African leaders led to independence in the early 1960s.
@@ -704,6 +817,7 @@ projects:
 
   - code: s2-hpe-project-2
     title: Know your land rights
+    driving_question: "How can families in our community learn their land rights and avoid disputes?"
     type: community
     problem: Land disputes are common in the community and many families do not know how land can be owned or where to get help. Run a land rights awareness campaign with a local organisation.
     background: Land ownership in Uganda has changed since 1900, and CSOs and NGOs help families with land and other rights.

@@ -64,6 +64,20 @@ topics:
       issues: [socio-economic]
       objective: Draws lessons for Uganda from the Asian economic transformations.
       teacher_notes: Give learners simple, reliable figures, such as those published by the World Bank.
+      grid:
+        relevance:
+          three: "The briefing answers the forum on whether Uganda could transform like the Asian economies."
+          two: "Describes the economies but the answer for Uganda is thin."
+          one: "Describes ideologies without Uganda."
+        accuracy:
+          three: "Capitalism and socialism, the states, Singapore's strategies, the figures for Japan and South Korea and the lessons are correct."
+          two: "Mostly correct; one strategy or figure is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The briefing builds from evidence to lessons, with the table in place."
+          two: "Mostly ordered; the lessons do not follow."
+          one: "Points are not connected."
+        excellence: "Says which lesson Uganda could start on now and what it would cost."
       criteria:
         - name: Explains the two ideologies
           outcome: s4-hpe-01-a
@@ -167,6 +181,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: Explains how far Pan-Africanism has brought African states together.
       teacher_notes: The class's first project assesses the remaining ECOWAS, AU and IGAD outcomes through a model summit.
+      grid:
+        relevance:
+          three: "The briefing tells the debate how far African unity has come and takes a view."
+          two: "Describes the organisations but takes no view."
+          one: "Describes Pan-Africanism without the debate."
+        accuracy:
+          three: "Pan-Africanism, the EAC, EALA, ECOWAS, the OAU and AU and IGAD are correct."
+          two: "Mostly correct; a member or aim is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The briefing moves from the idea to the organisations to the view, with the map."
+          two: "Mostly ordered; the view does not follow."
+          one: "Points are scattered."
+        excellence: "Weighs the Malaba traders' interests in the view on one passport and currency."
       criteria:
         - name: Explains Pan-Africanism
           outcome: s4-hpe-02-a
@@ -279,6 +307,20 @@ topics:
       issues: [socio-economic, citizenship]
       objective: Weighs the influence of neo-colonialism in East Africa.
       teacher_notes: Encourage learners to tell partnership from control using evidence.
+      grid:
+        relevance:
+          three: "The briefing gives the debating club a balanced case on neo-colonialism."
+          two: "Takes one side only."
+          one: "Describes colonialism without today."
+        accuracy:
+          three: "Neo-colonialism, its forms with examples and its impact are correct."
+          two: "Mostly correct; one example is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The briefing sets out the case for and against, then proposals."
+          two: "Mostly ordered; proposals stand apart."
+          one: "Points are not organised."
+        excellence: "Separates aid and trade that help from those that control."
       criteria:
         - name: Explains neo-colonialism
           outcome: s4-hpe-03-a
@@ -342,6 +384,20 @@ topics:
       issues: [socio-economic]
       objective: Uses trade data to weigh the effects of globalisation on Uganda.
       teacher_notes: Recent trade figures are published by the Uganda Bureau of Statistics and the Bank of Uganda.
+      grid:
+        relevance:
+          three: "Advises the business club whether the canteen should buy local, from the trade table."
+          two: "Explains globalisation but the advice is thin."
+          one: "Describes globalisation without the canteen."
+        accuracy:
+          three: "Globalisation, dependency, aid, the trade balance and the largest items, and the advantages and disadvantages are correct."
+          two: "Mostly correct; the trade balance is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The report goes from ideas to calculations to advice."
+          two: "Mostly ordered; the advice does not use the figures."
+          one: "Parts are not connected."
+        excellence: "Finds a local product the canteen could sell at a fair price."
       criteria:
         - name: Explains the key terms
           outcome: s4-hpe-04-a
@@ -430,6 +486,20 @@ topics:
       issues: [citizenship]
       objective: Explains how South Africa was liberated from apartheid.
       teacher_notes: Link to Uganda's and the Frontline States' support for the liberation movements.
+      grid:
+        relevance:
+          three: "The exhibition helps Ugandan learners understand how apartheid ended and Africa's part."
+          two: "Explains apartheid but Africa's help is thin."
+          one: "Describes South Africa without the exhibition."
+        accuracy:
+          three: "The mineral revolution, apartheid, the Bantustans map, the strategies, the end of apartheid, the parties and the profiles are correct."
+          two: "Mostly correct; a date or event is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The exhibition moves through time with map and profiles in place."
+          two: "Mostly ordered; profiles stand apart."
+          one: "The exhibition is disorganised."
+        excellence: "Shows Uganda's own part in the struggle against apartheid."
       criteria:
         - name: Describes life before minerals
           outcome: s4-hpe-05-a
@@ -556,6 +626,20 @@ topics:
       issues: [citizenship, life-skills]
       objective: Proposes a just resolution to a community conflict.
       teacher_notes: Use a made-up dispute; some learners may have lived through conflict.
+      grid:
+        relevance:
+          three: "Proposes a resolution of the grazing dispute to the peace committee."
+          two: "Explains conflict but the proposal is thin."
+          one: "Describes conflicts without the two clans."
+        accuracy:
+          three: "The recent conflicts, the flowchart, impact, traditional institutions and transitional justice are correct."
+          two: "Mostly correct; one example is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The proposal follows from the flowchart and combines both kinds of justice."
+          two: "Mostly linked; one kind of justice is missing."
+          one: "Parts are not connected."
+        excellence: "Plans how grazing and water could be shared so the conflict does not return."
       criteria:
         - name: Describes recent conflicts
           outcome: s4-hpe-06-a
@@ -649,6 +733,20 @@ topics:
       issues: [citizenship]
       objective: Uses four years of History and Political Education to explain a current issue.
       teacher_notes: Let groups choose different issues so the class reviews as many topics as possible.
+      grid:
+        relevance:
+          three: "The presentation explains the chosen issue's history and what should be done."
+          two: "Explains the issue but the proposals are thin."
+          one: "Describes topics without the chosen issue."
+        accuracy:
+          three: "The evidence from at least four topics and the issue's roots are correct."
+          two: "Mostly correct; one topic's evidence is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The presentation links the topics into one account leading to proposals."
+          two: "Mostly linked; topics are listed separately."
+          one: "Points are not connected."
+        excellence: "Shows how their view of the issue changed through studying it."
       criteria:
         - name: Draws on the topics covered
           outcome: s4-hpe-07-a
@@ -666,6 +764,7 @@ topics:
 projects:
   - code: s4-hpe-project-1
     title: A model African summit
+    driving_question: "How can African states work together on a challenge they all share?"
     type: research
     problem: Many learners do not know how African states work together or why regional bodies sometimes fail. Research and hold a model summit of the AU and Africa's regional communities on a real challenge, such as free movement or a regional conflict.
     background: The EAC, ECOWAS, IGAD and the AU pursue Pan-Africanism's aims with mixed success.
@@ -759,6 +858,7 @@ projects:
 
   - code: s4-hpe-project-2
     title: Made in Uganda
+    driving_question: "How can a local product be made and sold in place of an import?"
     type: entrepreneurship
     problem: Many goods sold locally are imported while local producers struggle. Plan a small business that adds value to a local product, using lessons from the Asian economies and from Uganda's trade.
     background: Singapore, Japan and South Korea grew by adding value and exporting, while Uganda imports many manufactured goods.

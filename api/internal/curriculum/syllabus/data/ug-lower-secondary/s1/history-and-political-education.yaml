@@ -59,6 +59,20 @@ topics:
       issues: [citizenship]
       objective: Uses sources of history to describe and value historical sites.
       teacher_notes: Choose a site the class can reach safely, or use photographs and a recorded interview instead.
+      grid:
+        relevance:
+          three: "The guide page gives the tourism office the area's sites, from an elder and another source."
+          two: "Gives a guide page but uses only one source or few sites."
+          one: "Writes about history in general, not the area."
+        accuracy:
+          three: "The subject's meaning, the five sites on the map, the comparison of sources and the site's benefits are correct."
+          two: "Mostly correct; a site is misplaced or a source wrongly judged."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The page reads as a guide, with the map and source notes in place."
+          two: "Mostly clear; the source notes stand apart."
+          one: "Notes are not arranged as a guide."
+        excellence: "Records the elder's account carefully, so it is kept for the community."
       criteria:
         - name: Explains the subject
           outcome: s1-hpe-01-a
@@ -137,6 +151,20 @@ topics:
       issues: [citizenship]
       objective: Compares accounts of the origin of man with respect for each.
       teacher_notes: Keep the discussion respectful of every faith; the aim is to understand each account, not to rank them.
+      grid:
+        relevance:
+          three: "The display explains the different accounts respectfully for the two pupils."
+          two: "Explains the accounts but the message of respect is thin."
+          one: "Describes one account only."
+        accuracy:
+          three: "The traditional account, the creation story, the scientific view, the stages of evolution and the two theories are correctly summarised."
+          two: "Mostly correct; one stage or theory is wrong."
+          one: "Several accounts are misrepresented."
+        coherence:
+          three: "The table compares what each account rests on, and the message follows from it."
+          two: "Mostly ordered; the table is incomplete."
+          one: "Accounts are listed without comparison."
+        excellence: "Shows how a person can hold their own account and still respect others'."
       criteria:
         - name: Explains a traditional account
           outcome: s1-hpe-02-a
@@ -219,6 +247,20 @@ topics:
       issues: [citizenship]
       objective: Traces the migrations that shaped the peoples of East Africa.
       teacher_notes: Some learners may not know their family's history; let them research a group in the area instead.
+      grid:
+        relevance:
+          three: "The map and chart link the class's families to the migrations for cultural day."
+          two: "Shows the migrations but links few families to them."
+          one: "Describes migrations without the class's families."
+        accuracy:
+          three: "The earlier peoples, the Bantu, Luo and Ngoni origins and routes, the causes and results are correct."
+          two: "Mostly correct; a route or cause is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The map, chart and explanations fit together for visitors."
+          two: "Mostly clear; the chart and map do not match."
+          one: "Parts are not connected."
+        excellence: "Answers the belief that groups have always lived where they are, with evidence."
       criteria:
         - name: Describes the early inhabitants
           outcome: s1-hpe-03-a
@@ -300,6 +342,20 @@ topics:
       issues: [citizenship, life-skills]
       objective: Plans a culture week that builds respect between groups.
       teacher_notes: Handle gender roles and ethnic jokes with care; agree ground rules for respectful talk first.
+      grid:
+        relevance:
+          three: "The programme celebrates every group and shows how communities settle disputes."
+          two: "Plans the week but leaves out some groups or the disputes."
+          one: "Describes cultures without the culture week."
+        accuracy:
+          three: "The values, institutions and leaders, the ethnic groups on the map, handcrafts and the traditional settlement of disputes are correct."
+          two: "Mostly correct; an institution or group is misplaced."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The programme is in a clear order with the map and notes supporting it."
+          two: "Mostly clear; notes do not match the programme."
+          one: "The programme is disorganised."
+        excellence: "Plans an activity that repairs the harm from last term's joke."
       criteria:
         - name: Describes family values
           outcome: s1-hpe-04-a
@@ -393,6 +449,20 @@ topics:
       issues: [citizenship]
       objective: Compares how pre-colonial societies were governed.
       teacher_notes: Let groups choose societies from their own region where they can.
+      grid:
+        relevance:
+          three: "The script compares a kingdom with a society without a king for the radio series."
+          two: "Describes both but compares them thinly."
+          one: "Describes one society only."
+        accuracy:
+          three: "The map, the political, social and economic organisation, the characteristics and the state's growth and decline are correct."
+          two: "Mostly correct; one feature or cause is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The script flows for listeners, from each society to their differences."
+          two: "Mostly ordered; it reads as notes in places."
+          one: "Points are not written as a script."
+        excellence: "Asks listeners what today's leaders could learn from either society."
       criteria:
         - name: Identifies the societies
           outcome: s1-hpe-05-a
@@ -463,6 +533,20 @@ topics:
       issues: [citizenship]
       objective: Explains how religions shaped Uganda and promotes respect between faiths.
       teacher_notes: Treat every faith, including traditional religion, with equal respect.
+      grid:
+        relevance:
+          three: "The leaflet helps people of different faiths understand one another."
+          two: "Covers the history but the message of respect is thin."
+          one: "Describes one religion only."
+        accuracy:
+          three: "The traditional religion, the Christian and Islamic groups, the missionaries, Namugongo and the effects are correct."
+          two: "Mostly correct; a group's arrival or influence is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The leaflet is short and fair, leading to its message."
+          two: "Mostly clear; one faith gets much more space."
+          one: "Points are scattered."
+        excellence: "Writes so that a reader of any faith would feel fairly treated."
       criteria:
         - name: Describes traditional religion
           outcome: s1-hpe-06-a
@@ -551,6 +635,20 @@ topics:
       issues: [socio-economic, citizenship]
       objective: Explains pre-colonial trade in East Africa and the human cost of the slave trade.
       teacher_notes: Treat the slave trade with care; focus on the people who suffered and on justice.
+      grid:
+        relevance:
+          three: "The panel shows the museum's visitors the old trade and the slave trade's human cost."
+          two: "Shows the trade but the human cost is thin."
+          one: "Describes trade without the coast and interior."
+        accuracy:
+          three: "The early trade, the Indian Ocean routes and monsoons, the slave trade, its abolition and the Long Distance Trade are correct."
+          two: "Mostly correct; a route or effect is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The panel moves through time from early trade to today's traders."
+          two: "Mostly ordered; the comparison with today stands apart."
+          one: "Points are not in order."
+        excellence: "Tells the slave trade's cost through the people who suffered it, with respect."
       criteria:
         - name: Describes early trade contacts
           outcome: s1-hpe-07-a
@@ -671,6 +769,20 @@ topics:
       issues: [citizenship]
       objective: Explains how East Africa and Africa were colonised and what it left behind.
       teacher_notes: Use the learners' own border towns and relatives as examples where possible.
+      grid:
+        relevance:
+          three: "The talk answers the Busia learner on why one people were split by a border."
+          two: "Explains colonisation but not the border question."
+          one: "Describes colonisation in general."
+        accuracy:
+          three: "The terms, the reasons, the methods, the map of colonial powers and the results are correct."
+          two: "Mostly correct; a power or method is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The talk leads the assembly from scramble to borders in a clear order."
+          two: "Mostly ordered; it runs long."
+          one: "Points are not arranged as a talk."
+        excellence: "Shows how the split people still live as one across the border today."
       criteria:
         - name: Explains the terms
           outcome: s1-hpe-08-a
@@ -752,6 +864,20 @@ topics:
       issues: [citizenship]
       objective: Weighs East Africans' responses to colonial rule fairly.
       teacher_notes: Encourage learners to judge leaders by the choices open to them at the time.
+      grid:
+        relevance:
+          three: "The briefing gives both sides of the debate a fair case."
+          two: "Gives one side much more than the other."
+          one: "Describes colonial rule without the debate."
+        accuracy:
+          three: "Collaboration and resistance, the reasons, the agreements, the 1900 Buganda Agreement and the Devonshire White Paper are correct."
+          two: "Mostly correct; one term or effect is wrong."
+          one: "Several facts, dates or places are wrong."
+        coherence:
+          three: "The briefing sets out each side's evidence clearly for debaters."
+          two: "Mostly ordered; the agreements stand apart."
+          one: "Points are not organised."
+        excellence: "Judges a leader by the choices they faced at the time, not only by hindsight."
       criteria:
         - name: Explains the two responses
           outcome: s1-hpe-09-a
@@ -787,6 +913,7 @@ topics:
 projects:
   - code: s1-hpe-project-1
     title: A heritage trail for our area
+    driving_question: "How could a heritage trail share our area's history and give young people work?"
     type: entrepreneurship
     problem: Visitors pass through the area without knowing its history, and young people need ways to earn a living. Design a heritage trail of local historical and cultural sites that a youth group could guide visitors along.
     background: Historical sites, cultural centres and crafts tell the story of the peoples who settled the area, and heritage tourism can create jobs.
@@ -868,6 +995,7 @@ projects:
 
   - code: s1-hpe-project-2
     title: Our story on stage
+    driving_question: "How can a play help young people understand how our communities met colonial rule?"
     type: creative_arts
     problem: Many young people know little about how their communities met colonial rule. Write and perform a short play showing how colonial rule came to East Africa and how communities responded.
     background: Communities collaborated with or resisted colonial rule for different reasons, and the agreements they signed shaped East Africa's borders and land.
