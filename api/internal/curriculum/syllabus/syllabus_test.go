@@ -391,12 +391,19 @@ func checkItemFormat(t *testing.T, name string) {
 	}
 }
 
-// Primary's items follow the same format at a primary learner's level (docs/curriculum-ncdc.md section 13, N7). P4
-// Mathematics is written in it from the start (N7a); N7b and N7c bring the other files to it a subject at a time, and
-// each joins this list when it is done, until the test reads every primary file.
+// Every primary syllabus file follows the same format at a primary learner's level (docs/curriculum-ncdc.md section
+// 13, N7): P4 Mathematics was written in it from the start (N7a), and N7b and N7c brought P7, P6, P5 and the rest of
+// P4 to it. A subject added later, such as P4 Religious Education when its book is held, must follow it from the start.
 func TestPrimaryItemsFollowTheNCDCFormat(t *testing.T) {
-	for _, file := range []string{"p4/mathematics", "p7/mathematics", "p7/english", "p7/integrated-science", "p7/social-studies", "p7/religious-education", "p7/local-language", "p7/cape", "p6/mathematics", "p6/english", "p6/integrated-science", "p6/social-studies", "p6/local-language", "p6/religious-education", "p6/cape", "p5/mathematics", "p5/english", "p5/integrated-science", "p5/social-studies", "p5/local-language", "p5/religious-education", "p5/cape", "p4/english", "p4/integrated-science"} {
-		checkItemFormat(t, "data/ug-primary/"+file+".yaml")
+	names, err := filepath.Glob("data/ug-primary/p[4-7]/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) < 25 {
+		t.Fatalf("found %d primary syllabus files, want P4's four subjects and P5–P7's seven", len(names))
+	}
+	for _, name := range names {
+		checkItemFormat(t, name)
 	}
 }
 

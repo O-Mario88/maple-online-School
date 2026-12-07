@@ -52,6 +52,20 @@ topics:
       issues: [citizenship]
       objective: Locates and describes the home district for visitors.
       teacher_notes: Use the district's current official boundaries and names.
+      grid:
+        relevance:
+          three: "The guide would help the visitors find the district and know what to see."
+          two: "The guide helps but leaves out the places or the history."
+          one: "The guide would not help the visitors."
+        accuracy:
+          three: "The district, its neighbours and its sub-counties or divisions are placed and named rightly, and the map has a compass rose and key."
+          two: "Mostly right; one neighbour or sub-county is wrong."
+          one: "The map is mostly wrong."
+        coherence:
+          three: "The map, the places and the history follow each other."
+          two: "Mostly clear; the key is missing."
+          one: "The guide is hard to follow."
+        excellence: "Suggests the best way for the visitors to travel there."
       criteria:
         - name: Uses a map
           outcome: p4-sst-01-a
@@ -114,6 +128,20 @@ topics:
       issues: [environment]
       objective: Plans to care for a physical feature.
       teacher_notes: Visits to water are supervised.
+      grid:
+        relevance:
+          three: "The suggestions would help the community keep its river clean."
+          two: "The suggestions help but are hard to carry out."
+          one: "The suggestions do not suit the river."
+        accuracy:
+          three: "The river and features are shown rightly on the sketch map, and its uses and dangers are true."
+          two: "Mostly right; one feature or danger is wrong."
+          one: "The map or facts are mostly wrong."
+        coherence:
+          three: "The map and explanation lead to the three ways."
+          two: "Mostly clear; the ways are not linked."
+          one: "The parts do not connect."
+        excellence: "Suggests a place for washing cars away from the river."
       criteria:
         - name: Locates features
           outcome: p4-sst-02-a
@@ -176,6 +204,20 @@ topics:
       issues: [environment]
       objective: Plans to restore vegetation at school.
       teacher_notes: Choose trees suited to the area.
+      grid:
+        relevance:
+          three: "The plan would make the school greener and cooler."
+          two: "The plan helps but says little about caring for the trees."
+          one: "The plan would not help."
+        accuracy:
+          three: "The vegetation, its uses and the effects of cutting it are right."
+          two: "Mostly right; one effect is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The plan shows where each tree goes and who cares for it."
+          two: "Mostly clear; duties are missing."
+          one: "The plan is hard to follow."
+        excellence: "Suggests another fuel the school could use instead of firewood."
       criteria:
         - name: Describes vegetation
           outcome: p4-sst-03-a
@@ -238,6 +280,20 @@ topics:
       issues: [citizenship]
       objective: Presents the story of the district's people.
       teacher_notes: Respect every community in the district equally.
+      grid:
+        relevance:
+          three: "The class's part would help visitors understand the district's story."
+          two: "The part informs but leaves out why people live as they do."
+          one: "The part is not about the district."
+        accuracy:
+          three: "How people settled, their work and social activity are described correctly."
+          two: "Mostly right; one fact is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The story goes from settling to work to way of life in order."
+          two: "Mostly clear; the order slips."
+          one: "The story is hard to follow."
+        excellence: "Adds a song, saying or picture from the district."
       criteria:
         - name: Describes history and settlement
           outcome: p4-sst-04-a
@@ -302,6 +358,20 @@ topics:
       issues: [citizenship]
       objective: Runs and explains a fair election.
       teacher_notes: Elections are about fairness, never popularity.
+      grid:
+        relevance:
+          three: "The election would be fair and the leader would know the job."
+          two: "The election is fair but the duties are unclear."
+          one: "The election is not fair."
+        accuracy:
+          three: "How district leaders are elected and why elections must be fair are explained rightly, and the result is recorded correctly."
+          two: "Mostly right; one step is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The election runs in clear steps and the duties follow."
+          two: "Mostly clear; a step is skipped."
+          one: "The election is hard to follow."
+        excellence: "Says what the class should do if someone offers sweets for votes."
       criteria:
         - name: Runs a fair election
           outcome: p4-sst-05-b
@@ -364,6 +434,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: Solves a problem with a social service.
       teacher_notes: Link to the leaders studied in Topic 5.
+      grid:
+        relevance:
+          three: "The solutions and rules would help the village get and keep water."
+          two: "The solutions help but the rules are weak."
+          one: "The work would not help the village."
+        accuracy:
+          three: "Who provides water and other services is explained rightly, and the problems are true."
+          two: "Mostly right; one service or provider is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The problems lead to the solutions and the rules."
+          two: "Mostly clear; the rules are not linked."
+          one: "The parts do not connect."
+        excellence: "Names whom the village should tell that the borehole is broken."
       criteria:
         - name: Identifies services
           outcome: p4-sst-06-a
@@ -387,6 +471,7 @@ topics:
 projects:
   - code: p4-sst-project-1
     title: A map and guide of our district
+    driving_question: "What should a visitor know about our district, and how can a map and guide show it?"
     type: research
     problem: Visitors and new pupils do not know the district's places, features and services. Research and make a map and guide.
     background: A good map uses directions, a key and accurate places, and a guide explains why places matter.
@@ -437,6 +522,7 @@ projects:
 
   - code: p4-sst-project-2
     title: Caring for our school's surroundings
+    driving_question: "How can we keep our school's surroundings clean, green and safe?"
     type: community
     problem: Trees, water points and the compound around the school are being damaged. Plan and carry out a care project with the community.
     background: Communities share vegetation, physical features and service centres, and everyone has a responsibility to care for them.
@@ -460,7 +546,7 @@ projects:
       - {title: "Survey", description: "Survey what needs care.", evidence: research_notes}
       - {title: "Plan", description: "Plan actions and roles.", evidence: design_description}
       - {title: "Act", description: "Carry out and record the work.", evidence: observation_records}
-      - {title: "Report", description: "Report and reflect.", evidence: presentation_notes}
+      - {title: "Present and reflect", description: "Present the work done to the class and reflect on what you learnt.", evidence: presentation_notes}
     criteria:
       - name: Cares for vegetation
         outcome: p4-sst-03-c
