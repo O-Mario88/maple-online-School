@@ -1,0 +1,754 @@
+# S4 Biology: the NCDC Lower Secondary Curriculum Biology Syllabus (2019), Senior Four (pp. 40–48), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Outcome 10.2 e prints no kind and 11.2 d prints "(u, a)": Maple tags 10.2 e u by
+# its verb and reads a (attitude, which the syllabus groups with values as v/a) as v (NR8). As the syllabus notes,
+# abstinence is the only birth control and STI prevention method recommended for young people. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Biology
+source: ncdc-lsc-biology-2019
+
+topics:
+  - code: s4-bio-01
+    name: Asexual Reproduction in Plants (Vegetative Reproduction)
+    term: 1
+    periods: 10
+    strand: Reproduction in organisms
+    pages: "40"
+    competency: The learner appreciates that some parts of a plant can develop into new independent plants.
+    outcomes:
+      - {code: s4-bio-01-a, kinds: [k], text: "Know the meaning of asexual reproduction."}
+      - {code: s4-bio-01-b, kinds: [u, s], text: "Understand how plants reproduce asexually."}
+      - {code: s4-bio-01-c, kinds: [k, u], text: "Understand that asexual reproduction in plants has important commercial applications."}
+    activities:
+      - Find plant parts in the locality that are or could be used to grow new plants and record them with drawings.
+      - Report on crops grown on a large scale in Uganda by vegetative reproduction.
+      - Grow plants at school by layering, stem and root cuttings and grafting, and explain each method's success or failure.
+      - Tabulate the advantages and disadvantages of vegetative propagation.
+    assessment:
+      - Check that the project time is used productively.
+      - Ask questions that encourage critical thinking.
+      - Assess reports, findings, the project report and comparison tables.
+    skills: [critical-thinking, cooperation, communication]
+    values: [hard-work]
+    issues: [socio-economic, environment]
+    integration:
+      title: Starting a seedling business
+      situation: A youth group wants to earn money by selling cassava cuttings, sugarcane setts and grafted oranges to farmers. Farmers ask whether plants grown this way will be as good as the parent plants. The group asks your class for a business guide.
+      support: Samples or pictures of cassava stems, sugarcane, sweet potato vines and a grafted orange seedling.
+      tasks:
+        - Explain what asexual reproduction is and why the new plants are like the parent.
+        - Describe how each plant is propagated and what makes the method succeed.
+        - Explain the advantages and risks of vegetative propagation for farmers and for the business.
+      output: A short business guide for the youth group.
+      materials: The samples or pictures and paper.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-bio-01-a, s4-bio-01-b, s4-bio-01-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Explains vegetative propagation and its commercial uses.
+      teacher_notes: Point out the risk of spreading disease, such as cassava mosaic, through cuttings.
+      criteria:
+        - name: Explains asexual reproduction
+          outcome: s4-bio-01-a
+          evidence: The guide
+          further_practice: The meaning is missing.
+          developing: The meaning is given without why offspring are alike.
+          demonstrating: The meaning and why offspring match the parent are explained.
+        - name: Describes propagation methods
+          outcome: s4-bio-01-b
+          evidence: The descriptions
+          further_practice: Methods are missing.
+          developing: Some methods are described.
+          demonstrating: Each method and what makes it succeed are described.
+        - name: Explains commercial value
+          outcome: s4-bio-01-c
+          evidence: The advantages and risks
+          further_practice: No commercial value is given.
+          developing: Advantages are given without risks.
+          demonstrating: Advantages and risks are weighed for the business.
+
+  - code: s4-bio-02
+    name: Sexual Reproduction in Plants
+    term: 1
+    periods: 16
+    strand: Reproduction in organisms
+    pages: "41"
+    competency: The learner understands that the flower is the specialised organ in which all events of a plant's sexual reproduction occur, leading to the formation of an embryo located in the seed.
+    outcomes:
+      - {code: s4-bio-02-a, kinds: [k, u, s], text: "Recognise the flower structures that are involved in the processes of pollination, fertilisation, fruit and seed development and outline their functions."}
+      - {code: s4-bio-02-b, kinds: [u], text: "Know the processes of pollination, fertilisation and fruit formation."}
+      - {code: s4-bio-02-c, kinds: [u], text: "Understand the difference between cross- and self-fertilisation, and the advantages of each method."}
+      - {code: s4-bio-02-d, kinds: [s], text: "Differentiate between seeds and fruits structurally and functionally."}
+      - {code: s4-bio-02-e, kinds: [u], text: "Understand the importance of dispersal."}
+      - {code: s4-bio-02-f, kinds: [u, s], text: "Recognise the structures and types of fruits and seeds and relate their structures to their methods of dispersal."}
+    activities:
+      - Examine insect-pollinated flowers and explain pollination, fertilisation and the development of seeds and fruits.
+      - Compare wind- and insect-pollinated flowers and their pollen, relating structure to function.
+      - Compare cross- and self-fertilisation in a table.
+      - Examine fruits and seeds, explain how they differ and how each is dispersed.
+    assessment:
+      - Check that everyone understands what the specimens show.
+      - Listen to conversations to make sure all grasp the processes.
+      - Assess annotated diagrams, tables, reports and explanations.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Why the passion fruits are not setting
+      situation: A farmer's passion fruit vines flower well but few fruits form, and the farmer has sprayed the garden heavily against pests. A neighbour's maize field, sprayed the same way, gives a normal crop. The farmer asks your class why.
+      support: Passion fruit and maize flowers, a selection of local fruits and seeds, and a note on the spraying.
+      tasks:
+        - Label the parts of the passion fruit flower and give their functions.
+        - Explain pollination, fertilisation and fruit formation, and why the spraying affected passion fruit but not maize.
+        - Compare cross- and self-fertilisation and say which the farmer should encourage.
+        - Separate the fruits from the seeds in the selection and explain how each is dispersed and why dispersal matters.
+      output: A report with advice for the farmer.
+      materials: The flowers, fruits and seeds, a hand lens, a knife and paper.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-bio-02-a, s4-bio-02-b, s4-bio-02-c, s4-bio-02-d, s4-bio-02-e, s4-bio-02-f]
+      skills: [critical-thinking, communication]
+      issues: [environment, socio-economic]
+      objective: Explains plant reproduction and advises on fruit setting.
+      teacher_notes: The key idea is that spraying killed the insect pollinators that passion fruit needs; maize is wind-pollinated.
+      criteria:
+        - name: Labels flower parts and functions
+          outcome: s4-bio-02-a
+          evidence: The labelled flower
+          further_practice: Parts are missing.
+          developing: Parts are labelled with few functions.
+          demonstrating: Parts and functions are correct.
+        - name: Explains pollination to fruit formation
+          outcome: s4-bio-02-b
+          evidence: The explanation
+          further_practice: The processes are confused.
+          developing: The processes are described without linking them to the spraying.
+          demonstrating: The processes are explained and linked to the spraying.
+        - name: Compares cross- and self-fertilisation
+          outcome: s4-bio-02-c
+          evidence: The comparison
+          further_practice: They are confused.
+          developing: One advantage is given.
+          demonstrating: Both are compared with advantages and a choice is made.
+        - name: Distinguishes fruits from seeds
+          outcome: s4-bio-02-d
+          evidence: The sorting
+          further_practice: They are confused.
+          developing: Most are sorted correctly.
+          demonstrating: All are sorted with structural reasons.
+        - name: Explains why dispersal matters
+          outcome: s4-bio-02-e
+          evidence: The explanation
+          further_practice: Its importance is missing.
+          developing: One reason is given.
+          demonstrating: The importance is explained clearly.
+        - name: Relates structure to dispersal
+          outcome: s4-bio-02-f
+          evidence: The dispersal explanation
+          further_practice: Methods are not linked to structure.
+          developing: Some methods are linked.
+          demonstrating: Each method is linked to the fruit or seed's structure.
+
+  - code: s4-bio-03
+    name: Sexual Reproduction in Humans
+    term: 1
+    periods: 22
+    strand: Reproduction in organisms
+    pages: "42–43"
+    competency: The learner understands that sexual reproduction involves two parents with specialised reproductive systems.
+    outcomes:
+      - {code: s4-bio-03-a, kinds: [k, u, s], text: "Understand the structure and functions of male and female reproductive system in humans."}
+      - {code: s4-bio-03-b, kinds: [u], text: "Understand the changes that take place during the menstrual cycle."}
+      - {code: s4-bio-03-c, kinds: [u], text: "Relate male and female gametes."}
+      - {code: s4-bio-03-d, kinds: [u], text: "Appreciate the process of fertilisation of an ovum and the developments of the zygote up to birth."}
+      - {code: s4-bio-03-e, kinds: [k], text: "Know the role of the placenta during pregnancy."}
+      - {code: s4-bio-03-f, kinds: [u, s], text: "Understand the importance of antenatal medical care."}
+      - {code: s4-bio-03-g, kinds: [u], text: "Understand aspects of care for the baby after birth (breast feeding, balanced diet, immunisation, and hygiene)."}
+      - {code: s4-bio-03-h, kinds: [u, v], text: "Recognise the health risks/complications associated with early/teenage pregnancy and abortion."}
+      - {code: s4-bio-03-i, kinds: [u], text: "Identify the common birth control methods in Uganda and give the biological principle they employ and their effectiveness. (Note: the only method recommended for young people is abstinence)"}
+      - {code: s4-bio-03-j, kinds: [u, s], text: "Identify and explain common issues associated with reproductive systems."}
+      - {code: s4-bio-03-k, kinds: [k, u, v], text: "Know the causes, signs and symptoms and understand the mode of transmission of named STIs (Syphilis, Gonorrhoea, Candida, Human Papilloma Virus [HPV], Hepatitis B, and HIV/AIDS)."}
+      - {code: s4-bio-03-l, kinds: [u], text: "Appreciate the preventive measures for the named STIs. (Note: the only preventive method recommended for young people is abstinence)"}
+      - {code: s4-bio-03-m, kinds: [u, v], text: "Identify the challenges faced by people living with HIV/AIDS and how to overcome them."}
+    activities:
+      - Draw and label the male and female reproductive systems with the function of each part.
+      - Use hormone graphs to explain the events of the menstrual cycle.
+      - Describe the gametes, fertilisation and development from zygote to birth, including the placenta.
+      - Report on antenatal care and caring for a baby after birth.
+      - Learn from a health worker about birth control methods in Uganda and the dangers of teenage pregnancy and abortion, and make posters.
+      - Report on common STIs, discuss the stigma portrayed in a well-known Ugandan song about HIV, and write a short play about attitudes to people living with HIV.
+    assessment:
+      - Encourage everyone to take part despite the sensitive topics.
+      - Ask questions that deepen understanding and sensitivity about HIV.
+      - Assess contributions, annotated diagrams, reports, posters and plays.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, integrity, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: A youth-friendly health corner
+      situation: The district health office is opening a youth-friendly corner at the health centre and wants accurate, respectful information cards for young people, written by young people. Your class has been asked to prepare the cards.
+      support: Diagrams of the reproductive systems, a graph of hormone levels over a menstrual cycle, and a fact sheet on STIs from the health office.
+      tasks:
+        - Use the diagrams to explain the male and female reproductive systems and how fertilisation happens.
+        - Use the graph to explain the main events of the menstrual cycle.
+        - Explain how a baby develops in the womb, the role of the placenta, and why antenatal care matters.
+        - Explain the health risks of teenage pregnancy and abortion.
+        - Explain how the named STIs are caught and recognised, and why abstinence is the prevention recommended for young people.
+      output: A set of information cards.
+      materials: The diagrams, graph, fact sheet, card and markers.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-bio-03-a, s4-bio-03-b, s4-bio-03-d, s4-bio-03-e, s4-bio-03-f, s4-bio-03-h, s4-bio-03-k, s4-bio-03-l]
+      skills: [communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: Explains human reproduction and sexual health accurately and respectfully.
+      teacher_notes: Follow the school's sexuality education guidance, let learners work in groups they are comfortable in, and never ask about learners' own experiences.
+      criteria:
+        - name: Explains the reproductive systems
+          outcome: s4-bio-03-a
+          evidence: The cards
+          further_practice: Parts are missing or wrong.
+          developing: Parts are named with some functions.
+          demonstrating: Parts and functions of both systems are correct.
+        - name: Explains the menstrual cycle
+          outcome: s4-bio-03-b
+          evidence: The use of the graph
+          further_practice: The graph is not used.
+          developing: Some events are described.
+          demonstrating: The main events are explained from the graph.
+        - name: Explains fertilisation and development
+          outcome: s4-bio-03-d
+          evidence: The development card
+          further_practice: The process is missing.
+          developing: Stages are given out of order.
+          demonstrating: Fertilisation and development to birth are explained in order.
+        - name: Explains the placenta
+          outcome: s4-bio-03-e
+          evidence: The development card
+          further_practice: The placenta is not mentioned.
+          developing: It is named without its role.
+          demonstrating: Its role is explained.
+        - name: Explains antenatal care
+          outcome: s4-bio-03-f
+          evidence: The card
+          further_practice: Antenatal care is not explained.
+          developing: It is named without reasons.
+          demonstrating: Why it matters for mother and baby is explained.
+        - name: Explains the risks of early pregnancy
+          outcome: s4-bio-03-h
+          evidence: The card
+          further_practice: Risks are missing.
+          developing: Risks are given in general.
+          demonstrating: Specific health risks are explained respectfully.
+        - name: Explains STIs
+          outcome: s4-bio-03-k
+          evidence: The STI card
+          further_practice: STIs are not described.
+          developing: Some STIs are described.
+          demonstrating: Causes, signs and transmission of the named STIs are given.
+        - name: Explains prevention
+          outcome: s4-bio-03-l
+          evidence: The STI card
+          further_practice: Prevention is missing.
+          developing: Prevention is vague.
+          demonstrating: Prevention is explained with abstinence for young people.
+
+  - code: s4-bio-04
+    name: Inheritance
+    term: 2
+    periods: 20
+    strand: Genetics
+    pages: "44"
+    competency: The learner appreciates that transmission of characteristics is from parents to offspring through a process known as heredity.
+    outcomes:
+      - {code: s4-bio-04-a, kinds: [k, u], text: "Understand the process of cell division and significance of meiosis."}
+      - {code: s4-bio-04-b, kinds: [u, s], text: "Understand the concept of inheritance using genetic diagrams."}
+      - {code: s4-bio-04-c, kinds: [u, s], text: "Understand and explain sex determination in humans."}
+      - {code: s4-bio-04-d, kinds: [u, s], text: "Understand and explain sex linkage in humans."}
+    activities:
+      - Watch an animation of meiosis, describe the stages and explain why it keeps the chromosome number constant.
+      - Explain inheritance to the class with coloured beads and genetic diagrams.
+      - Explain chromosome, gene, dominant, recessive, homozygous, heterozygous, phenotype and genotype with visual aids.
+      - Explain sex determination and sex linkage with examples.
+    assessment:
+      - Check that groups make progress.
+      - Prompt and question learners on difficult ideas.
+      - Assess contributions and genetic diagrams.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [respect]
+    issues: [health, life-skills]
+    integration:
+      title: Questions at the family health clinic
+      situation: A couple asks a health worker why their son is colour-blind when neither parent is, and a grandmother blames the mother for having only daughters. The health worker asks your class to prepare clear explanations.
+      support: Family information for both cases and a list of genetic terms.
+      tasks:
+        - Explain how meiosis produces gametes with half the chromosome number and why this matters.
+        - Use genetic diagrams to show how two parents can pass on a recessive characteristic.
+        - Use a genetic diagram to show how the sex of a child is determined and who determines it.
+        - Use a genetic diagram to explain how the son inherited colour blindness.
+      output: Explanations with genetic diagrams for the health worker.
+      materials: The family information, the list and paper.
+      minutes: 80
+      evidence: [data_calculations, written_report]
+      outcomes: [s4-bio-04-a, s4-bio-04-b, s4-bio-04-c, s4-bio-04-d]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health, life-skills]
+      objective: Uses genetic diagrams to explain inheritance in families.
+      teacher_notes: Use the cases to challenge the belief that mothers decide a child's sex.
+      criteria:
+        - name: Explains meiosis
+          outcome: s4-bio-04-a
+          evidence: The explanation
+          further_practice: Meiosis is not explained.
+          developing: Meiosis is named without its significance.
+          demonstrating: Halving the chromosome number and why it matters are explained.
+        - name: Uses genetic diagrams for inheritance
+          outcome: s4-bio-04-b
+          evidence: The diagram
+          further_practice: The diagram is missing or wrong.
+          developing: The diagram has errors in gametes or ratios.
+          demonstrating: The diagram and ratios are correct.
+        - name: Explains sex determination
+          outcome: s4-bio-04-c
+          evidence: The diagram
+          further_practice: Sex determination is wrong.
+          developing: Chromosomes are right; the conclusion is unclear.
+          demonstrating: The diagram shows the father's sperm determines sex.
+        - name: Explains sex linkage
+          outcome: s4-bio-04-d
+          evidence: The colour blindness diagram
+          further_practice: Sex linkage is not used.
+          developing: The X chromosome is named; the diagram has errors.
+          demonstrating: The diagram shows inheritance from a carrier mother.
+
+  - code: s4-bio-05
+    name: Variation and Selection
+    term: 2
+    periods: 13
+    strand: Genetics
+    pages: "45"
+    competency: The learner understands that variation is a result of changes in the genetic make-up of an organism.
+    outcomes:
+      - {code: s4-bio-05-a, kinds: [k, u], text: "Appreciate that variation in organisms is due to external and internal factors, and that mutations can be beneficial, harmful or neutral."}
+      - {code: s4-bio-05-b, kinds: [u, v], text: "Identify diseases associated with genetic disorders; e.g. sickle cell anaemia, albinism, and Down's syndrome."}
+      - {code: s4-bio-05-c, kinds: [k, u], text: "Understand the concept of natural selection as a mechanism of evolution."}
+      - {code: s4-bio-05-d, kinds: [u, v], text: "Understand the use of artificial selection in selective breeding."}
+    activities:
+      - Explain and give examples of variation caused by the environment and by genes.
+      - Explain beneficial, neutral and harmful mutations with examples such as sickle cell anaemia, albinism and Down's syndrome.
+      - Learn from an agricultural officer how genetics is used in plant and animal breeding.
+    assessment:
+      - Intervene so that activities lead to the outcomes.
+      - Assess explanations, presentations and reports.
+    skills: [critical-thinking, communication]
+    values: [respect, social-responsibility]
+    issues: [health, mixed-abilities, socio-economic]
+    integration:
+      title: Better cattle and healthy families
+      situation: A dairy cooperative wants to breed cows that give more milk and resist disease, and a community group wants to reduce stigma against people with albinism and sickle cell anaemia. Both ask your class to explain variation and selection.
+      support: Data on milk yield of local and cross-bred cows, and a fact sheet on sickle cell anaemia, albinism and Down's syndrome.
+      tasks:
+        - Explain the causes of variation in the milk data, and how mutations can be beneficial, harmful or neutral.
+        - Describe sickle cell anaemia, albinism and Down's syndrome as genetic conditions, respectfully.
+        - Explain how natural selection could favour cattle that resist disease.
+        - Advise the cooperative how to use artificial selection to improve its herd.
+      output: Advice for the cooperative and a fact card for the community group.
+      materials: The data, the fact sheet and paper.
+      minutes: 60
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-bio-05-a, s4-bio-05-b, s4-bio-05-c, s4-bio-05-d]
+      skills: [critical-thinking, communication]
+      issues: [mixed-abilities, socio-economic]
+      objective: Explains variation and selection in farming and health.
+      teacher_notes: Model respectful, person-first language about genetic conditions.
+      criteria:
+        - name: Explains variation and mutation
+          outcome: s4-bio-05-a
+          evidence: The use of the data
+          further_practice: Causes are not given.
+          developing: Causes are given without mutation types.
+          demonstrating: Causes and mutation types are explained.
+        - name: Describes genetic conditions
+          outcome: s4-bio-05-b
+          evidence: The fact card
+          further_practice: Conditions are not described.
+          developing: Conditions are named without their cause.
+          demonstrating: Conditions are described accurately and respectfully.
+        - name: Explains natural selection
+          outcome: s4-bio-05-c
+          evidence: The explanation
+          further_practice: Natural selection is not explained.
+          developing: Survival is mentioned without inheritance.
+          demonstrating: Survival and passing on of resistance are explained.
+        - name: Applies artificial selection
+          outcome: s4-bio-05-d
+          evidence: The advice
+          further_practice: No selection is proposed.
+          developing: Selection is proposed without steps.
+          demonstrating: A clear breeding plan is proposed.
+
+  - code: s4-bio-06
+    name: Concept of Ecology
+    term: 2
+    periods: 3
+    strand: Interrelationships
+    pages: "45"
+    competency: The learner understands the concepts of communities, habitats, and ecosystems.
+    outcomes:
+      - {code: s4-bio-06-a, kinds: [k], text: "Know the meaning of the term ecology."}
+      - {code: s4-bio-06-b, kinds: [s, u], text: "Understand the concepts of communities, habitats and ecosystems."}
+    activities:
+      - Identify at least five ecosystems of East Africa on a map and describe them.
+      - Study a local ecosystem, classify its living and non-living parts and identify its communities, habitats and dominant organisms.
+    assessment:
+      - Intervene so that activities lead to the outcomes.
+      - Assess descriptions and conclusions about the local ecosystem.
+    skills: [critical-thinking, cooperation]
+    values: [respect]
+    issues: [environment]
+    integration:
+      title: Describing the school wetland
+      situation: The district environment officer plans to protect a small wetland next to the school and asks your class to describe it for a notice board.
+      support: A walk to the wetland or photographs of it, and a map of East Africa's ecosystems.
+      tasks:
+        - Explain what ecology studies.
+        - Describe the wetland as an ecosystem, naming its living and non-living parts, habitats, communities and dominant organisms.
+        - Compare it with one other East African ecosystem on the map.
+      output: A notice for the board.
+      materials: The photographs or field notes, the map and paper.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [s4-bio-06-a, s4-bio-06-b]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Describes an ecosystem and its parts.
+      teacher_notes: Supervise learners closely near water.
+      criteria:
+        - name: Explains ecology
+          outcome: s4-bio-06-a
+          evidence: The notice
+          further_practice: Ecology is not explained.
+          developing: Ecology is linked to nature in general.
+          demonstrating: Ecology is explained as the study of organisms and their environment.
+        - name: Describes the ecosystem
+          outcome: s4-bio-06-b
+          evidence: The description
+          further_practice: Parts are missing.
+          developing: Some parts are described.
+          demonstrating: Habitats, communities and living and non-living parts are described.
+
+  - code: s4-bio-07
+    name: Food Chains and Food Webs
+    term: 2
+    periods: 12
+    strand: Interrelationships
+    pages: "46"
+    competency: The learner appreciates the interdependence of organisms in a given ecosystem.
+    outcomes:
+      - {code: s4-bio-07-a, kinds: [k, u, s], text: "Understand the feeding relationships in an ecosystem, and express them using food chains, webs, and pyramids."}
+      - {code: s4-bio-07-b, kinds: [u, v], text: "Appreciate the organisms and processes involved in the carbon cycle, and its role in maintaining the carbon dioxide balance in the atmosphere."}
+    activities:
+      - Visit a local ecosystem, record the organisms and what they eat, and build food chains and a food web.
+      - Use counts to sort organisms into trophic levels and draw a pyramid of numbers.
+      - Explain the carbon cycle and how it keeps carbon dioxide in balance.
+    assessment:
+      - Guide observation and the identification of feeding relationships.
+      - Ask questions that deepen understanding.
+      - Assess reports and pyramid drawings.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: What happens if the forest is cleared?
+      situation: Part of a forest reserve near the community is being cleared for charcoal. A conservation group asks your class to explain to residents how this affects the animals and the air.
+      support: A table of organisms counted in a part of the forest and what each eats.
+      tasks:
+        - Build two food chains and a food web from the table.
+        - Draw a pyramid of numbers from the counts and explain its shape.
+        - Predict what happens to the web if the trees are cut.
+        - Explain how clearing and burning affect the carbon cycle and the carbon dioxide in the air.
+      output: A poster for residents.
+      materials: The table, graph paper, card and markers.
+      minutes: 60
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-bio-07-a, s4-bio-07-b]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [environment]
+      objective: Uses feeding relationships and the carbon cycle to explain deforestation.
+      teacher_notes: Pyramids of biomass and energy are not required.
+      criteria:
+        - name: Expresses feeding relationships
+          outcome: s4-bio-07-a
+          evidence: The chains, web and pyramid
+          further_practice: Chains are wrong.
+          developing: Chains and web are right; the pyramid has errors.
+          demonstrating: Chains, web and pyramid are correct and explained.
+        - name: Explains the carbon cycle
+          outcome: s4-bio-07-b
+          evidence: The explanation
+          further_practice: The carbon cycle is not used.
+          developing: Processes are named without the balance.
+          demonstrating: The effect of clearing and burning on the balance is explained.
+
+  - code: s4-bio-08
+    name: Associations in Biological Communities
+    term: 3
+    periods: 18
+    strand: Interrelationships
+    pages: "47"
+    competency: The learner appreciates that organisms naturally interact in different ways with one another in a given habitat.
+    outcomes:
+      - {code: s4-bio-08-a, kinds: [k, u], text: "Know what competition is and describe how organisms compete in nature."}
+      - {code: s4-bio-08-b, kinds: [u, s], text: "Differentiate prey from predators and describe a predator-prey relationship."}
+      - {code: s4-bio-08-c, kinds: [k, u], text: "Understand symbiosis, mutualism, commensalism and parasitism and appreciate their roles in an ecosystem."}
+      - {code: s4-bio-08-d, kinds: [k, u, v], text: "Recognise the role of parasites and vectors in the transmission of common diseases (malaria, bilharzia, nagana, and sleeping sickness)."}
+      - {code: s4-bio-08-e, kinds: [u], text: "Know the adaptations of parasites to their mode of life."}
+    activities:
+      - Observe organisms competing for food or space at a farm or rubbish pit, or on video, and report.
+      - Chart predator-prey relationships and plot and explain a predator-prey curve.
+      - Make posters explaining symbiosis, mutualism, commensalism and parasitism with examples.
+      - Find out how common parasitic diseases spread and are prevented, and role-play how parasites are adapted.
+    assessment:
+      - Make sure everyone engages.
+      - Ask questions that promote critical thinking.
+      - Assess curves, posters, reports and role plays.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: Diseases at the lakeside village
+      situation: A lakeside village has cases of bilharzia and malaria, and herders nearby report nagana in their cattle. The village health team asks your class to explain how these diseases spread and how living things in the area depend on each other.
+      support: Data on numbers of a predator and its prey over ten years, and a fact sheet on malaria, bilharzia, nagana and sleeping sickness.
+      tasks:
+        - Plot the predator and prey numbers and explain the pattern.
+        - Give examples of competition, mutualism, commensalism and parasitism around the village.
+        - Explain the role of parasites and vectors in spreading the four diseases.
+        - Describe how a tapeworm or tick is adapted to its way of life, and recommend ways to break the spread of the diseases.
+      output: A graph and a report for the village health team.
+      materials: The data, graph paper and the fact sheet.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-bio-08-a, s4-bio-08-b, s4-bio-08-c, s4-bio-08-d, s4-bio-08-e]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health, environment]
+      objective: Explains associations between organisms and the spread of parasitic diseases.
+      teacher_notes: Detailed life cycles of parasites are not required.
+      criteria:
+        - name: Describes competition
+          outcome: s4-bio-08-a
+          evidence: The examples
+          further_practice: Competition is not described.
+          developing: An example is given without what is competed for.
+          demonstrating: Examples show what organisms compete for.
+        - name: Explains the predator-prey relationship
+          outcome: s4-bio-08-b
+          evidence: The graph and explanation
+          further_practice: The graph is missing or wrong.
+          developing: The graph is right; the pattern is not explained.
+          demonstrating: The graph is right and the pattern is explained.
+        - name: Explains associations
+          outcome: s4-bio-08-c
+          evidence: The examples
+          further_practice: The associations are confused.
+          developing: Some associations are explained.
+          demonstrating: All four are explained with local examples.
+        - name: Explains parasites and vectors
+          outcome: s4-bio-08-d
+          evidence: The report
+          further_practice: Their roles are missing.
+          developing: Vectors are named without how they spread disease.
+          demonstrating: How each disease spreads and can be prevented is explained.
+        - name: Describes parasite adaptations
+          outcome: s4-bio-08-e
+          evidence: The description
+          further_practice: Adaptations are missing.
+          developing: Some adaptations are given.
+          demonstrating: Adaptations are linked to the parasite's way of life.
+
+  - code: s4-bio-09
+    name: Humans and the Natural Environment
+    term: 3
+    periods: 20
+    strand: Interrelationships
+    pages: "48"
+    competency: The learner appreciates that Uganda has different natural resources, that our activities have an impact on these resources, and recognises the reasons why countries have committed to global sustainable development goals.
+    outcomes:
+      - {code: s4-bio-09-a, kinds: [u], text: "Understand there is a world-wide focus on sustainability and its importance."}
+      - {code: s4-bio-09-b, kinds: [k, u], text: "Know and give examples of natural resources found in Uganda."}
+      - {code: s4-bio-09-c, kinds: [u, s, v], text: "Appreciate and describe natural factors and human influences that may have an impact on ecosystems, and make suggestions about how to preserve the natural environment for all living things."}
+      - {code: s4-bio-09-d, kinds: [u, s, v], text: "Understand the sources, effects and control of air, land and water pollution."}
+    activities:
+      - Report on the Sustainable Development Goals and what sustainability means.
+      - List Uganda's natural resources, sort them into renewable and non-renewable and suggest how to conserve them.
+      - Report on the sources and effects of air, land and water pollution and the strategies used against it.
+      - Explore how rubbish can be re-used or recycled and propose a more sustainable practice for the school.
+    assessment:
+      - Guide research towards the outcomes.
+      - Ask questions that overcome misunderstandings.
+      - Assess feedback, reports, diagrams and sustainability strategies.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, patriotism]
+    issues: [environment, citizenship, socio-economic]
+    integration:
+      title: A cleaner river for the town
+      situation: The river running through the town is polluted by a car wash, a market and plastic waste, and fishers say their catch is falling. The town council asks your class for a plan to clean the river that fits Uganda's commitment to the Sustainable Development Goals.
+      support: Photographs of the river, a short list of the town's natural resources, and water test results from two points on the river.
+      tasks:
+        - Explain what sustainability means and why countries have agreed on the Sustainable Development Goals.
+        - Name the natural resources affected and sort them into renewable and non-renewable.
+        - Use the photographs and results to describe the sources and effects of the pollution.
+        - Propose a plan to control the pollution and protect the river, including re-use and recycling of waste.
+      output: A plan for the town council.
+      materials: The photographs, the list, the results and paper.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-bio-09-a, s4-bio-09-b, s4-bio-09-c, s4-bio-09-d]
+      skills: [critical-thinking, communication]
+      issues: [environment, citizenship]
+      objective: Plans to protect a natural resource from pollution sustainably.
+      teacher_notes: Accept any well-reasoned plan that involves the people who use the river.
+      criteria:
+        - name: Explains sustainability
+          outcome: s4-bio-09-a
+          evidence: The plan
+          further_practice: Sustainability is not explained.
+          developing: It is described in general.
+          demonstrating: It is explained and linked to the goals.
+        - name: Identifies natural resources
+          outcome: s4-bio-09-b
+          evidence: The list
+          further_practice: Resources are missing.
+          developing: Resources are named without sorting.
+          demonstrating: Resources are named and sorted correctly.
+        - name: Describes human influences and suggests protection
+          outcome: s4-bio-09-c
+          evidence: The plan
+          further_practice: Influences are not described.
+          developing: Influences are described without suggestions.
+          demonstrating: Influences are described and practical protection proposed.
+        - name: Explains pollution and its control
+          outcome: s4-bio-09-d
+          evidence: The use of the results
+          further_practice: Pollution is not linked to sources.
+          developing: Sources are named with few effects.
+          demonstrating: Sources, effects and control are explained from the results.
+
+projects:
+  - code: s4-bio-project-1
+    title: A school recycling and waste plan
+    type: environmental
+    problem: The school produces a lot of plastic, paper and food waste that is burnt or dumped. Design and test a plan that reduces, re-uses and recycles it.
+    background: Waste that is burnt or dumped pollutes air, land and water; sorting, composting and recycling protect the environment.
+    delivers: A waste audit, a plan, a trial of one part of it, a report to the school and a reflection.
+    materials: Bins or sacks, a scale, gloves, paper and a camera where available.
+    weeks: 8
+    objectives:
+      - Audit the kinds and amounts of waste the school produces.
+      - Explain how the waste harms the environment.
+      - Design a plan to reduce, re-use and recycle it.
+      - Try one part of the plan and measure the change.
+    safety: Wear gloves, avoid sharp and medical waste, and wash hands after handling waste.
+    reflection: What did the trial show, and what would make the plan last?
+    topics: [s4-bio-09, s4-bio-07]
+    outcomes: [s4-bio-09-a, s4-bio-09-c, s4-bio-09-d, s4-bio-07-b]
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    issues: [environment, citizenship]
+    objective: Plans and tests sustainable waste management at school.
+    teacher_notes: Agree the trial with the school administration and cleaners.
+    milestones:
+      - {title: "Audit", description: "Weigh and sort the school's waste for a week.", evidence: data_calculations}
+      - {title: "Research", description: "Find out how each kind of waste can be managed.", evidence: research_notes}
+      - {title: "Design", description: "Design the plan.", evidence: design_description}
+      - {title: "Trial", description: "Try one part and report the result.", evidence: progress_report}
+    criteria:
+      - name: Explains sustainability
+        outcome: s4-bio-09-a
+        evidence: The plan
+        further_practice: Sustainability is not considered.
+        developing: It is mentioned without reasons.
+        demonstrating: The plan is justified by sustainability.
+      - name: Proposes protection of the environment
+        outcome: s4-bio-09-c
+        evidence: The plan
+        further_practice: No protection is proposed.
+        developing: Ideas are general.
+        demonstrating: Practical, local actions are proposed.
+      - name: Explains pollution from waste
+        outcome: s4-bio-09-d
+        evidence: The report
+        further_practice: Effects are missing.
+        developing: Effects are given without sources.
+        demonstrating: Sources, effects and control are explained.
+      - name: Links burning to the carbon cycle
+        outcome: s4-bio-07-b
+        evidence: The report
+        further_practice: The link is missing.
+        developing: Burning is linked to smoke only.
+        demonstrating: Burning is linked to carbon dioxide balance.
+      - name: Reflects on the trial
+        evidence: The reflection
+        further_practice: Describes the trial only.
+        developing: Says what worked.
+        demonstrating: Explains the results and how to make the plan last.
+
+  - code: s4-bio-project-2
+    title: Improving a crop by selection
+    type: agricultural
+    problem: A local bean variety yields poorly but tastes good. Select seeds from the best plants and test whether the next generation does better.
+    background: Characteristics are inherited, and choosing the best parents over generations can improve a crop.
+    delivers: Records of the parent plants, selected seed, a trial of the offspring, a report and a reflection.
+    materials: Bean seeds, a garden plot or containers, labels, a ruler and a notebook.
+    weeks: 10
+    objectives:
+      - Grow and record a population of bean plants.
+      - Select the best plants by clear criteria and save their seed.
+      - Grow the selected seed beside unselected seed and compare.
+      - Explain the results using inheritance and variation.
+    safety: Wash hands after handling soil and do not eat treated seed.
+    reflection: How long would it take to produce a clearly better variety, and why?
+    topics: [s4-bio-04, s4-bio-05, s4-bio-02]
+    outcomes: [s4-bio-04-b, s4-bio-05-a, s4-bio-05-d, s4-bio-02-c]
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    issues: [socio-economic, environment]
+    objective: Uses artificial selection to try to improve a crop.
+    teacher_notes: Start in the first term so that two generations fit in the year where possible.
+    milestones:
+      - {title: "Grow", description: "Grow and measure the parent plants.", evidence: observation_records}
+      - {title: "Select", description: "Choose and record the best plants.", evidence: research_notes}
+      - {title: "Compare", description: "Grow and compare the offspring.", evidence: data_calculations}
+      - {title: "Report", description: "Present findings to farmers.", evidence: presentation_notes}
+    criteria:
+      - name: Explains inheritance
+        outcome: s4-bio-04-b
+        evidence: The report
+        further_practice: Inheritance is not used.
+        developing: Inheritance is mentioned without a diagram.
+        demonstrating: Results are explained with a genetic diagram.
+      - name: Explains variation
+        outcome: s4-bio-05-a
+        evidence: The records
+        further_practice: Variation is not recorded.
+        developing: Variation is recorded without causes.
+        demonstrating: Genetic and environmental causes are distinguished.
+      - name: Applies artificial selection
+        outcome: s4-bio-05-d
+        evidence: The selection records
+        further_practice: No criteria are used.
+        developing: Criteria are vague.
+        demonstrating: Clear criteria are applied and justified.
+      - name: Considers fertilisation
+        outcome: s4-bio-02-c
+        evidence: The report
+        further_practice: Pollination is not considered.
+        developing: Self-fertilisation is mentioned.
+        demonstrating: The effect of self-fertilisation on keeping traits is explained.
+      - name: Reflects on the time needed
+        evidence: The reflection
+        further_practice: Describes the work only.
+        developing: Gives a time without reasons.
+        demonstrating: Explains the time needed with reasons.

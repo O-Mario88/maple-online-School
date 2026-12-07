@@ -1,0 +1,593 @@
+# S1 Biology: the NCDC Lower Secondary Curriculum Biology Syllabus (2019), Senior One (pp. 15–21), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Outcome 1.3.2 g prints no kind and 1.5 c prints "(a)": Maple tags them by their
+# verb (NR8). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Biology
+source: ncdc-lsc-biology-2019
+
+topics:
+  - code: s1-bio-01
+    name: Introduction to Biology
+    term: 1
+    periods: 8
+    strand: Diversity of living things
+    pages: "15"
+    competency: The learner understands biology as a study of life and that all living organisms experience common life processes.
+    outcomes:
+      - {code: s1-bio-01-a, kinds: [k], text: "Appreciate that biology is the study of life."}
+      - {code: s1-bio-01-b, kinds: [u], text: "Appreciate that biology is applied in everyday life."}
+      - {code: s1-bio-01-c, kinds: [u], text: "Appreciate that life processes are common to all living things, but are manifested differently in different organisms."}
+    activities:
+      - In pairs, discuss what biology means and report back.
+      - Observe plants and animals and record the seven characteristics of living things.
+      - In groups, compare how plants and animals carry out each life process and record it in a table.
+      - Discuss the branches of biology (botany, zoology, physiology, anatomy, genetics, ecology and taxonomy).
+    assessment:
+      - Listen as learners explain the meaning of biology.
+      - Check comparison tables of life processes in plants and animals.
+      - Ask learners why a moving vehicle is not a living organism.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [environment]
+    integration:
+      title: Is it alive?
+      situation: A primary school pupil found a moving toy car, a seed, a mushroom and a snail in a garden and asks which of them are alive. The pupil's teacher has asked your class to help.
+      support: The four objects, or pictures of them, are provided.
+      tasks:
+        - Explain to the pupil what biology studies.
+        - For each object, decide whether it is living and give the life processes that show it.
+        - Compare how the snail and the seed carry out two of the same life processes differently.
+        - Give two ways biology helps people in your community.
+      output: A short illustrated explanation for the pupil.
+      materials: The objects or pictures, paper and pens.
+      minutes: 40
+      evidence: [written_report, observations]
+      outcomes: [s1-bio-01-a, s1-bio-01-b, s1-bio-01-c]
+      skills: [communication, critical-thinking]
+      issues: [environment]
+      objective: Explains what makes a thing living and how biology is used.
+      teacher_notes: Accept any sensible uses of biology from local life, such as farming, health and food.
+      criteria:
+        - name: Explains what biology is
+          outcome: s1-bio-01-a
+          evidence: The explanation
+          further_practice: Biology is not explained.
+          developing: Biology is named as a science without saying it studies life.
+          demonstrating: Biology is clearly explained as the study of living things.
+        - name: Relates biology to everyday life
+          outcome: s1-bio-01-b
+          evidence: The two uses
+          further_practice: No use is given.
+          developing: One use is given.
+          demonstrating: Two uses are explained with local examples.
+        - name: Uses life processes to decide
+          outcome: s1-bio-01-c
+          evidence: The decisions and comparison
+          further_practice: Decisions are not supported by life processes.
+          developing: Some decisions use life processes; the comparison is incomplete.
+          demonstrating: Every decision is supported and the comparison shows the same process done differently.
+
+  - code: s1-bio-02
+    name: Cells
+    term: 1
+    periods: 20
+    strand: Diversity of living things
+    pages: "16"
+    competency: The learner appreciates the cell as the basic unit of living organisms including how the structures of different specialized cells are related to their functions.
+    outcomes:
+      - {code: s1-bio-02-a, kinds: [k], text: "Know that the basic unit of living organisms is a cell."}
+      - {code: s1-bio-02-b, kinds: [k, u, s], text: "Know and understand the structure and functions of a typical animal cell and plant cell."}
+      - {code: s1-bio-02-c, kinds: [u], text: "Understand the structure of specialized cells in terms of their functions in an organism."}
+      - {code: s1-bio-02-d, kinds: [u], text: "Understand levels of organization in organisms (cell, tissue, organ, system, organism)."}
+    activities:
+      - Observe prepared slides of plant and animal cells, then draw and compare them.
+      - Draw and label animal and plant cells as seen under a light microscope and note what each part does.
+      - Draw specialised cells and explain how their shapes suit their work.
+      - In groups, find examples of cells, tissues, organs and systems in the body and present the levels of organisation.
+    assessment:
+      - Listen as learners compare plant and animal cells and explain their parts.
+      - Watch group role-plays of organ systems working together and invite peer feedback.
+      - Check the accuracy of learners' cell drawings.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: Explaining a microscope slide
+      situation: A health worker visiting the school shows a photograph of cheek cells and onion cells under a microscope. Learners in another class think all cells look the same. You are asked to explain.
+      support: Photographs or prepared slides of onion epidermis, cheek cells, a nerve cell, a red blood cell and a root hair cell.
+      tasks:
+        - Draw and label one plant cell and one animal cell from the slides and state what each part does.
+        - Explain why the nerve cell, red blood cell and root hair cell are shaped as they are.
+        - Show how cells are organised into tissues, organs and systems in a person who is running.
+      output: Labelled drawings and a short explanation.
+      materials: Microscope or photographs, drawing paper and pencils.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [s1-bio-02-a, s1-bio-02-b, s1-bio-02-c, s1-bio-02-d]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Relates cell structure to function and organisation.
+      teacher_notes: If no microscope is available, use clear photographs and focus on reading them.
+      criteria:
+        - name: Recognises the cell as the unit of life
+          outcome: s1-bio-02-a
+          evidence: The explanation
+          further_practice: The cell is not linked to living things.
+          developing: Cells are named as parts of living things.
+          demonstrating: The cell is explained as the basic unit of every organism.
+        - name: Draws and explains plant and animal cells
+          outcome: s1-bio-02-b
+          evidence: The drawings
+          further_practice: Drawings are unlabelled or wrong.
+          developing: Most parts are labelled; few functions given.
+          demonstrating: Accurate, labelled drawings with each part's function.
+        - name: Relates specialised cells to their work
+          outcome: s1-bio-02-c
+          evidence: The explanation of the three cells
+          further_practice: Shapes are described without functions.
+          developing: One or two cells are explained.
+          demonstrating: All three shapes are linked to their functions.
+        - name: Explains levels of organisation
+          outcome: s1-bio-02-d
+          evidence: The running example
+          further_practice: Levels are missing or out of order.
+          developing: Levels are in order with few examples.
+          demonstrating: Each level is shown with a correct example from running.
+
+  - code: s1-bio-03
+    name: Classification
+    term: 1
+    periods: 8
+    strand: Diversity of living things
+    pages: "17"
+    competency: The learner understands that classification is the sorting out of living things based on their similarities.
+    outcomes:
+      - {code: s1-bio-03-a, kinds: [u], text: "Understand the concept of classification of organisms at different levels."}
+      - {code: s1-bio-03-b, kinds: [u], text: "Understand that each organism has a Latin name consisting of the genus followed by the species."}
+    activities:
+      - Compare classifying organisms with arranging books in a library.
+      - Match the levels of classification to Uganda's administrative levels, from district to village, with examples.
+      - Find the common and Latin names of familiar species and discuss why scientists use Latin names.
+    assessment:
+      - Check the criteria learners use to sort local plants and animals.
+      - Listen as learners give the seven levels in order with examples.
+      - Ask learners to explain why the binomial system matters to science.
+    skills: [critical-thinking, cooperation]
+    values: [respect]
+    issues: [environment]
+    integration:
+      title: Naming the animals of a game park
+      situation: A tour guide at Queen Elizabeth National Park says visitors from other countries call the same animals by different names and get confused. The guide asks your class for help.
+      support: A list of ten park animals with their common names, and a table of their kingdom, class, order, family, genus and species.
+      tasks:
+        - Group the ten animals using features you can see and explain your groups.
+        - Use the table to show where the lion fits at each of the seven levels.
+        - Write the Latin names of three animals and explain to the guide why these names avoid confusion.
+      output: A one-page guide for the tour guide.
+      materials: The list, the table and paper.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-bio-03-a, s1-bio-03-b]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Classifies organisms and explains binomial names.
+      teacher_notes: Accept any sound grouping criteria in the first task.
+      criteria:
+        - name: Classifies at different levels
+          outcome: s1-bio-03-a
+          evidence: The groups and the lion's levels
+          further_practice: Groups have no clear criteria; levels are missing.
+          developing: Groups are sensible; some levels are wrong or out of order.
+          demonstrating: Clear criteria and all seven levels in order.
+        - name: Uses and explains Latin names
+          outcome: s1-bio-03-b
+          evidence: The three names and explanation
+          further_practice: Names are not in genus–species form.
+          developing: Names are correct; the reason is unclear.
+          demonstrating: Correct names and a clear reason they prevent confusion.
+
+  - code: s1-bio-04
+    name: The Five Kingdoms of Living Organisms
+    term: 2
+    periods: 30
+    strand: Diversity of living things
+    pages: "18"
+    competency: The learner knows the key characteristics of the five kingdoms of living organisms and is able to identify examples of organisms from each kingdom.
+    outcomes:
+      - {code: s1-bio-04-a, kinds: [u], text: "Identify three characteristics (cell structure, cell organization and mode of feeding) of organisms in kingdom Monera, kingdom Protoctista and kingdom Fungi."}
+      - {code: s1-bio-04-b, kinds: [k], text: "Know examples of organisms belonging to kingdom Monera, kingdom Protoctista and kingdom Fungi."}
+      - {code: s1-bio-04-c, kinds: [u], text: "Understand the value of microorganisms in food-making processes."}
+      - {code: s1-bio-04-d, kinds: [u], text: "Identify three characteristics (cell structure, mode of feeding and photosynthetic pigment) of organisms in kingdom Plantae."}
+      - {code: s1-bio-04-e, kinds: [k], text: "Know examples of organisms from each of the following categories in kingdom Plantae: vascular and non-vascular, angiosperms and gymnosperms, monocots and dicots."}
+      - {code: s1-bio-04-f, kinds: [u], text: "Identify three characteristics (cell structure, mode of feeding and body system) of organisms in kingdom Animalia."}
+      - {code: s1-bio-04-g, kinds: [k], text: "Know examples of organisms belonging to the phyla Platyhelminthes, Nematoda, Annelida and Mollusca."}
+      - {code: s1-bio-04-h, kinds: [u], text: "Identify and describe the common observable characteristics and give examples of organisms from phylum Arthropoda, including its classes."}
+      - {code: s1-bio-04-i, kinds: [u], text: "Identify and describe the common observable characteristics (types of teeth, temperature regulation, habitat, reproduction and gas exchange) and give examples of organisms from phylum Chordata and its classes."}
+    activities:
+      - Use pictures and slides with lists of characteristics to place organisms in the five kingdoms.
+      - In groups, build simple identification keys, swap them and test them on new organisms.
+      - Research how bacteria and fungi are used to make yoghurt, cheese, bread and alcohol.
+      - Design and carry out an experiment on the conditions yoghurt needs and write a formal report.
+      - Compare plant categories, arthropod classes and the five classes of chordates and present the findings.
+    assessment:
+      - Watch groups build and use identification keys.
+      - Ask probing questions during group work and listen to presentations.
+      - Assess the keys, tables, reports and drawings learners produce.
+    skills: [critical-thinking, cooperation, communication]
+    values: [hard-work, respect]
+    issues: [environment, health]
+    integration:
+      title: The school nature corner
+      situation: The school is setting up a nature corner so visitors can see the variety of life around the school. The head teacher wants every exhibit labelled with its kingdom and group, and a display on how microorganisms help make food.
+      support: Twelve specimens or pictures collected around the school, including a mushroom, bread mould, moss, a fern, a pine branch, maize, beans, an earthworm, a snail, a spider, a frog and a bird; a short note on how yoghurt is made.
+      tasks:
+        - Make an identification key that sorts the twelve exhibits into their kingdoms.
+        - Write a label for each exhibit giving its kingdom, its group and two observable characteristics.
+        - Explain on a display card how microorganisms make yoghurt or bread and what conditions they need.
+        - Compare the frog and the bird using teeth, temperature regulation, habitat, reproduction and gas exchange.
+      output: An identification key, twelve labels and a display card.
+      materials: Specimens or pictures, card, markers and hand lenses.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s1-bio-04-a, s1-bio-04-b, s1-bio-04-c, s1-bio-04-d, s1-bio-04-e, s1-bio-04-f, s1-bio-04-g, s1-bio-04-h, s1-bio-04-i]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [environment]
+      objective: Classifies local organisms into kingdoms and explains the value of microorganisms.
+      teacher_notes: Learners handle specimens gently and wash their hands. Replace specimens with pictures where needed.
+      criteria:
+        - name: Characterises Monera, Protoctista and Fungi
+          outcome: s1-bio-04-a
+          evidence: The labels for the mushroom and mould
+          further_practice: Characteristics are missing or wrong.
+          developing: One or two characteristics are right.
+          demonstrating: Cell structure, organisation and feeding are right.
+        - name: Gives examples of the simple kingdoms
+          outcome: s1-bio-04-b
+          evidence: The labels and key
+          further_practice: Examples are placed in the wrong kingdom.
+          developing: Most examples are placed correctly.
+          demonstrating: All examples are placed correctly.
+        - name: Explains microorganisms in food making
+          outcome: s1-bio-04-c
+          evidence: The display card
+          further_practice: Microorganisms are not mentioned.
+          developing: The process is named without the conditions.
+          demonstrating: The process and the conditions it needs are explained.
+        - name: Characterises plants
+          outcome: s1-bio-04-d
+          evidence: The plant labels
+          further_practice: Plant characteristics are missing.
+          developing: Some characteristics are given.
+          demonstrating: Cell structure, feeding and pigment are given.
+        - name: Places plants in their categories
+          outcome: s1-bio-04-e
+          evidence: The plant labels
+          further_practice: Categories are wrong.
+          developing: Some categories are right.
+          demonstrating: Moss, fern, pine, maize and beans are all placed correctly.
+        - name: Characterises animals
+          outcome: s1-bio-04-f
+          evidence: The animal labels
+          further_practice: Animal characteristics are missing.
+          developing: Some characteristics are given.
+          demonstrating: Cell structure, feeding and body systems are given.
+        - name: Places the worm and snail in their phyla
+          outcome: s1-bio-04-g
+          evidence: The labels
+          further_practice: Phyla are wrong.
+          developing: One phylum is right.
+          demonstrating: Both phyla are right.
+        - name: Describes arthropods
+          outcome: s1-bio-04-h
+          evidence: The spider label
+          further_practice: The spider is not recognised as an arthropod.
+          developing: It is placed but its class or features are wrong.
+          demonstrating: Phylum, class and observable features are right.
+        - name: Compares chordate classes
+          outcome: s1-bio-04-i
+          evidence: The frog and bird comparison
+          further_practice: The comparison is missing most features.
+          developing: Some features are compared correctly.
+          demonstrating: All five features are compared correctly.
+
+  - code: s1-bio-05
+    name: Viruses
+    term: 2
+    periods: 6
+    strand: Diversity of living things
+    pages: "19"
+    competency: The learner understands the characteristics of viruses, their means of infection and transmission as well as the symptoms of some key examples.
+    outcomes:
+      - {code: s1-bio-05-a, kinds: [u], text: "Understand that viruses have characteristics similar to other living organisms, and key differences."}
+      - {code: s1-bio-05-b, kinds: [u, v], text: "Understand the symptoms, transmission and prevention of HIV, Ebola, hepatitis and cassava mosaic viruses."}
+    activities:
+      - In groups, research the symptoms, transmission and prevention of HIV, Ebola, hepatitis and cassava mosaic virus, visiting a health or farm centre if possible.
+      - Prepare and perform a short drama on how one of these viruses spreads and how to prevent it.
+      - Write a report on strategies to prevent these infections and why they matter.
+    assessment:
+      - Check that groups use reliable sources.
+      - Listen to group discussions and dramas and invite peer feedback.
+      - Assess the written reports.
+    skills: [communication, cooperation]
+    values: [social-responsibility, respect]
+    issues: [health, life-skills]
+    integration:
+      title: A village health message
+      situation: A village health team has noticed rumours about how hepatitis and HIV spread, and a farmer's cassava garden has yellow, twisted leaves. The team asks your class to prepare a clear message for a village meeting.
+      support: A fact sheet from the district health office and a photograph of the cassava leaves.
+      tasks:
+        - Explain in what ways viruses are like living organisms and how they differ.
+        - Describe the symptoms, how HIV and hepatitis spread, and how each can be prevented.
+        - Advise the farmer what is wrong with the cassava and how to stop it spreading.
+        - Prepare a short message for the meeting that corrects one rumour respectfully.
+      output: A message for the meeting and advice for the farmer.
+      materials: The fact sheet, the photograph and paper.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-bio-05-a, s1-bio-05-b]
+      skills: [communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: Explains virus diseases and how to prevent them.
+      teacher_notes: Handle HIV sensitively; avoid stigma and never ask learners about anyone's status.
+      criteria:
+        - name: Compares viruses with living organisms
+          outcome: s1-bio-05-a
+          evidence: The explanation
+          further_practice: No similarity or difference is given.
+          developing: Similarities or differences are given, not both.
+          demonstrating: Similarities and key differences are clearly explained.
+        - name: Explains symptoms, spread and prevention
+          outcome: s1-bio-05-b
+          evidence: The message and the farmer's advice
+          further_practice: Information is wrong or missing.
+          developing: Most information is right; prevention is vague.
+          demonstrating: Accurate, respectful information with practical prevention.
+
+  - code: s1-bio-06
+    name: Insects
+    term: 3
+    periods: 20
+    strand: Diversity of living things
+    pages: "20"
+    competency: The learner understands the characteristics of insects, relates structures to their functions in some common insects, and appreciates that insects have a direct or indirect effect on the well-being of other organisms.
+    outcomes:
+      - {code: s1-bio-06-a, kinds: [k, s], text: "Identify the observable external features of a housefly, cockroach, mosquito, termite, bee and butterfly."}
+      - {code: s1-bio-06-b, kinds: [s], text: "Construct a dichotomous key."}
+      - {code: s1-bio-06-c, kinds: [u, v], text: "Appreciate the useful and harmful effects of a housefly, cockroach, mosquito, bee and butterfly."}
+      - {code: s1-bio-06-d, kinds: [u], text: "Know the different methods of controlling the harmful stages of a housefly, cockroach, mosquito and butterfly."}
+    activities:
+      - Use a hand lens to observe the head, thorax and abdomen of six common insects and record them in a table.
+      - Draw and label the insects and explain what each structure does.
+      - Build a dichotomous key for four of the insects.
+      - Research ways to control the harmful stages of insects and present advice to the class.
+    assessment:
+      - Check comparison tables, labelled drawings and keys that work.
+      - Listen to pairs' conversations to follow their progress.
+      - Assess the advice presentations.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: Insects at the school kitchen
+      situation: The school cook complains of flies and cockroaches in the kitchen and mosquitoes near the dormitory, but the agriculture teacher wants to keep bees near the garden. The cook asks your class what to do.
+      support: Pinned specimens or clear pictures of a housefly, cockroach, mosquito, termite, bee and butterfly.
+      tasks:
+        - Describe the observable features of each insect.
+        - Make a dichotomous key that tells the six insects apart.
+        - Explain which insects help and which harm the school, and how.
+        - Recommend safe ways to control the harmful stages of the flies, cockroaches and mosquitoes.
+      output: A key and a short report for the cook.
+      materials: Specimens or pictures, hand lenses and paper.
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [s1-bio-06-a, s1-bio-06-b, s1-bio-06-c, s1-bio-06-d]
+      skills: [critical-thinking, communication]
+      issues: [health, environment]
+      objective: Identifies insects and advises on their control.
+      teacher_notes: Use dead or pictured insects only; do not let learners handle live bees.
+      criteria:
+        - name: Identifies external features
+          outcome: s1-bio-06-a
+          evidence: The descriptions
+          further_practice: Features are missing or wrong.
+          developing: Most features are right.
+          demonstrating: Features of all six insects are right.
+        - name: Constructs a dichotomous key
+          outcome: s1-bio-06-b
+          evidence: The key
+          further_practice: The key does not separate the insects.
+          developing: The key separates some insects.
+          demonstrating: The key separates all six insects correctly.
+        - name: Weighs useful and harmful effects
+          outcome: s1-bio-06-c
+          evidence: The report
+          further_practice: Effects are not given.
+          developing: Effects are given for some insects.
+          demonstrating: Useful and harmful effects are explained for each insect.
+        - name: Recommends control methods
+          outcome: s1-bio-06-d
+          evidence: The recommendations
+          further_practice: Methods are unsafe or missing.
+          developing: Methods are given without the stage they target.
+          demonstrating: Safe methods are matched to the harmful stages.
+
+  - code: s1-bio-07
+    name: Flowering Plants
+    term: 3
+    periods: 16
+    strand: Diversity of living things
+    pages: "21"
+    competency: The learner understands that different parts of flowering plants carry out different functions, and understands how the parts are suited to their functions.
+    outcomes:
+      - {code: s1-bio-07-a, kinds: [k, u], text: "Know the external parts of a typical flowering plant."}
+      - {code: s1-bio-07-b, kinds: [u], text: "Understand how the structures of monocotyledonous and dicotyledonous roots, stems, leaves, flowers and fruits suit their functions."}
+      - {code: s1-bio-07-c, kinds: [s], text: "Classify leaves."}
+    activities:
+      - Draw and label a whole monocotyledonous and dicotyledonous plant.
+      - Compare their root systems, leaf venation, leaf shape and flowers and present the findings.
+      - Draw and label a flower and explain how each part suits its function.
+      - Classify leaves and build a dichotomous key for up to four leaves.
+      - Compare a bean seed and a tomato fruit.
+    assessment:
+      - Check that learners interpret specimens and functions correctly.
+      - Follow pairs' conversations and whole-class contributions.
+      - Assess the drawings, keys and comparisons.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Choosing plants for a school garden
+      situation: The school is planting a garden with maize, beans, a hibiscus hedge and a mango tree. The garden club wants a guide that explains each plant's parts so younger learners can learn from it.
+      support: Fresh maize and bean plants, a hibiscus flower and leaves of four kinds.
+      tasks:
+        - Draw and label the external parts of the maize and bean plants.
+        - Explain how the roots, stems, leaves and flowers of the two plants suit their functions and how they differ.
+        - Classify the four leaves and build a key for them.
+      output: An illustrated garden guide.
+      materials: Plants, a hand lens, paper and pencils.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-bio-07-a, s1-bio-07-b, s1-bio-07-c]
+      skills: [critical-thinking, creativity]
+      issues: [environment]
+      objective: Relates the structure of flowering plants to their functions.
+      teacher_notes: The four leaves should include simple, compound, monocot and dicot leaves.
+      criteria:
+        - name: Labels external parts
+          outcome: s1-bio-07-a
+          evidence: The drawings
+          further_practice: Parts are unlabelled or wrong.
+          developing: Most parts are labelled.
+          demonstrating: All parts of both plants are labelled correctly.
+        - name: Relates structure to function
+          outcome: s1-bio-07-b
+          evidence: The explanation
+          further_practice: Functions are listed without structures.
+          developing: Some structures are linked to functions.
+          demonstrating: Monocot and dicot structures are compared and linked to functions.
+        - name: Classifies leaves
+          outcome: s1-bio-07-c
+          evidence: The key
+          further_practice: Leaves are not classified.
+          developing: Leaves are classified; the key is incomplete.
+          demonstrating: Leaves are classified and the key works.
+
+projects:
+  - code: s1-bio-project-1
+    title: A guide to the living things around our school
+    type: research
+    problem: Visitors and new learners do not know the plants and animals that live around the school. Produce a field guide that helps them identify and value them.
+    background: Classifying living things by observable features lets anyone identify them and see how they depend on each other.
+    delivers: A field guide of at least twelve organisms with keys, labels and drawings, and a reflection.
+    materials: Notebook, hand lens, pencils and a camera or phone where available.
+    weeks: 6
+    objectives:
+      - Survey plants, insects and other animals in the school compound.
+      - Classify each organism into its kingdom and group.
+      - Build keys that a visitor can use.
+      - Describe how some organisms help or harm people.
+    safety: Do not touch stinging insects, snakes or unknown plants; work in daylight with a partner.
+    reflection: Which organism surprised you most, and what did you learn from classifying it?
+    topics: [s1-bio-03, s1-bio-04, s1-bio-06, s1-bio-07]
+    outcomes: [s1-bio-03-a, s1-bio-04-e, s1-bio-06-b, s1-bio-06-c, s1-bio-07-a]
+    skills: [critical-thinking, communication, mathematics-ict]
+    issues: [environment]
+    objective: Surveys and classifies local organisms into a field guide.
+    teacher_notes: Assess each learner's own pages of the guide.
+    milestones:
+      - {title: "Survey", description: "Record the organisms you find and where.", evidence: observation_records}
+      - {title: "Classify", description: "Place each organism in its kingdom and group.", evidence: research_notes}
+      - {title: "Key", description: "Build and test keys for the plants and insects.", evidence: design_description}
+      - {title: "Guide", description: "Present the finished guide.", evidence: presentation_notes}
+    criteria:
+      - name: Classifies at different levels
+        outcome: s1-bio-03-a
+        evidence: The guide
+        further_practice: Organisms are not classified.
+        developing: Organisms are placed in kingdoms only.
+        demonstrating: Organisms are placed in kingdom and group with reasons.
+      - name: Places plants in categories
+        outcome: s1-bio-04-e
+        evidence: The plant pages
+        further_practice: Categories are wrong.
+        developing: Some categories are right.
+        demonstrating: All plants are in the right categories.
+      - name: Builds keys that work
+        outcome: s1-bio-06-b
+        evidence: The keys
+        further_practice: Keys do not separate organisms.
+        developing: Keys separate some organisms.
+        demonstrating: Keys separate every organism they cover.
+      - name: Explains effects of insects
+        outcome: s1-bio-06-c
+        evidence: The insect pages
+        further_practice: Effects are missing.
+        developing: Effects are given without reasons.
+        demonstrating: Useful and harmful effects are explained.
+      - name: Labels flowering plants
+        outcome: s1-bio-07-a
+        evidence: The drawings
+        further_practice: Drawings are unlabelled.
+        developing: Some parts are labelled.
+        demonstrating: All parts are labelled correctly.
+      - name: Reflects on the survey
+        evidence: The reflection
+        further_practice: Describes the survey only.
+        developing: Says what was learnt in general terms.
+        demonstrating: Explains clearly what classifying taught them.
+
+  - code: s1-bio-project-2
+    title: Making yoghurt safely
+    type: scientific_investigation
+    problem: A family wants to make yoghurt to sell but some batches go bad. Find the conditions that give good yoghurt and advise them.
+    background: Bacteria turn milk into yoghurt only at the right warmth and in clean conditions; other microorganisms spoil it.
+    delivers: An experiment plan, results, a report with a recommended method and a reflection.
+    materials: Milk, a little natural yoghurt as starter, clean cups, a flask or warm place and a thermometer.
+    weeks: 3
+    objectives:
+      - Plan a fair test of one condition, such as warmth or cleanliness.
+      - Carry out the test and record results.
+      - Explain the results using what you know about microorganisms.
+      - Recommend a safe method for the family.
+    safety: Boil and cool the milk first, keep everything clean and do not taste spoilt batches.
+    reflection: How would you make your test fairer next time?
+    topics: [s1-bio-04, s1-bio-05]
+    outcomes: [s1-bio-04-b, s1-bio-04-c, s1-bio-05-a]
+    skills: [critical-thinking, mathematics-ict, communication]
+    issues: [health, socio-economic]
+    objective: Investigates the conditions microorganisms need to make yoghurt.
+    teacher_notes: Supervise heating; learners may work at home with an adult.
+    milestones:
+      - {title: "Plan", description: "Plan a fair test.", evidence: design_description}
+      - {title: "Test", description: "Carry out the test and record results.", evidence: observation_records}
+      - {title: "Analyse", description: "Present results and explain them.", evidence: data_calculations}
+      - {title: "Advise", description: "Recommend a method to the family.", evidence: progress_report}
+    criteria:
+      - name: Names the microorganisms at work
+        outcome: s1-bio-04-b
+        evidence: The report
+        further_practice: No microorganism is named.
+        developing: Microorganisms are named without kingdoms.
+        demonstrating: Bacteria and spoiling fungi are named in their kingdoms.
+      - name: Explains the value of microorganisms
+        outcome: s1-bio-04-c
+        evidence: The explanation of results
+        further_practice: Results are not linked to microorganisms.
+        developing: The link is stated without conditions.
+        demonstrating: Results are explained through the conditions microorganisms need.
+      - name: Distinguishes microorganisms from viruses
+        outcome: s1-bio-05-a
+        evidence: The report
+        further_practice: Viruses and bacteria are confused.
+        developing: A difference is named.
+        demonstrating: Explains why viruses cannot make yoghurt.
+      - name: Reflects on the test
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Names one improvement.
+        demonstrating: Explains how to make the test fairer and why.

@@ -1,0 +1,848 @@
+# S3 Biology: the NCDC Lower Secondary Curriculum Biology Syllabus (2019), Senior Three (pp. 30–39), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Outcome 5.1 e prints "(u, v/a)": Maple reads it as u and v (NR8).
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Biology
+source: ncdc-lsc-biology-2019
+
+topics:
+  - code: s3-bio-01
+    name: Gaseous Exchange
+    term: 1
+    periods: 14
+    strand: Respiration in plants and animals
+    pages: "30"
+    competency: The learner knows the functions of, and is able to recognise the similarities and differences of, gas exchange surfaces in different organisms.
+    outcomes:
+      - {code: s3-bio-01-a, kinds: [u], text: "Appreciate the need for a gaseous exchange system in multicellular organisms."}
+      - {code: s3-bio-01-b, kinds: [u], text: "Identify adaptations of gas exchange surfaces."}
+      - {code: s3-bio-01-c, kinds: [u, s], text: "Understand the structure of the human respiratory system, and explain the mechanism of gaseous exchange in humans."}
+      - {code: s3-bio-01-d, kinds: [s, u], text: "Determine and understand the variation in the percentage composition of gases in inhaled and exhaled air."}
+      - {code: s3-bio-01-e, kinds: [u, v], text: "Understand the dangers of smoking and air pollution to gas exchange surfaces in the lungs."}
+      - {code: s3-bio-01-f, kinds: [k, u], text: "Know the causes, symptoms and treatment of diseases (bronchitis, emphysema, lung cancer, throat cancer, and chronic cough) associated with respiratory organs in humans."}
+    activities:
+      - Use the surface area to volume ratio to explain why multicellular organisms need gas exchange systems.
+      - Draw and label the human respiratory system and use models to explain breathing and gas exchange.
+      - Compare inhaled and exhaled air by experiment and explain the differences.
+      - Show by experiment the tar in cigarette smoke.
+      - Find out the causes, symptoms and treatment of lung and throat diseases and design an anti-smoking poster.
+    assessment:
+      - Ask probing questions during discussions.
+      - Help groups set up experiments correctly.
+      - Assess explanations, drawings, models, reports and posters.
+    skills: [critical-thinking, communication, creativity]
+    values: [social-responsibility]
+    issues: [health, environment, life-skills]
+    integration:
+      title: Smoke in the trading centre
+      situation: Residents of a trading centre burn rubbish in the open, a charcoal kiln smokes nearby, and some youths have started smoking shisha. A health worker asks your class to explain to the local council how this harms people's lungs.
+      support: A diagram of the respiratory system, a table of the composition of inhaled and exhaled air, and a leaflet on lung diseases.
+      tasks:
+        - Explain why people need lungs rather than taking in gases through the skin, and how the alveoli are adapted for gas exchange.
+        - Explain how air moves into and out of the lungs and how gases are exchanged.
+        - Use the table to explain the differences between inhaled and exhaled air.
+        - Explain how smoke damages the gas exchange surfaces and describe two diseases it can cause.
+      output: A short presentation for the council with a recommendation.
+      materials: The diagram, the table, the leaflet and paper.
+      minutes: 60
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s3-bio-01-a, s3-bio-01-b, s3-bio-01-c, s3-bio-01-d, s3-bio-01-e, s3-bio-01-f]
+      skills: [critical-thinking, communication]
+      issues: [health, environment]
+      objective: Explains gas exchange and how smoke harms the lungs.
+      teacher_notes: Keep the focus on health effects and avoid blaming individuals.
+      criteria:
+        - name: Explains the need for a gas exchange system
+          outcome: s3-bio-01-a
+          evidence: The presentation
+          further_practice: The need is not explained.
+          developing: The need is stated without the size of the body.
+          demonstrating: The need is explained with surface area to volume.
+        - name: Identifies adaptations of gas exchange surfaces
+          outcome: s3-bio-01-b
+          evidence: The alveoli explanation
+          further_practice: No adaptation is given.
+          developing: Some adaptations are named.
+          demonstrating: Adaptations are linked to fast exchange.
+        - name: Explains breathing and gas exchange
+          outcome: s3-bio-01-c
+          evidence: The explanation
+          further_practice: The mechanism is missing.
+          developing: Breathing is described; gas exchange is unclear.
+          demonstrating: The mechanism and exchange are explained correctly.
+        - name: Interprets inhaled and exhaled air
+          outcome: s3-bio-01-d
+          evidence: The use of the table
+          further_practice: The table is not used.
+          developing: Differences are listed without reasons.
+          demonstrating: Differences are explained by what the body uses and makes.
+        - name: Explains the dangers of smoke
+          outcome: s3-bio-01-e
+          evidence: The explanation
+          further_practice: Dangers are not given.
+          developing: Dangers are stated in general.
+          demonstrating: Damage to the gas exchange surfaces is explained.
+        - name: Describes respiratory diseases
+          outcome: s3-bio-01-f
+          evidence: The descriptions
+          further_practice: Diseases are not described.
+          developing: One disease is described.
+          demonstrating: Causes, symptoms and treatment of two diseases are given.
+
+  - code: s3-bio-02
+    name: Aerobic and Anaerobic Respiration
+    term: 1
+    periods: 15
+    strand: Respiration in plants and animals
+    pages: "31"
+    competency: The learner appreciates that the energy living organisms use is obtained from food through aerobic or anaerobic respiration.
+    outcomes:
+      - {code: s3-bio-02-a, kinds: [u], text: "Appreciate the importance of the process of respiration (both aerobic and anaerobic)."}
+      - {code: s3-bio-02-b, kinds: [u], text: "Understand and outline the process and site of aerobic respiration."}
+      - {code: s3-bio-02-c, kinds: [s, gs], text: "Appreciate the relationship between plants and animals in relation to aerobic respiration and photosynthesis."}
+      - {code: s3-bio-02-d, kinds: [u], text: "Understand circumstances in which organisms including humans use anaerobic respiration."}
+      - {code: s3-bio-02-e, kinds: [u], text: "Understand and outline the process of anaerobic respiration."}
+      - {code: s3-bio-02-f, kinds: [s], text: "Carry out investigations to find the products of anaerobic respiration in plants and animals."}
+      - {code: s3-bio-02-g, kinds: [u], text: "Understand some applications of anaerobic respiration in everyday life."}
+      - {code: s3-bio-02-h, kinds: [s], text: "Compare aerobic with anaerobic respiration."}
+    activities:
+      - Discuss why respiration matters and what happens if it stops.
+      - Write the equations for aerobic respiration and name where it happens in the cell.
+      - Show by experiment that respiration releases energy and carbon dioxide and uses oxygen.
+      - Debate whether plants and animals could live independently of each other.
+      - Explore when organisms use anaerobic respiration, including by clenching fists repeatedly.
+      - Show fermentation by yeast and anaerobic respiration in germinating seeds, and present its everyday uses.
+      - Complete a table comparing the two types of respiration.
+    assessment:
+      - Watch experiments and help where needed.
+      - Probe during discussions and debates.
+      - Assess explanations, reports, equations, presentations and comparison tables.
+    skills: [critical-thinking, cooperation, communication]
+    values: [hard-work]
+    issues: [health, socio-economic]
+    integration:
+      title: The village brewer and the athlete
+      situation: A group in the village makes banana juice, but some batches turn alcoholic when left too long. A school athlete complains of painful legs after a sprint. The community development officer asks your class to explain both.
+      support: Results of a yeast experiment showing gas produced with and without sugar, and the athlete's description of the race.
+      tasks:
+        - Explain why living things respire and where and how aerobic respiration happens.
+        - Explain why the juice turns alcoholic, using the yeast results, and how the group can prevent or use it.
+        - Explain why the athlete's legs hurt after the sprint and how this differs from respiration while walking.
+        - Explain how plants and animals depend on each other through respiration and photosynthesis.
+        - Compare aerobic and anaerobic respiration in a table.
+      output: A short report for the officer with a comparison table.
+      materials: The results, the description and paper.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s3-bio-02-a, s3-bio-02-b, s3-bio-02-c, s3-bio-02-d, s3-bio-02-e, s3-bio-02-f, s3-bio-02-g, s3-bio-02-h]
+      skills: [critical-thinking, communication]
+      issues: [health, socio-economic]
+      objective: Explains aerobic and anaerobic respiration in everyday life.
+      teacher_notes: The yeast results should show more gas where sugar is present.
+      criteria:
+        - name: Explains the importance of respiration
+          outcome: s3-bio-02-a
+          evidence: The report
+          further_practice: Importance is not given.
+          developing: Respiration is linked to life without energy.
+          demonstrating: Respiration is explained as releasing energy from food.
+        - name: Outlines aerobic respiration
+          outcome: s3-bio-02-b
+          evidence: The explanation
+          further_practice: The process is missing.
+          developing: The process is given without its site.
+          demonstrating: The process, equation and site are correct.
+        - name: Relates plants and animals
+          outcome: s3-bio-02-c
+          evidence: The explanation
+          further_practice: No link is made.
+          developing: One direction of dependence is given.
+          demonstrating: The exchange of gases and food both ways is explained.
+        - name: Explains when anaerobic respiration is used
+          outcome: s3-bio-02-d
+          evidence: The athlete explanation
+          further_practice: The circumstance is not explained.
+          developing: Lack of oxygen is named.
+          demonstrating: Why the muscles used it in the sprint is explained.
+        - name: Outlines anaerobic respiration
+          outcome: s3-bio-02-e
+          evidence: The explanations
+          further_practice: The process is missing.
+          developing: Products are given for plants or animals only.
+          demonstrating: The process and products are given for both.
+        - name: Interprets the yeast investigation
+          outcome: s3-bio-02-f
+          evidence: The use of the results
+          further_practice: The results are not used.
+          developing: The results are described.
+          demonstrating: The results are explained by fermentation.
+        - name: Explains an everyday application
+          outcome: s3-bio-02-g
+          evidence: The advice to the group
+          further_practice: No application is given.
+          developing: An application is named.
+          demonstrating: The application is explained and used in the advice.
+        - name: Compares the two types
+          outcome: s3-bio-02-h
+          evidence: The table
+          further_practice: The table is missing.
+          developing: Some differences are right.
+          demonstrating: Oxygen, products and energy are compared correctly.
+
+  - code: s3-bio-03
+    name: Excretion in Animals
+    term: 1
+    periods: 19
+    strand: Excretion
+    pages: "32"
+    competency: The learner understands that different organs excrete different waste products, and is able to relate the organs of excretion in the human body to their functions.
+    outcomes:
+      - {code: s3-bio-03-a, kinds: [u], text: "Appreciate the need to remove unwanted substances from the bodies of living organisms."}
+      - {code: s3-bio-03-b, kinds: [k, u], text: "Understand the process of excretion in humans, including the loss of waste products in sweat, urine and through breathing."}
+      - {code: s3-bio-03-c, kinds: [u, s], text: "Understand and explain how and why the human body reacts to raised levels of carbon dioxide."}
+      - {code: s3-bio-03-d, kinds: [u], text: "Identify the causes, symptoms and treatment of kidney failure."}
+      - {code: s3-bio-03-e, kinds: [u, s, v], text: "Understand the need for tests to determine the presence of glucose and protein in urine, and explain the significance of the tests."}
+      - {code: s3-bio-03-f, kinds: [s, v], text: "Recognise the need for proper disposal of human waste; e.g. urine."}
+    activities:
+      - Discuss the wastes organisms excrete and what would happen if they stayed, and distinguish them from faeces.
+      - Identify the excretory organs in a dissected mammal, diagram or video.
+      - Simulate ultrafiltration and reabsorption in the kidney.
+      - Explain how carbon dioxide levels change breathing during exercise.
+      - Find out the causes, symptoms and treatment of kidney failure and write a report.
+      - Test urine samples for glucose and protein and discuss how to manage urine and sweat hygienically at school.
+    assessment:
+      - Intervene so that activities lead to the outcomes.
+      - Ask questions to monitor understanding.
+      - Assess contributions, reports, simulations and explanations.
+    skills: [critical-thinking, cooperation, communication]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: The health clinic's urine tests
+      situation: A health centre tests urine during routine check-ups. A visitor wonders why, and also asks why breathing speeds up during exercise. The school also wants to improve its latrines and urinals. The clinical officer asks your class to make an information chart.
+      support: Test results for three people's urine, a diagram of the kidney, and a description of the school's urinals.
+      tasks:
+        - Explain why the body must remove wastes and which organs remove which wastes.
+        - Explain why breathing speeds up when carbon dioxide rises during exercise.
+        - Interpret the three urine results and explain what each might mean.
+        - Describe the causes, symptoms and treatment of kidney failure.
+        - Recommend how the school should manage urine safely.
+      output: An information chart and recommendations for the school.
+      materials: The results, the diagram, card and markers.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s3-bio-03-a, s3-bio-03-b, s3-bio-03-c, s3-bio-03-d, s3-bio-03-e, s3-bio-03-f]
+      skills: [critical-thinking, communication]
+      issues: [health, environment]
+      objective: Explains excretion and urine tests and advises on safe disposal.
+      teacher_notes: Use prepared results; learners do not test real urine for this task.
+      criteria:
+        - name: Explains the need for excretion
+          outcome: s3-bio-03-a
+          evidence: The chart
+          further_practice: The need is not explained.
+          developing: The need is stated in general.
+          demonstrating: The harm of wastes staying in the body is explained.
+        - name: Explains excretion in humans
+          outcome: s3-bio-03-b
+          evidence: The chart
+          further_practice: Organs are missing.
+          developing: Some organs and wastes are matched.
+          demonstrating: Lungs, kidneys and skin are matched to their wastes.
+        - name: Explains the response to carbon dioxide
+          outcome: s3-bio-03-c
+          evidence: The explanation
+          further_practice: The response is not explained.
+          developing: Faster breathing is described without reasons.
+          demonstrating: How and why breathing speeds up is explained.
+        - name: Describes kidney failure
+          outcome: s3-bio-03-d
+          evidence: The description
+          further_practice: Kidney failure is not described.
+          developing: Causes or symptoms are given.
+          demonstrating: Causes, symptoms and treatment are given.
+        - name: Interprets urine tests
+          outcome: s3-bio-03-e
+          evidence: The interpretations
+          further_practice: The results are not interpreted.
+          developing: Some results are interpreted.
+          demonstrating: Each result and its significance are explained.
+        - name: Recommends safe disposal
+          outcome: s3-bio-03-f
+          evidence: The recommendations
+          further_practice: No recommendation is given.
+          developing: A recommendation is given without reasons.
+          demonstrating: Practical, hygienic recommendations are explained.
+
+  - code: s3-bio-04
+    name: Chemical Coordination in Humans
+    term: 2
+    periods: 18
+    strand: Coordination in animals
+    pages: "33"
+    competency: The learner appreciates that there are organs in the body that secrete chemicals called hormones, which play vital roles in coordinating body functions.
+    outcomes:
+      - {code: s3-bio-04-a, kinds: [u], text: "Differentiate between hormones and enzymes."}
+      - {code: s3-bio-04-b, kinds: [k, u], text: "Know and understand the effects of various hormones in the human body."}
+      - {code: s3-bio-04-c, kinds: [k, u], text: "Know and describe the causes and symptoms of common hormonal disorders/diseases (diabetes, goitre and osteoporosis) in humans."}
+      - {code: s3-bio-04-d, kinds: [u], text: "Appreciate the role of diet in managing hormonal disorders/diseases in humans."}
+    activities:
+      - Compare hormones and enzymes in a table.
+      - Locate the endocrine glands on a chart with their hormones and effects.
+      - Role-play hormones travelling from glands to target organs.
+      - Discuss how hormones bring about the changes of adolescence in boys and girls.
+      - Chart the causes and symptoms of diabetes, goitre and osteoporosis and plan a day's meals for a person with diabetes.
+    assessment:
+      - Check that everyone takes part and makes progress.
+      - Ask questions that encourage critical thinking.
+      - Assess charts, role plays, reports and meal plans.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect]
+    issues: [health, life-skills]
+    integration:
+      title: Advice for a family with diabetes
+      situation: A learner's grandmother has been told she has diabetes, and a neighbour has a swollen neck that the clinic calls goitre. The family asks your class to explain these conditions and how food can help.
+      support: A chart of the endocrine glands and a list of foods commonly eaten at home.
+      tasks:
+        - Explain how hormones differ from enzymes.
+        - Name the gland and hormone involved in each condition and what the hormone normally does.
+        - Describe the causes and symptoms of diabetes and goitre.
+        - Plan a day's meals for the grandmother and suggest food that helps prevent goitre.
+      output: An explanation and a meal plan for the family.
+      materials: The chart, the food list and paper.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-bio-04-a, s3-bio-04-b, s3-bio-04-c, s3-bio-04-d]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: Explains hormonal disorders and how diet helps manage them.
+      teacher_notes: Remind learners that medical treatment comes from health workers; their plan supports it.
+      criteria:
+        - name: Distinguishes hormones from enzymes
+          outcome: s3-bio-04-a
+          evidence: The explanation
+          further_practice: They are confused.
+          developing: One difference is given.
+          demonstrating: Several clear differences are given.
+        - name: Explains hormone effects
+          outcome: s3-bio-04-b
+          evidence: The explanation
+          further_practice: Glands and hormones are missing.
+          developing: Glands are named without effects.
+          demonstrating: Each hormone's normal effect is explained.
+        - name: Describes hormonal disorders
+          outcome: s3-bio-04-c
+          evidence: The descriptions
+          further_practice: Disorders are not described.
+          developing: Causes or symptoms are given.
+          demonstrating: Causes and symptoms of both are given.
+        - name: Uses diet to manage disorders
+          outcome: s3-bio-04-d
+          evidence: The meal plan
+          further_practice: The plan does not suit the condition.
+          developing: The plan is partly suitable.
+          demonstrating: The plan suits diabetes and iodine sources are suggested.
+
+  - code: s3-bio-05
+    name: Nervous Coordination in Humans
+    term: 2
+    periods: 22
+    strand: Coordination in animals
+    pages: "34"
+    competency: The learner appreciates that nerve impulses are forms of communication between receptor and effector organs and that impulses are affected or interrupted by chemicals found in drugs and alcohol.
+    outcomes:
+      - {code: s3-bio-05-a, kinds: [u], text: "Understand how the nervous system (brain, spinal cord, and nerves) extends to all parts of the body and has sensory and motor functions."}
+      - {code: s3-bio-05-b, kinds: [k, u], text: "Identify the parts of the brain (cerebrum, cerebellum, medulla oblongata, pituitary gland and hypothalamus) and describe the role of the parts."}
+      - {code: s3-bio-05-c, kinds: [k, u], text: "Understand the concept of reflex action, identify the five components and explain their functions."}
+      - {code: s3-bio-05-d, kinds: [u], text: "Differentiate between voluntary and involuntary responses."}
+      - {code: s3-bio-05-e, kinds: [k, s], text: "Distinguish between substance/drug use and abuse."}
+      - {code: s3-bio-05-f, kinds: [k, u], text: "Know the common substances and drugs abused in Uganda and understand the physiological, social and economic effects of substance and drug abuse."}
+      - {code: s3-bio-05-g, kinds: [u, v, gs], text: "Understand how to prevent, control and avoid involvement in substance and drug abuse."}
+    activities:
+      - Discuss the nervous system and its sensory and motor functions and sketch how the brain connects to the spinal cord and nerves.
+      - Produce an annotated diagram of the main parts of the brain and their roles.
+      - Test the knee-jerk reflex, discuss whether it is voluntary and draw the reflex arc.
+      - Discuss the effects of alcohol, cigarettes, marijuana, kuber, khat, shisha and petrol or glue and why people use them.
+      - Plan a campaign against drug abuse in schools and communities with posters.
+    assessment:
+      - Listen to pairs and intervene so that outcomes are reached.
+      - Ask probing questions in the search for solutions.
+      - Assess sketches, diagrams, contributions and posters.
+    skills: [critical-thinking, communication, creativity]
+    values: [social-responsibility, integrity]
+    issues: [health, life-skills]
+    integration:
+      title: A boda boda accident and a drinking rider
+      situation: A boda boda rider who had been drinking and chewing khat crashed near the school. Witnesses say he did not react in time. The road safety committee asks your class to explain how the nervous system controls reactions and how drugs interfere with it.
+      support: A diagram of the brain and a reflex arc, and a newspaper report of the accident.
+      tasks:
+        - Explain how the nervous system carries messages from the eyes to the muscles.
+        - Name the parts of the brain involved in balance and decision-making and their roles.
+        - Explain a reflex action with its five components and how it differs from a voluntary response.
+        - Distinguish drug use from abuse and explain the effects of alcohol and khat on the body, the family and the economy.
+        - Recommend ways the community can prevent drug abuse among young riders.
+      output: A short report and a poster for the committee.
+      materials: The diagrams, the report, card and markers.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-bio-05-a, s3-bio-05-b, s3-bio-05-c, s3-bio-05-d, s3-bio-05-e, s3-bio-05-f, s3-bio-05-g]
+      skills: [critical-thinking, communication, creativity]
+      issues: [health, life-skills]
+      objective: Explains nervous control and the effects of drug abuse.
+      teacher_notes: Discuss drug abuse without naming or shaming anyone known to learners.
+      criteria:
+        - name: Explains the nervous system
+          outcome: s3-bio-05-a
+          evidence: The explanation
+          further_practice: The pathway is missing.
+          developing: Parts are named without the pathway.
+          demonstrating: The sensory and motor pathway is explained.
+        - name: Describes parts of the brain
+          outcome: s3-bio-05-b
+          evidence: The explanation
+          further_practice: Parts are not named.
+          developing: Parts are named with some roles.
+          demonstrating: The relevant parts and roles are correct.
+        - name: Explains reflex action
+          outcome: s3-bio-05-c
+          evidence: The reflex arc
+          further_practice: The reflex is not explained.
+          developing: Some components are given.
+          demonstrating: All five components and their functions are given.
+        - name: Distinguishes voluntary and involuntary responses
+          outcome: s3-bio-05-d
+          evidence: The comparison
+          further_practice: They are confused.
+          developing: One difference is given.
+          demonstrating: The difference is explained with examples.
+        - name: Distinguishes use from abuse
+          outcome: s3-bio-05-e
+          evidence: The explanation
+          further_practice: They are confused.
+          developing: The difference is stated loosely.
+          demonstrating: The difference is clear with examples.
+        - name: Explains the effects of drug abuse
+          outcome: s3-bio-05-f
+          evidence: The explanation
+          further_practice: Effects are missing.
+          developing: Effects of one kind are given.
+          demonstrating: Physiological, social and economic effects are explained.
+        - name: Recommends prevention
+          outcome: s3-bio-05-g
+          evidence: The poster and recommendations
+          further_practice: No recommendation is given.
+          developing: Recommendations are general.
+          demonstrating: Practical ways to prevent and avoid abuse are given.
+
+  - code: s3-bio-06
+    name: Receptor Organs in Man
+    term: 2
+    periods: 8
+    strand: Coordination in animals
+    pages: "35"
+    competency: The learner appreciates that the sensory organs (eye and ear) detect stimuli, and enable the body to respond and function properly.
+    outcomes:
+      - {code: s3-bio-06-a, kinds: [u], text: "Understand the roles and functions of the human eye and ear as sense organs."}
+      - {code: s3-bio-06-b, kinds: [u, s, v], text: "Understand what short and long sightedness is and how they can be corrected."}
+    activities:
+      - Explore the eye and its cross-section, draw it and note what each part does.
+      - Research short and long sight with a health worker or other sources and show how lenses correct them.
+      - Explore the ear and its cross-section, draw it and note what each part does.
+    assessment:
+      - Check understanding from diagrams and notes.
+      - Probe during discussions.
+      - Assess annotated diagrams and reports.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [health, mixed-abilities]
+    integration:
+      title: Learners who cannot see the board
+      situation: Some learners at the back of a class cannot read the board, and one learner holds books very far away. A learner with a hearing difficulty also struggles in noisy lessons. The class teacher asks your class for advice.
+      support: Diagrams of the eye and ear and ray diagrams of short and long sight.
+      tasks:
+        - Explain how the eye forms an image and how the ear detects sound.
+        - Decide which learners may be short-sighted and which long-sighted, and explain why.
+        - Explain how each kind of sight problem is corrected.
+        - Recommend how the class can support learners with sight and hearing difficulties.
+      output: Labelled diagrams and a short advice note for the teacher.
+      materials: The diagrams, paper and pencils.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-bio-06-a, s3-bio-06-b]
+      skills: [critical-thinking, communication]
+      issues: [health, mixed-abilities]
+      objective: Explains the eye and ear and how sight problems are corrected.
+      teacher_notes: Encourage respectful language about disability and difference.
+      criteria:
+        - name: Explains the eye and ear
+          outcome: s3-bio-06-a
+          evidence: The diagrams and explanation
+          further_practice: Parts are missing or wrong.
+          developing: Parts are labelled with some functions.
+          demonstrating: How each organ detects its stimulus is explained.
+        - name: Explains sight problems and correction
+          outcome: s3-bio-06-b
+          evidence: The advice note
+          further_practice: The problems are confused.
+          developing: The problems are identified without correction.
+          demonstrating: Each problem and its correcting lens are explained.
+
+  - code: s3-bio-07
+    name: Locomotion in Mammals
+    term: 3
+    periods: 20
+    strand: Locomotion in animals
+    pages: "36"
+    competency: The learner understands how muscles and the skeleton interact to produce movement in mammals.
+    outcomes:
+      - {code: s3-bio-07-a, kinds: [k, u], text: "Understand the structure and functions of the skeleton in supporting the human body."}
+      - {code: s3-bio-07-b, kinds: [k, u, s], text: "Identify and describe the bones that form the two divisions of the human skeleton."}
+      - {code: s3-bio-07-c, kinds: [u, s], text: "Understand how the action of muscles on the skeleton causes movements in animals."}
+      - {code: s3-bio-07-d, kinds: [u], text: "Understand the causes, effects and preventive measures of muscle cramps."}
+    activities:
+      - Study the skeleton with a model, their own bodies and diagrams to name the bones of the axial and appendicular skeleton.
+      - Draw cervical, thoracic and lumbar vertebrae and identify where muscles attach.
+      - Tabulate the joints of the body and the movement at each.
+      - Observe the arm bending and straightening and name the muscles responsible.
+      - Model a movable joint and produce a leaflet on preventing cramps.
+    assessment:
+      - Check that time is used productively.
+      - Ask probing questions during discussions.
+      - Assess tables, diagrams, models and leaflets.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: Coaching the school football team
+      situation: The football coach says several players get cramps late in matches and one has a knee injury. The coach asks your class to explain how the body moves and how players can protect themselves.
+      support: A skeleton model or chart and a description of the players' training.
+      tasks:
+        - Explain the functions of the skeleton and name the bones of the leg and the axial skeleton.
+        - Explain how muscles and bones work together to kick a ball, naming antagonistic muscles and the joints involved.
+        - Explain the causes and effects of cramps and how the players can prevent them.
+      output: A talk and leaflet for the team.
+      materials: The model or chart, paper and markers.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s3-bio-07-a, s3-bio-07-b, s3-bio-07-c, s3-bio-07-d]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Explains movement and advises on preventing cramps.
+      teacher_notes: Functions of the skeleton are limited to protection, muscle attachment, making blood cells and support.
+      criteria:
+        - name: Explains the skeleton's functions
+          outcome: s3-bio-07-a
+          evidence: The talk
+          further_practice: Functions are missing.
+          developing: Some functions are given.
+          demonstrating: The functions are given with examples.
+        - name: Names the bones
+          outcome: s3-bio-07-b
+          evidence: The labelled chart
+          further_practice: Bones are not named.
+          developing: Some bones are named.
+          demonstrating: The bones of both divisions are named correctly.
+        - name: Explains muscle action
+          outcome: s3-bio-07-c
+          evidence: The kicking explanation
+          further_practice: Muscles are not linked to bones.
+          developing: One muscle is described.
+          demonstrating: Antagonistic muscles and the joint are explained.
+        - name: Advises on cramps
+          outcome: s3-bio-07-d
+          evidence: The leaflet
+          further_practice: Cramps are not explained.
+          developing: Causes or prevention are given.
+          demonstrating: Causes, effects and prevention are given.
+
+  - code: s3-bio-08
+    name: Growth in Plants and Animals
+    term: 3
+    periods: 12
+    strand: Growth and development in plants and animals
+    pages: "37"
+    competency: The learner understands how, throughout its life, an organism goes through changes in size.
+    outcomes:
+      - {code: s3-bio-08-a, kinds: [u], text: "Distinguish between the terms 'growth' and 'development'."}
+      - {code: s3-bio-08-b, kinds: [u, s], text: "Appreciate that mitosis leads to increase in size and weight in animals."}
+      - {code: s3-bio-08-c, kinds: [k, u], text: "Understand the internal and external structure of a seed."}
+      - {code: s3-bio-08-d, kinds: [s], text: "Conduct experiments on conditions necessary for seed germination."}
+      - {code: s3-bio-08-e, kinds: [u], text: "Identify the roles of water, oxygen, and temperature in the process of germination."}
+      - {code: s3-bio-08-f, kinds: [u], text: "Identify and describe the type of seed germination in monocots and dicots."}
+    activities:
+      - Compare young and mature organisms and agree on the meaning of growth and development.
+      - Draw growth curves from babies' growth cards and make deductions.
+      - Role-play mitosis with cards and explain why it matters.
+      - Draw the outside and inside of soaked bean and maize seeds.
+      - Investigate whether air, water and warmth are needed for germination.
+      - Grow beans or maize for up to ten weeks and graph their growth.
+    assessment:
+      - Steer pairs and groups towards the outcomes.
+      - Ask questions about growth, development and mitosis.
+      - Assess reports, drawings and the project, with peer assessment of role plays.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Seeds that did not germinate
+      situation: A farmer planted beans and maize just before a dry spell and many seeds did not come up. Seeds stored in a sealed jar also failed. The farmer asks your class why, and how to tell whether the crop is growing well.
+      support: Soaked bean and maize seeds, results of a germination experiment, and a table of seedling heights over six weeks.
+      tasks:
+        - Draw and label the outside and inside of a bean and a maize seed.
+        - Use the experiment results to explain which conditions are needed for germination and why.
+        - Describe how bean and maize seedlings come out of the soil differently.
+        - Plot the heights, explain the difference between growth and development, and explain how cell division causes growth.
+        - Advise the farmer when and how to plant.
+      output: Drawings, a graph and advice for the farmer.
+      materials: Seeds, a hand lens, a knife, graph paper and the results.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-bio-08-a, s3-bio-08-b, s3-bio-08-c, s3-bio-08-d, s3-bio-08-e, s3-bio-08-f]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [environment, socio-economic]
+      objective: Explains germination and growth and advises a farmer.
+      teacher_notes: Soak the seeds overnight; supervise cutting.
+      criteria:
+        - name: Distinguishes growth from development
+          outcome: s3-bio-08-a
+          evidence: The explanation
+          further_practice: The terms are confused.
+          developing: One term is explained.
+          demonstrating: Both are explained with the seedlings.
+        - name: Links mitosis to growth
+          outcome: s3-bio-08-b
+          evidence: The explanation
+          further_practice: Mitosis is not mentioned.
+          developing: Cell division is named without its result.
+          demonstrating: Mitosis is linked to increase in size.
+        - name: Describes seed structure
+          outcome: s3-bio-08-c
+          evidence: The drawings
+          further_practice: Parts are missing.
+          developing: Some parts are labelled.
+          demonstrating: Both seeds are drawn and labelled correctly.
+        - name: Interprets the germination experiment
+          outcome: s3-bio-08-d
+          evidence: The use of the results
+          further_practice: The results are not used.
+          developing: Conditions are named from the results.
+          demonstrating: Each condition is shown to be needed using the controls.
+        - name: Explains the roles of conditions
+          outcome: s3-bio-08-e
+          evidence: The explanation
+          further_practice: Roles are not given.
+          developing: Some roles are given.
+          demonstrating: The roles of water, oxygen and warmth are explained.
+        - name: Compares germination types
+          outcome: s3-bio-08-f
+          evidence: The description
+          further_practice: The types are confused.
+          developing: One type is described.
+          demonstrating: Bean and maize germination are compared correctly.
+
+  - code: s3-bio-09
+    name: Development in Plants and Animals
+    term: 3
+    periods: 16
+    strand: Growth and development in plants and animals
+    pages: "38–39"
+    competency: The learner understands that organisms develop specialised cells, tissues, and organs as they grow, leading to changes in structure and function.
+    outcomes:
+      - {code: s3-bio-09-a, kinds: [u], text: "Understand the need for differentiation of cells as multicellular plants and animals grow."}
+      - {code: s3-bio-09-b, kinds: [u], text: "Understand the process of secondary growth of stems in dicotyledonous plants."}
+      - {code: s3-bio-09-c, kinds: [k, u, s], text: "Know the meaning of the term metamorphosis, and compare complete and incomplete metamorphosis."}
+      - {code: s3-bio-09-d, kinds: [k], text: "Know the stages of development in an insect."}
+      - {code: s3-bio-09-e, kinds: [u], text: "Understand the lifecycles of a housefly, cockroach, mosquito, bee, and butterfly."}
+      - {code: s3-bio-09-f, kinds: [k, s], text: "Recognise and compare the main characteristics of stages of human development from birth to adulthood, including the developmental stages of a child (physical, behavioural, and cognitive)."}
+      - {code: s3-bio-09-g, kinds: [u, s, v], text: "Understand the physical, physiological, psychological (emotional) and behavioural changes associated with adolescence and puberty; highlight the associated myths."}
+      - {code: s3-bio-09-h, kinds: [u, s, v], text: "Understand and be able to cope with changes related to secondary sexual characteristics at puberty."}
+      - {code: s3-bio-09-i, kinds: [u], text: "Understand various features related to the process of aging."}
+    activities:
+      - Discuss why cells specialise as organisms grow and agree on a definition of differentiation.
+      - Explain secondary growth in dicot stems with annotated diagrams.
+      - Compare complete and incomplete metamorphosis and draw the stages.
+      - Draw annotated life cycles of the housefly, cockroach, mosquito, bee and butterfly.
+      - Discuss the stages of human development from birth to old age.
+      - Research the changes of adolescence, discuss and correct common myths, and agree on ways to cope with puberty.
+    assessment:
+      - Make sure everyone takes part, remembering that the topic is sensitive.
+      - Ask probing questions that help learners engage with sensitive topics.
+      - Assess notes, drawings, diagrams and reports.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, integrity]
+    issues: [health, life-skills]
+    integration:
+      title: A guide for the new Senior One learners
+      situation: The school counsellor wants a guide for new Senior One learners about how living things develop, including the changes they will go through themselves. The guide must be accurate, respectful and free of myths.
+      support: Pictures of a mosquito, cockroach and butterfly at different stages, a growth record of a child from birth, and a list of common myths about puberty.
+      tasks:
+        - Explain why cells become specialised as an organism grows.
+        - Use the insect pictures to compare complete and incomplete metamorphosis and draw one full life cycle.
+        - Describe the main stages of human development from birth to adulthood.
+        - Explain the physical and emotional changes of puberty and correct two of the myths.
+      output: A short illustrated guide.
+      materials: The pictures, the record, the list, paper and pens.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-bio-09-a, s3-bio-09-c, s3-bio-09-d, s3-bio-09-e, s3-bio-09-f, s3-bio-09-g]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: Explains development in insects and people accurately and respectfully.
+      teacher_notes: Let learners work in groups they are comfortable in, and invite the counsellor where possible.
+      criteria:
+        - name: Explains cell differentiation
+          outcome: s3-bio-09-a
+          evidence: The guide
+          further_practice: Differentiation is not explained.
+          developing: Specialised cells are named.
+          demonstrating: The need for specialisation is explained.
+        - name: Compares metamorphosis
+          outcome: s3-bio-09-c
+          evidence: The comparison
+          further_practice: The types are confused.
+          developing: One type is described.
+          demonstrating: Both types are compared with examples.
+        - name: Gives the stages of insect development
+          outcome: s3-bio-09-d
+          evidence: The life cycle drawing
+          further_practice: Stages are missing.
+          developing: Stages are out of order.
+          demonstrating: All stages are in order.
+        - name: Explains insect life cycles
+          outcome: s3-bio-09-e
+          evidence: The use of the pictures
+          further_practice: Life cycles are not explained.
+          developing: One life cycle is explained.
+          demonstrating: The life cycles of the pictured insects are explained.
+        - name: Describes human development
+          outcome: s3-bio-09-f
+          evidence: The stages
+          further_practice: Stages are missing.
+          developing: Stages are named without their features.
+          demonstrating: Physical, behavioural and cognitive features are compared.
+        - name: Explains puberty and corrects myths
+          outcome: s3-bio-09-g
+          evidence: The puberty section
+          further_practice: Changes are not explained.
+          developing: Changes are listed; myths are not corrected.
+          demonstrating: Changes are explained and two myths are corrected respectfully.
+
+projects:
+  - code: s3-bio-project-1
+    title: Tracking bean growth under different conditions
+    type: scientific_investigation
+    problem: Farmers in the area disagree about whether soaking beans before planting or planting deeper gives better crops. Investigate one practice and advise them.
+    background: Germination needs water, oxygen and warmth, and growth can be measured over time to compare treatments fairly.
+    delivers: A plan, ten weeks of growth records, graphs, a report with advice and a reflection.
+    materials: Bean seeds, containers or a garden plot, a ruler, water and graph paper.
+    weeks: 10
+    objectives:
+      - Plan a fair test of one planting practice.
+      - Record germination and growth weekly.
+      - Graph and analyse the results.
+      - Advise farmers using the evidence.
+    safety: Wash hands after handling soil and seed dressings.
+    reflection: What would you change to make the results more reliable?
+    topics: [s3-bio-08, s3-bio-09]
+    outcomes: [s3-bio-08-a, s3-bio-08-d, s3-bio-08-e, s3-bio-09-a]
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    issues: [environment, socio-economic]
+    objective: Investigates how a planting practice affects germination and growth.
+    teacher_notes: Groups may test different practices and compare results at the end.
+    milestones:
+      - {title: "Plan", description: "Plan the fair test.", evidence: design_description}
+      - {title: "Record", description: "Record germination and weekly growth.", evidence: observation_records}
+      - {title: "Analyse", description: "Draw graphs and analyse them.", evidence: data_calculations}
+      - {title: "Advise", description: "Present advice to farmers.", evidence: presentation_notes}
+    criteria:
+      - name: Distinguishes growth from development
+        outcome: s3-bio-08-a
+        evidence: The records
+        further_practice: Only height is recorded.
+        developing: Development is noted occasionally.
+        demonstrating: Growth and development are both recorded and explained.
+      - name: Investigates germination fairly
+        outcome: s3-bio-08-d
+        evidence: The plan and records
+        further_practice: The test is not fair.
+        developing: Some variables are controlled.
+        demonstrating: The test is fair and well recorded.
+      - name: Explains germination conditions
+        outcome: s3-bio-08-e
+        evidence: The report
+        further_practice: Conditions are not used to explain results.
+        developing: One condition is used.
+        demonstrating: Results are explained by water, oxygen and warmth.
+      - name: Explains differentiation
+        outcome: s3-bio-09-a
+        evidence: The report
+        further_practice: Differentiation is not mentioned.
+        developing: New organs are described.
+        demonstrating: The appearance of new organs is explained by differentiation.
+      - name: Reflects on reliability
+        evidence: The reflection
+        further_practice: Describes the work only.
+        developing: Names one improvement.
+        demonstrating: Explains how to make the results more reliable and why.
+
+  - code: s3-bio-project-2
+    title: A drug-free school campaign
+    type: community
+    problem: Teachers are worried about learners using alcohol, khat and shisha. Plan and run a campaign that helps learners understand the harm and say no.
+    background: Drugs interfere with the nervous system and harm health, families and incomes.
+    delivers: A survey of what learners know, campaign materials, an assembly talk and a reflection.
+    materials: Paper, markers, card and a phone or camera where available.
+    weeks: 6
+    objectives:
+      - Find out what learners know about common drugs, anonymously.
+      - Explain how drugs affect the nervous system and life.
+      - Produce materials that help learners refuse drugs.
+      - Present the campaign and collect feedback.
+    safety: Keep the survey anonymous, never ask about anyone's own use, and refer concerns to the counsellor.
+    reflection: Which message do you think will help learners most, and why?
+    topics: [s3-bio-05, s3-bio-01]
+    outcomes: [s3-bio-05-a, s3-bio-05-f, s3-bio-05-g, s3-bio-01-e]
+    skills: [communication, creativity, cooperation]
+    issues: [health, life-skills]
+    objective: Runs a school campaign against drug abuse.
+    teacher_notes: Agree the survey questions with the counsellor before use.
+    milestones:
+      - {title: "Survey", description: "Run and summarise the anonymous survey.", evidence: research_notes}
+      - {title: "Plan", description: "Plan the key messages and materials.", evidence: design_description}
+      - {title: "Produce", description: "Make the posters and talk.", evidence: progress_report}
+      - {title: "Present", description: "Give the talk and record feedback.", evidence: presentation_notes}
+    criteria:
+      - name: Explains the nervous system
+        outcome: s3-bio-05-a
+        evidence: The talk
+        further_practice: The nervous system is not mentioned.
+        developing: It is mentioned without how drugs affect it.
+        demonstrating: How drugs interfere with messages is explained.
+      - name: Explains the effects of drug abuse
+        outcome: s3-bio-05-f
+        evidence: The materials
+        further_practice: Effects are missing.
+        developing: One kind of effect is given.
+        demonstrating: Physiological, social and economic effects are given.
+      - name: Promotes prevention
+        outcome: s3-bio-05-g
+        evidence: The materials
+        further_practice: No prevention is given.
+        developing: Prevention is general.
+        demonstrating: Practical refusal and support strategies are given.
+      - name: Explains damage to the lungs
+        outcome: s3-bio-01-e
+        evidence: The materials
+        further_practice: The lungs are not mentioned.
+        developing: Smoking is linked to the lungs.
+        demonstrating: Damage to the gas exchange surfaces is explained.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes the campaign only.
+        developing: Names a message without reasons.
+        demonstrating: Explains which message will help most and why.

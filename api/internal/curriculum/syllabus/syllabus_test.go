@@ -1,6 +1,7 @@
 package syllabus
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -8,17 +9,64 @@ import (
 // Every syllabus Maple ships reads and passes every check, including the activity rules its Activities of
 // Integration and Project Work must meet (docs/curriculum-primary.md §3).
 func TestShippedSyllabusesAreValid(t *testing.T) {
-	names, err := Files("ug-primary")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(names) == 0 {
-		t.Fatal("no primary syllabuses shipped")
-	}
-	for _, name := range names {
-		if _, err := Load(name); err != nil {
-			t.Errorf("%v", err)
+	for _, set := range []string{"ug-primary", "ug-lower-secondary"} {
+		names, err := Files(set)
+		if err != nil {
+			t.Fatal(err)
 		}
+		if len(names) == 0 {
+			t.Fatalf("no %s syllabuses shipped", set)
+		}
+		for _, name := range names {
+			if _, err := Load(name); err != nil {
+				t.Errorf("%v", err)
+			}
+		}
+	}
+}
+
+// The Lower Secondary Biology files keep the NCDC syllabus's plan (docs/curriculum-ncdc.md, N3): each class has the
+// syllabus's topics in its terms, with the periods its programme planner totals (pp. 12–13), each topic under its
+// theme and traced to its printed pages in the official syllabus.
+func TestLowerSecondaryBiologyKeepsTheSyllabusPlan(t *testing.T) {
+	cases := []struct {
+		class           string
+		topics, periods int
+		terms           []int
+	}{
+		{"s1", 7, 108, []int{1, 1, 1, 2, 2, 3, 3}},
+		{"s2", 7, 108, []int{1, 1, 2, 2, 2, 3, 3}},
+		{"s3", 9, 144, []int{1, 1, 1, 2, 2, 2, 3, 3, 3}},
+		{"s4", 9, 134, []int{1, 1, 1, 2, 2, 2, 2, 3, 3}},
+	}
+	for _, c := range cases {
+		t.Run(c.class, func(t *testing.T) {
+			f, err := Load("data/ug-lower-secondary/" + c.class + "/biology.yaml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Level != "Lower Secondary" || f.Version != "Framework 2019" || f.Subject != "Biology" || f.Source != "ncdc-lsc-biology-2019" {
+				t.Fatalf("file is for %s %s %s from %s", f.Level, f.Version, f.Subject, f.Source)
+			}
+			if !strings.EqualFold(f.Class, c.class) {
+				t.Fatalf("class %q in %s", f.Class, c.class)
+			}
+			periods := 0
+			var terms []int
+			for _, topic := range f.Topics {
+				periods += topic.Periods
+				terms = append(terms, topic.Term)
+				if topic.Strand == "" {
+					t.Errorf("%s has no theme", topic.Code)
+				}
+				if f.SourceOf(topic) != "ncdc-lsc-biology-2019" {
+					t.Errorf("%s comes from %s, not the Biology syllabus", topic.Code, f.SourceOf(topic))
+				}
+			}
+			if len(f.Topics) != c.topics || periods != c.periods || !slices.Equal(terms, c.terms) {
+				t.Fatalf("%d topics, %d periods, terms %v; want %d, %d, %v", len(f.Topics), periods, terms, c.topics, c.periods, c.terms)
+			}
+		})
 	}
 }
 

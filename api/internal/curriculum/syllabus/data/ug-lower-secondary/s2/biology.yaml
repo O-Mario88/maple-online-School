@@ -1,0 +1,711 @@
+# S2 Biology: the NCDC Lower Secondary Curriculum Biology Syllabus (2019), Senior Two (pp. 22–29), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Outcome 4.1 b prints "(s" without its closing bracket: Maple reads it as s.
+# Outcome 3.1 h lists Mg twice; Maple keeps it once.
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Biology
+source: ncdc-lsc-biology-2019
+
+topics:
+  - code: s2-bio-01
+    name: Physical and Chemical Properties of Soil
+    term: 1
+    periods: 20
+    strand: Soil
+    pages: "22"
+    competency: The learner knows that different soil types are made of different components and the balance of these components determines the properties of the soil.
+    outcomes:
+      - {code: s2-bio-01-a, kinds: [u, v], text: "Identify the types of soil."}
+      - {code: s2-bio-01-b, kinds: [u, s], text: "Determine soil constituents and identify their properties."}
+      - {code: s2-bio-01-c, kinds: [u, s], text: "Understand that different soil samples have different properties: water retention, drainage, capillarity and pH; learners conduct experiments to investigate these properties."}
+      - {code: s2-bio-01-d, kinds: [u, s], text: "Carry out experiments to find the percentage of air, water and humus in a soil sample."}
+      - {code: s2-bio-01-e, kinds: [u], text: "Understand the importance of air and water in soil to other living organisms."}
+    activities:
+      - Examine dry clay, sand and loam, shake each in water and record colour, texture and particle size.
+      - Design and carry out investigations of water retention, drainage and capillarity in the three soils and report them.
+      - Measure the pH of a soil sample and discuss what it means.
+      - Calculate the percentage of air, water and humus in soil samples from experiments or data.
+      - Grow the same crop in different soils as a fair test and compare growth and yield.
+    assessment:
+      - Watch learners examine the samples and plan investigations that give meaningful results.
+      - Ask probing questions during pair discussions.
+      - Assess the records of soil characteristics, investigation reports and conclusions.
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Which soil for the new garden?
+      situation: A women's group has been given two plots for growing vegetables. One plot is sandy and the other is clayey, and a neighbour's garden has dark loam. The group asks your class which plot to use and how to improve it.
+      support: Samples of the three soils, results of a drainage test done by the group, and pH paper.
+      tasks:
+        - Identify each soil type and describe its constituents.
+        - Use the drainage results and your own test to compare water retention, drainage and capillarity.
+        - Calculate the percentage of water and humus in one sample from given masses.
+        - Explain why air and water in the soil matter to crops and soil organisms, and recommend a plot and one improvement.
+      output: A short report with a recommendation for the group.
+      materials: Soil samples, funnels, filter paper, measuring cylinders, a balance and pH paper.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-bio-01-a, s2-bio-01-b, s2-bio-01-c, s2-bio-01-d, s2-bio-01-e]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [environment, socio-economic]
+      objective: Uses soil properties to advise on a garden.
+      teacher_notes: Give the masses for the calculation if there is no oven to dry the soil.
+      criteria:
+        - name: Identifies soil types
+          outcome: s2-bio-01-a
+          evidence: The report
+          further_practice: Soils are not identified.
+          developing: Some soils are identified.
+          demonstrating: All three soils are identified with reasons.
+        - name: Describes soil constituents
+          outcome: s2-bio-01-b
+          evidence: The observations
+          further_practice: Constituents are not given.
+          developing: Constituents are listed without properties.
+          demonstrating: Constituents and their properties are described.
+        - name: Compares soil properties
+          outcome: s2-bio-01-c
+          evidence: The comparison
+          further_practice: Properties are not compared.
+          developing: Some properties are compared.
+          demonstrating: Retention, drainage, capillarity and pH are compared from results.
+        - name: Calculates soil content
+          outcome: s2-bio-01-d
+          evidence: The calculation
+          further_practice: The calculation is missing or wrong.
+          developing: The method is right with errors.
+          demonstrating: The percentages are worked out correctly.
+        - name: Explains air and water in soil
+          outcome: s2-bio-01-e
+          evidence: The recommendation
+          further_practice: Air and water are not mentioned.
+          developing: Their importance is stated without reasons.
+          demonstrating: Their importance is explained and used in the recommendation.
+
+  - code: s2-bio-02
+    name: "Soil Erosion and Conservation: Causes, Effects and Prevention"
+    term: 1
+    periods: 16
+    strand: Soil
+    pages: "23"
+    competency: The learner knows how and why soil fertility should be maintained for the soil to continue to be useful to living organisms.
+    outcomes:
+      - {code: s2-bio-02-a, kinds: [k], text: "Know the features of fertile soil."}
+      - {code: s2-bio-02-b, kinds: [u], text: "Understand the process of and factors leading to soil erosion."}
+      - {code: s2-bio-02-c, kinds: [u, v], text: "Understand the causes of reduced soil fertility and describe methods of soil conservation."}
+      - {code: s2-bio-02-d, kinds: [u], text: "Understand the importance of microorganisms in the nitrogen and other cycles that keep soil fertile."}
+      - {code: s2-bio-02-e, kinds: [u], text: "Outline the processes involved in the nitrogen cycle."}
+    activities:
+      - Agree on the features of fertile soil from the previous topic and present them.
+      - Research the causes of soil erosion and its effects on communities and present them.
+      - Report on how farmers conserve soil in the Lake Victoria basin, the Kigezi highlands and Karamoja.
+      - Explain why decomposers matter and role-play the nitrogen cycle with labelled cards.
+      - Investigate microorganisms in root nodules, soil and compost.
+    assessment:
+      - Gauge from discussions whether learners understand fertility, erosion and conservation.
+      - Watch that groups work as teams and steer their research.
+      - Assess presentations and reports.
+    skills: [communication, cooperation, critical-thinking]
+    values: [social-responsibility, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Saving a hillside farm
+      situation: After heavy rains, a farmer on a hillside in Kigezi finds gullies in the garden and the crops yellowing. The sub-county agricultural officer asks your class to prepare advice the farmer can follow.
+      support: Photographs of the gullied garden and a note that the farmer has grown beans and maize on the same slope for years without manure.
+      tasks:
+        - Describe the features of fertile soil and say which this garden has lost.
+        - Explain how the rain caused the gullies and which factors made them worse.
+        - Explain why the crops are yellowing and recommend conservation methods suited to a hillside.
+        - Use the nitrogen cycle to explain how planting legumes and adding compost would help.
+      output: An illustrated advice sheet for the farmer.
+      materials: The photographs, the note, paper and pens.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-bio-02-a, s2-bio-02-b, s2-bio-02-c, s2-bio-02-d, s2-bio-02-e]
+      skills: [critical-thinking, communication]
+      issues: [environment, socio-economic]
+      objective: Explains soil erosion and fertility and advises on conservation.
+      teacher_notes: Accept terracing, contour ploughing, mulching, cover crops and agroforestry as suitable methods.
+      criteria:
+        - name: Knows the features of fertile soil
+          outcome: s2-bio-02-a
+          evidence: The advice sheet
+          further_practice: Features are not given.
+          developing: Some features are given.
+          demonstrating: Features are given and compared with the garden.
+        - name: Explains erosion
+          outcome: s2-bio-02-b
+          evidence: The explanation of the gullies
+          further_practice: Erosion is not explained.
+          developing: Erosion is described without its factors.
+          demonstrating: The process and the factors that worsened it are explained.
+        - name: Recommends conservation
+          outcome: s2-bio-02-c
+          evidence: The recommendations
+          further_practice: Methods are missing or unsuitable.
+          developing: Methods are named without reasons.
+          demonstrating: Suitable methods are linked to the causes of lost fertility.
+        - name: Explains the role of microorganisms
+          outcome: s2-bio-02-d
+          evidence: The explanation of legumes and compost
+          further_practice: Microorganisms are not mentioned.
+          developing: Microorganisms are named without their role.
+          demonstrating: Their role in keeping the soil fertile is explained.
+        - name: Outlines the nitrogen cycle
+          outcome: s2-bio-02-e
+          evidence: The nitrogen cycle explanation
+          further_practice: The cycle is missing.
+          developing: Some stages are given out of order.
+          demonstrating: The main stages are outlined in order.
+
+  - code: s2-bio-03
+    name: Nutrition Types and Nutrient Compounds
+    term: 2
+    periods: 11
+    strand: Nutrition in plants and animals
+    pages: "24"
+    competency: The learner understands that organisms have different nutritional requirements, and that humans have different requirements depending on age and other factors.
+    outcomes:
+      - {code: s2-bio-03-a, kinds: [k, u], text: "Understand the term nutrition."}
+      - {code: s2-bio-03-b, kinds: [u], text: "Identify the food nutrients, their sources, and importance to humans."}
+      - {code: s2-bio-03-c, kinds: [s], text: "Perform food tests for various nutrients (only quality testing required)."}
+      - {code: s2-bio-03-d, kinds: [u, v], text: "Appreciate the importance of a diet containing the different nutrients."}
+      - {code: s2-bio-03-e, kinds: [u, v], text: "Appreciate the concept of balanced diet in relation to age, sex, and an individual's activity."}
+      - {code: s2-bio-03-f, kinds: [u, s], text: "Appreciate the causes and effects of nutrient deficiency in humans including diseases related to malnutrition."}
+      - {code: s2-bio-03-g, kinds: [s, v], text: "Calculate body mass index (BMI) and explain its implication."}
+      - {code: s2-bio-03-h, kinds: [u], text: "Identify the major plant mineral nutrients (N, P, K, Mg, Ca, S), their role, and the symptoms of deficiencies."}
+    activities:
+      - Research and agree on the meaning of nutrition.
+      - Test foods such as potato, egg yolk, milk, groundnuts and pineapple for the main nutrients.
+      - Discuss what a balanced diet means for a baby, a child, adults, an athlete and an inactive person, and the effects of an unbalanced diet.
+      - Discuss the dangers of obesity, eating disorders and drugs used to change body image, and self-esteem in body shape and size.
+      - Measure height and weight, calculate BMI and compare it with the standard chart.
+      - Grow plants in distilled and nutrient-rich water and research the roles of plant mineral nutrients.
+    assessment:
+      - Watch learners carry out food tests and plan valid experiments.
+      - Ask probing questions during pair discussions.
+      - Assess test reports, conclusions and presentations.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [respect, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Planning meals at the school
+      situation: The school nurse reports that some learners are tired in class and a few are underweight, while the school's meals are mostly posho and beans. The nurse asks your class to help plan better meals and explain them at assembly.
+      support: The school's weekly menu, unlabelled food samples and a BMI chart.
+      tasks:
+        - Test the food samples and say which nutrients each contains.
+        - Explain what nutrition is and the sources and importance of each nutrient.
+        - Calculate the BMI of two given learners and explain what each result means.
+        - Describe the deficiency diseases the current menu could cause and propose a balanced weekly menu for growing teenagers.
+      output: Food test results, BMI calculations and a proposed menu with a short explanation.
+      materials: Food samples, iodine solution, Benedict's solution, a water bath, test tubes and the menu.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-bio-03-a, s2-bio-03-b, s2-bio-03-c, s2-bio-03-d, s2-bio-03-e, s2-bio-03-f, s2-bio-03-g]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health, life-skills]
+      objective: Uses food tests and BMI to plan a balanced diet.
+      teacher_notes: Use given heights and weights, not those of learners in the class, and discuss body size sensitively.
+      criteria:
+        - name: Explains nutrition
+          outcome: s2-bio-03-a
+          evidence: The explanation
+          further_practice: Nutrition is not explained.
+          developing: Nutrition is linked to food only.
+          demonstrating: Nutrition is explained as obtaining and using food.
+        - name: Gives nutrients, sources and importance
+          outcome: s2-bio-03-b
+          evidence: The explanation
+          further_practice: Nutrients are missing.
+          developing: Nutrients are listed with some sources.
+          demonstrating: Each nutrient's sources and importance are given.
+        - name: Performs food tests
+          outcome: s2-bio-03-c
+          evidence: The test results
+          further_practice: Tests are wrong or not done.
+          developing: Some tests are done correctly.
+          demonstrating: All tests are done and read correctly.
+        - name: Values a varied diet
+          outcome: s2-bio-03-d
+          evidence: The proposed menu
+          further_practice: The menu still lacks nutrients.
+          developing: The menu adds some missing nutrients.
+          demonstrating: The menu contains every nutrient and the reasons are given.
+        - name: Balances the diet to the person
+          outcome: s2-bio-03-e
+          evidence: The proposed menu
+          further_practice: Age and activity are ignored.
+          developing: One factor is considered.
+          demonstrating: The menu suits active, growing teenagers and says why.
+        - name: Explains deficiency diseases
+          outcome: s2-bio-03-f
+          evidence: The explanation
+          further_practice: Diseases are not named.
+          developing: Diseases are named without causes.
+          demonstrating: Causes and effects are linked to the menu.
+        - name: Calculates and explains BMI
+          outcome: s2-bio-03-g
+          evidence: The calculations
+          further_practice: BMI is not calculated.
+          developing: BMI is calculated with errors or not explained.
+          demonstrating: BMI is calculated and its meaning explained with the chart.
+
+  - code: s2-bio-04
+    name: Nutrition in Green Plants
+    term: 2
+    periods: 10
+    strand: Nutrition in plants and animals
+    pages: "25"
+    competency: The learner understands that plants are autotrophic, carrying out photosynthesis to make complex food molecules from light energy, water, and carbon dioxide.
+    outcomes:
+      - {code: s2-bio-04-a, kinds: [k], text: "Understand the meaning of autotrophic and heterotrophic nutrition."}
+      - {code: s2-bio-04-b, kinds: [u, s], text: "Derive the meaning of the term photosynthesis and understand the process."}
+      - {code: s2-bio-04-c, kinds: [s, gs], text: "Perform experiments to investigate the factors that affect the rate of photosynthesis."}
+      - {code: s2-bio-04-d, kinds: [k, u], text: "Appreciate the structures and adaptations that enable a leaf to carry out the process of photosynthesis."}
+    activities:
+      - Discuss autotrophic and heterotrophic nutrition and why autotrophs provide all food.
+      - Explain the meaning of photosynthesis and its equation.
+      - Design experiments showing the need for carbon dioxide, light and chlorophyll and write formal reports.
+      - Examine leaf sections and discuss how the leaf is adapted for photosynthesis.
+      - Build a simple 3D model of the inside of a leaf from local materials.
+    assessment:
+      - Ask probing questions during discussions.
+      - Watch practical work and check experiment designs and model accuracy.
+      - Assess reports, findings on leaf structure and models.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Why the greenhouse tomatoes grow faster
+      situation: A farmer near Mukono grows tomatoes in the open and in a greenhouse. The greenhouse plants grow faster, and the farmer wonders whether to buy more greenhouses or use the money elsewhere.
+      support: The farmer's notes on light, temperature and growth in both places, and a photograph of a leaf section.
+      tasks:
+        - Explain how a tomato plant feeds and how this differs from how the farmer feeds.
+        - Explain photosynthesis and write its word equation.
+        - Use the notes to explain which factors make the greenhouse plants grow faster, and describe an experiment to test one.
+        - Use the leaf section to explain how the leaf is suited to photosynthesis.
+      output: A report with advice for the farmer.
+      materials: The notes, the photograph and paper.
+      minutes: 60
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s2-bio-04-a, s2-bio-04-b, s2-bio-04-c, s2-bio-04-d]
+      skills: [critical-thinking, communication]
+      issues: [environment, socio-economic]
+      objective: Explains photosynthesis and the factors that affect its rate.
+      teacher_notes: The notes should show higher temperature and steadier light in the greenhouse.
+      criteria:
+        - name: Distinguishes types of nutrition
+          outcome: s2-bio-04-a
+          evidence: The explanation
+          further_practice: The types are confused.
+          developing: One type is explained.
+          demonstrating: Both types are explained with the plant and the farmer.
+        - name: Explains photosynthesis
+          outcome: s2-bio-04-b
+          evidence: The explanation and equation
+          further_practice: The process is not explained.
+          developing: The process is explained without a correct equation.
+          demonstrating: The process and equation are correct.
+        - name: Investigates factors affecting the rate
+          outcome: s2-bio-04-c
+          evidence: The use of the notes and the planned experiment
+          further_practice: Factors are not identified.
+          developing: Factors are identified; the experiment is not fair.
+          demonstrating: Factors are explained from the data and a fair test is planned.
+        - name: Relates leaf structure to photosynthesis
+          outcome: s2-bio-04-d
+          evidence: The leaf explanation
+          further_practice: Structures are not named.
+          developing: Structures are named without their adaptations.
+          demonstrating: Structures are linked to light, gas and water supply.
+
+  - code: s2-bio-05
+    name: Nutrition in Mammals
+    term: 2
+    periods: 15
+    strand: Nutrition in plants and animals
+    pages: "26–27"
+    competency: The learner knows that animals are heterotrophic, obtaining their nutrients from existing plant or animal sources.
+    outcomes:
+      - {code: s2-bio-05-a, kinds: [u, s], text: "Understand the role of enzymes in influencing life processes; and appreciate that the working of enzymes may be affected by different factors (no details of lock and key mechanism required)."}
+      - {code: s2-bio-05-b, kinds: [s, gs], text: "Conduct experiments on and explain the effects of pH and temperature on enzyme activity."}
+      - {code: s2-bio-05-c, kinds: [u], text: "Understand the effect of pH and temperature on enzyme activity."}
+      - {code: s2-bio-05-d, kinds: [k, u, s], text: "Know and identify different types of mammalian teeth, and relate their structure and position in the jaw to diet."}
+      - {code: s2-bio-05-e, kinds: [u, v], text: "Understand the importance of oral hygiene, and describe good practice in caring for teeth and gums in humans."}
+      - {code: s2-bio-05-f, kinds: [k, u], text: "Appreciate the structure of the different parts of the mammalian alimentary canal, and its role in the digestion of food."}
+      - {code: s2-bio-05-g, kinds: [u], text: "Understand how the end products of digestion are absorbed and assimilated."}
+    activities:
+      - Research the properties of enzymes and the digestive enzymes and present the findings.
+      - Design and carry out an experiment on the effect of pH or temperature on enzyme activity.
+      - Observe and draw the four kinds of teeth, relate each to its function and write dental formulae for a herbivore, carnivore and omnivore.
+      - Produce a good-practice guide to caring for teeth and gums.
+      - Label the alimentary canal, test what is digested in the mouth and simulate digestion and absorption.
+      - Map how the body uses carbohydrates, lipids, proteins, mineral salts and vitamins.
+    assessment:
+      - Watch research and experiments and steer learners towards the outcomes.
+      - Ask probing questions during group conversations.
+      - Assess drawings, dental formulae, guides, reports and mind maps.
+    skills: [critical-thinking, cooperation, communication]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: A dental and digestion health day
+      situation: A dentist and a nutritionist are visiting the school for a health day. They have asked your class to prepare displays that explain teeth and how food is digested, because many learners have tooth decay and some complain of indigestion.
+      support: Skulls or pictures of the jaws of a cow, a dog and a human, results of an enzyme experiment at different temperatures, and a chart of the alimentary canal.
+      tasks:
+        - Identify the teeth in each jaw and relate their structure and position to the animal's diet.
+        - Write a short guide to caring for teeth and gums.
+        - Use the experiment results to explain how temperature affects enzymes and predict the effect of pH.
+        - Trace a meal of matooke, beans and groundnuts through the alimentary canal, explaining digestion, absorption and assimilation.
+      output: Two displays and a tooth-care guide.
+      materials: Jaws or pictures, the results, the chart, card and markers.
+      minutes: 100
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s2-bio-05-a, s2-bio-05-b, s2-bio-05-c, s2-bio-05-d, s2-bio-05-e, s2-bio-05-f, s2-bio-05-g]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [health]
+      objective: Explains teeth, enzymes and digestion for a health day.
+      teacher_notes: The results should show enzyme activity rising to an optimum near body temperature and then falling.
+      criteria:
+        - name: Explains the role of enzymes
+          outcome: s2-bio-05-a
+          evidence: The digestion display
+          further_practice: Enzymes are not mentioned.
+          developing: Enzymes are named without their role.
+          demonstrating: Enzymes are explained as speeding up digestion and affected by conditions.
+        - name: Interprets the enzyme experiment
+          outcome: s2-bio-05-b
+          evidence: The use of the results
+          further_practice: The results are not used.
+          developing: The trend is described without explanation.
+          demonstrating: The trend and optimum are explained from the results.
+        - name: Explains pH and temperature effects
+          outcome: s2-bio-05-c
+          evidence: The prediction
+          further_practice: No effect is given.
+          developing: One effect is explained.
+          demonstrating: Both effects are explained correctly.
+        - name: Relates teeth to diet
+          outcome: s2-bio-05-d
+          evidence: The teeth display
+          further_practice: Teeth are not identified.
+          developing: Teeth are identified without links to diet.
+          demonstrating: Teeth in all three jaws are linked to diet.
+        - name: Explains oral hygiene
+          outcome: s2-bio-05-e
+          evidence: The guide
+          further_practice: The guide gives no practice.
+          developing: Practices are given without reasons.
+          demonstrating: Good practices are explained with the harm they prevent.
+        - name: Explains the alimentary canal
+          outcome: s2-bio-05-f
+          evidence: The meal trace
+          further_practice: Parts are missing or wrong.
+          developing: Parts are named with some roles.
+          demonstrating: Each part's role in digesting the meal is explained.
+        - name: Explains absorption and assimilation
+          outcome: s2-bio-05-g
+          evidence: The meal trace
+          further_practice: Absorption is not mentioned.
+          developing: Absorption is described; assimilation is missing.
+          demonstrating: Absorption and how the body uses each product are explained.
+
+  - code: s2-bio-06
+    name: Transport in Plants
+    term: 3
+    periods: 18
+    strand: Transport in plants and animals
+    pages: "28"
+    competency: The learner appreciates how substances enter and exit from cells and knows the transport processes in plants, the structures involved, and their functions.
+    outcomes:
+      - {code: s2-bio-06-a, kinds: [u], text: "Understand the importance and key methods of movement of materials into and out of cells."}
+      - {code: s2-bio-06-b, kinds: [s], text: "Investigate the different ways in which materials move into, through, and out of cells."}
+      - {code: s2-bio-06-c, kinds: [u], text: "Know how the root hair is adapted for absorption of water and mineral salts."}
+      - {code: s2-bio-06-d, kinds: [u], text: "Understand the processes of transpiration and translocation."}
+      - {code: s2-bio-06-e, kinds: [s, u], text: "Conduct experiments on and understand the factors that affect transpiration."}
+    activities:
+      - Watch a tea bag in warm water and explain diffusion.
+      - Investigate how solutions of different concentration affect raw eggs and potatoes and write formal reports.
+      - Compare diffusion, osmosis and active transport in a table.
+      - Explain how root hairs are adapted for absorption using drawings and germinated seedlings.
+      - Explain transpiration and translocation with annotated diagrams.
+      - Investigate how wind, temperature and light affect transpiration and relate the findings to farming.
+    assessment:
+      - Watch that learners use resources and prior learning well and plan valid experiments.
+      - Ask questions during discussions to deepen understanding.
+      - Assess the root hair report, transpiration diagram and investigation reports.
+    skills: [critical-thinking, cooperation, communication]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Seedlings that wilt after transplanting
+      situation: A tree nursery owner finds that many seedlings wilt after being moved to the field on hot, windy afternoons, and that seedlings watered with fertiliser solution that was too strong also wilt. The owner asks your class why.
+      support: A potato osmosis experiment set up with water, weak and strong salt solution, and the owner's records of losses on different days.
+      tasks:
+        - Read the potato results and explain them using diffusion, osmosis and active transport.
+        - Explain how root hairs take in water and mineral salts and what a strong fertiliser solution does to them.
+        - Use the records to explain how wind, temperature and light affected water loss from the seedlings.
+        - Explain how water and food move through the seedling, and recommend when and how to transplant.
+      output: A report with recommendations for the nursery owner.
+      materials: The potato experiment, a balance, the records and paper.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-bio-06-a, s2-bio-06-b, s2-bio-06-c, s2-bio-06-d, s2-bio-06-e]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [environment, socio-economic]
+      objective: Explains movement of water in plants and advises on transplanting.
+      teacher_notes: Set up the potato experiment the day before so that changes in mass can be measured.
+      criteria:
+        - name: Explains movement into and out of cells
+          outcome: s2-bio-06-a
+          evidence: The explanation
+          further_practice: The methods are confused.
+          developing: One or two methods are explained.
+          demonstrating: All three methods and their importance are explained.
+        - name: Interprets the osmosis investigation
+          outcome: s2-bio-06-b
+          evidence: The use of the potato results
+          further_practice: The results are not used.
+          developing: Changes are described without explanation.
+          demonstrating: Changes in mass are calculated and explained.
+        - name: Explains root hair absorption
+          outcome: s2-bio-06-c
+          evidence: The root hair explanation
+          further_practice: Root hairs are not described.
+          developing: Adaptations are given without the effect of strong solution.
+          demonstrating: Adaptations and the effect of strong solution are explained.
+        - name: Explains transpiration and translocation
+          outcome: s2-bio-06-d
+          evidence: The explanation of movement through the seedling
+          further_practice: The processes are not explained.
+          developing: One process is explained.
+          demonstrating: Both processes are explained correctly.
+        - name: Explains factors affecting transpiration
+          outcome: s2-bio-06-e
+          evidence: The use of the records and the recommendation
+          further_practice: Factors are not identified.
+          developing: Factors are identified without explanation.
+          demonstrating: Factors are explained from the records and used in the advice.
+
+  - code: s2-bio-07
+    name: Transport in Animals
+    term: 3
+    periods: 18
+    strand: Transport in plants and animals
+    pages: "29"
+    competency: The learner appreciates that animals have special systems for the efficient transport of materials around their bodies, and understands the principles of how these systems operate.
+    outcomes:
+      - {code: s2-bio-07-a, kinds: [s], text: "Understand the principle of the surface area to volume ratio."}
+      - {code: s2-bio-07-b, kinds: [k], text: "Know the need for a transport system, and identify the components involved in the transport system in mammals."}
+      - {code: s2-bio-07-c, kinds: [u, s], text: "Describe the structure of the heart and how it functions."}
+      - {code: s2-bio-07-d, kinds: [u, s], text: "Understand how structure of blood vessels are related to their function by comparing arteries, veins and capillaries."}
+      - {code: s2-bio-07-e, kinds: [u, s], text: "Identify the major functions of blood, and relate the functions to the components of blood."}
+      - {code: s2-bio-07-f, kinds: [u, v], text: "Understand the causes and prevention of diseases associated with the heart (high blood pressure, coronary heart disease and stroke)."}
+      - {code: s2-bio-07-g, kinds: [k, u], text: "Understand the importance of knowledge of blood groups for blood transfusion."}
+      - {code: s2-bio-07-h, kinds: [u], text: "Appreciate the role of blood in the defence of the human body."}
+      - {code: s2-bio-07-i, kinds: [k, u], text: "Know how immunity is weakened by various infections including HIV."}
+      - {code: s2-bio-07-j, kinds: [k, u], text: "Understand the process of the formation of lymph and its flow around the body."}
+      - {code: s2-bio-07-k, kinds: [u], text: "Appreciate the function of the lymphatic system in maintaining a healthy body."}
+    activities:
+      - Calculate surface area to volume ratios of cubes and explain why large animals need a transport system.
+      - Draw and label the heart and model or dramatise blood flow around the body.
+      - Compare arteries, capillaries and veins and tabulate the components of blood and their functions.
+      - Visit a health facility to learn the causes and prevention of high blood pressure, coronary heart disease and stroke.
+      - Learn from blood bank staff about transfusion, its risks and compatible blood groups.
+      - Explain how blood and lymph defend the body and how infections such as HIV weaken immunity.
+    assessment:
+      - Follow discussions and intervene to deepen learning.
+      - Check that everyone contributes to pair and group work.
+      - Assess diagrams, presentations, tables, reports and role plays.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [social-responsibility, respect]
+    issues: [health, life-skills]
+    integration:
+      title: A blood donation drive
+      situation: The Uganda Blood Transfusion Service is holding a donation drive at the school for older learners and staff. Many people are afraid to donate, and some believe any blood can be given to anyone. You are asked to prepare an information stand.
+      support: A blood group compatibility chart, a heart diagram, cubes of different sizes and a leaflet on heart disease.
+      tasks:
+        - Use the cubes to explain why a large animal needs a transport system, and name its components.
+        - Explain how the heart and blood vessels move blood around the body.
+        - Explain what each component of blood does, including defending the body, and how HIV weakens immunity.
+        - Use the chart to explain who can receive blood from whom and why matching matters.
+        - Give advice on preventing high blood pressure, coronary heart disease and stroke.
+      output: An information stand with posters and short explanations.
+      materials: The chart, diagram, cubes, leaflet, card and markers.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s2-bio-07-a, s2-bio-07-b, s2-bio-07-c, s2-bio-07-d, s2-bio-07-e, s2-bio-07-f, s2-bio-07-g, s2-bio-07-h, s2-bio-07-i]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health, life-skills]
+      objective: Explains blood, circulation and transfusion for a donation drive.
+      teacher_notes: Handle HIV respectfully and without stigma; never ask about anyone's status.
+      criteria:
+        - name: Applies the surface area to volume ratio
+          outcome: s2-bio-07-a
+          evidence: The cube calculations
+          further_practice: Ratios are not calculated.
+          developing: Ratios are calculated without explanation.
+          demonstrating: Ratios are calculated and linked to the need for transport.
+        - name: Names the transport system's components
+          outcome: s2-bio-07-b
+          evidence: The stand
+          further_practice: Components are missing.
+          developing: Some components are named.
+          demonstrating: Heart, vessels and blood are named with the need for them.
+        - name: Explains the heart
+          outcome: s2-bio-07-c
+          evidence: The heart poster
+          further_practice: The heart is not described.
+          developing: Parts are named without how they work.
+          demonstrating: Structure and pumping are explained.
+        - name: Compares blood vessels
+          outcome: s2-bio-07-d
+          evidence: The comparison
+          further_practice: Vessels are confused.
+          developing: Differences are given without function.
+          demonstrating: Structure is linked to function for all three vessels.
+        - name: Relates blood components to functions
+          outcome: s2-bio-07-e
+          evidence: The explanation
+          further_practice: Components are missing.
+          developing: Some functions are given.
+          demonstrating: Each component's function is given correctly.
+        - name: Advises on heart disease
+          outcome: s2-bio-07-f
+          evidence: The advice
+          further_practice: No cause or prevention is given.
+          developing: Causes or prevention are given, not both.
+          demonstrating: Causes and practical prevention are explained.
+        - name: Explains blood group matching
+          outcome: s2-bio-07-g
+          evidence: The chart explanation
+          further_practice: Matching is not explained.
+          developing: Some matches are right.
+          demonstrating: Matches are right and why they matter is explained.
+        - name: Explains the defence of the body
+          outcome: s2-bio-07-h
+          evidence: The explanation
+          further_practice: Defence is not mentioned.
+          developing: White cells are named without how they defend.
+          demonstrating: How blood defends the body is explained.
+        - name: Explains weakened immunity
+          outcome: s2-bio-07-i
+          evidence: The explanation
+          further_practice: Immunity is not mentioned.
+          developing: HIV is named without how it weakens immunity.
+          demonstrating: How infections such as HIV weaken immunity is explained respectfully.
+
+projects:
+  - code: s2-bio-project-1
+    title: Making and testing compost for the school garden
+    type: agricultural
+    problem: The school garden's soil is losing fertility and the school cannot afford much fertiliser. Make compost from school waste and test whether it improves crop growth.
+    background: Decomposers break down plant and kitchen waste into humus and nutrients that keep soil fertile.
+    delivers: A compost bin, records of how fast materials decompose, a growth trial and a report with a reflection.
+    materials: Kitchen and garden waste, a pit or bin, a thermometer, seedlings, soil and containers.
+    weeks: 8
+    objectives:
+      - Build a compost bin from school waste.
+      - Record how quickly different materials decompose and the organisms involved.
+      - Compare crop growth with and without compost in a fair test.
+      - Recommend how the school can keep its soil fertile.
+    safety: Wear gloves, wash hands after handling compost and do not add meat, plastics or glass.
+    reflection: What did the compost teach you about how soil stays fertile?
+    topics: [s2-bio-01, s2-bio-02, s2-bio-03]
+    outcomes: [s2-bio-01-b, s2-bio-02-c, s2-bio-02-d, s2-bio-03-h]
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    issues: [environment, socio-economic]
+    objective: Makes compost and tests its effect on soil fertility.
+    teacher_notes: Start the bin early in the term so that there is time for decomposition.
+    milestones:
+      - {title: "Build", description: "Build and fill the compost bin.", evidence: design_description}
+      - {title: "Observe", description: "Record temperature, changes and organisms weekly.", evidence: observation_records}
+      - {title: "Trial", description: "Grow seedlings with and without compost and measure them.", evidence: data_calculations}
+      - {title: "Report", description: "Present findings and recommendations.", evidence: presentation_notes}
+    criteria:
+      - name: Describes soil constituents
+        outcome: s2-bio-01-b
+        evidence: The report
+        further_practice: Humus is not explained.
+        developing: Humus is named as a constituent.
+        demonstrating: How compost changes the soil's constituents is explained.
+      - name: Recommends conservation
+        outcome: s2-bio-02-c
+        evidence: The recommendations
+        further_practice: No method is given.
+        developing: Compost is recommended without reasons.
+        demonstrating: Compost and other methods are recommended with reasons.
+      - name: Explains decomposers
+        outcome: s2-bio-02-d
+        evidence: The observation records
+        further_practice: Organisms are not recorded.
+        developing: Organisms are recorded without their role.
+        demonstrating: Their role in returning nutrients is explained.
+      - name: Relates plant nutrients to growth
+        outcome: s2-bio-03-h
+        evidence: The growth trial
+        further_practice: Results are not linked to nutrients.
+        developing: A nutrient is named.
+        demonstrating: Differences in growth are explained by mineral nutrients.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes the work only.
+        developing: Says what was learnt in general.
+        demonstrating: Explains clearly what the compost taught about fertility.
+
+  - code: s2-bio-project-2
+    title: A healthy heart campaign
+    type: community
+    problem: Health workers report rising high blood pressure in the community, partly from diet and inactivity. Plan and run a campaign that helps families eat well and stay active.
+    background: A balanced diet, enough exercise and avoiding too much salt, fat and sugar protect the heart and blood vessels.
+    delivers: A survey, a campaign leaflet or poster set, a short talk and a reflection.
+    materials: Paper, markers, a tape measure, a bathroom scale and a phone or camera where available.
+    weeks: 6
+    objectives:
+      - Survey eating and activity habits in some households.
+      - Explain how diet and lifestyle affect the heart.
+      - Produce materials that give practical advice.
+      - Present the campaign and gather feedback.
+    safety: Survey only with permission, keep answers private and do not record names.
+    reflection: Which piece of advice do you think families are most likely to follow, and why?
+    topics: [s2-bio-03, s2-bio-07]
+    outcomes: [s2-bio-03-e, s2-bio-03-g, s2-bio-07-f]
+    skills: [communication, mathematics-ict, cooperation]
+    issues: [health, life-skills]
+    objective: Runs a community campaign on diet and heart health.
+    teacher_notes: Agree the survey questions and household visits with parents beforehand.
+    milestones:
+      - {title: "Survey", description: "Collect and summarise eating and activity habits.", evidence: research_notes}
+      - {title: "Analyse", description: "Find the main risks from the survey.", evidence: data_calculations}
+      - {title: "Design", description: "Design the leaflet or posters.", evidence: design_description}
+      - {title: "Present", description: "Give the talk and record feedback.", evidence: presentation_notes}
+    criteria:
+      - name: Advises on a balanced diet
+        outcome: s2-bio-03-e
+        evidence: The campaign materials
+        further_practice: Advice is vague.
+        developing: Advice is given without age or activity.
+        demonstrating: Advice suits different ages and activity levels.
+      - name: Uses BMI responsibly
+        outcome: s2-bio-03-g
+        evidence: The materials
+        further_practice: BMI is not used.
+        developing: BMI is mentioned without explanation.
+        demonstrating: BMI is explained clearly and respectfully.
+      - name: Explains heart disease and prevention
+        outcome: s2-bio-07-f
+        evidence: The talk
+        further_practice: Causes and prevention are missing.
+        developing: Causes or prevention are given.
+        demonstrating: Causes and practical prevention are explained from the survey.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes the campaign only.
+        developing: Names advice without reasons.
+        demonstrating: Explains which advice will work and why.
