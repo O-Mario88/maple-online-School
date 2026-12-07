@@ -187,3 +187,24 @@ export function resourceLabel(r: LessonResource): string {
   const kind = r.kind === 'library_item' ? 'Library' : r.kind === 'activity' ? (ACTIVITY_KINDS[r.detail] ?? 'Activity') : 'Exercise';
   return `${kind} · ${r.title}`;
 }
+
+export type MapleChapter = components['schemas']['MapleChapter'];
+
+/** A chapter of Maple's own books a teacher opens beside a topic's lessons (docs/curriculum-ncdc.md N6d). */
+export interface MapleBookRow {
+  id: string;
+  title: string;
+  kind: string;
+}
+
+/**
+ * The topic's approved chapters of Maple's learner's book and teacher's guide, as a scheme's week and a lesson plan
+ * offer them: the learner's book first, and the guide marked as the teachers' own.
+ */
+export function mapleBooks(books: { chapter: MapleChapter | null; guide: MapleChapter | null } | undefined): MapleBookRow[] {
+  if (!books) return [];
+  return [
+    books.chapter ? { id: books.chapter.id, title: books.chapter.title, kind: 'Learner’s book chapter' } : null,
+    books.guide ? { id: books.guide.id, title: books.guide.title, kind: 'Teacher’s guide chapter · For teachers only' } : null,
+  ].filter((row): row is MapleBookRow => row !== null);
+}

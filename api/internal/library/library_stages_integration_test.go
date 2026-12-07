@@ -141,6 +141,27 @@ func TestAnAdministratorsOwnBookIsReviewedByOthers(t *testing.T) {
 	}
 }
 
+// The reader's Related Resources offers a topic's teacher's guide beside its learner's book chapter to staff only (N6d).
+func TestARelatedTeachersGuideIsForStaffOnly(t *testing.T) {
+	s := newCurriculumShelf(t)
+	chapter := idOf(s.cellsBook(t, s.teacher, "Cells: learner's book chapter"))
+	body := mapleBook("Cells: teacher's guide chapter", "teacher_guide", allGuideParts)
+	for k, v := range s.cellsPlacement() {
+		body[k] = v
+	}
+	guide := idOf(s.add(t, s.admin, body))
+	s.publish(t, chapter)
+	s.publish(t, guide)
+	for name, user := range map[string]int64{"teacher": s.teacher, "admin": s.admin} {
+		if _, related := s.w.Call(user, http.MethodGet, itemsURL+chapter+"/related/", nil); !slices.Contains(ids(related), guide) {
+			t.Errorf("a %s finds the chapter's teacher's guide among its related resources: %v", name, related)
+		}
+	}
+	if _, related := s.w.Call(s.student, http.MethodGet, itemsURL+chapter+"/related/", nil); slices.Contains(ids(related), guide) {
+		t.Errorf("a learner is never offered the guide: %v", related)
+	}
+}
+
 // publish publishes an item as if it had passed review, for tests about who sees it.
 func (s shelf) publish(t *testing.T, id string) {
 	t.Helper()

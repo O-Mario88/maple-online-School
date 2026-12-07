@@ -16440,7 +16440,15 @@ export interface components {
                 group: number | null;
             }[];
         };
+        /** @description A chapter of Maple's own learner's book or teacher's guide (docs/curriculum-ncdc.md N6d), opened in the library's reader */
+        MapleChapter: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         LearnerTopicPage: {
+            /** @description The topic's approved chapter of Maple's learner's book, read first; null when it has none. A learner is never given its teacher's guide. */
+            chapter: components["schemas"]["MapleChapter"] | null;
             /** @description The topic's exercises the learner may practise, easiest first */
             exercises: components["schemas"]["ExerciseSummary"][];
             /** @description The subject's Activities of Integration written on the topic, as the subject's page lists them */
@@ -17996,6 +18004,10 @@ export interface components {
                 choice: components["schemas"]["TopicChoice"];
                 constructs: components["schemas"]["TopicConstructs"];
                 outcomes: components["schemas"]["SchemeOutcome"][];
+                /** @description The topic's approved chapter of Maple's learner's book; null when it has none */
+                chapter: components["schemas"]["MapleChapter"] | null;
+                /** @description The topic's approved chapter of Maple's teacher's guide; null when it has none */
+                guide: components["schemas"]["MapleChapter"] | null;
             }[];
             elements: {
                 /** Format: int64 */
@@ -18071,6 +18083,10 @@ export interface components {
             resources: components["schemas"]["LessonResource"][];
             week_outcomes: components["schemas"]["SchemeOutcome"][];
             available_resources: components["schemas"]["LessonResource"][];
+            /** @description The week's topic's approved chapter of Maple's learner's book; null when it has none */
+            chapter: components["schemas"]["MapleChapter"] | null;
+            /** @description The week's topic's approved chapter of Maple's teacher's guide; null when it has none */
+            guide: components["schemas"]["MapleChapter"] | null;
             can_edit: boolean;
             /** Format: date-time */
             updated_at: string;

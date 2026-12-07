@@ -3,7 +3,8 @@
  * subject and competency and the topic's planned learning activities handed in (7c's measure); what the learner will
  * learn, the topic's learning outcomes, with where the topic sits when they come from a syllabus Maple holds (Maple's
  * adaptation labelled as Maple's) and marked awaiting verification otherwise; the seven-step learning journey
- * (learning-journey.ts), each step opening the first thing still to do; then its recorded
+ * (learning-journey.ts), each step opening the first thing still to do; the topic's approved chapter of Maple's
+ * learner's book (docs/curriculum-ncdc.md N6d), read first and never its teacher's guide; then its recorded
  * lessons; the resources the curriculum review placed on it, each with what the reviewer decided, the parts that
  * sit here and how many outcomes they cover; the exercises that practise it, each opening here (?exercise=); and the
  * past paper questions that test it, with each paper's label. The topic sits in the address (?topic=), so Back from a
@@ -56,6 +57,9 @@ export function TopicWorkspace({ subjectKey, topic, name, exercise, progress }: 
   );
 }
 
+/** A chapter of Maple's own book reaches a topic only once it passes all four stages of the academic review (N6c). */
+const CHAPTER_BADGE = { label: 'Academically Approved', tone: 'good' } as const;
+
 interface WorkspaceProps {
   page: TopicPage;
   progress: ReadonlyMap<string, number>;
@@ -63,13 +67,23 @@ interface WorkspaceProps {
 }
 
 function Workspace({ page, progress, measures }: WorkspaceProps) {
-  const nothing = page.lessons.length + page.resources.length + page.questions.length + page.exercises.length === 0;
+  const chapter = page.chapter;
+  const resources = page.resources.filter((r) => r.id !== chapter?.id);
+  const nothing = (chapter ? 1 : 0) + page.lessons.length + resources.length + page.questions.length + page.exercises.length === 0;
   return (
     <View style={st.stack}>
       <Hero page={page} measures={measures} />
       <Outcomes page={page} />
       <Journey page={page} steps={learningJourney(page, progress, measures)} />
       {nothing ? <Type role="bodySecondary">Nothing on this topic yet. Lessons, resources, exercises and past paper questions appear here as your teachers and Maple add them.</Type> : null}
+      {chapter ? (
+        <View style={st.stack}>
+          <Heading icon="book" title="Maple’s Learner’s Book" />
+          <RowList>
+            <ResourceRow id={chapter.id} title={chapter.title} contentType="textbook" detail="The chapter for this topic" percent={progress.get(chapter.id) ?? null} badge={CHAPTER_BADGE} />
+          </RowList>
+        </View>
+      ) : null}
       {page.lessons.length > 0 ? (
         <View style={st.stack}>
           <Heading icon="play" title={`Recorded Lessons (${page.lessons.length})`} />
@@ -80,11 +94,11 @@ function Workspace({ page, progress, measures }: WorkspaceProps) {
           </RowList>
         </View>
       ) : null}
-      {page.resources.length > 0 ? (
+      {resources.length > 0 ? (
         <View style={st.stack}>
-          <Heading icon="layers" title={`Resources (${page.resources.length})`} />
+          <Heading icon="layers" title={`Resources (${resources.length})`} />
           <RowList>
-            {page.resources.map((r) => (
+            {resources.map((r) => (
               <ResourceRow key={r.id} id={r.id} title={r.title} contentType={r.content_type} detail={resourceLine(r, page.outcomes.length)} percent={progress.get(r.id) ?? null} badge={alignmentBadge(r.alignment)} />
             ))}
           </RowList>

@@ -97,11 +97,14 @@ type TopicPage struct {
 	Topic    Topic     `json:"topic"`
 	Outcomes []Outcome `json:"outcomes"`
 	// Verified says the topic and its outcomes come from a syllabus Maple holds, which Syllabus then describes.
-	Verified  bool            `json:"verified"`
-	Syllabus  *TopicSyllabus  `json:"syllabus"`
-	Lessons   []Lesson        `json:"lessons"`
-	Resources []TopicResource `json:"resources"`
-	Questions []Question      `json:"questions"`
+	Verified bool           `json:"verified"`
+	Syllabus *TopicSyllabus `json:"syllabus"`
+	Lessons  []Lesson       `json:"lessons"`
+	// Chapter is the topic's approved chapter of Maple's learner's book (docs/curriculum-ncdc.md N6d), which the
+	// learner reads first; null when it has none. Its teacher's guide is never given to a learner.
+	Chapter   *curriculum.BookRef `json:"chapter"`
+	Resources []TopicResource     `json:"resources"`
+	Questions []Question          `json:"questions"`
 	// Exercises are the topic's exercises the learner may practise (phase 5d).
 	Exercises []activities.ExerciseSummary `json:"exercises"`
 	// Activities, Projects and Practicals are those the learner may see that are written on the topic (5a–5c): the
@@ -167,6 +170,11 @@ func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.V
 	if p.Resources, err = h.topicResources(ctx, v, t.ID); err != nil {
 		return p, err
 	}
+	books, err := curriculum.TopicBooks(ctx, h.q, []int64{t.ID})
+	if err != nil {
+		return p, err
+	}
+	p.Chapter = books[t.ID].Chapter
 	if p.Questions, err = h.topicQuestions(ctx, t.ID); err != nil {
 		return p, err
 	}

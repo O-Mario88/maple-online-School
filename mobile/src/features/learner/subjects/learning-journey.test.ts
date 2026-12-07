@@ -28,6 +28,7 @@ const page = (over: Partial<TopicPage> = {}): TopicPage =>
     verified: true,
     syllabus: null,
     lessons: [],
+    chapter: null,
     resources: [],
     questions: [],
     exercises: [],
@@ -79,6 +80,18 @@ describe('a topic’s learning journey', () => {
     ] as TopicPage['resources'];
     const read = step(learningJourney(page({ resources }), new Map([['a', 100]]), undefined), 'read');
     expect(read).toMatchObject({ status: '1 of 2 read', complete: false, target: { kind: 'resource', id: 'b' } });
+  });
+
+  it('reads the topic’s chapter of Maple’s learner’s book first, counted once', () => {
+    const chapter = { id: 'c', title: 'Fractions: learner’s book chapter' };
+    const resources = [
+      { id: 'b', content_type: 'notes' },
+      { id: 'c', content_type: 'textbook' },
+    ] as TopicPage['resources'];
+    const read = step(learningJourney(page({ chapter, resources }), new Map(), undefined), 'read');
+    expect(read).toMatchObject({ status: '0 of 2 read', target: { kind: 'resource', id: 'c' } });
+    const alone = step(learningJourney(page({ chapter }), new Map([['c', 100]]), undefined), 'read');
+    expect(alone).toMatchObject({ status: '1 of 1 read', complete: true, target: { kind: 'resource', id: 'c' } });
   });
 
   it('watches recorded lessons and videos, and a step is complete when everything is done', () => {

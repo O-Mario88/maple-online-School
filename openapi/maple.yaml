@@ -6578,10 +6578,22 @@ components:
               id: { type: integer, format: int64 }
               name: { type: string }
               group: { type: integer, format: int64, nullable: true }
+    MapleChapter:
+      type: object
+      description: "A chapter of Maple's own learner's book or teacher's guide (docs/curriculum-ncdc.md N6d), opened in the library's reader"
+      required: [id, title]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
     LearnerTopicPage:
       type: object
-      required: [subject, topic, outcomes, verified, syllabus, lessons, resources, questions, exercises, activities, projects, practicals]
+      required: [subject, topic, outcomes, verified, syllabus, lessons, chapter, resources, questions, exercises, activities, projects, practicals]
       properties:
+        chapter:
+          description: "The topic's approved chapter of Maple's learner's book, read first; null when it has none. A learner is never given its teacher's guide."
+          oneOf:
+            - { $ref: "#/components/schemas/MapleChapter" }
+            - { type: "null" }
         exercises:
           type: array
           description: The topic's exercises the learner may practise, easiest first
@@ -8167,13 +8179,23 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, choice, constructs, outcomes]
+            required: [id, name, choice, constructs, outcomes, chapter, guide]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
               choice: { $ref: "#/components/schemas/TopicChoice" }
               constructs: { $ref: "#/components/schemas/TopicConstructs" }
               outcomes: { type: array, items: { $ref: "#/components/schemas/SchemeOutcome" } }
+              chapter:
+                description: "The topic's approved chapter of Maple's learner's book; null when it has none"
+                oneOf:
+                  - { $ref: "#/components/schemas/MapleChapter" }
+                  - { type: "null" }
+              guide:
+                description: "The topic's approved chapter of Maple's teacher's guide; null when it has none"
+                oneOf:
+                  - { $ref: "#/components/schemas/MapleChapter" }
+                  - { type: "null" }
         elements:
           type: array
           items:
@@ -8226,7 +8248,7 @@ components:
       type: object
       required: [id, scheme_id, entry_id, week, topic_name, subtopic, class_name, subject_name, title, strategies,
         minutes, prior_learning, introduction, activities, facilitation, application, assessment, reflection,
-        follow_up, outcome_ids, resources, week_outcomes, available_resources, can_edit, updated_at]
+        follow_up, outcome_ids, resources, week_outcomes, available_resources, chapter, guide, can_edit, updated_at]
       properties:
         id: { type: integer, format: int64 }
         scheme_id: { type: integer, format: int64 }
@@ -8251,6 +8273,16 @@ components:
         resources: { type: array, items: { $ref: "#/components/schemas/LessonResource" } }
         week_outcomes: { type: array, items: { $ref: "#/components/schemas/SchemeOutcome" } }
         available_resources: { type: array, items: { $ref: "#/components/schemas/LessonResource" } }
+        chapter:
+          description: "The week's topic's approved chapter of Maple's learner's book; null when it has none"
+          oneOf:
+            - { $ref: "#/components/schemas/MapleChapter" }
+            - { type: "null" }
+        guide:
+          description: "The week's topic's approved chapter of Maple's teacher's guide; null when it has none"
+          oneOf:
+            - { $ref: "#/components/schemas/MapleChapter" }
+            - { type: "null" }
         can_edit: { type: boolean }
         updated_at: { type: string, format: date-time }
     LessonPlanInput:

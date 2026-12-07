@@ -70,7 +70,10 @@ function reviewStep(page: TopicPage, measures: TopicProgress | undefined): Pick<
 
 /** The seven steps of the topic's learning journey, from what is on it and what the learner has done. */
 export function learningJourney(page: TopicPage, progress: Progress, measures: TopicProgress | undefined): JourneyStep[] {
-  const reading = page.resources.filter((r) => r.content_type !== 'video').map((r): Item => ({ done: finished(progress, r.id), target: { kind: 'resource', id: r.id } }));
+  // The topic's chapter of Maple's learner's book (N6d) is read first, whether or not the topic also lists it.
+  const chapter = page.chapter ? [page.chapter.id] : [];
+  const others = page.resources.filter((r) => r.content_type !== 'video' && !chapter.includes(r.id)).map((r) => r.id);
+  const reading = [...chapter, ...others].map((id): Item => ({ done: finished(progress, id), target: { kind: 'resource', id } }));
   const watching: Item[] = [
     ...page.lessons.map((l): Item => ({ done: l.done, target: { kind: 'lesson', id: l.id } })),
     ...page.resources.filter((r) => r.content_type === 'video').map((r): Item => ({ done: finished(progress, r.id), target: { kind: 'resource', id: r.id } })),

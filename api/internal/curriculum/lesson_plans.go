@@ -67,8 +67,12 @@ type LessonPlan struct {
 	Resources          []LessonResource `json:"resources"`
 	WeekOutcomes       []SchemeOutcome  `json:"week_outcomes"`
 	AvailableResources []LessonResource `json:"available_resources"`
-	CanEdit            bool             `json:"can_edit"`
-	UpdatedAt          time.Time        `json:"updated_at"`
+	// Chapter and Guide are the week's topic's approved chapters of Maple's learner's book and teacher's guide (N6d),
+	// null when it has none or the week is on a supplementary topic.
+	Chapter   *BookRef  `json:"chapter"`
+	Guide     *BookRef  `json:"guide"`
+	CanEdit   bool      `json:"can_edit"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // LessonResourceInput names a resource to attach: its kind and id.
@@ -257,6 +261,13 @@ func loadLessonPlan(ctx context.Context, q *dbgen.Queries, user, id int64) (Less
 	}
 	for _, a := range attached {
 		p.Resources = append(p.Resources, LessonResource{Kind: a.Kind, ID: a.Ref, Title: a.Title, Detail: a.Detail})
+	}
+	if row.TopicID.Valid {
+		books, err := TopicBooks(ctx, q, []int64{row.TopicID.Int64})
+		if err != nil {
+			return LessonPlan{}, err
+		}
+		p.Chapter, p.Guide = books[row.TopicID.Int64].Chapter, books[row.TopicID.Int64].Guide
 	}
 	if p.CanEdit {
 		if p.AvailableResources, err = availableResources(ctx, q, s, row.TopicID); err != nil {

@@ -17,6 +17,8 @@ import {
 } from '@/lib/curriculum/schemes';
 import { useDeleteLessonPlan, useLessonPlan, useSaveLessonPlan } from '@/lib/curriculum/schemes-queries';
 
+import { MapleBooks } from './MapleBooks';
+
 const MAX_RESOURCES = 20;
 
 /** The parts of a lesson plan (§48), in the order a lesson runs. */
@@ -46,6 +48,7 @@ export function LessonPlanSheet({ id, onClose }: { id: number | null; onClose: (
       {plan.data && id != null ? (
         <View style={styles.sheet}>
           <PlanHeading plan={plan.data} />
+          <MapleBooks books={plan.data} onOpen={close} />
           {plan.data.can_edit ? (
             // A saved plan comes back with a new updated_at, which starts the form afresh from what the server kept.
             <PlanForm key={plan.data.updated_at} plan={plan.data} message={message} onMessage={setMessage} onDeleted={close} />

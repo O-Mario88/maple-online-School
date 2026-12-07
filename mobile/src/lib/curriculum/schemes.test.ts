@@ -1,6 +1,7 @@
 import {
   blankWeek,
   groupSchemes,
+  mapleBooks,
   planInput,
   planProblem,
   resourceLabel,
@@ -127,8 +128,10 @@ describe('withTopic', () => {
         { id: 1, code: 'a', description: 'Reads a scale' },
         { id: 2, code: 'b', description: 'Gives a grid reference' },
       ],
+      chapter: null,
+      guide: null,
     },
-    { id: 6, name: 'Weather', choice: null, constructs: null, outcomes: [{ id: 3, code: 'a', description: 'Records the weather' }] },
+    { id: 6, name: 'Weather', choice: null, constructs: null, outcomes: [{ id: 3, code: 'a', description: 'Records the weather' }], chapter: null, guide: null },
   ];
   it('covers all of a newly chosen topic’s outcomes, and a supplementary topic none', () => {
     const w = toWeekInputs([week({})])[0];
@@ -199,5 +202,19 @@ describe('lesson plans', () => {
     expect(resourceLabel({ kind: 'activity', id: '1', title: 'Mapping our school', detail: 'integration' })).toBe('Activity of Integration · Mapping our school');
     expect(resourceLabel({ kind: 'activity', id: '2', title: 'Rain gauge', detail: 'practical' })).toBe('Practical · Rain gauge');
     expect(resourceLabel({ kind: 'exercise', id: '9', title: 'Grid references', detail: 'standard' })).toBe('Exercise · Grid references');
+  });
+});
+
+describe('mapleBooks', () => {
+  it('offers the topic’s approved learner’s book chapter, then its teacher’s guide chapter', () => {
+    const chapter = { id: 'c', title: 'Map Reading: learner’s book chapter' };
+    const guide = { id: 'g', title: 'Map Reading: teacher’s guide chapter' };
+    expect(mapleBooks({ chapter, guide })).toEqual([
+      { id: 'c', title: chapter.title, kind: 'Learner’s book chapter' },
+      { id: 'g', title: guide.title, kind: 'Teacher’s guide chapter · For teachers only' },
+    ]);
+    expect(mapleBooks({ chapter: null, guide })).toEqual([{ id: 'g', title: guide.title, kind: 'Teacher’s guide chapter · For teachers only' }]);
+    expect(mapleBooks({ chapter: null, guide: null })).toEqual([]);
+    expect(mapleBooks(undefined)).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Choice, Choices, FORM, FormCard, FormLabel, FormRow, Input, OutlineButton, TextArea } from '@/features/shared/DesignForm';
 import { choiceLine, SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
 import { constructsLine } from '@/lib/curriculum/topic-constructs';
+import { MapleBooks } from './MapleBooks';
 import { MAX_PERIODS, MAX_WEEK, type Scheme, type SchemeWeek, type SchemeWeekInput, toggleId, withTopic } from '@/lib/curriculum/schemes';
 
 type Lessons = SchemeWeek['lessons'];
@@ -41,6 +42,7 @@ export function WeekCard({ scheme, week, lessons, editable, canPlan, onChange, o
     <FormCard title={title}>
       {editing ? <WeekForm scheme={scheme} week={week} onChange={onChange} /> : <WeekSummary scheme={scheme} week={week} />}
       <WeekLessons lessons={lessons} canPlan={canPlan && week.id != null} onPlan={() => week.id != null && onPlan(week.id)} onOpenPlan={onOpenPlan} />
+      <MapleBooks books={scheme.topics.find((t) => t.id === week.topic_id)} />
       {editable ? (
         <View style={styles.actions}>
           <OutlineButton label={editing ? 'Done' : 'Edit Week'} accessibilityLabel={`${editing ? 'Finish editing' : 'Edit'} week ${week.week}`} onPress={() => setEditing((now) => !now)} />

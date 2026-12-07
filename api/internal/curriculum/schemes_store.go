@@ -346,10 +346,19 @@ func schemeOptions(ctx context.Context, q *dbgen.Queries, s Scheme) ([]SchemeTop
 		rows[i] = choiceRow{Name: t.Name, Group: t.ChoiceGroup, GroupName: t.ChoiceName, Pick: int(t.ChoicePick), Optional: t.OptionalSubtopics}
 	}
 	choices := topicChoices(rows)
+	ids := make([]int64, len(topics))
+	for i, t := range topics {
+		ids[i] = t.ID
+	}
+	books, err := TopicBooks(ctx, q, ids)
+	if err != nil {
+		return nil, nil, err
+	}
 	outTopics := make([]SchemeTopic, 0, len(topics))
 	for i, t := range topics {
 		topic := SchemeTopic{ID: t.ID, Name: t.Name, Choice: choices[i],
-			Constructs: NewTopicConstructs(t.ConstructNumbers, t.ConstructNames, t.ConstructsAwaited), Outcomes: []SchemeOutcome{}}
+			Constructs: NewTopicConstructs(t.ConstructNumbers, t.ConstructNames, t.ConstructsAwaited), Outcomes: []SchemeOutcome{},
+			Chapter: books[t.ID].Chapter, Guide: books[t.ID].Guide}
 		for _, o := range outcomes {
 			if o.TopicID == t.ID {
 				topic.Outcomes = append(topic.Outcomes, SchemeOutcome{ID: o.ID, Code: o.Code.String, Description: o.Description})

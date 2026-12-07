@@ -126,6 +126,10 @@ type SchemeTopic struct {
 	// Constructs is the end-of-cycle assessment constructs the topic counts towards, null when none are set.
 	Constructs *TopicConstructs `json:"constructs"`
 	Outcomes   []SchemeOutcome  `json:"outcomes"`
+	// Chapter and Guide are the topic's approved chapters of Maple's learner's book and teacher's guide (N6d), null
+	// when it has none.
+	Chapter *BookRef `json:"chapter"`
+	Guide   *BookRef `json:"guide"`
 }
 
 // SchemeElement is a generic skill or cross-cutting issue a week may develop.
