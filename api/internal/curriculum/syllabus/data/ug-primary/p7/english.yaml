@@ -55,6 +55,20 @@ topics:
       issues: [life-skills]
       objective: Uses the future, question tags and reported speech to plan and explain holiday activities.
       teacher_notes: Let learners talk about their plans in pairs before writing. Accept plans that suit each learner's home.
+      grid:
+        relevance:
+          three: "Gives the parent a plan they can agree to: the tasks, a three-week timetable that fits the fare and time, the letter and the reply."
+          two: "Gives most of the plan; the timetable or the reported reply is missing."
+          one: "Writes about the holidays but gives the parent no plan."
+        accuracy:
+          three: "\"Going to\", the question tags and the reported speech are formed correctly, and the timetable's days and times are right."
+          two: "Mostly correct; a question tag or a tense in the reported speech is wrong."
+          one: "The structures are mostly wrong."
+        coherence:
+          three: "The timetable, letter and reply follow one another, and the letter explains the plan in a sensible order."
+          two: "Mostly clear; the letter does not match the timetable in places."
+          one: "Ideas are listed with little order."
+        excellence: "Balances helping at home, revision and the visit fairly and says why."
       criteria:
         - name: Describes the plan
           outcome: p7-eng-01-b
@@ -122,6 +136,20 @@ topics:
       issues: [citizenship, health]
       objective: Writes formal and informal letters in the correct format for a real community problem.
       teacher_notes: Show a real formal letter first. Learners may name a real local office.
+      grid:
+        relevance:
+          three: "The formal letter asks the chief clearly for the repair and why, and the informal letter tells the friend what is being done."
+          two: "Both letters are written; one does not keep to its purpose."
+          one: "Writes about the footpath but neither letter asks for the repair."
+        accuracy:
+          three: "Both letters keep their layouts, with the reference line, abbreviations, greetings and closings right, and few language errors."
+          two: "Mostly correct; one part of a layout or an abbreviation is wrong."
+          one: "The layouts are mostly wrong or missing."
+        coherence:
+          three: "Each letter states the problem, then the request or news, then a close, and the two sentences name real differences."
+          two: "Mostly clear; the order of one letter is muddled."
+          one: "The letters are hard to follow."
+        excellence: "Gives the chief a fact that makes the request urgent, such as how many learners miss lessons."
       criteria:
         - name: Writes the formal letter
           outcome: p7-eng-02-d
@@ -189,6 +217,20 @@ topics:
       issues: [health, life-skills]
       objective: Reads examination information and writes clear guidance for a classmate.
       teacher_notes: Provide a sample timetable. Remind learners that a good plan leaves time for rest.
+      grid:
+        relevance:
+          three: "Gives the new learner what they need: the paper times, a five-week plan with rest, the day's instructions and encouragement."
+          two: "Gives most of this; the rest days or the instructions are missing."
+          one: "Writes about the PLE but does not help the new learner."
+        accuracy:
+          three: "The paper times are read correctly, the instructions are clear commands and the possessives are right."
+          two: "Mostly correct; a time or a possessive is wrong."
+          one: "The times or the possessives are mostly wrong."
+        coherence:
+          three: "The plan runs week by week, the instructions follow the order of the day and the note is warm and clear."
+          two: "Mostly clear; the plan or the instructions jump about."
+          one: "The parts do not connect."
+        excellence: "Includes a tip for managing worry on the examination day that a learner could use."
       criteria:
         - name: Reads the timetable
           outcome: p7-eng-03-b
@@ -262,6 +304,20 @@ topics:
       issues: [health, citizenship]
       objective: Writes clear media messages for a real community event and judges their reliability.
       teacher_notes: Let learners read their announcements aloud and time them.
+      grid:
+        relevance:
+          three: "The announcement and the message give parents the date, place, time and that the immunisation is free, within the word limits."
+          two: "Most details are given; one is missing or a limit is broken."
+          one: "Writes about health but parents could not act on it."
+        accuracy:
+          three: "The conditional sentences are formed correctly and the announcement and message have few language errors."
+          two: "Mostly correct; one conditional is wrong."
+          one: "The conditionals and the language are mostly wrong."
+        coherence:
+          three: "The announcement opens with the main news and closes with what to do, and the message keeps the same facts."
+          two: "Mostly clear; the facts appear in a confusing order."
+          one: "The details are hard to find."
+        excellence: "Explains a check a listener can make, such as calling the health centre, to know the announcement is genuine."
       criteria:
         - name: Writes media messages
           outcome: p7-eng-04-e
@@ -329,6 +385,20 @@ topics:
       issues: [citizenship]
       objective: Writes a fair charter of rights and responsibilities and persuades others to care for animals.
       teacher_notes: Learners may agree the charter in groups but each writes their own.
+      grid:
+        relevance:
+          three: "The charter pairs each right with its responsibility, and the paragraph and speech answer the class's and the school's concerns."
+          two: "Most rights have responsibilities; the paragraph or the speech is thin."
+          one: "Lists rights only, with no responsibilities."
+        accuracy:
+          three: "Relative pronouns are used correctly in at least three sentences, and the rights and responsibilities are stated accurately."
+          two: "Mostly correct; a relative pronoun is wrong."
+          one: "The relative pronouns are mostly wrong."
+        coherence:
+          three: "The charter is set out clearly, and the speech presents it in a sensible order for an assembly."
+          two: "Mostly clear; the speech jumps between points."
+          one: "The charter and speech are hard to follow."
+        excellence: "Shows how the class will check that the charter is kept."
       criteria:
         - name: Matches rights and responsibilities
           outcome: p7-eng-05-a
@@ -395,6 +465,20 @@ topics:
       issues: [environment, health]
       objective: Writes persuasively to solve a local environmental problem.
       teacher_notes: Discuss the problem first. The poster message should be short and polite.
+      grid:
+        relevance:
+          three: "The effects, article and poster all aim to persuade the traders and the community to stop burning rubbish."
+          two: "Most parts persuade; the poster or the effects are weak."
+          one: "Describes rubbish but does not persuade anyone."
+        accuracy:
+          three: "The effects are true, the three conditionals are formed correctly and the article has few language errors."
+          two: "Mostly correct; one conditional or effect is wrong."
+          one: "The conditionals or the facts are mostly wrong."
+        coherence:
+          three: "The article opens with the problem, gives reasons and ends with a clear call, and the poster's message is short and clear."
+          two: "Mostly clear; the article lacks a clear ending."
+          one: "Points are listed with no order."
+        excellence: "Offers the traders a practical alternative, such as a collection point or compost pit."
       criteria:
         - name: Explains the effects
           outcome: p7-eng-06-a
@@ -462,6 +546,20 @@ topics:
       issues: [citizenship]
       objective: Uses language suited to a ceremony and its guests.
       teacher_notes: Be sensitive with learners who have had a recent bereavement; they may write about another ceremony.
+      grid:
+        relevance:
+          three: "The programme and speech fit the family's wedding and welcome guests from different cultures respectfully."
+          two: "Mostly fit; the programme lacks times or the speech ignores the guests' cultures."
+          one: "Writes about weddings in general, not for this family's day."
+        accuracy:
+          three: "The relative pronouns and the future perfect sentence are correct and the speech has few language errors."
+          two: "Mostly correct; the future perfect is wrong."
+          one: "The structures are mostly wrong."
+        coherence:
+          three: "The programme runs in time order and the speech greets, welcomes and closes in order; the comparison is clear."
+          two: "Mostly clear; the speech's order is muddled."
+          one: "The parts are hard to follow."
+        excellence: "Welcomes guests in a second language as well as English."
       criteria:
         - name: Describes the ceremony
           outcome: p7-eng-07-a
@@ -485,6 +583,7 @@ topics:
 projects:
   - code: p7-eng-project-1
     title: Our class radio magazine
+    driving_question: "How can children's voices about their rights and their environment be heard on our community's radio?"
     type: community
     problem: Many people in your community get news from the radio, but there is little news about children. Produce a ten-minute class radio magazine on children's rights and caring for the environment.
     background: A radio magazine has short items such as news, an interview, an advert and a discussion, each introduced by a presenter.
@@ -536,6 +635,7 @@ projects:
 
   - code: p7-eng-project-2
     title: A P7 leavers' newsletter
+    driving_question: "What should next year's P7 learn from our year, and how do we thank those who helped us?"
     type: research
     problem: Your class is leaving primary school this year. Produce a newsletter that records the year, gives advice to next year's P7 and thanks the people who helped you.
     background: A newsletter has articles, letters, interviews and notices written for a known group of readers.
