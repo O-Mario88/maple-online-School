@@ -1,0 +1,784 @@
+# S2 History and Political Education: the NCDC Lower Secondary Curriculum History and Political Education Syllabus
+# (2019, held as the June 2023 reissue), Senior Two (pp. 25–34), imported as the official syllabus of the Lower
+# Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's term, periods, theme (as its
+# strand), competency and learning outcomes with their kinds and printed pages; the suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration and project
+# is Maple's. The syllabus prints each kind in its own brackets; a (attitudes, grouped with values) is read as v (NR8).
+# Outcomes printed without a kind are tagged by their verb: know as k, understand as u and appreciate as v (2 b and e,
+# 3 g, 7 c, 8 a to c). World Wars and their Impact keeps the two sub-topics the syllabus names; Maple letters 3.2's
+# outcomes on from 3.1's (its a to e become f to j). The planner prints the year as 108 periods, but its topics, which
+# the headings repeat, add up to 106; Maple keeps each topic's periods (NR9). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: History and Political Education
+source: ncdc-lsc-hpe-2019
+
+topics:
+  - code: s2-hpe-01
+    name: The Colonial Administrative Systems in East Africa
+    term: 1
+    periods: 12
+    strand: Colonisation and Struggle for Independence
+    pages: "25–26"
+    competency: The learner understands the nature and impact of colonial administrative systems on the peoples of East Africa.
+    outcomes:
+      - {code: s2-hpe-01-a, kinds: [u], text: "Understand the colonial administration systems in Uganda."}
+      - {code: s2-hpe-01-b, kinds: [u], text: "Know the reasons why different types of colonial administration were used in East Africa."}
+      - {code: s2-hpe-01-c, kinds: [v, s, u], text: "Know the effects of indirect and direct rule used in East Africa."}
+      - {code: s2-hpe-01-d, kinds: [s, u], text: "Appreciate the contribution of the colonial administration systems used in East Africa."}
+    activities:
+      - Research the colonial administration systems used in East Africa.
+      - Discuss why the British used indirect rule in Uganda and the Germans direct rule in Tanganyika, and compare their features.
+      - Role-play indirect rule and relate today's local administration in Uganda to it.
+      - Start a History and Political Education club and a school history corner.
+    assessment:
+      - Talk with learners about why each system was chosen.
+      - Check the reports relating indirect rule to today's local administration.
+    skills: [critical-thinking, communication]
+    values: [justice, patriotism]
+    issues: [citizenship]
+    integration:
+      title: Who ruled our village?
+      situation: A sub-county chief says the way chiefs work today began in colonial times. The parish council asks your class to explain how East Africa was governed under colonial rule and what it left behind.
+      support: Notes on indirect rule in Uganda and direct rule in Tanganyika, an interview with a local leader and a chart of today's local administration.
+      tasks:
+        - Describe how the British governed Uganda.
+        - Explain why the British used indirect rule in Uganda while the Germans used direct rule in Tanganyika.
+        - Compare the features of the two systems in a table.
+        - Explain the effects of each system on the people.
+        - Weigh what the colonial systems contributed and what they cost.
+        - Relate today's local administration to the colonial system in a short report for the council.
+      output: A comparison table and a report for the parish council.
+      materials: Notebooks, chart paper and the notes.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s2-hpe-01-a, s2-hpe-01-b, s2-hpe-01-c, s2-hpe-01-d]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains how colonial administration worked and what it left behind.
+      teacher_notes: A short interview with a local council or sub-county leader makes the link to today concrete.
+      criteria:
+        - name: Describes administration in Uganda
+          outcome: s2-hpe-01-a
+          evidence: The report
+          further_practice: Not described.
+          developing: Named only.
+          demonstrating: How it worked described.
+        - name: Explains the choice of system
+          outcome: s2-hpe-01-b
+          evidence: The table
+          further_practice: No reason.
+          developing: For one system.
+          demonstrating: For both systems.
+        - name: Explains the effects
+          outcome: s2-hpe-01-c
+          evidence: The report
+          further_practice: None given.
+          developing: For one system.
+          demonstrating: For both systems.
+        - name: Weighs the contribution
+          outcome: s2-hpe-01-d
+          evidence: The report
+          further_practice: Not weighed.
+          developing: One side only.
+          demonstrating: Contribution and cost, linked to today.
+
+  - code: s2-hpe-02
+    name: The Colonial Economy in East Africa
+    term: 1
+    periods: 12
+    strand: Colonisation and Struggle for Independence
+    pages: "26–27"
+    competency: The learner understands the impact of the road network and the general colonial economy in East Africa.
+    outcomes:
+      - {code: s2-hpe-02-a, kinds: [u], text: "Understand the economic conditions before and after the introduction of a colonial economy."}
+      - {code: s2-hpe-02-b, kinds: [k], text: "Know the features of the colonial economy in East Africa."}
+      - {code: s2-hpe-02-c, kinds: [v, u], text: "Understand the reasons why the colonial administration encouraged both peasant and plantation farming."}
+      - {code: s2-hpe-02-d, kinds: [v, u], text: "Understand why industries were established in colonial East Africa."}
+      - {code: s2-hpe-02-e, kinds: [k], text: "Know the impact of the development of the transport system in colonial East Africa."}
+      - {code: s2-hpe-02-f, kinds: [k, u], text: "Understand the health and social problems faced during the colonial economy period."}
+      - {code: s2-hpe-02-g, kinds: [v, u], text: "Appreciate the impact of the colonial economy in East Africa."}
+    activities:
+      - Compare East Africa's economy before and after colonial rule and list the features of the colonial economy.
+      - Discuss why peasant and plantation farming were encouraged and why industries were set up.
+      - Trace the course of the Uganda Railway and the road network and discuss their impact.
+      - Debate the effects of the colonial economy and compile findings for the history club.
+    assessment:
+      - Talk with learners about the features of the colonial economy.
+      - Observe the debate for evidence and balance.
+    skills: [critical-thinking, communication]
+    values: [hard-work, justice]
+    issues: [socio-economic]
+    integration:
+      title: Why do we grow coffee and cotton?
+      situation: A farmers' group asks why so many farms in the area grow coffee or cotton for export rather than food, and why the railway and main roads run where they do. Prepare a short history for their meeting.
+      support: A map of the Uganda Railway and colonial roads, notes on cash crops, plantations, industries and colonial health services.
+      tasks:
+        - Compare how people earned a living before and after the colonial economy began.
+        - List the features of the colonial economy.
+        - Explain why the colonial government encouraged peasant cash-crop farming and plantations.
+        - Explain why industries such as ginneries and coffee factories were set up.
+        - Mark the railway and main roads on a map and explain their impact.
+        - Describe the health and social problems people faced, and the services built in response.
+        - Weigh the good and harmful effects of the colonial economy and write the history for the farmers.
+      output: A short illustrated history for the farmers' meeting.
+      materials: Maps, chart paper and the notes.
+      minutes: 100
+      evidence: [written_report, observations]
+      outcomes: [s2-hpe-02-a, s2-hpe-02-b, s2-hpe-02-c, s2-hpe-02-d, s2-hpe-02-e, s2-hpe-02-f, s2-hpe-02-g]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Explains how the colonial economy shaped farming and transport today.
+      teacher_notes: Use the crops and roads of the learners' own district as examples.
+      criteria:
+        - name: Compares before and after
+          outcome: s2-hpe-02-a
+          evidence: The history
+          further_practice: Not compared.
+          developing: One period only.
+          demonstrating: Both periods compared.
+        - name: States the features
+          outcome: s2-hpe-02-b
+          evidence: The history
+          further_practice: None given.
+          developing: Some features.
+          demonstrating: Main features.
+        - name: Explains peasant and plantation farming
+          outcome: s2-hpe-02-c
+          evidence: The history
+          further_practice: Not explained.
+          developing: One kind only.
+          demonstrating: Both, with reasons.
+        - name: Explains colonial industries
+          outcome: s2-hpe-02-d
+          evidence: The history
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Reasons explained.
+        - name: Explains the transport system's impact
+          outcome: s2-hpe-02-e
+          evidence: The map
+          further_practice: Routes missing.
+          developing: Routes without impact.
+          demonstrating: Routes and impact.
+        - name: Describes health and social problems
+          outcome: s2-hpe-02-f
+          evidence: The history
+          further_practice: None given.
+          developing: Problems only.
+          demonstrating: Problems and responses.
+        - name: Weighs the colonial economy
+          outcome: s2-hpe-02-g
+          evidence: The history
+          further_practice: Not weighed.
+          developing: One side only.
+          demonstrating: Good and harmful effects.
+
+  - code: s2-hpe-03
+    name: World Wars and their Impact in East Africa
+    term: 2
+    periods: 14
+    strand: Colonisation and Struggle for Independence
+    pages: "27–29"
+    competency: The learner understands the impact of the World Wars in East Africa.
+    subtopics:
+      - {code: s2-hpe-03-1, name: World War I}
+      - {code: s2-hpe-03-2, name: "World War II in East Africa, 1939–1945"}
+    outcomes:
+      - {code: s2-hpe-03-a, kinds: [k], subtopic: s2-hpe-03-1, text: "Know the meaning of World War I."}
+      - {code: s2-hpe-03-b, kinds: [u], subtopic: s2-hpe-03-1, text: "Understand the major countries or powers involved in World War I."}
+      - {code: s2-hpe-03-c, kinds: [v], subtopic: s2-hpe-03-1, text: "Know the reasons why the East African countries were involved in World War I."}
+      - {code: s2-hpe-03-d, kinds: [u], subtopic: s2-hpe-03-1, text: "Understand how the events of World War I influenced the future history of East Africa."}
+      - {code: s2-hpe-03-e, kinds: [v], subtopic: s2-hpe-03-1, text: "Appreciate the impact of World War I in East Africa."}
+      - {code: s2-hpe-03-f, kinds: [u], subtopic: s2-hpe-03-2, text: "Understand the background to the outbreak of World War II."}
+      - {code: s2-hpe-03-g, kinds: [u], subtopic: s2-hpe-03-2, text: "Understand the reasons for East Africa's involvement in World War II."}
+      - {code: s2-hpe-03-h, kinds: [u], subtopic: s2-hpe-03-2, text: "Know some of the East African personalities who were involved in World War II."}
+      - {code: s2-hpe-03-i, kinds: [u], subtopic: s2-hpe-03-2, text: "Appreciate the role of the East African states in World War II."}
+      - {code: s2-hpe-03-j, kinds: [v, k, u], subtopic: s2-hpe-03-2, text: "Appreciate the impact of World War II on the rise of independence in the East African states."}
+    activities:
+      - Research the meaning, causes and main powers of World War I and why East Africa was drawn in.
+      - Watch a documentary or read extracts on World War II and build a timeline of its key events.
+      - Interview elders about East Africans who served in the wars.
+      - Debate the effects of the wars on East Africa, including the rise of nationalism.
+    assessment:
+      - Check the timelines for accuracy.
+      - Listen in the debate as learners weigh the wars' effects.
+    skills: [critical-thinking, communication]
+    values: [patriotism, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Our soldiers' story
+      situation: An old soldiers' memorial in the town is being repaired, and the town council wants a plaque explaining why East Africans fought in two wars far from home and how those wars changed the region.
+      support: Notes and extracts on the two World Wars, a timeline frame, and an interview with an elder or a veteran's family if possible.
+      tasks:
+        - Explain what World War I was and name the main powers on each side.
+        - Explain why East Africa was drawn into World War I and what happened here.
+        - Explain how World War I changed East Africa's future, including its rulers.
+        - Explain how World War II broke out and why East Africa was involved.
+        - Name East Africans who took part in World War II and describe their roles.
+        - Explain how World War II helped the rise of independence movements.
+        - Weigh the effects of both wars on East Africa and write the plaque text.
+      output: A timeline of both wars and the plaque text.
+      materials: Chart paper, markers and the notes.
+      minutes: 120
+      evidence: [written_report, observations]
+      outcomes: [s2-hpe-03-a, s2-hpe-03-b, s2-hpe-03-c, s2-hpe-03-d, s2-hpe-03-e, s2-hpe-03-f, s2-hpe-03-g, s2-hpe-03-h, s2-hpe-03-i, s2-hpe-03-j]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains why East Africans fought in the World Wars and how the wars changed the region.
+      teacher_notes: The King's African Rifles and the porters of the Carrier Corps are good starting points.
+      criteria:
+        - name: Explains World War I
+          outcome: s2-hpe-03-a
+          evidence: The timeline
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Explained.
+        - name: Names the powers
+          outcome: s2-hpe-03-b
+          evidence: The timeline
+          further_practice: None named.
+          developing: Some named.
+          demonstrating: Main powers on each side.
+        - name: Explains East Africa's involvement in World War I
+          outcome: s2-hpe-03-c
+          evidence: The plaque text
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Several reasons.
+        - name: Links World War I to later history
+          outcome: s2-hpe-03-d
+          evidence: The plaque text
+          further_practice: No link.
+          developing: One change.
+          demonstrating: Changes explained.
+        - name: Weighs World War I's impact
+          outcome: s2-hpe-03-e
+          evidence: The plaque text
+          further_practice: Not weighed.
+          developing: Some effects.
+          demonstrating: Effects weighed.
+        - name: Explains the outbreak of World War II
+          outcome: s2-hpe-03-f
+          evidence: The timeline
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Causes explained.
+        - name: Explains East Africa's involvement in World War II
+          outcome: s2-hpe-03-g
+          evidence: The plaque text
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Several reasons.
+        - name: Names East African participants
+          outcome: s2-hpe-03-h
+          evidence: The plaque text
+          further_practice: None named.
+          developing: Named only.
+          demonstrating: Named with their roles.
+        - name: Explains East Africa's role
+          outcome: s2-hpe-03-i
+          evidence: The plaque text
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Fully explained.
+        - name: Links World War II to independence
+          outcome: s2-hpe-03-j
+          evidence: The plaque text
+          further_practice: No link.
+          developing: Link stated.
+          demonstrating: Link explained.
+
+  - code: s2-hpe-04
+    name: Struggle for Independence in East Africa
+    term: 2
+    periods: 14
+    strand: Colonisation and Struggle for Independence
+    pages: "29–30"
+    competency: The learner understands the causes and results of independence struggles in East Africa.
+    outcomes:
+      - {code: s2-hpe-04-a, kinds: [u], text: "Understand the reasons for the rise of nationalism in Kenya, Uganda and Tanzania."}
+      - {code: s2-hpe-04-b, kinds: [u], text: "Know the various approaches used by the people of East Africa to demand their independence from colonial rule."}
+      - {code: s2-hpe-04-c, kinds: [u, v], text: "Appreciate the steps taken in the struggle for the independence of the East African states."}
+      - {code: s2-hpe-04-d, kinds: [k, u], text: "Compare Uganda's struggle for independence with those of the other East African states."}
+    activities:
+      - Research the rise of nationalism in Uganda, Kenya and Tanzania.
+      - Research the approaches East Africans used to demand independence and role-play one step towards it.
+      - Discuss the part played by political parties and leaders in each country.
+      - Write about one country's struggle and compare it with Uganda's.
+    assessment:
+      - Talk with learners about the causes of nationalism.
+      - Check the comparisons of the struggles.
+    skills: [critical-thinking, communication]
+    values: [patriotism, national-unity]
+    issues: [citizenship]
+    integration:
+      title: Three roads to freedom
+      situation: For Independence Day, the school wants a display comparing how Uganda, Kenya and Tanzania won their independence. Some learners think all three won it the same way.
+      support: Notes on nationalism, political parties, the Mau Mau, TANU and Uganda's road to 1962, and a timeline frame.
+      tasks:
+        - Explain why nationalism rose in Kenya, Uganda and Tanzania.
+        - Describe the approaches used to demand independence, such as parties, petitions, strikes and armed struggle.
+        - Draw a timeline of the steps to independence in each country.
+        - Compare Uganda's struggle with Kenya's and Tanzania's.
+        - Write the Independence Day display text.
+      output: Three timelines and the display text.
+      materials: Chart paper, markers and the notes.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s2-hpe-04-a, s2-hpe-04-b, s2-hpe-04-c, s2-hpe-04-d]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Compares the independence struggles of the East African states.
+      teacher_notes: Encourage learners to weigh peaceful and armed approaches fairly.
+      criteria:
+        - name: Explains the rise of nationalism
+          outcome: s2-hpe-04-a
+          evidence: The display
+          further_practice: No reason.
+          developing: For one country.
+          demonstrating: For all three.
+        - name: Describes the approaches
+          outcome: s2-hpe-04-b
+          evidence: The display
+          further_practice: None given.
+          developing: One approach.
+          demonstrating: Several approaches.
+        - name: Traces the steps
+          outcome: s2-hpe-04-c
+          evidence: The timelines
+          further_practice: Steps missing.
+          developing: Some steps out of order.
+          demonstrating: Steps in order.
+        - name: Compares the struggles
+          outcome: s2-hpe-04-d
+          evidence: The display
+          further_practice: Not compared.
+          developing: One difference.
+          demonstrating: Similarities and differences.
+
+  - code: s2-hpe-05
+    name: Post-Independence Socio-Economic Challenges in East Africa
+    term: 2
+    periods: 14
+    strand: Colonisation and Struggle for Independence
+    pages: "30–31"
+    competency: The learner understands and evaluates the challenges faced by the East African states after independence.
+    outcomes:
+      - {code: s2-hpe-05-a, kinds: [k], text: "Know the various European states that handed over independence to African leaders."}
+      - {code: s2-hpe-05-b, kinds: [u], text: "Understand the social and economic challenges faced by the East African states after independence."}
+    activities:
+      - Find out from which European states each East African country gained independence, and how.
+      - Discuss debt, poverty, power struggles and other challenges after independence, and dramatise their effects.
+      - Propose solutions to the challenges and compile findings for the history club.
+    assessment:
+      - Observe the class debate on the challenges.
+      - Check the proposed solutions.
+    skills: [critical-thinking, communication]
+    values: [patriotism, social-responsibility]
+    issues: [socio-economic]
+    integration:
+      title: The promise of independence
+      situation: An elder says life was supposed to get much better after independence, but many problems remained. A youth forum asks your class to explain why, and what could still be done.
+      support: Notes on the hand-over of independence in East Africa and on post-independence debt, poverty, power struggles and unemployment.
+      tasks:
+        - Name the European states that handed over independence in East Africa and when.
+        - Explain the social and economic challenges each new state faced.
+        - Choose one challenge that still affects your community and explain its history.
+        - Propose ways the community and government could tackle it.
+      output: A short paper for the youth forum.
+      materials: Notebooks and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-hpe-05-a, s2-hpe-05-b]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Explains post-independence challenges and proposes solutions.
+      teacher_notes: Keep the discussion of power struggles factual and non-partisan.
+      criteria:
+        - name: Names the departing powers
+          outcome: s2-hpe-05-a
+          evidence: The paper
+          further_practice: None named.
+          developing: Some named.
+          demonstrating: All named with dates.
+        - name: Explains the challenges
+          outcome: s2-hpe-05-b
+          evidence: The paper
+          further_practice: None given.
+          developing: Listed only.
+          demonstrating: Explained, with workable solutions.
+
+  - code: s2-hpe-06
+    name: Civil Society and Non-Governmental Organisations in East Africa
+    term: 3
+    periods: 12
+    strand: Colonisation and Struggle for Independence
+    pages: "31–32"
+    competency: The learner understands civil society organisations (CSOs) and non-governmental organisations (NGOs), their roles and the challenges they face in promoting community welfare.
+    outcomes:
+      - {code: s2-hpe-06-a, kinds: [u], text: "Understand the origin of, and the background to, the formation of CSOs and NGOs in East Africa."}
+      - {code: s2-hpe-06-b, kinds: [k], text: "Know the difference between CSOs and NGOs."}
+      - {code: s2-hpe-06-c, kinds: [u, k], text: "Understand the role of CSOs and NGOs in East Africa."}
+      - {code: s2-hpe-06-d, kinds: [u], text: "Appreciate the challenges facing CSOs and NGOs in East Africa."}
+      - {code: s2-hpe-06-e, kinds: [v], text: "Appreciate the role of CSOs and NGOs in the development of the East African states."}
+    activities:
+      - Discuss why CSOs and NGOs were formed after independence.
+      - Compare CSOs, community-based organisations, NGOs and labour unions in a table with examples from Uganda.
+      - Host a speaker from a CSO and research organisations such as FIDA and World Vision.
+      - Simulate a CSO solving a community problem.
+    assessment:
+      - Check the comparison tables.
+      - Observe questions and contributions during the talk and simulation.
+    skills: [communication, cooperation]
+    values: [social-responsibility, justice]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Who helps when government cannot?
+      situation: A drought has left some families short of food, and several organisations are working in the area. The sub-county asks your class for a guide showing who does what, so families know where to turn.
+      support: Leaflets or websites of CSOs and NGOs working in Uganda, notes on their history and an interview with a local organisation if possible.
+      tasks:
+        - Explain why CSOs and NGOs were formed in East Africa.
+        - Explain how CSOs and NGOs differ, with examples.
+        - Describe the roles of three organisations working in Uganda.
+        - Explain the challenges these organisations face.
+        - Weigh what CSOs and NGOs contribute to development and write the guide.
+      output: A guide to the organisations that help families in the area.
+      materials: Paper, markers and the leaflets.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-hpe-06-a, s2-hpe-06-b, s2-hpe-06-c, s2-hpe-06-d, s2-hpe-06-e]
+      skills: [communication, cooperation]
+      issues: [citizenship, socio-economic]
+      objective: Explains the roles and challenges of CSOs and NGOs.
+      teacher_notes: Choose organisations that actually work in the learners' district.
+      criteria:
+        - name: Explains their origin
+          outcome: s2-hpe-06-a
+          evidence: The guide
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Background explained.
+        - name: Distinguishes CSOs and NGOs
+          outcome: s2-hpe-06-b
+          evidence: The guide
+          further_practice: Not distinguished.
+          developing: Without examples.
+          demonstrating: With examples.
+        - name: Describes their roles
+          outcome: s2-hpe-06-c
+          evidence: The guide
+          further_practice: None described.
+          developing: One organisation.
+          demonstrating: Three organisations.
+        - name: Explains their challenges
+          outcome: s2-hpe-06-d
+          evidence: The guide
+          further_practice: None given.
+          developing: Some challenges.
+          demonstrating: Challenges explained.
+        - name: Weighs their contribution
+          outcome: s2-hpe-06-e
+          evidence: The guide
+          further_practice: Not weighed.
+          developing: Stated.
+          demonstrating: Weighed with examples.
+
+  - code: s2-hpe-07
+    name: Changing Land Tenure Systems in East Africa
+    term: 3
+    periods: 10
+    strand: Colonisation and Struggle for Independence
+    pages: "32–33"
+    competency: The learner understands and evaluates issues of land ownership and management in Uganda.
+    outcomes:
+      - {code: s2-hpe-07-a, kinds: [v, k], text: "Know the various types of land ownership in Uganda."}
+      - {code: s2-hpe-07-b, kinds: [v, u], text: "Understand how land was traditionally owned in Uganda, Kenya and Tanzania."}
+      - {code: s2-hpe-07-c, kinds: [k], text: "Know the main land reforms carried out in Uganda since independence."}
+      - {code: s2-hpe-07-d, kinds: [u], text: "Understand the historical development of land ownership in Uganda."}
+      - {code: s2-hpe-07-e, kinds: [u], text: "Appreciate the value of land as a cornerstone of development in Uganda."}
+    activities:
+      - Record the types of land ownership, such as mailo, freehold, leasehold and customary tenure.
+      - Survey the community on how land was traditionally owned and compare it with today.
+      - Discuss the land reforms since independence and draw a timeline of changes in land ownership since 1900.
+      - Discuss how land is acquired and used, and why it is fragmented.
+    assessment:
+      - Check the survey reports and timelines.
+      - Talk with learners about the value of land for development.
+    skills: [critical-thinking, communication]
+    values: [justice, social-harmony]
+    issues: [socio-economic, environment]
+    integration:
+      title: A family land dispute
+      situation: Two brothers in your community are quarrelling over their late father's land; one holds a customary claim, the other wants a title. The local council chairperson asks your class for a plain guide to land ownership in Uganda.
+      support: Notes on mailo, freehold, leasehold and customary tenure, on the 1900 Buganda Agreement and on land laws since independence, and a community survey.
+      tasks:
+        - Explain the types of land ownership in Uganda.
+        - Describe how land was traditionally owned in Uganda, Kenya and Tanzania.
+        - Draw a timeline of how land ownership in Uganda has changed since 1900.
+        - Explain the main land reforms since independence.
+        - Advise the brothers on how land can be shared and used fairly for development.
+      output: A land guide with the timeline and the advice.
+      materials: Notebooks, chart paper and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-hpe-07-a, s2-hpe-07-b, s2-hpe-07-c, s2-hpe-07-d, s2-hpe-07-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, environment]
+      objective: Explains land ownership in Uganda and advises on a fair use of land.
+      teacher_notes: Land is sensitive; use a made-up family rather than a real case.
+      criteria:
+        - name: Explains the types of ownership
+          outcome: s2-hpe-07-a
+          evidence: The guide
+          further_practice: None explained.
+          developing: Some types.
+          demonstrating: All main types.
+        - name: Describes traditional ownership
+          outcome: s2-hpe-07-b
+          evidence: The guide
+          further_practice: Not described.
+          developing: One country.
+          demonstrating: Three countries compared.
+        - name: Explains land reforms
+          outcome: s2-hpe-07-c
+          evidence: The guide
+          further_practice: None named.
+          developing: Named only.
+          demonstrating: Explained.
+        - name: Traces the history of ownership
+          outcome: s2-hpe-07-d
+          evidence: The timeline
+          further_practice: Few events.
+          developing: Some out of order.
+          demonstrating: Changes in order.
+        - name: Values land for development
+          outcome: s2-hpe-07-e
+          evidence: The advice
+          further_practice: Not shown.
+          developing: Stated.
+          demonstrating: Fair and productive use advised.
+
+  - code: s2-hpe-08
+    name: Key Personalities in the History of East Africa before Independence
+    term: 3
+    periods: 18
+    strand: Colonisation and Struggle for Independence
+    pages: "33–34"
+    competency: The learner understands and appreciates the nationalists who struggled for the independence of the East African states.
+    outcomes:
+      - {code: s2-hpe-08-a, kinds: [k], text: "Know the background and the East African problems caused by colonialists."}
+      - {code: s2-hpe-08-b, kinds: [u], text: "Understand the key personalities who struggled for the independence of the East African states."}
+      - {code: s2-hpe-08-c, kinds: [v], text: "Appreciate the impact of East African personalities in the struggle for independence."}
+    activities:
+      - Research why some East Africans chose to struggle for independence.
+      - Discuss the careers and achievements of personalities such as Kabaka Mutesa I, Omukama Kabalega, Semei Kakungulu, Ignatius Musaazi, Chief Mkwawa, Julius Nyerere, Tom Mboya and Jomo Kenyatta.
+      - Dramatise the challenges these leaders faced.
+      - Research other personalities of the struggle and record them in reflective journals.
+    assessment:
+      - Check the profiles for accuracy.
+      - Observe the role plays.
+    skills: [communication, critical-thinking]
+    values: [patriotism, integrity]
+    issues: [citizenship]
+    integration:
+      title: A hall of fame
+      situation: Your school is naming its houses after East Africans who struggled for independence, and the board wants a short case for each name.
+      support: Notes and biographies of nationalists in Uganda, Kenya and Tanzania.
+      tasks:
+        - Explain the problems colonial rule caused that led people to struggle for independence.
+        - Write profiles of three personalities, one from each country.
+        - Explain what each did and what it cost them.
+        - Weigh each personality's impact and propose the house names with your case.
+      output: Three profiles and a proposal to the board.
+      materials: Paper and the biographies.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-hpe-08-a, s2-hpe-08-b, s2-hpe-08-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains and weighs the contribution of East African nationalists.
+      teacher_notes: Encourage balance; every personality had strengths and failings.
+      criteria:
+        - name: Explains the colonial problems
+          outcome: s2-hpe-08-a
+          evidence: The proposal
+          further_practice: None given.
+          developing: Some problems.
+          demonstrating: Problems linked to the struggle.
+        - name: Profiles the personalities
+          outcome: s2-hpe-08-b
+          evidence: The profiles
+          further_practice: One profile.
+          developing: Profiles without their work.
+          demonstrating: Three full profiles.
+        - name: Weighs their impact
+          outcome: s2-hpe-08-c
+          evidence: The proposal
+          further_practice: Not weighed.
+          developing: Praise only.
+          demonstrating: Impact weighed with evidence.
+
+projects:
+  - code: s2-hpe-project-1
+    title: The school history corner
+    type: research
+    problem: The school has no place where learners can see how East Africa was ruled and how it won its independence. Research and build a history corner on the road to independence.
+    background: Colonial rule, the rise of nationalism and the work of East African leaders led to independence in the early 1960s.
+    delivers: A history corner display, a visitors' guide and a reflection.
+    materials: Chart paper, markers, photographs, newspaper cuttings and donated objects if available.
+    weeks: 6
+    objectives:
+      - Research colonial rule and the road to independence in East Africa.
+      - Interview elders who remember independence.
+      - Build the display with timelines and profiles.
+      - Open the corner to the school with a guided tour.
+    safety: Handle donated objects with care and return them as agreed.
+    reflection: What did building the corner teach you about how independence was won?
+    topics: [s2-hpe-01, s2-hpe-04, s2-hpe-08]
+    outcomes: [s2-hpe-01-a, s2-hpe-01-c, s2-hpe-04-a, s2-hpe-04-b, s2-hpe-04-c, s2-hpe-04-d, s2-hpe-08-b, s2-hpe-08-c]
+    skills: [communication, cooperation, creativity]
+    issues: [citizenship]
+    objective: Builds a history corner that explains how East Africa won its independence.
+    teacher_notes: Run it through the History and Political Education club the syllabus recommends.
+    milestones:
+      - {title: "Research", description: "Research the topics and interview elders.", evidence: research_notes}
+      - {title: "Design", description: "Plan the display and the guide.", evidence: design_description}
+      - {title: "Build", description: "Build the display and record progress.", evidence: progress_report}
+      - {title: "Open", description: "Open the corner with a guided tour.", evidence: presentation_notes}
+    criteria:
+      - name: Explains colonial administration
+        outcome: s2-hpe-01-a
+        evidence: The display
+        further_practice: Not explained.
+        developing: Named only.
+        demonstrating: How it worked shown.
+      - name: Shows its effects
+        outcome: s2-hpe-01-c
+        evidence: The display
+        further_practice: Not shown.
+        developing: Some effects.
+        demonstrating: Effects of both systems.
+      - name: Explains nationalism
+        outcome: s2-hpe-04-a
+        evidence: The guide
+        further_practice: Not explained.
+        developing: One reason.
+        demonstrating: Several reasons.
+      - name: Shows the approaches
+        outcome: s2-hpe-04-b
+        evidence: The display
+        further_practice: None shown.
+        developing: One approach.
+        demonstrating: Several approaches.
+      - name: Traces the steps to independence
+        outcome: s2-hpe-04-c
+        evidence: The timelines
+        further_practice: Steps missing.
+        developing: Some out of order.
+        demonstrating: Steps in order.
+      - name: Compares the struggles
+        outcome: s2-hpe-04-d
+        evidence: The guide
+        further_practice: Not compared.
+        developing: One difference.
+        demonstrating: Similarities and differences.
+      - name: Profiles the leaders
+        outcome: s2-hpe-08-b
+        evidence: The display
+        further_practice: Few profiles.
+        developing: Without their work.
+        demonstrating: Full profiles.
+      - name: Weighs the leaders' impact
+        outcome: s2-hpe-08-c
+        evidence: The guided tour
+        further_practice: Not weighed.
+        developing: Praise only.
+        demonstrating: Weighed with evidence.
+      - name: Reflects on the corner
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s2-hpe-project-2
+    title: Know your land rights
+    type: community
+    problem: Land disputes are common in the community and many families do not know how land can be owned or where to get help. Run a land rights awareness campaign with a local organisation.
+    background: Land ownership in Uganda has changed since 1900, and CSOs and NGOs help families with land and other rights.
+    delivers: Leaflets, a community talk and a reflection.
+    materials: Paper, markers, the notes on land tenure and contacts of local organisations.
+    weeks: 5
+    objectives:
+      - Survey how families in the area hold their land.
+      - Research the types of ownership and the reforms since independence.
+      - Partner with a local CSO or NGO.
+      - Hold a community talk and hand out leaflets.
+    safety: Survey in pairs with permission, and keep families' answers private.
+    reflection: What did the campaign teach you about land and about working with an organisation?
+    topics: [s2-hpe-05, s2-hpe-06, s2-hpe-07]
+    outcomes: [s2-hpe-05-b, s2-hpe-06-c, s2-hpe-06-e, s2-hpe-07-a, s2-hpe-07-b, s2-hpe-07-c, s2-hpe-07-d, s2-hpe-07-e]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [socio-economic, citizenship]
+    objective: Raises awareness of land rights with a local organisation.
+    teacher_notes: Avoid taking sides in real disputes; refer families to the organisation.
+    milestones:
+      - {title: "Survey", description: "Survey how land is held in the area.", evidence: observation_records}
+      - {title: "Research", description: "Research ownership, reforms and the partner organisation.", evidence: research_notes}
+      - {title: "Prepare", description: "Prepare the leaflets and the talk.", evidence: design_description}
+      - {title: "Present", description: "Hold the community talk.", evidence: presentation_notes}
+    criteria:
+      - name: Links land to post-independence challenges
+        outcome: s2-hpe-05-b
+        evidence: The talk
+        further_practice: No link.
+        developing: Link stated.
+        demonstrating: Link explained.
+      - name: Explains the partner's role
+        outcome: s2-hpe-06-c
+        evidence: The leaflet
+        further_practice: Not explained.
+        developing: Named only.
+        demonstrating: Role explained.
+      - name: Values the partner's contribution
+        outcome: s2-hpe-06-e
+        evidence: The reflection
+        further_practice: Not shown.
+        developing: Stated.
+        demonstrating: Weighed with examples.
+      - name: Explains the types of ownership
+        outcome: s2-hpe-07-a
+        evidence: The leaflet
+        further_practice: None explained.
+        developing: Some types.
+        demonstrating: All main types.
+      - name: Explains traditional ownership
+        outcome: s2-hpe-07-b
+        evidence: The survey
+        further_practice: Not explained.
+        developing: In part.
+        demonstrating: Compared with today.
+      - name: Explains the reforms
+        outcome: s2-hpe-07-c
+        evidence: The leaflet
+        further_practice: None named.
+        developing: Named only.
+        demonstrating: Explained.
+      - name: Traces the history of ownership
+        outcome: s2-hpe-07-d
+        evidence: The talk
+        further_practice: Not traced.
+        developing: In part.
+        demonstrating: Traced since 1900.
+      - name: Values land for development
+        outcome: s2-hpe-07-e
+        evidence: The talk
+        further_practice: Not shown.
+        developing: Stated.
+        demonstrating: Explained with local examples.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

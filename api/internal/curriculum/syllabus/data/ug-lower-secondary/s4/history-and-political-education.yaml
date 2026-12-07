@@ -1,0 +1,851 @@
+# S4 History and Political Education: the NCDC Lower Secondary Curriculum History and Political Education Syllabus
+# (2019, held as the June 2023 reissue), Senior Four (pp. 43–54), imported as the official syllabus of the Lower
+# Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's term, periods, theme (as its
+# strand), competency and learning outcomes with their kinds and printed pages; the suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration and project
+# is Maple's. The syllabus prints each kind in its own brackets, and a (attitudes, grouped with values) is read as v
+# (NR8). Outcomes printed without a kind are tagged by their verb: know as k, understand as u and appreciate as v
+# (1 b, c, e and f, 2 a, h, i, l and s, 4 b and e, 5 h and l, 6 h and i, 7 a and b). Pan-Africanism, the Liberation of
+# South Africa and Peace and Conflict Resolution keep the sub-topics the syllabus names, and Maple letters each
+# topic's outcomes on through them. Pan-Africanism's 2.4 IGAD falls in Term 2; the topic is placed in Term 1, where it
+# begins. 2.1 prints one outcome-like line among its activities, which Maple keeps as an activity. Pan-Africanism has
+# 19 outcomes; its Activity of Integration assesses 12 and the class's first project the rest. The planner prints the
+# year as 114 periods, but its topics, which the headings repeat, add up to 116; Maple keeps each topic's periods
+# (NR9). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: History and Political Education
+source: ncdc-lsc-hpe-2019
+
+topics:
+  - code: s4-hpe-01
+    name: Lessons from World Economic Transformations
+    term: 1
+    periods: 18
+    strand: Interactions with the World
+    pages: "43–44"
+    competency: The learner understands the economic transformations of selected countries from the Cold War period to the present.
+    outcomes:
+      - {code: s4-hpe-01-a, kinds: [u], text: "Understand the background to the growth of capitalism and socialism."}
+      - {code: s4-hpe-01-b, kinds: [k], text: "Know some of the world states that have used these ideologies to excel."}
+      - {code: s4-hpe-01-c, kinds: [v], text: "Appreciate Singapore's journey of economic transformation from the third world to the first."}
+      - {code: s4-hpe-01-d, kinds: [k, s], text: "Understand the history of the economic development of Japan, Singapore and Korea."}
+      - {code: s4-hpe-01-e, kinds: [u], text: "Understand the history of the economic development of South Korea."}
+      - {code: s4-hpe-01-f, kinds: [v], text: "Appreciate the contribution of South Korea, Japan and Singapore."}
+    activities:
+      - Compare the features of capitalism and socialism and the Cold War's place in world politics.
+      - Locate Singapore, Japan and South Korea and research how each grew its economy.
+      - Compare the strategies of Singapore and South Korea in a table and discuss lessons for Uganda.
+      - Write advice to government on what Uganda can learn from these countries.
+    assessment:
+      - Talk with learners about capitalism, socialism and the Cold War.
+      - Read the advice to government for evidence and realism.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work, patriotism]
+    issues: [socio-economic]
+    integration:
+      title: Can Uganda grow like the Asian tigers?
+      situation: A youth economic forum is debating whether Uganda could transform its economy within a generation as Singapore and South Korea did. Your class is asked for a briefing with evidence.
+      support: Notes on capitalism and socialism, short economic histories of Japan, Singapore and South Korea, and simple figures on their income per person in 1960 and today.
+      tasks:
+        - Explain how capitalism and socialism grew and how they differ.
+        - Name states that used each ideology to develop.
+        - Trace Singapore's journey from poverty to wealth and the strategies it used.
+        - Explain how Japan and South Korea developed, using the figures to compare their growth.
+        - Explain what made South Korea's growth possible.
+        - Weigh what these countries have contributed to the world and the lessons for Uganda, and write the briefing.
+      output: A briefing for the youth forum with a comparison table.
+      materials: Notebooks, a world map and the notes and figures.
+      minutes: 100
+      evidence: [written_report, data_calculations, recommended_solution]
+      outcomes: [s4-hpe-01-a, s4-hpe-01-b, s4-hpe-01-c, s4-hpe-01-d, s4-hpe-01-e, s4-hpe-01-f]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Draws lessons for Uganda from the Asian economic transformations.
+      teacher_notes: Give learners simple, reliable figures, such as those published by the World Bank.
+      criteria:
+        - name: Explains the two ideologies
+          outcome: s4-hpe-01-a
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: One ideology.
+          demonstrating: Both, with their growth.
+        - name: Names states that followed them
+          outcome: s4-hpe-01-b
+          evidence: The briefing
+          further_practice: None named.
+          developing: For one ideology.
+          demonstrating: For both.
+        - name: Traces Singapore's transformation
+          outcome: s4-hpe-01-c
+          evidence: The briefing
+          further_practice: Not traced.
+          developing: Stages only.
+          demonstrating: Stages and strategies.
+        - name: Compares Japan, Singapore and Korea
+          outcome: s4-hpe-01-d
+          evidence: The comparison table
+          further_practice: Not compared.
+          developing: Without figures.
+          demonstrating: With figures correctly used.
+        - name: Explains South Korea's growth
+          outcome: s4-hpe-01-e
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: One factor.
+          demonstrating: Several factors.
+        - name: Draws lessons for Uganda
+          outcome: s4-hpe-01-f
+          evidence: The briefing
+          further_practice: None drawn.
+          developing: General lessons.
+          demonstrating: Specific, realistic lessons.
+
+  - code: s4-hpe-02
+    name: Evolution of Pan-Africanism
+    term: 1
+    periods: 21
+    strand: Interactions with the World
+    pages: "44–48"
+    competency: The learner understands the composition and the influence of Pan-Africanism in African politics.
+    subtopics:
+      - {code: s4-hpe-02-1, name: The East African Community (EAC)}
+      - {code: s4-hpe-02-2, name: The Economic Community of West African States (ECOWAS)}
+      - {code: s4-hpe-02-3, name: The Role of the African Union in International Relations}
+      - {code: s4-hpe-02-4, name: Inter-Governmental Authority on Development (IGAD)}
+    outcomes:
+      - {code: s4-hpe-02-a, kinds: [k], subtopic: s4-hpe-02-1, text: "Know the meaning and the objectives of Pan-Africanism."}
+      - {code: s4-hpe-02-b, kinds: [k], subtopic: s4-hpe-02-1, text: "Know the composition of the Pan-African states."}
+      - {code: s4-hpe-02-c, kinds: [u], subtopic: s4-hpe-02-1, text: "Understand the background, structure and objectives of the EAC."}
+      - {code: s4-hpe-02-d, kinds: [v, k, u], subtopic: s4-hpe-02-1, text: "Appreciate the achievements of the EAC in the Eastern African states."}
+      - {code: s4-hpe-02-e, kinds: [k, v], subtopic: s4-hpe-02-1, text: "Understand the impact and the influence of the East African Legislative Assembly (EALA) in the Eastern African states."}
+      - {code: s4-hpe-02-f, kinds: [k], subtopic: s4-hpe-02-2, text: "Know the origin and membership of ECOWAS."}
+      - {code: s4-hpe-02-g, kinds: [u], subtopic: s4-hpe-02-2, text: "Understand the aims and objectives of ECOWAS."}
+      - {code: s4-hpe-02-h, kinds: [u], subtopic: s4-hpe-02-2, text: "Understand the successes of ECOWAS since 1993."}
+      - {code: s4-hpe-02-i, kinds: [k], subtopic: s4-hpe-02-2, text: "Know the failures of ECOWAS in West Africa."}
+      - {code: s4-hpe-02-j, kinds: [v, k, s], subtopic: s4-hpe-02-2, text: "Understand the factors that led to the establishment of ECOWAS."}
+      - {code: s4-hpe-02-k, kinds: [v], subtopic: s4-hpe-02-2, text: "Appreciate the future trends of ECOWAS."}
+      - {code: s4-hpe-02-l, kinds: [u], subtopic: s4-hpe-02-3, text: "Understand how the African Union (AU) is fulfilling the aims of Pan-Africanism in Africa."}
+      - {code: s4-hpe-02-m, kinds: [k], subtopic: s4-hpe-02-3, text: "Know the origins, composition and aims of the Organisation of African Unity (OAU) and the AU."}
+      - {code: s4-hpe-02-n, kinds: [s, u], subtopic: s4-hpe-02-3, text: "Suggest solutions to the challenges facing the AU."}
+      - {code: s4-hpe-02-o, kinds: [v], subtopic: s4-hpe-02-3, text: "Evaluate the impact of the AU in post-independence Africa."}
+      - {code: s4-hpe-02-p, kinds: [k], subtopic: s4-hpe-02-4, text: "Know the origin and state membership of IGAD."}
+      - {code: s4-hpe-02-q, kinds: [u], subtopic: s4-hpe-02-4, text: "Understand IGAD's institutional development."}
+      - {code: s4-hpe-02-r, kinds: [v, u], subtopic: s4-hpe-02-4, text: "Analyse the key achievements of IGAD since its inception."}
+      - {code: s4-hpe-02-s, kinds: [v], subtopic: s4-hpe-02-4, text: "Appreciate the contributions made by IGAD in sub-Saharan Africa."}
+    activities:
+      - Research the meaning and objectives of Pan-Africanism.
+      - Research the formation, members, aims and structure of the EAC and the EALA, locate its members on a map and discuss why the first EAC collapsed in 1977.
+      - Read the aims of ECOWAS and evaluate its achievements and failures.
+      - Research the OAU and AU and role-play the AU handling a crisis.
+      - Compare IGAD's structure and achievements with those of ECOWAS and the EAC.
+    assessment:
+      - Check reports on the regional organisations.
+      - Observe the role plays and problem-solving discussions.
+    skills: [critical-thinking, communication]
+    values: [national-unity, social-harmony]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: One Africa?
+      situation: Traders at the Malaba border complain about delays, while a youth group asks whether East Africans should have one passport and one currency. A regional radio debate wants a briefing on how far African unity has come.
+      support: Notes and articles on Pan-Africanism, the EAC and EALA, ECOWAS, the OAU and AU, and IGAD, and a map of Africa.
+      tasks:
+        - Explain what Pan-Africanism is, its objectives and the states it brought together.
+        - Explain how the EAC was formed, its structure and objectives, and mark its members on a map.
+        - Weigh the EAC's achievements and the influence of the EALA, including on the Malaba traders.
+        - Explain how and why ECOWAS was formed, who its members are and what it aims to do.
+        - Explain the origins, members and aims of the OAU and AU and how the AU pursues Pan-Africanism.
+        - Explain how IGAD began, who its members are and how it has developed.
+        - Write the briefing, including your view on one passport and one currency.
+      output: A briefing with a map of the regional organisations.
+      materials: A map of Africa, chart paper and the notes.
+      minutes: 120
+      evidence: [written_report, observations, recommended_solution]
+      outcomes: [s4-hpe-02-a, s4-hpe-02-b, s4-hpe-02-c, s4-hpe-02-d, s4-hpe-02-e, s4-hpe-02-f, s4-hpe-02-g, s4-hpe-02-j, s4-hpe-02-l, s4-hpe-02-m, s4-hpe-02-p, s4-hpe-02-q]
+      skills: [critical-thinking, communication]
+      issues: [citizenship, socio-economic]
+      objective: Explains how far Pan-Africanism has brought African states together.
+      teacher_notes: The class's first project assesses the remaining ECOWAS, AU and IGAD outcomes through a model summit.
+      criteria:
+        - name: Explains Pan-Africanism
+          outcome: s4-hpe-02-a
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Meaning only.
+          demonstrating: Meaning and objectives.
+        - name: Names the Pan-African states
+          outcome: s4-hpe-02-b
+          evidence: The map
+          further_practice: Few named.
+          developing: Some named.
+          demonstrating: Composition explained.
+        - name: Explains the EAC
+          outcome: s4-hpe-02-c
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Members only.
+          demonstrating: Background, structure and objectives.
+        - name: Weighs the EAC's achievements
+          outcome: s4-hpe-02-d
+          evidence: The briefing
+          further_practice: Not weighed.
+          developing: Listed.
+          demonstrating: Weighed with examples.
+        - name: Explains the EALA's influence
+          outcome: s4-hpe-02-e
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Impact explained.
+        - name: States ECOWAS's origin and members
+          outcome: s4-hpe-02-f
+          evidence: The map
+          further_practice: Not stated.
+          developing: Origin or members only.
+          demonstrating: Both correct.
+        - name: Explains ECOWAS's aims
+          outcome: s4-hpe-02-g
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Some aims.
+          demonstrating: Main aims explained.
+        - name: Explains why ECOWAS was formed
+          outcome: s4-hpe-02-j
+          evidence: The briefing
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Several reasons.
+        - name: Explains the AU's pursuit of unity
+          outcome: s4-hpe-02-l
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Stated.
+          demonstrating: Explained with examples.
+        - name: Explains the OAU and AU
+          outcome: s4-hpe-02-m
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Origins, members and aims.
+        - name: States IGAD's origin and members
+          outcome: s4-hpe-02-p
+          evidence: The map
+          further_practice: Not stated.
+          developing: In part.
+          demonstrating: Both correct.
+        - name: Explains IGAD's development
+          outcome: s4-hpe-02-q
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Clearly explained.
+
+  - code: s4-hpe-03
+    name: Neo-Colonialism in East Africa
+    term: 2
+    periods: 15
+    strand: Interactions with the World
+    pages: "48–49"
+    competency: The learner understands the influence of neo-colonialism in East Africa.
+    outcomes:
+      - {code: s4-hpe-03-a, kinds: [u], text: "Understand the concept of neo-colonialism."}
+      - {code: s4-hpe-03-b, kinds: [k], text: "Understand the various manifestations of neo-colonialism in East Africa."}
+      - {code: s4-hpe-03-c, kinds: [s, u], text: "Appreciate the impact of neo-colonialism on post-independence East Africa."}
+    activities:
+      - Define neo-colonialism and distinguish it from membership of the Commonwealth.
+      - Investigate how neo-colonialism shows itself in East Africa through political, economic, social and military means.
+      - Debate its effects and propose how East African states can reduce it.
+    assessment:
+      - Talk with learners about the meaning of neo-colonialism.
+      - Read the proposals for evidence and realism.
+    skills: [critical-thinking, communication]
+    values: [patriotism, integrity]
+    issues: [socio-economic, citizenship]
+    integration:
+      title: Independent in name only?
+      situation: A newspaper columnist argues that East African states are still controlled by foreign powers through loans, trade and aid. The school debating club asks your class for a balanced briefing.
+      support: Notes on neo-colonialism and news articles on loans, foreign companies, aid conditions and foreign media in East Africa.
+      tasks:
+        - Explain what neo-colonialism means and how it differs from colonialism.
+        - Describe ways it shows itself in East Africa, with an example of each.
+        - Weigh its impact on East Africa since independence and propose ways to reduce it.
+      output: A debate briefing.
+      materials: Notebooks and the articles.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-hpe-03-a, s4-hpe-03-b, s4-hpe-03-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, citizenship]
+      objective: Weighs the influence of neo-colonialism in East Africa.
+      teacher_notes: Encourage learners to tell partnership from control using evidence.
+      criteria:
+        - name: Explains neo-colonialism
+          outcome: s4-hpe-03-a
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Without comparison.
+          demonstrating: Compared with colonialism.
+        - name: Describes its forms
+          outcome: s4-hpe-03-b
+          evidence: The briefing
+          further_practice: None described.
+          developing: Without examples.
+          demonstrating: Several forms with examples.
+        - name: Weighs its impact
+          outcome: s4-hpe-03-c
+          evidence: The briefing
+          further_practice: Not weighed.
+          developing: One side only.
+          demonstrating: Weighed, with workable proposals.
+
+  - code: s4-hpe-04
+    name: Globalisation
+    term: 2
+    periods: 14
+    strand: Interactions with the World
+    pages: "49–50"
+    competency: The learner understands the role of globalisation in the development of East Africa.
+    outcomes:
+      - {code: s4-hpe-04-a, kinds: [u], text: "Understand the key terms related to globalisation."}
+      - {code: s4-hpe-04-b, kinds: [u], text: "Understand the concept of foreign aid."}
+      - {code: s4-hpe-04-c, kinds: [s], text: "Analyse Uganda's imports and exports."}
+      - {code: s4-hpe-04-d, kinds: [k, s], text: "Know the advantages and the disadvantages of globalisation in Uganda."}
+      - {code: s4-hpe-04-e, kinds: [v], text: "Appreciate the impact of globalisation on Uganda."}
+    activities:
+      - Build a list of key terms such as globalisation, dependency and interdependence.
+      - Debate the benefits of foreign aid.
+      - List items at home and school that come from outside East Africa, and analyse a summary of Uganda's imports and exports.
+      - Write about the advantages, disadvantages and future of globalisation for Uganda.
+    assessment:
+      - Check answers to questions on the trade statistics.
+      - Read the written pieces on globalisation.
+    skills: [critical-thinking, mathematics-ict]
+    values: [patriotism, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Where do our things come from?
+      situation: The school canteen sells imported biscuits and juice while local farmers struggle to sell fruit. The school's business club asks whether the canteen should buy more local products.
+      support: A summary table of Uganda's main imports and exports with their values, labels from canteen products and notes on aid and globalisation.
+      tasks:
+        - Explain globalisation, dependency and interdependence.
+        - Explain what foreign aid is and how it affects Uganda.
+        - Analyse the import and export table, calculating the trade balance and the largest items.
+        - Explain the advantages and disadvantages of globalisation for Uganda, using the canteen as an example.
+        - Weigh globalisation's impact and advise the business club.
+      output: A short report to the business club with the trade calculations.
+      materials: Calculators, the trade table and product labels.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-hpe-04-a, s4-hpe-04-b, s4-hpe-04-c, s4-hpe-04-d, s4-hpe-04-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses trade data to weigh the effects of globalisation on Uganda.
+      teacher_notes: Recent trade figures are published by the Uganda Bureau of Statistics and the Bank of Uganda.
+      criteria:
+        - name: Explains the key terms
+          outcome: s4-hpe-04-a
+          evidence: The report
+          further_practice: Not explained.
+          developing: One or two terms.
+          demonstrating: All three terms.
+        - name: Explains foreign aid
+          outcome: s4-hpe-04-b
+          evidence: The report
+          further_practice: Not explained.
+          developing: Meaning only.
+          demonstrating: Meaning and effects.
+        - name: Analyses imports and exports
+          outcome: s4-hpe-04-c
+          evidence: The calculations
+          further_practice: Not analysed.
+          developing: Some calculations wrong.
+          demonstrating: Balance and main items correct.
+        - name: Explains advantages and disadvantages
+          outcome: s4-hpe-04-d
+          evidence: The report
+          further_practice: None given.
+          developing: One side only.
+          demonstrating: Both, with examples.
+        - name: Weighs globalisation's impact
+          outcome: s4-hpe-04-e
+          evidence: The advice
+          further_practice: Not weighed.
+          developing: Stated.
+          demonstrating: Weighed, with clear advice.
+
+  - code: s4-hpe-05
+    name: The Struggle and Liberation of South Africa
+    term: 3
+    periods: 19
+    strand: Interactions with the World
+    pages: "50–52"
+    competency: The learner understands the colonial history of South Africa and the steps towards the attainment of South African independence.
+    subtopics:
+      - {code: s4-hpe-05-1, name: The Apartheid Policy in South Africa}
+      - {code: s4-hpe-05-2, name: Key Personalities in the Struggle and Liberation of South Africa}
+    outcomes:
+      - {code: s4-hpe-05-a, kinds: [k], subtopic: s4-hpe-05-1, text: "Know the life of the people of South Africa before minerals were discovered."}
+      - {code: s4-hpe-05-b, kinds: [u], subtopic: s4-hpe-05-1, text: "Understand the concept of the mineral revolution in South Africa."}
+      - {code: s4-hpe-05-c, kinds: [u], subtopic: s4-hpe-05-1, text: "Understand the meaning of apartheid rule."}
+      - {code: s4-hpe-05-d, kinds: [k, u], subtopic: s4-hpe-05-1, text: "Know how the apartheid policy was exercised in the different sectors."}
+      - {code: s4-hpe-05-e, kinds: [u], subtopic: s4-hpe-05-1, text: "Understand the strategies used by Africans to fight against apartheid rule."}
+      - {code: s4-hpe-05-f, kinds: [u, v], subtopic: s4-hpe-05-1, text: "Understand the internal and external factors leading to the liberation of South Africa from apartheid."}
+      - {code: s4-hpe-05-g, kinds: [s], subtopic: s4-hpe-05-1, text: "Know the areas of South Africa where the Bantustans were located."}
+      - {code: s4-hpe-05-h, kinds: [v], subtopic: s4-hpe-05-1, text: "Appreciate the impact of the liberation of South Africa from apartheid rule."}
+      - {code: s4-hpe-05-i, kinds: [u], subtopic: s4-hpe-05-2, text: "Understand the meaning of nationalism and liberation in the light of South African history."}
+      - {code: s4-hpe-05-j, kinds: [k], subtopic: s4-hpe-05-2, text: "Know the key parties and their leaders in the struggle for the independence of South Africa."}
+      - {code: s4-hpe-05-k, kinds: [u, s], subtopic: s4-hpe-05-2, text: "Appreciate the role played by key personalities in the struggle for the independence of South Africa."}
+      - {code: s4-hpe-05-l, kinds: [v], subtopic: s4-hpe-05-2, text: "Appreciate the contribution of these personalities to the struggle for South African independence."}
+    activities:
+      - Research life in South Africa before and after the mineral revolution.
+      - Research how apartheid was set up and enforced, and shade the Bantustans on a map of South Africa.
+      - Discuss the internal struggle and the external pressure, including the Frontline States and the OAU, that ended apartheid.
+      - Watch or read about Nelson Mandela and research other leaders and parties of the struggle, and compare their contributions.
+    assessment:
+      - Check the Bantustan maps.
+      - Observe group presentations on the personalities.
+    skills: [critical-thinking, communication]
+    values: [justice, respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: The long walk
+      situation: The school is marking Freedom Day, South Africa's national day on 27 April, with an exhibition, and wants Ugandan learners to understand how South Africans ended apartheid and what Africa did to help.
+      support: Notes and extracts on South Africa's history, the apartheid laws, the Bantustans, the liberation movements and their leaders, and a map of South Africa.
+      tasks:
+        - Describe life in South Africa before the discovery of minerals and how the mineral revolution changed it.
+        - Explain what apartheid was and how it was enforced in land, work, schooling and movement.
+        - Shade the Bantustans on a map of South Africa.
+        - Explain the strategies Africans used to fight apartheid.
+        - Explain the internal and external factors that ended apartheid, and what liberation changed.
+        - Explain nationalism and liberation in South Africa's history and the parties that led the struggle.
+        - Profile Nelson Mandela and one other leader and weigh their contributions.
+        - Arrange the exhibition.
+      output: An exhibition with a map and profiles.
+      materials: Chart paper, a map of South Africa, markers and the notes.
+      minutes: 120
+      evidence: [written_report, observations]
+      outcomes: [s4-hpe-05-a, s4-hpe-05-b, s4-hpe-05-c, s4-hpe-05-d, s4-hpe-05-e, s4-hpe-05-f, s4-hpe-05-g, s4-hpe-05-h, s4-hpe-05-i, s4-hpe-05-j, s4-hpe-05-k, s4-hpe-05-l]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains how South Africa was liberated from apartheid.
+      teacher_notes: Link to Uganda's and the Frontline States' support for the liberation movements.
+      criteria:
+        - name: Describes life before minerals
+          outcome: s4-hpe-05-a
+          evidence: The exhibition
+          further_practice: Not described.
+          developing: In part.
+          demonstrating: Clearly described.
+        - name: Explains the mineral revolution
+          outcome: s4-hpe-05-b
+          evidence: The exhibition
+          further_practice: Not explained.
+          developing: Discoveries only.
+          demonstrating: Discoveries and their effects.
+        - name: Explains apartheid
+          outcome: s4-hpe-05-c
+          evidence: The exhibition
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Clearly explained.
+        - name: Explains how apartheid was enforced
+          outcome: s4-hpe-05-d
+          evidence: The exhibition
+          further_practice: Not explained.
+          developing: One sector.
+          demonstrating: Several sectors.
+        - name: Explains the strategies against apartheid
+          outcome: s4-hpe-05-e
+          evidence: The exhibition
+          further_practice: None given.
+          developing: One strategy.
+          demonstrating: Several strategies.
+        - name: Explains the end of apartheid
+          outcome: s4-hpe-05-f
+          evidence: The exhibition
+          further_practice: Not explained.
+          developing: Internal or external only.
+          demonstrating: Both explained.
+        - name: Maps the Bantustans
+          outcome: s4-hpe-05-g
+          evidence: The map
+          further_practice: Not mapped.
+          developing: Some placed.
+          demonstrating: Correctly placed.
+        - name: Weighs liberation's impact
+          outcome: s4-hpe-05-h
+          evidence: The exhibition
+          further_practice: Not weighed.
+          developing: Stated.
+          demonstrating: Weighed with examples.
+        - name: Explains nationalism and liberation
+          outcome: s4-hpe-05-i
+          evidence: The exhibition
+          further_practice: Not explained.
+          developing: One term.
+          demonstrating: Both terms in context.
+        - name: Names the parties and leaders
+          outcome: s4-hpe-05-j
+          evidence: The exhibition
+          further_practice: None named.
+          developing: Parties or leaders only.
+          demonstrating: Both correctly matched.
+        - name: Profiles the leaders
+          outcome: s4-hpe-05-k
+          evidence: The profiles
+          further_practice: Not profiled.
+          developing: One profile.
+          demonstrating: Two full profiles.
+        - name: Weighs the leaders' contribution
+          outcome: s4-hpe-05-l
+          evidence: The profiles
+          further_practice: Not weighed.
+          developing: Praise only.
+          demonstrating: Weighed with evidence.
+
+  - code: s4-hpe-06
+    name: Peace and Conflict Resolution in East Africa
+    term: 3
+    periods: 17
+    strand: Interactions with the World
+    pages: "52–54"
+    competency: The learner applies critical thinking to the analysis of the causes of conflicts in communities, and their resolution, in East Africa.
+    subtopics:
+      - {code: s4-hpe-06-1, name: Conflicts in East African States}
+      - {code: s4-hpe-06-2, name: East African Traditional Institutions in Conflict Resolution}
+    outcomes:
+      - {code: s4-hpe-06-a, kinds: [k], subtopic: s4-hpe-06-1, text: "Understand the recent community conflicts in East Africa."}
+      - {code: s4-hpe-06-b, kinds: [k], subtopic: s4-hpe-06-1, text: "Know the different forms of conflict in East Africa, using a timeline flowchart."}
+      - {code: s4-hpe-06-c, kinds: [s, u], subtopic: s4-hpe-06-1, text: "Understand how conflicts can be caused and resolved in East Africa."}
+      - {code: s4-hpe-06-d, kinds: [u], subtopic: s4-hpe-06-1, text: "Appreciate the impact of common conflicts and suggest how they can be avoided in East Africa."}
+      - {code: s4-hpe-06-e, kinds: [k], subtopic: s4-hpe-06-2, text: "Know what a traditional institution is and its history in East Africa."}
+      - {code: s4-hpe-06-f, kinds: [k, u], subtopic: s4-hpe-06-2, text: "Understand the contribution of traditional and modern transitional justice mechanisms to the restoration of peace in the East African states."}
+      - {code: s4-hpe-06-g, kinds: [s, k], subtopic: s4-hpe-06-2, text: "Appreciate the role played by traditional leaders in the peace-building process of an East African community."}
+      - {code: s4-hpe-06-h, kinds: [u], subtopic: s4-hpe-06-2, text: "Understand the various forms through which traditional transitional justice mechanisms can be delivered to communities."}
+      - {code: s4-hpe-06-i, kinds: [v], subtopic: s4-hpe-06-2, text: "Appreciate the role played by African traditional leaders in pursuing transitional justice in resolving conflicts in East African communities."}
+    activities:
+      - List recent conflicts in East Africa and narrate a community conflict, its causes, results and resolution.
+      - Classify forms of conflict and draw flowcharts of how they develop, and dramatise a conflict through to its resolution.
+      - Research traditional institutions, why they were abolished in 1967 and restored in 1993, and their role in peace.
+      - Study how victims and perpetrators of the war in northern Uganda were reconciled through traditional justice, and compare traditional and modern justice.
+    assessment:
+      - Check the conflict flowcharts.
+      - Observe the dramatisations and debates.
+    skills: [critical-thinking, cooperation, communication]
+    values: [social-harmony, justice, respect]
+    issues: [citizenship, life-skills]
+    integration:
+      title: Making peace at home
+      situation: Two clans in a sub-county are in a violent dispute over grazing land and water. The district peace committee asks your class to propose a way to resolve it, drawing on both modern and traditional justice.
+      support: Notes on conflicts in East Africa, on traditional institutions and their restoration in 1993, and on mato oput and other reconciliation practices.
+      tasks:
+        - Describe recent community conflicts in East Africa and the forms they take.
+        - Draw a flowchart of how the grazing conflict could grow and how it could be resolved at each stage.
+        - Explain the impact of such conflicts and how they can be avoided.
+        - Explain what a traditional institution is and its history in East Africa.
+        - Explain how traditional and modern transitional justice have helped restore peace, with an example.
+        - Explain the role of traditional leaders in peace-building and the forms their justice can take.
+        - Propose a resolution for the peace committee that combines traditional and modern justice.
+      output: A proposal for the peace committee with the conflict flowchart.
+      materials: Chart paper, markers and the notes.
+      minutes: 120
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-hpe-06-a, s4-hpe-06-b, s4-hpe-06-c, s4-hpe-06-d, s4-hpe-06-e, s4-hpe-06-f, s4-hpe-06-g, s4-hpe-06-h, s4-hpe-06-i]
+      skills: [critical-thinking, cooperation, communication]
+      issues: [citizenship, life-skills]
+      objective: Proposes a just resolution to a community conflict.
+      teacher_notes: Use a made-up dispute; some learners may have lived through conflict.
+      criteria:
+        - name: Describes recent conflicts
+          outcome: s4-hpe-06-a
+          evidence: The proposal
+          further_practice: None described.
+          developing: Named only.
+          demonstrating: Described with causes.
+        - name: Classifies forms of conflict
+          outcome: s4-hpe-06-b
+          evidence: The flowchart
+          further_practice: Not classified.
+          developing: Some forms.
+          demonstrating: Forms and stages shown.
+        - name: Explains causes and resolution
+          outcome: s4-hpe-06-c
+          evidence: The flowchart
+          further_practice: Not explained.
+          developing: Causes only.
+          demonstrating: Causes and resolution at each stage.
+        - name: Weighs impact and prevention
+          outcome: s4-hpe-06-d
+          evidence: The proposal
+          further_practice: Not weighed.
+          developing: Impact only.
+          demonstrating: Impact and prevention.
+        - name: Explains traditional institutions
+          outcome: s4-hpe-06-e
+          evidence: The proposal
+          further_practice: Not explained.
+          developing: Meaning only.
+          demonstrating: Meaning and history.
+        - name: Explains transitional justice
+          outcome: s4-hpe-06-f
+          evidence: The proposal
+          further_practice: Not explained.
+          developing: One kind.
+          demonstrating: Traditional and modern, with an example.
+        - name: Explains traditional leaders' role
+          outcome: s4-hpe-06-g
+          evidence: The proposal
+          further_practice: Not explained.
+          developing: Stated.
+          demonstrating: Explained with an example.
+        - name: Describes forms of traditional justice
+          outcome: s4-hpe-06-h
+          evidence: The proposal
+          further_practice: None described.
+          developing: One form.
+          demonstrating: Several forms.
+        - name: Values traditional leaders in justice
+          outcome: s4-hpe-06-i
+          evidence: The resolution
+          further_practice: Not shown.
+          developing: Mentioned.
+          demonstrating: Built into the resolution.
+
+  - code: s4-hpe-07
+    name: Topical Reviews
+    term: 3
+    periods: 12
+    strand: Interactions with the World
+    pages: "54"
+    competency: The learner understands the topics covered and the importance of learning History and Political Education.
+    outcomes:
+      - {code: s4-hpe-07-a, kinds: [u], text: "Understand the topics covered in the programme."}
+      - {code: s4-hpe-07-b, kinds: [v], text: "Appreciate the importance of learning History and Political Education for the four years of lower secondary education."}
+    activities:
+      - Discuss, debate and present topical issues drawn from the four years.
+      - Plan, sort and analyse information on a chosen topic.
+      - Work together and on their own to review topics.
+    assessment:
+      - Observe discussions and presentations for understanding and confidence.
+    skills: [critical-thinking, communication, cooperation]
+    values: [patriotism, social-responsibility]
+    issues: [citizenship]
+    integration:
+      title: Four years in one issue
+      situation: A current issue in the news, such as refugees arriving in Uganda, a land dispute or a regional trade row, has divided opinion. A community forum asks school leavers to explain its history and what should be done.
+      support: News reports on the chosen issue and learners' notes and portfolios from Senior One to Senior Four.
+      tasks:
+        - Choose the issue and trace its roots through topics studied from Senior One to Senior Four.
+        - Explain the issue using evidence from at least four topics.
+        - Explain what studying History and Political Education helped you see about the issue.
+        - Propose what citizens and leaders should do, and present to the forum.
+      output: A presentation for the community forum.
+      materials: Learners' portfolios, news reports and chart paper.
+      minutes: 120
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-hpe-07-a, s4-hpe-07-b]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [citizenship]
+      objective: Uses four years of History and Political Education to explain a current issue.
+      teacher_notes: Let groups choose different issues so the class reviews as many topics as possible.
+      criteria:
+        - name: Draws on the topics covered
+          outcome: s4-hpe-07-a
+          evidence: The presentation
+          further_practice: One topic.
+          developing: Two or three topics.
+          demonstrating: Four or more topics, accurately used.
+        - name: Values the subject
+          outcome: s4-hpe-07-b
+          evidence: The presentation
+          further_practice: Not shown.
+          developing: Stated.
+          demonstrating: Explained with how it informs action.
+
+projects:
+  - code: s4-hpe-project-1
+    title: A model African summit
+    type: research
+    problem: Many learners do not know how African states work together or why regional bodies sometimes fail. Research and hold a model summit of the AU and Africa's regional communities on a real challenge, such as free movement or a regional conflict.
+    background: The EAC, ECOWAS, IGAD and the AU pursue Pan-Africanism's aims with mixed success.
+    delivers: Country briefs, summit resolutions and a reflection.
+    materials: Notes and news articles on the AU, EAC, ECOWAS and IGAD, country name cards and a map of Africa.
+    weeks: 5
+    objectives:
+      - Research the organisations and the member states each group represents.
+      - Prepare country briefs.
+      - Hold the summit and agree resolutions.
+      - Report the resolutions and lessons to the school.
+    safety: Agree rules for respectful debate before the summit.
+    reflection: What did representing another country teach you about African unity?
+    topics: [s4-hpe-02, s4-hpe-03, s4-hpe-04]
+    outcomes: [s4-hpe-02-d, s4-hpe-02-h, s4-hpe-02-i, s4-hpe-02-k, s4-hpe-02-n, s4-hpe-02-o, s4-hpe-02-r, s4-hpe-02-s, s4-hpe-03-c, s4-hpe-04-d]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [citizenship, socio-economic]
+    objective: Weighs the successes and failures of Africa's regional bodies through a model summit.
+    teacher_notes: This project assesses the ECOWAS, AU and IGAD outcomes that the Pan-Africanism Activity of Integration cannot hold.
+    milestones:
+      - {title: "Research", description: "Research the organisations and member states.", evidence: research_notes}
+      - {title: "Brief", description: "Prepare the country briefs.", evidence: progress_report}
+      - {title: "Summit", description: "Hold the summit and record the debate.", evidence: observation_records}
+      - {title: "Report", description: "Report the resolutions to the school.", evidence: presentation_notes}
+    criteria:
+      - name: Weighs the EAC's achievements
+        outcome: s4-hpe-02-d
+        evidence: The country briefs
+        further_practice: Not weighed.
+        developing: Listed.
+        demonstrating: Weighed with examples.
+      - name: Explains ECOWAS's successes
+        outcome: s4-hpe-02-h
+        evidence: The country briefs
+        further_practice: None given.
+        developing: Some successes.
+        demonstrating: Successes since 1993 explained.
+      - name: Explains ECOWAS's failures
+        outcome: s4-hpe-02-i
+        evidence: The country briefs
+        further_practice: None given.
+        developing: Some failures.
+        demonstrating: Failures explained.
+      - name: Looks ahead for ECOWAS
+        outcome: s4-hpe-02-k
+        evidence: The resolutions
+        further_practice: Not considered.
+        developing: Stated.
+        demonstrating: Future trends weighed.
+      - name: Solves the AU's challenges
+        outcome: s4-hpe-02-n
+        evidence: The resolutions
+        further_practice: No solution.
+        developing: General solutions.
+        demonstrating: Workable solutions.
+      - name: Evaluates the AU
+        outcome: s4-hpe-02-o
+        evidence: The summit debate
+        further_practice: Not evaluated.
+        developing: One side only.
+        demonstrating: Evaluated with evidence.
+      - name: Analyses IGAD's achievements
+        outcome: s4-hpe-02-r
+        evidence: The country briefs
+        further_practice: Not analysed.
+        developing: Listed.
+        demonstrating: Analysed.
+      - name: Values IGAD's contribution
+        outcome: s4-hpe-02-s
+        evidence: The resolutions
+        further_practice: Not shown.
+        developing: Stated.
+        demonstrating: Weighed with examples.
+      - name: Weighs neo-colonialism
+        outcome: s4-hpe-03-c
+        evidence: The summit debate
+        further_practice: Not raised.
+        developing: Raised.
+        demonstrating: Weighed in the resolutions.
+      - name: Weighs globalisation
+        outcome: s4-hpe-04-d
+        evidence: The summit debate
+        further_practice: Not raised.
+        developing: One side.
+        demonstrating: Advantages and disadvantages weighed.
+      - name: Reflects on the summit
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the summit.
+
+  - code: s4-hpe-project-2
+    title: Made in Uganda
+    type: entrepreneurship
+    problem: Many goods sold locally are imported while local producers struggle. Plan a small business that adds value to a local product, using lessons from the Asian economies and from Uganda's trade.
+    background: Singapore, Japan and South Korea grew by adding value and exporting, while Uganda imports many manufactured goods.
+    delivers: A market survey, a costed business plan and a reflection.
+    materials: Notebooks, calculators, a summary of Uganda's trade and samples of local products.
+    weeks: 5
+    objectives:
+      - Survey local and imported products in the market.
+      - Research the lessons from the Asian economies.
+      - Plan and cost a value-adding business.
+      - Present the plan to a panel.
+    safety: Survey in groups with permission from traders.
+    reflection: What would it take for your business to compete with imports?
+    topics: [s4-hpe-01, s4-hpe-03, s4-hpe-04]
+    outcomes: [s4-hpe-01-a, s4-hpe-01-c, s4-hpe-01-d, s4-hpe-01-f, s4-hpe-03-a, s4-hpe-03-b, s4-hpe-04-b, s4-hpe-04-c, s4-hpe-04-d, s4-hpe-04-e]
+    skills: [mathematics-ict, creativity, cooperation]
+    issues: [socio-economic]
+    objective: Plans a local business using lessons from economic history and trade.
+    teacher_notes: Invite a local entrepreneur to sit on the panel.
+    milestones:
+      - {title: "Survey", description: "Survey local and imported products.", evidence: observation_records}
+      - {title: "Research", description: "Research the Asian economies and Uganda's trade.", evidence: research_notes}
+      - {title: "Plan", description: "Plan and cost the business.", evidence: data_calculations}
+      - {title: "Present", description: "Present the plan to the panel.", evidence: presentation_notes}
+    criteria:
+      - name: Places the business in an economic system
+        outcome: s4-hpe-01-a
+        evidence: The business plan
+        further_practice: Not placed.
+        developing: Stated.
+        demonstrating: Explained.
+      - name: Learns from Singapore
+        outcome: s4-hpe-01-c
+        evidence: The business plan
+        further_practice: No lesson.
+        developing: General lesson.
+        demonstrating: Specific lesson applied.
+      - name: Learns from Japan and Korea
+        outcome: s4-hpe-01-d
+        evidence: The business plan
+        further_practice: No lesson.
+        developing: General lesson.
+        demonstrating: Specific lesson applied.
+      - name: Values the Asian examples
+        outcome: s4-hpe-01-f
+        evidence: The reflection
+        further_practice: Not shown.
+        developing: Stated.
+        demonstrating: Weighed for Uganda.
+      - name: Explains neo-colonialism in trade
+        outcome: s4-hpe-03-a
+        evidence: The market survey
+        further_practice: Not explained.
+        developing: Stated.
+        demonstrating: Explained with survey evidence.
+      - name: Identifies its forms in the market
+        outcome: s4-hpe-03-b
+        evidence: The market survey
+        further_practice: None identified.
+        developing: One form.
+        demonstrating: Several forms.
+      - name: Considers aid and support
+        outcome: s4-hpe-04-b
+        evidence: The business plan
+        further_practice: Not considered.
+        developing: Mentioned.
+        demonstrating: Weighed for the business.
+      - name: Analyses trade figures
+        outcome: s4-hpe-04-c
+        evidence: The calculations
+        further_practice: Not analysed.
+        developing: Some errors.
+        demonstrating: Correctly analysed.
+      - name: Weighs globalisation for the business
+        outcome: s4-hpe-04-d
+        evidence: The business plan
+        further_practice: Not weighed.
+        developing: One side.
+        demonstrating: Both sides.
+      - name: Values globalisation's impact
+        outcome: s4-hpe-04-e
+        evidence: The presentation
+        further_practice: Not shown.
+        developing: Stated.
+        demonstrating: Explained with the business.
+      - name: Reflects on the business
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

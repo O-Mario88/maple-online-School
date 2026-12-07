@@ -1,0 +1,936 @@
+# S1 History and Political Education: the NCDC Lower Secondary Curriculum History and Political Education Syllabus
+# (2019, held as the June 2023 reissue), Senior One (pp. 15–25), imported as the official syllabus of the Lower
+# Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's term, periods, theme (as its
+# strand), competency and learning outcomes with their kinds and printed pages; the suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration and project
+# is Maple's. The syllabus prints each kind in its own brackets; a (attitudes, grouped with values) is read as v (NR8).
+# Outcomes printed without a kind are tagged by their verb: know as k, understand and analyse as u, and
+# appreciate as v (1 a and e, 2 d, 4 d and h, 5 c, 6 a, 7 a to d, g, j and l, 8 a). Local and External Trade
+# Contacts keeps the two sub-topics the syllabus names; Maple letters 7.2's outcomes on from 7.1's (its a to e
+# become h to l). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: History and Political Education
+source: ncdc-lsc-hpe-2019
+
+topics:
+  - code: s1-hpe-01
+    name: Finding Out About Our Past
+    term: 1
+    periods: 10
+    strand: Understanding Our Past
+    pages: "15–16"
+    competency: The learner understands different methods of finding out about the past, and appreciates the importance of historical sites.
+    outcomes:
+      - {code: s1-hpe-01-a, kinds: [k], text: "Know the meaning of History and Political Education."}
+      - {code: s1-hpe-01-b, kinds: [u, v], text: "Appreciate the importance of learning about our past."}
+      - {code: s1-hpe-01-c, kinds: [u, k, v], text: "Understand how people find out about the past."}
+      - {code: s1-hpe-01-d, kinds: [k, s, u], text: "Know the historical sites in Uganda and the rest of East Africa."}
+      - {code: s1-hpe-01-e, kinds: [u], text: "Understand the benefits of historical sites in Uganda."}
+    activities:
+      - Find out what History and Political Education means and discuss why we study the past.
+      - Compare sources of history, such as oral tradition, written records, archaeology and artefacts, and modern and traditional ways of researching the past.
+      - Draw a sketch map of East Africa locating important historical sites.
+      - Visit a nearby historical site, report on its benefits and keep a portfolio of sites.
+    assessment:
+      - Listen as learners explain what the subject is and why the past matters.
+      - Check the sketch maps and site reports for accuracy.
+    skills: [communication, critical-thinking]
+    values: [patriotism, respect]
+    issues: [citizenship]
+    integration:
+      title: Telling our area's story
+      situation: The district tourism office wants a short guide to the historical sites near your school, but few written records exist and the elders who know the area's history are growing old.
+      support: An interview guide, a visit to a nearby site or photographs of one, a map of East Africa and library or internet access.
+      tasks:
+        - Explain what History and Political Education is and why the past matters to the community.
+        - Interview an elder and examine one other source, such as an artefact, a document or a site.
+        - Compare what each source tells you and how far it can be trusted.
+        - Locate at least five historical sites of Uganda and East Africa on a sketch map.
+        - Describe how one site benefits the community, for example through learning, tourism or jobs.
+        - Write a guide page for the tourism office.
+      output: A guide page with a sketch map and notes on the sources used.
+      materials: Notebooks, a map of East Africa, chart paper and pencils.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-hpe-01-a, s1-hpe-01-b, s1-hpe-01-c, s1-hpe-01-d, s1-hpe-01-e]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Uses sources of history to describe and value historical sites.
+      teacher_notes: Choose a site the class can reach safely, or use photographs and a recorded interview instead.
+      criteria:
+        - name: Explains the subject
+          outcome: s1-hpe-01-a
+          evidence: The guide page
+          further_practice: Not explained.
+          developing: Explained in part.
+          demonstrating: Both history and political education explained.
+        - name: Values the past
+          outcome: s1-hpe-01-b
+          evidence: The guide page
+          further_practice: No reason given.
+          developing: One reason.
+          demonstrating: Several reasons linked to the community.
+        - name: Uses sources of history
+          outcome: s1-hpe-01-c
+          evidence: The source notes
+          further_practice: One source, not weighed.
+          developing: Two sources described.
+          demonstrating: Sources compared and weighed.
+        - name: Locates historical sites
+          outcome: s1-hpe-01-d
+          evidence: The sketch map
+          further_practice: Fewer than three sites.
+          developing: Some sites misplaced.
+          demonstrating: Five or more sites correctly placed.
+        - name: Explains a site's benefits
+          outcome: s1-hpe-01-e
+          evidence: The guide page
+          further_practice: None given.
+          developing: One benefit.
+          demonstrating: Several benefits explained.
+
+  - code: s1-hpe-02
+    name: The Origin of Man
+    term: 1
+    periods: 16
+    strand: Understanding Our Past
+    pages: "16–17"
+    competency: The learner understands the theories about the origin of man using a series of accounts.
+    outcomes:
+      - {code: s1-hpe-02-a, kinds: [u, v, s], text: "Understand traditional East African beliefs about the origin of man."}
+      - {code: s1-hpe-02-b, kinds: [v, s], text: "Analyse the Bible and the creation stories about the origin of man."}
+      - {code: s1-hpe-02-c, kinds: [k], text: "Know the scientific view about the origin of man."}
+      - {code: s1-hpe-02-d, kinds: [u], text: "Analyse the concept of human evolution."}
+      - {code: s1-hpe-02-e, kinds: [u], text: "Understand the out of Africa theory about the origin of man."}
+      - {code: s1-hpe-02-f, kinds: [v, s], text: "Appreciate the multi-regional theory on creation and the origin of man."}
+    activities:
+      - Collect and retell traditional accounts of the origin of man from different ethnic groups.
+      - Read and role-play the creation story and discuss its meaning.
+      - Research the scientific view, human evolution and the out of Africa and multi-regional theories, and match each with its founders and timeline.
+      - Debate the accounts respectfully.
+    assessment:
+      - Listen as learners compare the accounts.
+      - Check the table of theories for accuracy.
+    skills: [critical-thinking, communication]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: One question, many answers
+      situation: Two primary pupils quarrelled because one said their clan's story of how people began was the only truth and the other said only science could be right. The head teacher asks your class for a respectful display that explains the different accounts.
+      support: A written or recorded clan story, a passage of the creation story, a chart of human evolution and notes on the out of Africa and multi-regional theories.
+      tasks:
+        - Retell a traditional East African account of the origin of man and what it teaches.
+        - Analyse the creation story and what it says about people.
+        - Summarise the scientific view of the origin of man.
+        - Explain the stages of human evolution.
+        - Explain the out of Africa theory and the multi-regional theory and how they differ.
+        - Compare the accounts in a table showing what each is based on.
+        - Write a message on why people should respect accounts other than their own.
+      output: A display with the comparison table and the message.
+      materials: Chart paper, markers and the source passages.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-hpe-02-a, s1-hpe-02-b, s1-hpe-02-c, s1-hpe-02-d, s1-hpe-02-e, s1-hpe-02-f]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Compares accounts of the origin of man with respect for each.
+      teacher_notes: Keep the discussion respectful of every faith; the aim is to understand each account, not to rank them.
+      criteria:
+        - name: Explains a traditional account
+          outcome: s1-hpe-02-a
+          evidence: The display
+          further_practice: Not retold.
+          developing: Retold without its meaning.
+          demonstrating: Retold with what it teaches.
+        - name: Analyses the creation story
+          outcome: s1-hpe-02-b
+          evidence: The display
+          further_practice: Not described.
+          developing: Described only.
+          demonstrating: Analysed for its meaning.
+        - name: States the scientific view
+          outcome: s1-hpe-02-c
+          evidence: The table
+          further_practice: Not stated.
+          developing: Stated in part.
+          demonstrating: Stated accurately.
+        - name: Explains human evolution
+          outcome: s1-hpe-02-d
+          evidence: The table
+          further_practice: No stages.
+          developing: Some stages.
+          demonstrating: Stages in order with their features.
+        - name: Explains the out of Africa theory
+          outcome: s1-hpe-02-e
+          evidence: The display
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Explained with its evidence.
+        - name: Weighs the multi-regional theory
+          outcome: s1-hpe-02-f
+          evidence: The comparison
+          further_practice: Not explained.
+          developing: Explained without comparison.
+          demonstrating: Compared with the out of Africa theory.
+
+  - code: s1-hpe-03
+    name: Migration and Settlement into East Africa since 1000 AD
+    term: 1
+    periods: 8
+    strand: Understanding Our Past
+    pages: "17–18"
+    competency: The learner understands the origins of their own families as a result of migration and settlement of people in East Africa.
+    outcomes:
+      - {code: s1-hpe-03-a, kinds: [u], text: "Understand the groups of people who lived in East Africa before the 19th-century migrations."}
+      - {code: s1-hpe-03-b, kinds: [s, k], text: "Know the origins of local people in different areas of East Africa."}
+      - {code: s1-hpe-03-c, kinds: [u], text: "Understand the origins of the Bantu, Luo and Ngoni people who came to East Africa."}
+      - {code: s1-hpe-03-d, kinds: [k], text: "Know the reasons for the migration of these peoples into East Africa."}
+      - {code: s1-hpe-03-e, kinds: [k, u], text: "Understand the results of the Bantu, Luo and Mfecane migrations into East Africa."}
+    activities:
+      - Research the peoples who lived in East Africa before the migrations.
+      - Find out the origins of their own families and match today's ethnic groups with the groups that migrated.
+      - Draw sketch maps of the Bantu, Luo and Ngoni (Mfecane) migrations.
+      - Discuss the reasons for and results of the migrations.
+    assessment:
+      - Check the migration maps for accuracy.
+      - Talk with learners about why the peoples moved and what changed.
+    skills: [communication, critical-thinking]
+    values: [national-unity, respect]
+    issues: [citizenship]
+    integration:
+      title: Where did our families come from?
+      situation: At the school's cultural day, learners from many ethnic groups want to show where their families came from, but some believe their groups have always lived where they live now.
+      support: Family interviews, maps of Africa and East Africa, and notes on the Bantu, Luo and Ngoni migrations.
+      tasks:
+        - Describe the peoples who lived in East Africa before the migrations.
+        - Interview a family member and record where your family or clan came from.
+        - Trace the origins of the Bantu, Luo and Ngoni and their routes on a sketch map.
+        - Explain why each group migrated.
+        - Explain the results of the migrations for the people already there and for East Africa today.
+        - Prepare a cultural day chart linking the class's families to the migrations.
+      output: A migration map and a cultural day chart.
+      materials: Maps, chart paper and coloured pencils.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s1-hpe-03-a, s1-hpe-03-b, s1-hpe-03-c, s1-hpe-03-d, s1-hpe-03-e]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Traces the migrations that shaped the peoples of East Africa.
+      teacher_notes: Some learners may not know their family's history; let them research a group in the area instead.
+      criteria:
+        - name: Describes the early inhabitants
+          outcome: s1-hpe-03-a
+          evidence: The chart
+          further_practice: None named.
+          developing: Named only.
+          demonstrating: Named with how they lived.
+        - name: Traces local origins
+          outcome: s1-hpe-03-b
+          evidence: The interview record
+          further_practice: Not recorded.
+          developing: Origin given without evidence.
+          demonstrating: Origin traced with sources.
+        - name: Maps the migrations
+          outcome: s1-hpe-03-c
+          evidence: The map
+          further_practice: Routes missing.
+          developing: Some routes wrong.
+          demonstrating: Origins and routes correct.
+        - name: Explains why peoples moved
+          outcome: s1-hpe-03-d
+          evidence: The chart
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Several reasons for each group.
+        - name: Explains the results
+          outcome: s1-hpe-03-e
+          evidence: The chart
+          further_practice: None given.
+          developing: Some results.
+          demonstrating: Results then and now.
+
+  - code: s1-hpe-04
+    name: Culture and Key Ethnic Groups in East Africa
+    term: 2
+    periods: 12
+    strand: Understanding Our Past
+    pages: "18–19"
+    competency: The learner understands the concept of culture and the relations between peoples in East Africa.
+    outcomes:
+      - {code: s1-hpe-04-a, kinds: [k, u], text: "Appreciate the existence of cultural values in our families."}
+      - {code: s1-hpe-04-b, kinds: [k], text: "Know the key cultural institutions and their leaders in East Africa."}
+      - {code: s1-hpe-04-c, kinds: [k], text: "Know the cultural centres that exist in East Africa."}
+      - {code: s1-hpe-04-d, kinds: [k], text: "Know the ethnic groups in East Africa."}
+      - {code: s1-hpe-04-e, kinds: [u, v], text: "Analyse the contribution of cultural handcrafts in East Africa."}
+      - {code: s1-hpe-04-f, kinds: [u, v], text: "Understand the need to respect the cultures of other ethnic groups to avoid conflicts."}
+      - {code: s1-hpe-04-g, kinds: [k, v, u], text: "Appreciate the value of traditional transitional justice mechanisms in resolving conflicts in East Africa."}
+      - {code: s1-hpe-04-h, kinds: [u], text: "Understand the role of culture and gender in family matters."}
+    activities:
+      - Survey nearby families on the cultural values they practise.
+      - Match cultural institutions and their leaders with their countries, and mark cultural sites on a sketch map.
+      - Discuss handcrafts, cultural camps and respect between ethnic groups.
+      - Find out how traditional justice settled conflicts, and role-play gender roles in the family.
+    assessment:
+      - Check survey reports and maps.
+      - Observe role plays and discussions on respect and gender.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship, life-skills]
+    integration:
+      title: A culture week that unites
+      situation: Your school has learners from many ethnic groups. Last term a joke about one group's customs led to a fight. The school wants a culture week that celebrates every group and shows how communities settle disputes.
+      support: Interviews with families or elders, pictures of handcrafts, a list of East Africa's cultural institutions and notes on a traditional justice practice such as mato oput.
+      tasks:
+        - Describe cultural values your families practise and why they matter.
+        - Name the key cultural institutions of East Africa, their leaders and their cultural centres.
+        - List the main ethnic groups of East Africa and mark them on a sketch map.
+        - Explain what handcrafts contribute to culture and to income.
+        - Explain why respecting other groups' cultures prevents conflict.
+        - Describe a traditional way of settling disputes and what it offers today.
+        - Explain how culture shapes the roles of men and women in the family, and how fair those roles are.
+        - Plan the culture week programme.
+      output: A culture week programme with a map and notes.
+      materials: Chart paper, markers, pictures of handcrafts and a map of East Africa.
+      minutes: 120
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-hpe-04-a, s1-hpe-04-b, s1-hpe-04-c, s1-hpe-04-d, s1-hpe-04-e, s1-hpe-04-f, s1-hpe-04-g, s1-hpe-04-h]
+      skills: [communication, cooperation]
+      issues: [citizenship, life-skills]
+      objective: Plans a culture week that builds respect between groups.
+      teacher_notes: Handle gender roles and ethnic jokes with care; agree ground rules for respectful talk first.
+      criteria:
+        - name: Describes family values
+          outcome: s1-hpe-04-a
+          evidence: The notes
+          further_practice: None given.
+          developing: Listed only.
+          demonstrating: Explained with why they matter.
+        - name: Names cultural institutions
+          outcome: s1-hpe-04-b
+          evidence: The programme
+          further_practice: None named.
+          developing: Some, without leaders.
+          demonstrating: Institutions with their leaders.
+        - name: Names cultural centres
+          outcome: s1-hpe-04-c
+          evidence: The programme
+          further_practice: None named.
+          developing: One or two.
+          demonstrating: Several, correctly placed.
+        - name: Maps ethnic groups
+          outcome: s1-hpe-04-d
+          evidence: The map
+          further_practice: Few groups.
+          developing: Some misplaced.
+          demonstrating: Main groups correctly placed.
+        - name: Explains handcrafts
+          outcome: s1-hpe-04-e
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Cultural or economic value only.
+          demonstrating: Both explained.
+        - name: Explains respect between cultures
+          outcome: s1-hpe-04-f
+          evidence: The programme
+          further_practice: Not explained.
+          developing: Stated only.
+          demonstrating: Linked to preventing conflict.
+        - name: Values traditional justice
+          outcome: s1-hpe-04-g
+          evidence: The notes
+          further_practice: Not described.
+          developing: Described only.
+          demonstrating: Described with its value today.
+        - name: Explains culture and gender
+          outcome: s1-hpe-04-h
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Roles listed.
+          demonstrating: Roles explained and their fairness weighed.
+
+  - code: s1-hpe-05
+    name: State Formation in East Africa
+    term: 2
+    periods: 14
+    strand: Understanding Our Past
+    pages: "19–20"
+    competency: The learner appreciates the organisation of centralised and non-centralised states in East Africa.
+    outcomes:
+      - {code: s1-hpe-05-a, kinds: [v, k], text: "Understand the centralised and non-centralised states in East Africa."}
+      - {code: s1-hpe-05-b, kinds: [u], text: "Know the characteristics of centralised and non-centralised societies."}
+      - {code: s1-hpe-05-c, kinds: [u], text: "Understand the distinction between the centralised and non-centralised societies in East Africa."}
+      - {code: s1-hpe-05-d, kinds: [u], text: "Explain the factors that contributed to the growth and decline of pre-colonial societies."}
+    activities:
+      - Compare centralised and non-centralised societies the learners know.
+      - Research the organisation of societies such as Bunyoro-Kitara, Buganda, Ankole, the Kikuyu, the Nyamwezi, the Maasai and the Acholi.
+      - Locate the societies on a sketch map of East Africa.
+      - Discuss why kingdoms and other societies grew and declined.
+    assessment:
+      - Check that the maps locate the societies correctly.
+      - Talk with learners about how the two kinds of society differ.
+    skills: [critical-thinking, communication]
+    values: [national-unity]
+    issues: [citizenship]
+    integration:
+      title: How were our ancestors governed?
+      situation: A local radio station is running a series on how people in the region were governed before colonial rule, and asks your class for a script comparing a kingdom with a society that had no king.
+      support: Notes on a centralised state, such as Buganda or Bunyoro-Kitara, and a non-centralised society, such as the Kikuyu or the Acholi, and a blank map of East Africa.
+      tasks:
+        - Locate centralised and non-centralised societies on a sketch map.
+        - Describe how each chosen society was organised politically, socially and economically.
+        - List the characteristics of each kind of society.
+        - Explain how the two kinds differ.
+        - Explain why one chosen state grew and why it declined.
+        - Write the radio script.
+      output: A radio script and a sketch map.
+      materials: Notebooks and a blank map of East Africa.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s1-hpe-05-a, s1-hpe-05-b, s1-hpe-05-c, s1-hpe-05-d]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Compares how pre-colonial societies were governed.
+      teacher_notes: Let groups choose societies from their own region where they can.
+      criteria:
+        - name: Identifies the societies
+          outcome: s1-hpe-05-a
+          evidence: The map
+          further_practice: Few identified.
+          developing: Some misplaced.
+          demonstrating: Identified and placed correctly.
+        - name: States characteristics
+          outcome: s1-hpe-05-b
+          evidence: The script
+          further_practice: None given.
+          developing: For one kind only.
+          demonstrating: For both kinds.
+        - name: Distinguishes the two kinds
+          outcome: s1-hpe-05-c
+          evidence: The script
+          further_practice: Not distinguished.
+          developing: One difference.
+          demonstrating: Several clear differences.
+        - name: Explains growth and decline
+          outcome: s1-hpe-05-d
+          evidence: The script
+          further_practice: Not explained.
+          developing: Growth or decline only.
+          demonstrating: Both, with reasons.
+
+  - code: s1-hpe-06
+    name: Religions in East Africa
+    term: 2
+    periods: 10
+    strand: Understanding Our Past
+    pages: "20–21"
+    competency: The learner understands the influence and impact of religions in East Africa.
+    outcomes:
+      - {code: s1-hpe-06-a, kinds: [u], text: "Understand the religions that existed in East Africa before the coming of foreign religions."}
+      - {code: s1-hpe-06-b, kinds: [k], text: "Know the Christian and Islamic religious groups that came to Uganda in the 19th century, why they came and where they had influence."}
+      - {code: s1-hpe-06-c, kinds: [v, u], text: "Understand the impact of foreign religions in Uganda."}
+      - {code: s1-hpe-06-d, kinds: [v, s], text: "Know the activities carried out by the European Christian missionaries."}
+      - {code: s1-hpe-06-e, kinds: [v, u], text: "Understand why Christians and some Muslims were killed at Namugongo."}
+    activities:
+      - List the traditional religions of East Africa and their beliefs.
+      - Research when, from where and why foreign religions came, and invite religious leaders to talk to the class.
+      - Debate the work of the missionaries.
+      - Discuss the Namugongo martyrs and the importance of the shrines today.
+    assessment:
+      - Listen during the debate for facts and respect.
+      - Check the research reports.
+    skills: [communication, critical-thinking]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Living together in faith
+      situation: Pilgrims pass through your town each June on the way to Namugongo. A local youth group wants a leaflet on the history of religions in Uganda so that people of different faiths understand one another.
+      support: Notes on traditional religion, the arrival of Islam and Christianity, the missionaries and the Namugongo martyrs, and a talk from a religious leader if possible.
+      tasks:
+        - Describe the beliefs and practices of a traditional religion of East Africa.
+        - Explain which Christian and Islamic groups came to Uganda in the 19th century, why they came and where they had influence.
+        - Describe the activities of the European missionaries.
+        - Explain why Christians and some Muslims were killed at Namugongo.
+        - Explain the good and harmful effects of foreign religions in Uganda.
+        - Write the leaflet with a message on respect between faiths.
+      output: A leaflet.
+      materials: Paper, markers and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-hpe-06-a, s1-hpe-06-b, s1-hpe-06-c, s1-hpe-06-d, s1-hpe-06-e]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains how religions shaped Uganda and promotes respect between faiths.
+      teacher_notes: Treat every faith, including traditional religion, with equal respect.
+      criteria:
+        - name: Describes traditional religion
+          outcome: s1-hpe-06-a
+          evidence: The leaflet
+          further_practice: Not described.
+          developing: Beliefs only.
+          demonstrating: Beliefs and practices.
+        - name: Explains the arrival of foreign religions
+          outcome: s1-hpe-06-b
+          evidence: The leaflet
+          further_practice: Groups not named.
+          developing: Named without reasons.
+          demonstrating: Groups, reasons and areas of influence.
+        - name: Weighs the impact of foreign religions
+          outcome: s1-hpe-06-c
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: One side only.
+          demonstrating: Good and harmful effects.
+        - name: Describes the missionaries' work
+          outcome: s1-hpe-06-d
+          evidence: The leaflet
+          further_practice: Not described.
+          developing: One activity.
+          demonstrating: Several activities.
+        - name: Explains the Namugongo killings
+          outcome: s1-hpe-06-e
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: Described without causes.
+          demonstrating: Causes explained.
+
+  - code: s1-hpe-07
+    name: Local and External Trade Contacts in East Africa before 1880
+    term: 2
+    periods: 18
+    strand: Understanding Our Past
+    pages: "21–23"
+    competency: The learner understands the pre-colonial trade contacts and connects them to the colonial trade systems in East Africa.
+    subtopics:
+      - {code: s1-hpe-07-1, name: Indian Ocean Trade and Slavery in East Africa}
+      - {code: s1-hpe-07-2, name: East African Long Distance Trade}
+    outcomes:
+      - {code: s1-hpe-07-a, kinds: [u], subtopic: s1-hpe-07-1, text: "Understand the trade contacts that existed in East Africa before pre-colonial times."}
+      - {code: s1-hpe-07-b, kinds: [u], subtopic: s1-hpe-07-1, text: "Understand the pre-colonial trade systems in East Africa that began before 1800."}
+      - {code: s1-hpe-07-c, kinds: [u], subtopic: s1-hpe-07-1, text: "Understand the organisation of the Indian Ocean trade in East Africa."}
+      - {code: s1-hpe-07-d, kinds: [k], subtopic: s1-hpe-07-1, text: "Know the relationship between the slave trade and the Indian Ocean trade."}
+      - {code: s1-hpe-07-e, kinds: [k], subtopic: s1-hpe-07-1, text: "Know the organisation of the slave trade and slavery."}
+      - {code: s1-hpe-07-f, kinds: [u], subtopic: s1-hpe-07-1, text: "Understand the slave trade and its impact in East Africa."}
+      - {code: s1-hpe-07-g, kinds: [k], subtopic: s1-hpe-07-1, text: "Know the impact of the abolition of the slave trade in East Africa."}
+      - {code: s1-hpe-07-h, kinds: [u], subtopic: s1-hpe-07-2, text: "Understand the background of East Africa's Long Distance Trade."}
+      - {code: s1-hpe-07-i, kinds: [v, k], subtopic: s1-hpe-07-2, text: "Know the reasons for the growth and expansion of the Long Distance Trade in East Africa."}
+      - {code: s1-hpe-07-j, kinds: [u], subtopic: s1-hpe-07-2, text: "Understand the organisation of the Long Distance Trade in East Africa."}
+      - {code: s1-hpe-07-k, kinds: [s, u, v], subtopic: s1-hpe-07-2, text: "Know the impact of the East African Long Distance Trade."}
+      - {code: s1-hpe-07-l, kinds: [v], subtopic: s1-hpe-07-2, text: "Appreciate the contribution of the Long Distance Trade to the history of East Africa."}
+    activities:
+      - Research early trade in East Africa and the goods exchanged.
+      - Draw sketch maps of the Indian Ocean and Long Distance trade routes.
+      - Discuss and role-play the slave trade, its effects and its abolition.
+      - Compare the challenges of the caravan traders with those of today's traders who import through Mombasa.
+    assessment:
+      - Check the route maps for accuracy.
+      - Listen in debates on the effects of the slave trade and the Long Distance Trade.
+    skills: [critical-thinking, communication]
+    values: [justice, respect]
+    issues: [socio-economic, citizenship]
+    integration:
+      title: From caravans to trucks
+      situation: A trader who imports goods through Mombasa says trade between the coast and the interior is new. A museum asks your class for an exhibition panel showing how the coast and the interior traded long before 1880, and the human cost of the slave trade.
+      support: Maps of the Indian Ocean and East Africa, notes on the monsoon winds, lists of goods traded and accounts of the slave trade and its abolition.
+      tasks:
+        - Describe the trade contacts and local exchanges in East Africa before 1800.
+        - Explain how the Indian Ocean trade was organised and mark its routes and the monsoon winds on a map.
+        - Explain how the slave trade was linked to the Indian Ocean trade and how slaves were captured, moved and sold.
+        - Explain the effects of the slave trade on East Africa and the effects of its abolition.
+        - Describe the background and organisation of the Long Distance Trade and mark its routes on the map.
+        - Explain why the Long Distance Trade grew and expanded.
+        - Explain its effects and what it contributed to East Africa's history.
+        - Compare the caravan traders' challenges with those of today's traders and write the panel.
+      output: An exhibition panel with a route map.
+      materials: Maps, chart paper, markers and the source notes.
+      minutes: 120
+      evidence: [written_report, observations]
+      outcomes: [s1-hpe-07-a, s1-hpe-07-b, s1-hpe-07-c, s1-hpe-07-d, s1-hpe-07-e, s1-hpe-07-f, s1-hpe-07-g, s1-hpe-07-h, s1-hpe-07-i, s1-hpe-07-j, s1-hpe-07-k, s1-hpe-07-l]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, citizenship]
+      objective: Explains pre-colonial trade in East Africa and the human cost of the slave trade.
+      teacher_notes: Treat the slave trade with care; focus on the people who suffered and on justice.
+      criteria:
+        - name: Describes early trade contacts
+          outcome: s1-hpe-07-a
+          evidence: The panel
+          further_practice: Not described.
+          developing: Goods only.
+          demonstrating: Goods, people and places.
+        - name: Explains pre-1800 trade systems
+          outcome: s1-hpe-07-b
+          evidence: The panel
+          further_practice: Not explained.
+          developing: Barter only.
+          demonstrating: Systems explained.
+        - name: Explains the Indian Ocean trade
+          outcome: s1-hpe-07-c
+          evidence: The map and panel
+          further_practice: Routes missing.
+          developing: Routes without organisation.
+          demonstrating: Routes, winds and organisation.
+        - name: Links the slave trade to the Indian Ocean trade
+          outcome: s1-hpe-07-d
+          evidence: The panel
+          further_practice: No link.
+          developing: Link stated.
+          demonstrating: Link explained.
+        - name: Explains how the slave trade worked
+          outcome: s1-hpe-07-e
+          evidence: The panel
+          further_practice: Not explained.
+          developing: Capture or sale only.
+          demonstrating: Capture, movement and sale.
+        - name: Explains the slave trade's effects
+          outcome: s1-hpe-07-f
+          evidence: The panel
+          further_practice: None given.
+          developing: Some effects.
+          demonstrating: Social, economic and political effects.
+        - name: Explains abolition
+          outcome: s1-hpe-07-g
+          evidence: The panel
+          further_practice: Not explained.
+          developing: Stated only.
+          demonstrating: Its effects explained.
+        - name: Describes the Long Distance Trade's background
+          outcome: s1-hpe-07-h
+          evidence: The panel
+          further_practice: Not described.
+          developing: In part.
+          demonstrating: Who, when and where.
+        - name: Explains its growth
+          outcome: s1-hpe-07-i
+          evidence: The panel
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Several reasons.
+        - name: Explains its organisation
+          outcome: s1-hpe-07-j
+          evidence: The map and panel
+          further_practice: Routes missing.
+          developing: Routes only.
+          demonstrating: Routes, goods and traders.
+        - name: Explains its effects
+          outcome: s1-hpe-07-k
+          evidence: The panel
+          further_practice: None given.
+          developing: Some effects.
+          demonstrating: Good and harmful effects.
+        - name: Values its contribution
+          outcome: s1-hpe-07-l
+          evidence: The comparison with today
+          further_practice: Not compared.
+          developing: Compared without lessons.
+          demonstrating: Lessons drawn for today.
+
+  - code: s1-hpe-08
+    name: Scramble, Partition and Colonisation of East Africa
+    term: 3
+    periods: 10
+    strand: Understanding Our Past
+    pages: "23–24"
+    competency: The learner understands the causes, methods and impact of the colonisation of East Africa.
+    outcomes:
+      - {code: s1-hpe-08-a, kinds: [k], text: "Know the terms scramble, partition and colonisation of East Africa."}
+      - {code: s1-hpe-08-b, kinds: [u], text: "Understand the reasons why Europeans and Asians came to East Africa."}
+      - {code: s1-hpe-08-c, kinds: [u], text: "Understand how Uganda and the rest of East Africa were colonised."}
+      - {code: s1-hpe-08-d, kinds: [s, u], text: "Understand the results of the colonisation of East Africa."}
+      - {code: s1-hpe-08-e, kinds: [s], text: "Appreciate the impact of European and Asian influence in East Africa."}
+      - {code: s1-hpe-08-f, kinds: [u], text: "Understand how the rest of Africa was colonised by the different European powers."}
+    activities:
+      - Discuss the missionaries, explorers, company agents and imperialists who came to East Africa.
+      - Build a timeline and a map of European and Asian entry.
+      - Mark on a map of Africa which power ruled each country.
+      - Debate the effects of colonisation and write the story of a colonised Ugandan.
+    assessment:
+      - Check maps and timelines for accuracy.
+      - Listen in the debate for facts on the effects of colonisation.
+    skills: [critical-thinking, communication]
+    values: [patriotism, national-unity]
+    issues: [citizenship]
+    integration:
+      title: Lines on a map
+      situation: A learner from Busia has relatives just across the border in Kenya and asks why one people were split between two countries. Prepare a talk for the school assembly on how the borders came about.
+      support: Maps of Africa before and after 1900, a timeline of European and Asian arrivals and notes on colonial methods.
+      tasks:
+        - Explain the terms scramble, partition and colonisation.
+        - Explain why Europeans and Asians came to East Africa.
+        - Describe how Uganda and the rest of East Africa were colonised, and by which methods.
+        - Mark on a map of Africa the power that colonised each country.
+        - Explain the results of colonisation, including the borders that divided peoples.
+        - Weigh the good and harmful influences of Europeans and Asians in East Africa.
+        - Write the assembly talk.
+      output: An assembly talk with a map.
+      materials: Maps of Africa, coloured pencils and the notes.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s1-hpe-08-a, s1-hpe-08-b, s1-hpe-08-c, s1-hpe-08-d, s1-hpe-08-e, s1-hpe-08-f]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains how East Africa and Africa were colonised and what it left behind.
+      teacher_notes: Use the learners' own border towns and relatives as examples where possible.
+      criteria:
+        - name: Explains the terms
+          outcome: s1-hpe-08-a
+          evidence: The talk
+          further_practice: Not explained.
+          developing: One or two terms.
+          demonstrating: All three terms.
+        - name: Explains why outsiders came
+          outcome: s1-hpe-08-b
+          evidence: The talk
+          further_practice: No reason.
+          developing: Europeans or Asians only.
+          demonstrating: Both, with several reasons.
+        - name: Describes colonisation in East Africa
+          outcome: s1-hpe-08-c
+          evidence: The talk
+          further_practice: Not described.
+          developing: Events without methods.
+          demonstrating: Events and methods.
+        - name: Explains the results
+          outcome: s1-hpe-08-d
+          evidence: The talk
+          further_practice: None given.
+          developing: Some results.
+          demonstrating: Results including the borders.
+        - name: Weighs outside influence
+          outcome: s1-hpe-08-e
+          evidence: The talk
+          further_practice: Not weighed.
+          developing: One side only.
+          demonstrating: Good and harmful influences.
+        - name: Maps the colonisation of Africa
+          outcome: s1-hpe-08-f
+          evidence: The map
+          further_practice: Few countries.
+          developing: Some wrong.
+          demonstrating: Powers correctly shown.
+
+  - code: s1-hpe-09
+    name: Response to the Establishment of Colonial Rule in East Africa
+    term: 3
+    periods: 10
+    strand: Understanding Our Past
+    pages: "24–25"
+    competency: The learner understands how East African communities reacted against colonial rule in both primary and secondary responses.
+    outcomes:
+      - {code: s1-hpe-09-a, kinds: [u], text: "Understand the concepts of collaboration and resistance."}
+      - {code: s1-hpe-09-b, kinds: [v, u], text: "Analyse the factors that made East Africans either collaborate with or resist colonial rule."}
+      - {code: s1-hpe-09-c, kinds: [k], text: "Know the key agreements made in East Africa with the colonialists."}
+      - {code: s1-hpe-09-d, kinds: [v, s], text: "Analyse the impact of the signing of the 1900 Buganda Agreement on East Africans."}
+      - {code: s1-hpe-09-e, kinds: [k], text: "Know the terms and the significance of the 1923 Devonshire White Paper in Kenya."}
+    activities:
+      - Research collaboration and resistance and the communities that chose each.
+      - Dramatise cases of resistance and collaboration.
+      - Present the terms and effects of the 1900 Buganda Agreement and compare it with the 1923 Devonshire White Paper.
+    assessment:
+      - Listen as learners explain collaboration and resistance.
+      - Check the comparison of the two agreements.
+    skills: [critical-thinking, communication]
+    values: [patriotism, justice]
+    issues: [citizenship]
+    integration:
+      title: To resist or to collaborate?
+      situation: At a debate club, one learner says the leaders who collaborated with the colonialists were traitors; another says they protected their people. The club asks your class for a fair briefing for both sides.
+      support: Notes on resisters and collaborators in East Africa, the terms of the 1900 Buganda Agreement and the 1923 Devonshire White Paper.
+      tasks:
+        - Explain collaboration and resistance with an example of each.
+        - Analyse why some communities collaborated and others resisted.
+        - Name the key agreements made with the colonialists in East Africa.
+        - Explain the terms of the 1900 Buganda Agreement and its effects.
+        - Explain the terms of the 1923 Devonshire White Paper and why it mattered in Kenya.
+        - Write a balanced briefing for the debate.
+      output: A debate briefing.
+      materials: Notebooks and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-hpe-09-a, s1-hpe-09-b, s1-hpe-09-c, s1-hpe-09-d, s1-hpe-09-e]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Weighs East Africans' responses to colonial rule fairly.
+      teacher_notes: Encourage learners to judge leaders by the choices open to them at the time.
+      criteria:
+        - name: Explains the two responses
+          outcome: s1-hpe-09-a
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Without examples.
+          demonstrating: With an example of each.
+        - name: Analyses why communities responded as they did
+          outcome: s1-hpe-09-b
+          evidence: The briefing
+          further_practice: No reason.
+          developing: For one response.
+          demonstrating: For both responses.
+        - name: Names the agreements
+          outcome: s1-hpe-09-c
+          evidence: The briefing
+          further_practice: None named.
+          developing: One named.
+          demonstrating: Key agreements named.
+        - name: Analyses the Buganda Agreement
+          outcome: s1-hpe-09-d
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Terms only.
+          demonstrating: Terms and effects.
+        - name: Explains the Devonshire White Paper
+          outcome: s1-hpe-09-e
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Terms only.
+          demonstrating: Terms and significance.
+
+projects:
+  - code: s1-hpe-project-1
+    title: A heritage trail for our area
+    type: entrepreneurship
+    problem: Visitors pass through the area without knowing its history, and young people need ways to earn a living. Design a heritage trail of local historical and cultural sites that a youth group could guide visitors along.
+    background: Historical sites, cultural centres and crafts tell the story of the peoples who settled the area, and heritage tourism can create jobs.
+    delivers: A trail map, a guide's script, a costed plan and a reflection.
+    materials: Notebooks, a camera or phone if available, chart paper, markers and a local map.
+    weeks: 5
+    objectives:
+      - Find the historical and cultural sites in the area and how people learn about them.
+      - Record the origins of the peoples who settled the area.
+      - Design the trail and the guide's script.
+      - Cost the trail and present it to the class.
+    safety: Visit sites only in groups with a teacher, and ask permission before entering private land or photographing people.
+    reflection: What did building the trail teach you about your area and about earning from its history?
+    topics: [s1-hpe-01, s1-hpe-03, s1-hpe-04]
+    outcomes: [s1-hpe-01-c, s1-hpe-01-d, s1-hpe-01-e, s1-hpe-03-b, s1-hpe-04-b, s1-hpe-04-c, s1-hpe-04-e, s1-hpe-04-f]
+    skills: [communication, creativity, cooperation]
+    issues: [citizenship, socio-economic]
+    objective: Turns local history into a heritage trail that could earn a living.
+    teacher_notes: Link the trail to the portfolio of historical sites learners began in topic 1.
+    milestones:
+      - {title: "Research", description: "List the sites and the sources about them.", evidence: research_notes}
+      - {title: "Visit", description: "Visit or study the sites and record what each shows.", evidence: observation_records}
+      - {title: "Design", description: "Design the trail map and the guide's script.", evidence: design_description}
+      - {title: "Present", description: "Present the costed trail to the class.", evidence: presentation_notes}
+    criteria:
+      - name: Uses sources of history
+        outcome: s1-hpe-01-c
+        evidence: The research notes
+        further_practice: One source.
+        developing: Several sources, not weighed.
+        demonstrating: Sources compared and weighed.
+      - name: Identifies the historical sites
+        outcome: s1-hpe-01-d
+        evidence: The trail map
+        further_practice: One or two sites.
+        developing: Several sites, some misplaced.
+        demonstrating: Sites correctly placed and described.
+      - name: Explains the sites' benefits
+        outcome: s1-hpe-01-e
+        evidence: The costed plan
+        further_practice: None given.
+        developing: Learning or income only.
+        demonstrating: Learning, income and pride.
+      - name: Traces the area's peoples
+        outcome: s1-hpe-03-b
+        evidence: The guide's script
+        further_practice: Not traced.
+        developing: Without sources.
+        demonstrating: Traced with sources.
+      - name: Includes cultural institutions
+        outcome: s1-hpe-04-b
+        evidence: The guide's script
+        further_practice: None included.
+        developing: Named only.
+        demonstrating: Named with their leaders and roles.
+      - name: Includes cultural centres
+        outcome: s1-hpe-04-c
+        evidence: The trail map
+        further_practice: None included.
+        developing: One included.
+        demonstrating: Several included.
+      - name: Shows the value of crafts
+        outcome: s1-hpe-04-e
+        evidence: The costed plan
+        further_practice: Not shown.
+        developing: Cultural or economic value only.
+        demonstrating: Both shown.
+      - name: Promotes respect between cultures
+        outcome: s1-hpe-04-f
+        evidence: The guide's script
+        further_practice: Not shown.
+        developing: Stated.
+        demonstrating: Built into how the trail is guided.
+      - name: Reflects on the trail
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s1-hpe-project-2
+    title: Our story on stage
+    type: creative_arts
+    problem: Many young people know little about how their communities met colonial rule. Write and perform a short play showing how colonial rule came to East Africa and how communities responded.
+    background: Communities collaborated with or resisted colonial rule for different reasons, and the agreements they signed shaped East Africa's borders and land.
+    delivers: A script, a performance and a reflection.
+    materials: Paper, simple costumes and props from local materials.
+    weeks: 4
+    objectives:
+      - Research how colonial rule came and how communities responded.
+      - Write a script based on real events.
+      - Rehearse and perform the play.
+      - Lead a short discussion with the audience.
+    safety: Rehearse in a safe space and keep props harmless.
+    reflection: How did playing a character from the past change how you judge the choices people made?
+    topics: [s1-hpe-08, s1-hpe-09]
+    outcomes: [s1-hpe-08-b, s1-hpe-08-c, s1-hpe-08-d, s1-hpe-09-a, s1-hpe-09-b, s1-hpe-09-d]
+    skills: [creativity, cooperation, communication]
+    issues: [citizenship]
+    objective: Dramatises the coming of colonial rule and East Africans' responses.
+    teacher_notes: Check the script for historical accuracy and for respect towards the communities shown.
+    milestones:
+      - {title: "Research", description: "Research the events and people.", evidence: research_notes}
+      - {title: "Script", description: "Write the script and plan the staging.", evidence: design_description}
+      - {title: "Rehearse", description: "Rehearse and record progress.", evidence: progress_report}
+      - {title: "Perform", description: "Perform and lead the discussion.", evidence: presentation_notes}
+    criteria:
+      - name: Shows why outsiders came
+        outcome: s1-hpe-08-b
+        evidence: The script
+        further_practice: Not shown.
+        developing: One reason.
+        demonstrating: Several reasons.
+      - name: Shows how colonisation happened
+        outcome: s1-hpe-08-c
+        evidence: The performance
+        further_practice: Not shown.
+        developing: Events without methods.
+        demonstrating: Events and methods.
+      - name: Shows the results
+        outcome: s1-hpe-08-d
+        evidence: The performance
+        further_practice: Not shown.
+        developing: Some results.
+        demonstrating: Results for the people shown.
+      - name: Portrays collaboration and resistance
+        outcome: s1-hpe-09-a
+        evidence: The script
+        further_practice: One response.
+        developing: Both, unclear.
+        demonstrating: Both, clearly.
+      - name: Shows why people responded as they did
+        outcome: s1-hpe-09-b
+        evidence: The discussion
+        further_practice: No reason.
+        developing: One reason.
+        demonstrating: Several reasons.
+      - name: Shows the Buganda Agreement's impact
+        outcome: s1-hpe-09-d
+        evidence: The performance
+        further_practice: Not shown.
+        developing: Terms only.
+        demonstrating: Terms and effects.
+      - name: Reflects on the play
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the play.

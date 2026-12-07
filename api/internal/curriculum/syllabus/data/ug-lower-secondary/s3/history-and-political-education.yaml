@@ -1,0 +1,843 @@
+# S3 History and Political Education: the NCDC Lower Secondary Curriculum History and Political Education Syllabus
+# (2019, held as the June 2023 reissue), Senior Three (pp. 34–43), imported as the official syllabus of the Lower
+# Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's term, periods, theme (as its
+# strand), competency and learning outcomes with their kinds and printed pages; the suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration and project
+# is Maple's. The syllabus prints each kind in its own brackets (NR8). Outcomes printed without a kind are tagged by
+# their verb: know as k and appreciate as v (3 b and f, 4 a, b and d, 5 e, 6 a, 7 c, 8 d and e, 9 a to d). Local
+# Government Systems letters its third outcome a again, which Maple letters c. Post-Independence Liberation Struggles
+# dates the crisis 1967 in a and b and 1966 in c; Maple gives 1966, the year of the crisis, throughout, and reads c's
+# events as those that followed it. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: History and Political Education
+source: ncdc-lsc-hpe-2019
+
+topics:
+  - code: s3-hpe-01
+    name: The Structure of Government
+    term: 1
+    periods: 15
+    strand: Uganda
+    pages: "34–35"
+    competency: The learner understands the structures of the governments of East Africa and how they operate.
+    outcomes:
+      - {code: s3-hpe-01-a, kinds: [k], text: "Know the main differences between a country, a nation, a state and a government."}
+      - {code: s3-hpe-01-b, kinds: [v, k, s], text: "Understand and show the structure of Uganda's government, with its three arms."}
+      - {code: s3-hpe-01-c, kinds: [s, u], text: "Appreciate the best structure for a good government."}
+      - {code: s3-hpe-01-d, kinds: [u], text: "Understand other systems of government in East Africa."}
+      - {code: s3-hpe-01-e, kinds: [u], text: "Compare Uganda's system of government with those of the other partner states in the East African Community."}
+    activities:
+      - Distinguish a country, a nation, a state and a government.
+      - Draw an organisational tree of Uganda's government with its three arms and their functions.
+      - Compare Uganda's system with other East African and world systems in a table, and present the findings.
+      - Invite a district or sub-county official to talk about how government is structured.
+    assessment:
+      - Check the organisational trees and comparison tables.
+      - Read short essays suggesting improvements to the structure of government.
+    skills: [critical-thinking, communication]
+    values: [patriotism, national-unity]
+    issues: [citizenship]
+    integration:
+      title: Who does what in government?
+      situation: A new learner from abroad asks who makes Uganda's laws, who carries them out and who settles disputes. The school's welcome team wants a clear guide for new learners.
+      support: A copy or summary of the constitution's chapters on the three arms, and notes on the governments of Kenya, Tanzania, Rwanda and Burundi.
+      tasks:
+        - Explain the difference between a country, a nation, a state and a government.
+        - Draw the structure of Uganda's government and explain what each arm does.
+        - Explain the features of a good structure of government, and suggest an improvement to Uganda's.
+        - Describe the system of government of one other East African country.
+        - Compare Uganda's system with those of the other partner states in a table.
+      output: A welcome guide with the structure chart and the comparison table.
+      materials: Chart paper, markers and the notes.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s3-hpe-01-a, s3-hpe-01-b, s3-hpe-01-c, s3-hpe-01-d, s3-hpe-01-e]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains how Uganda is governed and compares it with its neighbours.
+      teacher_notes: Keep the discussion about structures, not about parties or politicians.
+      criteria:
+        - name: Distinguishes the terms
+          outcome: s3-hpe-01-a
+          evidence: The guide
+          further_practice: Not distinguished.
+          developing: Some terms.
+          demonstrating: All four terms.
+        - name: Shows the three arms
+          outcome: s3-hpe-01-b
+          evidence: The structure chart
+          further_practice: Arms missing.
+          developing: Arms without functions.
+          demonstrating: Arms and functions.
+        - name: Weighs a good structure
+          outcome: s3-hpe-01-c
+          evidence: The guide
+          further_practice: Not weighed.
+          developing: Features listed.
+          demonstrating: Features with a reasoned improvement.
+        - name: Describes another system
+          outcome: s3-hpe-01-d
+          evidence: The guide
+          further_practice: Not described.
+          developing: In part.
+          demonstrating: Described clearly.
+        - name: Compares the systems
+          outcome: s3-hpe-01-e
+          evidence: The comparison table
+          further_practice: Not compared.
+          developing: One difference.
+          demonstrating: Similarities and differences.
+
+  - code: s3-hpe-02
+    name: The Local Government Systems in Uganda
+    term: 1
+    periods: 16
+    strand: Uganda
+    pages: "35–36"
+    competency: The learner understands the relationship between the central government and the decentralised systems of government in Uganda.
+    outcomes:
+      - {code: s3-hpe-02-a, kinds: [k, u, v], text: "Understand the role and structure of Uganda's local government systems."}
+      - {code: s3-hpe-02-b, kinds: [v, u], text: "Understand the contribution and challenges of the local government system."}
+      - {code: s3-hpe-02-c, kinds: [k, u], text: "Know the levels of local courts in Uganda."}
+    activities:
+      - Discuss the structure of local government and label each level's responsibilities.
+      - Research how decentralisation works in Uganda.
+      - Invite local government officials to explain how they work and the challenges they face.
+    assessment:
+      - Check the organisational charts of local government.
+      - Listen to learners' presentations of their journals.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility, patriotism]
+    issues: [citizenship]
+    integration:
+      title: Fixing the borehole
+      situation: The village borehole has been broken for a month and people do not know whom to ask. Neighbours also quarrel over a boundary. Prepare a notice explaining which level of local government and which local court handles each problem.
+      support: A chart of local government levels from LC I to the district, notes on the local council courts and an interview with a local leader if possible.
+      tasks:
+        - Draw the structure of local government from the village to the district.
+        - Explain the role of each level and which one should repair the borehole.
+        - Explain what local government contributes and the challenges it faces.
+        - Explain the levels of local courts and which one should hear the boundary dispute.
+      output: A community notice with the structure chart.
+      materials: Chart paper and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-hpe-02-a, s3-hpe-02-b, s3-hpe-02-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Directs community problems to the right level of local government.
+      teacher_notes: Use the names of the learners' own village, parish, sub-county and district.
+      criteria:
+        - name: Explains local government's structure and roles
+          outcome: s3-hpe-02-a
+          evidence: The structure chart
+          further_practice: Levels missing.
+          developing: Levels without roles.
+          demonstrating: Levels and roles, with the right office for the borehole.
+        - name: Weighs its contribution and challenges
+          outcome: s3-hpe-02-b
+          evidence: The notice
+          further_practice: Not weighed.
+          developing: One side only.
+          demonstrating: Both explained.
+        - name: Explains the local courts
+          outcome: s3-hpe-02-c
+          evidence: The notice
+          further_practice: Not explained.
+          developing: Levels only.
+          demonstrating: Levels and the right court for the dispute.
+
+  - code: s3-hpe-03
+    name: Constitutionalism in Uganda
+    term: 1
+    periods: 15
+    strand: Uganda
+    pages: "36–37"
+    competency: The learner understands the rule of law in the constitution of Uganda, and the roles, principles and issues related to parliament, the constitution, the judiciary, citizenship, political parties and elections, and how they relate to a democratic government.
+    outcomes:
+      - {code: s3-hpe-03-a, kinds: [v, k, s], text: "Understand the importance of the national constitution, national symbols and values as given in the constitution."}
+      - {code: s3-hpe-03-b, kinds: [k], text: "Know the series of constitutional reviews Uganda has had since 1962."}
+      - {code: s3-hpe-03-c, kinds: [k, u], text: "Understand the role of the citizen in the constitution-making process."}
+      - {code: s3-hpe-03-d, kinds: [u], text: "Understand the structure of the Ugandan parliament, and the roles of the people and bodies within it."}
+      - {code: s3-hpe-03-e, kinds: [u, v], text: "Appreciate the role of the police, prisons and the army."}
+      - {code: s3-hpe-03-f, kinds: [k], text: "Know the role of the judiciary in Uganda."}
+    activities:
+      - Research the constitution, its values and the national symbols.
+      - Present the constitutions Uganda has had since independence on an illustrated timeline.
+      - Discuss citizens' rights and duties and draw a flow chart of how elections are conducted.
+      - Hear officials on parliament, the courts, the police, prisons and army, and visit a local court.
+    assessment:
+      - Check the timelines and flow charts.
+      - Observe learners' questions to visiting officials.
+    skills: [critical-thinking, communication]
+    values: [patriotism, justice, integrity]
+    issues: [citizenship]
+    integration:
+      title: Our constitution, our guide
+      situation: The school is drafting a constitution for its student council, and the head teacher wants it modelled on how Uganda's national constitution works. Your class is asked to explain the national model first.
+      support: A summary of the 1995 Constitution, pictures of the national symbols, notes on the 1962, 1966 and 1967 constitutions and on parliament, the judiciary and the security organs.
+      tasks:
+        - Explain why a constitution matters and what the national symbols and values stand for.
+        - Draw a timeline of Uganda's constitutions and reviews since 1962.
+        - Explain how citizens took part in making the 1995 Constitution.
+        - Draw the structure of parliament and explain the roles of the Speaker, members and committees.
+        - Explain the roles of the police, prisons and army, and of the courts.
+        - Use what you have learnt to draft three articles for the student council's constitution.
+      output: A timeline, a parliament chart and three draft articles.
+      materials: Chart paper, markers and the constitution summary.
+      minutes: 120
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-hpe-03-a, s3-hpe-03-b, s3-hpe-03-c, s3-hpe-03-d, s3-hpe-03-e, s3-hpe-03-f]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains Uganda's constitution and applies it to the school's student council.
+      teacher_notes: A copy of the constitution is available from the Uganda Law Reform Commission and many school libraries.
+      criteria:
+        - name: Explains the constitution and symbols
+          outcome: s3-hpe-03-a
+          evidence: The draft articles
+          further_practice: Not explained.
+          developing: Symbols named only.
+          demonstrating: Constitution, symbols and values explained.
+        - name: Traces constitutional reviews
+          outcome: s3-hpe-03-b
+          evidence: The timeline
+          further_practice: Few events.
+          developing: Some out of order.
+          demonstrating: Reviews in order.
+        - name: Explains the citizen's role
+          outcome: s3-hpe-03-c
+          evidence: The draft articles
+          further_practice: Not explained.
+          developing: Stated.
+          demonstrating: Explained with the 1995 process.
+        - name: Explains parliament
+          outcome: s3-hpe-03-d
+          evidence: The parliament chart
+          further_practice: Not shown.
+          developing: Structure only.
+          demonstrating: Structure and roles.
+        - name: Explains the security organs
+          outcome: s3-hpe-03-e
+          evidence: The draft articles
+          further_practice: Not explained.
+          developing: One organ.
+          demonstrating: Police, prisons and army.
+        - name: Explains the judiciary
+          outcome: s3-hpe-03-f
+          evidence: The draft articles
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Role explained.
+
+  - code: s3-hpe-04
+    name: Democracy and Leadership in East Africa
+    term: 1
+    periods: 15
+    strand: Uganda
+    pages: "37–38"
+    competency: The learner understands the roles played by different types of leaders at all levels of society in helping communities and resolving conflicts.
+    outcomes:
+      - {code: s3-hpe-04-a, kinds: [k], text: "Know the meaning of the term democracy."}
+      - {code: s3-hpe-04-b, kinds: [k], text: "Know the features of democracy."}
+      - {code: s3-hpe-04-c, kinds: [v, u], text: "Understand what a political party is, why it was formed, its role and its challenges."}
+      - {code: s3-hpe-04-d, kinds: [v], text: "Appreciate the benefits of the most democratic countries in East Africa."}
+      - {code: s3-hpe-04-e, kinds: [u], text: "Understand the different types of leadership in our communities."}
+    activities:
+      - Research the meaning of democracy and dramatise the features and benefits of a democratic country.
+      - Choose a political party and find out why it was formed, how it is run and its challenges.
+      - Classify leaders in the family and community as formal or informal.
+      - Interview an adult on good family leadership and compare the rights and duties of leaders and the led.
+    assessment:
+      - Observe the role plays and group presentations.
+      - Check the reports on leadership.
+    skills: [communication, critical-thinking]
+    values: [integrity, justice, respect]
+    issues: [citizenship, life-skills]
+    integration:
+      title: Choosing our leaders
+      situation: The school is about to elect its prefects. Last year some candidates bribed voters with sweets and losers refused to accept the results. The electoral committee asks your class to prepare a voter education session.
+      support: Notes on democracy, political parties and types of leadership, and the school's election rules.
+      tasks:
+        - Explain what democracy means.
+        - Explain the features of democracy and how they apply to the school election.
+        - Explain what a political party is, why parties form, their roles and challenges, and compare them with the school's campaign teams.
+        - Explain the benefits a democratic country enjoys, with an East African example.
+        - Describe the formal and informal leaders in the community and the qualities of a good leader.
+        - Prepare the voter education session.
+      output: Voter education notes and a short presentation.
+      materials: Chart paper, markers and the election rules.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-hpe-04-a, s3-hpe-04-b, s3-hpe-04-c, s3-hpe-04-d, s3-hpe-04-e]
+      skills: [communication, critical-thinking]
+      issues: [citizenship, life-skills]
+      objective: Applies democracy and good leadership to a school election.
+      teacher_notes: Keep examples of parties factual and balanced; do not promote any party.
+      criteria:
+        - name: Explains democracy
+          outcome: s3-hpe-04-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Clearly explained.
+        - name: Applies its features
+          outcome: s3-hpe-04-b
+          evidence: The notes
+          further_practice: None given.
+          developing: Listed only.
+          demonstrating: Applied to the election.
+        - name: Explains political parties
+          outcome: s3-hpe-04-c
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Meaning only.
+          demonstrating: Formation, roles and challenges.
+        - name: Explains democracy's benefits
+          outcome: s3-hpe-04-d
+          evidence: The presentation
+          further_practice: None given.
+          developing: Without an example.
+          demonstrating: With an East African example.
+        - name: Explains types of leadership
+          outcome: s3-hpe-04-e
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Leaders listed.
+          demonstrating: Classified with good qualities.
+
+  - code: s3-hpe-05
+    name: The Role of the United Nations in Development and its Impact on Uganda
+    term: 2
+    periods: 16
+    strand: Uganda
+    pages: "38–39"
+    competency: The learner understands the role of the UN in pursuing the peace and development of member states.
+    outcomes:
+      - {code: s3-hpe-05-a, kinds: [k], text: "Know the essential facts about the history, aims and structure of the UN."}
+      - {code: s3-hpe-05-b, kinds: [k], text: "Know the role of the UN in maintaining world peace and development, drawing examples from Uganda."}
+      - {code: s3-hpe-05-c, kinds: [u], text: "Understand the roles and functions of the UN and its subsidiary bodies, with a focus on Uganda."}
+      - {code: s3-hpe-05-d, kinds: [s, u], text: "Understand the contribution of the UN in maintaining peace and development in Uganda."}
+      - {code: s3-hpe-05-e, kinds: [v], text: "Appreciate the role of the UN in the promotion of human rights in Uganda."}
+    activities:
+      - Research the UN's history, aims and structure.
+      - Watch or hear about the UN at work and hold a mock General Assembly debate.
+      - Investigate how UN agencies such as UNICEF, WHO, UNHCR and WFP have helped Uganda.
+      - Discuss the UN's role in human rights and the challenges it faces.
+    assessment:
+      - Check group presentations on the UN's structure.
+      - Observe the mock debate.
+    skills: [communication, critical-thinking]
+    values: [social-harmony, justice]
+    issues: [citizenship, health]
+    integration:
+      title: The UN in our district
+      situation: A refugee settlement, a health centre and a school feeding programme in the region all show UN logos. A community radio station asks your class to explain what the UN is and what it does in Uganda.
+      support: Notes on the UN's history and organs, and leaflets or web pages from UN agencies working in Uganda.
+      tasks:
+        - Explain when and why the UN was formed, its aims and its main organs.
+        - Explain how the UN keeps peace and supports development, with examples from Uganda.
+        - Describe the work of three UN agencies in Uganda.
+        - Weigh how far the UN has helped peace and development in Uganda.
+        - Explain how the UN promotes human rights in Uganda, and write the radio script.
+      output: A radio script.
+      materials: Notebooks and the leaflets.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s3-hpe-05-a, s3-hpe-05-b, s3-hpe-05-c, s3-hpe-05-d, s3-hpe-05-e]
+      skills: [communication, critical-thinking]
+      issues: [citizenship, health]
+      objective: Explains the UN's work in Uganda.
+      teacher_notes: Use the UN agencies active in the learners' own region.
+      criteria:
+        - name: Explains the UN's history, aims and structure
+          outcome: s3-hpe-05-a
+          evidence: The script
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: History, aims and organs.
+        - name: Explains its peace and development role
+          outcome: s3-hpe-05-b
+          evidence: The script
+          further_practice: Not explained.
+          developing: Without Ugandan examples.
+          demonstrating: With Ugandan examples.
+        - name: Describes UN agencies
+          outcome: s3-hpe-05-c
+          evidence: The script
+          further_practice: None described.
+          developing: One agency.
+          demonstrating: Three agencies.
+        - name: Weighs the UN's contribution
+          outcome: s3-hpe-05-d
+          evidence: The script
+          further_practice: Not weighed.
+          developing: Praise or criticism only.
+          demonstrating: Weighed with evidence.
+        - name: Explains its human rights role
+          outcome: s3-hpe-05-e
+          evidence: The script
+          further_practice: Not explained.
+          developing: Stated.
+          demonstrating: Explained with examples.
+
+  - code: s3-hpe-06
+    name: The Evolution of Human Rights in Uganda
+    term: 2
+    periods: 16
+    strand: Uganda
+    pages: "39–40"
+    competency: The learner understands the rule of law and basic human rights and their importance to a peaceful society and to their own lives, in order to evaluate the benefits of the United Nations Universal Declaration of Human Rights.
+    outcomes:
+      - {code: s3-hpe-06-a, kinds: [v], text: "Appreciate the difference between rights and responsibilities."}
+      - {code: s3-hpe-06-b, kinds: [k], text: "Understand the concepts of human rights, the rule of law and civil society."}
+      - {code: s3-hpe-06-c, kinds: [v, u, s], text: "Know the various ways in which human rights are violated and how violations can be avoided."}
+      - {code: s3-hpe-06-d, kinds: [v, u], text: "Appreciate the need to respect human rights and the rule of law in order to maintain a peaceful society."}
+      - {code: s3-hpe-06-e, kinds: [k, u], text: "Appreciate the benefits to the people of Uganda of a government that follows the Universal Declaration of Human Rights."}
+    activities:
+      - Debate the rights and responsibilities of a citizen.
+      - Group human rights as civil, political, economic, social and cultural, with examples.
+      - Read an account of a violation of rights and suggest how it could have been avoided.
+      - Compare the Universal Declaration of Human Rights with the rights in Uganda's constitution.
+    assessment:
+      - Listen in the debate for understanding of rights and duties.
+      - Check the comparison of the Declaration and the constitution.
+    skills: [critical-thinking, communication]
+    values: [justice, respect, integrity]
+    issues: [citizenship, life-skills]
+    integration:
+      title: Rights and responsibilities at school
+      situation: Learners complain that some prefects punish others unfairly, while teachers complain that some learners claim rights but ignore their duties. The school's human rights club asks your class to draft a charter of rights and responsibilities.
+      support: A summary of the Universal Declaration of Human Rights, chapter four of Uganda's constitution and the school rules.
+      tasks:
+        - Explain the difference between a right and a responsibility, with school examples.
+        - Explain human rights, the rule of law and civil society.
+        - Describe ways rights are violated at school and in the community and how each can be avoided.
+        - Explain why respecting rights and the rule of law keeps a community peaceful.
+        - Explain how Ugandans benefit when government follows the Universal Declaration, and draft the charter.
+      output: A school charter of rights and responsibilities.
+      materials: Chart paper, markers and the summaries.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-hpe-06-a, s3-hpe-06-b, s3-hpe-06-c, s3-hpe-06-d, s3-hpe-06-e]
+      skills: [critical-thinking, communication]
+      issues: [citizenship, life-skills]
+      objective: Applies human rights and the rule of law to school life.
+      teacher_notes: Agree how the charter will be shared with the administration before learners write it.
+      criteria:
+        - name: Distinguishes rights and responsibilities
+          outcome: s3-hpe-06-a
+          evidence: The charter
+          further_practice: Not distinguished.
+          developing: Without examples.
+          demonstrating: With school examples.
+        - name: Explains the key concepts
+          outcome: s3-hpe-06-b
+          evidence: The charter
+          further_practice: Not explained.
+          developing: One or two.
+          demonstrating: All three.
+        - name: Explains violations and their prevention
+          outcome: s3-hpe-06-c
+          evidence: The charter
+          further_practice: None given.
+          developing: Violations only.
+          demonstrating: Violations and prevention.
+        - name: Links rights to peace
+          outcome: s3-hpe-06-d
+          evidence: The charter
+          further_practice: No link.
+          developing: Stated.
+          demonstrating: Explained.
+        - name: Explains the Declaration's benefits
+          outcome: s3-hpe-06-e
+          evidence: The charter
+          further_practice: Not explained.
+          developing: Stated.
+          demonstrating: Explained with examples.
+
+  - code: s3-hpe-07
+    name: The Post-Independence Liberation Struggles in Uganda
+    term: 2
+    periods: 18
+    strand: Uganda
+    pages: "40–41"
+    competency: The learner understands and evaluates the causes and the results of the continued struggles for independence after 1962.
+    outcomes:
+      - {code: s3-hpe-07-a, kinds: [u], text: "Understand the political situation that led to the 1966 crisis in Uganda."}
+      - {code: s3-hpe-07-b, kinds: [s, u], text: "Know the key events that characterised the 1966 crisis and their results."}
+      - {code: s3-hpe-07-c, kinds: [k], text: "Know the events that followed the 1966 crisis, such as the 1971 coup, the 1980 general elections and the 1981–1986 war in the Luwero Triangle, and their impact on the politics of Uganda."}
+    activities:
+      - Discuss the issues Uganda faced from 1962 to 1966 and how its leaders handled them.
+      - Research the 1966 crisis and role-play key scenes.
+      - Make notes on the causes and results of the 1971 coup and the 1980 elections.
+      - Trace the origin, course and results of the war in the Luwero Triangle and compare it with the 1966 crisis.
+    assessment:
+      - Check the timelines and notes for accuracy.
+      - Listen as learners compare the crises.
+    skills: [critical-thinking, communication]
+    values: [national-unity, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Lessons for lasting peace
+      situation: A peace-building organisation is preparing a youth dialogue and wants young people to understand how Uganda's political crises after independence began and what they cost, so that they are not repeated.
+      support: Notes and extracts on the 1966 crisis, the 1971 coup, the 1980 elections and the 1981–1986 war, and an interview with an elder if possible.
+      tasks:
+        - Explain the political situation that led to the 1966 crisis.
+        - Describe the key events of the 1966 crisis and their results.
+        - Draw a timeline of the main events from 1966 to 1986.
+        - Explain the impact of the coup, the elections and the war on Uganda's politics.
+        - Propose lessons for lasting peace for the youth dialogue.
+      output: A timeline and a briefing for the youth dialogue.
+      materials: Chart paper and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-hpe-07-a, s3-hpe-07-b, s3-hpe-07-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains Uganda's post-independence crises and draws lessons for peace.
+      teacher_notes: Some families suffered in these events; handle the topic with care and keep it factual and non-partisan.
+      criteria:
+        - name: Explains the background to the crisis
+          outcome: s3-hpe-07-a
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: One cause.
+          demonstrating: Several causes.
+        - name: Describes the crisis and its results
+          outcome: s3-hpe-07-b
+          evidence: The timeline
+          further_practice: Not described.
+          developing: Events without results.
+          demonstrating: Events and results.
+        - name: Explains the later events' impact
+          outcome: s3-hpe-07-c
+          evidence: The briefing
+          further_practice: Events only.
+          developing: Impact of some events.
+          demonstrating: Impact explained with lessons for peace.
+
+  - code: s3-hpe-08
+    name: Patriotism in Uganda
+    term: 3
+    periods: 16
+    strand: Uganda
+    pages: "41–42"
+    competency: The learner understands the various meanings of patriotism and how it is practised in Uganda.
+    outcomes:
+      - {code: s3-hpe-08-a, kinds: [k], text: "Know the term patriotism."}
+      - {code: s3-hpe-08-b, kinds: [u], text: "Understand the purpose of patriotism."}
+      - {code: s3-hpe-08-c, kinds: [u], text: "Know the personalities who did patriotic work for Uganda."}
+      - {code: s3-hpe-08-d, kinds: [k], text: "Know the patriotic events in Uganda since independence."}
+      - {code: s3-hpe-08-e, kinds: [v], text: "Appreciate the impact of patriotism in Uganda since 1960."}
+    activities:
+      - Brainstorm the meaning and benefits of patriotism.
+      - Hear elders' stories of patriotic service.
+      - Study patriotic personalities of 1950–1962 and the work of service clubs such as Rotary and Lions.
+      - Present patriotic personalities and events to the class.
+    assessment:
+      - Observe group discussions on the benefits of patriotism.
+      - Check the presentations.
+    skills: [communication, cooperation]
+    values: [patriotism, social-responsibility]
+    issues: [citizenship]
+    integration:
+      title: A patriotism week
+      situation: The school's patriotism club wants a week of activities that goes beyond singing the anthem, so that learners see what serving the country means in daily life.
+      support: Notes on patriotism, profiles of patriotic Ugandans, a list of national days and an interview with an elder or a service club member.
+      tasks:
+        - Explain what patriotism means.
+        - Explain why patriotism matters to a country.
+        - Profile two Ugandans who did patriotic work and what they did.
+        - List patriotic events and national days since independence and what each marks.
+        - Weigh the impact of patriotism in Uganda and plan the week's activities.
+      output: A plan for the patriotism week.
+      materials: Chart paper and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-hpe-08-a, s3-hpe-08-b, s3-hpe-08-c, s3-hpe-08-d, s3-hpe-08-e]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Plans activities that put patriotism into practice.
+      teacher_notes: Include service activities, such as cleaning a public place, alongside ceremonies.
+      criteria:
+        - name: Explains patriotism
+          outcome: s3-hpe-08-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Clearly explained.
+        - name: Explains its purpose
+          outcome: s3-hpe-08-b
+          evidence: The plan
+          further_practice: Not explained.
+          developing: One reason.
+          demonstrating: Several reasons.
+        - name: Profiles patriotic Ugandans
+          outcome: s3-hpe-08-c
+          evidence: The profiles
+          further_practice: Not profiled.
+          developing: Named only.
+          demonstrating: Two full profiles.
+        - name: Lists patriotic events
+          outcome: s3-hpe-08-d
+          evidence: The plan
+          further_practice: None listed.
+          developing: Listed without meaning.
+          demonstrating: Listed with what each marks.
+        - name: Weighs patriotism's impact
+          outcome: s3-hpe-08-e
+          evidence: The plan
+          further_practice: Not weighed.
+          developing: Stated.
+          demonstrating: Weighed with examples.
+
+  - code: s3-hpe-09
+    name: Key Contributors to Nation Building in Post-Colonial Uganda
+    term: 3
+    periods: 17
+    strand: Uganda
+    pages: "42–43"
+    competency: The learner understands and evaluates the influence of key personalities in the history of Uganda since independence.
+    outcomes:
+      - {code: s3-hpe-09-a, kinds: [k], text: "Know the background to the independence of Uganda."}
+      - {code: s3-hpe-09-b, kinds: [v], text: "Appreciate the personalities who have excelled in the politics of Uganda."}
+      - {code: s3-hpe-09-c, kinds: [k], text: "Know the names of key professionals in the promotion of Uganda's social sector."}
+      - {code: s3-hpe-09-d, kinds: [v], text: "Appreciate the efforts of key Ugandans in the economic field since independence."}
+    activities:
+      - Review the nationalists who helped Uganda attain independence in 1962.
+      - Interview elders about the contributions of personalities in politics since 1962.
+      - Research Ugandans who contributed to health, education, religion, the arts, agriculture and business.
+      - Debate whose contributions have most helped Uganda's development.
+    assessment:
+      - Check the profiles for accuracy and balance.
+      - Observe the debate.
+    skills: [communication, critical-thinking]
+    values: [patriotism, hard-work]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Builders of the nation
+      situation: Uganda's anniversary of independence is coming, and the school wants a gallery of Ugandans who built the nation in different fields, so learners see many ways to serve.
+      support: Notes on the road to independence and biographies of Ugandans in politics, health, education, religion, the arts and business.
+      tasks:
+        - Explain the background to Uganda's independence.
+        - Profile a Ugandan who excelled in politics and weigh their contribution.
+        - Profile two professionals who served the social sector, such as health or education.
+        - Profile a Ugandan who contributed to the economy, and arrange the gallery.
+      output: A gallery of four profiles with an introduction on independence.
+      materials: Paper, markers and the biographies.
+      minutes: 80
+      evidence: [written_report]
+      outcomes: [s3-hpe-09-a, s3-hpe-09-b, s3-hpe-09-c, s3-hpe-09-d]
+      skills: [communication, critical-thinking]
+      issues: [citizenship, socio-economic]
+      objective: Explains the contributions of Ugandans to nation building.
+      teacher_notes: Keep political profiles balanced and evidence-based.
+      criteria:
+        - name: Explains the background to independence
+          outcome: s3-hpe-09-a
+          evidence: The introduction
+          further_practice: Not explained.
+          developing: In part.
+          demonstrating: Clearly explained.
+        - name: Weighs a political contribution
+          outcome: s3-hpe-09-b
+          evidence: The profile
+          further_practice: Not profiled.
+          developing: Praise only.
+          demonstrating: Weighed with evidence.
+        - name: Profiles social sector professionals
+          outcome: s3-hpe-09-c
+          evidence: The profiles
+          further_practice: None profiled.
+          developing: One profile.
+          demonstrating: Two full profiles.
+        - name: Profiles an economic contributor
+          outcome: s3-hpe-09-d
+          evidence: The profile
+          further_practice: Not profiled.
+          developing: Named only.
+          demonstrating: Contribution explained.
+
+projects:
+  - code: s3-hpe-project-1
+    title: A school council that works
+    type: community
+    problem: Learners feel they have no say in how the school is run. Design and set up a student council modelled on Uganda's government and constitution, and run its first democratic election.
+    background: Uganda's constitution sets out the arms of government, local government and the rights of citizens to elect their leaders.
+    delivers: A council structure, a constitution, an election report and a reflection.
+    materials: Paper, markers, ballot papers and a ballot box.
+    weeks: 6
+    objectives:
+      - Design the council's structure on the model of national and local government.
+      - Draft the council's constitution.
+      - Run a free and fair election.
+      - Report the results and lessons to the school.
+    safety: Agree the election rules with the administration first, and keep the voting secret and calm.
+    reflection: What did running the council teach you about democracy and leadership?
+    topics: [s3-hpe-01, s3-hpe-02, s3-hpe-03, s3-hpe-04]
+    outcomes: [s3-hpe-01-b, s3-hpe-02-a, s3-hpe-02-b, s3-hpe-03-a, s3-hpe-03-c, s3-hpe-03-d, s3-hpe-04-a, s3-hpe-04-b, s3-hpe-04-c, s3-hpe-04-e]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [citizenship, life-skills]
+    objective: Sets up a student council on the model of Uganda's government and runs a fair election.
+    teacher_notes: Let the council run for a term so learners see how it works in practice.
+    milestones:
+      - {title: "Research", description: "Research national and local government and the constitution.", evidence: research_notes}
+      - {title: "Design", description: "Design the council and draft its constitution.", evidence: design_description}
+      - {title: "Elect", description: "Run the election and record what happened.", evidence: observation_records}
+      - {title: "Report", description: "Report the results and lessons to the school.", evidence: presentation_notes}
+    criteria:
+      - name: Models the arms of government
+        outcome: s3-hpe-01-b
+        evidence: The council structure
+        further_practice: Not modelled.
+        developing: Arms without functions.
+        demonstrating: Arms and functions shown.
+      - name: Models local government
+        outcome: s3-hpe-02-a
+        evidence: The council structure
+        further_practice: Not modelled.
+        developing: Levels only.
+        demonstrating: Levels and roles shown.
+      - name: Weighs decentralisation
+        outcome: s3-hpe-02-b
+        evidence: The report
+        further_practice: Not weighed.
+        developing: One side only.
+        demonstrating: Benefits and challenges.
+      - name: Builds on the constitution's values
+        outcome: s3-hpe-03-a
+        evidence: The council constitution
+        further_practice: Not shown.
+        developing: Values named.
+        demonstrating: Values built in.
+      - name: Involves citizens in the constitution
+        outcome: s3-hpe-03-c
+        evidence: The report
+        further_practice: Not involved.
+        developing: Some consulted.
+        demonstrating: Learners consulted and their views used.
+      - name: Models parliament
+        outcome: s3-hpe-03-d
+        evidence: The council structure
+        further_practice: Not modelled.
+        developing: Structure only.
+        demonstrating: Structure and roles.
+      - name: Explains democracy
+        outcome: s3-hpe-04-a
+        evidence: The report
+        further_practice: Not explained.
+        developing: In part.
+        demonstrating: Clearly explained.
+      - name: Applies democratic features
+        outcome: s3-hpe-04-b
+        evidence: The election record
+        further_practice: Not applied.
+        developing: Some applied.
+        demonstrating: Free and fair election held.
+      - name: Compares campaign teams with parties
+        outcome: s3-hpe-04-c
+        evidence: The report
+        further_practice: Not compared.
+        developing: Stated.
+        demonstrating: Roles and challenges compared.
+      - name: Explains types of leadership
+        outcome: s3-hpe-04-e
+        evidence: The report
+        further_practice: Not explained.
+        developing: Listed.
+        demonstrating: Explained with council examples.
+      - name: Reflects on the council
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s3-hpe-project-2
+    title: Voices of our nation
+    type: creative_arts
+    problem: Young people know little about Uganda's history since independence or the people who built the nation. Produce a short radio or stage documentary in which elders and learners tell that story.
+    background: Uganda's history since 1962 includes crises, recovery and the work of patriotic citizens in many fields.
+    delivers: A script, a recording or performance and a reflection.
+    materials: Paper, a phone or recorder if available, and simple props.
+    weeks: 5
+    objectives:
+      - Interview elders about events since independence.
+      - Research patriotic Ugandans and nation builders.
+      - Write and rehearse the documentary.
+      - Present it to the school or on community radio.
+    safety: Get consent before recording anyone, and keep painful memories private if asked.
+    reflection: Which story changed how you see Uganda, and why?
+    topics: [s3-hpe-07, s3-hpe-08, s3-hpe-09]
+    outcomes: [s3-hpe-07-a, s3-hpe-07-b, s3-hpe-07-c, s3-hpe-08-c, s3-hpe-08-d, s3-hpe-08-e, s3-hpe-09-b, s3-hpe-09-c, s3-hpe-09-d]
+    skills: [creativity, communication, cooperation]
+    issues: [citizenship]
+    objective: Tells Uganda's story since independence through the voices of its people.
+    teacher_notes: Review the script for balance and sensitivity before it is presented.
+    milestones:
+      - {title: "Interview", description: "Interview elders and record their stories.", evidence: research_notes}
+      - {title: "Script", description: "Write the script and plan the production.", evidence: design_description}
+      - {title: "Rehearse", description: "Rehearse and record progress.", evidence: progress_report}
+      - {title: "Present", description: "Present the documentary.", evidence: presentation_notes}
+    criteria:
+      - name: Explains the background to the crisis
+        outcome: s3-hpe-07-a
+        evidence: The script
+        further_practice: Not explained.
+        developing: One cause.
+        demonstrating: Several causes.
+      - name: Tells the crisis and its results
+        outcome: s3-hpe-07-b
+        evidence: The documentary
+        further_practice: Not told.
+        developing: Events only.
+        demonstrating: Events and results.
+      - name: Shows the later events' impact
+        outcome: s3-hpe-07-c
+        evidence: The documentary
+        further_practice: Not shown.
+        developing: Events only.
+        demonstrating: Impact shown.
+      - name: Features patriotic Ugandans
+        outcome: s3-hpe-08-c
+        evidence: The script
+        further_practice: None featured.
+        developing: Named only.
+        demonstrating: Their work shown.
+      - name: Includes patriotic events
+        outcome: s3-hpe-08-d
+        evidence: The script
+        further_practice: None included.
+        developing: Named only.
+        demonstrating: Their meaning shown.
+      - name: Weighs patriotism's impact
+        outcome: s3-hpe-08-e
+        evidence: The reflection
+        further_practice: Not weighed.
+        developing: Stated.
+        demonstrating: Weighed with examples.
+      - name: Features a political contributor
+        outcome: s3-hpe-09-b
+        evidence: The documentary
+        further_practice: Not featured.
+        developing: Praise only.
+        demonstrating: Balanced account.
+      - name: Features social sector professionals
+        outcome: s3-hpe-09-c
+        evidence: The documentary
+        further_practice: None featured.
+        developing: Named only.
+        demonstrating: Their work shown.
+      - name: Features economic contributors
+        outcome: s3-hpe-09-d
+        evidence: The documentary
+        further_practice: None featured.
+        developing: Named only.
+        demonstrating: Their work shown.
+      - name: Reflects on the documentary
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
