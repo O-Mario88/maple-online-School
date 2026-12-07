@@ -390,6 +390,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/grading/constructs/:
+    get:
+      summary: Each learner's construct record in a class's Advanced Secondary subject (N5d)
+      description: >-
+        For the class's teacher and school leaders: the school's record from its Activities of Integration, never a
+        UNEB result or prediction. by_constructs is false, with no learners, where the subject is not assessed by
+        constructs.
+      parameters: [{ name: class, in: query, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The class's construct records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassConstructs" }
+        "400":
+          description: No class chosen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/grading/reports/{id}/:
     get:
       summary: One report card with its subject marks
@@ -5394,10 +5414,15 @@ components:
       allOf:
         - $ref: "#/components/schemas/ProgressMeasures"
         - type: object
-          required: [subject, curriculum, topics]
+          required: [subject, curriculum, topics, constructs]
           properties:
             subject: { $ref: "#/components/schemas/LearnerSubject" }
             curriculum: { type: string }
+            constructs:
+              description: >-
+                The learner's construct record in an Advanced Secondary subject (N5d); null where the subject is not
+                assessed by constructs on its curriculum version.
+              oneOf: [{ $ref: "#/components/schemas/ConstructRecord" }, { type: "null" }]
             topics:
               type: array
               items:
@@ -6165,6 +6190,59 @@ components:
         min: { type: integer }
         max: { type: integer }
         level: { type: string, enum: [elementary, basic, satisfactory, outstanding, exceptional] }
+    ConstructRecord:
+      type: object
+      description: >-
+        A learner's record in an Advanced Secondary subject (N5d): each construct with their assessed Activities of
+        Integration on it combined by their bases (Assessment Framework p. 16), its level's grade weight (Table 5)
+        and descriptor, and once every construct has a level the average weight to one decimal place and the
+        letter grade (Table 6). It is the school's record, reported to parents, never a UNEB result or prediction.
+      required: [constructs, assessed, average_weight, grade]
+      properties:
+        constructs:
+          type: array
+          items: { $ref: "#/components/schemas/ConstructLevel" }
+        assessed: { type: integer, description: How many constructs have a level }
+        average_weight: { type: [number, "null"] }
+        grade: { type: string, enum: ["", A, B, C, D, E], description: Empty until every construct has a level }
+    ConstructLevel:
+      type: object
+      required: [id, number, name, activities, result, weight, descriptor]
+      properties:
+        id: { type: integer, format: int64 }
+        number: { type: integer }
+        name: { type: string }
+        activities: { type: integer, description: Assessed Activities of Integration on the construct }
+        result:
+          description: Their scores added and bases counted, read as a performance level; null until one is assessed.
+          oneOf: [{ $ref: "#/components/schemas/ActivityBasesResult" }, { type: "null" }]
+        weight: { type: integer, minimum: 0, maximum: 5, description: The level's grade weight; 0 without a level }
+        descriptor:
+          description: The level's descriptor in Maple's words, with the guideline's pages.
+          oneOf:
+            - type: object
+              required: [text, pages]
+              properties:
+                text: { type: string }
+                pages: { type: string }
+            - type: "null"
+    ClassConstructs:
+      type: object
+      required: [class, class_title, subject_name, by_constructs, learners]
+      properties:
+        class: { type: integer, format: int64 }
+        class_title: { type: string }
+        subject_name: { type: string }
+        by_constructs: { type: boolean }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [student, student_name, record]
+            properties:
+              student: { type: integer, format: int64 }
+              student_name: { type: string }
+              record: { $ref: "#/components/schemas/ConstructRecord" }
     ActivityScoreBand:
       type: object
       description: What scores 3, 2 and 1 look like on one part of NCDC's grid, for this task.
@@ -8808,6 +8886,9 @@ components:
         teacher_remarks: { type: [string, "null"] }
         finalized_by: { type: [integer, "null"], format: int64 }
         finalized_at: { type: string, format: date-time }
+        constructs:
+          $ref: "#/components/schemas/ConstructRecord"
+          description: On a report card, the learner's construct record in an Advanced Secondary subject (N5d).
     MarksRequest:
       type: object
       required: [class, entries]

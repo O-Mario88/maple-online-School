@@ -284,3 +284,43 @@ func TestEachSubjectNamesItsGuidelinesConstructsAndTheirTopics(t *testing.T) {
 		t.Errorf("a subject with nothing imported awaits nothing yet: %v", mus)
 	}
 }
+
+func TestEachHeldConstructDescribesItsFiveLevels(t *testing.T) {
+	w := testkit.New(t)
+	rows, err := w.Pool.Query(context.Background(), `
+		SELECT s.code, k.number, count(d.level)::int, COALESCE(min(length(d.descriptor)), 0)::int, bool_and(d.pages <> '')
+		FROM curriculum_assessment_constructs k
+		JOIN curriculum_subject s ON s.id = k.subject_id
+		JOIN curriculum_curriculumversion v ON v.id = k.version_id AND v.version_label = 'Curriculum 2025'
+		LEFT JOIN curriculum_construct_descriptors d ON d.construct_id = k.id
+		GROUP BY s.code, k.number ORDER BY s.code, k.number`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	constructs, described := 0, 0
+	for rows.Next() {
+		var code string
+		var number int16
+		var levels, shortest int
+		var paged *bool
+		if err := rows.Scan(&code, &number, &levels, &shortest, &paged); err != nil {
+			t.Fatal(err)
+		}
+		constructs++
+		// Clothing and Textile's guidelines describe the levels of constructs 2 and 3 only (NR15).
+		if code == "CT" && number == 1 {
+			if levels != 0 {
+				t.Errorf("CT construct 1 has no descriptors in its guidelines, got %d", levels)
+			}
+			continue
+		}
+		if levels != 5 || shortest < 40 || paged == nil || !*paged {
+			t.Errorf("%s construct %d should describe its five levels with pages: %d levels, shortest %d", code, number, levels, shortest)
+		}
+		described++
+	}
+	if constructs != 38 || described != 37 {
+		t.Errorf("the ten guidelines' 38 constructs, 37 described: %d and %d", constructs, described)
+	}
+}

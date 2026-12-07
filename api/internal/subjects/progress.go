@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
@@ -44,6 +45,7 @@ type progressInput struct {
 type subjectInput struct {
 	Subject
 	curriculum string
+	version    int64 // the curriculum version it is measured against; 0 for none
 	topics     []Topic
 	outcomes   []dbgen.CoverageOutcomesRow
 	lessons    []Lesson
@@ -89,7 +91,29 @@ func (h *Handler) subjectProgress(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "subject progress", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, subjectPageOf(in, in.subjects[0]))
+	page := subjectPageOf(in, in.subjects[0])
+	if page.Constructs, err = h.constructRecord(r.Context(), user.ID, in.subjects[0]); err != nil {
+		serverError(w, "subject progress", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, page)
+}
+
+// constructRecord is the learner's construct record in an Advanced Secondary subject (docs/curriculum-ncdc.md,
+// N5d): nil where the subject is not assessed by constructs on its curriculum version.
+func (h *Handler) constructRecord(ctx context.Context, learnerID int64, s subjectInput) (*activities.ConstructRecord, error) {
+	if s.Subject.Subject == nil || s.version == 0 {
+		return nil, nil
+	}
+	records, err := activities.ConstructRecords(ctx, h.q, s.version, *s.Subject.Subject, []int64{learnerID})
+	if err != nil {
+		return nil, err
+	}
+	record, ok := records[learnerID]
+	if !ok {
+		return nil, nil
+	}
+	return &record, nil
 }
 
 func (h *Handler) portfolio(w http.ResponseWriter, r *http.Request) {
@@ -163,7 +187,7 @@ func (h *Handler) curriculumOf(ctx context.Context, learnerID int64, s Subject, 
 	if version == nil {
 		return si, nil
 	}
-	si.curriculum = version.CurriculumName
+	si.curriculum, si.version = version.CurriculumName, version.ID
 	si.outcomes, err = h.q.CoverageOutcomes(ctx, dbgen.CoverageOutcomesParams{ClassLevelID: s.Level.ID, VersionID: version.ID,
 		SubjectID: pgtype.Int8{Int64: *s.Subject, Valid: true}})
 	if err != nil {

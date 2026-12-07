@@ -39,6 +39,29 @@ func (q *Queries) ClassBasics(ctx context.Context, id int64) (ClassBasicsRow, er
 	return i, err
 }
 
+const classCurriculumSubject = `-- name: ClassCurriculumSubject :one
+SELECT c.class_level_id, COALESCE(isub.subject_id, 0)::bigint AS subject_id, COALESCE(s.name, '')::text AS subject_name
+FROM classes_class c
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = isub.subject_id
+WHERE c.id = $1
+`
+
+type ClassCurriculumSubjectRow struct {
+	ClassLevelID int64
+	SubjectID    int64
+	SubjectName  string
+}
+
+// A class's class level and curriculum subject, for its learners' construct records (N5d); 0 for a class without a
+// school subject.
+func (q *Queries) ClassCurriculumSubject(ctx context.Context, id int64) (ClassCurriculumSubjectRow, error) {
+	row := q.db.QueryRow(ctx, classCurriculumSubject, id)
+	var i ClassCurriculumSubjectRow
+	err := row.Scan(&i.ClassLevelID, &i.SubjectID, &i.SubjectName)
+	return i, err
+}
+
 const countReports = `-- name: CountReports :one
 SELECT count(*)
 FROM grading_reportcard r

@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { Badge, Body, Button, Card, ErrorText, Field, Loading, Row, Screen } from '@/components/ui';
+import { ConstructRecordView } from '@/features/curriculum/ConstructRecordView';
 import { useMe } from '@/lib/auth/auth-context';
 import { trimDecimal } from '@/lib/learning/work';
 import { useReport, useUpdateReport } from '@/lib/reports/queries';
@@ -74,6 +75,14 @@ export default function ReportScreen() {
           ))
         )}
       </Card>
+
+      {subjects.map((s) =>
+        s.constructs ? (
+          <Card key={`constructs-${s.id}`} title={s.class_title} subtitle="Activities of Integration by construct" icon="clipboard">
+            <ConstructRecordView record={s.constructs} />
+          </Card>
+        ) : null,
+      )}
 
       {staff && !r.is_published ? (
         <Card title="Remarks">

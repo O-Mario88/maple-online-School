@@ -36,6 +36,7 @@ type Store interface {
 	ListReports(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]Report, int64, error)
 	GetReport(ctx context.Context, staff, learners []int64, id int64) (Report, error)
 	UpdateReport(ctx context.Context, id int64, c ReportChange) error
+	ClassConstructs(ctx context.Context, c ClassInfo) (ClassConstructs, error)
 }
 
 // Handler serves /api/v1/grading/subjects/ and /api/v1/grading/reports/.
@@ -60,8 +61,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/grading/reports/", h.listReports)
 		r.Get("/api/v1/grading/reports/{id}/", h.getReport)
 		r.Patch("/api/v1/grading/reports/{id}/", h.updateReport)
+		r.Get("/api/v1/grading/constructs/", h.classConstructs)
 	})
-	for _, prefix := range []string{"/api/v1/grading/subjects/", "/api/v1/grading/reports/"} {
+	for _, prefix := range []string{"/api/v1/grading/subjects/", "/api/v1/grading/reports/", "/api/v1/grading/constructs/"} {
 		r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 			httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
 		})
@@ -140,6 +142,29 @@ func (h *Handler) listMarks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WritePage(w, r, page, count, list)
+}
+
+// classConstructs gives the class's teacher and school leaders each learner's construct record (N5d).
+func (h *Handler) classConstructs(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(r.URL.Query().Get("class"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose a class.")
+		return
+	}
+	c, ok := h.runnableClass(w, r, v, id)
+	if !ok {
+		return
+	}
+	out, err := h.store.ClassConstructs(r.Context(), c)
+	if err != nil {
+		serverError(w, "class constructs", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 type marksRequest struct {

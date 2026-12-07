@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Badge, Body, Button, Card, EmptyState, ErrorText, Loading, Tap, Type } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { ConstructRecordView } from '@/features/curriculum/ConstructRecordView';
 import { KIND_LABELS, type OutcomeProgress, outcomeLevel, type SubjectProgress, topicHref, type TopicProgress, workHref } from '@/lib/curriculum/progress';
 import { useSubjectProgress } from '@/lib/curriculum/progress-queries';
 import { dayMonthYear } from '@/lib/format/dates';
@@ -58,6 +59,11 @@ function SubjectDetail({ subjectKey, onBack }: { subjectKey: string; onBack: () 
           <Card title={page.data.subject.name} subtitle={[page.data.subject.level.name, page.data.curriculum].filter(Boolean).join(' · ')} icon="book">
             <MeasureTiles measures={page.data} compact />
           </Card>
+          {page.data.constructs ? (
+            <Card title="Activities of Integration" subtitle="Your assessed work on each construct of the subject" icon="clipboard">
+              <ConstructRecordView record={page.data.constructs} />
+            </Card>
+          ) : null}
           {page.data.topics.length === 0 ? <Body muted>This subject has no verified topics yet.</Body> : null}
           {page.data.topics.map((t) => (
             <TopicCard key={t.id} subjectKey={subjectKey} topic={t} />

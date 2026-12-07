@@ -206,6 +206,9 @@ type SubjectProgressPage struct {
 	Curriculum string  `json:"curriculum"`
 	Measures
 	Topics []TopicProgress `json:"topics"`
+	// Constructs is the learner's construct record in an Advanced Secondary subject: the school's record from its
+	// Activities of Integration, never a UNEB result. Nil where the subject is not assessed by constructs.
+	Constructs *activities.ConstructRecord `json:"constructs"`
 }
 
 // view is one subject's share of the learner's work, indexed so its measures, topics and outcomes read alike.

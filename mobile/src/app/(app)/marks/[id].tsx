@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Field, Loading, Screen } from '@/components/ui';
 import { FORMATIVE_MAX, parseMark, SUMMATIVE_MAX } from '@/lib/reports/marks';
-import { useClassMarks, useGenerateReports, useSaveMarks } from '@/lib/reports/queries';
+import { ClassConstructsView } from '@/features/curriculum/ConstructRecordView';
+import { useClassConstructs, useClassMarks, useGenerateReports, useSaveMarks } from '@/lib/reports/queries';
 import { useRoster } from '@/lib/school/queries';
 
 type Field2 = 'formative' | 'summative';
@@ -16,6 +17,7 @@ export default function MarksScreen() {
   const classId = Number(id);
   const roster = useRoster(classId);
   const existing = useClassMarks(classId);
+  const constructs = useClassConstructs(classId);
   const save = useSaveMarks();
   const generate = useGenerateReports();
   const [draft, setDraft] = useState<Draft>({});
@@ -105,6 +107,13 @@ export default function MarksScreen() {
           </View>
         ))}
       </Card>
+
+      {constructs.data?.by_constructs ? (
+        <Card title="Activities of Integration by construct" subtitle={`${constructs.data.subject_name}: each learner’s level on each construct and the subject grade`} icon="clipboard">
+          <ClassConstructsView data={constructs.data} />
+        </Card>
+      ) : null}
+      <ErrorText message={constructs.error?.message} />
 
       {invalid ? <ErrorText message="Classwork must be 0–20 and the exam 0–80, and each student needs both." /> : null}
       <ErrorText message={save.error?.message ?? generate.error?.message} />

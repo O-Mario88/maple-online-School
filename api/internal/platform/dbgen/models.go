@@ -448,6 +448,13 @@ type CurriculumClasslevel struct {
 	Offered                bool
 }
 
+type CurriculumConstructDescriptor struct {
+	ConstructID int64
+	Level       string
+	Descriptor  string
+	Pages       string
+}
+
 type CurriculumCountry struct {
 	ID     int64
 	Code   string
@@ -2083,6 +2090,14 @@ type SeedConstruct struct {
 	Description pgtype.Text
 	Objective   pgtype.Text
 	Pages       pgtype.Text
+}
+
+type SeedDescriptor struct {
+	Subject    pgtype.Text
+	Number     pgtype.Int2
+	Level      pgtype.Text
+	Descriptor pgtype.Text
+	Pages      pgtype.Text
 }
 
 type SeedElement struct {

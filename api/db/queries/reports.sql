@@ -112,3 +112,12 @@ SET class_teacher_remarks = COALESCE(sqlc.narg(class_teacher_remarks), class_tea
                         ELSE published_at END,
     is_published = COALESCE(sqlc.narg(is_published), is_published)
 WHERE id = sqlc.arg(id);
+
+-- name: ClassCurriculumSubject :one
+-- A class's class level and curriculum subject, for its learners' construct records (N5d); 0 for a class without a
+-- school subject.
+SELECT c.class_level_id, COALESCE(isub.subject_id, 0)::bigint AS subject_id, COALESCE(s.name, '')::text AS subject_name
+FROM classes_class c
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = isub.subject_id
+WHERE c.id = $1;

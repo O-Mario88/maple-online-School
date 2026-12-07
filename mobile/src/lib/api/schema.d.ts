@@ -972,6 +972,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/grading/constructs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each learner's construct record in a class's Advanced Secondary subject (N5d)
+         * @description For the class's teacher and school leaders: the school's record from its Activities of Integration, never a UNEB result or prediction. by_constructs is false, with no learners, where the subject is not assessed by constructs.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's construct records */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassConstructs"];
+                    };
+                };
+                /** @description No class chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/grading/reports/{id}/": {
         parameters: {
             query?: never;
@@ -15200,6 +15251,8 @@ export interface components {
         LearnerSubjectProgressPage: components["schemas"]["ProgressMeasures"] & {
             subject: components["schemas"]["LearnerSubject"];
             curriculum: string;
+            /** @description The learner's construct record in an Advanced Secondary subject (N5d); null where the subject is not assessed by constructs on its curriculum version. */
+            constructs: components["schemas"]["ConstructRecord"] | null;
             topics: (components["schemas"]["ProgressMeasures"] & {
                 /** Format: int64 */
                 id: number;
@@ -15957,6 +16010,48 @@ export interface components {
             max: number;
             /** @enum {string} */
             level: "elementary" | "basic" | "satisfactory" | "outstanding" | "exceptional";
+        };
+        /** @description A learner's record in an Advanced Secondary subject (N5d): each construct with their assessed Activities of Integration on it combined by their bases (Assessment Framework p. 16), its level's grade weight (Table 5) and descriptor, and once every construct has a level the average weight to one decimal place and the letter grade (Table 6). It is the school's record, reported to parents, never a UNEB result or prediction. */
+        ConstructRecord: {
+            constructs: components["schemas"]["ConstructLevel"][];
+            /** @description How many constructs have a level */
+            assessed: number;
+            average_weight: number | null;
+            /**
+             * @description Empty until every construct has a level
+             * @enum {string}
+             */
+            grade: "" | "A" | "B" | "C" | "D" | "E";
+        };
+        ConstructLevel: {
+            /** Format: int64 */
+            id: number;
+            number: number;
+            name: string;
+            /** @description Assessed Activities of Integration on the construct */
+            activities: number;
+            /** @description Their scores added and bases counted, read as a performance level; null until one is assessed. */
+            result: components["schemas"]["ActivityBasesResult"] | null;
+            /** @description The level's grade weight; 0 without a level */
+            weight: number;
+            /** @description The level's descriptor in Maple's words, with the guideline's pages. */
+            descriptor: {
+                text: string;
+                pages: string;
+            } | null;
+        };
+        ClassConstructs: {
+            /** Format: int64 */
+            class: number;
+            class_title: string;
+            subject_name: string;
+            by_constructs: boolean;
+            learners: {
+                /** Format: int64 */
+                student: number;
+                student_name: string;
+                record: components["schemas"]["ConstructRecord"];
+            }[];
         };
         /** @description What scores 3, 2 and 1 look like on one part of NCDC's grid, for this task. */
         ActivityScoreBand: {
@@ -18518,6 +18613,8 @@ export interface components {
             finalized_by: number | null;
             /** Format: date-time */
             finalized_at: string;
+            /** @description On a report card, the learner's construct record in an Advanced Secondary subject (N5d). */
+            constructs?: components["schemas"]["ConstructRecord"];
         };
         MarksRequest: {
             /** Format: int64 */

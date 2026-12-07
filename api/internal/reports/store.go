@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -45,6 +46,9 @@ type SubjectMark struct {
 	TeacherRemarks *string   `json:"teacher_remarks"`
 	FinalizedBy    *int64    `json:"finalized_by"`
 	FinalizedAt    time.Time `json:"finalized_at"`
+	// Constructs is, on a report card, the learner's construct record in an Advanced Secondary subject (N5d): the
+	// school's record from its Activities of Integration, never a UNEB result.
+	Constructs *activities.ConstructRecord `json:"constructs,omitempty"`
 }
 
 // Report matches the Django ReportCardSerializer, plus the subjects on a detail view.
@@ -64,6 +68,23 @@ type Report struct {
 	PublishedAt         *time.Time    `json:"published_at"`
 	GeneratedAt         time.Time     `json:"generated_at"`
 	Subjects            []SubjectMark `json:"subjects,omitempty"`
+}
+
+// ClassConstructs is GET /api/v1/grading/constructs/?class=: each learner's construct record in the class's subject
+// (N5d). ByConstructs is false, with no learners, where the subject is not assessed by constructs.
+type ClassConstructs struct {
+	Class        int64               `json:"class"`
+	ClassTitle   string              `json:"class_title"`
+	SubjectName  string              `json:"subject_name"`
+	ByConstructs bool                `json:"by_constructs"`
+	Learners     []LearnerConstructs `json:"learners"`
+}
+
+// LearnerConstructs is one learner's construct record in a class.
+type LearnerConstructs struct {
+	Student     int64                      `json:"student"`
+	StudentName string                     `json:"student_name"`
+	Record      activities.ConstructRecord `json:"record"`
 }
 
 // MarkEntry is one student's scores for a class this term.
@@ -266,8 +287,67 @@ func (s *PostgresStore) GetReport(ctx context.Context, staff, learners []int64, 
 	if err != nil {
 		return Report{}, err
 	}
+	for i := range subjects {
+		records, _, err := s.classRecords(ctx, subjects[i].AssignedClass, []int64{r.Student})
+		if err != nil {
+			return Report{}, err
+		}
+		if record, ok := records[r.Student]; ok {
+			subjects[i].Constructs = &record
+		}
+	}
 	r.Subjects = subjects
 	return r, nil
+}
+
+// classRecords reads the construct records of learners in a class's subject on the curriculum version its class
+// level reads (docs/curriculum-ncdc.md, N5d), and the subject's name. It is nil where the subject is not assessed by
+// constructs.
+func (s *PostgresStore) classRecords(ctx context.Context, classID int64, learners []int64) (map[int64]activities.ConstructRecord, string, error) {
+	c, err := s.q.ClassCurriculumSubject(ctx, classID)
+	if err != nil {
+		return nil, "", fmt.Errorf("class subject: %w", err)
+	}
+	if c.SubjectID == 0 {
+		return nil, c.SubjectName, nil
+	}
+	version, err := s.q.ProgressVersion(ctx, c.ClassLevelID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, c.SubjectName, nil
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("class curriculum: %w", err)
+	}
+	records, err := activities.ConstructRecords(ctx, s.q, version.ID, c.SubjectID, learners)
+	if err != nil {
+		return nil, "", err
+	}
+	return records, c.SubjectName, nil
+}
+
+// ClassConstructs is the construct record of each learner on a class's roster, for its teacher and school leaders.
+func (s *PostgresStore) ClassConstructs(ctx context.Context, c ClassInfo) (ClassConstructs, error) {
+	out := ClassConstructs{Class: c.ID, ClassTitle: c.Title, Learners: []LearnerConstructs{}}
+	roster, err := s.q.ClassRoster(ctx, c.ID)
+	if err != nil {
+		return out, fmt.Errorf("class roster: %w", err)
+	}
+	ids := make([]int64, len(roster))
+	for i, l := range roster {
+		ids[i] = l.StudentID
+	}
+	records, subject, err := s.classRecords(ctx, c.ID, ids)
+	if err != nil {
+		return out, err
+	}
+	out.SubjectName, out.ByConstructs = subject, records != nil
+	if records == nil {
+		return out, nil
+	}
+	for _, l := range roster {
+		out.Learners = append(out.Learners, LearnerConstructs{Student: l.StudentID, StudentName: l.StudentName, Record: records[l.StudentID]})
+	}
+	return out, nil
 }
 
 func (s *PostgresStore) UpdateReport(ctx context.Context, id int64, c ReportChange) error {

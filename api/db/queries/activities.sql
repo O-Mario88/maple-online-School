@@ -281,3 +281,30 @@ UPDATE activity_attempts SET status = sqlc.arg(status) WHERE id = sqlc.arg(id);
 -- name: AddCompetencyEvidence :exec
 INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
 VALUES (sqlc.arg(learner_id), sqlc.arg(competency_id), sqlc.arg(level), sqlc.arg(source_kind), sqlc.arg(source_id), sqlc.arg(verified_by));
+
+-- A learner's construct record (N5d, docs/curriculum-ncdc.md section 11): each construct of an Advanced Secondary
+-- subject with the learner's assessed Activities of Integration on it combined by their bases (Assessment Framework
+-- p. 16), and the descriptor of each level. The record is the school's; it is never a UNEB result.
+
+-- name: RecordConstructs :many
+SELECT id, number, name FROM curriculum_assessment_constructs
+WHERE version_id = sqlc.arg(version_id) AND subject_id = sqlc.arg(subject_id)
+ORDER BY number;
+
+-- name: RecordDescriptors :many
+SELECT construct_id, level, descriptor, pages FROM curriculum_construct_descriptors
+WHERE construct_id = ANY(sqlc.arg(construct_ids)::bigint[]);
+
+-- name: RecordScores :many
+-- Each learner's Activities of Integration on each construct whose latest assessment marked the work assessed with
+-- its bases scored: how many, their scores added and their bases counted.
+SELECT at.learner_id, a.construct_id::bigint AS construct_id, count(*)::int AS activities,
+       sum(x.total)::int AS total, sum(cardinality(x.basis_scores))::int AS bases
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id AND a.kind = 'integration'
+JOIN LATERAL (SELECT y.outcome, y.basis_scores, (SELECT sum(s) FROM unnest(y.basis_scores) s)::int AS total
+              FROM activity_assessments y WHERE y.attempt_id = at.id
+              ORDER BY y.assessed_at DESC, y.id DESC LIMIT 1) x ON true
+WHERE at.learner_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND a.construct_id = ANY(sqlc.arg(construct_ids)::bigint[])
+  AND x.outcome = 'assessed' AND cardinality(x.basis_scores) > 0
+GROUP BY at.learner_id, a.construct_id;

@@ -8,6 +8,7 @@ import type { components } from '@/lib/api/schema';
 export type Report = components['schemas']['Report'];
 export type SubjectMark = components['schemas']['SubjectMark'];
 export type MarksRequest = components['schemas']['MarksRequest'];
+export type ClassConstructs = components['schemas']['ClassConstructs'];
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
@@ -73,6 +74,19 @@ export function useClassMarks(classId: number) {
       const { data, error } = await api.GET('/api/v1/grading/subjects/', { params: { query: { class: classId } } });
       if (error || !data) fail(error, 'Could not load marks.');
       return data.results;
+    },
+  });
+}
+
+/** Each learner's construct record in the class's Advanced Secondary subject (N5d), for its teacher and leaders. */
+export function useClassConstructs(classId: number) {
+  return useQuery({
+    queryKey: ['class-constructs', classId],
+    enabled: Number.isInteger(classId) && classId > 0,
+    queryFn: async (): Promise<ClassConstructs> => {
+      const { data, error } = await api.GET('/api/v1/grading/constructs/', { params: { query: { class: classId } } });
+      if (error || !data) fail(error, 'Could not load the class’s constructs.');
+      return data;
     },
   });
 }

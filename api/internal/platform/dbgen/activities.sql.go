@@ -1039,6 +1039,131 @@ func (q *Queries) LockAttemptByID(ctx context.Context, id int64) (string, error)
 	return status, err
 }
 
+const recordConstructs = `-- name: RecordConstructs :many
+
+SELECT id, number, name FROM curriculum_assessment_constructs
+WHERE version_id = $1 AND subject_id = $2
+ORDER BY number
+`
+
+type RecordConstructsParams struct {
+	VersionID int64
+	SubjectID int64
+}
+
+type RecordConstructsRow struct {
+	ID     int64
+	Number int16
+	Name   string
+}
+
+// A learner's construct record (N5d, docs/curriculum-ncdc.md section 11): each construct of an Advanced Secondary
+// subject with the learner's assessed Activities of Integration on it combined by their bases (Assessment Framework
+// p. 16), and the descriptor of each level. The record is the school's; it is never a UNEB result.
+func (q *Queries) RecordConstructs(ctx context.Context, arg RecordConstructsParams) ([]RecordConstructsRow, error) {
+	rows, err := q.db.Query(ctx, recordConstructs, arg.VersionID, arg.SubjectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecordConstructsRow{}
+	for rows.Next() {
+		var i RecordConstructsRow
+		if err := rows.Scan(&i.ID, &i.Number, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recordDescriptors = `-- name: RecordDescriptors :many
+SELECT construct_id, level, descriptor, pages FROM curriculum_construct_descriptors
+WHERE construct_id = ANY($1::bigint[])
+`
+
+func (q *Queries) RecordDescriptors(ctx context.Context, constructIds []int64) ([]CurriculumConstructDescriptor, error) {
+	rows, err := q.db.Query(ctx, recordDescriptors, constructIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CurriculumConstructDescriptor{}
+	for rows.Next() {
+		var i CurriculumConstructDescriptor
+		if err := rows.Scan(
+			&i.ConstructID,
+			&i.Level,
+			&i.Descriptor,
+			&i.Pages,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recordScores = `-- name: RecordScores :many
+SELECT at.learner_id, a.construct_id::bigint AS construct_id, count(*)::int AS activities,
+       sum(x.total)::int AS total, sum(cardinality(x.basis_scores))::int AS bases
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id AND a.kind = 'integration'
+JOIN LATERAL (SELECT y.outcome, y.basis_scores, (SELECT sum(s) FROM unnest(y.basis_scores) s)::int AS total
+              FROM activity_assessments y WHERE y.attempt_id = at.id
+              ORDER BY y.assessed_at DESC, y.id DESC LIMIT 1) x ON true
+WHERE at.learner_id = ANY($1::bigint[]) AND a.construct_id = ANY($2::bigint[])
+  AND x.outcome = 'assessed' AND cardinality(x.basis_scores) > 0
+GROUP BY at.learner_id, a.construct_id
+`
+
+type RecordScoresParams struct {
+	LearnerIds   []int64
+	ConstructIds []int64
+}
+
+type RecordScoresRow struct {
+	LearnerID   int64
+	ConstructID int64
+	Activities  int32
+	Total       int32
+	Bases       int32
+}
+
+// Each learner's Activities of Integration on each construct whose latest assessment marked the work assessed with
+// its bases scored: how many, their scores added and their bases counted.
+func (q *Queries) RecordScores(ctx context.Context, arg RecordScoresParams) ([]RecordScoresRow, error) {
+	rows, err := q.db.Query(ctx, recordScores, arg.LearnerIds, arg.ConstructIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecordScoresRow{}
+	for rows.Next() {
+		var i RecordScoresRow
+		if err := rows.Scan(
+			&i.LearnerID,
+			&i.ConstructID,
+			&i.Activities,
+			&i.Total,
+			&i.Bases,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rubricCriteria = `-- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
        c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks
