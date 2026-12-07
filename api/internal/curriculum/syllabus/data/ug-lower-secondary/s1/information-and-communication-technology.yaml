@@ -56,6 +56,20 @@ topics:
       issues: [life-skills]
       objective: Uses ICT tools safely and sets rules for their care.
       teacher_notes: If the school has few devices, rotate small groups and use pictures for the rest.
+      grid:
+        relevance:
+          three: "The rules and chart protect the donated tools and help new users."
+          two: "Gives rules but not for every tool."
+          one: "Describes ICT without the computer room."
+        accuracy:
+          three: "The terms, the processing cycle, each tool's use and the safety precautions are correct."
+          two: "Mostly correct; one term or precaution is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The rules are short and grouped, and the chart is clearly labelled."
+          two: "Mostly clear; rules repeat or the chart is crowded."
+          one: "Rules and chart are disorganised."
+        excellence: "Writes rules that explain why, so learners keep them willingly."
       criteria:
         - name: Explains ICT and its terms
           outcome: s1-ict-01-a
@@ -123,6 +137,20 @@ topics:
       issues: [life-skills]
       objective: Assembles and starts a computer system and uses its peripherals.
       teacher_notes: Check every connection before power is switched on.
+      grid:
+        relevance:
+          three: "Gets the secretary's computer, printer and scanner working with a checklist."
+          two: "Sets up the computer but the printer, scanner or checklist is missing."
+          one: "Describes devices without setting anything up."
+        accuracy:
+          three: "The devices are sorted correctly, connected properly and started and shut down safely."
+          two: "Mostly correct; one device is wrongly sorted or connected."
+          one: "Several steps are wrong or unsafe."
+        coherence:
+          three: "The checklist follows the setup in order on one page."
+          two: "Mostly ordered; a step is missing."
+          one: "The checklist is hard to follow."
+        excellence: "Adds what to do if the printer or scanner is not found."
       criteria:
         - name: Explains the devices
           outcome: s1-ict-02-a
@@ -187,6 +215,20 @@ topics:
       issues: [life-skills]
       objective: Organises and transfers files and works out storage needs.
       teacher_notes: Use 1 KB = 1024 bytes, as the syllabus does, and say so.
+      grid:
+        relevance:
+          three: "Puts the teacher's files on the disk in folders anyone can find."
+          two: "Copies the files but the folders are hard to search."
+          one: "Works on files unrelated to the archive."
+        accuracy:
+          three: "The unit conversions, the total, the fit decision and the transfer are correct."
+          two: "Mostly correct; one conversion is wrong."
+          one: "Several calculations are wrong."
+        coherence:
+          three: "The folder names and structure follow one clear pattern."
+          two: "Mostly clear; some names are inconsistent."
+          one: "Folders are named at random."
+        excellence: "Leaves a short note in the archive explaining how the folders are arranged."
       criteria:
         - name: Organises and transfers files
           outcome: s1-ict-03-a
@@ -240,6 +282,20 @@ topics:
       issues: [life-skills]
       objective: Creates, formats and prints a document.
       teacher_notes: Where printing is not possible, check the print preview instead.
+      grid:
+        relevance:
+          three: "The printed programme serves parents and visitors on sports day."
+          two: "Prints a programme with some events missing."
+          one: "Types text unrelated to the programme."
+        accuracy:
+          three: "The text matches the handwritten version, and formatting, logo, table and footer are correct."
+          two: "Mostly correct; a few typing or format errors remain."
+          one: "Many errors remain."
+        coherence:
+          three: "The layout is consistent and easy to read at a glance."
+          two: "Mostly clear; fonts or spacing are inconsistent."
+          one: "The layout is cluttered."
+        excellence: "Fits the programme on one page without making it hard to read."
       criteria:
         - name: Uses the interface
           outcome: s1-ict-04-a
@@ -257,6 +313,7 @@ topics:
 projects:
   - code: s1-ict-project-1
     title: Our class newsletter
+    driving_question: "How can a class newsletter keep parents in touch with what we learn?"
     type: technology_design
     problem: Parents rarely hear about what happens in class. Produce a two-page class newsletter with photographs, and keep its files organised so next term's class can build on them.
     background: Word processing, ICT tools and good file management let a class publish its own news.
@@ -320,6 +377,7 @@ projects:
 
   - code: s1-ict-project-2
     title: A computer care guide for the community
+    driving_question: "How can shops and offices near our school make their computers last longer?"
     type: community
     problem: Many shops and offices near the school have computers that break down early because they are set up or used carelessly. Prepare and share a simple computer care guide.
     background: Knowing the parts of a computer, how to start and shut it down and how to use its tools safely makes it last longer.

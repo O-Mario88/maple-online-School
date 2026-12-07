@@ -52,6 +52,20 @@ topics:
       issues: [life-skills, socio-economic]
       objective: Uses a spreadsheet to analyse and chart data.
       teacher_notes: Use real canteen figures if the canteen agrees.
+      grid:
+        relevance:
+          three: "Advises the canteen which items to stock more of, from the spreadsheet."
+          two: "Builds the sheet but the advice is thin."
+          one: "Enters data without the canteen's question."
+        accuracy:
+          three: "Data entry, the formulas, the sort and the chart are correct."
+          two: "Mostly correct; one formula is wrong."
+          one: "Several formulas are wrong."
+        coherence:
+          three: "The sheet and chart are labelled and lead to the advice."
+          two: "Mostly clear; the chart is unlabelled."
+          one: "Sheet, chart and advice are not linked."
+        excellence: "Works out the profit on each item, not only the sales."
       criteria:
         - name: Uses functions on the data
           outcome: s2-ict-01-a
@@ -106,6 +120,20 @@ topics:
       issues: [life-skills]
       objective: Prepares and delivers an interactive presentation.
       teacher_notes: Where there is no projector, present from a laptop to small groups.
+      grid:
+        relevance:
+          three: "The slide show welcomes new learners and parents and is presented well."
+          two: "Builds the slides but the delivery is weak."
+          one: "Makes slides unrelated to the school."
+        accuracy:
+          three: "The theme, pictures, text, transitions, animations and hyperlink work as intended."
+          two: "Mostly correct; a link or animation fails."
+          one: "Several features fail."
+        coherence:
+          three: "The slides follow a clear order with little text, and the feedback improved them."
+          two: "Mostly ordered; slides are crowded with text."
+          one: "Slides are in no clear order."
+        excellence: "Speaks to the audience rather than reading the slides."
       criteria:
         - name: Prepares the presentation
           outcome: s2-ict-02-a
@@ -159,6 +187,20 @@ topics:
       issues: [life-skills, health]
       objective: Finds reliable information and shares it safely.
       teacher_notes: Use school accounts and supervise all internet use.
+      grid:
+        relevance:
+          three: "The reply answers the aunt on the rumour and is shared safely."
+          two: "Finds information but the reply or sharing is weak."
+          one: "Searches without answering the rumour."
+        accuracy:
+          three: "The sources found, the judgement of trust, the reply and the safe practices are correct."
+          two: "Mostly correct; an unreliable source is trusted."
+          one: "The reply repeats the rumour or wrong facts."
+        coherence:
+          three: "The reply is short and clear, with sources and practices listed."
+          two: "Mostly clear; too long for a family message."
+          one: "Points are scattered."
+        excellence: "Gives the family a quick test for spotting false health messages."
       criteria:
         - name: Searches for information
           outcome: s2-ict-03-a
@@ -217,6 +259,20 @@ topics:
       issues: [health]
       objective: Advises computer users on avoiding health problems.
       teacher_notes: Have learners check their own posture at the school computers as they work.
+      grid:
+        relevance:
+          three: "The poster gives the café owner advice for each of the workers' problems."
+          two: "Covers most problems; one is missing."
+          one: "Describes health risks without the café."
+        accuracy:
+          three: "The causes and the posture, break, lighting and screen measures are correct."
+          two: "Mostly correct; one cause or measure is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The poster is easy to read at a glance, problem by problem."
+          two: "Mostly clear; crowded in places."
+          one: "Points are scattered."
+        excellence: "Suggests a break routine that suits the café's busy hours."
       criteria:
         - name: Analyses the health problems
           outcome: s2-ict-04-a
@@ -240,6 +296,7 @@ topics:
 projects:
   - code: s2-ict-project-1
     title: Our school in numbers
+    driving_question: "How does the way learners travel to school affect their punctuality?"
     type: research
     problem: The school board wants to know how learners travel to school, how long it takes and how this affects punctuality, but has no data. Survey learners, analyse the results and present them to the board.
     background: Spreadsheets turn survey data into totals, averages and charts, and a good presentation helps leaders decide.
@@ -303,6 +360,7 @@ projects:
 
   - code: s2-ict-project-2
     title: Safe and healthy online
+    driving_question: "How can younger learners and parents use phones and computers safely and healthily?"
     type: community
     problem: Younger learners and parents use phones and computers for hours without knowing the health and online risks. Run an awareness campaign on safe and healthy ICT use.
     background: Prolonged screen use harms health, and careless sharing online exposes people to fraud and bullying.

@@ -53,6 +53,20 @@ topics:
       issues: [socio-economic]
       objective: Plans and builds a simple website.
       teacher_notes: The site can run locally; publishing online is optional and needs the group's consent.
+      grid:
+        relevance:
+          three: "The website helps customers find and contact the youth group."
+          two: "Builds pages but the products or contact form are missing."
+          one: "Builds pages unrelated to the group."
+        accuracy:
+          three: "The terms, the plan, the pages, links and form are correct and work."
+          two: "Mostly correct; a link or the form fails."
+          one: "Several parts fail."
+        coherence:
+          three: "The pages share one layout and the navigation is easy."
+          two: "Mostly consistent; navigation is unclear."
+          one: "Pages are inconsistent."
+        excellence: "Makes the site load quickly and read well on a phone."
       criteria:
         - name: Explains web design
           outcome: s4-ict-01-a
@@ -106,6 +120,20 @@ topics:
       issues: [environment, health]
       objective: Plans the safe management of a school's e-waste.
       teacher_notes: Learners must not handle broken batteries or open old monitors.
+      grid:
+        relevance:
+          three: "The plan tells the school what to do with every item instead of burning it."
+          two: "Plans for most items; some are left out."
+          one: "Describes e-waste without the storeroom."
+        accuracy:
+          three: "The dangers, the sorting and the stakeholders' roles are correct."
+          two: "Mostly correct; one item is wrongly sorted."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan is in clear steps with who does what."
+          two: "Mostly ordered; roles are unclear."
+          one: "The plan is hard to follow."
+        excellence: "Finds a real collector or recycler the school can contact."
       criteria:
         - name: Explains e-waste management
           outcome: s4-ict-02-a
@@ -165,6 +193,20 @@ topics:
       issues: [life-skills]
       objective: Classifies and manages software on a computer.
       teacher_notes: Use only licensed or free software, and keep a restore point.
+      grid:
+        relevance:
+          three: "Prepares the lab machine for the new term with a maintenance log."
+          two: "Prepares the machine but the log is thin."
+          one: "Describes software without the lab."
+        accuracy:
+          three: "The sorting of software, what each category does, the uninstalls and installs are correct."
+          two: "Mostly correct; one program is wrongly sorted."
+          one: "Several steps are wrong."
+        coherence:
+          three: "The log records each change and its reason in order."
+          two: "Mostly clear; reasons are missing."
+          one: "The log is incomplete."
+        excellence: "Measures how much faster the machine starts after the changes."
       criteria:
         - name: Classifies software
           outcome: s4-ict-03-a
@@ -225,6 +267,20 @@ topics:
       issues: [life-skills, health]
       objective: Secures a computer and sets ethical practice for its users.
       teacher_notes: Use a practice machine; never test with real malware.
+      grid:
+        relevance:
+          three: "Makes the clinic's computer safe and gives a checklist the staff can follow."
+          two: "Secures the computer but the checklist is thin."
+          one: "Describes security without the clinic."
+        accuracy:
+          three: "The threats, the scans, password, screen lock, updates, backup and ethical practices are correct."
+          two: "Mostly correct; one step is wrong."
+          one: "Several steps are wrong."
+        coherence:
+          three: "The checklist is short, ordered and easy for busy staff."
+          two: "Mostly clear; too long for daily use."
+          one: "The checklist is disorganised."
+        excellence: "Plans a backup routine the clinic can keep without help."
       criteria:
         - name: Explains computer security
           outcome: s4-ict-04-a
@@ -248,6 +304,7 @@ topics:
 projects:
   - code: s4-ict-project-1
     title: A website for our school
+    driving_question: "What should our school's website offer parents and new learners?"
     type: technology_design
     problem: The school has no website, so parents and prospective learners cannot find its news, fees or contacts. Design, build and test a website for the school.
     background: Web design, publishing and security skills let a team build and protect a useful site.
@@ -311,6 +368,7 @@ projects:
 
   - code: s4-ict-project-2
     title: A computer refurbishing service
+    driving_question: "Could refurbishing old computers be a business that also cuts e-waste?"
     type: entrepreneurship
     problem: Many homes and small businesses throw away old computers that could be cleaned up and reused, adding to e-waste. Plan a small service that refurbishes old computers and disposes of the rest safely.
     background: Managing software and e-waste properly can keep computers working longer and create jobs.

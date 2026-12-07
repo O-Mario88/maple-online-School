@@ -52,6 +52,20 @@ topics:
       issues: [life-skills]
       objective: Uses advanced word processing features to produce professional documents.
       teacher_notes: Use made-up learners and marks.
+      grid:
+        relevance:
+          three: "Produces the magazine page and personalised letters the teacher needs."
+          two: "Produces one well and the other partly."
+          one: "Works on documents unrelated to the class."
+        accuracy:
+          three: "Columns, the wrapped picture, footnote, header and footer and the merge fields are correct."
+          two: "Mostly correct; one feature or field is wrong."
+          one: "Several features are wrong."
+        coherence:
+          three: "The page and letters are consistent and checked for errors."
+          two: "Mostly clear; a few merge errors remain."
+          one: "Pages and letters are inconsistent."
+        excellence: "Checks every merged letter for a missing name or mark before printing."
       criteria:
         - name: Explains advanced features
           outcome: s3-ict-01-a
@@ -105,6 +119,20 @@ topics:
       issues: [life-skills]
       objective: Processes and presents data with advanced spreadsheet features.
       teacher_notes: Use made-up learners; real marks are private.
+      grid:
+        relevance:
+          three: "Gives the director positions, grades, averages and a chart for the meeting."
+          two: "Processes most of the sheet; one output is missing."
+          one: "Enters marks without processing them."
+        accuracy:
+          three: "The totals, ranks, IF grades, averages, COUNTIF, conditional formatting and filter are correct."
+          two: "Mostly correct; one function is wrong."
+          one: "Several functions are wrong."
+        coherence:
+          three: "The sheet is laid out so staff can read it quickly, with the chart in place."
+          two: "Mostly clear; headings are missing."
+          one: "The sheet is hard to read."
+        excellence: "Uses absolute references so the sheet works for next term without changes."
       criteria:
         - name: Explains advanced features
           outcome: s3-ict-02-a
@@ -157,6 +185,20 @@ topics:
       issues: [socio-economic]
       objective: Designs simple publications for a local business.
       teacher_notes: A real local business can be used with its owner's permission.
+      grid:
+        relevance:
+          three: "The card and flyer help the tailor attract festive customers."
+          two: "Designs both but one lacks the tailor's details."
+          one: "Designs publications unrelated to the tailor."
+        accuracy:
+          three: "The explanation, the template card and the blank-page flyer with photograph, prices and contacts are correct."
+          two: "Mostly correct; a detail or export is wrong."
+          one: "Several parts are wrong."
+        coherence:
+          three: "The designs share one style and are easy to read."
+          two: "Mostly consistent; the flyer is crowded."
+          one: "The designs are cluttered."
+        excellence: "Designs the flyer to print cheaply in black and white."
       criteria:
         - name: Explains electronic publishing
           outcome: s3-ict-03-a
@@ -212,6 +254,20 @@ topics:
       issues: [life-skills]
       objective: Builds and queries a database to manage records.
       teacher_notes: Use made-up borrowers to protect privacy.
+      grid:
+        relevance:
+          three: "The database tells the librarian which books are overdue and who has them."
+          two: "Builds tables but the overdue report is missing."
+          one: "Builds a database unrelated to the library."
+        accuracy:
+          three: "The terms, tables, data types, validation rule, form, relationships, queries and report are correct."
+          two: "Mostly correct; one relationship or query is wrong."
+          one: "Several parts are wrong."
+        coherence:
+          three: "The tables, form and report are named and arranged so the librarian can use them."
+          two: "Mostly clear; names are unclear."
+          one: "The database is hard to use."
+        excellence: "Adds a query the librarian did not ask for but will find useful, such as the most borrowed books."
       criteria:
         - name: Explains databases
           outcome: s3-ict-04-a
@@ -229,6 +285,7 @@ topics:
 projects:
   - code: s3-ict-project-1
     title: The school magazine
+    driving_question: "How can a magazine record our school's year for everyone to enjoy?"
     type: creative_arts
     problem: The school has no magazine to record its year. Produce the school's first magazine, with articles, photographs, a results summary and advertisements from local businesses.
     background: Advanced word processing, spreadsheets and publishing software let a class produce a professional magazine.
@@ -292,6 +349,7 @@ projects:
 
   - code: s3-ict-project-2
     title: Records for a community group
+    driving_question: "How can a village savings group keep records that are easy to check?"
     type: entrepreneurship
     problem: A village savings group keeps its members' savings and loans in a notebook that is hard to check. Build a simple database and spreadsheet to keep its records and show its growth.
     background: Databases keep records accurate and searchable, and spreadsheets calculate and chart totals.
