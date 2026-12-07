@@ -55,6 +55,20 @@ topics:
       issues: [life-skills]
       objective: Helps a visitor politely with clear directions in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The visitor could find the health centre and know whom to expect there."
+          two: "The directions help but are not clear all the way."
+          one: "The visitor would not find the way."
+        accuracy:
+          three: "The greetings, directions and workers' names and tools are correct in the local language."
+          two: "Mostly right; one word or direction is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The dialogue greets, gives directions in order and closes politely, and is acted clearly."
+          two: "Mostly clear; the directions are out of order."
+          one: "The dialogue is hard to follow."
+        excellence: "Gives a landmark the visitor cannot miss."
       criteria:
         - name: Uses polite language
           outcome: p5-lln-01-a
@@ -118,6 +132,20 @@ topics:
       issues: [citizenship]
       objective: Prepares a village meeting in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The agenda and speech would bring people to repair the road."
+          two: "They help but the speech would not move people."
+          one: "The work would not help the meeting."
+        accuracy:
+          three: "The agenda follows its form and the proverb or idiom fits and is used correctly."
+          two: "Mostly right; the agenda's layout slips."
+          one: "The agenda or language is mostly wrong."
+        coherence:
+          three: "The agenda, the way the meeting runs and the speech agree with each other."
+          two: "Mostly clear; the speech does not follow the agenda."
+          one: "The work is hard to follow."
+        excellence: "Suggests what each family could bring to the repair day."
       criteria:
         - name: Uses proverbs or idioms
           outcome: p5-lln-02-b
@@ -180,6 +208,20 @@ topics:
       issues: [citizenship]
       objective: Writes about rights and responsibilities in the local language.
       teacher_notes: Assess in the local language the school teaches. Never ask a learner to describe their own family.
+      grid:
+        relevance:
+          three: "The chart would help the community see why children must go to school."
+          two: "The chart informs but would not change minds."
+          one: "The chart is not about children's rights."
+        accuracy:
+          three: "The rights and their violations are true, and the compound sentences, nouns and plurals are correct."
+          two: "Mostly right; one plural or sentence is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The chart sets each right beside its violation and the responsibilities after them."
+          two: "Mostly clear; the chart is crowded."
+          one: "The chart is hard to read."
+        excellence: "Adds where a family can get help to keep a child in school."
       criteria:
         - name: Explains rights
           outcome: p5-lln-03-a
@@ -241,6 +283,20 @@ topics:
       issues: [life-skills]
       objective: Uses reading materials for different purposes.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The guide would help younger learners choose and read materials in the corner."
+          two: "The guide helps but is too hard for younger learners."
+          one: "The guide would not help them."
+        accuracy:
+          three: "Each material is described rightly, the facts and main idea are found correctly, and the poem is read clearly with correct answers."
+          two: "Mostly right; one fact or answer is wrong."
+          one: "The answers are mostly wrong."
+        coherence:
+          three: "The guide is set out by kind of material in a clear order."
+          two: "Mostly clear; the order slips."
+          one: "The guide is hard to follow."
+        excellence: "Suggests a reading timetable for the corner."
       criteria:
         - name: Describes materials
           outcome: p5-lln-04-a
@@ -302,6 +358,20 @@ topics:
       issues: [life-skills]
       objective: Chooses and uses a gadget to send an urgent message.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The message would reach the relatives quickly and clearly."
+          two: "The message would reach them but late or unclear."
+          one: "The message would not reach them."
+        accuracy:
+          three: "The gadget suits the message, and the call or text is polite and correct in the local language."
+          two: "Mostly right; one word or form is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The choice, the message and the explanation follow each other."
+          two: "Mostly clear; the explanation is thin."
+          one: "The work is hard to follow."
+        excellence: "Says what to do if the network fails."
       criteria:
         - name: Chooses the gadget
           outcome: p5-lln-05-a
@@ -367,6 +437,20 @@ topics:
       issues: [environment]
       objective: Writes and performs creative work on conservation in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The composition and poem would move the community meeting to protect the wetland."
+          two: "They inform but would not move the meeting."
+          one: "They are not about the wetland."
+        accuracy:
+          three: "The cultural and modern ways are true, and the paragraphs and commas are correct."
+          two: "Mostly right; some commas are wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The three paragraphs move from the problem to the ways to protect it, and the poem is recited clearly."
+          two: "Mostly clear; the paragraphs run together."
+          one: "The work is hard to follow."
+        excellence: "Ends the poem with a line the meeting could repeat."
       criteria:
         - name: Compares methods
           outcome: p5-lln-06-a
@@ -433,6 +517,20 @@ topics:
       issues: [citizenship]
       objective: Speaks out against child labour in the local language.
       teacher_notes: Assess in the local language the school teaches. Handle with care; a learner may be affected.
+      grid:
+        relevance:
+          three: "The messages would help stop children working in the quarry during school hours."
+          two: "The messages are right but would not reach the families."
+          one: "The messages are not about child labour."
+        accuracy:
+          three: "Child labour and child work are told apart rightly with fitting examples, and the tenses are correct."
+          two: "Mostly right; one example or tense is wrong."
+          one: "The facts or language are mostly wrong."
+        coherence:
+          three: "Each message is short, clear and speaks to its reader."
+          two: "Mostly clear; one message is long."
+          one: "The messages are hard to follow."
+        excellence: "Names who should hear each message."
       criteria:
         - name: Explains child labour
           outcome: p5-lln-07-a
@@ -493,6 +591,20 @@ topics:
       issues: [health]
       objective: Corrects misconceptions about HIV in the local language.
       teacher_notes: Assess in the local language the school teaches. Never ask about anyone's status.
+      grid:
+        relevance:
+          three: "The composition would correct the pupils' wrong ideas about HIV."
+          two: "The composition corrects one wrong idea."
+          one: "The composition does not correct the ideas."
+        accuracy:
+          three: "How HIV spreads and is prevented is explained correctly, and the present simple tense is used rightly."
+          two: "Mostly right; one fact or tense is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The composition follows the guide's order and ends with a clear message."
+          two: "Mostly clear; the ending is weak."
+          one: "The composition is hard to follow."
+        excellence: "Adds a kind word against treating people living with HIV badly."
       criteria:
         - name: Corrects misconceptions
           outcome: p5-lln-08-a
@@ -548,6 +660,20 @@ topics:
       issues: [citizenship]
       objective: Writes an informal letter about peace in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The letter would help the friend make peace."
+          two: "The letter helps but the advice is vague."
+          one: "The letter does not help the friend."
+        accuracy:
+          three: "The informal letter's layout, the if-sentences and the proverb are correct in the local language."
+          two: "Mostly right; one if-sentence is wrong."
+          one: "The letter is mostly wrong."
+        coherence:
+          three: "The letter greets, advises in clear steps and closes warmly."
+          two: "Mostly clear; the steps are out of order."
+          one: "The letter is hard to follow."
+        excellence: "Suggests a first small step the friend could take tomorrow."
       criteria:
         - name: Writes the letter
           outcome: p5-lln-09-a
@@ -571,6 +697,7 @@ topics:
 projects:
   - code: p5-lln-project-1
     title: Stories and sayings from our elders
+    driving_question: "What can our elders' stories and sayings teach children today?"
     type: research
     problem: Children know fewer of their community's proverbs, stories and ceremonies than their grandparents did. Collect and present some of them in the local language.
     background: Proverbs, idioms and stories carry a community's beliefs and values and keep its language alive.
@@ -620,6 +747,7 @@ projects:
 
   - code: p5-lln-project-2
     title: A community campaign for children's rights
+    driving_question: "How can we help our community protect children's rights, starting with going to school?"
     type: community
     problem: Child labour and wrong ideas about HIV still harm children in the community. Run a campaign in the local language.
     background: Messages in the local language reach parents and elders who do not read English.
