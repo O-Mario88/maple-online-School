@@ -104,15 +104,15 @@ func (q *Queries) SiteReach(ctx context.Context) (SiteReachRow, error) {
 const siteSchemeTopics = `-- name: SiteSchemeTopics :many
 WITH pairs AS (
   SELECT cl.level_id, t.class_level_id, t.subject_id, count(*) AS topics, max(cl.internal_canonical_grade) AS grade
-  FROM curriculum_topic t JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
+  FROM curriculum_topic t JOIN curriculum_classlevel cl ON cl.id = t.class_level_id AND cl.offered
   GROUP BY cl.level_id, t.class_level_id, t.subject_id
 ), chosen AS (
   SELECT DISTINCT ON (level_id) level_id, class_level_id, subject_id
   FROM pairs ORDER BY level_id, topics DESC, grade DESC, subject_id
 )
 SELECT tr.name AS track, co.name AS country, el.name AS level,
-  (SELECT g.name FROM curriculum_classlevel g WHERE g.level_id = el.id ORDER BY g.internal_canonical_grade, g.id LIMIT 1)::text AS first_class,
-  (SELECT g.name FROM curriculum_classlevel g WHERE g.level_id = el.id ORDER BY g.internal_canonical_grade DESC, g.id DESC LIMIT 1)::text AS last_class,
+  (SELECT g.name FROM curriculum_classlevel g WHERE g.level_id = el.id AND g.offered ORDER BY g.internal_canonical_grade, g.id LIMIT 1)::text AS first_class,
+  (SELECT g.name FROM curriculum_classlevel g WHERE g.level_id = el.id AND g.offered ORDER BY g.internal_canonical_grade DESC, g.id DESC LIMIT 1)::text AS last_class,
   cl.name AS class_name, s.name AS subject,
   t.name AS topic, t."order" AS position,
   coalesce(array_agg(tc.description ORDER BY tc.id) FILTER (WHERE tc.id IS NOT NULL), '{}')::text[] AS objectives
@@ -127,7 +127,7 @@ LEFT JOIN curriculum_topiccompetency tc ON tc.topic_id = t.id AND tc.curriculum_
   SELECT v.id FROM curriculum_curriculumversion v WHERE v.is_active AND v.track_id = tr.id)
 GROUP BY tr.id, tr.name, co.name, el.id, el.name, cl.name, s.name, t.id, t.name, t."order"
 ORDER BY tr.name, tr.id,
-  (SELECT min(g.internal_canonical_grade) FROM curriculum_classlevel g WHERE g.level_id = el.id), el.id,
+  (SELECT min(g.internal_canonical_grade) FROM curriculum_classlevel g WHERE g.level_id = el.id AND g.offered), el.id,
   t."order", t.id
 `
 

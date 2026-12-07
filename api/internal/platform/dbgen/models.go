@@ -425,6 +425,7 @@ type CurriculumClasslevel struct {
 	Name                   string
 	LevelID                int64
 	InternalCanonicalGrade int32
+	Offered                bool
 }
 
 type CurriculumCountry struct {

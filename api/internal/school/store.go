@@ -80,11 +80,11 @@ func (s *PostgresStore) CreateClass(ctx context.Context, in NewClass) (int64, er
 	if !ok {
 		return 0, ErrInvalidMember
 	}
-	exists, err := s.q.ClassLevelExists(ctx, in.ClassLevel)
+	offered, err := s.q.ClassLevelOffered(ctx, in.ClassLevel)
 	if err != nil {
 		return 0, fmt.Errorf("check level: %w", err)
 	}
-	if !exists {
+	if !offered {
 		return 0, ErrInvalidLevel
 	}
 	id, err := s.q.CreateClass(ctx, dbgen.CreateClassParams{

@@ -4,7 +4,8 @@
 SELECT id, code, name, active FROM curriculum_country ORDER BY name;
 
 -- name: ListClassLevels :many
-SELECT id, name, level_id, internal_canonical_grade FROM curriculum_classlevel ORDER BY internal_canonical_grade, id;
+-- Only the classes Maple teaches (P4 to S6, migration 00073).
+SELECT id, name, level_id, internal_canonical_grade FROM curriculum_classlevel WHERE offered ORDER BY internal_canonical_grade, id;
 
 -- name: ListSubjects :many
 SELECT id, name, code FROM curriculum_subject ORDER BY name;
@@ -33,17 +34,17 @@ WHERE sqlc.narg(topic_id)::bigint IS NULL OR topic_id = sqlc.narg(topic_id)::big
 ORDER BY topic_id, id;
 
 -- name: TreeRows :many
--- Every education level, class level and topic with its subject, in display order.
+-- Every education level, class level Maple teaches and topic with its subject, in display order.
 SELECT el.id AS level_id, el.name AS level_name, cl.id AS class_id, cl.name AS class_name,
        t.id AS topic_id, t.name AS topic_name, s.id AS subject_id, s.name AS subject_name
 FROM curriculum_educationlevel el
-JOIN curriculum_classlevel cl ON cl.level_id = el.id
+JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.offered
 LEFT JOIN curriculum_topic t ON t.class_level_id = cl.id
 LEFT JOIN curriculum_subject s ON s.id = t.subject_id
 ORDER BY el.id, cl.internal_canonical_grade, cl.id, t."order", t.id;
 
 -- name: ProgrammeRows :many
--- A country's curriculum: each class level with the subjects it offers.
+-- A country's curriculum: each class level Maple teaches (P4 to S6) with the subjects it offers.
 SELECT t.id AS track_id, t.name AS track_name, el.id AS level_id, el.name AS level_name,
        cl.id AS class_id, cl.name AS class_name, cl.internal_canonical_grade AS grade,
        COALESCE(s.id, 0)::bigint AS subject_id, COALESCE(s.code, '')::text AS subject_code,
@@ -51,7 +52,7 @@ SELECT t.id AS track_id, t.name AS track_name, el.id AS level_id, el.name AS lev
 FROM curriculum_country c
 JOIN curriculum_curriculumtrack t ON t.country_id = c.id
 JOIN curriculum_educationlevel el ON el.track_id = t.id
-JOIN curriculum_classlevel cl ON cl.level_id = el.id
+JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.offered
 LEFT JOIN curriculum_subjectcombination sc ON sc.class_level_id = cl.id
 LEFT JOIN curriculum_subject s ON s.id = sc.subject_id
 WHERE c.code = sqlc.arg(country)::text
@@ -74,13 +75,13 @@ WHERE c.active
 ORDER BY c.name;
 
 -- name: ClassInCurriculum :one
--- Whether a class level belongs to a country's curriculum track.
+-- Whether a class level Maple teaches belongs to a country's curriculum track.
 SELECT EXISTS (
     SELECT 1 FROM curriculum_classlevel cl
     JOIN curriculum_educationlevel el ON el.id = cl.level_id
     JOIN curriculum_curriculumtrack t ON t.id = el.track_id
     JOIN curriculum_country c ON c.id = t.country_id
-    WHERE c.code = sqlc.arg(country)::text AND c.active AND t.id = sqlc.arg(track_id) AND cl.id = sqlc.arg(class_level_id)
+    WHERE c.code = sqlc.arg(country)::text AND c.active AND t.id = sqlc.arg(track_id) AND cl.id = sqlc.arg(class_level_id) AND cl.offered
 )::boolean;
 
 -- name: OfferedSubjectIDs :many

@@ -202,7 +202,7 @@ export const CURRICULA: readonly Choice<Curriculum>[] = [
 ];
 
 export const LEVELS: readonly Choice<Level>[] = [
-  { key: 'primary', label: 'Primary (P1–P7)' },
+  { key: 'primary', label: 'Primary (P4–P7)' },
   { key: 'lower_secondary', label: 'Lower Secondary (S1–S4)' },
   { key: 'upper_secondary', label: 'Upper Secondary (S5–S6)' },
   { key: 'a_level', label: 'A-Level' },

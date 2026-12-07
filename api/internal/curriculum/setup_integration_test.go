@@ -97,6 +97,8 @@ func TestASetupMustComeFromTheCurriculum(t *testing.T) {
 	teacher := w.Person("teacher", "", 0)
 	track, p7, _ := ugandaClass(t, w, "P7")
 	_, s1, _ := ugandaClass(t, w, "S1")
+	_, p3, p3Subjects := ugandaClass(t, w, "P3")
+	_, topClass, _ := ugandaClass(t, w, "Top Class")
 	var notInP7 int64
 	err := w.Pool.QueryRow(context.Background(), `SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $1
 		AND subject_id NOT IN (SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $2) LIMIT 1`, s1, p7).Scan(&notInP7)
@@ -111,6 +113,8 @@ func TestASetupMustComeFromTheCurriculum(t *testing.T) {
 		{"a country Maple has no curriculum for", map[string]any{"country": "ZZ", "track_id": track, "class_level_id": p7, "subject_ids": []int64{}}},
 		{"a class from no curriculum", map[string]any{"country": "UG", "track_id": track, "class_level_id": int64(0), "subject_ids": []int64{}}},
 		{"a subject the class doesn't offer", map[string]any{"country": "UG", "track_id": track, "class_level_id": p7, "subject_ids": []int64{notInP7}}},
+		{"P3, which Maple does not teach", map[string]any{"country": "UG", "track_id": track, "class_level_id": p3, "subject_ids": p3Subjects}},
+		{"a Nursery class", map[string]any{"country": "UG", "track_id": track, "class_level_id": topClass, "subject_ids": []int64{}}},
 	}
 	for _, tc := range cases {
 		if code, b := w.Call(teacher, http.MethodPut, "/api/v1/curriculum/setup/", tc.body); code != http.StatusBadRequest {

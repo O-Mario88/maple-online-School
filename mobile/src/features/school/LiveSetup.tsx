@@ -116,7 +116,7 @@ export function LiveSetup() {
       ) : null}
       {step === 1 ? (
         <Card title="Curriculum" subtitle="Classes and subjects come ready" icon="map">
-          <Banner tone="good" title="Uganda NCDC (UNEB): ready" body="Nursery to S6, 48 subjects, compulsory subjects and elective rules are set up for every new school." />
+          <Banner tone="good" title="Uganda NCDC (UNEB): ready" body="Primary 4 to Senior 6 is set up for every new school, with each class’s subjects, compulsory subjects and elective rules." />
         </Card>
       ) : null}
       {step === 2 && led.length > 0 ? led.map((m) => <InvitePeopleCard key={m.institution_id} school={m.institution_id} name={m.institution_name} />) : null}

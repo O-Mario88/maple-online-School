@@ -37,12 +37,18 @@ func TestUgandaCurriculumIsRegisteredByDefault(t *testing.T) {
 			classes[class["name"].(string)] = class
 		}
 	}
-	if want := []string{"Nursery", "Primary", "Lower Secondary", "Advanced Secondary"}; !slices.Equal(levels, want) {
+	// Maple teaches P4 to S6 (migration 00073): Nursery and P1–P3 are not offered.
+	if want := []string{"Primary", "Lower Secondary", "Advanced Secondary"}; !slices.Equal(levels, want) {
 		t.Fatalf("levels in grade order: want %v, got %v", want, levels)
 	}
-	for _, name := range []string{"Baby Class", "Middle Class", "Top Class", "P1", "P7", "S1", "S4", "S5", "S6"} {
+	for _, name := range []string{"P4", "P5", "P6", "P7", "S1", "S2", "S3", "S4", "S5", "S6"} {
 		if classes[name] == nil {
 			t.Errorf("class %s missing", name)
+		}
+	}
+	for _, name := range []string{"Baby Class", "Middle Class", "Top Class", "P1", "P2", "P3"} {
+		if classes[name] != nil {
+			t.Errorf("class %s is not offered but is listed", name)
 		}
 	}
 
@@ -52,7 +58,6 @@ func TestUgandaCurriculumIsRegisteredByDefault(t *testing.T) {
 		mustBeCore     []string
 		mustBeElective []string
 	}{
-		{"P1", 8, 8, []string{"Literacy I", "News"}, nil},
 		{"P4", 7, 7, []string{"Integrated Science", "Creative Arts and Physical Education"}, nil},
 		{"S1", 26, 11, []string{"Kiswahili", "Entrepreneurship", "Physics"}, []string{"French", "General Science", "Technology and Design"}},
 		{"S3", 26, 7, []string{"History and Political Education"}, []string{"Kiswahili", "Information and Communication Technology"}},

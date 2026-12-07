@@ -436,7 +436,7 @@ func (h *Handler) badRequest(w http.ResponseWriter, err error) bool {
 	case errors.Is(err, ErrInvalidMember):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "That person isn't an active member of this school.")
 	case errors.Is(err, ErrInvalidLevel):
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "That class level doesn't exist.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Maple teaches Primary 4 to Senior 6: choose one of those classes.")
 	default:
 		return false
 	}

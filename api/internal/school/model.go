@@ -12,7 +12,7 @@ var (
 	ErrNoTerm        = errors.New("no academic term covers this date")
 	ErrNotEnrolled   = errors.New("student is not enrolled in this class")
 	ErrInvalidMember = errors.New("person is not an active member of this school")
-	ErrInvalidLevel  = errors.New("class level does not exist")
+	ErrInvalidLevel  = errors.New("class level does not exist or Maple does not teach it")
 )
 
 // Statuses a register mark can have. They match the Django model's choices.

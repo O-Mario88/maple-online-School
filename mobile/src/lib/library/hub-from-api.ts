@@ -16,11 +16,15 @@ const GENERAL = 'General';
 const NURSERY = 'Nursery';
 const NURSERY_CLASSES: readonly string[] = ['Baby Class', 'Middle Class', 'Top Class'];
 
-/** Every level button, nursery to Senior 6. */
+/** The classes Maple teaches: Primary 4 to Senior 6 (API migration 00073). */
+const FIRST_PRIMARY = 4;
+const LAST_PRIMARY = 7;
+const SENIOR_CLASSES = 6;
+
+/** Every level button, Primary 4 to Senior 6. */
 export const SHELF_LEVELS: readonly string[] = [
-  NURSERY,
-  ...Array.from({ length: 7 }, (_, i) => `Primary ${i + 1}`),
-  ...Array.from({ length: 6 }, (_, i) => `Senior ${i + 1}`),
+  ...Array.from({ length: LAST_PRIMARY - FIRST_PRIMARY + 1 }, (_, i) => `Primary ${FIRST_PRIMARY + i}`),
+  ...Array.from({ length: SENIOR_CLASSES }, (_, i) => `Senior ${i + 1}`),
 ];
 
 const TYPE_OF: Readonly<Record<string, ShelfType>> = {
@@ -53,7 +57,10 @@ const SUBJECT_ICON: Readonly<Record<string, IconName>> = {
 };
 const SUBJECT_TAG: Readonly<Record<string, string>> = { 'Religious Education': 'R.E.', 'Christian Religious Education': 'R.E.' };
 
-/** "P6" → "Primary 6", "S2" → "Senior 2", the nursery classes → "Nursery"; long names pass through; "" stays "" (every level). */
+/**
+ * "P6" → "Primary 6", "S2" → "Senior 2"; an item made for a nursery class before Maple stopped teaching them reads
+ * "Nursery"; long names pass through; "" stays "" (every level).
+ */
 export function shelfLevel(name: string): string {
   const short = /^([PS])(\d)$/.exec(name.trim());
   if (short) return `${short[1] === 'P' ? 'Primary' : 'Senior'} ${short[2]}`;

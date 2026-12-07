@@ -60,7 +60,7 @@ SELECT EXISTS (
     JOIN curriculum_educationlevel el ON el.id = cl.level_id
     JOIN curriculum_curriculumtrack t ON t.id = el.track_id
     JOIN curriculum_country c ON c.id = t.country_id
-    WHERE c.code = $1::text AND c.active AND t.id = $2 AND cl.id = $3
+    WHERE c.code = $1::text AND c.active AND t.id = $2 AND cl.id = $3 AND cl.offered
 )::boolean
 `
 
@@ -70,7 +70,7 @@ type ClassInCurriculumParams struct {
 	ClassLevelID int64
 }
 
-// Whether a class level belongs to a country's curriculum track.
+// Whether a class level Maple teaches belongs to a country's curriculum track.
 func (q *Queries) ClassInCurriculum(ctx context.Context, arg ClassInCurriculumParams) (bool, error) {
 	row := q.db.QueryRow(ctx, classInCurriculum, arg.Country, arg.TrackID, arg.ClassLevelID)
 	var column_1 bool
@@ -129,18 +129,26 @@ func (q *Queries) GetTopic(ctx context.Context, id int64) (GetTopicRow, error) {
 }
 
 const listClassLevels = `-- name: ListClassLevels :many
-SELECT id, name, level_id, internal_canonical_grade FROM curriculum_classlevel ORDER BY internal_canonical_grade, id
+SELECT id, name, level_id, internal_canonical_grade FROM curriculum_classlevel WHERE offered ORDER BY internal_canonical_grade, id
 `
 
-func (q *Queries) ListClassLevels(ctx context.Context) ([]CurriculumClasslevel, error) {
+type ListClassLevelsRow struct {
+	ID                     int64
+	Name                   string
+	LevelID                int64
+	InternalCanonicalGrade int32
+}
+
+// Only the classes Maple teaches (P4 to S6, migration 00073).
+func (q *Queries) ListClassLevels(ctx context.Context) ([]ListClassLevelsRow, error) {
 	rows, err := q.db.Query(ctx, listClassLevels)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []CurriculumClasslevel{}
+	items := []ListClassLevelsRow{}
 	for rows.Next() {
-		var i CurriculumClasslevel
+		var i ListClassLevelsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -495,7 +503,7 @@ SELECT t.id AS track_id, t.name AS track_name, el.id AS level_id, el.name AS lev
 FROM curriculum_country c
 JOIN curriculum_curriculumtrack t ON t.country_id = c.id
 JOIN curriculum_educationlevel el ON el.track_id = t.id
-JOIN curriculum_classlevel cl ON cl.level_id = el.id
+JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.offered
 LEFT JOIN curriculum_subjectcombination sc ON sc.class_level_id = cl.id
 LEFT JOIN curriculum_subject s ON s.id = sc.subject_id
 WHERE c.code = $1::text
@@ -516,7 +524,7 @@ type ProgrammeRowsRow struct {
 	Compulsory  bool
 }
 
-// A country's curriculum: each class level with the subjects it offers.
+// A country's curriculum: each class level Maple teaches (P4 to S6) with the subjects it offers.
 func (q *Queries) ProgrammeRows(ctx context.Context, country string) ([]ProgrammeRowsRow, error) {
 	rows, err := q.db.Query(ctx, programmeRows, country)
 	if err != nil {
@@ -604,7 +612,7 @@ const treeRows = `-- name: TreeRows :many
 SELECT el.id AS level_id, el.name AS level_name, cl.id AS class_id, cl.name AS class_name,
        t.id AS topic_id, t.name AS topic_name, s.id AS subject_id, s.name AS subject_name
 FROM curriculum_educationlevel el
-JOIN curriculum_classlevel cl ON cl.level_id = el.id
+JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.offered
 LEFT JOIN curriculum_topic t ON t.class_level_id = cl.id
 LEFT JOIN curriculum_subject s ON s.id = t.subject_id
 ORDER BY el.id, cl.internal_canonical_grade, cl.id, t."order", t.id
@@ -621,7 +629,7 @@ type TreeRowsRow struct {
 	SubjectName pgtype.Text
 }
 
-// Every education level, class level and topic with its subject, in display order.
+// Every education level, class level Maple teaches and topic with its subject, in display order.
 func (q *Queries) TreeRows(ctx context.Context) ([]TreeRowsRow, error) {
 	rows, err := q.db.Query(ctx, treeRows)
 	if err != nil {

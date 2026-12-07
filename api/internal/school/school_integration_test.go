@@ -198,3 +198,24 @@ func TestTheSchoolOfficeSeesClassesButLeadersRunThem(t *testing.T) {
 		t.Errorf("only leaders change a class: %d", code)
 	}
 }
+
+// Maple teaches P4 to S6 (migration 00073): a school cannot open a Nursery or P1–P3 class.
+func TestASchoolOpensClassesFromP4ToS6(t *testing.T) {
+	w := newWorld(t)
+	s := setUp(w)
+	for _, name := range []string{"Baby Class", "P1", "P3"} {
+		level := w.ClassLevelNamed(name)
+		if code, body := w.Call(s.head, http.MethodPost, classesURL, map[string]any{
+			"title": name + " Blue", "institution": s.id, "class_level": level, "teacher": s.teacher,
+		}); code != http.StatusBadRequest {
+			t.Errorf("opening a %s class: want 400, got %d %v", name, code, body)
+		}
+	}
+	for _, name := range []string{"P4", "S6"} {
+		if code, body := w.Call(s.head, http.MethodPost, classesURL, map[string]any{
+			"title": name + " Blue", "institution": s.id, "class_level": w.ClassLevelNamed(name), "teacher": s.teacher,
+		}); code != http.StatusCreated {
+			t.Errorf("opening a %s class: want 201, got %d %v", name, code, body)
+		}
+	}
+}

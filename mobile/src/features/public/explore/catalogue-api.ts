@@ -31,7 +31,7 @@ export const BOARD_LABELS: Readonly<Record<string, string>> = {
   Any: 'All curricula',
 };
 const LEVEL_LABELS: Readonly<Record<string, string>> = {
-  Primary: 'Primary (P1–P7)',
+  Primary: 'Primary (P4–P7)',
   'Lower secondary': 'Lower Secondary (S1–S3)',
   'Upper secondary': 'Upper Secondary (S4–S6)',
   'A level': 'A Level / High School',

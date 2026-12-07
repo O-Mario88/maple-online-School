@@ -122,7 +122,7 @@ func (w *World) Term(school int64) int64 {
 // Class creates a published class in school taught by teacher.
 func (w *World) Class(school, teacher int64) int64 {
 	return w.scalar(`INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id)
-		VALUES ($1, 'private', true, now(), (SELECT id FROM curriculum_classlevel ORDER BY id LIMIT 1), $2, $3) RETURNING id`,
+		VALUES ($1, 'private', true, now(), (SELECT id FROM curriculum_classlevel WHERE offered ORDER BY id LIMIT 1), $2, $3) RETURNING id`,
 		"Class "+suffix(), school, teacher)
 }
 
@@ -131,9 +131,14 @@ func (w *World) Enrol(class, student int64) {
 	w.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at) VALUES ($1, $2, 'active', now())`, class, student)
 }
 
-// ClassLevel returns any existing class level (Django's curriculum seed provides them).
+// ClassLevel returns a class level Maple teaches (Django's curriculum seed provides them; P4 to S6 are offered).
 func (w *World) ClassLevel() int64 {
-	return w.scalar(`SELECT id FROM curriculum_classlevel ORDER BY id LIMIT 1`)
+	return w.scalar(`SELECT id FROM curriculum_classlevel WHERE offered ORDER BY id LIMIT 1`)
+}
+
+// ClassLevelNamed returns the Uganda class level with name, offered or not.
+func (w *World) ClassLevelNamed(name string) int64 {
+	return w.scalar(`SELECT id FROM curriculum_classlevel WHERE name = $1 ORDER BY id LIMIT 1`, name)
 }
 
 func (w *World) exec(query string, args ...any) {

@@ -1,4 +1,4 @@
-import { libraryHubFrom, shelfLevel } from './hub-from-api';
+import { libraryHubFrom, SHELF_LEVELS, shelfLevel } from './hub-from-api';
 import type { AssignedReading, ContinueItem, LibraryItem } from './library';
 
 const item = (id: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
@@ -125,6 +125,15 @@ describe('libraryHubFrom', () => {
       ['Assigned Reading', '1 to read'],
       ['Continue Reading', '1 in progress'],
       ['Completed', '1 finished'],
+    ]);
+  });
+});
+
+describe('SHELF_LEVELS', () => {
+  it('offers the classes Maple teaches, Primary 4 to Senior 6', () => {
+    expect(SHELF_LEVELS).toEqual([
+      'Primary 4', 'Primary 5', 'Primary 6', 'Primary 7',
+      'Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6',
     ]);
   });
 });
