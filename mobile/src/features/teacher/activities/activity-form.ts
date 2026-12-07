@@ -6,6 +6,7 @@
  * The API checks it all again against the curriculum.
  */
 import type { components } from '@/lib/api/schema';
+import { basesProblems, trimBases, type Basis } from '@/lib/curriculum/bases';
 import { gridProblems, trimGrid, type ScoreGrid } from '@/lib/curriculum/score-grid';
 
 import { emptyPractical, missingFromPractical, PRACTICAL_EVIDENCE, practicalFromBrief, practicalProblems, toPracticalInput, type PracticalPart } from './practical-form';
@@ -64,7 +65,22 @@ export interface ActivityForm {
   criteria: CriterionForm[];
   /** NCDC's score grid, which only an Activity of Integration carries; null scores by Maple's levels alone. */
   scoreGrid: ScoreGrid | null;
+  /** The bases of assessment an S5–S6 Activity of Integration is scored on instead of the grid; null before any. */
+  bases: Basis[] | null;
+  /** The construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12). */
+  construct: number | null;
 }
+
+/**
+ * How the chosen subject is scored: whether its level assesses it by constructs (Advanced Secondary), and the ids of
+ * the constructs its chosen topics count towards.
+ */
+export interface Scale {
+  byConstructs: boolean;
+  constructs: readonly number[];
+}
+
+export const LOWER_SCALE: Scale = { byConstructs: false, constructs: [] };
 
 export const emptyCriterion = (): CriterionForm => ({ name: '', outcome: null, evidence: '', furtherPractice: '', developing: '', demonstrating: '', maxMarks: '' });
 
@@ -93,6 +109,8 @@ export function emptyForm(kind: ActivityKind = 'integration'): ActivityForm {
     objective: '',
     criteria: [emptyCriterion()],
     scoreGrid: null,
+    bases: null,
+    construct: null,
   };
 }
 
@@ -107,7 +125,7 @@ const isBlank = (c: CriterionForm) =>
 const written = (f: ActivityForm) => f.criteria.filter((c) => !isBlank(c));
 
 /** What is missing or wrong, in the order the form shows it; empty when it can be saved (or published). */
-export function formProblems(f: ActivityForm, publish: boolean): string[] {
+export function formProblems(f: ActivityForm, publish: boolean, scale: Scale = LOWER_SCALE): string[] {
   const out: string[] = [];
   if (!f.title.trim()) out.push(f.kind === 'project' ? 'Give the project a title.' : f.kind === 'practical' ? 'Give the practical a title.' : 'Give the activity a title.');
   if (f.classLevel === null || f.subject === null) out.push('Choose the class and subject.');
@@ -123,8 +141,19 @@ export function formProblems(f: ActivityForm, publish: boolean): string[] {
     if (Number.isNaN(wholeNumber(c.maxMarks, 1, MAX_MARKS))) out.push(`Criterion ${n}’s marks are a whole number from 1 to ${MAX_MARKS}.`);
     if (c.outcome !== null && !f.outcomes.includes(c.outcome)) out.push(`Criterion ${n} assesses an outcome the activity doesn’t list.`);
   });
-  if (f.kind === 'integration' && f.scoreGrid) out.push(...gridProblems(f.scoreGrid));
+  if (f.kind === 'integration') out.push(...scaleProblems(f, publish, scale));
   return out;
+}
+
+/** An Advanced Secondary Activity of Integration's bases and construct, or a Lower Secondary one's grid. */
+function scaleProblems(f: ActivityForm, publish: boolean, scale: Scale): string[] {
+  if (!scale.byConstructs) return f.scoreGrid ? gridProblems(f.scoreGrid) : [];
+  const bases = f.bases ?? [];
+  if (bases.length === 0) return publish ? ['Give the activity its bases of assessment before publishing it.'] : [];
+  const out: string[] = [];
+  if (f.construct !== null && !scale.constructs.includes(f.construct)) out.push('Choose a construct of the activity’s topics.');
+  else if (publish && f.construct === null && scale.constructs.length > 0) out.push('Choose the construct this activity assesses.');
+  return [...out, ...basesProblems(bases)];
 }
 
 const minutesProblems = (f: ActivityForm) =>
@@ -170,8 +199,10 @@ function unpublishablePractical(f: ActivityForm): string[] {
  * What the API reads. Call it once formProblems is empty. A project sends its brief and no steps, evidence or minutes;
  * a practical sends its brief beside its procedure (the steps) and what learners record.
  */
-export function toActivityInput(f: ActivityForm, publish: boolean, school: number | null): ActivityInput {
+export function toActivityInput(f: ActivityForm, publish: boolean, school: number | null, scale: Scale = LOWER_SCALE): ActivityInput {
   const project = f.kind === 'project';
+  const integration = f.kind === 'integration';
+  const onBases = integration && scale.byConstructs;
   return {
     kind: f.kind,
     project: project ? toProjectInput(f.project) : null,
@@ -193,6 +224,7 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
     topic_ids: f.topics,
     competency_ids: f.outcomes,
     element_ids: f.elements,
+    construct_id: onBases ? f.construct : null,
     rubric: {
       title: f.rubricTitle.trim(),
       objective: f.objective.trim(),
@@ -203,7 +235,8 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
         descriptors: { further_practice: c.furtherPractice.trim(), developing: c.developing.trim(), demonstrating: c.demonstrating.trim() },
         max_marks: wholeNumber(c.maxMarks, 1, MAX_MARKS),
       })),
-      score_grid: f.kind === 'integration' && f.scoreGrid ? trimGrid(f.scoreGrid) : null,
+      score_grid: integration && !scale.byConstructs && f.scoreGrid ? trimGrid(f.scoreGrid) : null,
+      bases: onBases && f.bases ? trimBases(f.bases) : [],
     },
     publish,
   };
@@ -231,6 +264,7 @@ type Loadable = Pick<
   | 'outcomes'
   | 'elements'
   | 'rubric'
+  | 'construct'
 >;
 
 /** A saved activity back in the form, to edit a draft. */
@@ -267,5 +301,7 @@ export function formFromActivity(a: Loadable): ActivityForm {
       maxMarks: c.max_marks === null ? '' : String(c.max_marks),
     })),
     scoreGrid: a.rubric.score_grid ?? null,
+    bases: a.rubric.bases.length > 0 ? a.rubric.bases.map((b) => ({ ...b })) : null,
+    construct: a.construct?.id ?? null,
   };
 }

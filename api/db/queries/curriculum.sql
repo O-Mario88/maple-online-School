@@ -160,7 +160,7 @@ ORDER BY v.education_level_id, v.id DESC, s.name;
 -- name: ProgrammeConstructs :many
 -- The assessment constructs each subject's assessment guidelines give (migration 00080), on a country's versions that
 -- are not archived, each with the topics linked to it in class and curriculum order and the guidelines' title.
-SELECT k.version_id, k.subject_id, k.number, k.name, k.other_name, k.description, k.objective, k.pages,
+SELECT k.id, k.version_id, k.subject_id, k.number, k.name, k.other_name, k.description, k.objective, k.pages,
        COALESCE(d.title, '')::text AS source_title,
        COALESCE(array_agg(tp.id ORDER BY cl.internal_canonical_grade, tp."order", tp.id) FILTER (WHERE tp.id IS NOT NULL),
                 '{}')::bigint[] AS topic_ids,

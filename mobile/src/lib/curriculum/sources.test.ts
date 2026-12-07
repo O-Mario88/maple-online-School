@@ -107,7 +107,7 @@ describe('lines', () => {
 });
 
 function construct(over: Partial<AssessmentConstruct>): AssessmentConstruct {
-  return { number: 1, name: 'A construct', other_name: '', description: '', objective: '', pages: '1–4', topics: [], ...over };
+  return { id: 1, number: 1, name: 'A construct', other_name: '', description: '', objective: '', pages: '1–4', topics: [], ...over };
 }
 
 function subject(over: Partial<SubjectAssessment>): SubjectAssessment {

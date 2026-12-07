@@ -412,7 +412,7 @@ func (q *Queries) ProgrammeAssessments(ctx context.Context, country string) ([]P
 }
 
 const programmeConstructs = `-- name: ProgrammeConstructs :many
-SELECT k.version_id, k.subject_id, k.number, k.name, k.other_name, k.description, k.objective, k.pages,
+SELECT k.id, k.version_id, k.subject_id, k.number, k.name, k.other_name, k.description, k.objective, k.pages,
        COALESCE(d.title, '')::text AS source_title,
        COALESCE(array_agg(tp.id ORDER BY cl.internal_canonical_grade, tp."order", tp.id) FILTER (WHERE tp.id IS NOT NULL),
                 '{}')::bigint[] AS topic_ids,
@@ -435,6 +435,7 @@ ORDER BY k.version_id, k.subject_id, k.number
 `
 
 type ProgrammeConstructsRow struct {
+	ID           int64
 	VersionID    int64
 	SubjectID    int64
 	Number       int16
@@ -461,6 +462,7 @@ func (q *Queries) ProgrammeConstructs(ctx context.Context, country string) ([]Pr
 	for rows.Next() {
 		var i ProgrammeConstructsRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.VersionID,
 			&i.SubjectID,
 			&i.Number,

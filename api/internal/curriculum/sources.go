@@ -54,6 +54,7 @@ type ConstructGuideline struct {
 // AssessmentConstruct is one construct as its guidelines' linkage table gives it, with the topics that count
 // towards it in class and curriculum order. OtherName is the name the guidelines use elsewhere, empty when none (NR12).
 type AssessmentConstruct struct {
+	ID          int64            `json:"id"`
 	Number      int16            `json:"number"`
 	Name        string           `json:"name"`
 	OtherName   string           `json:"other_name"`
@@ -178,7 +179,7 @@ func constructGuidelines(rows []dbgen.ProgrammeConstructsRow) map[[2]int64]*Cons
 		for i, id := range r.TopicIds {
 			topics = append(topics, ConstructTopic{ID: id, Name: r.TopicNames[i], Class: r.TopicClasses[i]})
 		}
-		g.Constructs = append(g.Constructs, AssessmentConstruct{Number: r.Number, Name: r.Name, OtherName: r.OtherName,
+		g.Constructs = append(g.Constructs, AssessmentConstruct{ID: r.ID, Number: r.Number, Name: r.Name, OtherName: r.OtherName,
 			Description: r.Description, Objective: r.Objective, Pages: r.Pages, Topics: topics})
 	}
 	return out

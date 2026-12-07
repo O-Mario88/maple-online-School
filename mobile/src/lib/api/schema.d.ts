@@ -15395,6 +15395,13 @@ export interface components {
             id: number;
             /** @enum {string} */
             kind: "integration" | "project" | "practical";
+            /** @description The assessment construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12), or null. */
+            construct: {
+                /** Format: int64 */
+                id: number;
+                number: number;
+                name: string;
+            } | null;
             project: components["schemas"]["ProjectBrief"] | null;
             practical: components["schemas"]["PracticalBrief"] | null;
             title: string;
@@ -15465,6 +15472,8 @@ export interface components {
                 criteria: components["schemas"]["ActivityCriterion"][];
                 /** @description NCDC's grid an Activity of Integration's output is also scored on, or null. */
                 score_grid: components["schemas"]["ActivityScoreGrid"] | null;
+                /** @description The bases of assessment an S5–S6 Activity of Integration is scored on; empty for any other. */
+                bases: components["schemas"]["ActivityBasis"][];
             };
         };
         ActivityInput: {
@@ -15505,9 +15514,16 @@ export interface components {
             topic_ids?: number[];
             competency_ids?: number[];
             element_ids?: number[];
+            /**
+             * Format: int64
+             * @description The construct an S5–S6 Activity of Integration assesses, one of its topics'; needed to publish one whose topics are linked to constructs, and refused for any other activity.
+             */
+            construct_id?: number | null;
             rubric?: {
                 title?: string;
                 objective?: string;
+                /** @description Bases of assessment for an S5–S6 Activity of Integration, each scored 4 to 1 (Advanced Secondary Assessment Framework, Table 2); needed to publish one and refused for any other activity or beside the grid. */
+                bases?: components["schemas"]["ActivityBasis"][];
                 /** @description Scores an Activity of Integration's output on NCDC's grid as well as by Maple's levels; all ten descriptions are needed, and any other kind is refused. */
                 score_grid?: components["schemas"]["ActivityScoreGrid"] | null;
                 criteria?: {
@@ -15869,6 +15885,10 @@ export interface components {
                 criteria: components["schemas"]["ActivityCriterionResult"][];
                 /** @description The output's score on the activity's grid, out of 10, or null. */
                 scores: components["schemas"]["ActivityGridScores"] | null;
+                /** @description The score on each basis of assessment, in order; empty where the activity has none. */
+                basis_scores: number[];
+                /** @description The basis scores' total and performance level, or null. A school Activity of Integration score, reported to parents; it never counts towards UNEB. */
+                bases: components["schemas"]["ActivityBasesResult"] | null;
             } | null;
         };
         LearnerActivity: {
@@ -15919,6 +15939,24 @@ export interface components {
             verification?: components["schemas"]["PracticalVerificationInput"] | null;
             /** @description The output's score on the activity's grid: needed to mark work on a grid assessed, allowed on returned work, refused for an activity without a grid. */
             scores?: components["schemas"]["ActivityGridScores"] | null;
+            /** @description A score from 1 to 4 for each basis of assessment, in order: needed to mark work on bases assessed, allowed on returned work, refused for an activity without bases. */
+            basis_scores?: number[];
+        };
+        /** @description One basis of assessment, in the teacher's words for this task, and what scores 4, 3, 2 and 1 on it. */
+        ActivityBasis: {
+            name: string;
+            four: string;
+            three: string;
+            two: string;
+            one: string;
+        };
+        /** @description Basis scores totalled between min (one a basis) and max (four a basis) and read as a performance level (Advanced Secondary Assessment Framework, Tables 3 and 4; NR11). */
+        ActivityBasesResult: {
+            total: number;
+            min: number;
+            max: number;
+            /** @enum {string} */
+            level: "elementary" | "basic" | "satisfactory" | "outstanding" | "exceptional";
         };
         /** @description What scores 3, 2 and 1 look like on one part of NCDC's grid, for this task. */
         ActivityScoreBand: {
@@ -18338,6 +18376,11 @@ export interface components {
                     /** @example Biology Assessment Guidelines */
                     title: string;
                     constructs: {
+                        /**
+                         * Format: int64
+                         * @description What an S5–S6 Activity of Integration's construct_id names
+                         */
+                        id: number;
                         number: number;
                         name: string;
                         /** @description The name the guidelines use elsewhere, or empty (NR12). */

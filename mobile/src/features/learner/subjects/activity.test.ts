@@ -27,6 +27,7 @@ const criterion = (id: number, competency_id: number | null, max_marks: number |
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   id: 7,
   kind: 'integration',
+  construct: null,
   project: null,
   practical: null,
   title: 'Sharing water fairly',
@@ -58,7 +59,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   topics: [],
   outcomes: [],
   elements: [],
-  rubric: { id: 1, title: 'Sharing water fairly', objective: '', origin: 'school_formative', moderation_status: 'not_moderated', criteria: [criterion(11, 5, 10), criterion(12, null, null)], score_grid: null },
+  rubric: { id: 1, title: 'Sharing water fairly', objective: '', origin: 'school_formative', moderation_status: 'not_moderated', criteria: [criterion(11, 5, 10), criterion(12, null, null)], score_grid: null, bases: [] },
   ...over,
 });
 
@@ -174,6 +175,8 @@ describe('the teacher’s assessment as the learner reads it', () => {
         assessed_at: '2026-12-04T08:00:00Z',
         assessor_name: 'Ms Nakato',
         scores: null,
+        basis_scores: [],
+        bases: null,
         criteria: [
           { criterion_id: 11, level: 'demonstrating', marks: 8, comment: 'Clear table' },
           { criterion_id: 12, level: 'developing', marks: null, comment: '' },

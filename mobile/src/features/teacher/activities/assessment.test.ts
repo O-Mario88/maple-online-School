@@ -1,4 +1,4 @@
-import { assessmentProblems, emptyAssessment, setCriterion, setScore, toAssessmentInput, type RubricCriterion } from './assessment';
+import { assessmentProblems, emptyAssessment, setBasisScore, setCriterion, setScore, toAssessmentInput, type RubricCriterion } from './assessment';
 
 const criteria: RubricCriterion[] = [
   { id: 11, position: 1, name: 'Works out the shares', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 10 },
@@ -12,7 +12,9 @@ describe('assessing an Activity of Integration', () => {
       criteria: { 11: { level: null, marks: '', comment: '' }, 12: { level: null, marks: '', comment: '' } },
       verification: { method: null, alternativeUsed: false, note: '' },
       scores: { relevance: null, accuracy: null, coherence: null, excellence: null },
+      basisScores: [],
     });
+    expect(emptyAssessment(criteria, 3).basisScores).toEqual([null, null, null]);
   });
 
   it('changes one criterion without touching the others', () => {
@@ -54,6 +56,7 @@ describe('assessing an Activity of Integration', () => {
       ],
       verification: null,
       scores: null,
+      basis_scores: [],
     });
     expect(toAssessmentInput(setCriterion(d, 11, { marks: '' }), criteria, 'assessed').criteria[0].marks).toBeNull();
   });
@@ -69,5 +72,18 @@ describe('assessing an Activity of Integration', () => {
     expect(toAssessmentInput(scored, criteria, 'assessed').scores).toEqual({ relevance: 3, accuracy: 2, coherence: 2, excellence: 0 });
     expect(some.scores.accuracy).toBeNull();
     expect(levelled.scores.relevance).toBeNull();
+  });
+
+  it('needs a score for every basis of assessment to mark work assessed, and all or none to return it', () => {
+    const levelled = setCriterion(setCriterion(emptyAssessment(criteria, 3), 11, { level: 'developing' }), 12, { level: 'developing' });
+    expect(assessmentProblems(levelled, criteria, 'assessed', true, false, false, 3)).toEqual(['Score every basis of assessment.']);
+    const some = setBasisScore(levelled, 0, 4);
+    expect(assessmentProblems({ ...some, feedback: 'Link the ideas.' }, criteria, 'returned', true, false, false, 3)).toEqual(['Score every basis, or none.']);
+    expect(assessmentProblems({ ...levelled, feedback: 'Link the ideas.' }, criteria, 'returned', true, false, false, 3)).toEqual([]);
+    const scored = setBasisScore(setBasisScore(some, 1, 3), 2, 2);
+    expect(assessmentProblems(scored, criteria, 'assessed', true, false, false, 3)).toEqual([]);
+    expect(toAssessmentInput(scored, criteria, 'assessed').basis_scores).toEqual([4, 3, 2]);
+    expect(toAssessmentInput(some, criteria, 'returned').basis_scores).toEqual([]);
+    expect(levelled.basisScores[0]).toBeNull();
   });
 });

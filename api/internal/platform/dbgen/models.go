@@ -117,6 +117,7 @@ type ActivityAssessment struct {
 	ScoreAccuracy   pgtype.Int2
 	ScoreCoherence  pgtype.Int2
 	ScoreExcellence pgtype.Int2
+	BasisScores     []int16
 }
 
 type ActivityAssessmentCriterium struct {
@@ -154,6 +155,7 @@ type AssessmentRubric struct {
 	CreatedBy        pgtype.Int8
 	CreatedAt        pgtype.Timestamptz
 	ScoreGrid        []byte
+	Bases            []byte
 }
 
 type AssessmentRubricCriterium struct {
@@ -1016,6 +1018,7 @@ type LearningActivity struct {
 	UpdatedAt           pgtype.Timestamptz
 	PublishedAt         pgtype.Timestamptz
 	SyllabusCode        pgtype.Text
+	ConstructID         pgtype.Int8
 }
 
 type LearningActivityCompetency struct {

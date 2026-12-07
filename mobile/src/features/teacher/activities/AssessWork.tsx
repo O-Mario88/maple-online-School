@@ -15,7 +15,8 @@ import { dayMonthYear } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
 import { useActivityWork, useAssessActivityWork, type StaffAttempt } from './activities-api';
-import { assessmentProblems, emptyAssessment, setCriterion, setScore, toAssessmentInput, type AssessmentDraft, type AssessmentOutcome, type RubricCriterion } from './assessment';
+import { assessmentProblems, emptyAssessment, setBasisScore, setCriterion, setScore, toAssessmentInput, type AssessmentDraft, type AssessmentOutcome, type RubricCriterion } from './assessment';
+import { BasisScoring } from './BasesForms';
 import { GridScoring } from './ScoreGridForms';
 import { SUPERVISION_LABELS } from './practical-form';
 import { VerifyPractical } from './VerifyPractical';
@@ -30,7 +31,8 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
   const a = work.activity;
   const criteria = a.rubric.criteria;
   const assess = useAssessActivityWork(work.id);
-  const [draft, setDraft] = useState<AssessmentDraft>(() => emptyAssessment(criteria));
+  const bases = a.rubric.bases;
+  const [draft, setDraft] = useState<AssessmentDraft>(() => emptyAssessment(criteria, bases.length));
   const [problems, setProblems] = useState<string[]>([]);
   const edit = (next: AssessmentDraft) => {
     setDraft(next);
@@ -43,7 +45,7 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
   const noun = practical ? 'practical' : 'work';
 
   const send = async (outcome: AssessmentOutcome) => {
-    const wrong = assessmentProblems(draft, criteria, outcome, a.allow_revision, needsVerification, grid !== null);
+    const wrong = assessmentProblems(draft, criteria, outcome, a.allow_revision, needsVerification, grid !== null, bases.length);
     setProblems(wrong);
     if (wrong.length > 0) return;
     try {
@@ -64,6 +66,7 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
           <Badge label={practical ? 'Practical' : 'Activity of Integration'} tone="accent" />
           {practical ? <Badge label={SUPERVISION_LABELS[practical.supervision]} tone={practical.supervision === 'supervised' ? 'warning' : 'neutral'} /> : null}
           <Badge label={`${a.class_name} · ${a.subject_name}`} />
+          {a.construct ? <Badge label={`Construct ${a.construct.number} · ${a.construct.name}`} /> : null}
         </View>
         {work.plan ? <Answer label="Plan" text={work.plan} /> : null}
         {work.response ? <Answer label="Response" text={work.response} /> : null}
@@ -74,6 +77,7 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
         {criteria.map((c) => (
           <CriterionAssess key={c.id} c={c} own={work.self_assessment[String(c.id)]} draft={draft} onChange={edit} />
         ))}
+        {bases.length > 0 ? <BasisScoring bases={bases} scores={draft.basisScores} onChange={(i, score) => edit(setBasisScore(draft, i, score))} /> : null}
         {grid ? <GridScoring grid={grid} scores={draft.scores} onChange={(part, score) => edit(setScore(draft, part, score))} /> : null}
         {practical ? <VerifyPractical work={work} draft={draft.verification} onChange={(verification) => edit({ ...draft, verification })} /> : null}
         <Field label="Feedback to the learner" hint={a.allow_revision ? 'Needed when you return the work for improvement.' : undefined} value={draft.feedback} onChangeText={(feedback) => edit({ ...draft, feedback })} multiline maxLength={5000} />

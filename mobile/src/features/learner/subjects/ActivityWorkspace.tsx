@@ -39,6 +39,7 @@ import {
   toAttemptInput,
   verificationLine,
 } from './activity';
+import { BasesGuide, BasesScoresView } from './BasesParts';
 import { GridGuide, GridScoresView } from './ScoreGridParts';
 import { Heading } from './SubjectParts';
 import { useActivityWork, useLearnerActivity } from './subjects-api';
@@ -236,6 +237,7 @@ export function Rubric({ activity: a }: { activity: ActivityDetail }) {
         </View>
       ))}
       {a.rubric.score_grid ? <GridGuide grid={a.rubric.score_grid} /> : null}
+      {a.rubric.bases.length > 0 ? <BasesGuide bases={a.rubric.bases} construct={a.construct} /> : null}
       <Type role="meta">{rubricNote(a.rubric.score_grid !== null)}</Type>
     </Block>
   );
@@ -372,6 +374,7 @@ export function Feedback({ activity: a, attempt }: { activity: ActivityDetail; a
         </View>
       ))}
       {assessment.scores ? <GridScoresView scores={assessment.scores} /> : null}
+      {assessment.bases ? <BasesScoresView bases={a.rubric.bases} scores={assessment.basis_scores} result={assessment.bases} /> : null}
     </Block>
   );
 }

@@ -103,6 +103,9 @@ func checkCurriculum(ctx context.Context, q *dbgen.Queries, in ActivityInput, wh
 	if err != nil || n != int64(len(in.ElementIDs)) {
 		return 0, orBad(err, "Choose generic skills and cross-cutting issues of the class's curriculum. Values are never assessed.")
 	}
+	if err := checkScale(ctx, q, in, fit.VersionID); err != nil {
+		return 0, err
+	}
 	if in.TermID == nil {
 		return fit.VersionID, nil
 	}
@@ -114,6 +117,33 @@ func checkCurriculum(ctx context.Context, q *dbgen.Queries, in ActivityInput, wh
 		return 0, orBad(err, "Choose one of your school's terms.")
 	}
 	return fit.VersionID, nil
+}
+
+// checkScale checks an activity's scoring against its class's curriculum: an S5–S6 subject assessed by constructs scores
+// an Activity of Integration on bases of assessment, not the Lower Secondary grid, and names one of its topics'
+// constructs once it is published (N5c, NR12); bases and constructs belong to those subjects only.
+func checkScale(ctx context.Context, q *dbgen.Queries, in ActivityInput, version int64) error {
+	fit, err := q.ActivityConstructFit(ctx, dbgen.ActivityConstructFitParams{VersionID: version, SubjectID: in.SubjectID,
+		TopicIds: in.TopicIDs, ConstructID: pgInt8(in.ConstructID)})
+	if err != nil {
+		return fmt.Errorf("construct fit: %w", err)
+	}
+	bases := len(in.Rubric.Bases) > 0
+	switch {
+	case !fit.ByConstructs && bases:
+		return bad("Bases of assessment are for an Advanced Secondary Activity of Integration.")
+	case !fit.ByConstructs && in.ConstructID != nil:
+		return bad("Only an Advanced Secondary subject assesses constructs.")
+	case fit.ByConstructs && in.Rubric.ScoreGrid != nil:
+		return bad("An Advanced Secondary activity is scored on bases of assessment, not the Lower Secondary grid.")
+	case in.ConstructID != nil && !fit.ConstructFits:
+		return bad("Choose a construct of the activity's topics.")
+	case fit.ByConstructs && in.Kind == KindIntegration && in.Publish && !bases:
+		return bad("Give the activity its bases of assessment before publishing it.")
+	case in.Publish && bases && fit.TopicConstructs > 0 && in.ConstructID == nil:
+		return bad("Choose the construct this activity assesses.")
+	}
+	return nil
 }
 
 func orBad(err error, msg string) error {
@@ -161,8 +191,12 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err != nil {
 		return 0, fmt.Errorf("score grid: %w", err)
 	}
+	bases, err := basesJSON(in.Rubric.Bases)
+	if err != nil {
+		return 0, err
+	}
 	rubric, err := q.CreateRubric(ctx, dbgen.CreateRubricParams{Title: in.Rubric.Title, Objective: in.Rubric.Objective,
-		Origin: rubricOrigin, InstitutionID: school, CreatedBy: author, ScoreGrid: grid})
+		Origin: rubricOrigin, InstitutionID: school, CreatedBy: author, ScoreGrid: grid, Bases: bases})
 	if err != nil {
 		return 0, fmt.Errorf("create rubric: %w", err)
 	}
@@ -177,7 +211,7 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
 		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
-		Status: statusOf(in), CreatedBy: author})
+		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID)})
 	if err != nil {
 		return 0, fmt.Errorf("create activity: %w", err)
 	}
@@ -226,8 +260,12 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err != nil {
 		return fmt.Errorf("score grid: %w", err)
 	}
+	bases, err := basesJSON(in.Rubric.Bases)
+	if err != nil {
+		return err
+	}
 	if err := q.UpdateRubric(ctx, dbgen.UpdateRubricParams{ID: cur.RubricID, Title: in.Rubric.Title, Objective: in.Rubric.Objective,
-		ScoreGrid: grid}); err != nil {
+		ScoreGrid: grid, Bases: bases}); err != nil {
 		return fmt.Errorf("update rubric: %w", err)
 	}
 	if err := q.DeleteRubricCriteria(ctx, cur.RubricID); err != nil {
@@ -240,7 +278,7 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
-		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in)}); err != nil {
+		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID)}); err != nil {
 		return fmt.Errorf("update activity: %w", err)
 	}
 	if err := clearCurriculum(ctx, q, id); err != nil {
@@ -442,13 +480,17 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err != nil {
 			return err
 		}
+		if err := CheckBasisScores(in.BasisScores, len(work.Activity.Rubric.Bases), in.Outcome); err != nil {
+			return err
+		}
 		assessor := pgtype.Int8{Int64: user.ID, Valid: true}
 		if err := verify(ctx, q, work, in, assessor); err != nil {
 			return err
 		}
 		scores := scoreColumns(in.Scores)
 		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: in.Outcome, Feedback: in.Feedback,
-			ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3]})
+			ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3],
+			BasisScores: in.BasisScores})
 		if err != nil {
 			return fmt.Errorf("add assessment: %w", err)
 		}

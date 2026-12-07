@@ -1,3 +1,4 @@
+import { mapleBases } from '@/lib/curriculum/bases';
 import { mapleGrid } from '@/lib/curriculum/score-grid';
 
 import { emptyPractical } from './practical-form';
@@ -52,11 +53,13 @@ describe('the Activity of Integration form', () => {
       topic_ids: [61],
       competency_ids: [5],
       element_ids: [2],
+      construct_id: null,
       rubric: {
         title: '',
         objective: '',
         criteria: [{ name: 'Compares fractions', competency_id: 5, evidence: 'The table', descriptors: { further_practice: 'With help', developing: 'Mostly', demonstrating: 'Fully' }, max_marks: 10 }],
         score_grid: null,
+        bases: [],
       },
       publish: true,
     });
@@ -130,7 +133,9 @@ describe('the Activity of Integration form', () => {
         moderation_status: 'not_moderated',
         criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null }],
         score_grid: mapleGrid(),
+        bases: [],
       },
+      construct: null,
     });
     expect(form).toEqual({
       kind: 'integration',
@@ -156,6 +161,8 @@ describe('the Activity of Integration form', () => {
       objective: 'O',
       criteria: [{ name: 'C', outcome: 5, evidence: 'L', furtherPractice: 'a', developing: 'b', demonstrating: 'c', maxMarks: '' }],
       scoreGrid: mapleGrid(),
+      bases: null,
+      construct: null,
     });
   });
 
@@ -170,5 +177,31 @@ describe('the Activity of Integration form', () => {
     const project = filled({ kind: 'project', scoreGrid: mapleGrid() });
     expect(toActivityInput(project, false, null).rubric?.score_grid).toBeNull();
     expect(formProblems({ ...project, scoreGrid: { ...mapleGrid(), excellence: '' } }, false)).not.toContain('Say what earns the excellence point.');
+  });
+
+  it('scores an Advanced Secondary Activity of Integration on its bases, for the construct it assesses', () => {
+    const scale = { byConstructs: true, constructs: [101, 102] };
+    const bases = mapleBases();
+    expect(formProblems(filled(), true, scale)).toEqual(['Give the activity its bases of assessment before publishing it.']);
+    expect(formProblems(filled({ bases }), true, scale)).toEqual(['Choose the construct this activity assesses.']);
+    expect(formProblems(filled({ bases, construct: 7 }), false, scale)).toEqual(['Choose a construct of the activity’s topics.']);
+    expect(formProblems(filled({ bases: [{ ...bases[0], two: '' }, bases[1]], construct: 101 }), false, scale)).toEqual(['Say what scores 2 for basis 1.']);
+    expect(formProblems(filled({ bases, construct: 101 }), true, scale)).toEqual([]);
+    // A subject whose topics link to no construct yet publishes without one.
+    expect(formProblems(filled({ bases }), true, { byConstructs: true, constructs: [] })).toEqual([]);
+
+    const input = toActivityInput(filled({ bases: [{ ...bases[0], name: ' Interpreting the task ' }, bases[1]], construct: 101, scoreGrid: mapleGrid() }), true, null, scale);
+    expect(input.construct_id).toBe(101);
+    expect(input.rubric?.bases?.map((b) => b.name)).toEqual(['Interpreting the task', 'Generating ideas']);
+    // The grid a teacher wrote before choosing the subject stays in the form but isn't sent.
+    expect(input.rubric?.score_grid).toBeNull();
+  });
+
+  it('sends bases and a construct only where the subject is assessed by constructs', () => {
+    const lower = toActivityInput(filled({ bases: mapleBases(), construct: 101, scoreGrid: mapleGrid() }), true, null);
+    expect(lower.rubric?.bases).toEqual([]);
+    expect(lower.construct_id).toBeNull();
+    expect(lower.rubric?.score_grid).toEqual(mapleGrid());
+    expect(formProblems(filled({ bases: [] }), true)).toEqual([]);
   });
 });

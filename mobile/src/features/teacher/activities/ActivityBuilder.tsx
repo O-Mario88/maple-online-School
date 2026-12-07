@@ -16,12 +16,14 @@ import { EVIDENCE_LABELS } from '@/features/learner/subjects/activity';
 import { useTopics } from '@/features/command/alignment/alignment-api';
 import { useMe } from '@/lib/auth/auth-context';
 import { toggled } from '@/lib/curriculum/alignment';
+import { constructsOfTopics, mapleBases, subjectByConstructs } from '@/lib/curriculum/bases';
 import type { ProgrammeLevel } from '@/lib/curriculum/programme';
 import { useProgramme } from '@/lib/curriculum/queries';
 import { useSchools } from '@/lib/school/queries';
 import { toast } from '@/lib/toast';
 
-import { EVIDENCE_KINDS, emptyForm, formFromActivity, formProblems, toActivityInput, type ActivityForm, type ActivityKind, type StaffActivity } from './activity-form';
+import { EVIDENCE_KINDS, emptyForm, formFromActivity, formProblems, toActivityInput, type ActivityForm, type ActivityKind, type Scale, type StaffActivity } from './activity-form';
+import { BasesEditor } from './BasesForms';
 import { useActivityWriting, useStaffActivity, useTopicOutcomes, type Outcome } from './activities-api';
 import { Pick, TextList } from './FormParts';
 import { ProjectPlanCard, ProjectProblemCard, ProjectWorkingCard } from './ProjectBriefCards';
@@ -80,13 +82,17 @@ function BuilderForm({ saved, kind }: { saved: StaffActivity | null; kind: Activ
   };
   const school = useSchoolChoice(saved);
   const archived = saved?.status === 'archived';
+  // The chosen class's level decides how it is scored, whichever level's classes are shown.
+  const classLevel = levels.find((l) => l.id === levelOfClass(levels, form.classLevel));
+  const scale = scaleOf(classLevel, form);
 
   const submit = async (publish: boolean) => {
-    const wrong = [...formProblems(form, publish), ...(school.problem ? [school.problem] : [])];
+    const scored = scoredForm(form, scale);
+    const wrong = [...formProblems(scored, publish, scale), ...(school.problem ? [school.problem] : [])];
     setProblems(wrong);
     if (wrong.length > 0) return;
     try {
-      const a = await save.mutateAsync({ id: saved?.id ?? null, body: toActivityInput(form, publish, school.id) });
+      const a = await save.mutateAsync({ id: saved?.id ?? null, body: toActivityInput(scored, publish, school.id, scale) });
       toast(saved?.status === 'published' ? 'Changes saved.' : publish ? `${NOUN[kind]} published to the class.` : 'Draft saved.');
       const grouped = kind === 'project' && form.project.grouping === 'group';
       // A group project stays open after publishing: its groups are formed here next.
@@ -151,7 +157,7 @@ function BuilderForm({ saved, kind }: { saved: StaffActivity | null; kind: Activ
         <IntegrationCards form={form} set={set} />
       )}
       <Curriculum level={level} form={form} set={set} />
-      <RubricCard form={form} set={set} />
+      <RubricCard level={classLevel} form={form} set={set} />
       {saved?.status === 'published' && saved.project?.grouping === 'group' ? <ProjectGroupsCard activity={saved.id} size={saved.project.group_size ?? 2} /> : null}
       {problems.length > 0 ? <Banner tone="warning" title="Before you save" body={problems.join('\n')} /> : null}
       <ErrorText message={save.error?.message ?? archive.error?.message} />
@@ -202,7 +208,23 @@ function IntegrationCards({ form, set }: Omit<PartProps, 'level'>) {
 
 /** A new class or subject keeps the brief and the rubric's words, and drops what belonged to the old curriculum. */
 function resetCurriculum(patch: Partial<ActivityForm>, f: ActivityForm): Partial<ActivityForm> {
-  return { ...patch, topics: [], outcomes: [], criteria: f.criteria.map((c) => ({ ...c, outcome: null })) };
+  return { ...patch, topics: [], outcomes: [], construct: null, criteria: f.criteria.map((c) => ({ ...c, outcome: null })) };
+}
+
+/** How the chosen subject is scored: on bases for a subject its level assesses by constructs, for the chosen topics' constructs. */
+function scaleOf(level: ProgrammeLevel | undefined, f: ActivityForm): Scale {
+  const subject = subjectByConstructs(level, f.subject);
+  return { byConstructs: subject !== null, constructs: constructsOfTopics(subject, f.topics).map((c) => c.id) };
+}
+
+/**
+ * The form as it is sent: an Advanced Secondary Activity of Integration starts from Maple's five bases, as its card
+ * shows them, and drops a construct its topics no longer count towards.
+ */
+function scoredForm(f: ActivityForm, scale: Scale): ActivityForm {
+  if (f.kind !== 'integration' || !scale.byConstructs) return f;
+  const construct = f.construct !== null && scale.constructs.includes(f.construct) ? f.construct : null;
+  return { ...f, bases: f.bases ?? mapleBases(), construct };
 }
 
 /** The school a new activity or exercise is for, asked only of a teacher at more than one; Maple's admins write Maple's own. */
@@ -286,15 +308,26 @@ function Curriculum({ level, form, set }: PartProps) {
   );
 }
 
-function RubricCard({ form, set }: Omit<PartProps, 'level'>) {
+function RubricCard({ level, form, set }: PartProps) {
   const { outcomes } = useTopicOutcomes(form.topics);
+  const subject = subjectByConstructs(level, form.subject);
   const listed: Outcome[] = outcomes.filter((o) => form.outcomes.includes(o.id));
   return (
     <Card title="Rubric" icon="clipboard" subtitle="Maple’s three formative levels say how far a learner shows the competency. They are not a national grade.">
       <Field label="Rubric title" hint="Leave it empty to use the activity’s title." value={form.rubricTitle} onChangeText={(rubricTitle) => set({ rubricTitle })} maxLength={200} />
       <Field label="Assessment objective" value={form.objective} onChangeText={(objective) => set({ objective })} multiline maxLength={1000} />
       <RubricEditor criteria={form.criteria} outcomes={listed} onChange={(criteria) => set({ criteria })} />
-      {form.kind === 'integration' ? <ScoreGridEditor grid={form.scoreGrid} onChange={(scoreGrid) => set({ scoreGrid })} /> : null}
+      {form.kind === 'integration' && subject ? (
+        <BasesEditor
+          bases={form.bases ?? mapleBases()}
+          onChange={(bases) => set({ bases })}
+          constructs={constructsOfTopics(subject, form.topics)}
+          construct={form.construct}
+          onConstruct={(construct) => set({ construct })}
+          topicsChosen={form.topics.length > 0}
+        />
+      ) : null}
+      {form.kind === 'integration' && !subject ? <ScoreGridEditor grid={form.scoreGrid} onChange={(scoreGrid) => set({ scoreGrid })} /> : null}
     </Card>
   );
 }

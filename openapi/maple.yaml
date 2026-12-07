@@ -5623,10 +5623,19 @@ components:
       required: [id, kind, title, framing, class_level_id, class_name, subject_id, subject_name, term_id, term_name,
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
-        outcomes_verified, topics, outcomes, elements, rubric, project, practical]
+        outcomes_verified, topics, outcomes, elements, rubric, construct, project, practical]
       properties:
         id: { type: integer, format: int64 }
         kind: { type: string, enum: [integration, project, practical] }
+        construct:
+          type: object
+          nullable: true
+          description: The assessment construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12), or null.
+          required: [id, number, name]
+          properties:
+            id: { type: integer, format: int64 }
+            number: { type: integer }
+            name: { type: string }
         project:
           nullable: true
           allOf: [{ $ref: "#/components/schemas/ProjectBrief" }]
@@ -5688,7 +5697,7 @@ components:
               name: { type: string }
         rubric:
           type: object
-          required: [id, title, objective, origin, moderation_status, criteria, score_grid]
+          required: [id, title, objective, origin, moderation_status, criteria, score_grid, bases]
           properties:
             id: { type: integer, format: int64 }
             title: { type: string }
@@ -5700,6 +5709,10 @@ components:
               nullable: true
               description: NCDC's grid an Activity of Integration's output is also scored on, or null.
               allOf: [{ $ref: "#/components/schemas/ActivityScoreGrid" }]
+            bases:
+              type: array
+              description: The bases of assessment an S5–S6 Activity of Integration is scored on; empty for any other.
+              items: { $ref: "#/components/schemas/ActivityBasis" }
     ActivityInput:
       type: object
       required: [title, class_level_id, subject_id]
@@ -5732,11 +5745,27 @@ components:
         topic_ids: { type: array, items: { type: integer, format: int64 } }
         competency_ids: { type: array, items: { type: integer, format: int64 } }
         element_ids: { type: array, items: { type: integer, format: int64 } }
+        construct_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: >-
+            The construct an S5–S6 Activity of Integration assesses, one of its topics'; needed to publish one whose
+            topics are linked to constructs, and refused for any other activity.
         rubric:
           type: object
           properties:
             title: { type: string }
             objective: { type: string }
+            bases:
+              type: array
+              minItems: 2
+              maxItems: 8
+              description: >-
+                Bases of assessment for an S5–S6 Activity of Integration, each scored 4 to 1 (Advanced Secondary
+                Assessment Framework, Table 2); needed to publish one and refused for any other activity or beside
+                the grid.
+              items: { $ref: "#/components/schemas/ActivityBasis" }
             score_grid:
               nullable: true
               description: >-
@@ -6023,7 +6052,7 @@ components:
         assessment:
           type: object
           nullable: true
-          required: [outcome, feedback, assessed_at, assessor_name, criteria, scores]
+          required: [outcome, feedback, assessed_at, assessor_name, criteria, scores, basis_scores, bases]
           properties:
             outcome: { type: string, enum: [assessed, returned] }
             feedback: { type: string }
@@ -6034,6 +6063,16 @@ components:
               nullable: true
               description: The output's score on the activity's grid, out of 10, or null.
               allOf: [{ $ref: "#/components/schemas/ActivityGridScores" }]
+            basis_scores:
+              type: array
+              description: The score on each basis of assessment, in order; empty where the activity has none.
+              items: { type: integer, minimum: 1, maximum: 4 }
+            bases:
+              nullable: true
+              description: >-
+                The basis scores' total and performance level, or null. A school Activity of Integration score,
+                reported to parents; it never counts towards UNEB.
+              allOf: [{ $ref: "#/components/schemas/ActivityBasesResult" }]
     LearnerActivity:
       type: object
       required: [activity, attempt]
@@ -6099,6 +6138,33 @@ components:
             The output's score on the activity's grid: needed to mark work on a grid assessed, allowed on returned
             work, refused for an activity without a grid.
           allOf: [{ $ref: "#/components/schemas/ActivityGridScores" }]
+        basis_scores:
+          type: array
+          description: >-
+            A score from 1 to 4 for each basis of assessment, in order: needed to mark work on bases assessed, allowed
+            on returned work, refused for an activity without bases.
+          items: { type: integer, minimum: 1, maximum: 4 }
+    ActivityBasis:
+      type: object
+      description: One basis of assessment, in the teacher's words for this task, and what scores 4, 3, 2 and 1 on it.
+      required: [name, four, three, two, one]
+      properties:
+        name: { type: string, maxLength: 120 }
+        four: { type: string, maxLength: 500 }
+        three: { type: string, maxLength: 500 }
+        two: { type: string, maxLength: 500 }
+        one: { type: string, maxLength: 500 }
+    ActivityBasesResult:
+      type: object
+      description: >-
+        Basis scores totalled between min (one a basis) and max (four a basis) and read as a performance level
+        (Advanced Secondary Assessment Framework, Tables 3 and 4; NR11).
+      required: [total, min, max, level]
+      properties:
+        total: { type: integer }
+        min: { type: integer }
+        max: { type: integer }
+        level: { type: string, enum: [elementary, basic, satisfactory, outstanding, exceptional] }
     ActivityScoreBand:
       type: object
       description: What scores 3, 2 and 1 look like on one part of NCDC's grid, for this task.
@@ -8624,8 +8690,9 @@ components:
                     type: array
                     items:
                       type: object
-                      required: [number, name, other_name, description, objective, pages, topics]
+                      required: [id, number, name, other_name, description, objective, pages, topics]
                       properties:
+                        id: { type: integer, format: int64, description: What an S5–S6 Activity of Integration's construct_id names }
                         number: { type: integer, minimum: 1 }
                         name: { type: string }
                         other_name: { type: string, description: "The name the guidelines use elsewhere, or empty (NR12)." }

@@ -91,6 +91,8 @@ type RubricInput struct {
 	Criteria  []CriterionInput `json:"criteria"`
 	// ScoreGrid scores an Activity of Integration's output on NCDC's grid as well (score_grid.go).
 	ScoreGrid *ScoreGrid `json:"score_grid"`
+	// Bases score an S5–S6 Activity of Integration on bases of assessment as well (bases.go); none is empty.
+	Bases []Basis `json:"bases"`
 }
 
 // ActivityInput is what a teacher or platform admin sends to write an activity. SchoolID chooses the school for a
@@ -120,8 +122,10 @@ type ActivityInput struct {
 	TopicIDs       []int64         `json:"topic_ids"`
 	CompetencyIDs  []int64         `json:"competency_ids"`
 	ElementIDs     []int64         `json:"element_ids"`
-	Rubric         RubricInput     `json:"rubric"`
-	Publish        bool            `json:"publish"`
+	// ConstructID is the assessment construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12).
+	ConstructID *int64      `json:"construct_id"`
+	Rubric      RubricInput `json:"rubric"`
+	Publish     bool        `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
@@ -156,6 +160,16 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		if rubric.ScoreGrid, err = checkScoreGrid(*rubric.ScoreGrid, kind); err != nil {
 			return in, err
 		}
+	}
+	if len(rubric.Bases) > 0 {
+		if rubric.Bases, err = checkBases(rubric.Bases, kind, rubric.ScoreGrid != nil); err != nil {
+			return in, err
+		}
+	} else {
+		rubric.Bases = nil
+	}
+	if in.ConstructID != nil && kind != KindIntegration {
+		return in, bad("Only an Activity of Integration assesses a construct.")
 	}
 	in.Rubric = rubric
 	if kind == KindProject {
@@ -372,6 +386,8 @@ type AssessmentInput struct {
 	Verification *VerificationInput `json:"verification"`
 	// Scores is the output's score on NCDC's grid, for an activity that has one.
 	Scores *GridScores `json:"scores"`
+	// BasisScores is a score from 1 to 4 for each basis of assessment, in order, for an activity that has bases.
+	BasisScores []int16 `json:"basis_scores"`
 }
 
 // CheckAssessment needs a level for every criterion of the rubric, marks only where the criterion has them, words for

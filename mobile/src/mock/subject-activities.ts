@@ -19,6 +19,7 @@ const descriptors = (further_practice: string, developing: string, demonstrating
 const activity: Activity = {
   id: ID,
   kind: 'integration',
+  construct: null,
   project: null,
   practical: null,
   title: 'Sharing the borehole water fairly',
@@ -63,6 +64,7 @@ const activity: Activity = {
     origin: 'maple_formative',
     moderation_status: 'not_moderated',
     score_grid: null,
+    bases: [],
     criteria: [
       {
         id: 11,
@@ -119,6 +121,8 @@ function assess(work: Attempt): Attempt {
       assessed_at: now(),
       assessor_name: 'Ms. Sarah N.',
       scores: null,
+      basis_scores: [],
+      bases: null,
       criteria: [
         { criterion_id: 11, level: 'demonstrating', marks: 9, comment: 'Every share is right.' },
         { criterion_id: 12, level: 'developing', marks: 3, comment: 'Say why your plan is fair to the largest family.' },

@@ -39,13 +39,25 @@ WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND version_id = sqlc.arg(version_id) AN
 -- name: ActivityTermFits :one
 SELECT EXISTS (SELECT 1 FROM scheduling_academicterm WHERE id = sqlc.arg(term_id) AND institution_id = sqlc.arg(institution_id))::bool;
 
+-- name: ActivityConstructFit :one
+-- Whether the class's curriculum assesses the subject by constructs (Advanced Secondary, migration 00075), how many
+-- constructs the activity's topics belong to (migration 00080) and whether the chosen construct is one of them.
+SELECT EXISTS (SELECT 1 FROM curriculum_subject_assessments a
+               WHERE a.version_id = sqlc.arg(version_id) AND a.subject_id = sqlc.arg(subject_id))::bool AS by_constructs,
+       (SELECT count(DISTINCT l.construct_id) FROM curriculum_topic_constructs l
+        WHERE l.topic_id = ANY(sqlc.arg(topic_ids)::bigint[]))::int AS topic_constructs,
+       EXISTS (SELECT 1 FROM curriculum_topic_constructs l
+               WHERE l.topic_id = ANY(sqlc.arg(topic_ids)::bigint[]) AND l.construct_id = sqlc.narg(construct_id))::bool AS construct_fits;
+
 -- name: CreateRubric :one
-INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by, score_grid)
-VALUES (sqlc.arg(title), sqlc.arg(objective), sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(created_by), sqlc.narg(score_grid))
+INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by, score_grid, bases)
+VALUES (sqlc.arg(title), sqlc.arg(objective), sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(created_by), sqlc.narg(score_grid),
+        sqlc.narg(bases))
 RETURNING id;
 
 -- name: UpdateRubric :exec
-UPDATE assessment_rubrics SET title = sqlc.arg(title), objective = sqlc.arg(objective), score_grid = sqlc.narg(score_grid)
+UPDATE assessment_rubrics SET title = sqlc.arg(title), objective = sqlc.arg(objective), score_grid = sqlc.narg(score_grid),
+    bases = sqlc.narg(bases)
 WHERE id = sqlc.arg(id);
 
 -- name: DeleteRubricCriteria :exec
@@ -66,12 +78,12 @@ WHERE c.rubric_id = $1 ORDER BY c.position;
 -- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
-    institution_id, allow_revision, due_at, status, published_at, created_by)
+    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id)
 VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
     sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
     sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
     sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(allow_revision), sqlc.narg(due_at), sqlc.arg(status),
-    CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by))
+    CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by), sqlc.narg(construct_id))
 RETURNING id;
 
 -- name: UpdateActivity :exec
@@ -80,7 +92,7 @@ UPDATE learning_activities SET title = sqlc.arg(title), framing = sqlc.arg(frami
     scenario = sqlc.arg(scenario), supporting_info = sqlc.arg(supporting_info), tasks = sqlc.arg(tasks),
     expected_output = sqlc.arg(expected_output), materials = sqlc.arg(materials), minutes = sqlc.narg(minutes),
     evidence_kinds = sqlc.arg(evidence_kinds), teacher_notes = sqlc.arg(teacher_notes), allow_revision = sqlc.arg(allow_revision),
-    due_at = sqlc.narg(due_at), status = sqlc.arg(status),
+    due_at = sqlc.narg(due_at), status = sqlc.arg(status), construct_id = sqlc.narg(construct_id),
     published_at = CASE WHEN sqlc.arg(status)::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
 WHERE id = sqlc.arg(id);
 
@@ -119,9 +131,11 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        coalesce(i.name, '')::text AS school_name, a.allow_revision, a.due_at, a.status, a.created_at, a.updated_at, a.published_at,
        coalesce(u.full_name, '')::text AS author_name,
        r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
-       r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid,
-       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
+       r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
+       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
+       a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name
 FROM learning_activities a
+LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 JOIN assessment_rubrics r ON r.id = a.rubric_id
@@ -209,7 +223,8 @@ UPDATE activity_attempts SET reflection = sqlc.arg(reflection), saved_at = now()
 
 -- name: LatestAssessment :one
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
-       x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence
+       x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence,
+       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1;
 
@@ -250,9 +265,10 @@ SELECT status FROM activity_attempts WHERE id = $1 FOR UPDATE;
 
 -- name: AddAssessment :one
 INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
-                                  score_coherence, score_excellence)
+                                  score_coherence, score_excellence, basis_scores)
 VALUES (sqlc.arg(attempt_id), sqlc.arg(assessor_id), sqlc.arg(outcome), sqlc.arg(feedback), sqlc.narg(score_relevance),
-        sqlc.narg(score_accuracy), sqlc.narg(score_coherence), sqlc.narg(score_excellence))
+        sqlc.narg(score_accuracy), sqlc.narg(score_coherence), sqlc.narg(score_excellence),
+        CASE WHEN cardinality(sqlc.arg(basis_scores)::smallint[]) > 0 THEN sqlc.arg(basis_scores)::smallint[] END)
 RETURNING id;
 
 -- name: AddAssessmentCriterion :exec

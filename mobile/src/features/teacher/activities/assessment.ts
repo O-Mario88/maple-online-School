@@ -35,18 +35,28 @@ export interface AssessmentDraft {
   criteria: Record<number, CriterionMark>;
   verification: VerificationDraft;
   scores: ScoresDraft;
+  /** The score on each basis of assessment, in order, for an S5–S6 Activity of Integration; null is not scored yet. */
+  basisScores: (number | null)[];
 }
 
 const blank: CriterionMark = { level: null, marks: '', comment: '' };
 
-export function emptyAssessment(criteria: readonly RubricCriterion[]): AssessmentDraft {
+export function emptyAssessment(criteria: readonly RubricCriterion[], bases = 0): AssessmentDraft {
   return {
     feedback: '',
     criteria: Object.fromEntries(criteria.map((c) => [c.id, { ...blank }])),
     verification: { method: null, alternativeUsed: false, note: '' },
     scores: { relevance: null, accuracy: null, coherence: null, excellence: null },
+    basisScores: Array.from({ length: bases }, () => null),
   };
 }
+
+/** The draft with one basis of assessment scored. */
+export function setBasisScore(d: AssessmentDraft, index: number, score: number | null): AssessmentDraft {
+  return { ...d, basisScores: d.basisScores.map((s, i) => (i === index ? score : s)) };
+}
+
+const wholeBasisScores = (s: readonly (number | null)[]): number[] | null => (s.length > 0 && s.every((v) => v !== null) ? (s as number[]) : null);
 
 /** The draft with one part of the grid scored. */
 export function setScore(d: AssessmentDraft, part: GridPartKey, score: number | null): AssessmentDraft {
@@ -76,7 +86,8 @@ function marksOf(raw: string, max: number | null): number | null {
 /**
  * What stops the assessment. needsVerification is a supervised practical nobody has verified yet: it is assessed
  * only once the teacher says how they saw it done. grid is an activity scored on NCDC's grid: assessed work needs all
- * four scores, returned work all or none.
+ * four scores, returned work all or none. bases is how many bases of assessment an S5–S6 Activity of Integration is
+ * scored on, which work needs the same way.
  */
 export function assessmentProblems(
   d: AssessmentDraft,
@@ -85,6 +96,7 @@ export function assessmentProblems(
   allowRevision: boolean,
   needsVerification = false,
   grid = false,
+  bases = 0,
 ): string[] {
   const out: string[] = [];
   if (outcome === 'returned' && !allowRevision) out.push('This activity doesn’t let learners improve and resubmit.');
@@ -99,6 +111,10 @@ export function assessmentProblems(
     const any = GRID_PARTS.some((p) => d.scores[p.key] !== null);
     if (outcome === 'assessed') out.push('Score relevance, accuracy, coherence and excellence.');
     else if (any) out.push('Give all four scores, or none.');
+  }
+  if (bases > 0 && !wholeBasisScores(d.basisScores)) {
+    if (outcome === 'assessed') out.push('Score every basis of assessment.');
+    else if (d.basisScores.some((v) => v !== null)) out.push('Score every basis, or none.');
   }
   return out;
 }
@@ -115,5 +131,6 @@ export function toAssessmentInput(d: AssessmentDraft, criteria: readonly RubricC
     }),
     verification: v.method ? { method: v.method, alternative_used: v.alternativeUsed, note: v.note.trim() } : null,
     scores: wholeScores(d.scores),
+    basis_scores: wholeBasisScores(d.basisScores) ?? [],
   };
 }

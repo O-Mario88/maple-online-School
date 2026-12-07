@@ -256,9 +256,9 @@ func TestEachSubjectNamesItsGuidelinesConstructsAndTheirTopics(t *testing.T) {
 		t.Fatalf("Biology's guidelines give four constructs: %v", constructs)
 	}
 	second := constructs[1].(map[string]any)
-	if second["number"] != float64(2) || second["name"] != "Plant physiology and adaptation" || second["pages"] != "1–4" ||
+	if second["id"] != float64(construct) || second["number"] != float64(2) || second["name"] != "Plant physiology and adaptation" || second["pages"] != "1–4" ||
 		second["description"] == "" || second["objective"] == "" {
-		t.Errorf("a construct keeps its number, name, description, objective and pages: %v", second)
+		t.Errorf("a construct keeps its id, number, name, description, objective and pages: %v", second)
 	}
 	var named bool
 	for _, x := range second["topics"].([]any) {

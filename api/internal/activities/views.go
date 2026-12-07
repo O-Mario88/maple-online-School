@@ -33,6 +33,15 @@ type Rubric struct {
 	Criteria   []Criterion `json:"criteria"`
 	// ScoreGrid is NCDC's grid an Activity of Integration's output is also scored on, or null.
 	ScoreGrid *ScoreGrid `json:"score_grid"`
+	// Bases are the bases of assessment an S5–S6 Activity of Integration is scored on, or empty.
+	Bases []Basis `json:"bases"`
+}
+
+// Construct is the assessment construct an activity assesses.
+type Construct struct {
+	ID     int64  `json:"id"`
+	Number int32  `json:"number"`
+	Name   string `json:"name"`
 }
 
 // Named is a topic.
@@ -90,6 +99,8 @@ type Activity struct {
 	Outcomes         []Outcome  `json:"outcomes"`
 	Elements         []Element  `json:"elements"`
 	Rubric           Rubric     `json:"rubric"`
+	// Construct is the assessment construct an S5–S6 Activity of Integration assesses, or null.
+	Construct *Construct `json:"construct"`
 	// Project is a project's brief and milestones; null for any other kind.
 	Project *ProjectBrief `json:"project"`
 	// Practical is a practical's brief; null for any other kind.
@@ -120,6 +131,10 @@ type Assessment struct {
 	Criteria     []CriterionResult `json:"criteria"`
 	// Scores is the output's score on the activity's grid, or null; its total is out of GridTotal.
 	Scores *GridScores `json:"scores"`
+	// BasisScores are the scores on the activity's bases of assessment, in order, and Bases their total and level; empty
+	// and null where it has none. A school Activity of Integration score, never a UNEB result.
+	BasisScores []int16      `json:"basis_scores"`
+	Bases       *BasesResult `json:"bases"`
 }
 
 // Attempt is a learner's work on an activity and, once assessed, the latest assessment.
@@ -260,6 +275,15 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	if out.Rubric.ScoreGrid, err = gridOf(a.RubricScoreGrid); err != nil {
 		return Activity{}, err
 	}
+	if out.Rubric.Bases, err = basesOf(a.RubricBases); err != nil {
+		return Activity{}, err
+	}
+	if out.Rubric.Bases == nil {
+		out.Rubric.Bases = []Basis{}
+	}
+	if a.ConstructID.Valid {
+		out.Construct = &Construct{ID: a.ConstructID.Int64, Number: a.ConstructNumber, Name: a.ConstructName}
+	}
 	topics, err := q.ActivityTopicsOf(ctx, id)
 	if err != nil {
 		return Activity{}, fmt.Errorf("activity topics: %w", err)
@@ -359,6 +383,7 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 		results = append(results, CriterionResult{CriterionID: r.CriterionID, Level: r.Level, Marks: int16Ptr(r.Marks), Comment: r.Comment})
 	}
 	out.Assessment = &Assessment{Outcome: x.Outcome, Feedback: x.Feedback, AssessedAt: x.AssessedAt.Time, AssessorName: x.AssessorName, Criteria: results,
-		Scores: scoresOf(x.ScoreRelevance, x.ScoreAccuracy, x.ScoreCoherence, x.ScoreExcellence)}
+		Scores:      scoresOf(x.ScoreRelevance, x.ScoreAccuracy, x.ScoreCoherence, x.ScoreExcellence),
+		BasisScores: x.BasisScores, Bases: basesResult(x.BasisScores)}
 	return out, nil
 }

@@ -382,3 +382,110 @@ func TestAnActivityOfIntegrationIsScoredOnNCDCsGrid(t *testing.T) {
 		t.Errorf("competency evidence = %d, want 1", n)
 	}
 }
+
+// byConstructs makes the world's subject one its curriculum assesses by constructs, as an Advanced Secondary subject
+// is, with construct 1 on the first topic and construct 2 on the second; it returns the two constructs.
+func (aw activityWorld) byConstructs() [2]int64 {
+	aw.exec(`INSERT INTO curriculum_subject_assessments (version_id, subject_id, constructs, papers, pages)
+		VALUES ($1, $2, 2, 1, '1')`, aw.version, aw.maths)
+	var ids [2]int64
+	for i, name := range []string{"Number in context", "Measurement and data"} {
+		ids[i] = aw.scalar(`INSERT INTO curriculum_assessment_constructs (version_id, subject_id, number, name, description,
+			objective, pages) VALUES ($1, $2, $3, $4, 'Uses it in real situations', 'AO: use it', '1') RETURNING id`,
+			aw.version, aw.maths, i+1, name)
+		aw.exec(`INSERT INTO curriculum_topic_constructs (topic_id, construct_id) VALUES ($1, $2)`, aw.topics[i], ids[i])
+	}
+	return ids
+}
+
+func fiveBases() []map[string]string {
+	basis := func(name string) map[string]string {
+		return map[string]string{"name": " " + name + " ", "four": "Fully", "three": "Mostly", "two": "Partly", "one": "Barely"}
+	}
+	return []map[string]string{basis("Interpreting the task"), basis("Generating ideas"), basis("Connecting ideas"),
+		basis("Presenting ideas"), basis("Making a judgement")}
+}
+
+func TestAnAdvancedSecondaryActivityOfIntegrationIsScoredOnBasesOfAssessment(t *testing.T) {
+	aw := newActivityWorld(t)
+	constructs := aw.byConstructs()
+	write := func(change func(rubric, body map[string]any)) (int, map[string]any) {
+		body := aw.water(true)
+		rubric, _ := body["rubric"].(map[string]any)
+		change(rubric, body)
+		return aw.staff(aw.teacher2, http.MethodPost, "", body)
+	}
+	refused := map[string]func(rubric, body map[string]any){
+		"without bases": func(map[string]any, map[string]any) {},
+		"on the grid": func(rubric, _ map[string]any) {
+			band := map[string]string{"three": "All", "two": "Most", "one": "Some"}
+			rubric["score_grid"] = map[string]any{"relevance": band, "accuracy": band, "coherence": band, "excellence": "More"}
+		},
+		"without a construct": func(rubric, _ map[string]any) { rubric["bases"] = fiveBases() },
+		"with another topic's construct": func(rubric, body map[string]any) {
+			rubric["bases"], body["construct_id"] = fiveBases(), constructs[1]
+		},
+	}
+	for name, change := range refused {
+		if code, body := write(change); code != http.StatusBadRequest {
+			t.Errorf("publishing %s = %d %v", name, code, body)
+		}
+	}
+	code, created := write(func(rubric, body map[string]any) { rubric["bases"], body["construct_id"] = fiveBases(), constructs[0] })
+	if code != http.StatusCreated {
+		t.Fatalf("create = %d %v", code, created)
+	}
+	stored, _ := created["rubric"].(map[string]any)
+	bases := list(stored["bases"])
+	construct, _ := created["construct"].(map[string]any)
+	if len(bases) != 5 || bases[0]["name"] != "Interpreting the task" || num(construct["number"]) != 1 ||
+		construct["name"] != "Number in context" {
+		t.Fatalf("the bases and construct = %v %v", stored["bases"], created["construct"])
+	}
+	criteria := list(stored["criteria"])
+
+	path := fmt.Sprintf("activities/%d/", num(created["id"]))
+	_, view := aw.learnerCall(http.MethodGet, path, nil)
+	seen, _ := view["activity"].(map[string]any)
+	if r, _ := seen["rubric"].(map[string]any); len(list(r["bases"])) != 5 {
+		t.Fatalf("learners should read the bases before they start: %v", seen["rubric"])
+	}
+	aw.learnerCall(http.MethodPut, path+"attempt/", map[string]any{"response": "Shares by family size.", "evidence": map[string]any{
+		"data_calculations": map[string]string{"text": "600 ÷ 40 = 15 litres each"}, "recommended_solution": map[string]string{"text": "Share by people."}}})
+	if code, body := aw.learnerCall(http.MethodPost, path+"attempt/submit/", nil); code != http.StatusOK {
+		t.Fatalf("submit = %d %v", code, body)
+	}
+	attempt := aw.scalar(`SELECT id FROM activity_attempts WHERE activity_id = $1`, num(created["id"]))
+	assess := func(scores any) (int, map[string]any) {
+		return aw.staff(aw.teacher2, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", attempt), map[string]any{
+			"outcome": "assessed", "basis_scores": scores, "criteria": []map[string]any{
+				{"criterion_id": num(criteria[0]["id"]), "level": "developing"}, {"criterion_id": num(criteria[1]["id"]), "level": "developing"}}})
+	}
+	for name, scores := range map[string]any{"no scores": nil, "four scores": []int{4, 3, 3, 2}, "a 5": []int{5, 3, 3, 2, 3}} {
+		if code, _ := assess(scores); code != http.StatusBadRequest {
+			t.Errorf("assessing with %s = %d", name, code)
+		}
+	}
+	if code, body := assess([]int{4, 3, 3, 2, 3}); code != http.StatusCreated {
+		t.Fatalf("assess = %d %v", code, body)
+	}
+	_, view = aw.learnerCall(http.MethodGet, path, nil)
+	work, _ := view["attempt"].(map[string]any)
+	feedback, _ := work["assessment"].(map[string]any)
+	result, _ := feedback["bases"].(map[string]any)
+	// 15 of 5 to 20 on five bases: intervals of 3 from 5, so Outstanding (NR11).
+	if len(feedback["basis_scores"].([]any)) != 5 || num(result["total"]) != 15 || num(result["min"]) != 5 ||
+		num(result["max"]) != 20 || result["level"] != "outstanding" {
+		t.Fatalf("the learner's scores = %v", feedback)
+	}
+}
+
+func TestBasesAndConstructsBelongToSubjectsAssessedByConstructs(t *testing.T) {
+	aw := newActivityWorld(t)
+	body := aw.water(false)
+	rubric, _ := body["rubric"].(map[string]any)
+	rubric["bases"] = fiveBases()
+	if code, got := aw.staff(aw.teacher2, http.MethodPost, "", body); code != http.StatusBadRequest {
+		t.Errorf("bases on a Lower Secondary activity = %d %v", code, got)
+	}
+}

@@ -18,9 +18,11 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        coalesce(i.name, '')::text AS school_name, a.allow_revision, a.due_at, a.status, a.created_at, a.updated_at, a.published_at,
        coalesce(u.full_name, '')::text AS author_name,
        r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
-       r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid,
-       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
+       r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
+       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
+       a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name
 FROM learning_activities a
+LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 JOIN assessment_rubrics r ON r.id = a.rubric_id
@@ -66,7 +68,11 @@ type ActivityByIDRow struct {
 	RubricOrigin        string
 	RubricModeration    string
 	RubricScoreGrid     []byte
+	RubricBases         []byte
 	OutcomesVerified    bool
+	ConstructID         pgtype.Int8
+	ConstructNumber     int32
+	ConstructName       string
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -108,7 +114,11 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.RubricOrigin,
 		&i.RubricModeration,
 		&i.RubricScoreGrid,
+		&i.RubricBases,
 		&i.OutcomesVerified,
+		&i.ConstructID,
+		&i.ConstructNumber,
+		&i.ConstructName,
 	)
 	return i, err
 }
@@ -171,6 +181,42 @@ func (q *Queries) ActivityCompetenciesOf(ctx context.Context, activityID int64) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const activityConstructFit = `-- name: ActivityConstructFit :one
+SELECT EXISTS (SELECT 1 FROM curriculum_subject_assessments a
+               WHERE a.version_id = $1 AND a.subject_id = $2)::bool AS by_constructs,
+       (SELECT count(DISTINCT l.construct_id) FROM curriculum_topic_constructs l
+        WHERE l.topic_id = ANY($3::bigint[]))::int AS topic_constructs,
+       EXISTS (SELECT 1 FROM curriculum_topic_constructs l
+               WHERE l.topic_id = ANY($3::bigint[]) AND l.construct_id = $4)::bool AS construct_fits
+`
+
+type ActivityConstructFitParams struct {
+	VersionID   int64
+	SubjectID   int64
+	TopicIds    []int64
+	ConstructID pgtype.Int8
+}
+
+type ActivityConstructFitRow struct {
+	ByConstructs    bool
+	TopicConstructs int32
+	ConstructFits   bool
+}
+
+// Whether the class's curriculum assesses the subject by constructs (Advanced Secondary, migration 00075), how many
+// constructs the activity's topics belong to (migration 00080) and whether the chosen construct is one of them.
+func (q *Queries) ActivityConstructFit(ctx context.Context, arg ActivityConstructFitParams) (ActivityConstructFitRow, error) {
+	row := q.db.QueryRow(ctx, activityConstructFit,
+		arg.VersionID,
+		arg.SubjectID,
+		arg.TopicIds,
+		arg.ConstructID,
+	)
+	var i ActivityConstructFitRow
+	err := row.Scan(&i.ByConstructs, &i.TopicConstructs, &i.ConstructFits)
+	return i, err
 }
 
 const activityElementsOf = `-- name: ActivityElementsOf :many
@@ -324,9 +370,10 @@ func (q *Queries) AddActivityTopics(ctx context.Context, arg AddActivityTopicsPa
 
 const addAssessment = `-- name: AddAssessment :one
 INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
-                                  score_coherence, score_excellence)
+                                  score_coherence, score_excellence, basis_scores)
 VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8)
+        $6, $7, $8,
+        CASE WHEN cardinality($9::smallint[]) > 0 THEN $9::smallint[] END)
 RETURNING id
 `
 
@@ -339,6 +386,7 @@ type AddAssessmentParams struct {
 	ScoreAccuracy   pgtype.Int2
 	ScoreCoherence  pgtype.Int2
 	ScoreExcellence pgtype.Int2
+	BasisScores     []int16
 }
 
 func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (int64, error) {
@@ -351,6 +399,7 @@ func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (i
 		arg.ScoreAccuracy,
 		arg.ScoreCoherence,
 		arg.ScoreExcellence,
+		arg.BasisScores,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -617,12 +666,12 @@ func (q *Queries) CountActivityTopicsFit(ctx context.Context, arg CountActivityT
 const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
-    institution_id, allow_revision, due_at, status, published_at, created_by)
+    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     $17, $18, $19, $20, $21,
-    CASE WHEN $21::text = 'published' THEN now() END, $22)
+    CASE WHEN $21::text = 'published' THEN now() END, $22, $23)
 RETURNING id
 `
 
@@ -649,6 +698,7 @@ type CreateActivityParams struct {
 	DueAt          pgtype.Timestamptz
 	Status         string
 	CreatedBy      pgtype.Int8
+	ConstructID    pgtype.Int8
 }
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
@@ -675,6 +725,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.DueAt,
 		arg.Status,
 		arg.CreatedBy,
+		arg.ConstructID,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -682,8 +733,9 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 }
 
 const createRubric = `-- name: CreateRubric :one
-INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by, score_grid)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by, score_grid, bases)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7)
 RETURNING id
 `
 
@@ -694,6 +746,7 @@ type CreateRubricParams struct {
 	InstitutionID pgtype.Int8
 	CreatedBy     pgtype.Int8
 	ScoreGrid     []byte
+	Bases         []byte
 }
 
 func (q *Queries) CreateRubric(ctx context.Context, arg CreateRubricParams) (int64, error) {
@@ -704,6 +757,7 @@ func (q *Queries) CreateRubric(ctx context.Context, arg CreateRubricParams) (int
 		arg.InstitutionID,
 		arg.CreatedBy,
 		arg.ScoreGrid,
+		arg.Bases,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -721,7 +775,8 @@ func (q *Queries) DeleteRubricCriteria(ctx context.Context, rubricID int64) erro
 
 const latestAssessment = `-- name: LatestAssessment :one
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
-       x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence
+       x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence,
+       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1
 `
@@ -736,6 +791,7 @@ type LatestAssessmentRow struct {
 	ScoreAccuracy   pgtype.Int2
 	ScoreCoherence  pgtype.Int2
 	ScoreExcellence pgtype.Int2
+	BasisScores     []int16
 }
 
 func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (LatestAssessmentRow, error) {
@@ -751,6 +807,7 @@ func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (Latest
 		&i.ScoreAccuracy,
 		&i.ScoreCoherence,
 		&i.ScoreExcellence,
+		&i.BasisScores,
 	)
 	return i, err
 }
@@ -1240,9 +1297,9 @@ UPDATE learning_activities SET title = $1, framing = $2, curriculum_version_id =
     scenario = $7, supporting_info = $8, tasks = $9,
     expected_output = $10, materials = $11, minutes = $12,
     evidence_kinds = $13, teacher_notes = $14, allow_revision = $15,
-    due_at = $16, status = $17,
+    due_at = $16, status = $17, construct_id = $18,
     published_at = CASE WHEN $17::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
-WHERE id = $18
+WHERE id = $19
 `
 
 type UpdateActivityParams struct {
@@ -1263,6 +1320,7 @@ type UpdateActivityParams struct {
 	AllowRevision  bool
 	DueAt          pgtype.Timestamptz
 	Status         string
+	ConstructID    pgtype.Int8
 	ID             int64
 }
 
@@ -1285,20 +1343,23 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 		arg.AllowRevision,
 		arg.DueAt,
 		arg.Status,
+		arg.ConstructID,
 		arg.ID,
 	)
 	return err
 }
 
 const updateRubric = `-- name: UpdateRubric :exec
-UPDATE assessment_rubrics SET title = $1, objective = $2, score_grid = $3
-WHERE id = $4
+UPDATE assessment_rubrics SET title = $1, objective = $2, score_grid = $3,
+    bases = $4
+WHERE id = $5
 `
 
 type UpdateRubricParams struct {
 	Title     string
 	Objective string
 	ScoreGrid []byte
+	Bases     []byte
 	ID        int64
 }
 
@@ -1307,6 +1368,7 @@ func (q *Queries) UpdateRubric(ctx context.Context, arg UpdateRubricParams) erro
 		arg.Title,
 		arg.Objective,
 		arg.ScoreGrid,
+		arg.Bases,
 		arg.ID,
 	)
 	return err
