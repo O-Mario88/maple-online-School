@@ -55,6 +55,20 @@ topics:
       issues: [life-skills]
       objective: Uses examples of faith and perseverance to encourage a friend.
       teacher_notes: Assess understanding and the message, not the learner's faith.
+      grid:
+        relevance:
+          three: "The message would encourage the classmate to stay in school."
+          two: "The message is kind but gives no practical steps."
+          one: "The message does not help the classmate."
+        accuracy:
+          three: "Faith and perseverance are explained rightly and the Bible character's story is retold correctly."
+          two: "Mostly right; a detail of the story is wrong."
+          one: "The story or meanings are mostly wrong."
+        coherence:
+          three: "The meanings, the story and the message follow each other."
+          two: "Mostly clear; the steps are not linked to the story."
+          one: "The parts do not connect."
+        excellence: "Offers to study with the classmate."
       criteria:
         - name: Explains faith
           outcome: p5-cre-01-a
@@ -118,6 +132,20 @@ topics:
       issues: [citizenship]
       objective: Plans a respectful interfaith event.
       teacher_notes: Assess knowledge and respect for others, not the learner's faith.
+      grid:
+        relevance:
+          three: "The rules would help Christian and Muslim learners enjoy the day together."
+          two: "The rules help but favour one faith."
+          one: "The rules would not help the day."
+        accuracy:
+          three: "The reasons for worship and the similarities and differences in the table are true."
+          two: "Mostly right; one similarity or difference is wrong."
+          one: "The table is mostly wrong."
+        coherence:
+          three: "The table is set out side by side and the rules follow from it."
+          two: "Mostly clear; the rules are not linked."
+          one: "The parts do not connect."
+        excellence: "Plans an activity both faiths can share."
       criteria:
         - name: Explains worship
           outcome: p5-cre-02-a
@@ -180,6 +208,20 @@ topics:
       issues: [citizenship]
       objective: Explains the Bible and the constitution as guides.
       teacher_notes: Assess knowledge and explanation, not the learner's faith.
+      grid:
+        relevance:
+          three: "The new learner could find their way in the Bible and see how both guide people."
+          two: "The guide helps with the Bible or the constitution, not both."
+          one: "The guide would not help the learner."
+        accuracy:
+          three: "The two testaments and the kinds of books are named rightly, and the ways the Bible and constitution guide people are true."
+          two: "Mostly right; one kind of book is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The guide moves from the Bible's parts to its value to the comparison."
+          two: "Mostly clear; the order slips."
+          one: "The guide is hard to follow."
+        excellence: "Shows the learner how to find a verse by book, chapter and verse."
       criteria:
         - name: Describes the Bible
           outcome: p5-cre-03-a
@@ -243,6 +285,20 @@ topics:
       issues: [health]
       objective: Applies Jesus' teaching to caring for the sick.
       teacher_notes: Treat HIV with care; never name a real person. Assess understanding, not faith.
+      grid:
+        relevance:
+          three: "The ways would help the class care for the neighbour safely and kindly."
+          two: "The ways are kind but not all are safe, or the reverse."
+          one: "The ways would not help the neighbour."
+        accuracy:
+          three: "Jesus' care for the sick, his teaching on repentance and the Holy Week event are told correctly, and the ways are safe."
+          two: "Mostly right; a detail of the event is wrong."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The teaching leads to the ways of caring."
+          two: "Mostly clear; the ways are not linked."
+          one: "The parts do not connect."
+        excellence: "Says how the class can help others stop avoiding the neighbour."
       criteria:
         - name: Applies Jesus' teaching
           outcome: p5-cre-04-b
@@ -300,6 +356,20 @@ topics:
       issues: [life-skills]
       objective: Applies the fruits of the Spirit to classroom behaviour.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The chart would help learners live more peacefully in the classroom."
+          two: "The chart helps but the examples are general."
+          one: "The chart is not about the classroom."
+        accuracy:
+          three: "Pentecost is narrated rightly, and the symbols and fruits of the Spirit are named and explained correctly."
+          two: "Mostly right; one symbol or fruit is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "Each fruit is shown with a classroom example, clearly set out."
+          two: "Mostly clear; some examples are missing."
+          one: "The chart is hard to read."
+        excellence: "Suggests a weekly check on how the class is living the fruits."
       criteria:
         - name: Narrates Pentecost
           outcome: p5-cre-05-a
@@ -363,6 +433,20 @@ topics:
       issues: [citizenship]
       objective: Plans service that uses every member's gifts.
       teacher_notes: Assess understanding and planning, not the learner's faith.
+      grid:
+        relevance:
+          three: "The activities would get members using their gifts in the youth group."
+          two: "The activities help but use few gifts."
+          one: "The activities would not help the group."
+        accuracy:
+          three: "The church as one body and how a person becomes a member are explained correctly."
+          two: "Mostly right; one point is wrong."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The teaching leads to activities matched to different gifts."
+          two: "Mostly clear; the gifts are not matched."
+          one: "The parts do not connect."
+        excellence: "Helps a member who says they have nothing to offer find a gift."
       criteria:
         - name: Explains the body of Christ
           outcome: p5-cre-06-a
@@ -425,6 +509,20 @@ topics:
       issues: [citizenship]
       objective: Shows honest witness in running an election.
       teacher_notes: Assess understanding and conduct, not the learner's faith.
+      grid:
+        relevance:
+          three: "The polling station would run honestly and fairly."
+          two: "It would run but one role lacks honesty or fairness."
+          one: "The work would not help the election."
+        accuracy:
+          three: "Being a light to others is explained rightly and each official's duties are correct."
+          two: "Mostly right; one duty is wrong."
+          one: "The duties are mostly wrong."
+        coherence:
+          three: "Each role is set out with its duty and how it shows honesty."
+          two: "Mostly clear; some roles are missing."
+          one: "The work is hard to follow."
+        excellence: "Suggests what an official should do if someone tries to cheat."
       criteria:
         - name: Explains light
           outcome: p5-cre-07-a
@@ -486,6 +584,20 @@ topics:
       issues: [life-skills]
       objective: Advises a friend using teaching on discipleship and friendship.
       teacher_notes: Assess understanding and advice, not the learner's faith.
+      grid:
+        relevance:
+          three: "The advice would help the learner leave the group safely and choose better friends."
+          two: "The advice helps but leaving safely is not covered."
+          one: "The advice does not help the learner."
+        accuracy:
+          three: "Discipleship and the qualities of a good friend are explained correctly."
+          two: "Mostly right; one quality is weak."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The teaching and qualities lead to clear steps."
+          two: "Mostly clear; the steps are vague."
+          one: "The parts do not connect."
+        excellence: "Names a trusted adult the learner can tell about the bullying."
       criteria:
         - name: Explains discipleship
           outcome: p5-cre-08-a
@@ -541,6 +653,20 @@ topics:
       issues: [life-skills]
       objective: Expresses understanding of the Trinity and love for others.
       teacher_notes: The pledge is not scored. Assess understanding, not faith.
+      grid:
+        relevance:
+          three: "The poem and pledge would add to the school's week of kindness."
+          two: "The poem is good but the pledge is vague."
+          one: "They do not suit the week."
+        accuracy:
+          three: "The roles of the Father, Son and Holy Spirit and the famous Christian's life are described correctly."
+          two: "Mostly right; one role is unclear."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The poem flows, and the pledge names one clear act."
+          two: "Mostly clear; the poem is hard to read aloud."
+          one: "The work is hard to follow."
+        excellence: "Reads the poem with expression to the class."
       criteria:
         - name: Describes the Trinity
           outcome: p5-cre-09-a
@@ -596,6 +722,20 @@ topics:
       issues: [life-skills]
       objective: Uses the message of hope to encourage a family.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The card would bring the family hope, and the class's help would be real."
+          two: "The card is kind but the help is vague."
+          one: "The card would not help the family."
+        accuracy:
+          three: "The Psalm and its message of hope are given correctly."
+          two: "Mostly right; the message is partly unclear."
+          one: "The Psalm is misread."
+        coherence:
+          three: "The card's message moves from the Psalm to hope to the help offered."
+          two: "Mostly clear; the help is not linked."
+          one: "The card is hard to follow."
+        excellence: "Adds a drawing that shows hope."
       criteria:
         - name: Explains the Psalm
           outcome: p5-cre-10-a
@@ -650,6 +790,20 @@ topics:
       issues: [life-skills]
       objective: Applies the Surah's lesson to an honest choice.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The learner would know to return the money and why."
+          two: "The learner knows what to do but not why."
+          one: "The answer does not help the learner."
+        accuracy:
+          three: "The meaning of the Surah and its teaching that every deed counts are given correctly."
+          two: "Mostly right; the meaning is partly unclear."
+          one: "The meaning is mostly wrong."
+        coherence:
+          three: "The meaning leads clearly to what the learner should do."
+          two: "Mostly clear; the link is weak."
+          one: "The parts do not connect."
+        excellence: "Says how to find the owner of the money."
       criteria:
         - name: Gives the meaning
           outcome: p5-ire-01-a
@@ -703,6 +857,20 @@ topics:
       issues: [socio-economic]
       objective: Applies Hadiths on debts to a real problem.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The advice would help return what was borrowed and repair the friendship."
+          two: "The advice returns the items but does not repair the friendship."
+          one: "The advice does not help."
+        accuracy:
+          three: "The Hadith about debts is narrated rightly and its teaching is applied correctly."
+          two: "Mostly right; the Hadith is partly unclear."
+          one: "The Hadith is mostly wrong."
+        coherence:
+          three: "The Hadith leads to the steps the borrower should take."
+          two: "Mostly clear; the steps are vague."
+          one: "The parts do not connect."
+        excellence: "Suggests what the borrower should say to the friend."
       criteria:
         - name: Narrates a Hadith
           outcome: p5-ire-02-a
@@ -756,6 +924,20 @@ topics:
       issues: [life-skills]
       objective: Explains belief in the Day of Judgement clearly.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The younger learner would understand the Day of Judgement and why it matters."
+          two: "The learner would understand part of it."
+          one: "The explanation does not help."
+        accuracy:
+          three: "Resurrection, judgement and the order of events are explained correctly."
+          two: "Mostly right; one event is out of order."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The explanation is simple and leads to the examples of behaviour."
+          two: "Mostly clear; it is too hard for a younger learner."
+          one: "The explanation is hard to follow."
+        excellence: "Uses an example from the younger learner's own day."
       criteria:
         - name: Explains the events
           outcome: p5-ire-03-a
@@ -809,6 +991,20 @@ topics:
       issues: [health]
       objective: Explains fasting and plans respectful support.
       teacher_notes: Assess understanding, not the learner's practice.
+      grid:
+        relevance:
+          three: "The class would support those fasting and the sick classmate."
+          two: "The class supports those fasting but not the sick classmate."
+          one: "The answer does not help the class."
+        accuracy:
+          three: "The rules of fasting are right, and the sick classmate is rightly excused with the days made up later."
+          two: "Mostly right; one rule is wrong."
+          one: "The rules are mostly wrong."
+        coherence:
+          three: "The rules lead to the benefits and the ways to support."
+          two: "Mostly clear; the ways are vague."
+          one: "The parts do not connect."
+        excellence: "Suggests how the class can arrange break time for those fasting."
       criteria:
         - name: Explains the rules
           outcome: p5-ire-04-a
@@ -862,6 +1058,20 @@ topics:
       issues: [citizenship]
       objective: Applies the Prophet's leadership to class conflict.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The ideas would help the two groups in the class come together."
+          two: "The ideas help one group more than the other."
+          one: "The ideas would not help the class."
+        accuracy:
+          three: "The reasons for the Hijra and how the Prophet united the Muhajirun and Ansar are told correctly."
+          two: "Mostly right; one event is wrong."
+          one: "The history is mostly wrong."
+        coherence:
+          three: "The history leads clearly to the ideas for the class."
+          two: "Mostly clear; the ideas are not linked."
+          one: "The parts do not connect."
+        excellence: "Plans mixed pairs for class work."
       criteria:
         - name: Narrates the Hijra
           outcome: p5-ire-05-a
@@ -915,6 +1125,20 @@ topics:
       issues: [life-skills]
       objective: Uses the Surah to encourage someone.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The words would help the classmate find hope again."
+          two: "The words are kind but not drawn from the Surah."
+          one: "The words would not help."
+        accuracy:
+          three: "The meaning of the Surah and why it was revealed are given correctly."
+          two: "Mostly right; the reason is unclear."
+          one: "The meaning is mostly wrong."
+        coherence:
+          three: "The meaning leads clearly to the words of encouragement."
+          two: "Mostly clear; the link is weak."
+          one: "The parts do not connect."
+        excellence: "Suggests a practical way to help the classmate's family."
       criteria:
         - name: Gives the meaning
           outcome: p5-ire-06-a
@@ -968,6 +1192,20 @@ topics:
       issues: [citizenship]
       objective: Applies teaching on neighbours to welcome a new family.
       teacher_notes: Assess understanding and planning, not the learner's faith.
+      grid:
+        relevance:
+          three: "The plan would make the new family feel welcome and cared for."
+          two: "The plan helps but is thin."
+          one: "The plan would not help the family."
+        accuracy:
+          three: "The Hadith about neighbours is narrated rightly and applies to neighbours of any faith."
+          two: "Mostly right; the Hadith is partly unclear."
+          one: "The Hadith is mostly wrong."
+        coherence:
+          three: "The Hadith leads to the three ways."
+          two: "Mostly clear; the ways are not linked."
+          one: "The parts do not connect."
+        excellence: "Plans how to keep in touch after the first visit."
       criteria:
         - name: Narrates a Hadith
           outcome: p5-ire-07-a
@@ -1021,6 +1259,20 @@ topics:
       issues: [life-skills]
       objective: Applies teaching to a choice about wrongdoing.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The learner would say no to stealing and know what to say to the friends."
+          two: "The learner would say no but not know what to say."
+          one: "The answer does not help the learner."
+        accuracy:
+          three: "Paradise and hell are described as Islam teaches."
+          two: "Mostly right; one point is wrong."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The teaching leads to the decision and the words for the friends."
+          two: "Mostly clear; the words are vague."
+          one: "The parts do not connect."
+        excellence: "Suggests how the friends could get mangoes honestly."
       criteria:
         - name: Describes the teaching
           outcome: p5-ire-08-a
@@ -1074,6 +1326,20 @@ topics:
       issues: [citizenship]
       objective: Explains Islamic prayers and their social value.
       teacher_notes: Assess understanding, not the learner's practice.
+      grid:
+        relevance:
+          three: "The classmates would understand Idd and why it matters."
+          two: "They would understand part of it."
+          one: "The explanation does not help them."
+        accuracy:
+          three: "When and how the Idd and Tarawiih prayers are performed is described correctly."
+          two: "Mostly right; one detail is wrong."
+          one: "The description is mostly wrong."
+        coherence:
+          three: "The description leads to how the day brings people together."
+          two: "Mostly clear; the link is weak."
+          one: "The parts do not connect."
+        excellence: "Invites the classmates to share in an Idd custom."
       criteria:
         - name: Describes the prayers
           outcome: p5-ire-09-a
@@ -1127,6 +1393,20 @@ topics:
       issues: [citizenship]
       objective: Applies the last sermon to the community.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The poster would show the community how the last sermon guides life today."
+          two: "The poster informs but says little about today."
+          one: "The poster is not about the sermon."
+        accuracy:
+          three: "The farewell pilgrimage and the two clauses are given correctly."
+          two: "Mostly right; one clause is unclear."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "Each clause is set beside how it applies today."
+          two: "Mostly clear; the poster is crowded."
+          one: "The poster is hard to read."
+        excellence: "Adds a picture for each clause."
       criteria:
         - name: Narrates the pilgrimage
           outcome: p5-ire-10-a
@@ -1180,6 +1460,20 @@ topics:
       issues: [life-skills]
       objective: Applies the first revelation to the value of education.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The explanation would help the friend stay in school."
+          two: "The explanation is right but would not persuade the friend."
+          one: "The explanation does not help the friend."
+        accuracy:
+          three: "The meaning of the opening verses of Surat Al-Alaq is given correctly."
+          two: "Mostly right; the meaning is partly unclear."
+          one: "The meaning is mostly wrong."
+        coherence:
+          three: "The meaning leads clearly to why knowledge matters."
+          two: "Mostly clear; the link is weak."
+          one: "The parts do not connect."
+        excellence: "Suggests how the friend could help at the market in the holidays."
       criteria:
         - name: Gives the meaning
           outcome: p5-ire-11-a
@@ -1233,6 +1527,20 @@ topics:
       issues: [citizenship]
       objective: Shares the Hadiths' message of unity.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The message would bring the school together at the Idd assembly."
+          two: "The message is right but would not move the assembly."
+          one: "The message is not about unity."
+        accuracy:
+          three: "The Hadiths on Tarawiih and Idd are narrated correctly."
+          two: "Mostly right; one Hadith is unclear."
+          one: "The Hadiths are mostly wrong."
+        coherence:
+          three: "The message is short, clear and drawn from the Hadiths."
+          two: "Mostly clear; it is long."
+          one: "The message is hard to follow."
+        excellence: "Ends with a greeting the whole school can share."
       criteria:
         - name: Narrates the Hadiths
           outcome: p5-ire-12-a
@@ -1286,6 +1594,20 @@ topics:
       issues: [citizenship]
       objective: Applies teaching on sin and repentance to a real situation.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The answer would help the learner repent and make things right with the classmate and the school."
+          two: "The answer helps with one of the wrongs only."
+          one: "The answer does not help the learner."
+        accuracy:
+          three: "The wrongs are named and placed in their categories with the right consequences."
+          two: "Mostly right; one category is wrong."
+          one: "The categories are mostly wrong."
+        coherence:
+          three: "The wrongs lead to the steps of repentance and amends."
+          two: "Mostly clear; the steps are vague."
+          one: "The parts do not connect."
+        excellence: "Suggests how the learner can replace the ruler."
       criteria:
         - name: Explains sin
           outcome: p5-ire-13-a
@@ -1339,6 +1661,20 @@ topics:
       issues: [socio-economic]
       objective: Applies the teaching on Zakat to poverty.
       teacher_notes: Assess understanding, not the learner's practice.
+      grid:
+        relevance:
+          three: "The explanation would show how Zakat could help the needy families."
+          two: "The explanation helps but is general."
+          one: "The explanation does not help the families."
+        accuracy:
+          three: "Who pays Zakat and who should receive it are given correctly."
+          two: "Mostly right; one receiver or condition is wrong."
+          one: "The rules are mostly wrong."
+        coherence:
+          three: "The rules lead to how Zakat would help the families and the community."
+          two: "Mostly clear; the link is weak."
+          one: "The parts do not connect."
+        excellence: "Suggests what the community can give through Sadaqah as well."
       criteria:
         - name: Explains Zakat
           outcome: p5-ire-14-a
@@ -1392,6 +1728,20 @@ topics:
       issues: [life-skills]
       objective: Explains the miracles and their lessons to younger children.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "The story would teach the younger children about the Prophet."
+          two: "The story is right but too hard for the children."
+          one: "The story would not help the children."
+        accuracy:
+          three: "The two miracles, including the Qur'an, and the virtue are described correctly."
+          two: "Mostly right; one miracle is unclear."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The story is told simply and in order, ending with the virtue."
+          two: "Mostly clear; the order slips."
+          one: "The story is hard to follow."
+        excellence: "Asks the children a question to check what they learnt."
       criteria:
         - name: Describes miracles
           outcome: p5-ire-15-a
@@ -1409,6 +1759,7 @@ topics:
 projects:
   - code: p5-re-project-1
     title: Caring for the sick and lonely
+    driving_question: "How can we show Christ's love to people who are sick or lonely near us?"
     type: community
     problem: Some sick and elderly people in the community are lonely and lack help. Plan and carry out a caring visit or service.
     background: Jesus cared for the sick, and the early church served people together; a caring community shares its gifts.
@@ -1432,7 +1783,7 @@ projects:
       - {title: "Find out", description: "List who needs help and what they need.", evidence: research_notes}
       - {title: "Plan", description: "Plan the service and each member's part.", evidence: design_description}
       - {title: "Serve", description: "Carry out the service and record it.", evidence: observation_records}
-      - {title: "Report", description: "Report and reflect.", evidence: presentation_notes}
+      - {title: "Present and reflect", description: "Present what was done to the class and reflect on what you learnt.", evidence: presentation_notes}
     criteria:
       - name: Plans care for the sick
         outcome: p5-cre-04-b
@@ -1454,6 +1805,7 @@ projects:
 
   - code: p5-re-project-2
     title: A good neighbour drive
+    driving_question: "How can we be good neighbours, as Islam teaches, to families in need?"
     type: community
     problem: Some families near the school lack basic needs and neighbours rarely help each other. Organise a drive that shows good neighbourliness.
     background: Islam teaches care for neighbours and sharing through Zakat and Sadaqah; communities are stronger when neighbours help each other.
@@ -1477,7 +1829,7 @@ projects:
       - {title: "Survey", description: "Find out the needs.", evidence: research_notes}
       - {title: "Plan", description: "Plan the drive and roles.", evidence: design_description}
       - {title: "Collect and share", description: "Record what was collected and how it was shared.", evidence: data_calculations}
-      - {title: "Report", description: "Report and reflect.", evidence: presentation_notes}
+      - {title: "Present and reflect", description: "Present what was done to the class and reflect on what you learnt.", evidence: presentation_notes}
     criteria:
       - name: Cares for neighbours
         outcome: p5-ire-07-b
