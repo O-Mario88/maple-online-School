@@ -364,23 +364,67 @@ func TestLowerSecondaryItemsFollowTheNCDCFormat(t *testing.T) {
 		t.Fatalf("found %d Lower Secondary syllabus files, want all twelve subjects in S1–S4", len(names))
 	}
 	for _, name := range names {
-		f, err := Load(name)
-		if err != nil {
-			t.Fatal(err)
+		checkItemFormat(t, name)
+	}
+}
+
+// checkItemFormat holds a syllabus file's items to NCDC's item format (N4c): a score grid on every Activity of
+// Integration, and a driving question and a milestone where the learner presents on every project.
+func checkItemFormat(t *testing.T, name string) {
+	t.Helper()
+	f, err := Load(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, topic := range f.Topics {
+		if topic.Integration != nil && topic.Integration.Grid == nil {
+			t.Errorf("%s: %s's Activity of Integration has no score grid", name, topic.Code)
 		}
-		for _, topic := range f.Topics {
-			if topic.Integration != nil && topic.Integration.Grid == nil {
-				t.Errorf("%s: %s's Activity of Integration has no score grid", name, topic.Code)
-			}
+	}
+	for _, p := range f.Projects {
+		if strings.TrimSpace(p.Question) == "" {
+			t.Errorf("%s: project %s has no driving question", name, p.Code)
 		}
-		for _, p := range f.Projects {
-			if strings.TrimSpace(p.Question) == "" {
-				t.Errorf("%s: project %s has no driving question", name, p.Code)
-			}
-			if !slices.ContainsFunc(p.Milestones, func(m Milestone) bool { return m.Evidence == "presentation_notes" }) {
-				t.Errorf("%s: project %s has no milestone where the learner presents", name, p.Code)
-			}
+		if !slices.ContainsFunc(p.Milestones, func(m Milestone) bool { return m.Evidence == "presentation_notes" }) {
+			t.Errorf("%s: project %s has no milestone where the learner presents", name, p.Code)
 		}
+	}
+}
+
+// Primary's items follow the same format at a primary learner's level (docs/curriculum-ncdc.md section 13, N7). P4
+// Mathematics is written in it from the start (N7a); N7b and N7c bring the other files to it a subject at a time, and
+// each joins this list when it is done, until the test reads every primary file.
+func TestPrimaryItemsFollowTheNCDCFormat(t *testing.T) {
+	for _, file := range []string{"p4/mathematics"} {
+		checkItemFormat(t, "data/ug-primary/"+file+".yaml")
+	}
+}
+
+// P4 Mathematics keeps the Primary Four Mathematics Syllabus's plan (N7a): its twelve topics in their terms with the
+// periods the book proposes, every topic adapted from that book with an Activity of Integration, and two projects.
+func TestPrimaryFourMathematicsKeepsItsBook(t *testing.T) {
+	f, err := Load("data/ug-primary/p4/mathematics.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Level != "Primary" || f.Version != "Maple adaptation 2026" || f.Class != "P4" || f.Subject != "Mathematics" || f.Source != "ncdc-p4-maths-2010" {
+		t.Fatalf("file is for %s %s %s %s from %s", f.Level, f.Version, f.Class, f.Subject, f.Source)
+	}
+	periods := []int{8, 20, 20, 12, 24, 18, 8, 12, 16, 16, 20, 8}
+	terms := []int{1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3}
+	if len(f.Topics) != len(periods) {
+		t.Fatalf("%d topics, want %d", len(f.Topics), len(periods))
+	}
+	for i, topic := range f.Topics {
+		if topic.Term != terms[i] || topic.Periods != periods[i] {
+			t.Errorf("%s: term %d with %d periods, want term %d with %d", topic.Code, topic.Term, topic.Periods, terms[i], periods[i])
+		}
+		if f.SourceOf(topic) != "ncdc-p4-maths-2010" || topic.Pages == "" || topic.Integration == nil {
+			t.Errorf("%s: from %s at pages %q, with an Activity of Integration: %t", topic.Code, f.SourceOf(topic), topic.Pages, topic.Integration != nil)
+		}
+	}
+	if len(f.Projects) != 2 {
+		t.Errorf("%d projects, want 2", len(f.Projects))
 	}
 }
 

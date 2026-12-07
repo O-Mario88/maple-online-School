@@ -34,6 +34,7 @@ All read against the PDFs Edwin supplied, 2026-12-06. Pages are the books' print
 | Code | Book | Year | ISBN | Holds |
 |---|---|---|---|---|
 | `ncdc-p4-english-2010` | Primary Four English Syllabus | 2010 | 978-9970-117-43-7 | P4 English |
+| `ncdc-p4-maths-2010` | Primary Four Mathematics Syllabus (read with OCR, no text layer; added 2026-12-07) | 2010 | 978-9970-117-40-6 | P4 Mathematics |
 | `ncdc-p4-science-2009` | Primary Four Integrated Science Syllabus | 2009 | 978-9970-117-46-8 | P4 Integrated Science |
 | `ncdc-p4-sst-2010` | Primary Four Social Studies Syllabus | 2010 | 978-9970-117-49-9 | P4 Social Studies |
 | `ncdc-p5-set-one-2010` | Primary 5 Curriculum, Set One | 2010 | 978-9970-117-91-8 | P5 English, Integrated Science, Local Language, Mathematics, Religious Education, Social Studies |
@@ -44,8 +45,7 @@ All read against the PDFs Edwin supplied, 2026-12-06. Pages are the books' print
 | `ncdc-p7-set-two-2012` | Primary Seven Curriculum, Set Two | 2012 | 978-9970-117-96-3 | P7 CAPE 1–3 |
 | `ncdc-lsc-framework-2019` | Lower Secondary Curriculum: Curriculum Framework (already held) | 2019 | 978-9970-00-130-9 | The generic skills, values, cross-cutting issues and Key Learning Outcomes the adaptation applies |
 
-Held since P5 and not yet a source: the **Primary Four Mathematics Syllabus** (NCDC 2010, ISBN 978-9970-117-40-6),
-adapted in phase P6 with its own source row, and the **P4 Kiswahili Syllabus Training Manual** (NCDC 2022), which is
+Held and not a source: the **P4 Kiswahili Syllabus Training Manual** (NCDC 2022), which is
 guidance for teaching Kiswahili rather than a subject Maple offers at P4. Not supplied, so not adapted until held:
 **P4 Religious Education, Local Language and Creative Arts and Physical Education**. P1–P3 follow the thematic
 curriculum and are out of scope.
@@ -62,6 +62,7 @@ curriculum and are out of scope.
 | PR6 | Set One, P6 Mathematics and Local Language | The books print 4 to 8 periods a topic (60 and 58 periods a year), far fewer than a primary timetable gives these subjects. | The book's periods are kept as printed; a school's scheme of work sets its own. |
 | PR7 | Set One and Set Two, P5 | Science, Social Studies and Religious Education print no periods, Mathematics gives six lessons a week without a topic split, CAPE's Art and Technology gives its modules no terms and its taxes theme no periods. | Mathematics takes 72 periods a term spread by content; Science, Social Studies and Religious Education take the P6 book's term totals for the same subject (Science 60 a term, Social Studies 50, 55 and 55, CRE about 30 and IRE about 30), spread across the term's topics; Maple places Art and Technology's home skills in Term 1, crafts in Term 2 and enterprise in Term 3, and gives taxes 6 periods. English, Local Language, Music, Dance and Drama and Physical Education keep the book's periods. A school's scheme of work may change any of them. |
 | PR8 | P4 English and Integrated Science | P4 English prints periods only for Topic 1 (22) and sub-topics 4.A, 6.A and 6.B; the P4 Science book's text could not be extracted, only its printed pages read. | English fills each term to 70 periods, the total the P4 Science outline gives a subject taught seven periods a week, keeping every period the book prints. Science was adapted from its printed pages (outline pp. xiii–xvi, 70 periods a term), checked topic by topic. Social Studies prints all its periods and keeps them. A school's scheme of work may change any of them. |
+| PR9 | P4 Mathematics | The topic list (p. 4) puts perimeter and area in Length, Mass and Capacity, while the scope and sequence (p. 12) also lists them under 2-Dimensional Geometry; the topic list divides four-digit numbers without remainders (p. 2), the scope and sequence with and without (p. 8). | Perimeter and area are taught once, in Length, Mass and Capacity, and 2-Dimensional Geometry keeps the figures they are measured on; division covers remainders. The book's proposed periods are kept. |
 
 ## 3. How a topic is written
 
@@ -151,4 +152,4 @@ Every phase adapts each subject with its topics' Activities of Integration and t
 | P3. P6 | Mathematics (12 topics, 56 outcomes), English (6, 34), Integrated Science (12, 57), Social Studies (5, 29), Religious Education (CRE 10 and IRE 15 topics, 77 outcomes), Local Language (9, 33), CAPE (23 topics in three strands, 83 outcomes; Cricket and Swimming as alternatives), each topic with its Activity of Integration and each subject with two projects; nothing new on the pages, which show P6 as they show P7 (PR3, PR6) | Built |
 | P4. P5 | Mathematics (13 topics, 44 outcomes), English (8, 31), Integrated Science (12, 47), Social Studies (12, 37), Religious Education (CRE 10 and IRE 15 topics, 57 outcomes), Local Language (9, 30), CAPE (28 topics in three strands, 70 outcomes; Mini-Cricket and Swimming as alternatives), each topic with its Activity of Integration and each subject with two projects; nothing new on the pages, which show P5 as they show P6 (PR3, PR7) | Built |
 | P5. P4 | English (8 topics, 24 outcomes), Integrated Science (12, 30), Social Studies (6, 19), each topic with its Activity of Integration and each subject with two projects; nothing new on the pages, which show P4 as they show P5 (PR8) | Built |
-| P6. P4 Mathematics (N7 of [curriculum-ncdc.md](curriculum-ncdc.md)) | Mathematics from the Primary Four Mathematics Syllabus, now held, with its source row (Religious Education, Local Language and CAPE wait for the books) | Next |
+| P6. P4 Mathematics (N7a of [curriculum-ncdc.md](curriculum-ncdc.md)) | Mathematics (12 topics, 43 outcomes) from the Primary Four Mathematics Syllabus, with its source row (migration 00086), each topic's Activity of Integration on NCDC's score grid and two projects led by a driving question and ending in a presentation; Religious Education, Local Language and CAPE wait for the books (PR9) | Built |
