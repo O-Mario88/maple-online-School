@@ -59,6 +59,20 @@ topics:
       issues: [citizenship]
       objective: Explains the East African Community and welcomes visitors from the region respectfully.
       teacher_notes: Check the Community's current membership before the lesson.
+      grid:
+        relevance:
+          three: "The exhibition and speech would make the visitors feel welcome and show what the Community means."
+          two: "The exhibition informs but the speech is not welcoming."
+          one: "The work is not about the Community or the visitors."
+        accuracy:
+          three: "The present member countries are shown rightly, the reasons the first Community collapsed in 1977 are right and the symbols are correct."
+          two: "Mostly right; one member country or symbol is wrong."
+          one: "The map or facts are mostly wrong."
+        coherence:
+          three: "The map has a key, and the exhibition moves from the Community's history to its benefits to the welcome."
+          two: "Mostly clear; the map lacks a key."
+          one: "The parts do not connect."
+        excellence: "Includes a greeting in the visitors' own language."
       criteria:
         - name: Explains the first Community
           outcome: p6-sst-01-b
@@ -125,6 +139,20 @@ topics:
       skills: [creativity, communication]
       issues: [socio-economic, environment]
       objective: Shows the value of local resources and promotes them responsibly.
+      grid:
+        relevance:
+          three: "The brochure would make visitors want to come to the district."
+          two: "The brochure informs but would not attract visitors."
+          one: "The brochure is not about the district."
+        accuracy:
+          three: "The resources and attractions are placed rightly on the map, and the problem and solution are true."
+          two: "Mostly right; one attraction is placed wrongly."
+          one: "The map or facts are mostly wrong."
+        coherence:
+          three: "The brochure's map, pictures and words work together and are easy to read."
+          two: "Mostly clear; the brochure is crowded."
+          one: "The brochure is hard to follow."
+        excellence: "Suggests how local people can earn from visitors."
       criteria:
         - name: Maps the resources
           outcome: p6-sst-02-a
@@ -189,6 +217,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [socio-economic]
       objective: Chooses suitable transport and communication for a business.
+      grid:
+        relevance:
+          three: "Recommends to the cooperative a way to send its coffee and keep in touch with buyers."
+          two: "Recommends a way but the reasons are weak."
+          one: "Makes no recommendation."
+        accuracy:
+          three: "The routes to Mombasa are shown rightly, and the comparison of road, railway and water transport is correct."
+          two: "Mostly right; one route or advantage is wrong."
+          one: "The routes or comparison are mostly wrong."
+        coherence:
+          three: "The comparison is set out side by side and the recommendation follows from it."
+          two: "Mostly clear; the recommendation is not linked to the comparison."
+          one: "The parts do not connect."
+        excellence: "Estimates which means would cost the cooperative least for a large load."
       criteria:
         - name: Maps the routes
           outcome: p6-sst-03-c
@@ -257,6 +299,20 @@ topics:
       skills: [cooperation, communication]
       issues: [citizenship]
       objective: Organises and takes part in a fair election.
+      grid:
+        relevance:
+          three: "The election would be fair to every learner, popular or not."
+          two: "The election is mostly fair but one challenge is not met."
+          one: "No election is run."
+        accuracy:
+          three: "The rights, responsibilities and steps of the electoral process are right."
+          two: "Mostly right; one step is out of order."
+          one: "The steps or rights are mostly wrong."
+        coherence:
+          three: "The poster shows the steps in order, and the report says clearly how fair the election was."
+          two: "Mostly clear; the report is thin."
+          one: "The work is hard to follow."
+        excellence: "Suggests how the council can hear learners who did not vote for it."
       criteria:
         - name: Explains rights and responsibilities
           outcome: p6-sst-04-d
@@ -321,6 +377,20 @@ topics:
       skills: [critical-thinking, cooperation]
       issues: [environment]
       objective: Plans practical ways to protect the school environment.
+      grid:
+        relevance:
+          three: "The plan would make the school greener at little cost, with every class taking part."
+          two: "The plan helps but costs too much or leaves out some classes."
+          one: "No plan the head teacher could use."
+        accuracy:
+          three: "The problems and their causes are right, and the waste and tree-planting plans are sound."
+          two: "Mostly right; one cause or step is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The problems, rules and plans follow each other, with who does what and when."
+          two: "Mostly clear; duties are missing."
+          one: "The plan is hard to follow."
+        excellence: "Plans how the trees will be watered in the dry season."
       criteria:
         - name: Explains the problems
           outcome: p6-sst-05-d
@@ -344,6 +414,7 @@ topics:
 projects:
   - code: p6-sst-project-1
     title: Our community long ago and today
+    driving_question: "How has life in our community changed since our elders were young, and what should we keep?"
     type: research
     problem: Young people know little about how their community was organised in the past. Research how your community's social, political, economic and religious life has changed and present it to the school.
     background: Elders hold knowledge of the past. Comparing then and now helps us understand where we come from and what to keep.
@@ -394,6 +465,7 @@ projects:
 
   - code: p6-sst-project-2
     title: A tree-planting and waste campaign for the community
+    driving_question: "How can our community become cleaner and greener, and stay that way?"
     type: community
     problem: Trees are being cut and waste dumped carelessly in the community. Plan and carry out a campaign that plants trees and improves waste management.
     background: Communities protect their environment when people understand the problem and act together.
@@ -416,7 +488,7 @@ projects:
       - {title: "Survey", description: "Survey the environmental problems.", evidence: research_notes}
       - {title: "Plan", description: "Write the campaign plan with local leaders.", evidence: design_description}
       - {title: "Act", description: "Plant trees and collect waste; keep records.", evidence: observation_records}
-      - {title: "Report", description: "Report results to local leaders.", evidence: progress_report}
+      - {title: "Present to leaders", description: "Present the trees planted, the waste collected and what should happen next to local leaders.", evidence: presentation_notes}
     criteria:
       - name: Explains the problems
         outcome: p6-sst-05-d
