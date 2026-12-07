@@ -54,6 +54,20 @@ topics:
       issues: [environment]
       objective: Investigates germination to advise a farmer.
       teacher_notes: Record the experiment over several days.
+      grid:
+        relevance:
+          three: "Tells the farmer clearly why the beans did not grow."
+          two: "Gives a reason but not the whole answer."
+          one: "Does not answer the farmer."
+        accuracy:
+          three: "The parts of the bean seed are named rightly, and the experiment shows that seeds need water, air and warmth to germinate."
+          two: "Mostly right; one part or condition is wrong."
+          one: "The parts or results are mostly wrong."
+        coherence:
+          three: "The daily records lead to the explanation for the farmer."
+          two: "Mostly clear; some records are missing."
+          one: "The work is hard to follow."
+        excellence: "Tells the farmer how to plant next season."
       criteria:
         - name: Describes the seed
           outcome: p4-sci-01-b
@@ -116,6 +130,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Grows a crop and protects it.
       teacher_notes: Supervise tool use. Use safe, non-chemical pest control.
+      grid:
+        relevance:
+          three: "The plot would grow food for the school kitchen."
+          two: "The plot grows food but the care slips."
+          one: "The plot would not grow food."
+        accuracy:
+          three: "The tools and their uses are right, and the practices and pest control are correct."
+          two: "Mostly right; one tool or practice is wrong."
+          one: "The practices are mostly wrong."
+        coherence:
+          three: "The weekly records are dated and in order."
+          two: "Mostly clear; some weeks are missing."
+          one: "The records are hard to follow."
+        excellence: "Weighs or counts the harvest."
       criteria:
         - name: Names tools and materials
           outcome: p4-sci-02-a
@@ -175,6 +203,20 @@ topics:
       issues: [environment]
       objective: Uses weather records to advise the school.
       teacher_notes: Keep the chart for at least two weeks before this activity.
+      grid:
+        relevance:
+          three: "Tells the school whether to expect rain for sports day."
+          two: "Gives an answer without a reason."
+          one: "Does not answer the school."
+        accuracy:
+          three: "The water cycle is explained in the right order and the wettest days are read rightly from the chart."
+          two: "Mostly right; one stage or reading is wrong."
+          one: "The water cycle or readings are mostly wrong."
+        coherence:
+          three: "The explanation and the chart reading lead to the answer."
+          two: "Mostly clear; the answer is not linked."
+          one: "The parts do not connect."
+        excellence: "Suggests a plan if it rains on sports day."
       criteria:
         - name: Explains rain
           outcome: p4-sci-03-a
@@ -227,6 +269,20 @@ topics:
       issues: [health]
       objective: Practises and promotes personal hygiene.
       teacher_notes: Never single out a learner's hygiene.
+      grid:
+        relevance:
+          three: "The checklist would help pupils stay clean during hygiene week."
+          two: "The checklist helps but leaves out a key habit."
+          one: "The checklist would not help."
+        accuracy:
+          three: "How poor hygiene causes skin infections and lice is explained rightly, and handwashing and washing clothes are shown correctly."
+          two: "Mostly right; one step is skipped."
+          one: "The explanation or steps are mostly wrong."
+        coherence:
+          three: "The checklist is short, clear and in order."
+          two: "Mostly clear; it is long."
+          one: "The checklist is hard to follow."
+        excellence: "Adds a way to check the habits each day."
       criteria:
         - name: Explains hygiene
           outcome: p4-sci-04-a
@@ -283,6 +339,20 @@ topics:
       issues: [health]
       objective: Plans and prepares healthy food.
       teacher_notes: Supervise cooking and check for allergies.
+      grid:
+        relevance:
+          three: "The lunch would help pupils feel strong."
+          two: "The lunch is better but still lacks a food class."
+          one: "The lunch would not help."
+        accuracy:
+          three: "The foods are in the right classes with their values, the deficiency disease is right and the dish is prepared hygienically."
+          two: "Mostly right; one food is in the wrong class."
+          one: "The classes are mostly wrong."
+        coherence:
+          three: "The plan sets out each food class and the dish follows from it."
+          two: "Mostly clear; the plan is not set out by class."
+          one: "The work is hard to follow."
+        excellence: "Keeps the lunch within what the school can afford."
       criteria:
         - name: Groups foods
           outcome: p4-sci-05-a
@@ -341,6 +411,20 @@ topics:
       issues: [health]
       objective: Explains the body's organs.
       teacher_notes: Use an outline, not a learner's body.
+      grid:
+        relevance:
+          three: "The body map would help younger pupils understand their organs."
+          two: "The map helps but is too hard for younger pupils."
+          one: "The map would not help them."
+        accuracy:
+          three: "The organs are placed and labelled rightly, and each organ's work and care are correct."
+          two: "Mostly right; one organ is misplaced."
+          one: "The organs are mostly wrong."
+        coherence:
+          three: "The labels are clear and each note sits beside its organ."
+          two: "Mostly clear; labels overlap."
+          one: "The map is hard to read."
+        excellence: "Adds a simple picture of how food or air moves."
       criteria:
         - name: Locates organs
           outcome: p4-sci-06-a
@@ -394,6 +478,20 @@ topics:
       issues: [health]
       objective: Explains and practises care of the teeth.
       teacher_notes: Each learner uses their own brush only.
+      grid:
+        relevance:
+          three: "The work would help pupils keep their teeth healthy."
+          two: "The work helps but the advice on sweets is weak."
+          one: "The work would not help pupils."
+        accuracy:
+          three: "The types of teeth and their work, how decay happens and correct brushing are right."
+          two: "Mostly right; one type or step is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The explanation leads to the brushing and advice."
+          two: "Mostly clear; the advice is not linked."
+          one: "The parts do not connect."
+        excellence: "Suggests a healthier snack the school could sell."
       criteria:
         - name: Describes teeth
           outcome: p4-sci-07-a
@@ -447,6 +545,20 @@ topics:
       issues: [health, environment]
       objective: Improves sanitation at school.
       teacher_notes: Learners wear gloves and never handle sharp or medical waste.
+      grid:
+        relevance:
+          three: "The tippy tap and plan would make the compound cleaner and safer."
+          two: "The plan helps but leaves out handwashing or rubbish."
+          one: "The plan would not help."
+        accuracy:
+          three: "How rubbish and no handwashing cause disease is explained rightly, and the tippy tap works."
+          two: "Mostly right; one cause is wrong."
+          one: "The explanation is mostly wrong."
+        coherence:
+          three: "The plan names who does what and when."
+          two: "Mostly clear; duties are missing."
+          one: "The plan is hard to follow."
+        excellence: "Suggests where to put the tippy tap so everyone uses it."
       criteria:
         - name: Explains germs
           outcome: p4-sci-08-a
@@ -502,6 +614,20 @@ topics:
       issues: [health]
       objective: Responds safely to diarrhoea and prevents disease.
       teacher_notes: Stress that a child who does not improve must see a health worker.
+      grid:
+        relevance:
+          three: "The family would know what to do first for the child."
+          two: "The family would know part of it."
+          one: "The advice does not help the family."
+        accuracy:
+          three: "The causes and prevention are right, and the rehydration solution is made with clean boiled water, sugar and a little salt in the right amounts."
+          two: "Mostly right; one amount is wrong."
+          one: "The solution or causes are mostly wrong."
+        coherence:
+          three: "The advice goes in the order the family should act."
+          two: "Mostly clear; the order slips."
+          one: "The advice is hard to follow."
+        excellence: "Says the signs that mean the child must go to the clinic at once."
       criteria:
         - name: Explains diarrhoea
           outcome: p4-sci-09-a
@@ -561,6 +687,20 @@ topics:
       issues: [health, environment]
       objective: Plans to control a disease vector.
       teacher_notes: Learners never drain or treat water without an adult.
+      grid:
+        relevance:
+          three: "The plan would cut malaria in the pupils' homes."
+          two: "The plan helps but leaves out breeding or bites."
+          one: "The plan would not help."
+        accuracy:
+          three: "The mosquito's life cycle is drawn in the right order and its breeding places are right."
+          two: "Mostly right; one stage is wrong."
+          one: "The life cycle is mostly wrong."
+        coherence:
+          three: "The drawing leads to the plan's steps."
+          two: "Mostly clear; the steps are not linked."
+          one: "The parts do not connect."
+        excellence: "Shows how to hang a mosquito net properly."
       criteria:
         - name: Identifies the vector
           outcome: p4-sci-10-a
@@ -615,6 +755,20 @@ topics:
       issues: [health, life-skills]
       objective: Gives safe first aid and prevents accidents.
       teacher_notes: Learners always call an adult first; they practise only on each other in role-play.
+      grid:
+        relevance:
+          three: "The first aid and prevention would help in such an accident."
+          two: "The first aid helps but prevention is weak."
+          one: "The work would not help."
+        accuracy:
+          three: "The cut is cleaned and covered and the leg is kept still, and an adult is called quickly."
+          two: "Mostly right; one step is wrong."
+          one: "The first aid is mostly wrong or unsafe."
+        coherence:
+          three: "The steps are in the order they should be done."
+          two: "Mostly clear; a step is out of order."
+          one: "The steps are hard to follow."
+        excellence: "Suggests a rule about climbing trees at school."
       criteria:
         - name: Prevents accidents
           outcome: p4-sci-11-a
@@ -671,6 +825,20 @@ topics:
       issues: [socio-economic]
       objective: Plans to keep rabbits well.
       teacher_notes: Wash hands after handling animals.
+      grid:
+        relevance:
+          three: "The plan would keep the rabbits well and help sell the young ones."
+          two: "The plan keeps them well but says little about selling."
+          one: "The plan would not help the rabbits."
+        accuracy:
+          three: "The rabbit's type and parts are named rightly, and the hutch, feeding and signs of sickness are correct."
+          two: "Mostly right; one part or sign is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The record sheet is clear and matches the routine."
+          two: "Mostly clear; the sheet leaves out a column."
+          one: "The sheet is hard to use."
+        excellence: "Works out a price for each young rabbit."
       criteria:
         - name: Identifies parts
           outcome: p4-sci-12-a
@@ -694,6 +862,7 @@ topics:
 projects:
   - code: p4-sci-project-1
     title: A school vegetable and crop plot
+    driving_question: "How can our class grow food for the school kitchen?"
     type: entrepreneurship
     problem: The school kitchen buys all its food. Grow a crop on a class plot and sell or give the harvest to the kitchen.
     background: Growing crops well needs good seed, the right practices and protection from pests, and the harvest has value.
@@ -718,6 +887,7 @@ projects:
       - {title: "Grow", description: "Plant and record weekly.", evidence: observation_records}
       - {title: "Protect", description: "Record pests and controls.", evidence: progress_report}
       - {title: "Harvest", description: "Record the yield and its value.", evidence: data_calculations}
+      - {title: "Present", description: "Present the harvest, its value and what you learnt to the class.", evidence: presentation_notes}
     criteria:
       - name: Records growth
         outcome: p4-sci-01-c
@@ -745,6 +915,7 @@ projects:
 
   - code: p4-sci-project-2
     title: A health and sanitation campaign
+    driving_question: "How can we make our school a cleaner and healthier place?"
     type: community
     problem: Diarrhoea, malaria and accidents keep pupils out of school. Run a campaign that helps the school community stay healthy.
     background: Many illnesses come from poor sanitation, vectors and unsafe places, and simple actions prevent them.
@@ -768,7 +939,7 @@ projects:
       - {title: "Survey", description: "Survey the health risks.", evidence: research_notes}
       - {title: "Plan", description: "Plan the actions.", evidence: design_description}
       - {title: "Act", description: "Carry out the actions and teach others.", evidence: observation_records}
-      - {title: "Report", description: "Report what changed.", evidence: presentation_notes}
+      - {title: "Present", description: "Present what changed in the school to the class or assembly.", evidence: presentation_notes}
     criteria:
       - name: Maintains sanitation
         outcome: p4-sci-08-b
