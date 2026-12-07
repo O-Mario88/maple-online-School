@@ -55,6 +55,20 @@ topics:
       issues: [health, socio-economic]
       objective: Uses knowledge of lipids to improve a diet and safe frying.
       teacher_notes: Avoid judging the owner; focus on practical changes.
+      grid:
+        relevance:
+          three: "Advises the stall owner on the oil and on their own diet."
+          two: "Advises on the oil or the diet, not both."
+          one: "Describes lipids without the stall."
+        accuracy:
+          three: "Lipids' roles and sources, the health effects, smoke point and flash point and safe use of oil are correct."
+          two: "Mostly correct; one term is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice is short and practical, in order of importance."
+          two: "Mostly clear; too technical for the owner."
+          one: "Points are scattered."
+        excellence: "Shows the owner how changing oil more often affects cost and customers."
       criteria:
         - name: Explains sources and functions
           outcome: s2-nft-01-a
@@ -116,6 +130,20 @@ topics:
       issues: [health]
       objective: Uses knowledge of vitamins to correct deficiencies and conserve nutrients.
       teacher_notes: Accept affordable local foods that supply the vitamins.
+      grid:
+        relevance:
+          three: "The menu and guide tackle the children's night blindness and the cook's gums."
+          two: "Tackles one deficiency well and the other briefly."
+          one: "Describes vitamins without the children's home."
+        accuracy:
+          three: "The vitamins, their sources, solubility, the diet advice and the conserving steps are correct."
+          two: "Mostly correct; one vitamin or step is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The guide pairs each cooking change with the vitamin it saves."
+          two: "Mostly linked; reasons are missing."
+          one: "Changes and reasons are not linked."
+        excellence: "Uses cheap local fruits and greens available all year."
       criteria:
         - name: Explains sources and functions
           outcome: s2-nft-02-a
@@ -184,6 +212,20 @@ topics:
       issues: [health]
       objective: Plans to prevent and manage dehydration with suitable drinks.
       teacher_notes: Check the oral rehydration proportions learners use.
+      grid:
+        relevance:
+          three: "The plan prevents and manages dehydration on sports day."
+          two: "Plans for prevention or management, not both."
+          one: "Describes water without sports day."
+        accuracy:
+          three: "The water sources and roles, dehydration's signs, oral rehydration and the two drinks are correct."
+          two: "Mostly correct; the rehydration mixture is wrong."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The plan sets out before, during and after the races clearly."
+          two: "Mostly ordered; timings are missing."
+          one: "Points are scattered."
+        excellence: "Sets up water points so runners can drink without leaving their events."
       criteria:
         - name: Explains sources and functions
           outcome: s2-nft-03-a
@@ -254,6 +296,20 @@ topics:
       issues: [socio-economic, health]
       objective: Adds value to vegetable seeds through processing.
       teacher_notes: Check for nut allergies before tasting.
+      grid:
+        relevance:
+          three: "Gives the women's group a paste product that earns more than raw nuts."
+          two: "Makes the paste but the price or label is missing."
+          one: "Describes seeds without the group's product."
+        accuracy:
+          three: "The seed selection, equipment, process, hygiene, labelling and price are correct."
+          two: "Mostly correct; one hygiene step is missing."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The process sheet, price and recipe fit together for the group."
+          two: "Mostly linked; the recipe stands apart."
+          one: "Parts are not connected."
+        excellence: "Shows the group how much more they earn per kilogram as paste."
       criteria:
         - name: Selects seeds and equipment
           outcome: s2-nft-04-a
@@ -336,6 +392,20 @@ topics:
       issues: [health, socio-economic]
       objective: Preserves seasonal fruit safely in several forms.
       teacher_notes: May be done over two or three sessions; sterilise all bottles before use.
+      grid:
+        relevance:
+          three: "Saves the farm's mangoes with preserved products and prevents food poisoning."
+          two: "Makes products but the food poisoning part is thin."
+          one: "Describes fruit without the farm or the family."
+        accuracy:
+          three: "Spoilage, food poisoning, the preservation principles, drying, extraction, preservation and the product are correct."
+          two: "Mostly correct; one principle or preservative is wrong."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The process record follows each product's steps in order."
+          two: "Mostly ordered; a product's steps are missing."
+          one: "The record is incomplete."
+        excellence: "Plans how the farm could sell the products through the year."
       criteria:
         - name: Prevents spoilage
           outcome: s2-nft-05-a
@@ -424,6 +494,20 @@ topics:
       issues: [health, socio-economic]
       objective: Uses knowledge of local foods to buy and store them well.
       teacher_notes: Encourage examples from learners' own homes.
+      grid:
+        relevance:
+          three: "The layout and rules stop the store's spoilage and breakages."
+          two: "Plans the store but leaves out some foods."
+          one: "Describes foods without the store."
+        accuracy:
+          three: "The food groups, their value and uses, buying checks and storage are correct."
+          two: "Mostly correct; one food is wrongly stored."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The sketch places foods sensibly and the rules match it."
+          two: "Mostly clear; rules do not match the sketch."
+          one: "Sketch and rules are disorganised."
+        excellence: "Adds a first-in, first-out routine for the storekeeper."
       criteria:
         - name: Explains nutritional value and uses
           outcome: s2-nft-06-a
@@ -480,6 +564,20 @@ topics:
       issues: [health, socio-economic]
       objective: Plans nutritious family meals within a budget.
       teacher_notes: The cooked meal may be a group task, with individual budgets.
+      grid:
+        relevance:
+          three: "The budget, menus and meal meet each family member's needs within the money."
+          two: "Plans menus but over budget or missing a member's needs."
+          one: "Describes meals without the family."
+        accuracy:
+          three: "The shopping choices, budget figures, menus for diabetes, pregnancy and the toddler and the cooked meal are correct."
+          two: "Mostly correct; one figure or need is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "Budget, menus and meal follow from one another."
+          two: "Mostly linked; the meal does not match the menu."
+          one: "Parts are not connected."
+        excellence: "Cooks one pot that is adapted for each member rather than many separate dishes."
       criteria:
         - name: Shops wisely
           outcome: s2-nft-07-a
@@ -509,6 +607,7 @@ topics:
 projects:
   - code: s2-nft-project-1
     title: The school juice and paste enterprise
+    driving_question: "Could the school make the juice, jam and paste its canteen now buys from far away?"
     type: entrepreneurship
     problem: Fruit and groundnuts are cheap at harvest and dear later, and the school canteen buys bottled juice from far away. Produce and sell preserved fruit juice, jam and seed paste to the canteen and community.
     background: Processing fruit and seeds hygienically adds value, reduces waste and creates income.
@@ -590,6 +689,7 @@ projects:
 
   - code: s2-nft-project-2
     title: Healthy eating on a budget
+    driving_question: "How can families near our school eat well all month on what they can afford?"
     type: community
     problem: Many families near the school eat the same few foods and run short before the end of the month. Help three households plan a month of nutritious, affordable meals from local foods.
     background: Planning, budgeting and good storage let families eat better with the same money.

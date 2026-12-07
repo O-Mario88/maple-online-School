@@ -58,6 +58,20 @@ topics:
       issues: [health, citizenship]
       objective: Plans meals for people at every stage of life.
       teacher_notes: Keep to foods the household can afford.
+      grid:
+        relevance:
+          three: "The plan meets the needs of the baby, athlete, mother and grandfather."
+          two: "Plans for most members; one is missing."
+          one: "Describes life stages without the household."
+        accuracy:
+          three: "Each member's needs, the shared-ingredient plan, the adapted meal and the community message are correct."
+          two: "Mostly correct; one member's need is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan, meal and message follow from each member's needs."
+          two: "Mostly linked; the message stands apart."
+          one: "Parts are not connected."
+        excellence: "Shows how one pot can be adapted for every member."
       criteria:
         - name: Explains needs across the life cycle
           outcome: s4-nft-01-a
@@ -129,6 +143,20 @@ topics:
       issues: [health, life-skills]
       objective: Uses diet to help manage nutrition-related conditions.
       teacher_notes: Remind learners that diet supports, and does not replace, medical treatment.
+      grid:
+        relevance:
+          three: "The case notes advise each of the clinic's four patients."
+          two: "Advises most patients; one is missing."
+          one: "Describes diseases without the patients."
+        accuracy:
+          three: "The signs, dietary measures, advice, meal plans and alcohol's effects are correct."
+          two: "Mostly correct; one diet is wrong."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "Each case runs from signs to advice to meals clearly."
+          two: "Mostly ordered; drawings are unlabelled."
+          one: "Cases are disorganised."
+        excellence: "Writes the advice kindly, so the patients are not blamed for their condition."
       criteria:
         - name: Illustrates the conditions
           outcome: s4-nft-02-a
@@ -207,6 +235,20 @@ topics:
       issues: [health, socio-economic]
       objective: Processes meat, poultry and fish into safe, saleable products.
       teacher_notes: Keep raw products chilled and separate; may run over several sessions.
+      grid:
+        relevance:
+          three: "Gives the landing site and the poultry farmer products that keep and sell."
+          two: "Makes products for one but not the other."
+          one: "Describes processing without the landing site or farm."
+        accuracy:
+          three: "Mincing, curing, filleting, smoking or salting, the recipe, labelling and costing are correct."
+          two: "Mostly correct; one step is unhygienic."
+          one: "Several steps are wrong or unsafe."
+        coherence:
+          three: "The products, costings and marketing plan fit together."
+          two: "Mostly linked; prices do not follow costs."
+          one: "Parts are not connected."
+        excellence: "Finds which product earns the most and says why."
       criteria:
         - name: Processes meat
           outcome: s4-nft-03-a
@@ -284,6 +326,20 @@ topics:
       issues: [health, environment]
       objective: Reduces food waste and uses convenience foods healthily.
       teacher_notes: Use leftovers that were cooled and stored safely.
+      grid:
+        relevance:
+          three: "Cuts the school's waste with leftover dishes and a healthy quick supper."
+          two: "Makes dishes but the supper or notes are thin."
+          one: "Describes convenience foods without the school."
+        accuracy:
+          three: "Safe reheating, the rechauffé dishes, the labels' advantages and disadvantages and the supper are correct."
+          two: "Mostly correct; reheating is unsafe."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The notes give the matron clear steps for each dish."
+          two: "Mostly clear; steps are missing."
+          one: "Notes are disorganised."
+        excellence: "Works out how much the school could save in a term."
       criteria:
         - name: Makes rechauffé dishes
           outcome: s4-nft-04-a
@@ -348,6 +404,20 @@ topics:
       issues: [life-skills, socio-economic]
       objective: Brings together the skills of the course to serve a meal.
       teacher_notes: Assign each learner a role; observe each one.
+      grid:
+        relevance:
+          three: "Runs a restaurant lunch that shows parents what S4 learners can do."
+          two: "Serves the meal but the tables or service are weak."
+          one: "Cooks without the restaurant day."
+        accuracy:
+          three: "The covers, centrepiece, tags, menu, cooking and service are correct."
+          two: "Mostly correct; covers or service order are wrong."
+          one: "Several parts are wrong."
+        coherence:
+          three: "The plan runs to time from laying to clearing."
+          two: "Mostly ordered; courses are late."
+          one: "The day is disorganised."
+        excellence: "Brings together skills from all four years in one menu."
       criteria:
         - name: Lays covers
           outcome: s4-nft-05-a
@@ -371,6 +441,7 @@ topics:
 projects:
   - code: s4-nft-project-1
     title: A community nutrition day
+    driving_question: "How can families near our school eat well at every age and manage common conditions?"
     type: community
     problem: Health workers report malnutrition in young children and rising diabetes and anaemia in adults near the school. Run a nutrition day that teaches families how to eat well at every age and manage common conditions.
     background: Families can prevent and manage many conditions through what they eat, if they know how.
@@ -458,6 +529,7 @@ projects:
 
   - code: s4-nft-project-2
     title: A ready-meal and protein products business
+    driving_question: "Could healthy ready meals and protein products replace the fried snacks workers buy?"
     type: entrepreneurship
     problem: Workers in the trading centre near the school buy unhealthy fried snacks because they have no time to cook. Start a business that sells sausages, fish products and healthy ready meals, and serves them well.
     background: Processing animal products and making convenient, healthy meals add value and meet a real need.

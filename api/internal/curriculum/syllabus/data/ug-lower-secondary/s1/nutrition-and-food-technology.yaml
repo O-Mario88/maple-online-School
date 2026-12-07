@@ -68,6 +68,20 @@ topics:
       issues: [health, environment]
       objective: Applies hygiene and waste management to keep food safe.
       teacher_notes: Do not name real cooks; keep the plan practical for the school's means.
+      grid:
+        relevance:
+          three: "The plan tackles every hygiene fault behind the boarders' upset stomachs."
+          two: "Covers most faults; refuse or pests are missing."
+          one: "Describes nutrition without the kitchen's faults."
+        accuracy:
+          three: "The terms, the hygiene risks, the cleaning agents, pest control and refuse disposal are correct."
+          two: "Mostly correct; one agent or method is wrong or unsafe."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The routine, schedule and rules are clear enough for cooks to follow daily."
+          two: "Mostly clear; the schedule lacks times or surfaces."
+          one: "Parts are disorganised."
+        excellence: "Plans how the kitchen staff will be trained and checked on the new routine."
       criteria:
         - name: Values food from different cultures
           outcome: s1-nft-01-a
@@ -176,6 +190,20 @@ topics:
       issues: [life-skills, socio-economic]
       objective: Chooses equipment and plans a safe, workable kitchen.
       teacher_notes: Accept any standard layout that suits the room, if the reasons are sound.
+      grid:
+        relevance:
+          three: "The list and plan give the family a safe, affordable kitchen."
+          two: "Plans a kitchen but ignores the family's budget or space."
+          one: "Describes equipment without the restaurant's kitchen."
+        accuracy:
+          three: "The equipment choices, care, planning factors, layout and safety features are correct."
+          two: "Mostly correct; one choice or feature is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan is labelled and the notes explain it in order."
+          two: "Mostly clear; some labels are missing."
+          one: "Plan and notes do not match."
+        excellence: "Keeps the work triangle short so the cook moves less."
       criteria:
         - name: Chooses equipment for safe use
           outcome: s1-nft-02-a
@@ -261,6 +289,20 @@ topics:
       issues: [health, life-skills]
       objective: Advises a family on preventing accidents and keeping the home healthy.
       teacher_notes: A short first aid demonstration by the learner may be observed alongside the guide.
+      grid:
+        relevance:
+          three: "The guide makes the family's house safe for the toddler."
+          two: "Covers most risks; the water or the light is missing."
+          one: "Describes safety without the family's house."
+        accuracy:
+          three: "The risks, first aid, the first aid box, lighting, ventilation, work surface and water purification are correct."
+          two: "Mostly correct; one first aid step is wrong."
+          one: "Several ideas are wrong or unsafe."
+        coherence:
+          three: "The guide is organised room by room, easy for the couple to use."
+          two: "Mostly clear; points are mixed."
+          one: "Points are scattered."
+        excellence: "Keeps each recommendation within what renting tenants can change."
       criteria:
         - name: Prevents accidents
           outcome: s1-nft-03-a
@@ -348,6 +390,20 @@ topics:
       issues: [health, socio-economic]
       objective: Uses knowledge of proteins to correct a child's diet.
       teacher_notes: Treat the case sensitively; no real family should be identifiable.
+      grid:
+        relevance:
+          three: "The menu corrects the child's protein shortage with foods the family can afford."
+          two: "Plans meals but they cost too much or lack protein."
+          one: "Describes proteins without the child."
+        accuracy:
+          three: "Protein's roles, the cause of the signs, the menu, the preparation and the effects of heat and acid are correct."
+          two: "Mostly correct; one cause or method is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The menu and notes are plain enough for the family to follow."
+          two: "Mostly clear; heavy terms in places."
+          one: "Menu and notes do not match."
+        excellence: "Builds the menu from the matooke and cassava the family already eats."
       criteria:
         - name: Explains sources and functions
           outcome: s1-nft-04-a
@@ -417,6 +473,20 @@ topics:
       issues: [health, socio-economic]
       objective: Develops and costs a healthier carbohydrate snack.
       teacher_notes: Supervise the use of heat and oil closely.
+      grid:
+        relevance:
+          three: "Gives the tuck shop a healthier snack it can sell at a profit."
+          two: "Makes a snack but the costing or profit is missing."
+          one: "Describes carbohydrates without the tuck shop."
+        accuracy:
+          three: "Carbohydrates' roles and sources, the effects of sugar, the heat changes, the recipe and the costing are correct."
+          two: "Mostly correct; the costing is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The recipe, costing and pack fit together as one product."
+          two: "Mostly linked; the pack does not suit the snack."
+          one: "Parts are not connected."
+        excellence: "Tests the snack on learners and changes it from their views."
       criteria:
         - name: Explains sources and functions
           outcome: s1-nft-05-a
@@ -484,6 +554,20 @@ topics:
       issues: [health]
       objective: Adjusts a diet to correct mineral imbalances.
       teacher_notes: Accept any affordable local foods that meet the needs.
+      grid:
+        relevance:
+          three: "The revised menu meets the learners' mineral needs within the school's means."
+          two: "Revises the menu but over budget or missing a mineral."
+          one: "Describes minerals without the school menu."
+        accuracy:
+          three: "The minerals, their functions and sources, the causes and the absorption of iron and calcium are correct."
+          two: "Mostly correct; one mineral or factor is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The explanation leads the nurse from the signs to the menu changes."
+          two: "Mostly linked; a change lacks a reason."
+          one: "Explanation and menu are not linked."
+        excellence: "Changes when tea is served so iron is absorbed better, at no extra cost."
       criteria:
         - name: Explains sources and functions
           outcome: s1-nft-06-a
@@ -550,6 +634,20 @@ topics:
       issues: [socio-economic, health]
       objective: Preserves surplus vegetables as a saleable product.
       teacher_notes: Drying may run across several days; assess the record as well as the product.
+      grid:
+        relevance:
+          three: "The packed product lets farmers keep their vegetables for the dry season."
+          two: "Makes a product but the plan for selling is missing."
+          one: "Describes preservation without the farmers' vegetables."
+        accuracy:
+          three: "The methods, the effects of drying and heating, blanching, drying, grinding and labelling are correct."
+          two: "Mostly correct; one step or label detail is wrong."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The process record follows each step with times and results."
+          two: "Mostly ordered; times or results are missing."
+          one: "The record is incomplete."
+        excellence: "Compares the dried product's price with the fresh vegetables in the dry season."
       criteria:
         - name: Explains reasons and methods
           outcome: s1-nft-07-a
@@ -591,6 +689,7 @@ topics:
 projects:
   - code: s1-nft-project-1
     title: A clean and safe school compound
+    driving_question: "How can we keep our school compound clean and our drinking water safe?"
     type: environmental
     problem: Refuse is burnt or left in heaps around the school, and some learners drink untreated water. Set up a refuse sorting point with a compost pit and a simple water filter, and teach others to use them.
     background: Sorting refuse, composting food waste and purifying water reduce flies, disease and pollution at little cost.
@@ -660,6 +759,7 @@ projects:
 
   - code: s1-nft-project-2
     title: Vegetable powders and snacks for sale
+    driving_question: "Can vegetable powders and healthy snacks stop harvest waste and earn money?"
     type: entrepreneurship
     problem: Families near the school waste vegetables in the harvest season and buy expensive snacks. Produce, pack and sell a dried vegetable powder and a healthy snack, and keep accounts.
     background: Drying vegetables and making snacks from local starches add value to cheap produce and can earn an income.

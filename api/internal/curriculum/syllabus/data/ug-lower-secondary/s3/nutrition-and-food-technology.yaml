@@ -55,6 +55,20 @@ topics:
       issues: [health]
       objective: Prepares nourishing soups and sauces for people who are ill.
       teacher_notes: Assess the stock as well as the finished dishes.
+      grid:
+        relevance:
+          three: "The soup and sauce give sick learners light, nourishing meals."
+          two: "Makes the dishes but they are not light or nourishing."
+          one: "Describes soups without the sick bay."
+        accuracy:
+          three: "The value of soups and sauces, the rules followed and the hygienic preparation are correct."
+          two: "Mostly correct; one rule is wrong."
+          one: "Several steps are wrong or unhygienic."
+        coherence:
+          three: "The recipes and notes are clear for the sick bay to repeat."
+          two: "Mostly clear; quantities are missing."
+          one: "Recipes are incomplete."
+        excellence: "Adapts the soup for a learner who cannot eat certain foods."
       criteria:
         - name: Explains importance
           outcome: s3-nft-01-a
@@ -115,6 +129,20 @@ topics:
       issues: [health]
       objective: Prepares and presents desserts for an occasion and for special needs.
       teacher_notes: Scale the quantities down for the class; assess the plan for the full number.
+      grid:
+        relevance:
+          three: "The two desserts suit the occasion, and one suits guests with diabetes."
+          two: "Makes desserts but neither suits guests with diabetes."
+          one: "Describes puddings without the wedding."
+        accuracy:
+          three: "The types of sweets, the choices, the procedures and the low-sugar dessert are correct."
+          two: "Mostly correct; one procedure is wrong."
+          one: "Several steps are wrong."
+        coherence:
+          three: "The recipes and presentation are neat and match."
+          two: "Mostly neat; presentation is rushed."
+          one: "Presentation is untidy."
+        excellence: "Uses local fruit to sweeten the dessert for guests with diabetes."
       criteria:
         - name: Explains types and uses
           outcome: s3-nft-02-a
@@ -184,6 +212,20 @@ topics:
       issues: [health]
       objective: Cooks varied, nourishing meals for different people.
       teacher_notes: Groups may share the cooking; each learner writes their own plan.
+      grid:
+        relevance:
+          three: "The meals win over the children and suit the minders."
+          two: "Cooks the meals but they suit only one group."
+          one: "Describes cooking methods without the day-care centre."
+        accuracy:
+          three: "The cooking principles, the matched dishes, the cereal's value and the lunch's nutrition are correct."
+          two: "Mostly correct; one method is wrongly explained."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan explains each choice and the meals are presented to suit each group."
+          two: "Mostly clear; some choices lack reasons."
+          one: "Plan and meals are not linked."
+        excellence: "Makes the food appealing to small children through colour and shape."
       criteria:
         - name: Applies cooking principles
           outcome: s3-nft-03-a
@@ -270,6 +312,20 @@ topics:
       issues: [health, socio-economic]
       objective: Plans, prepares and serves food for a special occasion.
       teacher_notes: Prepare a scaled-down selection; assess the plan for the full number.
+      grid:
+        relevance:
+          three: "The high tea and packed lunch suit the guests and the travelling team."
+          two: "Serves the tea but the packed lunch is unsafe or missing."
+          one: "Describes occasions without prize-giving day."
+        accuracy:
+          three: "The menu, quantities, timing, budget, preparation, service and safe packing are correct."
+          two: "Mostly correct; quantities or packing are wrong."
+          one: "Several parts are wrong or unsafe."
+        coherence:
+          three: "The plan's timing works and the service is orderly."
+          two: "Mostly ordered; items are late."
+          one: "The plan is disorganised."
+        excellence: "Keeps the packed lunch safe without a fridge on the journey."
       criteria:
         - name: Plans the occasion
           outcome: s3-nft-04-a
@@ -340,6 +396,20 @@ topics:
       issues: [health, socio-economic]
       objective: Processes surplus milk safely into products for sale.
       teacher_notes: Yoghurt needs overnight incubation; plan the session across two days.
+      grid:
+        relevance:
+          three: "Gives the farmer yoghurt and ghee to sell from the surplus milk."
+          two: "Makes products but the selling plan is missing."
+          one: "Describes milk without the farmer."
+        accuracy:
+          three: "Why milk sours, safe handling, the equipment, the procedures and the products are correct."
+          two: "Mostly correct; one step is unhygienic."
+          one: "Several steps are wrong."
+        coherence:
+          three: "Procedures, samples and price list fit together."
+          two: "Mostly linked; prices are missing."
+          one: "Parts are not connected."
+        excellence: "Shows how much more the farmer earns from a litre as yoghurt or ghee."
       criteria:
         - name: Explains safe milk handling
           outcome: s3-nft-05-a
@@ -414,6 +484,20 @@ topics:
       issues: [socio-economic, health]
       objective: Applies the principles of yeast cookery to solve baking faults.
       teacher_notes: The drink may be started a day earlier so it can ferment.
+      grid:
+        relevance:
+          three: "Fixes the bakery's flat bread and greasy doughnuts and gives a drink to sell."
+          two: "Fixes the bread but not the doughnuts or the drink."
+          one: "Describes yeast without the bakery."
+        accuracy:
+          three: "Yeast's conditions, the faults, the procedures, the products and the non-alcoholic drink are correct."
+          two: "Mostly correct; one fault is wrongly explained."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice links each fault to its fix."
+          two: "Mostly linked; a fault lacks a fix."
+          one: "Faults and fixes are not linked."
+        excellence: "Gives the owner a simple check to tell when the dough has risen enough."
       criteria:
         - name: Ensures conditions for yeast
           outcome: s3-nft-06-a
@@ -482,6 +566,20 @@ topics:
       issues: [socio-economic]
       objective: Bakes, decorates and sells confectionery to order.
       teacher_notes: Royal icing needs time to set; plan the session accordingly.
+      grid:
+        relevance:
+          three: "Fills the parent's order with a decorated cake, scones and an invoice."
+          two: "Fills most of the order; the invoice or scones are missing."
+          one: "Bakes without the order."
+        accuracy:
+          three: "The recipes, why the last cake sank, the icing and piping and the costing are correct."
+          two: "Mostly correct; the costing is wrong."
+          one: "Several steps are wrong."
+        coherence:
+          three: "The order is packed neatly and the invoice matches the costing."
+          two: "Mostly neat; the invoice is unclear."
+          one: "The order is untidy."
+        excellence: "Prices the order to cover costs and a fair profit."
       criteria:
         - name: Makes confectionery
           outcome: s3-nft-07-a
@@ -511,6 +609,7 @@ topics:
 projects:
   - code: s3-nft-project-1
     title: The school bakery and dairy
+    driving_question: "How can our school sell safe bread, yoghurt and drinks to learners?"
     type: entrepreneurship
     problem: Learners buy bread, cakes and drinks from vendors outside the gate with no check on hygiene. Run a school bakery and dairy stall that sells safe bread, confectionery, yoghurt and a fermented drink.
     background: Yeast cookery, confectionery and milk processing are trades that can earn a living from local ingredients.
@@ -598,6 +697,7 @@ projects:
 
   - code: s3-nft-project-2
     title: Catering for the candidates' send-off
+    driving_question: "How can we cater a good send-off party within a small budget?"
     type: community
     problem: The S4 candidates' send-off party needs catering for learners, teachers and guests within a small budget, with a packed meal for staff on duty. Plan and cater the event.
     background: Catering for an occasion brings together menu planning, cooking methods, desserts, sauces and service.

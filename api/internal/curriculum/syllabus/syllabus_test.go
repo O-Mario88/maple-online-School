@@ -263,7 +263,7 @@ func TestTheImportCarriesTheNCDCItemFormat(t *testing.T) {
 
 // ncdcItemSubjects are the Lower Secondary subjects whose own items already follow NCDC's item format (N4c); each
 // gains its place here as its files gain their grids and driving questions, until every subject has.
-var ncdcItemSubjects = []string{"biology", "chemistry", "physics", "general-science", "history-and-political-education", "information-and-communication-technology"}
+var ncdcItemSubjects = []string{"biology", "chemistry", "physics", "general-science", "history-and-political-education", "information-and-communication-technology", "nutrition-and-food-technology"}
 
 // In those subjects every Activity of Integration is scored on a grid written for its task, and every project has a
 // driving question and a milestone where the learner presents their work (docs/curriculum-ncdc.md section 10, N4c).
