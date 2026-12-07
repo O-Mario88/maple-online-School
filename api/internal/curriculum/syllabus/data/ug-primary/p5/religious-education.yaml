@@ -1,0 +1,1498 @@
+# P5 Religious Education: Maple's competency-based adaptation of the NCDC Primary Five Christian Religious Education
+# (Part A, pp. 114–139) and Islamic Religious Education (Part B, pp. 140–178) syllabuses (Primary 5 Curriculum, Set One,
+# 2010). Maple offers one Religious Education; each topic names its part as its strand (PR1). Every topic of both parts
+# is kept in its term. The book prints no periods, so Maple gives each part the periods a term the P6 book allocates to
+# it (about 28 to 31) and spreads them across the term's topics (PR7). The wording is Maple's
+# (docs/curriculum-primary.md §1, §3). Pages are printed pages. Faith and practice are never scored: criteria assess
+# what a learner knows, explains and does with others, never what they believe.
+level: Primary
+version: Maple adaptation 2026
+class: P5
+subject: Religious Education
+source: ncdc-p5-set-one-2010
+
+topics:
+  # Part A: Christian Religious Education
+  - code: p5-cre-01
+    name: Faith
+    strand: Christian Religious Education
+    term: 1
+    periods: 10
+    pages: 116–118
+    competency: The learner explains faith and values from the lives of Bible characters and famous Christians and shows how faith helps people persevere.
+    subtopics:
+      - {code: p5-cre-01-1, name: "The meaning of faith and values"}
+      - {code: p5-cre-01-2, name: "Faith of Abraham, Moses and Daniel and of famous Christians"}
+    outcomes:
+      - {code: p5-cre-01-a, subtopic: p5-cre-01-1, kinds: [k, u], text: "Explain the meaning of faith and of values in their own words."}
+      - {code: p5-cre-01-b, subtopic: p5-cre-01-2, kinds: [k, u], text: "Describe how Abraham, Moses and Daniel showed faith and how famous Christians followed their example."}
+      - {code: p5-cre-01-c, subtopic: p5-cre-01-2, kinds: [u, gs], text: "Explain how perseverance helps people overcome challenges, including trusting fair rules and processes such as elections."}
+    activities:
+      - Read the stories of Abraham, Moses and Daniel and retell them.
+      - Find out about a famous Christian who lived by faith.
+      - Discuss challenges people face and how they persevere.
+    assessment:
+      - Observe learners retelling the stories.
+      - Talk with learners about what faith means to the characters.
+      - Look at learners' short notes.
+    skills: [communication, critical-thinking]
+    values: [integrity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: Not giving up
+      situation: A classmate failed the end-of-term test and wants to drop out of school. Your group is asked to encourage them.
+      support: Use the stories studied in class.
+      tasks:
+        - Explain what faith and perseverance mean.
+        - Retell how one Bible character kept going when things were hard.
+        - Write a short message of encouragement with practical steps.
+      output: A short message with an explanation and a story.
+      materials: Bible, exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-cre-01-a, p5-cre-01-b, p5-cre-01-c]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses examples of faith and perseverance to encourage a friend.
+      teacher_notes: Assess understanding and the message, not the learner's faith.
+      criteria:
+        - name: Explains faith
+          outcome: p5-cre-01-a
+          evidence: The explanation
+          further_practice: The meaning is wrong.
+          developing: The meaning is partly right.
+          demonstrating: The meaning is clear in their own words.
+        - name: Retells the example
+          outcome: p5-cre-01-b
+          evidence: The story
+          further_practice: Major errors.
+          developing: The main events are right.
+          demonstrating: Accurate and linked to faith.
+        - name: Encourages perseverance
+          outcome: p5-cre-01-c
+          evidence: The message
+          further_practice: No practical steps.
+          developing: One practical step.
+          demonstrating: Kind, practical steps linked to the example.
+
+  - code: p5-cre-02
+    name: Christianity and Islam
+    strand: Christian Religious Education
+    term: 1
+    periods: 9
+    pages: 118–120
+    competency: The learner explains why people worship God, compares facts about Christianity and Islam and builds respectful relationships with people of other faiths.
+    subtopics:
+      - {code: p5-cre-02-1, name: "Why people worship God"}
+      - {code: p5-cre-02-2, name: "Facts about Islam and Christianity"}
+      - {code: p5-cre-02-3, name: "Building good relationships"}
+    outcomes:
+      - {code: p5-cre-02-a, subtopic: p5-cre-02-1, kinds: [k, u], text: "Give reasons why people worship God."}
+      - {code: p5-cre-02-b, subtopic: p5-cre-02-2, kinds: [k, u], text: "Describe the beginning of Islam and compare some beliefs and practices of Islam and Christianity."}
+      - {code: p5-cre-02-c, subtopic: p5-cre-02-3, kinds: [u, gs], text: "Explain behaviours that build or destroy good relationships between people of different faiths."}
+    activities:
+      - Visit a church and a mosque or invite a resource person.
+      - Make a table comparing the two faiths.
+      - Role play neighbours of different faiths helping each other.
+    assessment:
+      - Observe learners during visits and role plays.
+      - Talk with learners about respect for other faiths.
+      - Look at learners' comparison tables.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: An interfaith friendship day
+      situation: Your class has Christian and Muslim learners and wants to hold a friendship day that respects both faiths.
+      support: A sheikh and a pastor have agreed to answer questions.
+      tasks:
+        - Explain why people of both faiths worship God.
+        - Make a short table of similarities and differences between the two faiths.
+        - Write three class rules that build good relationships during the day.
+      output: An explanation, a table and three class rules.
+      materials: Bible, Qur'an and exercise book.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-cre-02-a, p5-cre-02-b, p5-cre-02-c]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Plans a respectful interfaith event.
+      teacher_notes: Assess knowledge and respect for others, not the learner's faith.
+      criteria:
+        - name: Explains worship
+          outcome: p5-cre-02-a
+          evidence: The explanation
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Several clear reasons.
+        - name: Compares the faiths
+          outcome: p5-cre-02-b
+          evidence: The table
+          further_practice: Facts are wrong.
+          developing: Some facts are right.
+          demonstrating: Accurate similarities and differences.
+        - name: Builds relationships
+          outcome: p5-cre-02-c
+          evidence: The class rules
+          further_practice: Rules are disrespectful.
+          developing: One useful rule.
+          demonstrating: Three respectful, practical rules.
+
+  - code: p5-cre-03
+    name: God's Word for Us
+    strand: Christian Religious Education
+    term: 1
+    periods: 9
+    pages: 120–123
+    competency: The learner describes the structure of the Bible, explains why Christians value it and compares its guidance with that of the constitution.
+    subtopics:
+      - {code: p5-cre-03-1, name: "The structure and books of the Bible"}
+      - {code: p5-cre-03-2, name: "The Bible and the constitution as guides"}
+    outcomes:
+      - {code: p5-cre-03-a, subtopic: p5-cre-03-1, kinds: [k], text: "Name the two testaments and the kinds of books in the Bible."}
+      - {code: p5-cre-03-b, subtopic: p5-cre-03-1, kinds: [u], text: "Explain why the Bible is a unique book for Christians."}
+      - {code: p5-cre-03-c, subtopic: p5-cre-03-2, kinds: [u, gs], text: "Compare how the Bible and the constitution guide people's lives."}
+    activities:
+      - Find books of the Bible and sort them into kinds.
+      - Read short passages that teach and guide.
+      - Compare a Bible teaching with an article of the constitution.
+    assessment:
+      - Observe learners finding Bible references.
+      - Talk with learners about how rules guide people.
+      - Look at learners' lists and comparisons.
+    skills: [communication, critical-thinking]
+    values: [respect, justice]
+    issues: [citizenship]
+    integration:
+      title: A guide for a new learner
+      situation: A new learner in your class has never used a Bible and does not know what the constitution is.
+      support: A Bible and a simplified constitution are provided.
+      tasks:
+        - Show and explain the two testaments and three kinds of books.
+        - Explain why Christians value the Bible.
+        - Explain one way the Bible and one way the constitution guide how people live.
+      output: A short written guide.
+      materials: Bible, simplified constitution and exercise book.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p5-cre-03-a, p5-cre-03-b, p5-cre-03-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains the Bible and the constitution as guides.
+      teacher_notes: Assess knowledge and explanation, not the learner's faith.
+      criteria:
+        - name: Describes the Bible
+          outcome: p5-cre-03-a
+          evidence: The guide
+          further_practice: Parts are wrong.
+          developing: Some parts are right.
+          demonstrating: Testaments and kinds of books are right.
+        - name: Explains its value
+          outcome: p5-cre-03-b
+          evidence: The guide
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Clear reasons.
+        - name: Compares the guides
+          outcome: p5-cre-03-c
+          evidence: The guide
+          further_practice: No comparison.
+          developing: One guide explained.
+          demonstrating: Both guides compared clearly.
+
+  - code: p5-cre-04
+    name: "God's Word for Us: Jesus"
+    strand: Christian Religious Education
+    term: 2
+    periods: 11
+    pages: 124–126
+    competency: The learner relates Old Testament promises to the life of Jesus, explains his teaching on repentance and care for the sick and narrates the events of Holy Week.
+    subtopics:
+      - {code: p5-cre-04-1, name: "Prophecies fulfilled in Jesus"}
+      - {code: p5-cre-04-2, name: "Jesus' teaching and care for the sick"}
+      - {code: p5-cre-04-3, name: "Holy Week"}
+    outcomes:
+      - {code: p5-cre-04-a, subtopic: p5-cre-04-1, kinds: [k, u], text: "Relate prophecies in Isaiah, Micah and Zechariah to events in Jesus' life."}
+      - {code: p5-cre-04-b, subtopic: p5-cre-04-2, kinds: [u, gs], text: "Explain Jesus' teaching on repentance and how to care for the sick, including people living with HIV."}
+      - {code: p5-cre-04-c, subtopic: p5-cre-04-3, kinds: [k], text: "Narrate the passion, death and resurrection of Jesus."}
+    activities:
+      - Match prophecy cards to events in Jesus' life.
+      - Dramatise the events of Holy Week.
+      - Discuss practical ways to care for sick people.
+    assessment:
+      - Observe learners in the drama.
+      - Talk with learners about how to treat the sick.
+      - Look at learners' matched prophecies.
+    skills: [communication, critical-thinking]
+    values: [respect, social-responsibility]
+    issues: [health]
+    integration:
+      title: Caring for a sick neighbour
+      situation: A neighbour living with HIV is weak and some people avoid them. Your Sunday school class wants to help.
+      support: Use Jesus' teaching and example.
+      tasks:
+        - Explain how Jesus treated sick people and what he taught about repentance.
+        - Suggest practical ways the class can care for the neighbour safely and kindly.
+        - Narrate one event of Holy Week and explain what it teaches about love.
+      output: Written suggestions and a short narration.
+      materials: Bible and exercise book.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-cre-04-b, p5-cre-04-c]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Applies Jesus' teaching to caring for the sick.
+      teacher_notes: Treat HIV with care; never name a real person. Assess understanding, not faith.
+      criteria:
+        - name: Applies Jesus' teaching
+          outcome: p5-cre-04-b
+          evidence: The suggestions
+          further_practice: Suggestions are unkind or unsafe.
+          developing: One kind suggestion.
+          demonstrating: Several kind, safe suggestions linked to the teaching.
+        - name: Narrates Holy Week
+          outcome: p5-cre-04-c
+          evidence: The narration
+          further_practice: Major errors.
+          developing: The main events are right.
+          demonstrating: Accurate and linked to love.
+
+  - code: p5-cre-05
+    name: We are the New People of God in the Spirit
+    strand: Christian Religious Education
+    term: 2
+    periods: 10
+    pages: 126–128
+    competency: The learner narrates the promise and coming of the Holy Spirit, describes its symbols, gifts and fruits and its work in the early church.
+    subtopics:
+      - {code: p5-cre-05-1, name: "The promise and coming of the Holy Spirit"}
+      - {code: p5-cre-05-2, name: "Symbols, gifts and fruits of the Holy Spirit"}
+      - {code: p5-cre-05-3, name: "The Holy Spirit in the work of the apostles"}
+    outcomes:
+      - {code: p5-cre-05-a, subtopic: p5-cre-05-1, kinds: [k], text: "Narrate the promise of the Holy Spirit and the events of Pentecost."}
+      - {code: p5-cre-05-b, subtopic: p5-cre-05-2, kinds: [k, u], text: "Describe the symbols, gifts and fruits of the Holy Spirit."}
+      - {code: p5-cre-05-c, subtopic: p5-cre-05-3, kinds: [u, gs], text: "Explain how the fruits of the Spirit show in good behaviour today."}
+    activities:
+      - Read John 16 and Acts 2 and retell Pentecost.
+      - Draw the symbols of the Holy Spirit.
+      - Role play situations showing the fruits of the Spirit.
+    assessment:
+      - Observe learners in role plays.
+      - Talk with learners about the fruits of the Spirit in daily life.
+      - Look at learners' drawings.
+    skills: [communication, creativity]
+    values: [respect, social-harmony]
+    issues: [life-skills]
+    integration:
+      title: Fruits in the classroom
+      situation: Your class has had many quarrels this term. The teacher asks you to make a chart that helps learners live peacefully.
+      support: Use Galatians 5:22–23.
+      tasks:
+        - Narrate what happened at Pentecost.
+        - Draw two symbols of the Holy Spirit and explain them.
+        - Make a chart showing how four fruits of the Spirit look in the classroom.
+      output: A narration and a chart.
+      materials: Bible, manila paper and markers.
+      minutes: 50
+      evidence: [written_report]
+      outcomes: [p5-cre-05-a, p5-cre-05-b, p5-cre-05-c]
+      skills: [communication, creativity]
+      issues: [life-skills]
+      objective: Applies the fruits of the Spirit to classroom behaviour.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Narrates Pentecost
+          outcome: p5-cre-05-a
+          evidence: The narration
+          further_practice: Major errors.
+          developing: Main events right.
+          demonstrating: Accurate and complete.
+        - name: Explains symbols
+          outcome: p5-cre-05-b
+          evidence: The drawings
+          further_practice: Wrong symbols.
+          developing: One right.
+          demonstrating: Both right and explained.
+        - name: Applies the fruits
+          outcome: p5-cre-05-c
+          evidence: The chart
+          further_practice: Examples do not fit.
+          developing: Some fit.
+          demonstrating: Four fitting, practical examples.
+
+  - code: p5-cre-06
+    name: We are the Church
+    strand: Christian Religious Education
+    term: 2
+    periods: 10
+    pages: 128–131
+    competency: The learner describes the church as the body of Christ, how people become members and the responsibilities and shared activities of members.
+    subtopics:
+      - {code: p5-cre-06-1, name: "The church as the body of Christ"}
+      - {code: p5-cre-06-2, name: "Becoming a member and the Apostles' Creed"}
+      - {code: p5-cre-06-3, name: "Responsibilities of church members"}
+    outcomes:
+      - {code: p5-cre-06-a, subtopic: p5-cre-06-1, kinds: [k, u], text: "Explain the church as the body of Christ using 1 Corinthians 12 and Romans 12."}
+      - {code: p5-cre-06-b, subtopic: p5-cre-06-2, kinds: [k], text: "Describe how a person becomes a church member and what the Apostles' Creed teaches."}
+      - {code: p5-cre-06-c, subtopic: p5-cre-06-3, kinds: [u, gs], text: "Explain the responsibilities church members share in serving the community."}
+    activities:
+      - Act the body parts working together as in 1 Corinthians 12.
+      - Discuss baptism and membership with a church leader.
+      - List activities church members do together.
+    assessment:
+      - Observe learners in the activity.
+      - Talk with learners about why every member matters.
+      - Look at learners' lists.
+    skills: [cooperation, communication]
+    values: [social-responsibility, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Every member matters
+      situation: A church youth group has few volunteers, and many members say they have nothing to offer.
+      support: Use 1 Corinthians 12:12–27.
+      tasks:
+        - Explain the church as one body with many parts.
+        - Describe how a person becomes a member.
+        - Plan three service activities that use different members' gifts.
+      output: A short explanation and a service plan.
+      materials: Bible and exercise book.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-cre-06-a, p5-cre-06-b, p5-cre-06-c]
+      skills: [cooperation, communication]
+      issues: [citizenship]
+      objective: Plans service that uses every member's gifts.
+      teacher_notes: Assess understanding and planning, not the learner's faith.
+      criteria:
+        - name: Explains the body of Christ
+          outcome: p5-cre-06-a
+          evidence: The explanation
+          further_practice: No link to the passage.
+          developing: General explanation.
+          demonstrating: Clear explanation using the passage.
+        - name: Describes membership
+          outcome: p5-cre-06-b
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Plans service
+          outcome: p5-cre-06-c
+          evidence: The plan
+          further_practice: Not practical.
+          developing: One practical activity.
+          demonstrating: Three practical activities using different gifts.
+
+  - code: p5-cre-07
+    name: Witness
+    strand: Christian Religious Education
+    term: 3
+    periods: 8
+    pages: 132–134
+    competency: The learner explains Christ as the light of the world and how people witness through honest work, including those serving at elections.
+    subtopics:
+      - {code: p5-cre-07-1, name: "Christ the light of the world"}
+      - {code: p5-cre-07-2, name: "Witness in daily work and at elections"}
+    outcomes:
+      - {code: p5-cre-07-a, subtopic: p5-cre-07-1, kinds: [k, u], text: "Explain why Jesus is called the light of the world and how his light can be seen in people."}
+      - {code: p5-cre-07-b, subtopic: p5-cre-07-2, kinds: [k, u], text: "Describe the roles of returning officers, presiding officers, polling assistants and polling constables."}
+      - {code: p5-cre-07-c, subtopic: p5-cre-07-2, kinds: [u, gs], text: "Explain how people witness through honesty and fairness in their work."}
+    activities:
+      - Read John 8:12 and discuss light in daily life.
+      - Role play a polling station.
+      - Discuss honest workers in the community.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about honesty at work.
+      - Look at learners' written explanations.
+    skills: [communication, critical-thinking]
+    values: [honesty, integrity]
+    issues: [citizenship]
+    integration:
+      title: A fair school election
+      situation: The school is electing prefects. Your class will run the polling station and show honesty in every role.
+      support: Ballot papers and a box are provided.
+      tasks:
+        - Explain what being a light to others means.
+        - Describe the duties of each polling official.
+        - Explain how each official can show honesty and fairness.
+      output: A short explanation and a description of roles.
+      materials: Bible, ballot papers and a box.
+      minutes: 50
+      evidence: [written_report, observations]
+      outcomes: [p5-cre-07-a, p5-cre-07-b, p5-cre-07-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Shows honest witness in running an election.
+      teacher_notes: Assess understanding and conduct, not the learner's faith.
+      criteria:
+        - name: Explains light
+          outcome: p5-cre-07-a
+          evidence: The explanation
+          further_practice: No link to daily life.
+          developing: General explanation.
+          demonstrating: Clear with a daily example.
+        - name: Describes election roles
+          outcome: p5-cre-07-b
+          evidence: The description
+          further_practice: Roles wrong.
+          developing: Some roles right.
+          demonstrating: All roles right.
+        - name: Explains honest work
+          outcome: p5-cre-07-c
+          evidence: The description and conduct
+          further_practice: No link to honesty.
+          developing: General.
+          demonstrating: Specific ways for each role.
+
+  - code: p5-cre-08
+    name: Discipleship and its Rewards
+    strand: Christian Religious Education
+    term: 3
+    periods: 8
+    pages: 134–136
+    competency: The learner explains Jesus' teaching on discipleship, the qualities of a good disciple and friend, and the roles of election observers and monitors.
+    subtopics:
+      - {code: p5-cre-08-1, name: "Jesus' teaching on discipleship"}
+      - {code: p5-cre-08-2, name: "Friendship and the qualities of a good friend"}
+    outcomes:
+      - {code: p5-cre-08-a, subtopic: p5-cre-08-1, kinds: [k, u], text: "Explain Jesus' call of the disciples and his teaching on discipleship and its rewards."}
+      - {code: p5-cre-08-b, subtopic: p5-cre-08-2, kinds: [u, gs], text: "Describe the qualities of a good friend and of fair election observers and monitors."}
+    activities:
+      - Read Mark 1:16–20 and act the call of the disciples.
+      - List the qualities of a good friend.
+      - Discuss what election observers watch for.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about what makes a good friend.
+      - Look at learners' lists.
+    skills: [communication, cooperation]
+    values: [integrity, respect]
+    issues: [life-skills, citizenship]
+    integration:
+      title: Choosing friends wisely
+      situation: A P5 learner has joined a group that bullies others and asks your advice.
+      support: Use Jesus' teaching on discipleship.
+      tasks:
+        - Explain what being a disciple of Jesus asks of a person.
+        - Describe four qualities of a good friend.
+        - Advise the learner how to choose friends and leave the group safely.
+      output: A short written advice letter.
+      materials: Bible and exercise book.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-cre-08-a, p5-cre-08-b]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Advises a friend using teaching on discipleship and friendship.
+      teacher_notes: Assess understanding and advice, not the learner's faith.
+      criteria:
+        - name: Explains discipleship
+          outcome: p5-cre-08-a
+          evidence: The letter
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Clear and accurate.
+        - name: Describes good qualities
+          outcome: p5-cre-08-b
+          evidence: The letter
+          further_practice: Qualities are wrong.
+          developing: Some are right.
+          demonstrating: Four fitting qualities and safe advice.
+
+  - code: p5-cre-09
+    name: Relationship with God
+    strand: Christian Religious Education
+    term: 3
+    periods: 8
+    pages: 136–137
+    competency: The learner describes the three persons of the Trinity and their roles and explains how love guides relationships with God and others.
+    subtopics:
+      - {code: p5-cre-09-1, name: "The Trinity"}
+      - {code: p5-cre-09-2, name: "Love of God and neighbour"}
+    outcomes:
+      - {code: p5-cre-09-a, subtopic: p5-cre-09-1, kinds: [k, u], text: "Name the three persons of the Trinity and describe the role of each."}
+      - {code: p5-cre-09-b, subtopic: p5-cre-09-2, kinds: [u, gs], text: "Explain how famous Christians showed love of God and of others."}
+    activities:
+      - Write a simple poem about the Trinity.
+      - Read about a famous Christian who served others.
+      - Sing songs about love.
+    assessment:
+      - Observe learners sharing poems.
+      - Talk with learners about loving others.
+      - Look at learners' writing.
+    skills: [communication, creativity]
+    values: [respect, social-harmony]
+    issues: [life-skills]
+    integration:
+      title: A poem and a pledge of love
+      situation: The school is holding a week of kindness and wants learners to share poems and pledges.
+      support: Use what you learnt about the Trinity and famous Christians.
+      tasks:
+        - Write a short poem describing the roles of the three persons of the Trinity.
+        - Describe how one famous Christian showed love to others.
+        - Write a pledge of one act of kindness you will do this week.
+      output: A poem, a description and a pledge.
+      materials: Bible and exercise book.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p5-cre-09-a, p5-cre-09-b]
+      skills: [communication, creativity]
+      issues: [life-skills]
+      objective: Expresses understanding of the Trinity and love for others.
+      teacher_notes: The pledge is not scored. Assess understanding, not faith.
+      criteria:
+        - name: Describes the Trinity
+          outcome: p5-cre-09-a
+          evidence: The poem
+          further_practice: Roles wrong.
+          developing: Some roles right.
+          demonstrating: All roles right.
+        - name: Describes love in action
+          outcome: p5-cre-09-b
+          evidence: The description
+          further_practice: Inaccurate.
+          developing: General.
+          demonstrating: Accurate with clear examples.
+
+  - code: p5-cre-10
+    name: Hope
+    strand: Christian Religious Education
+    term: 3
+    periods: 7
+    pages: 137–139
+    competency: The learner explains the message of hope in the Psalms and the prophets and uses it to face difficulties.
+    subtopics:
+      - {code: p5-cre-10-1, name: "Psalms of hope"}
+      - {code: p5-cre-10-2, name: "Hope in the prophets and in daily life"}
+    outcomes:
+      - {code: p5-cre-10-a, subtopic: p5-cre-10-1, kinds: [k, u], text: "Explain the messages of hope in selected Psalms."}
+      - {code: p5-cre-10-b, subtopic: p5-cre-10-2, kinds: [u, gs], text: "Explain how hope helps people face difficulties and keep going."}
+    activities:
+      - Memorise a Psalm of hope.
+      - Discuss what Jeremiah and Isaiah promised.
+      - Write about a time they kept going in difficulty.
+    assessment:
+      - Observe learners reciting.
+      - Talk with learners about hope.
+      - Look at learners' writing.
+    skills: [communication, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: A card of hope
+      situation: A family in your village lost their crops to floods. Your class wants to send them a card of hope.
+      support: Use the Psalms studied.
+      tasks:
+        - Choose a Psalm and explain its message of hope.
+        - Explain how hope can help the family face this difficulty.
+        - Suggest one practical way the class can help.
+      output: A card with an explanation and a suggestion.
+      materials: Bible, card paper and colours.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-cre-10-a, p5-cre-10-b]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses the message of hope to encourage a family.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Explains the Psalm
+          outcome: p5-cre-10-a
+          evidence: The card
+          further_practice: Wrong message.
+          developing: General.
+          demonstrating: Clear and accurate.
+        - name: Applies hope
+          outcome: p5-cre-10-b
+          evidence: The card
+          further_practice: No link to the family.
+          developing: Link without a practical step.
+          demonstrating: Clear link and a practical way to help.
+
+  # Part B: Islamic Religious Education
+  - code: p5-ire-01
+    name: Surat Al-Zilzala
+    strand: Islamic Religious Education
+    term: 1
+    periods: 6
+    pages: 144–146
+    competency: The learner recites Surat Al-Zilzala, explains its meaning and relates its message about accountability to daily choices.
+    subtopics:
+      - {code: p5-ire-01-1, name: "Recitation and meaning of Surat Al-Zilzala (Chapter 99)"}
+    outcomes:
+      - {code: p5-ire-01-a, subtopic: p5-ire-01-1, kinds: [k], text: "Recite Surat Al-Zilzala and give its meaning."}
+      - {code: p5-ire-01-b, subtopic: p5-ire-01-1, kinds: [u, gs], text: "Explain how the Surah's teaching that every deed counts guides daily choices."}
+    activities:
+      - Recite the Surah with a teacher or sheikh.
+      - Discuss the meaning verse by verse.
+      - List good and bad deeds and their effects.
+    assessment:
+      - Observe learners as they recite.
+      - Talk with learners about the lesson of the Surah.
+      - Look at learners' written meanings.
+    skills: [communication, critical-thinking]
+    values: [honesty, integrity]
+    issues: [life-skills]
+    integration:
+      title: Nobody is watching
+      situation: A learner finds money dropped in the classroom when nobody is around.
+      support: Use the meaning of Surat Al-Zilzala.
+      tasks:
+        - Give the meaning of the Surah.
+        - Explain what the learner should do and why every deed counts.
+      output: A short written explanation.
+      materials: Qur'an and exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-01-a, p5-ire-01-b]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Applies the Surah's lesson to an honest choice.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Gives the meaning
+          outcome: p5-ire-01-a
+          evidence: The meaning
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Applies the lesson
+          outcome: p5-ire-01-b
+          evidence: The explanation
+          further_practice: No link to the Surah.
+          developing: General.
+          demonstrating: Clear and linked to the Surah.
+
+  - code: p5-ire-02
+    name: Settlement of Debts
+    strand: Islamic Religious Education
+    term: 1
+    periods: 6
+    pages: 146–148
+    competency: The learner narrates Hadiths on settling debts and explains how paying debts keeps good relationships.
+    subtopics:
+      - {code: p5-ire-02-1, name: "Hadiths on settlement of debts"}
+    outcomes:
+      - {code: p5-ire-02-a, subtopic: p5-ire-02-1, kinds: [k], text: "Narrate two Hadiths about settling debts."}
+      - {code: p5-ire-02-b, subtopic: p5-ire-02-1, kinds: [u, gs], text: "Explain why settling debts and keeping promises builds trust."}
+    activities:
+      - Learn and narrate the Hadiths.
+      - Discuss borrowing and promises at home and school.
+      - Role play a borrower and lender.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about keeping promises.
+      - Look at learners' written Hadiths.
+    skills: [communication, critical-thinking]
+    values: [honesty, integrity]
+    issues: [socio-economic]
+    integration:
+      title: The borrowed bicycle
+      situation: A learner borrowed a friend's bicycle and money for a week and has not returned either. The friendship is breaking down.
+      support: Use the Hadiths studied.
+      tasks:
+        - Narrate a Hadith about debts.
+        - Explain what the borrower should do and how it repairs the friendship.
+      output: A narration and written advice.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-02-a, p5-ire-02-b]
+      skills: [communication, critical-thinking]
+      issues: [socio-economic]
+      objective: Applies Hadiths on debts to a real problem.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Narrates a Hadith
+          outcome: p5-ire-02-a
+          evidence: The narration
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Advises the borrower
+          outcome: p5-ire-02-b
+          evidence: The advice
+          further_practice: No practical advice.
+          developing: General.
+          demonstrating: Practical and linked to trust.
+
+  - code: p5-ire-03
+    name: Resurrection and Judgement
+    strand: Islamic Religious Education
+    term: 1
+    periods: 6
+    pages: 148–150
+    competency: The learner explains belief in the Day of Judgement, the events of resurrection and judgement and how this belief guides behaviour.
+    subtopics:
+      - {code: p5-ire-03-1, name: "Resurrection and the Day of Judgement"}
+    outcomes:
+      - {code: p5-ire-03-a, subtopic: p5-ire-03-1, kinds: [k, u], text: "Explain the difference between resurrection and judgement and describe the events of the Day of Judgement."}
+      - {code: p5-ire-03-b, subtopic: p5-ire-03-1, kinds: [u, gs], text: "Explain how belief in the Day of Judgement guides a Muslim's actions."}
+    activities:
+      - Discuss the pillars of Iman.
+      - Order event cards from death to judgement.
+      - Discuss actions that lead to a good end.
+    assessment:
+      - Observe learners ordering the events.
+      - Talk with learners about how belief guides actions.
+      - Look at learners' writing.
+    skills: [critical-thinking, communication]
+    values: [integrity, justice]
+    issues: [life-skills]
+    integration:
+      title: Explaining the fifth pillar of Iman
+      situation: A younger learner asks you what the Day of Judgement is and why it matters.
+      support: Explain simply.
+      tasks:
+        - Explain resurrection and judgement and the order of events.
+        - Give two examples of how this belief shapes how people behave.
+      output: A short written explanation for a younger learner.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report]
+      outcomes: [p5-ire-03-a, p5-ire-03-b]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Explains belief in the Day of Judgement clearly.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Explains the events
+          outcome: p5-ire-03-a
+          evidence: The explanation
+          further_practice: Confused.
+          developing: Partly right.
+          demonstrating: Clear and in order.
+        - name: Links belief to behaviour
+          outcome: p5-ire-03-b
+          evidence: The examples
+          further_practice: No link.
+          developing: One example.
+          demonstrating: Two clear examples.
+
+  - code: p5-ire-04
+    name: Fasting
+    strand: Islamic Religious Education
+    term: 1
+    periods: 5
+    pages: 150–152
+    competency: The learner explains fasting in Ramadhan, who is exempted and its benefits, and practises patience and self-control.
+    subtopics:
+      - {code: p5-ire-04-1, name: "Fasting in Ramadhan"}
+    outcomes:
+      - {code: p5-ire-04-a, subtopic: p5-ire-04-1, kinds: [k, u], text: "Define fasting and explain its rules and who is exempted."}
+      - {code: p5-ire-04-b, subtopic: p5-ire-04-1, kinds: [u, gs], text: "Explain the spiritual, social and health benefits of fasting."}
+    activities:
+      - Discuss the rules of fasting.
+      - List people exempted and why.
+      - Discuss how fasting teaches patience and sharing.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about patience.
+      - Look at learners' lists.
+    skills: [communication, critical-thinking]
+    values: [hard-work, social-responsibility]
+    issues: [health]
+    integration:
+      title: Supporting fasting classmates
+      situation: Ramadhan falls during the term. Some classmates are fasting and one is sick.
+      support: The class wants to support everyone respectfully.
+      tasks:
+        - Explain the rules of fasting and whether the sick classmate must fast.
+        - Explain two benefits of fasting and how the class can support those fasting.
+      output: A short written guide for the class.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-04-a, p5-ire-04-b]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Explains fasting and plans respectful support.
+      teacher_notes: Assess understanding, not the learner's practice.
+      criteria:
+        - name: Explains the rules
+          outcome: p5-ire-04-a
+          evidence: The guide
+          further_practice: Rules are wrong.
+          developing: Partly right.
+          demonstrating: Rules and exemptions are right.
+        - name: Explains benefits and support
+          outcome: p5-ire-04-b
+          evidence: The guide
+          further_practice: No benefits.
+          developing: One benefit.
+          demonstrating: Two benefits and respectful support.
+
+  - code: p5-ire-05
+    name: Prophet Muhammad (PBUH) at Madina
+    strand: Islamic Religious Education
+    term: 1
+    periods: 5
+    pages: 152–154
+    competency: The learner narrates the Hijra and describes the Prophet's leadership at Madina, and applies his example of resolving conflict.
+    subtopics:
+      - {code: p5-ire-05-1, name: "The Hijra and leadership at Madina"}
+    outcomes:
+      - {code: p5-ire-05-a, subtopic: p5-ire-05-1, kinds: [k], text: "Narrate why and how the Prophet migrated to Madina."}
+      - {code: p5-ire-05-b, subtopic: p5-ire-05-1, kinds: [u, gs], text: "Describe the Prophet's leadership at Madina and how he resolved conflicts."}
+    activities:
+      - Tell the story of the Hijra.
+      - Discuss the Madina agreement and brotherhood.
+      - Role play resolving a quarrel.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about good leadership.
+      - Look at learners' writing.
+    skills: [communication, cooperation]
+    values: [justice, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Bringing two groups together
+      situation: Two groups in your class keep quarrelling and the class monitor asks for ideas.
+      support: Use the Prophet's example at Madina.
+      tasks:
+        - Narrate why the Prophet went to Madina.
+        - Explain how he united people there and suggest how the class can do the same.
+      output: A narration and written suggestions.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-05-a, p5-ire-05-b]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Applies the Prophet's leadership to class conflict.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Narrates the Hijra
+          outcome: p5-ire-05-a
+          evidence: The narration
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Applies the leadership
+          outcome: p5-ire-05-b
+          evidence: The suggestions
+          further_practice: No link.
+          developing: General.
+          demonstrating: Practical and linked to Madina.
+
+  - code: p5-ire-06
+    name: Surat Al-Kauthar
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 154–157
+    competency: The learner recites Surat Al-Kauthar, explains its meaning and draws hope and perseverance from it.
+    subtopics:
+      - {code: p5-ire-06-1, name: "Recitation and meaning of Surat Al-Kauthar (Chapter 108)"}
+    outcomes:
+      - {code: p5-ire-06-a, subtopic: p5-ire-06-1, kinds: [k], text: "Recite Surat Al-Kauthar and give its meaning."}
+      - {code: p5-ire-06-b, subtopic: p5-ire-06-1, kinds: [u, gs], text: "Explain how the Surah gives hope and encourages perseverance in hard times."}
+    activities:
+      - Recite the Surah.
+      - Discuss why it was revealed.
+      - Share times they kept going in difficulty.
+    assessment:
+      - Observe learners reciting.
+      - Talk with learners about hope.
+      - Look at learners' meanings.
+    skills: [communication, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Keeping going
+      situation: A classmate's family business has failed and the classmate feels hopeless.
+      support: Use the meaning of Surat Al-Kauthar.
+      tasks:
+        - Give the meaning of the Surah and why it was revealed.
+        - Write words of encouragement drawn from it.
+      output: A short message.
+      materials: Qur'an and exercise book.
+      minutes: 30
+      evidence: [written_report]
+      outcomes: [p5-ire-06-a, p5-ire-06-b]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses the Surah to encourage someone.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Gives the meaning
+          outcome: p5-ire-06-a
+          evidence: The message
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate with its context.
+        - name: Encourages
+          outcome: p5-ire-06-b
+          evidence: The message
+          further_practice: No link.
+          developing: General encouragement.
+          demonstrating: Encouragement clearly drawn from the Surah.
+
+  - code: p5-ire-07
+    name: Good Neighbourliness
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 158–160
+    competency: The learner narrates Hadiths on neighbours and shows care for neighbours in the community.
+    subtopics:
+      - {code: p5-ire-07-1, name: "Hadiths on good neighbourliness"}
+    outcomes:
+      - {code: p5-ire-07-a, subtopic: p5-ire-07-1, kinds: [k], text: "Narrate two Hadiths on good neighbourliness."}
+      - {code: p5-ire-07-b, subtopic: p5-ire-07-1, kinds: [u, s, gs], text: "Describe the rights of neighbours and ways of caring for them."}
+    activities:
+      - Learn and narrate the Hadiths.
+      - List the rights of neighbours.
+      - Role play helping a neighbour.
+    assessment:
+      - Observe learners in role plays.
+      - Talk with learners about neighbours' rights.
+      - Look at learners' lists.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: The new neighbours
+      situation: A new family of a different faith has moved next door and knows nobody.
+      support: Use the Hadiths studied.
+      tasks:
+        - Narrate a Hadith about neighbours.
+        - Plan three ways your family can welcome and care for them.
+      output: A narration and a plan.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-07-a, p5-ire-07-b]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Applies teaching on neighbours to welcome a new family.
+      teacher_notes: Assess understanding and planning, not the learner's faith.
+      criteria:
+        - name: Narrates a Hadith
+          outcome: p5-ire-07-a
+          evidence: The narration
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Plans care
+          outcome: p5-ire-07-b
+          evidence: The plan
+          further_practice: Not practical.
+          developing: One practical way.
+          demonstrating: Three practical, respectful ways.
+
+  - code: p5-ire-08
+    name: Paradise and Hell
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 160–162
+    competency: The learner describes paradise and hell as taught in Islam and explains how the teaching guides people to good conduct.
+    subtopics:
+      - {code: p5-ire-08-1, name: "Paradise and hell"}
+    outcomes:
+      - {code: p5-ire-08-a, subtopic: p5-ire-08-1, kinds: [k, u], text: "Describe paradise and hell as taught in Islam."}
+      - {code: p5-ire-08-b, subtopic: p5-ire-08-1, kinds: [u, gs], text: "Explain how the teaching encourages good deeds and avoiding wrongdoing."}
+    activities:
+      - Describe pictures and verses about paradise and hell.
+      - List deeds that lead to each.
+      - Discuss resisting temptation.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about resisting temptation.
+      - Look at learners' lists.
+    skills: [critical-thinking, communication]
+    values: [integrity]
+    issues: [life-skills]
+    integration:
+      title: Resisting temptation
+      situation: Friends invite a learner to steal mangoes from a neighbour's garden.
+      support: Use the teaching on paradise and hell.
+      tasks:
+        - Describe paradise and hell as taught in Islam.
+        - Explain how the teaching can help the learner decide and what to say to the friends.
+      output: A short written response.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-08-a, p5-ire-08-b]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Applies teaching to a choice about wrongdoing.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Describes the teaching
+          outcome: p5-ire-08-a
+          evidence: The response
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Applies it
+          outcome: p5-ire-08-b
+          evidence: The response
+          further_practice: No link.
+          developing: General.
+          demonstrating: Clear decision and response linked to the teaching.
+
+  - code: p5-ire-09
+    name: Tarawiih and Idd Prayers
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 162–166
+    competency: The learner explains and demonstrates how Tarawiih and Idd prayers are performed and how they bring people together.
+    subtopics:
+      - {code: p5-ire-09-1, name: "Performing Tarawiih and Idd prayers"}
+    outcomes:
+      - {code: p5-ire-09-a, subtopic: p5-ire-09-1, kinds: [k, s], text: "Describe when and how Tarawiih and Idd prayers are performed."}
+      - {code: p5-ire-09-b, subtopic: p5-ire-09-1, kinds: [u, gs], text: "Explain how these prayers promote unity and good relations."}
+    activities:
+      - Demonstrate the steps of the prayers.
+      - Discuss Idd celebrations in the community.
+      - List ways the prayers bring people together.
+    assessment:
+      - Observe learners' demonstrations.
+      - Talk with learners about unity.
+      - Look at learners' descriptions.
+    skills: [communication, cooperation]
+    values: [social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Explaining Idd to classmates
+      situation: Classmates who are not Muslim ask what happens at Idd and why it matters.
+      support: Explain respectfully.
+      tasks:
+        - Describe when and how Idd and Tarawiih prayers are performed.
+        - Explain how the prayers and celebration bring people together.
+      output: A short written or spoken explanation.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, observations]
+      outcomes: [p5-ire-09-a, p5-ire-09-b]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Explains Islamic prayers and their social value.
+      teacher_notes: Assess understanding, not the learner's practice.
+      criteria:
+        - name: Describes the prayers
+          outcome: p5-ire-09-a
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate and complete.
+        - name: Explains unity
+          outcome: p5-ire-09-b
+          evidence: The explanation
+          further_practice: No reason.
+          developing: One reason.
+          demonstrating: Clear reasons with examples.
+
+  - code: p5-ire-10
+    name: Last Days of Prophet Muhammad (PBUH)
+    strand: Islamic Religious Education
+    term: 2
+    periods: 6
+    pages: 166–168
+    competency: The learner narrates the farewell pilgrimage and explains the messages of the last sermon for life today.
+    subtopics:
+      - {code: p5-ire-10-1, name: "The farewell pilgrimage and the last sermon"}
+    outcomes:
+      - {code: p5-ire-10-a, subtopic: p5-ire-10-1, kinds: [k], text: "Narrate the events of the Prophet's farewell pilgrimage."}
+      - {code: p5-ire-10-b, subtopic: p5-ire-10-1, kinds: [u, gs], text: "Explain clauses of the last sermon and how they apply today."}
+    activities:
+      - Tell the story of the farewell pilgrimage.
+      - Discuss clauses of the last sermon.
+      - Relate clauses to equality and justice today.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about equality.
+      - Look at learners' writing.
+    skills: [communication, critical-thinking]
+    values: [justice, respect]
+    issues: [citizenship]
+    integration:
+      title: The last sermon today
+      situation: Your class is making a poster on how the Prophet's last sermon can guide the community today.
+      support: Choose clauses on equality, justice or rights.
+      tasks:
+        - Narrate the farewell pilgrimage briefly.
+        - Explain two clauses and how each applies today.
+      output: A poster.
+      materials: Manila paper and markers.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p5-ire-10-a, p5-ire-10-b]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Applies the last sermon to the community.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Narrates the pilgrimage
+          outcome: p5-ire-10-a
+          evidence: The poster
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Applies the sermon
+          outcome: p5-ire-10-b
+          evidence: The poster
+          further_practice: No application.
+          developing: One clause applied.
+          demonstrating: Two clauses applied clearly.
+
+  - code: p5-ire-11
+    name: Surah Al-Alaq
+    strand: Islamic Religious Education
+    term: 3
+    periods: 7
+    pages: 168–170
+    competency: The learner recites the opening verses of Surah Al-Alaq, explains their meaning as the first revelation and values seeking knowledge.
+    subtopics:
+      - {code: p5-ire-11-1, name: "Recitation and meaning of Surah Al-Alaq (Chapter 96), verses 1–8"}
+    outcomes:
+      - {code: p5-ire-11-a, subtopic: p5-ire-11-1, kinds: [k], text: "Recite Surah Al-Alaq verses 1–8 and give their meaning."}
+      - {code: p5-ire-11-b, subtopic: p5-ire-11-1, kinds: [u, gs], text: "Explain why the first revelation encourages seeking knowledge and humility."}
+    activities:
+      - Recite the verses.
+      - Tell the story of the first revelation.
+      - Discuss the value of education.
+    assessment:
+      - Observe learners reciting.
+      - Talk with learners about seeking knowledge.
+      - Look at learners' meanings.
+    skills: [communication, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Staying in school
+      situation: A friend wants to leave school to work in the market.
+      support: Use the meaning of Surah Al-Alaq.
+      tasks:
+        - Give the meaning of the opening verses.
+        - Explain to the friend why seeking knowledge matters.
+      output: A short written message.
+      materials: Qur'an and exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-11-a, p5-ire-11-b]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Applies the first revelation to the value of education.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Gives the meaning
+          outcome: p5-ire-11-a
+          evidence: The message
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Accurate.
+        - name: Applies the lesson
+          outcome: p5-ire-11-b
+          evidence: The message
+          further_practice: No link.
+          developing: General.
+          demonstrating: Persuasive and linked to the Surah.
+
+  - code: p5-ire-12
+    name: Hadiths on Tarawiih and Idd Prayers
+    strand: Islamic Religious Education
+    term: 3
+    periods: 6
+    pages: 170–172
+    competency: The learner narrates the Prophet's traditions on Tarawiih and Idd prayers and explains their message of unity.
+    subtopics:
+      - {code: p5-ire-12-1, name: "Prophetic traditions on Tarawiih and Idd"}
+    outcomes:
+      - {code: p5-ire-12-a, subtopic: p5-ire-12-1, kinds: [k], text: "Narrate a Hadith on Tarawiih prayers and one on Idd prayers."}
+      - {code: p5-ire-12-b, subtopic: p5-ire-12-1, kinds: [u, gs], text: "Explain how the Hadiths encourage unity and a God-fearing community."}
+    activities:
+      - Learn and narrate the Hadiths.
+      - Compare the Hadiths with what was learnt in Term 2.
+      - Discuss unity in the community.
+    assessment:
+      - Observe learners narrating.
+      - Talk with learners about unity.
+      - Look at learners' writing.
+    skills: [communication, cooperation]
+    values: [social-harmony]
+    issues: [citizenship]
+    integration:
+      title: An Idd message for the school
+      situation: The school assembly will mark Idd and invites your class to share a message of unity.
+      support: Use the Hadiths studied.
+      tasks:
+        - Narrate one Hadith on Tarawiih and one on Idd.
+        - Write a short message of unity for the assembly.
+      output: Two narrations and a message.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, observations]
+      outcomes: [p5-ire-12-a, p5-ire-12-b]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Shares the Hadiths' message of unity.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Narrates the Hadiths
+          outcome: p5-ire-12-a
+          evidence: The narrations
+          further_practice: Wrong.
+          developing: One right.
+          demonstrating: Both accurate.
+        - name: Writes the message
+          outcome: p5-ire-12-b
+          evidence: The message
+          further_practice: No link to unity.
+          developing: General.
+          demonstrating: Clear and linked to the Hadiths.
+
+  - code: p5-ire-13
+    name: Sin
+    strand: Islamic Religious Education
+    term: 3
+    periods: 6
+    pages: 172–174
+    competency: The learner explains sin, its categories and consequences, repentance and respect for God-made and man-made laws.
+    subtopics:
+      - {code: p5-ire-13-1, name: "Sin, its categories and repentance"}
+    outcomes:
+      - {code: p5-ire-13-a, subtopic: p5-ire-13-1, kinds: [k, u], text: "Define sin, name its categories and explain its consequences."}
+      - {code: p5-ire-13-b, subtopic: p5-ire-13-1, kinds: [u, gs], text: "Explain repentance and why people should respect both God-made and man-made laws."}
+    activities:
+      - Sort examples into categories of sin.
+      - Discuss repentance and making amends.
+      - Compare religious rules and national laws.
+    assessment:
+      - Observe learners sorting examples.
+      - Talk with learners about making amends.
+      - Look at learners' writing.
+    skills: [critical-thinking, communication]
+    values: [integrity, justice]
+    issues: [citizenship]
+    integration:
+      title: Making amends
+      situation: A learner broke a classmate's ruler on purpose, then lied about it, and also broke a school rule.
+      support: Use the teaching on sin and repentance.
+      tasks:
+        - Name the wrongs and their categories and consequences.
+        - Explain how the learner can repent and make amends.
+      output: A short written explanation.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-13-a, p5-ire-13-b]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Applies teaching on sin and repentance to a real situation.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Explains sin
+          outcome: p5-ire-13-a
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Categories and consequences are right.
+        - name: Explains repentance
+          outcome: p5-ire-13-b
+          evidence: The explanation
+          further_practice: No amends.
+          developing: General.
+          demonstrating: Practical amends and respect for both kinds of law.
+
+  - code: p5-ire-14
+    name: Zakat
+    strand: Islamic Religious Education
+    term: 3
+    periods: 6
+    pages: 174–176
+    competency: The learner explains Zakat as the fourth pillar of Islam, who pays and receives it and its importance to the community.
+    subtopics:
+      - {code: p5-ire-14-1, name: "Zakat, its payers and receivers"}
+    outcomes:
+      - {code: p5-ire-14-a, subtopic: p5-ire-14-1, kinds: [k, u], text: "Define Zakat and explain who pays it, on what and who receives it."}
+      - {code: p5-ire-14-b, subtopic: p5-ire-14-1, kinds: [u, gs], text: "Explain how Zakat reduces poverty and builds a caring society."}
+    activities:
+      - Tell stories of giving.
+      - List the categories of people who receive Zakat.
+      - Discuss poverty in the community.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about sharing.
+      - Look at learners' lists.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility, justice]
+    issues: [socio-economic]
+    integration:
+      title: Helping needy families
+      situation: Several families in your village cannot afford food after a poor harvest.
+      support: Use the teaching on Zakat.
+      tasks:
+        - Explain who pays Zakat and who should receive it.
+        - Explain how Zakat could help these families and the community.
+      output: A short written explanation.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-ire-14-a, p5-ire-14-b]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Applies the teaching on Zakat to poverty.
+      teacher_notes: Assess understanding, not the learner's practice.
+      criteria:
+        - name: Explains Zakat
+          outcome: p5-ire-14-a
+          evidence: The explanation
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Payers, items and receivers are right.
+        - name: Explains its value
+          outcome: p5-ire-14-b
+          evidence: The explanation
+          further_practice: No link to poverty.
+          developing: General.
+          demonstrating: Clear link to the families and community.
+
+  - code: p5-ire-15
+    name: Miracles of Prophet Muhammad (PBUH)
+    strand: Islamic Religious Education
+    term: 3
+    periods: 6
+    pages: 176–178
+    competency: The learner describes the miracles of Prophet Muhammad, including the Qur'an as the greatest, and explains what they teach.
+    subtopics:
+      - {code: p5-ire-15-1, name: "The Prophet's miracles"}
+    outcomes:
+      - {code: p5-ire-15-a, subtopic: p5-ire-15-1, kinds: [k], text: "Describe miracles of Prophet Muhammad, including the Qur'an."}
+      - {code: p5-ire-15-b, subtopic: p5-ire-15-1, kinds: [u, gs], text: "Explain what the miracles teach about the Prophet's mission and virtues."}
+    activities:
+      - Tell stories of the miracles.
+      - Discuss why the Qur'an is called the greatest miracle.
+      - List virtues the Prophet showed.
+    assessment:
+      - Observe learners telling stories.
+      - Talk with learners about virtues.
+      - Look at learners' lists.
+    skills: [communication, critical-thinking]
+    values: [integrity, honesty]
+    issues: [life-skills]
+    integration:
+      title: A story for the madrasa
+      situation: The madrasa teacher asks P5 learners to tell younger children about the Prophet's miracles.
+      support: Keep it short and accurate.
+      tasks:
+        - Describe two miracles, including the Qur'an.
+        - Explain one virtue the children can learn from the Prophet.
+      output: A short story and explanation.
+      materials: Exercise book.
+      minutes: 30
+      evidence: [written_report, observations]
+      outcomes: [p5-ire-15-a, p5-ire-15-b]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Explains the miracles and their lessons to younger children.
+      teacher_notes: Assess understanding, not the learner's faith.
+      criteria:
+        - name: Describes miracles
+          outcome: p5-ire-15-a
+          evidence: The story
+          further_practice: Wrong.
+          developing: One right.
+          demonstrating: Both accurate.
+        - name: Explains the lesson
+          outcome: p5-ire-15-b
+          evidence: The explanation
+          further_practice: No lesson.
+          developing: General.
+          demonstrating: Clear virtue and lesson.
+
+projects:
+  - code: p5-re-project-1
+    title: Caring for the sick and lonely
+    type: community
+    problem: Some sick and elderly people in the community are lonely and lack help. Plan and carry out a caring visit or service.
+    background: Jesus cared for the sick, and the early church served people together; a caring community shares its gifts.
+    delivers: A needs list, a service plan, a record of the visit or service and a reflection.
+    materials: Exercise book and simple gifts made by the class.
+    weeks: 4
+    objectives:
+      - Find out who needs help, with the teacher and a church or community leader.
+      - Plan a visit or service using members' different gifts.
+      - Carry it out safely.
+      - Report and reflect.
+    safety: Visits are arranged and supervised by the teacher; learners never visit alone.
+    reflection: What did serving others teach you?
+    topics: [p5-cre-04, p5-cre-06]
+    outcomes: [p5-cre-04-b, p5-cre-06-c]
+    skills: [cooperation, communication]
+    issues: [health, citizenship]
+    objective: Plans and carries out a caring service in the community.
+    teacher_notes: Open to all learners. Assess planning and service, never faith.
+    milestones:
+      - {title: "Find out", description: "List who needs help and what they need.", evidence: research_notes}
+      - {title: "Plan", description: "Plan the service and each member's part.", evidence: design_description}
+      - {title: "Serve", description: "Carry out the service and record it.", evidence: observation_records}
+      - {title: "Report", description: "Report and reflect.", evidence: presentation_notes}
+    criteria:
+      - name: Plans care for the sick
+        outcome: p5-cre-04-b
+        evidence: The plan and record
+        further_practice: The plan is unsafe or unkind.
+        developing: The plan is kind with gaps.
+        demonstrating: The plan is kind, safe and carried out.
+      - name: Uses members' gifts
+        outcome: p5-cre-06-c
+        evidence: The plan
+        further_practice: Roles are unclear.
+        developing: Some roles.
+        demonstrating: Every member has a fitting role.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what serving taught them.
+
+  - code: p5-re-project-2
+    title: A good neighbour drive
+    type: community
+    problem: Some families near the school lack basic needs and neighbours rarely help each other. Organise a drive that shows good neighbourliness.
+    background: Islam teaches care for neighbours and sharing through Zakat and Sadaqah; communities are stronger when neighbours help each other.
+    delivers: A survey of needs, a plan for the drive, a record of what was collected and shared, and a reflection.
+    materials: Exercise book, boxes for donations.
+    weeks: 4
+    objectives:
+      - Find out the needs of families near the school.
+      - Plan the drive with roles.
+      - Collect and share items fairly.
+      - Report and reflect.
+    safety: The teacher arranges and supervises all collection and delivery.
+    reflection: How did the drive change how you see your neighbours?
+    topics: [p5-ire-07, p5-ire-14]
+    outcomes: [p5-ire-07-b, p5-ire-14-b]
+    skills: [cooperation, mathematics-ict, communication]
+    issues: [socio-economic, citizenship]
+    objective: Organises a fair sharing drive for neighbours.
+    teacher_notes: Open to all learners. Assess planning and fairness, never faith or practice.
+    milestones:
+      - {title: "Survey", description: "Find out the needs.", evidence: research_notes}
+      - {title: "Plan", description: "Plan the drive and roles.", evidence: design_description}
+      - {title: "Collect and share", description: "Record what was collected and how it was shared.", evidence: data_calculations}
+      - {title: "Report", description: "Report and reflect.", evidence: presentation_notes}
+    criteria:
+      - name: Cares for neighbours
+        outcome: p5-ire-07-b
+        evidence: The plan and record
+        further_practice: Neighbours' needs are ignored.
+        developing: Some needs are met.
+        demonstrating: Needs are met respectfully.
+      - name: Shares fairly
+        outcome: p5-ire-14-b
+        evidence: The sharing record
+        further_practice: Sharing is unfair or unrecorded.
+        developing: Mostly fair.
+        demonstrating: Fair, recorded and explained.
+      - name: Reflects on the drive
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly how their view of neighbours changed.

@@ -1,0 +1,965 @@
+# P5 Mathematics: Maple's competency-based adaptation of the NCDC Primary Five Mathematics syllabus (Primary 5
+# Curriculum, Set One, 2010, pp. 92–113). Every topic and content item of the book is kept in its term; the book's
+# second-term "Fractions" topic teaches decimals and is named Decimals here. The book gives six lessons a week but no
+# periods per topic, so Maple spreads a twelve-week term's 72 lessons across the term's topics by their content (PR7);
+# a school's scheme of work may change them. The wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are
+# printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P5
+subject: Mathematics
+source: ncdc-p5-set-one-2010
+
+topics:
+  - code: p5-mtc-01
+    name: Set Concepts
+    term: 1
+    periods: 10
+    pages: 92–94
+    competency: The learner forms and compares sets and uses Venn diagrams to show the union and intersection of groups in daily life.
+    subtopics:
+      - {code: p5-mtc-01-1, name: "Forming and comparing sets"}
+      - {code: p5-mtc-01-2, name: "Union and intersection on Venn diagrams"}
+    outcomes:
+      - {code: p5-mtc-01-a, subtopic: p5-mtc-01-1, kinds: [k, u], text: "Form sets and tell equal, equivalent and empty sets apart."}
+      - {code: p5-mtc-01-b, subtopic: p5-mtc-01-2, kinds: [s], text: "Draw Venn diagrams and show the union and intersection of two sets."}
+      - {code: p5-mtc-01-c, subtopic: p5-mtc-01-2, kinds: [s, gs], text: "List the members of the union and intersection of two sets from a Venn diagram."}
+    activities:
+      - Sort classroom objects by colour, shape and number to form sets.
+      - Compare two sets to decide whether they are equal or equivalent.
+      - Draw Venn diagrams of learners' favourite foods and find the common members.
+    assessment:
+      - Observe learners as they form and compare sets.
+      - Talk with learners about how they decide where a member goes on a Venn diagram.
+      - Look at learners' Venn diagrams and lists of members.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Planning the class games
+      situation: The class is choosing games for sports afternoon. 18 learners like football, 15 like netball and 7 like both. The teacher wants to know how many play each game.
+      support: Every learner likes at least one of the two games.
+      tasks:
+        - Write the two sets and say whether they are equal or equivalent.
+        - Show the information on a Venn diagram.
+        - Find how many learners like only football, only netball and both.
+      output: Two sets, a labelled Venn diagram and the three numbers with working.
+      materials: Paper, pencil and ruler.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p5-mtc-01-a, p5-mtc-01-b, p5-mtc-01-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Uses sets and a Venn diagram to organise information about the class.
+      teacher_notes: Learners may first act the situation with name cards in two hoops.
+      criteria:
+        - name: Compares the sets
+          outcome: p5-mtc-01-a
+          evidence: The two sets
+          further_practice: Cannot say how the sets compare.
+          developing: Compares the sets without a reason.
+          demonstrating: Compares the sets correctly with a reason.
+        - name: Draws the Venn diagram
+          outcome: p5-mtc-01-b
+          evidence: The Venn diagram
+          further_practice: Numbers are in the wrong regions.
+          developing: Most numbers are in the right regions.
+          demonstrating: Every region is correct and labelled.
+        - name: Reads the regions
+          outcome: p5-mtc-01-c
+          evidence: The three numbers
+          further_practice: The numbers are wrong.
+          developing: One or two numbers are right.
+          demonstrating: All three numbers are right with working.
+
+  - code: p5-mtc-02
+    name: Whole Numbers
+    term: 1
+    periods: 12
+    pages: 95–96
+    competency: The learner reads, writes, expands and rounds whole numbers up to 999,999 and uses Roman numerals up to fifty.
+    subtopics:
+      - {code: p5-mtc-02-1, name: "Place value and values up to 999,999"}
+      - {code: p5-mtc-02-2, name: "Expanding and rounding off"}
+      - {code: p5-mtc-02-3, name: "Roman numerals"}
+    outcomes:
+      - {code: p5-mtc-02-a, subtopic: p5-mtc-02-1, kinds: [k, s], text: "Name the place value and find the value of each digit in a six-digit number."}
+      - {code: p5-mtc-02-b, subtopic: p5-mtc-02-1, kinds: [s], text: "Read and write whole numbers up to 999,999 in figures and words."}
+      - {code: p5-mtc-02-c, subtopic: p5-mtc-02-2, kinds: [s], text: "Expand six-digit numbers and round whole numbers to the nearest ten thousand."}
+      - {code: p5-mtc-02-d, subtopic: p5-mtc-02-3, kinds: [k, s], text: "Convert between Hindu-Arabic numerals and Roman numerals up to fifty."}
+    activities:
+      - Make an abacus and use it to show place values.
+      - Read large numbers from newspapers and write them in words.
+      - Round numbers on the abacus to the nearest ten thousand.
+      - Write dates and chapter numbers in Roman numerals.
+    assessment:
+      - Observe learners using the abacus.
+      - Talk with learners about why a digit's value changes with its place.
+      - Look at learners' written numbers and conversions.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Reporting the district's numbers
+      situation: The class is making a wall chart about the district. The district has 485,370 people and 236,904 cattle, and the school was founded in the year shown on its gate in Roman numerals as XLVIII years ago.
+      support: Use the numbers given.
+      tasks:
+        - Write each number in words and give the value of the digit 8 in each.
+        - Expand one of the numbers and round both to the nearest ten thousand.
+        - Write how many years ago the school was founded in figures.
+      output: A wall chart with the numbers in words, expanded, rounded and converted.
+      materials: Manila paper and markers.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p5-mtc-02-a, p5-mtc-02-b, p5-mtc-02-c, p5-mtc-02-d]
+      skills: [communication, mathematics-ict]
+      issues: [citizenship]
+      objective: Reads, writes and converts large numbers for a public chart.
+      teacher_notes: Use the district's real figures if they are known.
+      criteria:
+        - name: Finds values
+          outcome: p5-mtc-02-a
+          evidence: The values of the digit 8
+          further_practice: Gives the digit instead of its value.
+          developing: Finds one value correctly.
+          demonstrating: Finds both values correctly.
+        - name: Writes in words
+          outcome: p5-mtc-02-b
+          evidence: The numbers in words
+          further_practice: The words are wrong.
+          developing: One number is written correctly.
+          demonstrating: Both numbers are written correctly.
+        - name: Expands and rounds
+          outcome: p5-mtc-02-c
+          evidence: The expanded and rounded numbers
+          further_practice: Expansion and rounding are wrong.
+          developing: One of the two is correct.
+          demonstrating: Expansion and both roundings are correct.
+        - name: Converts the Roman numeral
+          outcome: p5-mtc-02-d
+          evidence: The year count
+          further_practice: The conversion is wrong.
+          developing: Converts with a small error.
+          demonstrating: Converts correctly.
+
+  - code: p5-mtc-03
+    name: Operations on Whole Numbers
+    term: 1
+    periods: 20
+    pages: 96–98
+    competency: The learner adds, subtracts, multiplies and divides whole numbers, works in base five and solves everyday word problems.
+    subtopics:
+      - {code: p5-mtc-03-1, name: "Addition and subtraction up to six digits"}
+      - {code: p5-mtc-03-2, name: "Multiplication and division by two-digit numbers"}
+      - {code: p5-mtc-03-3, name: "Mixed operations and word problems"}
+      - {code: p5-mtc-03-4, name: "Base five"}
+    outcomes:
+      - {code: p5-mtc-03-a, subtopic: p5-mtc-03-1, kinds: [s], text: "Add and subtract whole numbers up to six digits with and without regrouping."}
+      - {code: p5-mtc-03-b, subtopic: p5-mtc-03-2, kinds: [s], text: "Multiply numbers up to four digits by two-digit numbers and divide by two-digit numbers."}
+      - {code: p5-mtc-03-c, subtopic: p5-mtc-03-3, kinds: [u, s, gs], text: "Choose and use the right operations to solve word problems from daily life."}
+      - {code: p5-mtc-03-d, subtopic: p5-mtc-03-4, kinds: [k, s], text: "Count, add and subtract in base five."}
+    activities:
+      - Use bottle tops and bundles to add and subtract with regrouping.
+      - Play multiplication games and work out long multiplication and division.
+      - Read word problems aloud and decide which operations they need.
+      - Count in fives with bundles and write numbers in base five.
+    assessment:
+      - Observe learners working with concrete objects.
+      - Talk with learners about how they chose the operation.
+      - Look at learners' working for place value and accuracy.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work, honesty]
+    issues: [socio-economic]
+    integration:
+      title: The school's maize harvest
+      situation: The school garden produced 12,480 kg of maize. 3,650 kg were sold, and the rest is packed into 25 kg bags for the kitchen. Each bag lasts the kitchen 2 days.
+      support: The term has 84 school days.
+      tasks:
+        - Find how much maize is left after the sale.
+        - Find how many full bags can be packed and how much is left over.
+        - Find whether the bags will last the term and by how many days they are short or over.
+      output: Working and a short answer to the head teacher for each question.
+      materials: Exercise book and pencil.
+      minutes: 50
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p5-mtc-03-a, p5-mtc-03-b, p5-mtc-03-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses the four operations to plan the use of the school's harvest.
+      teacher_notes: Base five is assessed in class exercises, not in this activity.
+      criteria:
+        - name: Subtracts accurately
+          outcome: p5-mtc-03-a
+          evidence: The maize left
+          further_practice: The subtraction has regrouping errors.
+          developing: The method is right with a small slip.
+          demonstrating: The answer is correct.
+        - name: Divides and multiplies
+          outcome: p5-mtc-03-b
+          evidence: The bags and days
+          further_practice: The division or multiplication is wrong.
+          developing: One of the two is correct.
+          demonstrating: Both are correct, with the remainder explained.
+        - name: Solves the problem
+          outcome: p5-mtc-03-c
+          evidence: The answers to the head teacher
+          further_practice: Uses the wrong operations.
+          developing: Uses the right operations without a clear answer.
+          demonstrating: Uses the right operations and answers each question clearly.
+
+  - code: p5-mtc-04
+    name: Patterns and Sequences
+    term: 1
+    periods: 14
+    pages: 98–99
+    competency: The learner identifies types of numbers, finds the LCM and GCF and forms and continues number patterns.
+    subtopics:
+      - {code: p5-mtc-04-1, name: "Types of numbers"}
+      - {code: p5-mtc-04-2, name: "Factors, multiples, LCM and GCF"}
+      - {code: p5-mtc-04-3, name: "Number patterns and sequences"}
+    outcomes:
+      - {code: p5-mtc-04-a, subtopic: p5-mtc-04-1, kinds: [k, u], text: "Identify prime, composite, square and triangular numbers."}
+      - {code: p5-mtc-04-b, subtopic: p5-mtc-04-2, kinds: [s], text: "List factors and multiples and find the LCM and GCF of numbers."}
+      - {code: p5-mtc-04-c, subtopic: p5-mtc-04-3, kinds: [s, gs], text: "Form, describe and continue increasing and decreasing number patterns."}
+    activities:
+      - Arrange bottle tops into squares and triangles and record the numbers.
+      - List factors and multiples and circle the common ones.
+      - Make number patterns for classmates to continue.
+    assessment:
+      - Observe learners building number shapes.
+      - Talk with learners about the rule of a pattern.
+      - Look at learners' LCM and GCF working.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Planting the school compound
+      situation: Prefects are planting trees along the school path. Mango seedlings come in packs of 12 and orange seedlings in packs of 18. They want the same number of each, and to plant them in a growing pattern of rows.
+      support: The first row has 1 tree, the second 3, the third 6.
+      tasks:
+        - Find the smallest number of each seedling that can be bought in whole packs.
+        - Find the largest number of equal groups the 12 and 18 can be shared into.
+        - Name the type of numbers in the rows and give the next three rows.
+      output: Working for the LCM and GCF and the continued pattern with its rule.
+      materials: Exercise book and bottle tops.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p5-mtc-04-a, p5-mtc-04-b, p5-mtc-04-c]
+      skills: [critical-thinking, creativity]
+      issues: [environment]
+      objective: Uses LCM, GCF and number patterns to plan a planting.
+      teacher_notes: Let learners model the rows with bottle tops first.
+      criteria:
+        - name: Names the numbers
+          outcome: p5-mtc-04-a
+          evidence: The type of numbers
+          further_practice: Does not name the type.
+          developing: Names the type without explaining.
+          demonstrating: Names them as triangular numbers and explains why.
+        - name: Finds LCM and GCF
+          outcome: p5-mtc-04-b
+          evidence: The working
+          further_practice: Both are wrong.
+          developing: One is correct.
+          demonstrating: Both are correct with working.
+        - name: Continues the pattern
+          outcome: p5-mtc-04-c
+          evidence: The next three rows
+          further_practice: The rows do not follow the rule.
+          developing: One or two rows are correct.
+          demonstrating: All three rows are correct and the rule is stated.
+
+  - code: p5-mtc-05
+    name: Fractions
+    term: 1
+    periods: 16
+    pages: 100–101
+    competency: The learner adds, subtracts, multiplies and divides fractions and uses them to solve everyday problems.
+    subtopics:
+      - {code: p5-mtc-05-1, name: "Adding and subtracting with different denominators"}
+      - {code: p5-mtc-05-2, name: "Multiplying fractions"}
+      - {code: p5-mtc-05-3, name: "Dividing fractions"}
+    outcomes:
+      - {code: p5-mtc-05-a, subtopic: p5-mtc-05-1, kinds: [u, s], text: "Add and subtract fractions with different denominators using equivalent fractions."}
+      - {code: p5-mtc-05-b, subtopic: p5-mtc-05-2, kinds: [s], text: "Multiply fractions by fractions and by whole numbers."}
+      - {code: p5-mtc-05-c, subtopic: p5-mtc-05-3, kinds: [s], text: "Divide fractions by fractions and by whole numbers."}
+      - {code: p5-mtc-05-d, subtopic: p5-mtc-05-3, kinds: [s, gs], text: "Solve everyday problems that involve fractions."}
+    activities:
+      - Cut paper shapes into parts of different sizes and combine them.
+      - Use fraction strips to find equivalent fractions.
+      - Share real items to show multiplying and dividing fractions.
+    assessment:
+      - Observe learners using fraction strips.
+      - Talk with learners about why denominators must match to add.
+      - Look at learners' working.
+    skills: [critical-thinking, communication]
+    values: [honesty]
+    issues: [life-skills]
+    integration:
+      title: Sharing the class cake
+      situation: The class made a cake for a farewell party. One group ate 1/3 and another 1/4 of it. The rest is to be shared among teachers so that each gets 1/10 of the whole cake.
+      support: Draw the cake to help you.
+      tasks:
+        - Find the fraction of the cake eaten by the two groups and the fraction left.
+        - Find what 3/4 of the remaining cake is.
+        - Find how many teachers can get 1/10 of the whole cake each from what remains.
+      output: Working, a drawing and a short answer for each question.
+      materials: Paper, pencil and ruler.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p5-mtc-05-a, p5-mtc-05-b, p5-mtc-05-c, p5-mtc-05-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Uses operations on fractions to share food fairly.
+      teacher_notes: A real or paper cake helps learners see the parts.
+      criteria:
+        - name: Adds and subtracts
+          outcome: p5-mtc-05-a
+          evidence: The fraction eaten and left
+          further_practice: Adds numerators and denominators.
+          developing: Uses equivalent fractions with a slip.
+          demonstrating: Both answers are correct.
+        - name: Multiplies
+          outcome: p5-mtc-05-b
+          evidence: Three quarters of the remainder
+          further_practice: The method is wrong.
+          developing: The method is right with an error.
+          demonstrating: The answer is correct.
+        - name: Divides
+          outcome: p5-mtc-05-c
+          evidence: The number of teachers
+          further_practice: The method is wrong.
+          developing: The method is right with an error.
+          demonstrating: The answer is correct.
+        - name: Solves the problem
+          outcome: p5-mtc-05-d
+          evidence: The answers
+          further_practice: Answers do not fit the situation.
+          developing: Some answers fit the situation.
+          demonstrating: Every answer fits the situation and is explained.
+
+  - code: p5-mtc-06
+    name: Decimals
+    term: 2
+    periods: 20
+    pages: 102–103
+    competency: The learner reads, orders, converts, adds and subtracts decimals up to hundredths in everyday situations.
+    subtopics:
+      - {code: p5-mtc-06-1, name: "Place value and ordering of decimals"}
+      - {code: p5-mtc-06-2, name: "Decimals and fractions"}
+      - {code: p5-mtc-06-3, name: "Adding and subtracting decimals"}
+    outcomes:
+      - {code: p5-mtc-06-a, subtopic: p5-mtc-06-1, kinds: [k, s], text: "Find the place value and value of digits in decimals up to hundredths."}
+      - {code: p5-mtc-06-b, subtopic: p5-mtc-06-1, kinds: [s], text: "Order decimals on a number line."}
+      - {code: p5-mtc-06-c, subtopic: p5-mtc-06-2, kinds: [s], text: "Convert decimals to fractions and fractions to decimals."}
+      - {code: p5-mtc-06-d, subtopic: p5-mtc-06-3, kinds: [s, gs], text: "Add and subtract decimals up to hundredths to solve word problems."}
+    activities:
+      - Mark decimals on a number line on the floor.
+      - Measure lengths in metres and centimetres and write them as decimals.
+      - Add and subtract decimals in shopping and measuring problems.
+    assessment:
+      - Observe learners placing decimals on the number line.
+      - Talk with learners about tenths and hundredths.
+      - Look at learners' working for lined-up decimal points.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: The class long jump results
+      situation: Four learners jumped 2.45 m, 2.5 m, 2.38 m and 2.07 m in the long jump trials. The sports teacher wants them ranked and the gaps worked out.
+      support: The school record is 2.76 m.
+      tasks:
+        - Give the value of the digit 4 in 2.45 m.
+        - Arrange the jumps from longest to shortest on a number line.
+        - Write the longest jump as a fraction of a metre.
+        - Find how far the best jump is from the school record and the total of the two best jumps.
+      output: A number line, a ranking and working.
+      materials: Exercise book, ruler and pencil.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p5-mtc-06-a, p5-mtc-06-b, p5-mtc-06-c, p5-mtc-06-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health]
+      objective: Uses decimals to rank and compare sports results.
+      teacher_notes: Learners may use their own measured jumps instead.
+      criteria:
+        - name: Gives the value
+          outcome: p5-mtc-06-a
+          evidence: The value of the digit
+          further_practice: Gives the digit only.
+          developing: Names the place without the value.
+          demonstrating: Gives the value as four tenths.
+        - name: Orders the decimals
+          outcome: p5-mtc-06-b
+          evidence: The number line and ranking
+          further_practice: Orders by the number of digits.
+          developing: Most are in order.
+          demonstrating: All are in order on the number line.
+        - name: Converts
+          outcome: p5-mtc-06-c
+          evidence: The fraction
+          further_practice: The fraction is wrong.
+          developing: Correct but not simplified.
+          demonstrating: Correct and simplified.
+        - name: Adds and subtracts
+          outcome: p5-mtc-06-d
+          evidence: The difference and total
+          further_practice: Decimal points are not lined up.
+          developing: One answer is correct.
+          demonstrating: Both answers are correct.
+
+  - code: p5-mtc-07
+    name: Lines, Angles and Geometric Figures
+    term: 2
+    periods: 20
+    pages: 103–105
+    competency: The learner draws parallel and perpendicular lines, measures angles, constructs circles and regular hexagons and recognises lines of symmetry and turns.
+    subtopics:
+      - {code: p5-mtc-07-1, name: "Parallel and perpendicular lines"}
+      - {code: p5-mtc-07-2, name: "Angles, circles and regular hexagons"}
+      - {code: p5-mtc-07-3, name: "Lines of symmetry"}
+      - {code: p5-mtc-07-4, name: "Rotations and revolutions"}
+    outcomes:
+      - {code: p5-mtc-07-a, subtopic: p5-mtc-07-1, kinds: [k, s], text: "Identify and draw parallel and perpendicular lines."}
+      - {code: p5-mtc-07-b, subtopic: p5-mtc-07-2, kinds: [s], text: "Measure angles and construct circles and regular hexagons with instruments."}
+      - {code: p5-mtc-07-c, subtopic: p5-mtc-07-3, kinds: [u, s], text: "Find lines of folding symmetry in rectangles, squares and special triangles."}
+      - {code: p5-mtc-07-d, subtopic: p5-mtc-07-4, kinds: [s], text: "Show quarter, half and full turns and revolutions in diagrams."}
+    activities:
+      - Find parallel and perpendicular edges in the classroom.
+      - Construct circles and hexagons with a pair of compasses.
+      - Fold paper shapes to find lines of symmetry.
+      - Turn on the spot to show quarter, half and full turns.
+    assessment:
+      - Observe learners using geometry instruments.
+      - Talk with learners about what makes a line of symmetry.
+      - Look at learners' constructions for accuracy.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: Designing a school badge
+      situation: The school is choosing a new badge for sports day. Each learner designs one built from a regular hexagon inside a circle.
+      support: The badge must look the same on both sides of at least one fold.
+      tasks:
+        - Construct a circle and a regular hexagon inside it.
+        - Add a pair of parallel lines and a pair of perpendicular lines to the design.
+        - Mark the lines of symmetry of your badge.
+        - Show what your badge looks like after a quarter turn.
+      output: A constructed badge with its lines marked and a turned drawing.
+      materials: Geometry set, plain paper and colours.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-mtc-07-a, p5-mtc-07-b, p5-mtc-07-c, p5-mtc-07-d]
+      skills: [creativity, critical-thinking]
+      issues: [citizenship]
+      objective: Uses geometric construction to design a symmetrical badge.
+      teacher_notes: Display the badges and let the class vote.
+      criteria:
+        - name: Draws the lines
+          outcome: p5-mtc-07-a
+          evidence: The parallel and perpendicular lines
+          further_practice: The lines are not parallel or perpendicular.
+          developing: One pair is correct.
+          demonstrating: Both pairs are correct.
+        - name: Constructs the shapes
+          outcome: p5-mtc-07-b
+          evidence: The circle and hexagon
+          further_practice: The hexagon is not regular.
+          developing: The hexagon is nearly regular.
+          demonstrating: The circle and hexagon are accurate.
+        - name: Marks symmetry
+          outcome: p5-mtc-07-c
+          evidence: The lines of symmetry
+          further_practice: The lines are wrong.
+          developing: Some lines are right.
+          demonstrating: All lines are right.
+        - name: Shows the turn
+          outcome: p5-mtc-07-d
+          evidence: The turned drawing
+          further_practice: The turn is wrong.
+          developing: The turn is right but untidy.
+          demonstrating: The quarter turn is shown accurately.
+
+  - code: p5-mtc-08
+    name: Data Handling
+    term: 2
+    periods: 16
+    pages: 105–106
+    competency: The learner collects data, draws bar and line graphs with suitable scales, reads them and finds the average.
+    subtopics:
+      - {code: p5-mtc-08-1, name: "Scales and drawing graphs"}
+      - {code: p5-mtc-08-2, name: "Interpreting graphs and finding the average"}
+    outcomes:
+      - {code: p5-mtc-08-a, subtopic: p5-mtc-08-1, kinds: [s], text: "Choose scales and draw bar and line graphs."}
+      - {code: p5-mtc-08-b, subtopic: p5-mtc-08-2, kinds: [u, s], text: "Read and interpret information from bar and line graphs."}
+      - {code: p5-mtc-08-c, subtopic: p5-mtc-08-2, kinds: [s, gs], text: "Work out the average of a set of data."}
+    activities:
+      - Collect marks or attendance figures and record them in a table.
+      - Draw bar and line graphs on squared paper.
+      - Answer questions from graphs in newspapers.
+    assessment:
+      - Observe learners collecting and recording data.
+      - Talk with learners about how they chose the scale.
+      - Look at learners' graphs and averages.
+    skills: [mathematics-ict, communication]
+    values: [honesty]
+    issues: [health]
+    integration:
+      title: Class attendance report
+      situation: The head teacher wants to know how attendance changed over a week. Your class recorded 38, 41, 40, 35 and 36 learners present from Monday to Friday.
+      support: The class has 42 learners.
+      tasks:
+        - Draw a bar graph of the attendance with a suitable scale.
+        - Say which day had the lowest attendance and suggest why.
+        - Work out the average attendance for the week.
+      output: A labelled bar graph, an interpretation and the average.
+      materials: Squared paper, ruler and pencil.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p5-mtc-08-a, p5-mtc-08-b, p5-mtc-08-c]
+      skills: [mathematics-ict, communication]
+      issues: [health]
+      objective: Presents and interprets attendance data for the school.
+      teacher_notes: Use the class's real attendance if possible.
+      criteria:
+        - name: Draws the graph
+          outcome: p5-mtc-08-a
+          evidence: The bar graph
+          further_practice: No scale or labels.
+          developing: Accurate with weak labels.
+          demonstrating: Accurate, scaled and labelled.
+        - name: Interprets the graph
+          outcome: p5-mtc-08-b
+          evidence: The interpretation
+          further_practice: Reads the graph wrongly.
+          developing: Names the day without a reason.
+          demonstrating: Names the day and gives a sensible reason.
+        - name: Finds the average
+          outcome: p5-mtc-08-c
+          evidence: The average
+          further_practice: The method is wrong.
+          developing: The method is right with an error.
+          demonstrating: The average is correct.
+
+  - code: p5-mtc-09
+    name: Time
+    term: 2
+    periods: 16
+    pages: 106–107
+    competency: The learner tells time on the 12-hour clock, finds duration and solves problems on time, distance and speed.
+    subtopics:
+      - {code: p5-mtc-09-1, name: "Telling time on the 12-hour clock"}
+      - {code: p5-mtc-09-2, name: "Duration"}
+      - {code: p5-mtc-09-3, name: "Time, distance and speed"}
+    outcomes:
+      - {code: p5-mtc-09-a, subtopic: p5-mtc-09-1, kinds: [k, s], text: "Tell and write time on the 12-hour clock using a.m. and p.m."}
+      - {code: p5-mtc-09-b, subtopic: p5-mtc-09-2, kinds: [s], text: "Convert hours and minutes and find the duration between two times."}
+      - {code: p5-mtc-09-c, subtopic: p5-mtc-09-3, kinds: [u, s, gs], text: "Solve simple problems on time, distance and speed."}
+    activities:
+      - Read the time on a real clock at different points of the day.
+      - Work out how long lessons and journeys take.
+      - Time a walk over a measured distance and work out the speed.
+    assessment:
+      - Observe learners reading a clock.
+      - Talk with learners about how they found a duration.
+      - Look at learners' speed working.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: Planning the school trip
+      situation: The class trip leaves school at 7:45 a.m. and the bus travels 120 km to the national park at 60 km per hour. The park closes at 5:30 p.m.
+      support: The bus makes no stops.
+      tasks:
+        - Write the departure and closing times in words.
+        - Find how long the journey takes and the arrival time.
+        - Find how much time the class has in the park before it closes.
+      output: A trip timetable with working.
+      materials: Exercise book and a clock face.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p5-mtc-09-a, p5-mtc-09-b, p5-mtc-09-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Uses time, duration and speed to plan a trip.
+      teacher_notes: Use a local trip the class could take.
+      criteria:
+        - name: Tells the time
+          outcome: p5-mtc-09-a
+          evidence: The times in words
+          further_practice: Times are wrong.
+          developing: One time is correct.
+          demonstrating: Both times are correct with a.m. and p.m.
+        - name: Finds the duration
+          outcome: p5-mtc-09-b
+          evidence: The time in the park
+          further_practice: The method is wrong.
+          developing: The method is right with an error.
+          demonstrating: The duration is correct.
+        - name: Uses speed
+          outcome: p5-mtc-09-c
+          evidence: The journey time and arrival
+          further_practice: Speed is not used correctly.
+          developing: The journey time is right; arrival is wrong.
+          demonstrating: Both are correct.
+
+  - code: p5-mtc-10
+    name: Money
+    term: 3
+    periods: 14
+    pages: 108–109
+    competency: The learner uses Uganda currency to buy and sell, works out costs and prices and calculates profit and loss.
+    subtopics:
+      - {code: p5-mtc-10-1, name: "Buying and selling"}
+      - {code: p5-mtc-10-2, name: "Profit and loss"}
+    outcomes:
+      - {code: p5-mtc-10-a, subtopic: p5-mtc-10-1, kinds: [s], text: "Work out costs, prices and change in buying and selling with Uganda currency."}
+      - {code: p5-mtc-10-b, subtopic: p5-mtc-10-2, kinds: [u, s, gs], text: "Calculate simple profit and loss and say what causes each."}
+    activities:
+      - Role play a shop with price lists and play money.
+      - Make bills for shopping lists.
+      - Discuss when a trader makes a profit or a loss.
+    assessment:
+      - Observe learners during the role play.
+      - Talk with learners about how a trader sets prices.
+      - Look at learners' bills and profit and loss working.
+    skills: [mathematics-ict, communication]
+    values: [honesty, integrity]
+    issues: [socio-economic]
+    integration:
+      title: The school canteen
+      situation: The school canteen buys 50 mandazi for 15,000 shillings and sells them at 400 shillings each. On Monday it sold 42 and the rest went stale.
+      support: Stale mandazi cannot be sold.
+      tasks:
+        - Make a bill for a learner who buys 3 mandazi with a 2,000 shilling note, showing the change.
+        - Find the canteen's total sales on Monday.
+        - Find whether the canteen made a profit or a loss and how much, and suggest how to avoid a loss.
+      output: A bill, working and a recommendation to the canteen.
+      materials: Exercise book and play money.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p5-mtc-10-a, p5-mtc-10-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [socio-economic]
+      objective: Uses money calculations to advise the school canteen.
+      teacher_notes: Use local prices familiar to learners.
+      criteria:
+        - name: Makes the bill
+          outcome: p5-mtc-10-a
+          evidence: The bill and change
+          further_practice: The bill is wrong.
+          developing: The cost is right; the change is wrong.
+          demonstrating: Cost and change are correct.
+        - name: Works out profit or loss
+          outcome: p5-mtc-10-b
+          evidence: The working and recommendation
+          further_practice: Confuses profit and loss.
+          developing: The amount is right without a recommendation.
+          demonstrating: The amount is right with a sensible recommendation.
+
+  - code: p5-mtc-11
+    name: Length, Mass and Capacity
+    term: 3
+    periods: 24
+    pages: 108–110
+    competency: The learner measures and converts length, mass and capacity and calculates perimeter and area of plane shapes.
+    subtopics:
+      - {code: p5-mtc-11-1, name: "Length, perimeter and area"}
+      - {code: p5-mtc-11-2, name: "Mass"}
+      - {code: p5-mtc-11-3, name: "Capacity"}
+    outcomes:
+      - {code: p5-mtc-11-a, subtopic: p5-mtc-11-1, kinds: [s], text: "Convert between metres, centimetres and millimetres."}
+      - {code: p5-mtc-11-b, subtopic: p5-mtc-11-1, kinds: [u, s], text: "Calculate the perimeter and area of rectangles, squares and triangles."}
+      - {code: p5-mtc-11-c, subtopic: p5-mtc-11-2, kinds: [s], text: "Convert between kilograms and grams and solve problems on mass."}
+      - {code: p5-mtc-11-d, subtopic: p5-mtc-11-3, kinds: [s, gs], text: "Convert between litres and millilitres and solve problems on capacity."}
+    activities:
+      - Measure classroom objects with a metre rule and record them in different units.
+      - Measure and work out the perimeter and area of the classroom floor and desks.
+      - Weigh items on a scale and fill containers marked in litres and millilitres.
+    assessment:
+      - Observe learners measuring with standard instruments.
+      - Talk with learners about the difference between perimeter and area.
+      - Look at learners' conversions and calculations.
+    skills: [mathematics-ict, cooperation]
+    values: [hard-work]
+    issues: [health, environment]
+    integration:
+      title: Setting up a hand-washing station
+      situation: The class is setting up a hand-washing station on a rectangular slab 2 m long and 150 cm wide. It holds a 20 litre jerrycan, and each learner uses 250 ml to wash. Soap comes in 800 g bars.
+      support: The station is fenced with poles along its edges.
+      tasks:
+        - Find the length of fencing and the area of the slab in metres.
+        - Find how many learners can wash from one full jerrycan.
+        - Find how many 50 g pieces one soap bar gives.
+      output: Working and a short plan for the station.
+      materials: Exercise book, metre rule and containers.
+      minutes: 50
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p5-mtc-11-a, p5-mtc-11-b, p5-mtc-11-c, p5-mtc-11-d]
+      skills: [mathematics-ict, cooperation]
+      issues: [health]
+      objective: Uses measurement to plan a hand-washing station.
+      teacher_notes: Build a real station if the school can.
+      criteria:
+        - name: Converts lengths
+          outcome: p5-mtc-11-a
+          evidence: The width in metres
+          further_practice: The conversion is wrong.
+          developing: Converts with a slip.
+          demonstrating: Converts correctly.
+        - name: Finds perimeter and area
+          outcome: p5-mtc-11-b
+          evidence: The fencing and area
+          further_practice: Confuses perimeter and area.
+          developing: One is correct.
+          demonstrating: Both are correct with units.
+        - name: Works with mass
+          outcome: p5-mtc-11-c
+          evidence: The soap pieces
+          further_practice: The method is wrong.
+          developing: The method is right with an error.
+          demonstrating: The answer is correct.
+        - name: Works with capacity
+          outcome: p5-mtc-11-d
+          evidence: The number of learners
+          further_practice: Does not convert litres to millilitres.
+          developing: Converts with an error.
+          demonstrating: The answer is correct.
+
+  - code: p5-mtc-12
+    name: Integers
+    term: 3
+    periods: 16
+    pages: 110–111
+    competency: The learner uses the number line to order, compare, add and subtract integers and solve simple problems.
+    subtopics:
+      - {code: p5-mtc-12-1, name: "Integers on the number line"}
+      - {code: p5-mtc-12-2, name: "Ordering and comparing integers"}
+      - {code: p5-mtc-12-3, name: "Adding and subtracting integers"}
+    outcomes:
+      - {code: p5-mtc-12-a, subtopic: p5-mtc-12-1, kinds: [k, u], text: "Show positive and negative integers on a number line."}
+      - {code: p5-mtc-12-b, subtopic: p5-mtc-12-2, kinds: [s], text: "Order integers and compare them using =, < and >."}
+      - {code: p5-mtc-12-c, subtopic: p5-mtc-12-3, kinds: [s, gs], text: "Add and subtract integers and solve simple word problems."}
+    activities:
+      - Walk forwards and backwards on a floor number line.
+      - Order integers on cards from least to greatest.
+      - Relate integers to profit and loss, floors above and below ground and temperatures.
+    assessment:
+      - Observe learners moving on the number line.
+      - Talk with learners about what a negative number means.
+      - Look at learners' comparisons and sums.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: A week at the class shop
+      situation: The class shop recorded its result each day as a profit or loss in thousands of shillings, +5, −3, +2, −6 and +4.
+      support: A positive number is a profit and a negative number a loss.
+      tasks:
+        - Show the five results on a number line.
+        - Arrange them from the worst to the best day and compare two days with < or >.
+        - Find the total result for the week and say whether it was a profit or a loss.
+      output: A number line, an ordered list and the week's total.
+      materials: Exercise book and ruler.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p5-mtc-12-a, p5-mtc-12-b, p5-mtc-12-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses integers to report the class shop's week.
+      teacher_notes: Use a floor number line for learners who need it.
+      criteria:
+        - name: Shows the integers
+          outcome: p5-mtc-12-a
+          evidence: The number line
+          further_practice: Negatives are placed wrongly.
+          developing: Most are placed correctly.
+          demonstrating: All are placed correctly.
+        - name: Orders and compares
+          outcome: p5-mtc-12-b
+          evidence: The ordered list
+          further_practice: The order is wrong.
+          developing: The order is right; the comparison is wrong.
+          demonstrating: Both are correct.
+        - name: Adds the integers
+          outcome: p5-mtc-12-c
+          evidence: The week's total
+          further_practice: The total is wrong.
+          developing: The total is right without saying profit or loss.
+          demonstrating: The total is right and correctly named.
+
+  - code: p5-mtc-13
+    name: Algebra
+    term: 3
+    periods: 18
+    pages: 112–113
+    competency: The learner forms and simplifies algebraic expressions and solves simple equations and word problems.
+    subtopics:
+      - {code: p5-mtc-13-1, name: "Like terms and expressions"}
+      - {code: p5-mtc-13-2, name: "Simple equations and word problems"}
+    outcomes:
+      - {code: p5-mtc-13-a, subtopic: p5-mtc-13-1, kinds: [k, s], text: "Collect like terms and form algebraic expressions."}
+      - {code: p5-mtc-13-b, subtopic: p5-mtc-13-2, kinds: [s], text: "Solve simple equations with one unknown."}
+      - {code: p5-mtc-13-c, subtopic: p5-mtc-13-2, kinds: [u, s, gs], text: "Form and solve equations from simple word problems."}
+    activities:
+      - Find missing numbers in number sentences and name them with letters.
+      - Group like items such as books and pens to collect like terms.
+      - Write puzzles for classmates as equations.
+    assessment:
+      - Observe learners solving puzzles.
+      - Talk with learners about what the letter stands for.
+      - Look at learners' equations and checks.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: The book order puzzle
+      situation: The class library ordered storybooks and textbooks. There are 3 times as many storybooks as textbooks, and 48 books altogether.
+      support: Let the number of textbooks be x.
+      tasks:
+        - Write an expression for the storybooks and for all the books, collecting like terms.
+        - Form an equation and solve it to find the number of each kind of book.
+        - Check your answer and write a puzzle like it for a classmate.
+      output: The expressions, the equation and its solution, a check and a new puzzle.
+      materials: Exercise book.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p5-mtc-13-a, p5-mtc-13-b, p5-mtc-13-c]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills]
+      objective: Uses algebra to solve and set a real puzzle.
+      teacher_notes: Accept counting or drawing methods as a first step.
+      criteria:
+        - name: Forms the expressions
+          outcome: p5-mtc-13-a
+          evidence: The expressions
+          further_practice: The expressions are wrong.
+          developing: One expression is right.
+          demonstrating: Both are right with like terms collected.
+        - name: Solves the equation
+          outcome: p5-mtc-13-b
+          evidence: The solution
+          further_practice: The solution is wrong.
+          developing: The method is right with an error.
+          demonstrating: The solution is correct and checked.
+        - name: Forms an equation from words
+          outcome: p5-mtc-13-c
+          evidence: The equation and new puzzle
+          further_practice: Cannot form the equation.
+          developing: Forms the equation; the new puzzle does not work.
+          demonstrating: Forms the equation and writes a puzzle that works.
+
+projects:
+  - code: p5-mtc-project-1
+    title: Running a class shop
+    type: entrepreneurship
+    problem: Learners want to raise money for class materials. Run a small class shop for two weeks and use mathematics to price goods, keep records and report the result.
+    background: A small shop must buy well, price fairly, keep honest records and know whether it makes a profit.
+    delivers: A price list, a daily sales record, a bar graph of sales, the profit or loss with working and a short report.
+    materials: Exercise book, squared paper, play or real money kept by the teacher.
+    weeks: 3
+    objectives:
+      - Agree what to sell and work out cost and selling prices.
+      - Record sales each day.
+      - Draw a bar graph of daily sales and find the average.
+      - Work out the profit or loss and report it.
+    safety: The class teacher keeps any money; learners keep the records only.
+    reflection: What did running the shop teach you about honesty and planning?
+    topics: [p5-mtc-08, p5-mtc-10]
+    outcomes: [p5-mtc-08-a, p5-mtc-08-c, p5-mtc-10-a, p5-mtc-10-b]
+    skills: [mathematics-ict, communication, cooperation]
+    issues: [socio-economic]
+    objective: Uses money and data handling to run and report on a class shop.
+    teacher_notes: Tokens may stand in for money. Each learner keeps their own record and report.
+    milestones:
+      - {title: "Plan the shop", description: "Agree the goods and work out the prices.", evidence: research_notes}
+      - {title: "Record sales", description: "Record sales each day.", evidence: observation_records}
+      - {title: "Work it out", description: "Draw the graph, find the average and the profit or loss.", evidence: data_calculations}
+      - {title: "Report", description: "Report the result to the class.", evidence: progress_report}
+    criteria:
+      - name: Prices the goods
+        outcome: p5-mtc-10-a
+        evidence: The price list
+        further_practice: Prices are below cost.
+        developing: Prices cover cost with errors.
+        demonstrating: Prices are worked out correctly and fairly.
+      - name: Presents the sales
+        outcome: p5-mtc-08-a
+        evidence: The bar graph
+        further_practice: No scale or labels.
+        developing: Accurate with weak labels.
+        demonstrating: Accurate, scaled and labelled.
+      - name: Finds the average
+        outcome: p5-mtc-08-c
+        evidence: The average daily sales
+        further_practice: The method is wrong.
+        developing: The method is right with an error.
+        demonstrating: The average is correct.
+      - name: Works out profit or loss
+        outcome: p5-mtc-10-b
+        evidence: The working
+        further_practice: Confuses profit and loss.
+        developing: The amount has an error.
+        demonstrating: The amount is correct and explained.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about honesty and planning.
+
+  - code: p5-mtc-project-2
+    title: Designing a school vegetable garden
+    type: technology_design
+    problem: The school wants a vegetable garden for the kitchen. Design and mark out a garden using measurement and geometry.
+    background: A good garden plan shows the beds' sizes, paths and fencing and how much water the plants need.
+    delivers: A scale plan of the garden, the perimeter and area of each bed, the fencing needed, the water needed each week and a short report.
+    materials: Tape measure, pegs, string, squared paper and geometry set.
+    weeks: 3
+    objectives:
+      - Measure the space for the garden.
+      - Draw a plan with rectangular beds and parallel paths.
+      - Work out the perimeter, area and fencing.
+      - Work out the water needed and report.
+    safety: Use pegs and tools carefully and work under supervision.
+    reflection: What would you change in your design after seeing the garden marked out?
+    topics: [p5-mtc-07, p5-mtc-11]
+    outcomes: [p5-mtc-07-a, p5-mtc-11-a, p5-mtc-11-b, p5-mtc-11-d]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [environment, health]
+    objective: Uses measurement and geometry to design a vegetable garden.
+    teacher_notes: Groups mark out one design on the ground; each learner keeps their own plan.
+    milestones:
+      - {title: "Measure", description: "Measure the space in metres and centimetres.", evidence: observation_records}
+      - {title: "Design", description: "Draw the plan with beds and paths.", evidence: design_description}
+      - {title: "Calculate", description: "Work out perimeter, area, fencing and water.", evidence: data_calculations}
+      - {title: "Present", description: "Present the plan and mark it out.", evidence: presentation_notes}
+    criteria:
+      - name: Measures and converts
+        outcome: p5-mtc-11-a
+        evidence: The measurements
+        further_practice: Measurements are wrong.
+        developing: Most are correct.
+        demonstrating: All are correct and converted.
+      - name: Draws the paths
+        outcome: p5-mtc-07-a
+        evidence: The plan
+        further_practice: Paths are not parallel.
+        developing: Most paths are parallel.
+        demonstrating: Paths are parallel and beds square to them.
+      - name: Calculates perimeter and area
+        outcome: p5-mtc-11-b
+        evidence: The calculations
+        further_practice: Confuses perimeter and area.
+        developing: Some calculations are right.
+        demonstrating: All calculations are right with units.
+      - name: Works out the water
+        outcome: p5-mtc-11-d
+        evidence: The water calculation
+        further_practice: The method is wrong.
+        developing: The method is right with an error.
+        demonstrating: The answer is correct in litres.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes the plan only.
+        developing: Names a change.
+        demonstrating: Names a change and explains why.

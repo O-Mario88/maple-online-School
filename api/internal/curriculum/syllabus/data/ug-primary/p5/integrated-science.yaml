@@ -1,0 +1,906 @@
+# P5 Integrated Science: Maple's competency-based adaptation of the NCDC Primary Five Integrated Science syllabus
+# (Primary 5 Curriculum, Set One, 2010, pp. 26–57). Every topic and content item of the book is kept in its term. The
+# book prints no periods, so Maple gives each term the 60 periods the P6 book allocates to the subject and spreads them
+# across the term's topics by their content (PR7); a school's scheme of work may change them. The wording is Maple's
+# (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P5
+subject: Integrated Science
+source: ncdc-p5-set-one-2010
+
+topics:
+  - code: p5-sci-01
+    name: Keeping Poultry and Bees
+    term: 1
+    periods: 20
+    pages: 29–31
+    competency: The learner uses scientific knowledge and skills to keep poultry and bees as small projects for food and income.
+    subtopics:
+      - {code: p5-sci-01-1, name: "Types of poultry and the domestic fowl"}
+      - {code: p5-sci-01-2, name: "Systems and management of poultry keeping"}
+      - {code: p5-sci-01-3, name: "Keeping bees"}
+    outcomes:
+      - {code: p5-sci-01-a, subtopic: p5-sci-01-1, kinds: [k], text: "Name types of poultry and label the external parts of a domestic fowl."}
+      - {code: p5-sci-01-b, subtopic: p5-sci-01-1, kinds: [k, u], text: "Describe broilers, layers and breeds of chicken and the uses of poultry."}
+      - {code: p5-sci-01-c, subtopic: p5-sci-01-2, kinds: [u, s], text: "Compare free range, deep litter, fold and battery systems and explain how to feed, house and protect chickens from disease."}
+      - {code: p5-sci-01-d, subtopic: p5-sci-01-3, kinds: [k, u], text: "Describe the life cycle and types of bees and how bees are kept and their products harvested."}
+      - {code: p5-sci-01-e, subtopic: p5-sci-01-2, kinds: [v, gs], text: "Value poultry and bee keeping as a source of food and income."}
+    activities:
+      - Visit a poultry farm or a home that keeps chickens and observe the system used.
+      - Draw and label a hen and a cock.
+      - Discuss feeding, housing, vaccination and spraying.
+      - Look at a beehive and honey products and draw the life cycle of a bee.
+    assessment:
+      - Observe learners during the visit and as they label parts.
+      - Talk with learners about the advantages of each poultry system.
+      - Look at learners' drawings and notes.
+    skills: [critical-thinking, communication]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic, environment]
+    integration:
+      title: Starting a family poultry project
+      situation: A family with a small compound wants to start keeping 50 layers to sell eggs, and has also been given a beehive.
+      support: The family can spend little on housing.
+      tasks:
+        - Label a drawing of a hen and say how to tell a good layer.
+        - Recommend a poultry system for the family and explain how to feed, house and protect the birds.
+        - Explain where to place the beehive and how honey is harvested safely.
+      output: A labelled drawing and a written plan for the family.
+      materials: Exercise book and pictures of poultry houses.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-01-a, p5-sci-01-b, p5-sci-01-c, p5-sci-01-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Plans a small poultry and bee project with scientific reasons.
+      teacher_notes: Accept any system the learner can justify for the family's means.
+      criteria:
+        - name: Labels the fowl
+          outcome: p5-sci-01-a
+          evidence: The labelled drawing
+          further_practice: Few parts are right.
+          developing: Most parts are right.
+          demonstrating: All parts are right and spelt correctly.
+        - name: Describes layers
+          outcome: p5-sci-01-b
+          evidence: The plan
+          further_practice: Confuses layers and broilers.
+          developing: Describes layers without a sign of a good layer.
+          demonstrating: Describes layers and how to tell a good one.
+        - name: Recommends a system
+          outcome: p5-sci-01-c
+          evidence: The plan
+          further_practice: The system does not suit the family.
+          developing: Suits the family; care is incomplete.
+          demonstrating: Suits the family with feeding, housing and disease control.
+        - name: Explains bee keeping
+          outcome: p5-sci-01-d
+          evidence: The plan
+          further_practice: The explanation is wrong or unsafe.
+          developing: Partly correct.
+          demonstrating: Correct and safe placing and harvesting.
+
+  - code: p5-sci-02
+    name: Measurement
+    term: 1
+    periods: 15
+    pages: 31–33
+    competency: The learner measures mass, weight and volume with standard instruments and explains floating, sinking and density.
+    subtopics:
+      - {code: p5-sci-02-1, name: "Measuring mass, weight and volume"}
+      - {code: p5-sci-02-2, name: "Floating, sinking and displacement"}
+      - {code: p5-sci-02-3, name: "Density"}
+    outcomes:
+      - {code: p5-sci-02-a, subtopic: p5-sci-02-1, kinds: [k, u], text: "Explain the need for standard units and name the units of mass, weight and volume."}
+      - {code: p5-sci-02-b, subtopic: p5-sci-02-1, kinds: [s], text: "Measure mass, weight and volume with the correct instruments."}
+      - {code: p5-sci-02-c, subtopic: p5-sci-02-2, kinds: [s, gs], text: "Investigate why objects float or sink and find volume by displacement."}
+      - {code: p5-sci-02-d, subtopic: p5-sci-02-3, kinds: [u, s], text: "Compare the densities of objects from their mass and volume."}
+    activities:
+      - Weigh objects on a beam balance and spring balance.
+      - Measure liquids with measuring cylinders and containers.
+      - Test which objects float or sink and find the volume of a stone by displacement.
+    assessment:
+      - Observe learners reading instruments.
+      - Talk with learners about why some objects float.
+      - Look at learners' recorded results.
+    skills: [critical-thinking, mathematics-ict]
+    values: [honesty, hard-work]
+    issues: [life-skills]
+    integration:
+      title: The fair market scale
+      situation: Traders at the local market measure goods with tins and cups of different sizes, and buyers complain. The market committee asks your class to show why standard measures matter.
+      support: A balance, a measuring cylinder and some objects are provided.
+      tasks:
+        - Explain why standard units are fairer than tins and cups.
+        - Measure the mass and volume of three objects and record them.
+        - Test which objects float, find the volume of one that sinks by displacement and say which is densest.
+      output: An explanation, a results table and a conclusion.
+      materials: Balance, measuring cylinder, water, stone, cork, metal and wood.
+      minutes: 60
+      evidence: [data_calculations, observations, written_report]
+      outcomes: [p5-sci-02-a, p5-sci-02-b, p5-sci-02-c, p5-sci-02-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses standard measurement to answer a fairness question.
+      teacher_notes: Groups share instruments; each learner records their own table.
+      criteria:
+        - name: Explains standard units
+          outcome: p5-sci-02-a
+          evidence: The explanation
+          further_practice: No reason given.
+          developing: One reason.
+          demonstrating: Clear reasons with the correct units.
+        - name: Measures
+          outcome: p5-sci-02-b
+          evidence: The results table
+          further_practice: Readings are wrong.
+          developing: Most readings are right.
+          demonstrating: All readings are right with units.
+        - name: Investigates floating
+          outcome: p5-sci-02-c
+          evidence: The test and displacement
+          further_practice: The method is wrong.
+          developing: The method is right with a reading error.
+          demonstrating: The method and result are right.
+        - name: Compares density
+          outcome: p5-sci-02-d
+          evidence: The conclusion
+          further_practice: No comparison.
+          developing: Compares without using mass and volume.
+          demonstrating: Compares correctly using mass and volume.
+
+  - code: p5-sci-03
+    name: Immunisation
+    term: 1
+    periods: 12
+    pages: 33–35
+    competency: The learner explains immunity, links vaccines to the diseases they prevent and takes part in immunisation in the community.
+    subtopics:
+      - {code: p5-sci-03-1, name: "Immunity"}
+      - {code: p5-sci-03-2, name: "Immunisable diseases"}
+      - {code: p5-sci-03-3, name: "Vaccines and immunisation centres"}
+    outcomes:
+      - {code: p5-sci-03-a, subtopic: p5-sci-03-1, kinds: [k, u], text: "Explain natural and acquired immunity and why immunity matters."}
+      - {code: p5-sci-03-b, subtopic: p5-sci-03-2, kinds: [k], text: "Describe the signs, spread and effects of the immunisable childhood diseases."}
+      - {code: p5-sci-03-c, subtopic: p5-sci-03-3, kinds: [u, s], text: "Match vaccines to diseases and describe how they are given and stored."}
+      - {code: p5-sci-03-d, subtopic: p5-sci-03-3, kinds: [v, gs], text: "Encourage family and community members to complete immunisation."}
+    activities:
+      - Read a child health card and list the vaccines given.
+      - Match vaccine cards to disease cards.
+      - Find the nearest immunisation centre and its days.
+      - Sing songs and recite poems about immunisation.
+    assessment:
+      - Observe learners matching vaccines and diseases.
+      - Talk with learners about why vaccines are kept cold.
+      - Look at learners' notes and messages.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: Immunisation day messages
+      situation: The health centre is holding an immunisation day, but some parents in the village have not brought their babies. The health worker asks your class for help.
+      support: A blank child health card is provided.
+      tasks:
+        - Explain to a parent what immunity is and how vaccines help.
+        - Make a chart matching six vaccines to the diseases they prevent and the age they are given.
+        - Describe the signs of two immunisable diseases a parent should watch for.
+      output: A spoken or written explanation, a chart and a short description.
+      materials: Manila paper, markers and a child health card.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-03-a, p5-sci-03-b, p5-sci-03-c]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Explains immunisation to encourage parents.
+      teacher_notes: Use the current national immunisation schedule from the health centre.
+      criteria:
+        - name: Explains immunity
+          outcome: p5-sci-03-a
+          evidence: The explanation
+          further_practice: The explanation is wrong.
+          developing: Partly correct.
+          demonstrating: Correct and easy for a parent to follow.
+        - name: Describes diseases
+          outcome: p5-sci-03-b
+          evidence: The description
+          further_practice: Signs are wrong.
+          developing: Signs are right for one disease.
+          demonstrating: Signs are right for both.
+        - name: Matches vaccines
+          outcome: p5-sci-03-c
+          evidence: The chart
+          further_practice: Most matches are wrong.
+          developing: Some are right.
+          demonstrating: All six are right.
+
+  - code: p5-sci-04
+    name: The Digestive System
+    term: 1
+    periods: 13
+    pages: 35–37
+    competency: The learner explains how food is digested and practises habits that keep the digestive system healthy.
+    subtopics:
+      - {code: p5-sci-04-1, name: "Parts and functions of the digestive system"}
+      - {code: p5-sci-04-2, name: "Diseases, disorders and healthy habits"}
+    outcomes:
+      - {code: p5-sci-04-a, subtopic: p5-sci-04-1, kinds: [k], text: "Draw and label the parts of the alimentary canal."}
+      - {code: p5-sci-04-b, subtopic: p5-sci-04-1, kinds: [u], text: "Explain what happens to food in each part of the digestive system."}
+      - {code: p5-sci-04-c, subtopic: p5-sci-04-2, kinds: [k, u], text: "Describe the causes and signs of common digestive diseases and disorders and how to prevent them."}
+      - {code: p5-sci-04-d, subtopic: p5-sci-04-2, kinds: [v, gs], text: "Practise eating and hygiene habits that keep the digestive system working well."}
+    activities:
+      - Draw and label the digestive system on a body outline.
+      - Act the journey of food through the alimentary canal.
+      - Discuss diarrhoea, constipation and ulcers and how to prevent them.
+    assessment:
+      - Observe learners acting the journey of food.
+      - Talk with learners about what each organ does.
+      - Look at learners' labelled diagrams.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: The stomach ache at break time
+      situation: Several learners complain of stomach aches after eating at the roadside during break. The school nurse asks your class to explain the problem to the school.
+      support: The food is sold uncovered and eaten without washing hands.
+      tasks:
+        - Draw and label the digestive system.
+        - Explain what happens to a meal as it passes through the system.
+        - Explain what may be causing the stomach aches and how learners can prevent them.
+      output: A labelled diagram and a short talk or poster.
+      materials: Paper, pencils and colours.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-04-a, p5-sci-04-b, p5-sci-04-c]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Uses knowledge of digestion to advise the school on healthy eating.
+      teacher_notes: Avoid naming any real vendor.
+      criteria:
+        - name: Labels the system
+          outcome: p5-sci-04-a
+          evidence: The diagram
+          further_practice: Few parts are right.
+          developing: Most parts are right.
+          demonstrating: All parts are right and in order.
+        - name: Explains digestion
+          outcome: p5-sci-04-b
+          evidence: The explanation
+          further_practice: Organs are in the wrong order or roles.
+          developing: Most roles are right.
+          demonstrating: Every role is right and in order.
+        - name: Explains prevention
+          outcome: p5-sci-04-c
+          evidence: The talk or poster
+          further_practice: The cause is not linked to hygiene.
+          developing: Names a cause and one prevention.
+          demonstrating: Explains the likely cause and several practical preventions.
+
+  - code: p5-sci-05
+    name: Soil
+    term: 2
+    periods: 18
+    pages: 37–40
+    competency: The learner investigates types and properties of soil, explains erosion and its causes and conserves and improves soil.
+    subtopics:
+      - {code: p5-sci-05-1, name: "Types, formation and components of soil"}
+      - {code: p5-sci-05-2, name: "Importance of soil and harmful materials"}
+      - {code: p5-sci-05-3, name: "Erosion, conservation and fertility"}
+    outcomes:
+      - {code: p5-sci-05-a, subtopic: p5-sci-05-1, kinds: [k, u], text: "Describe how soil forms and name its types and components."}
+      - {code: p5-sci-05-b, subtopic: p5-sci-05-1, kinds: [s, gs], text: "Carry out experiments to compare the properties of sand, clay and loam."}
+      - {code: p5-sci-05-c, subtopic: p5-sci-05-3, kinds: [u], text: "Explain the types, causes and agents of soil erosion and the effects of harmful materials on soil."}
+      - {code: p5-sci-05-d, subtopic: p5-sci-05-3, kinds: [s], text: "Demonstrate methods of conserving soil and improving its fertility."}
+      - {code: p5-sci-05-e, subtopic: p5-sci-05-2, kinds: [v], text: "Appreciate soil as a resource to protect."}
+    activities:
+      - Collect soil samples and separate their components in a jar of water.
+      - Test how well sand, clay and loam drain water.
+      - Walk around the school to find signs of erosion and litter in soil.
+      - Make a model of terraces or mulching.
+    assessment:
+      - Observe learners carrying out the experiments.
+      - Talk with learners about why loam suits crops.
+      - Look at learners' results and erosion notes.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: The washed-away school garden
+      situation: Every rainy season the school garden on a slope loses its topsoil, and the crops grow poorly. Plastic bags are buried in parts of it.
+      support: Samples of the garden soil and soil from a nearby forest are provided.
+      tasks:
+        - Compare the two soils by their components and how they drain water.
+        - Explain why the garden is losing soil and what the plastic does to it.
+        - Recommend and show on a drawing how to conserve the soil and make it fertile.
+      output: Experiment results, an explanation and a recommended plan.
+      materials: Jars, water, soil samples, funnels and paper.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [p5-sci-05-a, p5-sci-05-b, p5-sci-05-c, p5-sci-05-d]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Investigates soil and plans its conservation.
+      teacher_notes: Learners carry out the plan in the garden if possible.
+      criteria:
+        - name: Describes the soils
+          outcome: p5-sci-05-a
+          evidence: The results
+          further_practice: Components are not named.
+          developing: Some components are named.
+          demonstrating: Components and soil types are named correctly.
+        - name: Experiments
+          outcome: p5-sci-05-b
+          evidence: The experiment
+          further_practice: The test is not fair.
+          developing: The test is fair; results are incomplete.
+          demonstrating: The test is fair and results are clear.
+        - name: Explains erosion
+          outcome: p5-sci-05-c
+          evidence: The explanation
+          further_practice: Causes are wrong.
+          developing: Names one cause.
+          demonstrating: Explains erosion and the harm from plastic.
+        - name: Plans conservation
+          outcome: p5-sci-05-d
+          evidence: The plan
+          further_practice: Methods do not suit a slope.
+          developing: One suitable method.
+          demonstrating: Several suitable methods with fertility measures.
+
+  - code: p5-sci-06
+    name: Heat Energy
+    term: 2
+    periods: 17
+    pages: 41–43
+    competency: The learner describes matter and energy, investigates the effects of heat on matter and how heat is transferred and measured.
+    subtopics:
+      - {code: p5-sci-06-1, name: "Matter, its states and solutions"}
+      - {code: p5-sci-06-2, name: "Energy and its forms"}
+      - {code: p5-sci-06-3, name: "Heat, its effects, transfer and measurement"}
+    outcomes:
+      - {code: p5-sci-06-a, subtopic: p5-sci-06-1, kinds: [k, u], text: "Show that matter has mass, occupies space and exists as solids, liquids and gases."}
+      - {code: p5-sci-06-b, subtopic: p5-sci-06-1, kinds: [s], text: "Make and separate mixtures and solutions."}
+      - {code: p5-sci-06-c, subtopic: p5-sci-06-2, kinds: [k], text: "Name types and forms of energy and the sources and uses of heat."}
+      - {code: p5-sci-06-d, subtopic: p5-sci-06-3, kinds: [s, gs], text: "Investigate the effects of heat on matter and the ways heat is transferred."}
+      - {code: p5-sci-06-e, subtopic: p5-sci-06-3, kinds: [k, s], text: "Draw, label and read a thermometer."}
+    activities:
+      - Show that air occupies space and has mass with simple experiments.
+      - Dissolve sugar and salt and separate sand from water.
+      - Heat water, a metal rod and a balloon and observe the changes.
+      - Read clinical and laboratory thermometers.
+    assessment:
+      - Observe learners carrying out experiments safely.
+      - Talk with learners about why a metal spoon in tea gets hot.
+      - Look at learners' records and drawings.
+    skills: [critical-thinking, cooperation]
+    values: [honesty]
+    issues: [life-skills, environment]
+    integration:
+      title: Keeping tea hot at the school canteen
+      situation: The canteen's tea goes cold quickly and the metal cups burn learners' hands. The cook asks your class for advice.
+      support: Metal, plastic and clay cups and a flask are available.
+      tasks:
+        - Explain whether tea, steam and sugar are solids, liquids or gases and what happens when sugar dissolves.
+        - Test which cup keeps water hot longest, using a thermometer.
+        - Explain how heat is lost from the tea and why metal cups burn hands.
+        - Recommend the best cup and how to keep the tea hot.
+      output: Explanations, a results table and a recommendation.
+      materials: Cups, hot water, a thermometer and a clock.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [p5-sci-06-a, p5-sci-06-b, p5-sci-06-d, p5-sci-06-e]
+      skills: [critical-thinking, cooperation]
+      issues: [life-skills]
+      objective: Uses heat investigations to solve a canteen problem.
+      teacher_notes: The teacher pours the hot water; learners keep their hands away.
+      criteria:
+        - name: Describes matter
+          outcome: p5-sci-06-a
+          evidence: The explanation
+          further_practice: States are wrong.
+          developing: Most are right.
+          demonstrating: All are right.
+        - name: Explains dissolving
+          outcome: p5-sci-06-b
+          evidence: The explanation
+          further_practice: Confuses dissolving and melting.
+          developing: Partly right.
+          demonstrating: Names solute, solvent and solution correctly.
+        - name: Investigates heat loss
+          outcome: p5-sci-06-d
+          evidence: The test and explanation
+          further_practice: The test is not fair.
+          developing: The test is fair; the explanation is weak.
+          demonstrating: The test is fair and conduction and convection are explained.
+        - name: Reads the thermometer
+          outcome: p5-sci-06-e
+          evidence: The results table
+          further_practice: Readings are wrong.
+          developing: Most are right.
+          demonstrating: All are right with units.
+
+  - code: p5-sci-07
+    name: "Crop Growing: Tuber Crops"
+    term: 2
+    periods: 13
+    pages: 43–45
+    competency: The learner grows and cares for tuber crops, controls their pests and diseases and harvests, processes and stores them well.
+    subtopics:
+      - {code: p5-sci-07-1, name: "Common tuber crops"}
+      - {code: p5-sci-07-2, name: "Growing and caring for tuber crops"}
+      - {code: p5-sci-07-3, name: "Pests, diseases, harvesting and storage"}
+    outcomes:
+      - {code: p5-sci-07-a, subtopic: p5-sci-07-1, kinds: [k], text: "Name root and stem tuber crops."}
+      - {code: p5-sci-07-b, subtopic: p5-sci-07-2, kinds: [s], text: "Plant and care for a tuber crop."}
+      - {code: p5-sci-07-c, subtopic: p5-sci-07-3, kinds: [u], text: "Identify pests and diseases of tuber crops from their effects and describe ways to control them."}
+      - {code: p5-sci-07-d, subtopic: p5-sci-07-3, kinds: [u, s, gs], text: "Describe good ways to harvest, process and store tubers."}
+    activities:
+      - Collect and sort tubers into root and stem tubers.
+      - Plant sweet potato vines or cassava cuttings in the school garden.
+      - Examine damaged leaves and tubers and name the likely pest or disease.
+      - Visit a farmer to learn how tubers are stored.
+    assessment:
+      - Observe learners planting and caring for the crop.
+      - Talk with learners about the signs of cassava mosaic.
+      - Look at learners' garden records.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work]
+    issues: [socio-economic, environment]
+    integration:
+      title: Saving the cassava harvest
+      situation: A farmer's cassava leaves are yellow and curled, and many tubers rotted in storage last season. The farmer asks your class for advice.
+      support: Pictures of the damaged leaves and tubers are provided.
+      tasks:
+        - Say whether cassava is a root or a stem tuber and name two others of each kind.
+        - Explain how to plant and care for the next cassava crop.
+        - Name the likely disease and pest and how to control them.
+        - Advise how to harvest, process and store the tubers to stop rotting.
+      output: A written advice sheet for the farmer.
+      materials: Pictures, exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-07-a, p5-sci-07-b, p5-sci-07-c, p5-sci-07-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Advises a farmer on growing and storing tuber crops.
+      teacher_notes: A local agricultural extension worker can be invited.
+      criteria:
+        - name: Classifies tubers
+          outcome: p5-sci-07-a
+          evidence: The advice sheet
+          further_practice: Wrong kind.
+          developing: Right kind; examples incomplete.
+          demonstrating: Right kind with two examples of each.
+        - name: Plans growing and care
+          outcome: p5-sci-07-b
+          evidence: The advice sheet
+          further_practice: Steps are missing.
+          developing: Some steps are given.
+          demonstrating: Clear steps from planting to weeding.
+        - name: Controls pests and diseases
+          outcome: p5-sci-07-c
+          evidence: The advice sheet
+          further_practice: The cause is wrong.
+          developing: The cause is right without control.
+          demonstrating: The cause and controls are right.
+        - name: Advises on storage
+          outcome: p5-sci-07-d
+          evidence: The advice sheet
+          further_practice: No storage advice.
+          developing: One method.
+          demonstrating: Sound harvesting, processing and storage advice.
+
+  - code: p5-sci-08
+    name: Bacteria and Fungi
+    term: 2
+    periods: 12
+    pages: 46–48
+    competency: The learner describes bacteria and fungi as harmful and useful organisms and prevents and controls the diseases they cause.
+    subtopics:
+      - {code: p5-sci-08-1, name: "Bacteria"}
+      - {code: p5-sci-08-2, name: "Fungi"}
+      - {code: p5-sci-08-3, name: "Preventing and controlling diseases"}
+    outcomes:
+      - {code: p5-sci-08-a, subtopic: p5-sci-08-1, kinds: [k, u], text: "Describe where bacteria are found and breed and give harmful and useful examples."}
+      - {code: p5-sci-08-b, subtopic: p5-sci-08-2, kinds: [k, u], text: "Describe fungi, their uses and their dangers."}
+      - {code: p5-sci-08-c, subtopic: p5-sci-08-3, kinds: [u, s, gs], text: "Explain how to prevent, control and treat diseases caused by bacteria and fungi."}
+    activities:
+      - Leave bread and food in different places and observe mould growing.
+      - Look at mushrooms and discuss which are safe.
+      - Act a dialogue on useful and harmful bacteria and fungi.
+    assessment:
+      - Observe learners recording mould growth.
+      - Talk with learners about where germs breed at home.
+      - Look at learners' comparisons of bacteria and fungi.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: The mouldy bread investigation
+      situation: A family's bread goes mouldy quickly, a child has ringworm and the father wants to pick wild mushrooms. They ask your class for advice.
+      support: Your class has grown mould on bread in different conditions.
+      tasks:
+        - Report where mould grew fastest and explain why.
+        - Explain which bacteria and fungi are useful and which are harmful, with examples.
+        - Advise the family on storing food, treating ringworm and choosing mushrooms safely.
+      output: A results report and written advice to the family.
+      materials: Bread, sealed bags and the class results.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [p5-sci-08-a, p5-sci-08-b, p5-sci-08-c]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Uses knowledge of bacteria and fungi to advise a family.
+      teacher_notes: Keep mould samples sealed; learners do not open or smell them.
+      criteria:
+        - name: Describes bacteria
+          outcome: p5-sci-08-a
+          evidence: The report and advice
+          further_practice: No examples.
+          developing: Examples of one kind only.
+          demonstrating: Harmful and useful examples are correct.
+        - name: Describes fungi
+          outcome: p5-sci-08-b
+          evidence: The report
+          further_practice: Wrong explanation of mould growth.
+          developing: Partly right.
+          demonstrating: Explains growth and gives uses and dangers.
+        - name: Advises prevention
+          outcome: p5-sci-08-c
+          evidence: The advice
+          further_practice: Advice is unsafe.
+          developing: Advice covers one problem.
+          demonstrating: Safe advice for all three problems.
+
+  - code: p5-sci-09
+    name: Types of Change
+    term: 3
+    periods: 15
+    pages: 48–50
+    competency: The learner classifies changes in the environment as biological, chemical or physical and manages their effects.
+    subtopics:
+      - {code: p5-sci-09-1, name: "Biological changes"}
+      - {code: p5-sci-09-2, name: "Chemical changes"}
+      - {code: p5-sci-09-3, name: "Physical changes and their consequences"}
+    outcomes:
+      - {code: p5-sci-09-a, subtopic: p5-sci-09-1, kinds: [k, u], text: "Describe biological changes such as growth and body changes and how to manage them."}
+      - {code: p5-sci-09-b, subtopic: p5-sci-09-2, kinds: [u, s], text: "Classify changes as biological, chemical or physical from their characteristics."}
+      - {code: p5-sci-09-c, subtopic: p5-sci-09-3, kinds: [u, gs], text: "Explain the effects of changes such as rusting, landslides and weather on people, animals and plants."}
+    activities:
+      - Sort picture cards of changes into three groups.
+      - Observe rusting nails and rotting fruit over a week.
+      - Heat ice and water to watch changes of state.
+      - Discuss body changes and caring for the body.
+    assessment:
+      - Observe learners sorting and observing changes.
+      - Talk with learners about which changes can be reversed.
+      - Look at learners' observation records.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: Changes around the school
+      situation: The school's iron gate is rusting, fruit in the store is rotting, and a landslide blocked a nearby road after heavy rain.
+      support: Pictures of the three changes are provided.
+      tasks:
+        - Classify each change and give the characteristic that shows it.
+        - Explain the effect of each change on people.
+        - Suggest how to manage each change.
+      output: A table classifying the changes and a short report.
+      materials: Pictures and exercise book.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-09-b, p5-sci-09-c]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Classifies and manages changes in the environment.
+      teacher_notes: Body changes are taught with care and assessed in class discussion, not in this activity.
+      criteria:
+        - name: Classifies changes
+          outcome: p5-sci-09-b
+          evidence: The table
+          further_practice: Most are wrong.
+          developing: Some are right.
+          demonstrating: All are right with a characteristic.
+        - name: Explains effects and management
+          outcome: p5-sci-09-c
+          evidence: The report
+          further_practice: Effects are wrong.
+          developing: Effects without management.
+          demonstrating: Effects and sensible management for each.
+
+  - code: p5-sci-10
+    name: Keeping Goats, Sheep and Pigs
+    term: 3
+    periods: 17
+    pages: 50–53
+    competency: The learner uses scientific knowledge to keep goats, sheep and pigs healthy and productive.
+    subtopics:
+      - {code: p5-sci-10-1, name: "Goats and sheep: parts, breeds and products"}
+      - {code: p5-sci-10-2, name: "Pigs: parts, breeds and management"}
+      - {code: p5-sci-10-3, name: "Housing, parasites and diseases"}
+    outcomes:
+      - {code: p5-sci-10-a, subtopic: p5-sci-10-1, kinds: [k], text: "Label the external parts and name breeds of goats, sheep and pigs."}
+      - {code: p5-sci-10-b, subtopic: p5-sci-10-1, kinds: [k, u], text: "Describe the products and uses of goats, sheep and pigs."}
+      - {code: p5-sci-10-c, subtopic: p5-sci-10-3, kinds: [u, s, gs], text: "Explain proper housing and management and the signs, prevention and control of their parasites and diseases."}
+    activities:
+      - Visit a farm and observe goats, sheep or pigs.
+      - Draw and label the animals.
+      - Discuss housing and the signs of sick animals.
+    assessment:
+      - Observe learners during the visit.
+      - Talk with learners about how a farmer knows an animal is sick.
+      - Look at learners' labelled drawings and notes.
+    skills: [critical-thinking, communication]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic]
+    integration:
+      title: Advice for a new pig farmer
+      situation: A parent has bought two piglets and three goats but has no shelter for them, and one goat is coughing and losing weight.
+      support: The parent has a small piece of land behind the house.
+      tasks:
+        - Label a drawing of a pig and a goat and name a good breed of each.
+        - Explain what the animals can produce for the family.
+        - Advise on housing, feeding and what to do about the sick goat.
+      output: Labelled drawings and a written advice sheet.
+      materials: Exercise book and pictures of animal houses.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-10-a, p5-sci-10-b, p5-sci-10-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Advises on keeping goats and pigs well.
+      teacher_notes: A veterinary worker can check learners' advice.
+      criteria:
+        - name: Labels and names breeds
+          outcome: p5-sci-10-a
+          evidence: The drawings
+          further_practice: Few parts right.
+          developing: Most parts right; breeds missing.
+          demonstrating: Parts and breeds are right.
+        - name: Describes products
+          outcome: p5-sci-10-b
+          evidence: The advice sheet
+          further_practice: Products are wrong.
+          developing: Some products.
+          demonstrating: Products of both animals are right.
+        - name: Advises on care
+          outcome: p5-sci-10-c
+          evidence: The advice sheet
+          further_practice: Advice is unsafe.
+          developing: Covers housing or the sick goat only.
+          demonstrating: Covers housing, feeding and the sick goat soundly.
+
+  - code: p5-sci-11
+    name: Food and Nutrition
+    term: 3
+    periods: 14
+    pages: 52–55
+    competency: The learner explains infant feeding, plans food for vulnerable people and examines food customs in the community.
+    subtopics:
+      - {code: p5-sci-11-1, name: "Breast feeding and bottle feeding"}
+      - {code: p5-sci-11-2, name: "Food for vulnerable groups"}
+      - {code: p5-sci-11-3, name: "Food taboos and food patterns"}
+    outcomes:
+      - {code: p5-sci-11-a, subtopic: p5-sci-11-1, kinds: [k, u], text: "Explain the advantages and disadvantages of breast feeding and bottle feeding."}
+      - {code: p5-sci-11-b, subtopic: p5-sci-11-2, kinds: [u, s], text: "Plan suitable meals for vulnerable groups."}
+      - {code: p5-sci-11-c, subtopic: p5-sci-11-3, kinds: [u, gs], text: "Explain how food taboos affect nutrition and name the staple foods of different communities."}
+    activities:
+      - Discuss with a health worker how babies are fed.
+      - Plan a day's meals for a pregnant mother or an elderly person.
+      - List food taboos in the community and discuss their effects.
+    assessment:
+      - Observe learners in discussions.
+      - Talk with learners about why some groups need special foods.
+      - Look at learners' meal plans.
+    skills: [critical-thinking, communication]
+    values: [respect, social-responsibility]
+    issues: [health, socio-economic]
+    integration:
+      title: Feeding a family in need
+      situation: A neighbour's household has a newborn baby, a recovering grandfather and a pregnant aunt. A custom in the family says women should not eat eggs.
+      support: The family grows beans, maize, bananas and greens and keeps chickens.
+      tasks:
+        - Advise the mother on breast feeding the baby.
+        - Plan a day's balanced meals for the grandfather and the aunt from the family's food.
+        - Explain how the egg taboo affects the aunt's nutrition and how to discuss it respectfully.
+      output: Written advice and meal plans.
+      materials: Exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-11-a, p5-sci-11-b, p5-sci-11-c]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Plans nutrition for vulnerable family members.
+      teacher_notes: Treat food customs with respect in discussion.
+      criteria:
+        - name: Advises on infant feeding
+          outcome: p5-sci-11-a
+          evidence: The advice
+          further_practice: Advice is wrong.
+          developing: One advantage given.
+          demonstrating: Clear advantages for mother and baby.
+        - name: Plans meals
+          outcome: p5-sci-11-b
+          evidence: The meal plans
+          further_practice: Meals are not balanced.
+          developing: Mostly balanced.
+          demonstrating: Balanced and suited to each person.
+        - name: Explains the taboo
+          outcome: p5-sci-11-c
+          evidence: The explanation
+          further_practice: No link to nutrition.
+          developing: Links to nutrition without respect for the custom.
+          demonstrating: Explains the effect and a respectful way to discuss it.
+
+  - code: p5-sci-12
+    name: Primary Health Care
+    term: 3
+    periods: 14
+    pages: 55–57
+    competency: The learner applies the elements of Primary Health Care to promote hygiene and care for people with special needs.
+    subtopics:
+      - {code: p5-sci-12-1, name: "Elements and principles of PHC"}
+      - {code: p5-sci-12-2, name: "Community hygiene and health promotion"}
+      - {code: p5-sci-12-3, name: "People with special needs"}
+    outcomes:
+      - {code: p5-sci-12-a, subtopic: p5-sci-12-1, kinds: [k, u], text: "Explain what Primary Health Care is and its elements and principles."}
+      - {code: p5-sci-12-b, subtopic: p5-sci-12-2, kinds: [s, gs], text: "Carry out PHC activities such as rubbish disposal and protecting water sources."}
+      - {code: p5-sci-12-c, subtopic: p5-sci-12-3, kinds: [u], text: "Describe how individuals, families and the community care for people with special needs."}
+      - {code: p5-sci-12-d, subtopic: p5-sci-12-3, kinds: [v], text: "Show care and respect for people with special needs."}
+    activities:
+      - Clean the school compound and sort rubbish.
+      - Visit a protected spring or well.
+      - Discuss how families care for the sick, the elderly and the disabled.
+    assessment:
+      - Observe learners during PHC activities.
+      - Talk with learners about who is responsible for community health.
+      - Look at learners' plans and notes.
+    skills: [cooperation, critical-thinking]
+    values: [social-responsibility, respect]
+    issues: [health, mixed-abilities]
+    integration:
+      title: A healthier village
+      situation: The village spring is dirty, rubbish is dumped near homes and an elderly blind neighbour lives alone.
+      support: The local council will support one community day.
+      tasks:
+        - Explain to the council what Primary Health Care is and which elements apply here.
+        - Plan the community day to clean the spring and dispose of rubbish safely.
+        - Suggest how families can care for the elderly neighbour.
+      output: A short explanation, a plan for the day and suggestions.
+      materials: Exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sci-12-a, p5-sci-12-b, p5-sci-12-c]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: Applies Primary Health Care to improve a village.
+      teacher_notes: Carry out a school version of the plan if the village day is not possible.
+      criteria:
+        - name: Explains PHC
+          outcome: p5-sci-12-a
+          evidence: The explanation
+          further_practice: The explanation is wrong.
+          developing: Names PHC without its elements.
+          demonstrating: Explains PHC and the elements that apply.
+        - name: Plans the day
+          outcome: p5-sci-12-b
+          evidence: The plan
+          further_practice: The plan is unsafe or unclear.
+          developing: The plan covers one task.
+          demonstrating: The plan covers both tasks safely.
+        - name: Plans care
+          outcome: p5-sci-12-c
+          evidence: The suggestions
+          further_practice: No practical care.
+          developing: One suggestion.
+          demonstrating: Practical suggestions for family and community.
+
+projects:
+  - code: p5-sci-project-1
+    title: A school poultry or tuber project
+    type: entrepreneurship
+    problem: The school wants to produce some of its own food and earn a little income. Run a small poultry or tuber crop project for a term.
+    background: A small farm project needs good planning, daily care, records and a plan for harvest and sale.
+    delivers: A project plan, care records, a record of problems and how they were solved, and a report on the harvest or eggs.
+    materials: Seedlings or vines, garden tools, or a few chickens with feed and a shelter.
+    weeks: 8
+    objectives:
+      - Choose the project and plan it.
+      - Care for the crop or birds and keep records.
+      - Identify and control any pests or diseases.
+      - Report the harvest and what it earned or fed.
+    safety: Wash hands after handling birds, soil or manure; use tools with supervision.
+    reflection: What did running the project teach you about caring for living things?
+    topics: [p5-sci-01, p5-sci-07]
+    outcomes: [p5-sci-01-c, p5-sci-07-b, p5-sci-07-c, p5-sci-07-d]
+    skills: [cooperation, critical-thinking, mathematics-ict]
+    issues: [socio-economic, environment]
+    objective: Plans and runs a small food project with scientific care.
+    teacher_notes: Groups may run either project; each learner keeps their own record. Assess the criteria for the project the group chose.
+    milestones:
+      - {title: "Plan", description: "Choose the project and write the plan.", evidence: design_description}
+      - {title: "Care", description: "Care for the crop or birds and record what you do.", evidence: observation_records}
+      - {title: "Solve problems", description: "Record pests or diseases and how you controlled them.", evidence: progress_report}
+      - {title: "Report", description: "Report the harvest and what it earned or fed.", evidence: presentation_notes}
+    criteria:
+      - name: Manages the birds
+        outcome: p5-sci-01-c
+        evidence: The care records
+        further_practice: Care is irregular.
+        developing: Care is regular with gaps.
+        demonstrating: Feeding, housing and disease control are regular and recorded.
+      - name: Grows the crop
+        outcome: p5-sci-07-b
+        evidence: The care records
+        further_practice: The crop is neglected.
+        developing: The crop is cared for with gaps.
+        demonstrating: The crop is planted and cared for well.
+      - name: Controls pests and diseases
+        outcome: p5-sci-07-c
+        evidence: The problem record
+        further_practice: Problems are not identified.
+        developing: Identified without control.
+        demonstrating: Identified and controlled.
+      - name: Harvests and stores
+        outcome: p5-sci-07-d
+        evidence: The report
+        further_practice: No harvest plan.
+        developing: Harvested with poor storage.
+        demonstrating: Harvested and stored well.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about caring for living things.
+
+  - code: p5-sci-project-2
+    title: Keeping our water and food safe
+    type: scientific_investigation
+    problem: Learners fall sick from germs in water and food. Investigate where germs grow at school and at home and how to stop them.
+    background: Bacteria and fungi grow where it is warm, damp and dirty; simple hygiene stops most diseases they cause.
+    delivers: Investigation records, a results table, a hygiene plan for the school and a presentation.
+    materials: Bread, sealed bags, magnifying glass and exercise book.
+    weeks: 4
+    objectives:
+      - Predict where mould and germs will grow fastest.
+      - Set up a fair test with bread in different places.
+      - Record and explain the results.
+      - Write and present a hygiene plan.
+    safety: Keep samples sealed; never open or smell them; wash hands after handling.
+    reflection: How will your results change what you do at home?
+    topics: [p5-sci-08, p5-sci-12]
+    outcomes: [p5-sci-08-b, p5-sci-08-c, p5-sci-12-b]
+    skills: [critical-thinking, communication, cooperation]
+    issues: [health]
+    objective: Investigates germ growth and plans hygiene for the school.
+    teacher_notes: The teacher disposes of the samples at the end.
+    milestones:
+      - {title: "Predict", description: "Write where you think mould will grow fastest and why.", evidence: research_notes}
+      - {title: "Test", description: "Set up the fair test and record what you see each day.", evidence: observation_records}
+      - {title: "Explain", description: "Put the results in a table and explain them.", evidence: data_calculations}
+      - {title: "Present", description: "Present your hygiene plan.", evidence: presentation_notes}
+    criteria:
+      - name: Explains fungal growth
+        outcome: p5-sci-08-b
+        evidence: The results and explanation
+        further_practice: The explanation is wrong.
+        developing: Partly right.
+        demonstrating: Results are explained by warmth, damp and dirt.
+      - name: Plans prevention
+        outcome: p5-sci-08-c
+        evidence: The hygiene plan
+        further_practice: The plan is unsafe.
+        developing: The plan has one measure.
+        demonstrating: The plan has practical, linked measures.
+      - name: Promotes hygiene
+        outcome: p5-sci-12-b
+        evidence: The presentation
+        further_practice: The message is unclear.
+        developing: The message is clear without actions.
+        demonstrating: The message is clear with actions the school can take.
+      - name: Reflects on the investigation
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Names a change at home.
+        demonstrating: Names a change and explains it with the results.

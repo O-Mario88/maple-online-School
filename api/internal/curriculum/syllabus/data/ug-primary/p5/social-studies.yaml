@@ -1,0 +1,841 @@
+# P5 Social Studies: Maple's competency-based adaptation of the NCDC Primary Five Social Studies syllabus (Primary 5
+# Curriculum, Set One, 2010, pp. 180–216), "Living Together in Uganda". Every topic of the book is kept in its term.
+# The book prints no periods, so Maple gives each term the periods the P6 book allocates to the subject (50, 55 and 55)
+# and spreads them across the term's topics by their content (PR7); a school's scheme of work may change them. Facts
+# that change, such as the number of districts and the population, are taught from current official figures. The
+# wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P5
+subject: Social Studies
+source: ncdc-p5-set-one-2010
+
+topics:
+  - code: p5-sst-01
+    name: Location of Uganda on the Map of East Africa
+    term: 1
+    periods: 8
+    pages: 182–184
+    competency: The learner uses map skills, compass directions and lines of latitude and longitude to locate Uganda, its districts and its neighbours.
+    subtopics:
+      - {code: p5-sst-01-1, name: "Districts and neighbours of Uganda"}
+      - {code: p5-sst-01-2, name: "Map elements, compass and grid lines"}
+    outcomes:
+      - {code: p5-sst-01-a, subtopic: p5-sst-01-1, kinds: [k], text: "Name Uganda's neighbouring countries and locate some of its districts."}
+      - {code: p5-sst-01-b, subtopic: p5-sst-01-2, kinds: [k, u], text: "Explain the elements of a map and why each is important."}
+      - {code: p5-sst-01-c, subtopic: p5-sst-01-2, kinds: [s, gs], text: "Use cardinal and semi-cardinal points and lines of latitude and longitude to locate places."}
+    activities:
+      - Trace the map of East Africa and mark Uganda and its neighbours.
+      - Use a compass in the school compound to find directions.
+      - Locate places on an atlas using latitude and longitude.
+    assessment:
+      - Observe learners using the compass and atlas.
+      - Talk with learners about what each map element tells a reader.
+      - Look at learners' maps.
+    skills: [critical-thinking, communication]
+    values: [patriotism, national-unity]
+    issues: [citizenship]
+    integration:
+      title: A map for a visiting pen pal
+      situation: A pen pal from Kenya is visiting your school and wants a map showing where Uganda is and where your district lies.
+      support: An atlas and a compass are available.
+      tasks:
+        - Draw a map of East Africa with a title, key, compass and scale, showing Uganda's neighbours.
+        - Mark your district and two others.
+        - Write directions from your district to Kenya using compass points.
+      output: A labelled map and written directions.
+      materials: Atlas, paper, pencils and colours.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p5-sst-01-a, p5-sst-01-b, p5-sst-01-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Uses map skills to show where Uganda and the district are.
+      teacher_notes: Use the current official list of districts.
+      criteria:
+        - name: Names neighbours and districts
+          outcome: p5-sst-01-a
+          evidence: The map
+          further_practice: Most are wrong.
+          developing: Some are right.
+          demonstrating: All are right and well placed.
+        - name: Uses map elements
+          outcome: p5-sst-01-b
+          evidence: The map
+          further_practice: Elements are missing.
+          developing: Some elements are present.
+          demonstrating: Title, key, compass and scale are present and correct.
+        - name: Gives directions
+          outcome: p5-sst-01-c
+          evidence: The directions
+          further_practice: Directions are wrong.
+          developing: Mostly right.
+          demonstrating: Directions are right with semi-cardinal points.
+
+  - code: p5-sst-02
+    name: Physical Features of Uganda
+    term: 1
+    periods: 12
+    pages: 184–187
+    competency: The learner locates Uganda's main physical features, explains how they were formed and how they affect people, and cares for them.
+    subtopics:
+      - {code: p5-sst-02-1, name: "Main physical features and their location"}
+      - {code: p5-sst-02-2, name: "Formation of physical features"}
+      - {code: p5-sst-02-3, name: "Importance and care of physical features"}
+    outcomes:
+      - {code: p5-sst-02-a, subtopic: p5-sst-02-1, kinds: [k, s], text: "Name and locate Uganda's main mountains, lakes, rivers, plains and the rift valley on a map."}
+      - {code: p5-sst-02-b, subtopic: p5-sst-02-2, kinds: [u], text: "Explain how the main types of physical feature were formed."}
+      - {code: p5-sst-02-c, subtopic: p5-sst-02-3, kinds: [u, gs], text: "Explain how physical features help and challenge people and how to care for them."}
+    activities:
+      - Draw the map of Uganda showing the main physical features.
+      - Visit a hill, river or swamp nearby and record what people do there.
+      - Make a model of a rift valley or volcano.
+    assessment:
+      - Observe learners during the visit.
+      - Talk with learners about how features were formed.
+      - Look at learners' maps and models.
+    skills: [critical-thinking, creativity]
+    values: [patriotism, social-responsibility]
+    issues: [environment]
+    integration:
+      title: Promoting a local physical feature
+      situation: The district tourism office wants learners to make a poster about a physical feature near your school to attract visitors.
+      support: Choose a feature you can visit or know well.
+      tasks:
+        - Locate the feature and two others on a map of Uganda.
+        - Explain how the feature was formed.
+        - Explain what people use it for, the problems it causes and how to protect it.
+      output: A poster with a map and short explanations.
+      materials: Manila paper, markers and an atlas.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sst-02-a, p5-sst-02-b, p5-sst-02-c]
+      skills: [creativity, communication]
+      issues: [environment]
+      objective: Explains and promotes a physical feature.
+      teacher_notes: Display posters for parents.
+      criteria:
+        - name: Locates features
+          outcome: p5-sst-02-a
+          evidence: The map
+          further_practice: Locations are wrong.
+          developing: Some are right.
+          demonstrating: All three are right.
+        - name: Explains formation
+          outcome: p5-sst-02-b
+          evidence: The poster
+          further_practice: The explanation is wrong.
+          developing: Partly right.
+          demonstrating: Clear and correct.
+        - name: Explains use and care
+          outcome: p5-sst-02-c
+          evidence: The poster
+          further_practice: Uses only.
+          developing: Uses and problems.
+          demonstrating: Uses, problems and practical care.
+
+  - code: p5-sst-03
+    name: Climate of Uganda
+    term: 1
+    periods: 10
+    pages: 188–190
+    competency: The learner describes Uganda's climatic regions, explains what influences climate and how it affects people, and suggests ways to maintain it.
+    subtopics:
+      - {code: p5-sst-03-1, name: "Climatic regions"}
+      - {code: p5-sst-03-2, name: "Factors influencing climate and its effects"}
+    outcomes:
+      - {code: p5-sst-03-a, subtopic: p5-sst-03-1, kinds: [k, s], text: "Describe and locate Uganda's main climatic regions on a map."}
+      - {code: p5-sst-03-b, subtopic: p5-sst-03-2, kinds: [u], text: "Explain how highlands, water bodies and plains influence rainfall and climate."}
+      - {code: p5-sst-03-c, subtopic: p5-sst-03-2, kinds: [u, gs], text: "Explain how climate affects human activities and suggest ways to reduce climate problems."}
+    activities:
+      - Record daily weather for two weeks.
+      - Trace the map of Uganda showing climatic regions.
+      - Discuss droughts and floods and what people can do.
+    assessment:
+      - Observe learners recording weather.
+      - Talk with learners about why mountains get more rain.
+      - Look at learners' maps and weather charts.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: Planning for the dry season
+      situation: Farmers in a dry part of the district lose crops every long dry season, while farmers near the lake rarely do.
+      support: A climate map of Uganda and the class weather record are provided.
+      tasks:
+        - Locate the dry and wet regions on the map.
+        - Explain why the area near the lake gets more rain.
+        - Suggest three ways farmers in the dry area can cope and protect the climate.
+      output: A labelled map and a short report.
+      materials: Atlas, the weather record and exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sst-03-a, p5-sst-03-b, p5-sst-03-c]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Uses knowledge of climate to advise farmers.
+      teacher_notes: Link to tree planting at school.
+      criteria:
+        - name: Locates regions
+          outcome: p5-sst-03-a
+          evidence: The map
+          further_practice: Regions are wrong.
+          developing: Some are right.
+          demonstrating: All are right.
+        - name: Explains rainfall
+          outcome: p5-sst-03-b
+          evidence: The report
+          further_practice: No explanation.
+          developing: Partly right.
+          demonstrating: Explains the lake's effect correctly.
+        - name: Suggests solutions
+          outcome: p5-sst-03-c
+          evidence: The report
+          further_practice: Suggestions are not practical.
+          developing: One practical suggestion.
+          demonstrating: Three practical suggestions.
+
+  - code: p5-sst-04
+    name: Vegetation of Uganda
+    term: 1
+    periods: 10
+    pages: 190–192
+    competency: The learner describes Uganda's natural and planted vegetation, explains its distribution and uses and conserves it.
+    subtopics:
+      - {code: p5-sst-04-1, name: "Types and distribution of vegetation"}
+      - {code: p5-sst-04-2, name: "Uses and conservation of vegetation"}
+    outcomes:
+      - {code: p5-sst-04-a, subtopic: p5-sst-04-1, kinds: [k], text: "Name types of natural and planted vegetation and locate them on a map."}
+      - {code: p5-sst-04-b, subtopic: p5-sst-04-1, kinds: [u], text: "Explain the factors that influence the distribution of vegetation and population."}
+      - {code: p5-sst-04-c, subtopic: p5-sst-04-2, kinds: [u, s, gs], text: "Explain the uses of vegetation and carry out ways of conserving it."}
+    activities:
+      - Study the vegetation map in the atlas.
+      - Walk around the school and record vegetation types.
+      - Plant and care for trees.
+    assessment:
+      - Observe learners during the walk and planting.
+      - Talk with learners about why people settle near certain vegetation.
+      - Look at learners' records.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: The disappearing forest
+      situation: A forest near the school is being cut for charcoal and farmland. The local council asks learners for ideas.
+      support: The forest is a source of rain, firewood and herbs.
+      tasks:
+        - Name the type of vegetation and two others found in Uganda, and locate them.
+        - Explain why people are settling near the forest.
+        - Explain the forest's uses and suggest how to conserve it while meeting people's needs.
+      output: A short report to the council.
+      materials: Atlas and exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sst-04-a, p5-sst-04-b, p5-sst-04-c]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Advises on conserving vegetation.
+      teacher_notes: Plant trees as a follow-up.
+      criteria:
+        - name: Names and locates vegetation
+          outcome: p5-sst-04-a
+          evidence: The report
+          further_practice: Types are wrong.
+          developing: Some are right.
+          demonstrating: All are right and located.
+        - name: Explains settlement
+          outcome: p5-sst-04-b
+          evidence: The report
+          further_practice: No reason given.
+          developing: One reason.
+          demonstrating: Clear reasons.
+        - name: Plans conservation
+          outcome: p5-sst-04-c
+          evidence: The report
+          further_practice: Suggestions ignore people's needs.
+          developing: One balanced suggestion.
+          demonstrating: Several suggestions that balance needs and conservation.
+
+  - code: p5-sst-05
+    name: Natural Resources of Uganda
+    term: 1
+    periods: 10
+    pages: 192–195
+    competency: The learner locates Uganda's natural resources, explains how people use them to earn a living and opposes practices that destroy them.
+    subtopics:
+      - {code: p5-sst-05-1, name: "Types and location of natural resources"}
+      - {code: p5-sst-05-2, name: "Use, problems and conservation"}
+    outcomes:
+      - {code: p5-sst-05-a, subtopic: p5-sst-05-1, kinds: [k, s], text: "Name and locate Uganda's main natural resources on a map."}
+      - {code: p5-sst-05-b, subtopic: p5-sst-05-2, kinds: [u], text: "Explain how natural resources help people and the country earn a living."}
+      - {code: p5-sst-05-c, subtopic: p5-sst-05-2, kinds: [u, gs], text: "Explain bad practices that destroy natural resources and ways to stop them."}
+    activities:
+      - Trace the map of Uganda showing main resources.
+      - Interview a farmer, fisherman or miner about their work.
+      - Debate whether wetlands should be drained for farming.
+    assessment:
+      - Observe learners in the debate.
+      - Talk with learners about resources in their area.
+      - Look at learners' maps.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility, patriotism]
+    issues: [environment, socio-economic]
+    integration:
+      title: Protecting the wetland
+      situation: People are draining a wetland near the school to grow rice and are throwing rubbish into it.
+      support: The wetland supplies water, fish and papyrus to the village.
+      tasks:
+        - Name and locate three natural resources found in your district.
+        - Explain how the wetland helps the village earn a living.
+        - Explain how draining and rubbish harm it and suggest what the community should do.
+      output: A map and a letter to the local council.
+      materials: Atlas and exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sst-05-a, p5-sst-05-b, p5-sst-05-c]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Advises the community on protecting a natural resource.
+      teacher_notes: Use a real local resource where possible.
+      criteria:
+        - name: Locates resources
+          outcome: p5-sst-05-a
+          evidence: The map
+          further_practice: Wrong resources or places.
+          developing: Some correct.
+          demonstrating: All three correct.
+        - name: Explains use
+          outcome: p5-sst-05-b
+          evidence: The letter
+          further_practice: No link to earning a living.
+          developing: One way.
+          demonstrating: Several ways explained.
+        - name: Proposes protection
+          outcome: p5-sst-05-c
+          evidence: The letter
+          further_practice: Not practical.
+          developing: One practical step.
+          demonstrating: Several practical steps.
+
+  - code: p5-sst-06
+    name: The People of Pre-Colonial Uganda
+    term: 2
+    periods: 15
+    pages: 196–199
+    competency: The learner describes Uganda's ethnic groups, their origins and settlement and how pre-colonial societies were organised, and respects all cultures.
+    subtopics:
+      - {code: p5-sst-06-1, name: "Ethnic groups, origins and settlement"}
+      - {code: p5-sst-06-2, name: "Social, political and economic organisation"}
+    outcomes:
+      - {code: p5-sst-06-a, subtopic: p5-sst-06-1, kinds: [k, s], text: "Name Uganda's major ethnic groups and locate where they settled and came from."}
+      - {code: p5-sst-06-b, subtopic: p5-sst-06-2, kinds: [u], text: "Describe how pre-colonial societies were organised socially, politically and economically."}
+      - {code: p5-sst-06-c, subtopic: p5-sst-06-2, kinds: [v, gs], text: "Show respect for their own culture and those of other people."}
+    activities:
+      - Locate the areas of the Bantu, Luo, Nilo-Hamites and Hamites on a map.
+      - Interview elders about the history of their people.
+      - Compare a kingdom and a society without a king.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about why people migrated.
+      - Look at learners' maps and comparisons.
+    skills: [communication, cooperation]
+    values: [respect, national-unity]
+    issues: [citizenship]
+    integration:
+      title: A cultural heritage display
+      situation: The school is celebrating Heritage Day and wants each class to explain where Uganda's peoples came from and how they lived before colonial rule.
+      support: Learners may interview an elder.
+      tasks:
+        - Locate four ethnic groups and their routes of migration on a map.
+        - Describe how one kingdom and one society without a king were organised.
+        - Write two things you admire about a culture other than your own.
+      output: A map and a display card.
+      materials: Atlas, manila paper and markers.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p5-sst-06-a, p5-sst-06-b]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Explains Uganda's peoples and their organisation for a display.
+      teacher_notes: Avoid ranking cultures; the third task is discussed, not scored.
+      criteria:
+        - name: Locates groups and migration
+          outcome: p5-sst-06-a
+          evidence: The map
+          further_practice: Wrong places.
+          developing: Some are right.
+          demonstrating: All four groups and routes are right.
+        - name: Describes organisation
+          outcome: p5-sst-06-b
+          evidence: The display card
+          further_practice: Inaccurate.
+          developing: Describes one society.
+          demonstrating: Describes and compares both societies accurately.
+
+  - code: p5-sst-07
+    name: Foreign Influence in Uganda
+    term: 2
+    periods: 14
+    pages: 200–202
+    competency: The learner explains why foreigners came to Uganda and how traders, explorers, missionaries and colonial administrators changed life.
+    subtopics:
+      - {code: p5-sst-07-1, name: "Foreigners and where they came from"}
+      - {code: p5-sst-07-2, name: "Their contribution and influence"}
+    outcomes:
+      - {code: p5-sst-07-a, subtopic: p5-sst-07-1, kinds: [k, s], text: "Name the groups of foreigners who came to Uganda and locate where they came from and the routes they used."}
+      - {code: p5-sst-07-b, subtopic: p5-sst-07-2, kinds: [u, gs], text: "Explain the positive and negative effects of foreign influence on Ugandans."}
+    activities:
+      - Trace the routes of Arab traders and explorers on a map of East Africa.
+      - Make a table of what foreigners brought and what they took.
+      - Discuss the slave trade and its effects.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about effects still seen today.
+      - Look at learners' maps and tables.
+    skills: [critical-thinking, communication]
+    values: [justice, respect]
+    issues: [citizenship]
+    integration:
+      title: Then and now
+      situation: A radio programme asks learners to explain how the coming of foreigners still affects life in Uganda today.
+      support: A map of East Africa is provided.
+      tasks:
+        - Mark the routes of traders and explorers into Uganda and where they came from.
+        - Explain two positive and two negative effects of foreign influence.
+        - Give one effect you can still see in your community.
+      output: A map and a short radio script.
+      materials: Atlas and exercise book.
+      minutes: 50
+      evidence: [written_report]
+      outcomes: [p5-sst-07-a, p5-sst-07-b]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains foreign influence and its lasting effects.
+      teacher_notes: Encourage balanced views.
+      criteria:
+        - name: Maps the routes
+          outcome: p5-sst-07-a
+          evidence: The map
+          further_practice: Routes are wrong.
+          developing: Some are right.
+          demonstrating: Routes and origins are right.
+        - name: Explains effects
+          outcome: p5-sst-07-b
+          evidence: The radio script
+          further_practice: Effects are one-sided or wrong.
+          developing: Some effects are right.
+          demonstrating: Balanced effects with a present-day example.
+
+  - code: p5-sst-08
+    name: How Uganda Became a Nation
+    term: 2
+    periods: 13
+    pages: 202–204
+    competency: The learner explains what a nation is, how Uganda came under British rule through agreements and how that rule changed the country.
+    subtopics:
+      - {code: p5-sst-08-1, name: "The meaning of a nation"}
+      - {code: p5-sst-08-2, name: "Agreements and the extension of British rule"}
+      - {code: p5-sst-08-3, name: "The influence of British rule"}
+    outcomes:
+      - {code: p5-sst-08-a, subtopic: p5-sst-08-1, kinds: [k, u], text: "Explain what a nation is and how Uganda's boundaries were drawn."}
+      - {code: p5-sst-08-b, subtopic: p5-sst-08-2, kinds: [k, u], text: "Describe the agreements signed with the kingdoms and how British rule was extended."}
+      - {code: p5-sst-08-c, subtopic: p5-sst-08-3, kinds: [u, gs], text: "Explain the effects of British rule on Uganda."}
+    activities:
+      - Draw a timeline of the agreements.
+      - Compare a map of the kingdoms with today's map of Uganda.
+      - Discuss the effects of colonial rule.
+    assessment:
+      - Observe learners building the timeline.
+      - Talk with learners about how agreements were made.
+      - Look at learners' timelines.
+    skills: [critical-thinking, communication]
+    values: [patriotism, national-unity]
+    issues: [citizenship]
+    integration:
+      title: A timeline for the school library
+      situation: The school library wants a timeline that explains how Uganda became one nation.
+      support: The dates of the agreements are provided.
+      tasks:
+        - Explain what a nation is at the start of the timeline.
+        - Place the agreements and the extension of British rule on the timeline with a sentence each.
+        - Add two effects of British rule that changed Uganda.
+      output: A labelled timeline.
+      materials: Manila paper, ruler and markers.
+      minutes: 60
+      evidence: [written_report]
+      outcomes: [p5-sst-08-a, p5-sst-08-b, p5-sst-08-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains how Uganda became a nation on a timeline.
+      teacher_notes: Check dates against the textbook.
+      criteria:
+        - name: Explains a nation
+          outcome: p5-sst-08-a
+          evidence: The timeline
+          further_practice: The meaning is wrong.
+          developing: Partly right.
+          demonstrating: Clear and correct.
+        - name: Places the agreements
+          outcome: p5-sst-08-b
+          evidence: The timeline
+          further_practice: Most are wrong.
+          developing: Some are right.
+          demonstrating: All are right with explanations.
+        - name: Explains effects
+          outcome: p5-sst-08-c
+          evidence: The timeline
+          further_practice: Effects are wrong.
+          developing: One effect.
+          demonstrating: Two effects clearly explained.
+
+  - code: p5-sst-09
+    name: The Road to Independence
+    term: 2
+    periods: 13
+    pages: 204–206
+    competency: The learner explains how Ugandans struggled for independence through the Legislative Council, political parties and leaders.
+    subtopics:
+      - {code: p5-sst-09-1, name: "Colonial administration and resistance"}
+      - {code: p5-sst-09-2, name: "LEGCO, political parties and leaders"}
+    outcomes:
+      - {code: p5-sst-09-a, subtopic: p5-sst-09-1, kinds: [k, u], text: "Describe colonial administration, the changes it brought and why Ugandans resisted it."}
+      - {code: p5-sst-09-b, subtopic: p5-sst-09-2, kinds: [k, u], text: "Explain the role of the Legislative Council, political parties and leaders in the struggle for independence."}
+      - {code: p5-sst-09-c, subtopic: p5-sst-09-2, kinds: [v, gs], text: "Value working together for justice and the common good."}
+    activities:
+      - Read stories of leaders who struggled for independence.
+      - Act a LEGCO meeting.
+      - Make a chart of the first political parties and their leaders.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about why Africans wanted independence.
+      - Look at learners' charts.
+    skills: [communication, critical-thinking]
+    values: [patriotism, justice]
+    issues: [citizenship]
+    integration:
+      title: Independence Day speech
+      situation: Your class has been asked to give a short speech at the school's Independence Day celebration about how Uganda got its independence.
+      support: The speech lasts three minutes.
+      tasks:
+        - Explain the changes colonial rule brought and why Ugandans wanted to rule themselves.
+        - Explain the roles of LEGCO, political parties and two leaders.
+        - Deliver the speech to the class.
+      output: A written and delivered speech.
+      materials: Exercise book.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p5-sst-09-a, p5-sst-09-b]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains the struggle for independence in a speech.
+      teacher_notes: Keep the speech factual and non-partisan.
+      criteria:
+        - name: Explains colonial rule
+          outcome: p5-sst-09-a
+          evidence: The speech
+          further_practice: Inaccurate.
+          developing: Partly accurate.
+          demonstrating: Accurate with reasons for resistance.
+        - name: Explains the struggle
+          outcome: p5-sst-09-b
+          evidence: The speech
+          further_practice: Roles are wrong.
+          developing: Some roles right.
+          demonstrating: Roles of LEGCO, parties and leaders are right.
+
+  - code: p5-sst-10
+    name: Uganda as an Independent Nation
+    term: 3
+    periods: 15
+    pages: 206–208
+    competency: The learner explains what independence means, the meaning of the national symbols and the principles of democracy.
+    subtopics:
+      - {code: p5-sst-10-1, name: "Independence"}
+      - {code: p5-sst-10-2, name: "National symbols"}
+      - {code: p5-sst-10-3, name: "Democracy"}
+    outcomes:
+      - {code: p5-sst-10-a, subtopic: p5-sst-10-1, kinds: [k, u], text: "Explain political independence and when Uganda attained it."}
+      - {code: p5-sst-10-b, subtopic: p5-sst-10-2, kinds: [k, u], text: "Explain the meaning of the national flag, anthem, coat of arms and other symbols."}
+      - {code: p5-sst-10-c, subtopic: p5-sst-10-3, kinds: [u, s, gs], text: "Explain and practise the principles of democracy such as free elections."}
+      - {code: p5-sst-10-d, subtopic: p5-sst-10-2, kinds: [v], text: "Respect the national symbols."}
+    activities:
+      - Draw the flag and coat of arms and explain their parts.
+      - Sing the national anthem and discuss its meaning.
+      - Hold a class election.
+    assessment:
+      - Observe learners during the election.
+      - Talk with learners about what the symbols mean.
+      - Look at learners' drawings and explanations.
+    skills: [communication, cooperation]
+    values: [patriotism, national-unity]
+    issues: [citizenship]
+    integration:
+      title: Electing class prefects
+      situation: Your class is electing its prefects and wants the election to be fair and to begin with a short ceremony.
+      support: Ballot papers and a box are available.
+      tasks:
+        - Explain the meaning of the flag and coat of arms for the opening ceremony.
+        - Explain what independence means for Uganda and the year it was attained.
+        - Organise and run a fair class election and explain which democratic principles you followed.
+      output: A ceremony script, an election and a written explanation.
+      materials: Ballot papers, a box and a flag.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p5-sst-10-a, p5-sst-10-b, p5-sst-10-c]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Applies knowledge of independence, symbols and democracy in a class election.
+      teacher_notes: Every learner votes; candidates may be volunteers.
+      criteria:
+        - name: Explains independence
+          outcome: p5-sst-10-a
+          evidence: The ceremony script
+          further_practice: Wrong meaning or date.
+          developing: Right date without meaning.
+          demonstrating: Right meaning and date.
+        - name: Explains symbols
+          outcome: p5-sst-10-b
+          evidence: The ceremony script
+          further_practice: Meanings are wrong.
+          developing: Some are right.
+          demonstrating: All are right.
+        - name: Runs a fair election
+          outcome: p5-sst-10-c
+          evidence: The election and explanation
+          further_practice: The election is not fair.
+          developing: Fair but principles not explained.
+          demonstrating: Fair with principles explained.
+
+  - code: p5-sst-11
+    name: The Government of Uganda
+    term: 3
+    periods: 22
+    pages: 208–212
+    competency: The learner explains the organs and duties of government, the constitution, revenue and spending, and the rights and responsibilities of citizens.
+    subtopics:
+      - {code: p5-sst-11-1, name: "Organs of government and the constitution"}
+      - {code: p5-sst-11-2, name: "Government revenue and expenditure"}
+      - {code: p5-sst-11-3, name: "Rights and responsibilities of citizens"}
+    outcomes:
+      - {code: p5-sst-11-a, subtopic: p5-sst-11-1, kinds: [k, u], text: "Explain the roles of the executive, legislature and judiciary and the importance of the constitution."}
+      - {code: p5-sst-11-b, subtopic: p5-sst-11-2, kinds: [u], text: "Explain how government gets and spends money."}
+      - {code: p5-sst-11-c, subtopic: p5-sst-11-3, kinds: [u, gs], text: "Explain the rights and responsibilities of citizens and apply them in daily life."}
+      - {code: p5-sst-11-d, subtopic: p5-sst-11-3, kinds: [v], text: "Respect other people's rights and carry out their own responsibilities."}
+    activities:
+      - Act the roles of the three organs in making and applying a class rule.
+      - Discuss taxes and what they pay for in the community.
+      - Make a chart of rights and matching responsibilities.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about how taxes help the community.
+      - Look at learners' charts.
+    skills: [critical-thinking, communication]
+    values: [justice, social-responsibility]
+    issues: [citizenship]
+    integration:
+      title: A new road for the village
+      situation: The village wants a new road. People ask who makes the decision, who pays and what they can do.
+      support: The road would be paid for from government revenue.
+      tasks:
+        - Explain which organ of government makes the law, which carries out the project and which settles disputes.
+        - Explain where the money for the road comes from and what else the government spends on.
+        - Explain the villagers' rights and responsibilities in the project.
+      output: A short report to the village meeting.
+      materials: Exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-sst-11-a, p5-sst-11-b, p5-sst-11-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains how government works using a local project.
+      teacher_notes: Keep the example general and non-partisan.
+      criteria:
+        - name: Explains the organs
+          outcome: p5-sst-11-a
+          evidence: The report
+          further_practice: Roles are wrong.
+          developing: Some roles are right.
+          demonstrating: All three roles are right.
+        - name: Explains revenue and spending
+          outcome: p5-sst-11-b
+          evidence: The report
+          further_practice: Sources are wrong.
+          developing: One source.
+          demonstrating: Sources and spending are right.
+        - name: Explains rights and responsibilities
+          outcome: p5-sst-11-c
+          evidence: The report
+          further_practice: Confuses rights and responsibilities.
+          developing: Gives one of each.
+          demonstrating: Gives several, linked to the project.
+
+  - code: p5-sst-12
+    name: Population Size and Distribution
+    term: 3
+    periods: 18
+    pages: 212–216
+    competency: The learner explains population, census, growth and distribution in Uganda, the problems of high and low density and possible solutions.
+    subtopics:
+      - {code: p5-sst-12-1, name: "Population and the census"}
+      - {code: p5-sst-12-2, name: "Population growth and distribution"}
+      - {code: p5-sst-12-3, name: "Problems and solutions"}
+    outcomes:
+      - {code: p5-sst-12-a, subtopic: p5-sst-12-1, kinds: [k, u], text: "Explain what population and a census are and why a census matters."}
+      - {code: p5-sst-12-b, subtopic: p5-sst-12-2, kinds: [u, s], text: "Explain the factors that cause high and low population density and interpret a population map."}
+      - {code: p5-sst-12-c, subtopic: p5-sst-12-3, kinds: [u, gs], text: "Explain problems of rapid population growth and ways to address them."}
+    activities:
+      - Take a census of the school and present it in a table.
+      - Study a population map in the atlas.
+      - Discuss the effects of overcrowding.
+    assessment:
+      - Observe learners during the school census.
+      - Talk with learners about why some areas are crowded.
+      - Look at learners' tables and maps.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [socio-economic, health]
+    integration:
+      title: The school census
+      situation: The head teacher wants to know how many learners are in each class and where they live, to plan for desks and transport.
+      support: Each class reports its numbers by village.
+      tasks:
+        - Explain to the head teacher what a census is and why it helps planning.
+        - Carry out the census and show which villages have the most learners.
+        - Explain why some areas are crowded and suggest how the school should plan.
+      output: A census table, a short report and recommendations.
+      materials: Exercise book and class registers.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [p5-sst-12-a, p5-sst-12-b, p5-sst-12-c]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [socio-economic]
+      objective: Uses a census to help the school plan.
+      teacher_notes: Record numbers only, never learners' personal details.
+      criteria:
+        - name: Explains the census
+          outcome: p5-sst-12-a
+          evidence: The report
+          further_practice: The meaning is wrong.
+          developing: Meaning without importance.
+          demonstrating: Meaning and importance are clear.
+        - name: Interprets distribution
+          outcome: p5-sst-12-b
+          evidence: The table and report
+          further_practice: Data are not organised.
+          developing: Organised without reasons.
+          demonstrating: Organised with reasons for crowding.
+        - name: Recommends solutions
+          outcome: p5-sst-12-c
+          evidence: The recommendations
+          further_practice: Not practical.
+          developing: One practical recommendation.
+          demonstrating: Several practical recommendations.
+
+projects:
+  - code: p5-sst-project-1
+    title: Our district's story
+    type: research
+    problem: Learners know little about their own district's land, people and history. Research the district and make a booklet for new learners.
+    background: A district's physical features, resources, people and history explain how people live there today.
+    delivers: A map of the district, interview notes, a short booklet and a presentation.
+    materials: Atlas, paper and markers.
+    weeks: 4
+    objectives:
+      - Map the district's main features and resources.
+      - Interview an elder about the people's history.
+      - Write a booklet on land, people and history.
+      - Present the booklet to a younger class.
+    safety: Interview only people known to the teacher or a parent.
+    reflection: What surprised you most about your district?
+    topics: [p5-sst-02, p5-sst-05, p5-sst-06]
+    outcomes: [p5-sst-02-a, p5-sst-05-a, p5-sst-06-a, p5-sst-06-b]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [citizenship]
+    objective: Researches and presents the district's geography and history.
+    teacher_notes: Each learner writes their own section.
+    milestones:
+      - {title: "Map", description: "Draw the district map with features and resources.", evidence: research_notes}
+      - {title: "Interview", description: "Interview an elder and take notes.", evidence: observation_records}
+      - {title: "Write", description: "Write your section of the booklet.", evidence: progress_report}
+      - {title: "Present", description: "Present the booklet.", evidence: presentation_notes}
+    criteria:
+      - name: Maps features
+        outcome: p5-sst-02-a
+        evidence: The map
+        further_practice: Features are wrong.
+        developing: Some are right.
+        demonstrating: Features are right and well placed.
+      - name: Maps resources
+        outcome: p5-sst-05-a
+        evidence: The map
+        further_practice: Resources are wrong.
+        developing: Some are right.
+        demonstrating: Resources are right and well placed.
+      - name: Describes the people
+        outcome: p5-sst-06-a
+        evidence: The booklet
+        further_practice: Inaccurate.
+        developing: Partly accurate.
+        demonstrating: Accurate with origins and settlement.
+      - name: Describes organisation
+        outcome: p5-sst-06-b
+        evidence: The booklet
+        further_practice: Inaccurate.
+        developing: Partly accurate.
+        demonstrating: Accurate and well explained.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Names a surprise.
+        demonstrating: Names a surprise and explains why it matters.
+
+  - code: p5-sst-project-2
+    title: Good citizens in our school
+    type: community
+    problem: Some learners do not know their rights and responsibilities. Run a campaign that helps the school practise good citizenship.
+    background: Citizens who know their rights and carry out their responsibilities make a community work well.
+    delivers: A survey, a campaign plan, posters, a class charter and a report.
+    materials: Paper, markers and exercise book.
+    weeks: 4
+    objectives:
+      - Survey which rights and responsibilities learners know.
+      - Plan the campaign.
+      - Make posters and a class charter.
+      - Report the results.
+    safety: Keep survey answers anonymous.
+    reflection: How did the campaign change the way you behave?
+    topics: [p5-sst-10, p5-sst-11]
+    outcomes: [p5-sst-10-c, p5-sst-11-a, p5-sst-11-c]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [citizenship]
+    objective: Plans and runs a citizenship campaign.
+    teacher_notes: Each learner keeps a record of their part.
+    milestones:
+      - {title: "Survey", description: "Survey learners' knowledge.", evidence: research_notes}
+      - {title: "Plan", description: "Plan the campaign.", evidence: design_description}
+      - {title: "Campaign", description: "Make and display posters and the charter.", evidence: progress_report}
+      - {title: "Report", description: "Report what changed.", evidence: presentation_notes}
+    criteria:
+      - name: Uses democratic decisions
+        outcome: p5-sst-10-c
+        evidence: The class charter
+        further_practice: Rules are imposed.
+        developing: Some members agree.
+        demonstrating: Rules are agreed democratically.
+      - name: Explains government's role
+        outcome: p5-sst-11-a
+        evidence: The posters
+        further_practice: Roles are wrong.
+        developing: Some are right.
+        demonstrating: Roles are right and clear.
+      - name: Explains rights and responsibilities
+        outcome: p5-sst-11-c
+        evidence: The posters and charter
+        further_practice: Confused.
+        developing: Some are right.
+        demonstrating: Clear and linked.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Names a change.
+        demonstrating: Names a change and explains it.

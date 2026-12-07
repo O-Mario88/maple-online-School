@@ -1,0 +1,670 @@
+# P5 Local Language: Maple's competency-based adaptation of the NCDC Primary Five Local Language framework
+# (Primary 5 Curriculum, Set One, 2010, pp. 62–89). The book is a framework for any local language, so this is
+# language-neutral and its examples stay generic (PR2): a school teaches it in the local language it offers. Every
+# topic of the book is kept in its term with the periods its topic outline prints (pp. 65–66); the wording is Maple's
+# (docs/curriculum-primary.md §1, §3). For topics that are not about language, such as human rights, child labour and
+# HIV/AIDS, the book asks for the grammar, vocabulary and structures to lead, so the outcomes do too. Pages are printed
+# pages.
+level: Primary
+version: Maple adaptation 2026
+class: P5
+subject: Local Language
+source: ncdc-p5-set-one-2010
+
+topics:
+  - code: p5-lln-01
+    name: Language Used in Different Public Places
+    term: 1
+    periods: 14
+    pages: 65, 67–69
+    competency: The learner uses polite language, gives and asks for directions, behaves well and talks about workers and their tools in public places, in the local language.
+    subtopics:
+      - {code: p5-lln-01-1, name: "Public places and polite language"}
+      - {code: p5-lln-01-2, name: "Asking for and giving directions"}
+      - {code: p5-lln-01-3, name: "Behaviour, workers and tools in public places"}
+    outcomes:
+      - {code: p5-lln-01-a, subtopic: p5-lln-01-1, kinds: [k, s], text: "Name public places and use polite phrases such as thank you, excuse me and sorry correctly."}
+      - {code: p5-lln-01-b, subtopic: p5-lln-01-2, kinds: [s, gs], text: "Ask for and give clear directions to a place."}
+      - {code: p5-lln-01-c, subtopic: p5-lln-01-3, kinds: [u, v], text: "Describe desirable and undesirable behaviour in public, including care for children, the elderly and people with disabilities."}
+      - {code: p5-lln-01-d, subtopic: p5-lln-01-3, kinds: [s], text: "Construct correct sentences about workers in a public place, their titles, roles and tools."}
+    activities:
+      - Role-play greeting, borrowing and apologising in a market, clinic or church.
+      - Read and act a dialogue about showing the way.
+      - Name workers in a public place and the tools they use.
+    assessment:
+      - Observe learners in role-plays for polite language and behaviour.
+      - Talk with learners about how to behave in public.
+      - Look at learners' dialogues and sentences.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [life-skills, mixed-abilities]
+    integration:
+      title: Helping a visitor find the health centre
+      situation: A visitor who speaks only the local language stops you on the way to school and asks the way to the health centre.
+      support: Use the polite language and directions you learnt.
+      tasks:
+        - Write a dialogue in which you greet the visitor politely and give clear directions.
+        - Describe two workers the visitor will meet at the health centre and what they use.
+        - Act the dialogue with a partner.
+      output: A written dialogue and a performance.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, observations]
+      outcomes: [p5-lln-01-a, p5-lln-01-b, p5-lln-01-d]
+      skills: [communication, cooperation]
+      issues: [life-skills]
+      objective: Helps a visitor politely with clear directions in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Uses polite language
+          outcome: p5-lln-01-a
+          evidence: The dialogue and performance
+          further_practice: Uses no polite phrases.
+          developing: Uses some polite phrases.
+          demonstrating: Uses polite phrases correctly throughout.
+        - name: Gives directions
+          outcome: p5-lln-01-b
+          evidence: The dialogue
+          further_practice: Directions are unclear.
+          developing: Directions are partly clear.
+          demonstrating: Directions are clear and in order.
+        - name: Describes workers
+          outcome: p5-lln-01-d
+          evidence: The sentences about workers
+          further_practice: Sentences are incorrect.
+          developing: One worker described correctly.
+          demonstrating: Two workers, roles and tools described in correct sentences.
+
+  - code: p5-lln-02
+    name: Meetings
+    term: 1
+    periods: 10
+    pages: 65, 69–72
+    competency: The learner describes cultural and political meetings, their participants, procedures, objects and beliefs, and uses proverbs, idioms and similes about them.
+    subtopics:
+      - {code: p5-lln-02-1, name: "Cultural meetings, ceremonies and rituals"}
+      - {code: p5-lln-02-2, name: "Beliefs in proverbs, idioms, similes and taboos"}
+      - {code: p5-lln-02-3, name: "Village and political meetings"}
+    outcomes:
+      - {code: p5-lln-02-a, subtopic: p5-lln-02-1, kinds: [k, u], text: "Describe a cultural ceremony, its participants and their roles, the objects used and its purpose."}
+      - {code: p5-lln-02-b, subtopic: p5-lln-02-2, kinds: [s], text: "Use proverbs, idioms and similes related to ceremonies correctly in sentences."}
+      - {code: p5-lln-02-c, subtopic: p5-lln-02-3, kinds: [k, s, gs], text: "Describe the procedure of a village meeting and write its agenda."}
+      - {code: p5-lln-02-d, subtopic: p5-lln-02-3, kinds: [s, gs], text: "Write and deliver a short speech mobilising people for a community activity."}
+    activities:
+      - Describe a ceremony such as baby naming or an engagement and its objects.
+      - Complete proverbs and make sentences with idioms and similes.
+      - Hold a mock village meeting with an agenda.
+    assessment:
+      - Observe learners in the mock meeting.
+      - Talk with learners about the meaning of objects and beliefs.
+      - Look at learners' agendas, speeches and sentences.
+    skills: [communication, cooperation, critical-thinking]
+    values: [respect, patriotism]
+    issues: [citizenship]
+    integration:
+      title: Calling a village meeting
+      situation: The village needs to repair the road to the school. The chairperson asks P5 learners to help prepare the meeting.
+      support: Use what you learnt about meetings.
+      tasks:
+        - Write an agenda for the meeting.
+        - Describe how the meeting will be run and who will take part.
+        - Write a short speech mobilising people, with a fitting proverb or idiom.
+      output: An agenda, a procedure and a speech.
+      materials: Exercise book and pen.
+      minutes: 50
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-lln-02-b, p5-lln-02-c, p5-lln-02-d]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Prepares a village meeting in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Uses proverbs or idioms
+          outcome: p5-lln-02-b
+          evidence: The speech
+          further_practice: Uses none, or uses one wrongly.
+          developing: Uses one without fitting it to the point.
+          demonstrating: Uses a fitting proverb or idiom correctly.
+        - name: Plans the meeting
+          outcome: p5-lln-02-c
+          evidence: The agenda and procedure
+          further_practice: The agenda is incomplete.
+          developing: The agenda is complete; the procedure is unclear.
+          demonstrating: A complete agenda and clear procedure.
+        - name: Mobilises people
+          outcome: p5-lln-02-d
+          evidence: The speech
+          further_practice: The purpose is unclear.
+          developing: The purpose is clear.
+          demonstrating: Clear, persuasive and well organised.
+
+  - code: p5-lln-03
+    name: Human Rights and Responsibilities
+    term: 1
+    periods: 12
+    pages: 65, 72–74
+    competency: The learner reads about human and children's rights and responsibilities and writes about them with compound sentences, conjunctions and plural nouns.
+    subtopics:
+      - {code: p5-lln-03-1, name: "Human rights, children's rights and responsibilities"}
+      - {code: p5-lln-03-2, name: "Conjunctions and compound sentences"}
+      - {code: p5-lln-03-3, name: "Countable and uncountable nouns"}
+    outcomes:
+      - {code: p5-lln-03-a, subtopic: p5-lln-03-1, kinds: [k, u], text: "Read a text on human rights and explain children's rights, their violation and children's responsibilities."}
+      - {code: p5-lln-03-b, subtopic: p5-lln-03-2, kinds: [s], text: "Join sentences into compound sentences using conjunctions."}
+      - {code: p5-lln-03-c, subtopic: p5-lln-03-3, kinds: [s], text: "Use countable and uncountable nouns and plurals correctly."}
+    activities:
+      - List children's rights and compare them with general human rights.
+      - Discuss responsibilities to parents, teachers and the community.
+      - Combine short sentences with conjunctions and change sentences to plural.
+    assessment:
+      - Observe learners in group discussions.
+      - Talk with learners about rights and responsibilities.
+      - Look at learners' sentences.
+    skills: [communication, critical-thinking]
+    values: [justice, social-responsibility]
+    issues: [citizenship]
+    integration:
+      title: A rights and responsibilities chart
+      situation: Some children in the community are kept home from school. The class wants a chart in the local language for the community notice board.
+      support: Use the text on rights you read.
+      tasks:
+        - Explain three children's rights and one way each is violated.
+        - Write three responsibilities children have, using compound sentences.
+        - Check the nouns and plurals in the chart.
+      output: A chart in the local language.
+      materials: Manila paper and markers.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p5-lln-03-a, p5-lln-03-b, p5-lln-03-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Writes about rights and responsibilities in the local language.
+      teacher_notes: Assess in the local language the school teaches. Never ask a learner to describe their own family.
+      criteria:
+        - name: Explains rights
+          outcome: p5-lln-03-a
+          evidence: The chart
+          further_practice: Rights are wrong.
+          developing: Some rights are right.
+          demonstrating: Three rights and violations explained.
+        - name: Writes compound sentences
+          outcome: p5-lln-03-b
+          evidence: The responsibilities
+          further_practice: No compound sentences.
+          developing: Some compound sentences.
+          demonstrating: Correct compound sentences throughout.
+        - name: Uses nouns
+          outcome: p5-lln-03-c
+          evidence: The chart
+          further_practice: Many errors.
+          developing: Few errors.
+          demonstrating: Nouns and plurals correct.
+
+  - code: p5-lln-04
+    name: Making Use of Reading Materials
+    term: 2
+    periods: 12
+    pages: 65, 75–77
+    competency: The learner chooses reading materials for a purpose, reads them by skimming, scanning or for comprehension, and reads poems and songs.
+    subtopics:
+      - {code: p5-lln-04-1, name: "Types and content of reading materials"}
+      - {code: p5-lln-04-2, name: "Purposes and styles of reading"}
+    outcomes:
+      - {code: p5-lln-04-a, subtopic: p5-lln-04-1, kinds: [k, u], text: "Describe types of reading materials such as newspapers, novels, religious books and textbooks and what each contains."}
+      - {code: p5-lln-04-b, subtopic: p5-lln-04-2, kinds: [u, s], text: "Skim and scan a text and read for comprehension, choosing the style for the purpose."}
+      - {code: p5-lln-04-c, subtopic: p5-lln-04-2, kinds: [s], text: "Read a poem or song fluently and answer questions on it."}
+    activities:
+      - Sort reading materials by content and purpose.
+      - Skim a newspaper and scan for facts.
+      - Read a poem and answer questions.
+    assessment:
+      - Observe learners reading.
+      - Talk with learners about why they read different materials.
+      - Look at learners' answers.
+    skills: [communication, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: The class reading corner
+      situation: The class is setting up a reading corner and needs a guide for younger learners on what to read and how.
+      support: A newspaper, a storybook and a poem in the local language are provided.
+      tasks:
+        - Describe what each material contains and why people read it.
+        - Scan the newspaper for two facts and skim the story for its main idea.
+        - Read the poem aloud and answer two questions on it.
+      output: A short guide and answers.
+      materials: Newspaper, storybook and poem in the local language.
+      minutes: 50
+      evidence: [written_report, observations]
+      outcomes: [p5-lln-04-a, p5-lln-04-b, p5-lln-04-c]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses reading materials for different purposes.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Describes materials
+          outcome: p5-lln-04-a
+          evidence: The guide
+          further_practice: Descriptions are wrong.
+          developing: Some are right.
+          demonstrating: All three described with their purpose.
+        - name: Skims and scans
+          outcome: p5-lln-04-b
+          evidence: The facts and main idea
+          further_practice: Facts and idea are wrong.
+          developing: Partly right.
+          demonstrating: Accurate facts and main idea.
+        - name: Reads the poem
+          outcome: p5-lln-04-c
+          evidence: The reading and answers
+          further_practice: Reading is hesitant; answers wrong.
+          developing: Fairly fluent; one answer right.
+          demonstrating: Fluent with both answers right.
+
+  - code: p5-lln-05
+    name: Modern Communication
+    term: 2
+    periods: 10
+    pages: 65, 77–79
+    competency: The learner identifies modern communication gadgets, explains how they work and uses appropriate language with them.
+    subtopics:
+      - {code: p5-lln-05-1, name: "Types of communication gadgets and how they are used"}
+      - {code: p5-lln-05-2, name: "Language for telephone and media messages"}
+    outcomes:
+      - {code: p5-lln-05-a, subtopic: p5-lln-05-1, kinds: [k, u], text: "Identify modern communication gadgets and explain how each is used and the messages it carries."}
+      - {code: p5-lln-05-b, subtopic: p5-lln-05-2, kinds: [s, gs], text: "Use polite, clear language when making a phone call or sending a message."}
+      - {code: p5-lln-05-c, subtopic: p5-lln-05-1, kinds: [s], text: "Write a composition on how a communication gadget works."}
+    activities:
+      - Listen to a radio in class and discuss how it works.
+      - Role-play a phone call.
+      - Write a composition on a gadget.
+    assessment:
+      - Observe learners in the phone role-play.
+      - Talk with learners about choosing a gadget for a message.
+      - Look at learners' compositions.
+    skills: [communication, mathematics-ict]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Sending an urgent message
+      situation: A grandparent in a far village is sick and the family must tell relatives quickly.
+      support: Think about the gadgets your community uses.
+      tasks:
+        - Choose a gadget and explain why it suits the message.
+        - Write the phone call or text message, politely and clearly.
+        - Explain in a short paragraph how the gadget carries the message.
+      output: A choice, a written message and a paragraph.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-lln-05-a, p5-lln-05-b, p5-lln-05-c]
+      skills: [communication, mathematics-ict]
+      issues: [life-skills]
+      objective: Chooses and uses a gadget to send an urgent message.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Chooses the gadget
+          outcome: p5-lln-05-a
+          evidence: The choice
+          further_practice: No reason.
+          developing: A general reason.
+          demonstrating: A clear reason linked to the message.
+        - name: Writes the message
+          outcome: p5-lln-05-b
+          evidence: The message
+          further_practice: Impolite or unclear.
+          developing: Clear but not polite.
+          demonstrating: Polite and clear.
+        - name: Explains how it works
+          outcome: p5-lln-05-c
+          evidence: The paragraph
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Clear and accurate.
+
+  - code: p5-lln-06
+    name: Advanced Creative Language
+    term: 2
+    periods: 14
+    pages: 65, 79–81
+    competency: The learner reads about environmental conservation, writes compound sentences with commas and paragraphed compositions, and reads, recites and writes poems.
+    subtopics:
+      - {code: p5-lln-06-1, name: "A text on environmental conservation"}
+      - {code: p5-lln-06-2, name: "Compound sentences and uses of the comma"}
+      - {code: p5-lln-06-3, name: "Paragraphing and composition"}
+      - {code: p5-lln-06-4, name: "Oral literature: poems and songs"}
+    outcomes:
+      - {code: p5-lln-06-a, subtopic: p5-lln-06-1, kinds: [u], text: "Compare cultural and modern ways of conserving the environment from a text."}
+      - {code: p5-lln-06-b, subtopic: p5-lln-06-2, kinds: [s], text: "Construct compound sentences and use the comma correctly."}
+      - {code: p5-lln-06-c, subtopic: p5-lln-06-3, kinds: [s, gs], text: "Plan and write a composition in clear paragraphs."}
+      - {code: p5-lln-06-d, subtopic: p5-lln-06-4, kinds: [s, v], text: "Read, recite and write a short poem on a chosen theme."}
+    activities:
+      - Read a text on conservation and compare methods.
+      - Practise uses of the comma.
+      - Plan a story plot and write it in paragraphs.
+      - Recite and write poems.
+    assessment:
+      - Observe learners reciting poems.
+      - Talk with learners about conservation methods.
+      - Look at learners' compositions for paragraphs and commas.
+    skills: [communication, creativity]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: Protect our wetland
+      situation: People are draining a wetland near the school. The class will present a composition and a poem at the community meeting.
+      support: Use the conservation text.
+      tasks:
+        - Explain one cultural and one modern way to protect the wetland.
+        - Write a composition of three paragraphs with correct commas.
+        - Write and recite a short poem about the wetland.
+      output: A composition and a poem.
+      materials: Exercise book and pen.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p5-lln-06-a, p5-lln-06-b, p5-lln-06-c, p5-lln-06-d]
+      skills: [communication, creativity]
+      issues: [environment]
+      objective: Writes and performs creative work on conservation in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Compares methods
+          outcome: p5-lln-06-a
+          evidence: The composition
+          further_practice: No method.
+          developing: One method.
+          demonstrating: A cultural and a modern method compared.
+        - name: Uses commas
+          outcome: p5-lln-06-b
+          evidence: The composition
+          further_practice: Many errors.
+          developing: Few errors.
+          demonstrating: Commas and compound sentences correct.
+        - name: Writes in paragraphs
+          outcome: p5-lln-06-c
+          evidence: The composition
+          further_practice: No paragraphs.
+          developing: Paragraphs without a clear plot.
+          demonstrating: Three clear paragraphs that follow a plot.
+        - name: Writes and recites a poem
+          outcome: p5-lln-06-d
+          evidence: The poem and recitation
+          further_practice: Poem is off theme.
+          developing: On theme; recited hesitantly.
+          demonstrating: On theme and recited fluently.
+
+  - code: p5-lln-07
+    name: Child Labour
+    term: 3
+    periods: 8
+    pages: 66, 82–83
+    competency: The learner reads about child labour, tells child labour from child work, and writes about it in the present simple and future tenses.
+    subtopics:
+      - {code: p5-lln-07-1, name: "A text on child labour"}
+      - {code: p5-lln-07-2, name: "Present simple and future tenses"}
+    outcomes:
+      - {code: p5-lln-07-a, subtopic: p5-lln-07-1, kinds: [k, u], text: "Explain forms, causes and consequences of child labour and how it differs from child work."}
+      - {code: p5-lln-07-b, subtopic: p5-lln-07-2, kinds: [s], text: "Construct and change sentences in the present simple and future tenses."}
+      - {code: p5-lln-07-c, subtopic: p5-lln-07-1, kinds: [s, v, gs], text: "Write messages against child labour."}
+    activities:
+      - Read a text on child labour and answer questions.
+      - Discuss child labour and child work.
+      - Change sentences from present to future tense.
+    assessment:
+      - Observe learners acting a dialogue on child labour.
+      - Talk with learners about child work at home.
+      - Look at learners' sentences and messages.
+    skills: [communication, critical-thinking]
+    values: [justice]
+    issues: [citizenship, life-skills]
+    integration:
+      title: Messages against child labour
+      situation: Children near the school are seen working in a quarry during school hours.
+      support: Use the text you read.
+      tasks:
+        - Explain how child labour differs from child work, with an example of each.
+        - Write three messages against child labour, in the present and future tenses.
+      output: An explanation and three messages.
+      materials: Exercise book, card and markers.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-lln-07-a, p5-lln-07-b, p5-lln-07-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Speaks out against child labour in the local language.
+      teacher_notes: Assess in the local language the school teaches. Handle with care; a learner may be affected.
+      criteria:
+        - name: Explains child labour
+          outcome: p5-lln-07-a
+          evidence: The explanation
+          further_practice: Confuses labour and work.
+          developing: Partly clear.
+          demonstrating: Clear with examples.
+        - name: Uses tenses
+          outcome: p5-lln-07-b
+          evidence: The messages
+          further_practice: Many errors.
+          developing: Few errors.
+          demonstrating: Both tenses correct.
+        - name: Writes messages
+          outcome: p5-lln-07-c
+          evidence: The messages
+          further_practice: Unclear.
+          developing: Clear.
+          demonstrating: Clear and persuasive.
+
+  - code: p5-lln-08
+    name: HIV/AIDS
+    term: 3
+    periods: 6
+    pages: 66, 84–86
+    competency: The learner reads about HIV/AIDS, corrects misconceptions and writes a guided composition and reads a poem about it.
+    subtopics:
+      - {code: p5-lln-08-1, name: "A text on HIV/AIDS"}
+      - {code: p5-lln-08-2, name: "Guided composition and a poem"}
+    outcomes:
+      - {code: p5-lln-08-a, subtopic: p5-lln-08-1, kinds: [k, u], text: "Explain how HIV spreads, how it is prevented and correct common misconceptions."}
+      - {code: p5-lln-08-b, subtopic: p5-lln-08-2, kinds: [s], text: "Write a guided composition on HIV/AIDS in the present simple tense."}
+      - {code: p5-lln-08-c, subtopic: p5-lln-08-2, kinds: [s, v], text: "Read a poem on HIV/AIDS and explain its message."}
+    activities:
+      - Read a text on HIV/AIDS and answer questions.
+      - Discuss misconceptions.
+      - Write a guided composition and read a poem.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about caring for people living with HIV.
+      - Look at learners' compositions.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: Clearing up wrong ideas
+      situation: Some pupils believe HIV spreads by sharing a cup or greeting someone. The class will put a composition on the notice board.
+      support: Use the text you read.
+      tasks:
+        - Explain how HIV spreads and is prevented and correct two wrong ideas.
+        - Write a guided composition in the present simple tense.
+      output: A composition.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report]
+      outcomes: [p5-lln-08-a, p5-lln-08-b]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Corrects misconceptions about HIV in the local language.
+      teacher_notes: Assess in the local language the school teaches. Never ask about anyone's status.
+      criteria:
+        - name: Corrects misconceptions
+          outcome: p5-lln-08-a
+          evidence: The composition
+          further_practice: Facts are wrong.
+          developing: One idea corrected.
+          demonstrating: Accurate facts and two ideas corrected.
+        - name: Writes the composition
+          outcome: p5-lln-08-b
+          evidence: The composition
+          further_practice: Disorganised with tense errors.
+          developing: Organised with some errors.
+          demonstrating: Organised with the present simple tense correct.
+
+  - code: p5-lln-09
+    name: Letter Writing
+    term: 3
+    periods: 12
+    pages: 66, 86–88
+    competency: The learner writes informal letters and compositions legibly and in order, with correct punctuation, tenses and conditional sentences, and interprets proverbs.
+    subtopics:
+      - {code: p5-lln-09-1, name: "Informal letters"}
+      - {code: p5-lln-09-2, name: "A text and composition on peace"}
+      - {code: p5-lln-09-3, name: "Oral literature: proverbs"}
+    outcomes:
+      - {code: p5-lln-09-a, subtopic: p5-lln-09-1, kinds: [k, s], text: "Write an informal letter with its parts, punctuation and tenses correct, including if-sentences."}
+      - {code: p5-lln-09-b, subtopic: p5-lln-09-2, kinds: [u, s, gs], text: "Read a text on peace and write a composition on a peace topic with a clear plot."}
+      - {code: p5-lln-09-c, subtopic: p5-lln-09-3, kinds: [s, v], text: "Complete and interpret proverbs and use them in writing."}
+    activities:
+      - Read sample letters and name their parts.
+      - Read a text on peace and discuss what causes or disrupts peace.
+      - Complete and copy proverbs.
+    assessment:
+      - Observe learners in discussion.
+      - Talk with learners about keeping peace.
+      - Look at learners' letters and compositions.
+    skills: [communication, critical-thinking]
+    values: [social-harmony, national-unity]
+    issues: [citizenship]
+    integration:
+      title: A letter about making peace
+      situation: Your friend at another school has quarrelled with their best friend and they no longer talk.
+      support: Use the peace text and proverbs.
+      tasks:
+        - Write an informal letter advising your friend how to make peace, with at least two if-sentences.
+        - Include a proverb about peace and explain it.
+      output: An informal letter.
+      materials: Exercise book and pen.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-lln-09-a, p5-lln-09-b, p5-lln-09-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Writes an informal letter about peace in the local language.
+      teacher_notes: Assess in the local language the school teaches.
+      criteria:
+        - name: Writes the letter
+          outcome: p5-lln-09-a
+          evidence: The letter
+          further_practice: Parts missing; many errors.
+          developing: Most parts; few errors.
+          demonstrating: All parts with punctuation and if-sentences correct.
+        - name: Advises on peace
+          outcome: p5-lln-09-b
+          evidence: The advice
+          further_practice: No practical advice.
+          developing: General advice.
+          demonstrating: Practical advice in a clear order.
+        - name: Uses a proverb
+          outcome: p5-lln-09-c
+          evidence: The proverb
+          further_practice: Wrong.
+          developing: Right but not explained.
+          demonstrating: Right and explained.
+
+projects:
+  - code: p5-lln-project-1
+    title: Stories and sayings from our elders
+    type: research
+    problem: Children know fewer of their community's proverbs, stories and ceremonies than their grandparents did. Collect and present some of them in the local language.
+    background: Proverbs, idioms and stories carry a community's beliefs and values and keep its language alive.
+    delivers: Interview notes, a booklet of proverbs, idioms and a short story about a ceremony, and a class presentation.
+    materials: Exercise books, paper and markers.
+    weeks: 3
+    objectives:
+      - Interview an elder about a ceremony and the proverbs used.
+      - Write the ceremony and proverbs in the local language.
+      - Make a class booklet and present it.
+    safety: Interview elders at home or school with a parent's or teacher's knowledge.
+    reflection: What did the elder's stories teach you about your language and culture?
+    topics: [p5-lln-02, p5-lln-09]
+    outcomes: [p5-lln-02-a, p5-lln-02-b, p5-lln-09-c]
+    skills: [communication, cooperation]
+    issues: [life-skills]
+    objective: Collects and presents oral literature in the local language.
+    teacher_notes: Assess in the local language the school teaches. Respect families who prefer not to share a ritual.
+    milestones:
+      - {title: "Interview", description: "Interview an elder and take notes.", evidence: research_notes}
+      - {title: "Write", description: "Write your page of the booklet.", evidence: progress_report}
+      - {title: "Present", description: "Present the booklet to the class.", evidence: presentation_notes}
+    criteria:
+      - name: Describes a ceremony
+        outcome: p5-lln-02-a
+        evidence: The booklet page
+        further_practice: The description is unclear.
+        developing: Participants or purpose missing.
+        demonstrating: Participants, objects and purpose described clearly.
+      - name: Uses sayings
+        outcome: p5-lln-02-b
+        evidence: The booklet page
+        further_practice: Sayings are used wrongly.
+        developing: Sayings listed without use.
+        demonstrating: Sayings used correctly in sentences.
+      - name: Interprets proverbs
+        outcome: p5-lln-09-c
+        evidence: The presentation
+        further_practice: Meanings are wrong.
+        developing: Some meanings right.
+        demonstrating: Meanings right and explained.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about their language and culture.
+
+  - code: p5-lln-project-2
+    title: A community campaign for children's rights
+    type: community
+    problem: Child labour and wrong ideas about HIV still harm children in the community. Run a campaign in the local language.
+    background: Messages in the local language reach parents and elders who do not read English.
+    delivers: A campaign plan, posters and messages, a short speech or drama, and a record of the response.
+    materials: Manila paper, markers and exercise books.
+    weeks: 4
+    objectives:
+      - Choose the campaign's message on rights, child labour or HIV.
+      - Write posters and a speech in the local language.
+      - Present the campaign to parents or at assembly.
+      - Record the response and reflect.
+    safety: Present only at school or at events the teacher arranges. Never name a child or family.
+    reflection: How did using the local language change how people responded?
+    topics: [p5-lln-03, p5-lln-07, p5-lln-08]
+    outcomes: [p5-lln-03-a, p5-lln-07-c, p5-lln-08-a]
+    skills: [communication, cooperation, creativity]
+    issues: [citizenship, health]
+    objective: Runs a campaign for children's rights in the local language.
+    teacher_notes: Assess in the local language the school teaches.
+    milestones:
+      - {title: "Plan", description: "Choose the message and plan the campaign.", evidence: design_description}
+      - {title: "Make", description: "Write posters and a speech.", evidence: progress_report}
+      - {title: "Present", description: "Present the campaign.", evidence: presentation_notes}
+      - {title: "Record", description: "Record the response and reflect.", evidence: observation_records}
+    criteria:
+      - name: Explains rights
+        outcome: p5-lln-03-a
+        evidence: The posters and speech
+        further_practice: Rights are wrong.
+        developing: Some are right.
+        demonstrating: Rights and responsibilities explained clearly.
+      - name: Speaks against child labour
+        outcome: p5-lln-07-c
+        evidence: The messages
+        further_practice: Unclear.
+        developing: Clear.
+        demonstrating: Clear and persuasive.
+      - name: Gives correct facts on HIV
+        outcome: p5-lln-08-a
+        evidence: The messages
+        further_practice: Facts are wrong.
+        developing: Some facts are right.
+        demonstrating: Facts right and misconceptions corrected.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly how the language shaped the response.

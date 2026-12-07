@@ -1,0 +1,1756 @@
+# P5 Creative Arts and Physical Education: Maple's competency-based adaptation of the NCDC Primary Five CAPE 1 (Music,
+# Dance and Drama, pp. 4–56), CAPE 2 (Physical Education, pp. 57–94) and CAPE 3 (Art and Technology, pp. 95–128)
+# syllabuses (Primary 5 Curriculum, Set Two, 2009). Maple offers one subject with three strands; each topic names its
+# strand (PR3). The book repeats the same ten Music, Dance and Drama topics in every term; Maple groups each term's ten
+# into three topics (singing skills; reading, instruments and composing; songs, dance, drama and performance), keeps
+# the book's topics as subtopics and keeps the book's periods. Physical Education offers Mini-Cricket or Swimming, which
+# is taught only where there is a pool and a trained instructor (p. 78): both are kept, each marked as the other's
+# alternative. Handball keeps the book's 24 periods, which include the end-of-year mini-competitions in every game
+# (p. 94). Art and Technology's eleven modules are its topics with the periods the book prints; the book gives them no
+# terms, so Maple places home skills in Term 1, crafts in Term 2 and enterprise in Term 3, and a school may reorder
+# them. The book prints no periods for taxes, so Maple gives it 6 (PR7). The wording is Maple's (docs/curriculum-primary.md
+# §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P5
+subject: Creative Arts and Physical Education
+source: ncdc-p5-set-two-2009
+
+topics:
+  # CAPE 1: Music, Dance and Drama, Term 1
+  - code: p5-mdd-01
+    name: Singing in Time and in Tune
+    strand: Music, Dance and Drama
+    term: 1
+    periods: 8
+    pages: 4–8, 21
+    competency: The learner sings a set song keeping its rhythm, pitch and accents, reads its rhythm and the notes d r m f s, and names the lines and spaces of the G stave.
+    subtopics:
+      - {code: p5-mdd-01-1, name: "Singing and rhythm"}
+      - {code: p5-mdd-01-2, name: "Singing and pitch"}
+      - {code: p5-mdd-01-3, name: "Singing and accents"}
+    outcomes:
+      - {code: p5-mdd-01-a, subtopic: p5-mdd-01-1, kinds: [k, s], text: "Say, clap and write the rhythm of a set song with French rhythm names and match them to staff rhythm symbols."}
+      - {code: p5-mdd-01-b, subtopic: p5-mdd-01-2, kinds: [k, s], text: "Sing up and down d r m f s in tune and name the lines and spaces of the G stave."}
+      - {code: p5-mdd-01-c, subtopic: p5-mdd-01-3, kinds: [u, s], text: "Sing a song stressing the strong beat of each bar."}
+    activities:
+      - Learn a set song by rote and clap its rhythm.
+      - Sing up and down the sol-fa ladder.
+      - Draw a stave and G clef and name its lines and spaces.
+      - Sing while clapping the strong beats.
+    assessment:
+      - Listen to learners singing alone and in groups.
+      - Talk with learners about beats and pitch.
+      - Look at learners' written rhythms and staves.
+    skills: [communication, creativity]
+    values: [hard-work]
+    issues: [mixed-abilities]
+    integration:
+      title: Leading the class song
+      situation: Your group will lead the class song at assembly and must teach it to the class first.
+      support: Use the term's set song.
+      tasks:
+        - Write and clap the song's rhythm using French rhythm names.
+        - Sing the sol-fa ladder d r m f s and the song in tune.
+        - Lead the class singing, stressing the strong beats.
+      output: A written rhythm and a led performance.
+      materials: Song chart and exercise book.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p5-mdd-01-a, p5-mdd-01-b, p5-mdd-01-c]
+      skills: [communication, cooperation]
+      issues: [mixed-abilities]
+      objective: Leads a song in time and in tune.
+      teacher_notes: Assess each learner's own part. Adapt for learners with hearing or speech difficulties.
+      criteria:
+        - name: Reads rhythm
+          outcome: p5-mdd-01-a
+          evidence: The written rhythm and clapping
+          further_practice: Rhythm is wrong.
+          developing: Mostly right.
+          demonstrating: Right in writing and clapping.
+        - name: Sings in tune
+          outcome: p5-mdd-01-b
+          evidence: The singing
+          further_practice: Often off pitch.
+          developing: Mostly in tune.
+          demonstrating: In tune throughout.
+        - name: Stresses accents
+          outcome: p5-mdd-01-c
+          evidence: The led performance
+          further_practice: No stress.
+          developing: Some strong beats stressed.
+          demonstrating: Strong beats stressed throughout.
+
+  - code: p5-mdd-02
+    name: Reading Music, Idiophones and Composing
+    strand: Music, Dance and Drama
+    term: 1
+    periods: 6
+    pages: 14–15, 18–20
+    competency: The learner studies a song on a chart, identifies and plays African idiophones and composes short melodies in sol-fa.
+    subtopics:
+      - {code: p5-mdd-02-1, name: "Song study (sheet music)"}
+      - {code: p5-mdd-02-2, name: "African traditional instruments: idiophones"}
+      - {code: p5-mdd-02-3, name: "Singing and composing"}
+    outcomes:
+      - {code: p5-mdd-02-a, subtopic: p5-mdd-02-1, kinds: [k, u], text: "Answer questions on a song chart about its length, rhythm, pitch and bar lines."}
+      - {code: p5-mdd-02-b, subtopic: p5-mdd-02-2, kinds: [k, s], text: "Identify idiophones such as shakers, rattles, xylophones and bells, how they sound and how they are made, and play one."}
+      - {code: p5-mdd-02-c, subtopic: p5-mdd-02-3, kinds: [s, gs], text: "Compose and sing an eight-beat melody using d r m f s."}
+    activities:
+      - Study a song chart and answer questions.
+      - Make and play a shaker or rattle.
+      - Compose eight-beat melodies in groups.
+    assessment:
+      - Listen to learners playing and singing their melodies.
+      - Talk with learners about how idiophones make sound.
+      - Look at learners' answers and written melodies.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: A shaker band
+      situation: The class is forming a band to accompany songs at the school open day, using instruments made from local materials.
+      support: Use bottle tops, seeds, gourds and other local materials.
+      tasks:
+        - Make a shaker or rattle and explain how it produces sound.
+        - Compose an eight-beat melody in sol-fa and sing it while a partner plays.
+        - Answer three questions on the song chart you will perform.
+      output: An instrument, a written melody and answers.
+      materials: Local materials, song chart and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-mdd-02-a, p5-mdd-02-b, p5-mdd-02-c]
+      skills: [creativity, cooperation]
+      issues: [environment]
+      objective: Makes an idiophone and composes a melody to perform.
+      teacher_notes: Collect only clean, safe materials.
+      criteria:
+        - name: Reads the chart
+          outcome: p5-mdd-02-a
+          evidence: The answers
+          further_practice: Answers wrong.
+          developing: Some right.
+          demonstrating: All right.
+        - name: Makes and plays an idiophone
+          outcome: p5-mdd-02-b
+          evidence: The instrument and explanation
+          further_practice: Does not sound; no explanation.
+          developing: Sounds; explanation partly right.
+          demonstrating: Sounds well and is explained correctly.
+        - name: Composes a melody
+          outcome: p5-mdd-02-c
+          evidence: The written and sung melody
+          further_practice: Not eight beats or not singable.
+          developing: Eight beats with errors.
+          demonstrating: Correct eight beats, sung in tune.
+
+  - code: p5-mdd-03
+    name: Lullabies, Dance and Drama
+    strand: Music, Dance and Drama
+    term: 1
+    periods: 10
+    pages: 8–13, 16–17, 22–23
+    competency: The learner sings lullabies, performs a traditional dance with waist movement, acts a play using flashback, freeze and chorus, and performs before an audience.
+    subtopics:
+      - {code: p5-mdd-03-1, name: "Traditional folk singing: lullabies"}
+      - {code: p5-mdd-03-2, name: "Drama: flashback, freeze and chorus"}
+      - {code: p5-mdd-03-3, name: "Traditional folk dance: waist movement"}
+      - {code: p5-mdd-03-4, name: "Performing the arts"}
+    outcomes:
+      - {code: p5-mdd-03-a, subtopic: p5-mdd-03-1, kinds: [k, u], text: "Sing a lullaby and describe its purpose, language, mood and speed."}
+      - {code: p5-mdd-03-b, subtopic: p5-mdd-03-2, kinds: [s, gs], text: "Act a short play about children's safety on the way to school using flashback, freeze and chorus."}
+      - {code: p5-mdd-03-c, subtopic: p5-mdd-03-3, kinds: [s, v], text: "Perform a traditional dance that emphasises waist movement, with its accompaniment."}
+      - {code: p5-mdd-03-d, subtopic: p5-mdd-03-4, kinds: [s, gs], text: "Perform a song, dance or play before an audience and comment on performances."}
+    activities:
+      - Learn lullabies from the community.
+      - Rehearse a play on dangers on the way to school.
+      - Learn a waist dance with a resource person.
+      - Hold a class performance and discuss it.
+    assessment:
+      - Observe rehearsals and performances.
+      - Talk with learners about the techniques used.
+      - Look at learners' notes on songs and dances.
+    skills: [communication, cooperation, creativity]
+    values: [respect, patriotism]
+    issues: [life-skills, mixed-abilities]
+    integration:
+      title: An end-of-term show on safety
+      situation: Parents are coming for the end-of-term show, and the head teacher wants it to warn children about dangers on the way to school.
+      support: Combine a lullaby, a dance and a short play.
+      tasks:
+        - Sing a lullaby and explain when and why it is sung.
+        - Act the play using flashback, freeze and chorus.
+        - Perform the dance and comment on another group's item.
+      output: A performance and spoken comments.
+      materials: Costumes, props and drums.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [p5-mdd-03-a, p5-mdd-03-b, p5-mdd-03-c, p5-mdd-03-d]
+      skills: [communication, cooperation, creativity]
+      issues: [life-skills]
+      objective: Performs songs, dance and drama with a safety message.
+      teacher_notes: Give every learner a part they can perform well.
+      criteria:
+        - name: Sings a lullaby
+          outcome: p5-mdd-03-a
+          evidence: The singing and explanation
+          further_practice: Not sung or explained.
+          developing: Sung; purpose unclear.
+          demonstrating: Sung well with its purpose explained.
+        - name: Uses drama techniques
+          outcome: p5-mdd-03-b
+          evidence: The play
+          further_practice: No technique used.
+          developing: One technique used.
+          demonstrating: All three used with a clear message.
+        - name: Dances
+          outcome: p5-mdd-03-c
+          evidence: The dance
+          further_practice: Steps are wrong.
+          developing: Steps mostly right.
+          demonstrating: Steps and waist movement right, in time.
+        - name: Performs and comments
+          outcome: p5-mdd-03-d
+          evidence: The performance and comments
+          further_practice: No comment.
+          developing: A general comment.
+          demonstrating: A specific, respectful comment.
+
+  # Term 2
+  - code: p5-mdd-04
+    name: Singing from Staff Notation
+    strand: Music, Dance and Drama
+    term: 2
+    periods: 5
+    pages: 24–26, 38
+    competency: The learner reads the rhythm and pitch of a song written on the G stave, sings it and stresses its accents.
+    subtopics:
+      - {code: p5-mdd-04-1, name: "Singing and rhythm"}
+      - {code: p5-mdd-04-2, name: "Singing and pitch on the stave"}
+      - {code: p5-mdd-04-3, name: "Singing and accents"}
+    outcomes:
+      - {code: p5-mdd-04-a, subtopic: p5-mdd-04-1, kinds: [k, s], text: "Clap and write the rhythm of a song in staff rhythm symbols."}
+      - {code: p5-mdd-04-b, subtopic: p5-mdd-04-2, kinds: [s], text: "Read and sing notes on the G stave from sol-fa and letter names."}
+      - {code: p5-mdd-04-c, subtopic: p5-mdd-04-3, kinds: [s], text: "Sing a melody stressing the notes on the strong beats."}
+    activities:
+      - Learn the term's song and clap its rhythm.
+      - Read notes on the G stave.
+      - Sing four-beat melodies with accents.
+    assessment:
+      - Listen to learners singing from charts.
+      - Talk with learners about the stave.
+      - Look at learners' written rhythms.
+    skills: [communication, critical-thinking]
+    values: [hard-work]
+    issues: [mixed-abilities]
+    integration:
+      title: Singing from the chart
+      situation: The music teacher is away and has left a new song on a chart for the class to learn.
+      support: Use what you know about the stave.
+      tasks:
+        - Write the song's rhythm in staff symbols.
+        - Name the notes and sing the song from the chart.
+        - Sing it stressing the strong beats.
+      output: A written rhythm and a performance.
+      materials: Song chart and exercise book.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p5-mdd-04-a, p5-mdd-04-b, p5-mdd-04-c]
+      skills: [critical-thinking, communication]
+      issues: [mixed-abilities]
+      objective: Learns a song from staff notation.
+      teacher_notes: Assess each learner's own reading.
+      criteria:
+        - name: Writes rhythm
+          outcome: p5-mdd-04-a
+          evidence: The written rhythm
+          further_practice: Wrong.
+          developing: Mostly right.
+          demonstrating: Right.
+        - name: Reads the stave
+          outcome: p5-mdd-04-b
+          evidence: The note names and singing
+          further_practice: Notes wrong.
+          developing: Mostly right.
+          demonstrating: Right and sung in tune.
+        - name: Stresses accents
+          outcome: p5-mdd-04-c
+          evidence: The singing
+          further_practice: No stress.
+          developing: Some.
+          demonstrating: Throughout.
+
+  - code: p5-mdd-05
+    name: Song Study, Chordophones and Composing on the Stave
+    strand: Music, Dance and Drama
+    term: 2
+    periods: 8
+    pages: 33, 35–37
+    competency: The learner interprets a song in staff notation, identifies African chordophones and composes short melodies on the G stave.
+    subtopics:
+      - {code: p5-mdd-05-1, name: "Song study (sheet music)"}
+      - {code: p5-mdd-05-2, name: "African traditional instruments: chordophones"}
+      - {code: p5-mdd-05-3, name: "Composing in staff notation"}
+    outcomes:
+      - {code: p5-mdd-05-a, subtopic: p5-mdd-05-1, kinds: [u], text: "Interpret a song in staff notation: its bars, beats, notes and ending."}
+      - {code: p5-mdd-05-b, subtopic: p5-mdd-05-2, kinds: [k, u], text: "Describe chordophones, their local and English names, origin, materials and how they produce sound."}
+      - {code: p5-mdd-05-c, subtopic: p5-mdd-05-3, kinds: [s, gs], text: "Compose and write an eight-beat melody in staff notation in G major and sight-sing it."}
+    activities:
+      - Study a song chart and answer questions.
+      - Examine a chordophone and fill a table about it.
+      - Compose melodies on the stave.
+    assessment:
+      - Listen to learners sight-singing.
+      - Talk with learners about how strings produce sound.
+      - Look at learners' tables and compositions.
+    skills: [creativity, critical-thinking]
+    values: [creativity, patriotism]
+    issues: [mixed-abilities]
+    integration:
+      title: A music corner display
+      situation: The school is creating a music corner and wants learners' work on instruments and composing.
+      support: A chordophone or a picture of one is provided.
+      tasks:
+        - Fill a table about the chordophone giving its names, origin, materials and how it sounds.
+        - Compose an eight-beat melody on the stave and sing it.
+        - Answer questions on a song chart.
+      output: A table, a composition and answers for the display.
+      materials: Instrument or picture, song chart and paper.
+      minutes: 60
+      evidence: [written_report, observations]
+      outcomes: [p5-mdd-05-a, p5-mdd-05-b, p5-mdd-05-c]
+      skills: [creativity, critical-thinking]
+      issues: [mixed-abilities]
+      objective: Shows understanding of chordophones and staff notation.
+      teacher_notes: Use an instrument from the community where possible.
+      criteria:
+        - name: Interprets the song
+          outcome: p5-mdd-05-a
+          evidence: The answers
+          further_practice: Wrong.
+          developing: Some right.
+          demonstrating: All right.
+        - name: Describes the chordophone
+          outcome: p5-mdd-05-b
+          evidence: The table
+          further_practice: Mostly wrong.
+          developing: Partly right.
+          demonstrating: Complete and right.
+        - name: Composes on the stave
+          outcome: p5-mdd-05-c
+          evidence: The composition and singing
+          further_practice: Not eight beats.
+          developing: Eight beats with errors.
+          demonstrating: Correct and sung in tune.
+
+  - code: p5-mdd-06
+    name: Play Songs, Dances of Uganda and Stage Drama
+    strand: Music, Dance and Drama
+    term: 2
+    periods: 9
+    pages: 27–32, 34–35, 39
+    competency: The learner sings children's play songs, performs a dance from another Ugandan culture, uses costumes and props in a play about the environment, and performs for an audience.
+    subtopics:
+      - {code: p5-mdd-06-1, name: "Traditional folk singing: play songs"}
+      - {code: p5-mdd-06-2, name: "Drama: elements, costumes and props"}
+      - {code: p5-mdd-06-3, name: "Traditional folk dance from another culture"}
+      - {code: p5-mdd-06-4, name: "Performing the arts"}
+    outcomes:
+      - {code: p5-mdd-06-a, subtopic: p5-mdd-06-1, kinds: [k, s], text: "Sing and play a children's play song and describe its features."}
+      - {code: p5-mdd-06-b, subtopic: p5-mdd-06-2, kinds: [k, s], text: "Identify the elements of drama and make and use costumes and props in a play."}
+      - {code: p5-mdd-06-c, subtopic: p5-mdd-06-3, kinds: [s, v], text: "Perform a dance from a Ugandan culture other than their own and describe its form, origin and costume."}
+    activities:
+      - Play and sing children's games.
+      - Make props from local materials for a play about the environment.
+      - Learn a dance from another culture.
+    assessment:
+      - Observe performances.
+      - Talk with learners about the elements of drama.
+      - Look at learners' dance study tables.
+    skills: [creativity, cooperation]
+    values: [respect, national-unity]
+    issues: [environment, mixed-abilities]
+    integration:
+      title: A cultural gala
+      situation: Your school is holding a gala to celebrate the cultures of Uganda and to care for the environment.
+      support: Use local materials for costumes and props.
+      tasks:
+        - Teach younger learners a play song and explain its features.
+        - Perform a play about the environment with costumes and props you made.
+        - Perform a dance from another culture and describe it.
+      output: Performances and a short description of the dance.
+      materials: Local materials, drums and costumes.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p5-mdd-06-a, p5-mdd-06-b, p5-mdd-06-c]
+      skills: [creativity, cooperation]
+      issues: [environment]
+      objective: Performs songs, drama and dance that celebrate Uganda's cultures.
+      teacher_notes: Treat every culture with respect.
+      criteria:
+        - name: Sings a play song
+          outcome: p5-mdd-06-a
+          evidence: The game and explanation
+          further_practice: Not sung or explained.
+          developing: Sung; features unclear.
+          demonstrating: Sung and features explained.
+        - name: Uses costumes and props
+          outcome: p5-mdd-06-b
+          evidence: The play
+          further_practice: None used.
+          developing: Used without purpose.
+          demonstrating: Fit the play and its message.
+        - name: Performs another culture's dance
+          outcome: p5-mdd-06-c
+          evidence: The dance and description
+          further_practice: Steps and description wrong.
+          developing: Steps mostly right.
+          demonstrating: Steps right and dance described.
+
+  # Term 3
+  - code: p5-mdd-07
+    name: Singing with Expression
+    strand: Music, Dance and Drama
+    term: 3
+    periods: 5
+    pages: 40–42, 52
+    competency: The learner sings a song with accurate rhythm, pitch and accents and with expression that fits its mood.
+    subtopics:
+      - {code: p5-mdd-07-1, name: "Singing and rhythm"}
+      - {code: p5-mdd-07-2, name: "Singing and pitch"}
+      - {code: p5-mdd-07-3, name: "Singing and accents"}
+    outcomes:
+      - {code: p5-mdd-07-a, subtopic: p5-mdd-07-1, kinds: [s], text: "Read and write the rhythm of a song in French names and staff symbols."}
+      - {code: p5-mdd-07-b, subtopic: p5-mdd-07-2, kinds: [s, v], text: "Sing a song in tune with expression that fits its words and mood."}
+    activities:
+      - Learn the term's song by rote and from the chart.
+      - Discuss the mood of the words.
+      - Sing with dynamics and accents.
+    assessment:
+      - Listen to learners singing.
+      - Talk with learners about mood.
+      - Look at learners' written rhythms.
+    skills: [communication, creativity]
+    values: [hard-work]
+    issues: [mixed-abilities]
+    integration:
+      title: A song for the leavers
+      situation: The P7 class is leaving school, and P5 will sing for them at their farewell.
+      support: Use the term's song.
+      tasks:
+        - Write the song's rhythm.
+        - Sing it in tune with expression that suits a farewell.
+      output: A written rhythm and a performance.
+      materials: Song chart and exercise book.
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [p5-mdd-07-a, p5-mdd-07-b]
+      skills: [communication, creativity]
+      issues: [mixed-abilities]
+      objective: Sings with accuracy and expression.
+      teacher_notes: Assess each learner's own singing.
+      criteria:
+        - name: Writes rhythm
+          outcome: p5-mdd-07-a
+          evidence: The written rhythm
+          further_practice: Wrong.
+          developing: Mostly right.
+          demonstrating: Right.
+        - name: Sings with expression
+          outcome: p5-mdd-07-b
+          evidence: The singing
+          further_practice: Off pitch; no expression.
+          developing: In tune; little expression.
+          demonstrating: In tune with fitting expression.
+
+  - code: p5-mdd-08
+    name: Song Study, Membranophones and Composing
+    strand: Music, Dance and Drama
+    term: 3
+    periods: 8
+    pages: 46–51
+    competency: The learner reads and copies a song in staff notation, describes and plays African membranophones and composes melodies on the stave.
+    subtopics:
+      - {code: p5-mdd-08-1, name: "Song study (sheet music)"}
+      - {code: p5-mdd-08-2, name: "African traditional instruments: membranophones"}
+      - {code: p5-mdd-08-3, name: "Composing in staff notation"}
+    outcomes:
+      - {code: p5-mdd-08-a, subtopic: p5-mdd-08-1, kinds: [s], text: "Copy a bar of music onto a stave with its clef and name its notes by letter."}
+      - {code: p5-mdd-08-b, subtopic: p5-mdd-08-2, kinds: [k, s], text: "Describe membranophones, how they are made and how they sound, and play a rhythm on a drum."}
+      - {code: p5-mdd-08-c, subtopic: p5-mdd-08-3, kinds: [s, gs], text: "Compose an eight-beat melody on the stave and sight-sing it."}
+    activities:
+      - Copy and name notes from a song chart.
+      - Examine and play drums.
+      - Compose and sing melodies.
+    assessment:
+      - Listen to drumming and singing.
+      - Talk with learners about how drums are made.
+      - Look at learners' copied music and compositions.
+    skills: [creativity, cooperation]
+    values: [patriotism]
+    issues: [mixed-abilities]
+    integration:
+      title: Drum and melody
+      situation: The school band needs a new short tune with a drum accompaniment for the sports day march.
+      support: A drum is provided.
+      tasks:
+        - Compose an eight-beat melody on the stave and sing it.
+        - Play a steady drum rhythm while a partner sings.
+        - Describe how the drum is made and produces sound, and copy and name the notes of your first bar.
+      output: A composition, a performance and a description.
+      materials: Drum, stave paper and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-mdd-08-a, p5-mdd-08-b, p5-mdd-08-c]
+      skills: [creativity, cooperation]
+      issues: [mixed-abilities]
+      objective: Composes a tune and accompanies it on a drum.
+      teacher_notes: Assess each learner's own part.
+      criteria:
+        - name: Writes and names notes
+          outcome: p5-mdd-08-a
+          evidence: The copied bar
+          further_practice: Wrong.
+          developing: Mostly right.
+          demonstrating: Right with clef.
+        - name: Plays and describes a drum
+          outcome: p5-mdd-08-b
+          evidence: The playing and description
+          further_practice: Rhythm unsteady; description wrong.
+          developing: One is right.
+          demonstrating: Steady rhythm and correct description.
+        - name: Composes a melody
+          outcome: p5-mdd-08-c
+          evidence: The composition
+          further_practice: Not eight beats.
+          developing: Errors.
+          demonstrating: Correct and sung in tune.
+
+  - code: p5-mdd-09
+    name: Story Songs, Aerial Dances and Expressive Drama
+    strand: Music, Dance and Drama
+    term: 3
+    periods: 9
+    pages: 43–45, 47–48, 53–56
+    competency: The learner sings story songs, performs a dance with aerial movement, communicates through facial expression and gesture in drama, and performs and reviews a show.
+    subtopics:
+      - {code: p5-mdd-09-1, name: "Traditional folk singing: story songs"}
+      - {code: p5-mdd-09-2, name: "Drama: facial expressions and gestures"}
+      - {code: p5-mdd-09-3, name: "Traditional folk dance: aerial movement"}
+      - {code: p5-mdd-09-4, name: "Performing the arts"}
+    outcomes:
+      - {code: p5-mdd-09-a, subtopic: p5-mdd-09-1, kinds: [s], text: "Sing a story song while telling its story."}
+      - {code: p5-mdd-09-b, subtopic: p5-mdd-09-2, kinds: [s, gs], text: "Use facial expressions and gestures that fit the mood of a scene."}
+      - {code: p5-mdd-09-c, subtopic: p5-mdd-09-3, kinds: [s], text: "Perform a dance that emphasises aerial movement."}
+      - {code: p5-mdd-09-d, subtopic: p5-mdd-09-4, kinds: [u, gs], text: "Review a performance, saying what worked and what to improve."}
+    activities:
+      - Tell stories with their songs.
+      - Mime moods with face and gesture.
+      - Learn a leaping dance.
+      - Perform and review a show.
+    assessment:
+      - Observe performances.
+      - Talk with learners about expression.
+      - Look at learners' reviews.
+    skills: [communication, creativity, critical-thinking]
+    values: [respect]
+    issues: [mixed-abilities]
+    integration:
+      title: Storytelling night
+      situation: The boarding section is holding a storytelling night and invites P5 to perform.
+      support: Choose a story with a song.
+      tasks:
+        - Tell a story and sing its song.
+        - Act a scene from it using facial expressions and gestures only.
+        - Perform a dance with aerial movement and review another group's item.
+      output: A performance and a written review.
+      materials: Costumes and drums.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [p5-mdd-09-a, p5-mdd-09-b, p5-mdd-09-c, p5-mdd-09-d]
+      skills: [communication, creativity]
+      issues: [mixed-abilities]
+      objective: Performs and reviews a storytelling show.
+      teacher_notes: Give every learner a part they can perform well.
+      criteria:
+        - name: Sings a story song
+          outcome: p5-mdd-09-a
+          evidence: The story and song
+          further_practice: Song missing.
+          developing: Sung; story unclear.
+          demonstrating: Story and song told well.
+        - name: Uses expression
+          outcome: p5-mdd-09-b
+          evidence: The scene
+          further_practice: Expressions don't fit.
+          developing: Some fit.
+          demonstrating: All fit the mood.
+        - name: Dances
+          outcome: p5-mdd-09-c
+          evidence: The dance
+          further_practice: Steps wrong.
+          developing: Mostly right.
+          demonstrating: Right with clear leaps, in time.
+        - name: Reviews a performance
+          outcome: p5-mdd-09-d
+          evidence: The review
+          further_practice: No review.
+          developing: General.
+          demonstrating: Specific strengths and improvements.
+
+  # CAPE 2: Physical Education
+  - code: p5-pe-01
+    name: Athletics
+    strand: Physical Education
+    term: 1
+    periods: 15
+    pages: 68–71
+    competency: The learner runs, jumps and throws with correct technique, keeps safety rules and takes part in athletics fairly.
+    subtopics:
+      - {code: p5-pe-01-1, name: "Running events"}
+      - {code: p5-pe-01-2, name: "Jumping events"}
+      - {code: p5-pe-01-3, name: "Throwing events"}
+    outcomes:
+      - {code: p5-pe-01-a, subtopic: p5-pe-01-1, kinds: [s], text: "Start, run and finish a sprint and a relay with correct technique."}
+      - {code: p5-pe-01-b, subtopic: p5-pe-01-2, kinds: [s], text: "Jump with a correct approach, take-off and landing, clearing the bar where used."}
+      - {code: p5-pe-01-c, subtopic: p5-pe-01-3, kinds: [s, k], text: "Throw with correct grip, stance and release and follow throwing safety rules."}
+    activities:
+      - Practise starts, sprints and baton changes.
+      - Practise jumps over a low bar or into a pit.
+      - Practise throwing in a safe area.
+    assessment:
+      - Observe learners' techniques in drills.
+      - Talk with learners about safety rules.
+      - Record learners' times, heights and distances.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [health, mixed-abilities]
+    integration:
+      title: Preparing for sports day
+      situation: Sports day is near and each house needs athletes and helpers who know the right techniques.
+      support: The field is marked for running, jumping and throwing.
+      tasks:
+        - Run a relay leg with a correct baton change.
+        - Do a jump and a throw with correct technique.
+        - Record your results and set one target to improve.
+      output: Performances and a record with a target.
+      materials: Batons, bar, pit, balls or bean bags and a record sheet.
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [p5-pe-01-a, p5-pe-01-b, p5-pe-01-c]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: Performs athletics events with correct technique.
+      teacher_notes: Assess technique, not speed or strength alone. Adapt events for learners with disabilities.
+      criteria:
+        - name: Runs
+          outcome: p5-pe-01-a
+          evidence: The relay
+          further_practice: Start or baton change wrong.
+          developing: Mostly correct.
+          demonstrating: Correct start, run and change.
+        - name: Jumps
+          outcome: p5-pe-01-b
+          evidence: The jump
+          further_practice: Technique wrong.
+          developing: Mostly correct.
+          demonstrating: Correct approach, take-off and landing.
+        - name: Throws safely
+          outcome: p5-pe-01-c
+          evidence: The throw
+          further_practice: Unsafe or wrong technique.
+          developing: Safe, technique partly right.
+          demonstrating: Safe with correct grip, stance and release.
+
+  - code: p5-pe-02
+    name: Educational Gymnastics
+    strand: Physical Education
+    term: 1
+    periods: 12
+    pages: 72–74
+    competency: The learner performs balances, rolls, jumps and travelling movements, links them into a sequence and works safely on apparatus.
+    subtopics:
+      - {code: p5-pe-02-1, name: "Balances, rolls and travelling"}
+      - {code: p5-pe-02-2, name: "Sequences and apparatus"}
+    outcomes:
+      - {code: p5-pe-02-a, subtopic: p5-pe-02-1, kinds: [s], text: "Perform balances, rolls and travelling movements with control."}
+      - {code: p5-pe-02-b, subtopic: p5-pe-02-2, kinds: [s, gs], text: "Plan and perform a sequence of linked movements on the floor or apparatus safely."}
+    activities:
+      - Practise balances and rolls on mats.
+      - Travel on benches and frames.
+      - Build sequences in pairs.
+    assessment:
+      - Observe learners' control and safety.
+      - Talk with learners about their sequences.
+      - Look at learners' sequence plans.
+    skills: [creativity, cooperation]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: A gymnastics display
+      situation: The class will give a gymnastics display at the school open day.
+      support: Mats, benches and hoops are available.
+      tasks:
+        - Perform two balances and a roll with control.
+        - Plan and perform a sequence of five linked movements with a partner.
+      output: A sequence plan and a performance.
+      materials: Mats, benches and hoops.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-pe-02-a, p5-pe-02-b]
+      skills: [creativity, cooperation]
+      issues: [health]
+      objective: Performs a safe, linked gymnastics sequence.
+      teacher_notes: Spot learners on apparatus. Adapt movements for learners who need it.
+      criteria:
+        - name: Controls movements
+          outcome: p5-pe-02-a
+          evidence: The balances and roll
+          further_practice: Little control.
+          developing: Some control.
+          demonstrating: Full control.
+        - name: Performs a sequence
+          outcome: p5-pe-02-b
+          evidence: The plan and sequence
+          further_practice: Movements not linked or unsafe.
+          developing: Linked with pauses.
+          demonstrating: Smoothly linked and safe.
+
+  - code: p5-pe-03
+    name: Mini-Cricket (alternative to Swimming)
+    strand: Physical Education
+    term: 1
+    periods: 9
+    pages: 75–77
+    competency: The learner bowls, bats and fields with correct technique and plays mini-cricket within its rules. A school teaches either this topic or Swimming.
+    subtopics:
+      - {code: p5-pe-03-1, name: "Bowling, batting, fielding and the game"}
+    outcomes:
+      - {code: p5-pe-03-a, subtopic: p5-pe-03-1, kinds: [s], text: "Bowl at a wicket and bat with correct technique."}
+      - {code: p5-pe-03-b, subtopic: p5-pe-03-1, kinds: [k, gs], text: "Field and apply the basic rules and safety in a mini-game."}
+    activities:
+      - Bowl at a wicket in pairs.
+      - Practise batting and fielding.
+      - Play mini-games.
+    assessment:
+      - Observe skills in drills and games.
+      - Talk with learners about rules.
+      - Record bowling and batting trials.
+    skills: [cooperation, critical-thinking]
+    values: [integrity, respect]
+    issues: [health]
+    integration:
+      title: Our first mini-cricket match
+      situation: P5 will play its first mini-cricket match against another class.
+      support: Soft balls and short overs are used.
+      tasks:
+        - Bowl and bat in practice trials.
+        - Field and play the match within the rules, and explain two rules and a safety measure.
+      output: Trials, match play and a short explanation.
+      materials: Bat, soft ball and wickets.
+      minutes: 60
+      evidence: [observations]
+      outcomes: [p5-pe-03-a, p5-pe-03-b]
+      skills: [cooperation]
+      issues: [health]
+      objective: Plays mini-cricket with correct skills and rules.
+      teacher_notes: Schools offering Swimming use that topic instead.
+      criteria:
+        - name: Bowls and bats
+          outcome: p5-pe-03-a
+          evidence: The trials
+          further_practice: Both wrong.
+          developing: One correct.
+          demonstrating: Both correct.
+        - name: Plays within the rules
+          outcome: p5-pe-03-b
+          evidence: The match and explanation
+          further_practice: Rules not kept.
+          developing: Mostly kept.
+          demonstrating: Kept and explained, safely.
+
+  - code: p5-pe-04
+    name: Swimming (alternative to Mini-Cricket)
+    strand: Physical Education
+    term: 1
+    periods: 9
+    pages: 78–80
+    competency: The learner shows water confidence and basic strokes and follows the safety, hygiene and rescue rules of the pool. Taught only where there is a pool and a trained instructor; otherwise a school teaches Mini-Cricket.
+    subtopics:
+      - {code: p5-pe-04-1, name: "Water confidence, strokes and safety"}
+    outcomes:
+      - {code: p5-pe-04-a, subtopic: p5-pe-04-1, kinds: [s], text: "Enter the water safely, float, glide and swim a basic stroke."}
+      - {code: p5-pe-04-b, subtopic: p5-pe-04-1, kinds: [k, u], text: "Explain the pool's safety, hygiene and basic rescue rules."}
+    activities:
+      - Enter the water and practise floating.
+      - Practise glides and kicks.
+      - Discuss pool rules and simple rescue.
+    assessment:
+      - Observe learners in the water.
+      - Talk with learners about safety rules.
+      - Look at learners' lists of rules.
+    skills: [critical-thinking]
+    values: [respect]
+    issues: [health, life-skills]
+    integration:
+      title: Safe swimming
+      situation: A new pupil joins your swimming class and is afraid of the water.
+      support: Lifeguards and the instructor are at the pool.
+      tasks:
+        - Show entering, floating and a basic stroke.
+        - Explain the safety, hygiene and rescue rules to the new pupil.
+      output: A demonstration and an explanation.
+      materials: Pool, floats and a rules chart.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-pe-04-a, p5-pe-04-b]
+      skills: [communication]
+      issues: [health]
+      objective: Swims basic skills and explains water safety.
+      teacher_notes: Never in open water. Schools without a pool use Mini-Cricket instead.
+      criteria:
+        - name: Swims basic skills
+          outcome: p5-pe-04-a
+          evidence: The demonstration
+          further_practice: Not yet confident.
+          developing: Floats and glides.
+          demonstrating: Enters, floats and swims a stroke.
+        - name: Explains safety
+          outcome: p5-pe-04-b
+          evidence: The explanation
+          further_practice: Rules wrong.
+          developing: Some right.
+          demonstrating: Safety, hygiene and rescue rules right.
+
+  - code: p5-pe-05
+    name: Football
+    strand: Physical Education
+    term: 2
+    periods: 16
+    pages: 81–84
+    competency: The learner passes, controls, dribbles and shoots with correct technique and plays a small-sided game fairly within the rules.
+    subtopics:
+      - {code: p5-pe-05-1, name: "Passing, control, dribbling and shooting"}
+      - {code: p5-pe-05-2, name: "Small-sided games and rules"}
+    outcomes:
+      - {code: p5-pe-05-a, subtopic: p5-pe-05-1, kinds: [s], text: "Pass with the inside of the foot, control, dribble and shoot with correct technique."}
+      - {code: p5-pe-05-b, subtopic: p5-pe-05-2, kinds: [k, gs], text: "Play a small-sided game within the basic rules and with fair play."}
+    activities:
+      - Practise passing in pairs and dribbling through cones.
+      - Practise shooting at goal.
+      - Play small-sided games.
+    assessment:
+      - Observe skills in drills and games.
+      - Talk with learners about fair play.
+      - Record successful passes and shots.
+    skills: [cooperation, critical-thinking]
+    values: [integrity, respect]
+    issues: [health, environment]
+    integration:
+      title: An inter-class tournament
+      situation: Your class is entering an inter-class football tournament and must pick and prepare its team.
+      support: Balls can be made from banana fibres and polythene collected in the compound.
+      tasks:
+        - Show passing, control, dribbling and shooting in a skills test.
+        - Play a match within the rules and fairly.
+      output: A skills test and match play.
+      materials: Balls, cones and goal posts.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [p5-pe-05-a, p5-pe-05-b]
+      skills: [cooperation]
+      issues: [health]
+      objective: Plays football with skill and fair play.
+      teacher_notes: Assess skill and fair play, not who wins. Mixed teams are welcome.
+      criteria:
+        - name: Shows skills
+          outcome: p5-pe-05-a
+          evidence: The skills test
+          further_practice: Most skills wrong.
+          developing: Some right.
+          demonstrating: All four right.
+        - name: Plays fairly
+          outcome: p5-pe-05-b
+          evidence: The match
+          further_practice: Rules often broken.
+          developing: Mostly kept.
+          demonstrating: Kept with fair play throughout.
+
+  - code: p5-pe-06
+    name: Netball
+    strand: Physical Education
+    term: 2
+    periods: 20
+    pages: 84–87
+    competency: The learner catches, throws, passes, dodges, marks and shoots with correct footwork and plays netball within its rules.
+    subtopics:
+      - {code: p5-pe-06-1, name: "Catching, throwing and footwork"}
+      - {code: p5-pe-06-2, name: "Passes, dodging, marking and shooting"}
+    outcomes:
+      - {code: p5-pe-06-a, subtopic: p5-pe-06-1, kinds: [s], text: "Catch and throw with correct footwork, landing and pivoting without stepping."}
+      - {code: p5-pe-06-b, subtopic: p5-pe-06-2, kinds: [s, gs], text: "Use basic passes, dodging, marking and shooting in a game."}
+    activities:
+      - Practise catching and throwing with a partner.
+      - Practise landing and pivoting.
+      - Play mini-games with marking and shooting.
+    assessment:
+      - Observe skills in drills and games.
+      - Talk with learners about footwork rules.
+      - Record successful shots.
+    skills: [cooperation]
+    values: [respect, hard-work]
+    issues: [health, environment]
+    integration:
+      title: A netball friendly
+      situation: Your class will play a netball friendly against the neighbouring school.
+      support: Goal rings and balls can be improvised.
+      tasks:
+        - Show catching, throwing and correct footwork in drills.
+        - Use passes, dodging, marking and shooting in the match.
+      output: Drills and match play.
+      materials: Balls and goal posts.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [p5-pe-06-a, p5-pe-06-b]
+      skills: [cooperation]
+      issues: [health]
+      objective: Plays netball with correct skills.
+      teacher_notes: Boys and girls both take part.
+      criteria:
+        - name: Uses footwork
+          outcome: p5-pe-06-a
+          evidence: The drills
+          further_practice: Steps with the ball.
+          developing: Mostly correct.
+          demonstrating: Correct footwork throughout.
+        - name: Uses game skills
+          outcome: p5-pe-06-b
+          evidence: The match
+          further_practice: Few skills used.
+          developing: Some skills used.
+          demonstrating: All skills used well.
+
+  - code: p5-pe-07
+    name: Volleyball
+    strand: Physical Education
+    term: 3
+    periods: 12
+    pages: 88–91
+    competency: The learner serves, volleys and digs with correct technique and plays a mini-game of volleyball within its rules.
+    subtopics:
+      - {code: p5-pe-07-1, name: "Serving, volleying and digging"}
+      - {code: p5-pe-07-2, name: "Mini-games and rules"}
+    outcomes:
+      - {code: p5-pe-07-a, subtopic: p5-pe-07-1, kinds: [s], text: "Serve underarm, volley and dig with correct technique."}
+      - {code: p5-pe-07-b, subtopic: p5-pe-07-2, kinds: [k, gs], text: "Play a mini-game, rotating and keeping the basic rules."}
+    activities:
+      - Practise serves over a low net.
+      - Volley and dig in pairs.
+      - Play mini-games.
+    assessment:
+      - Observe skills in drills and games.
+      - Talk with learners about rotation and rules.
+      - Record successful serves.
+    skills: [cooperation]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: Volleyball at the class picnic
+      situation: The class picnic will include volleyball, and the teams must know the skills and rules.
+      support: A rope can be used as a net.
+      tasks:
+        - Serve, volley and dig in a skills test.
+        - Play a mini-game with rotation and rules.
+      output: A skills test and game play.
+      materials: Ball and net or rope.
+      minutes: 60
+      evidence: [observations]
+      outcomes: [p5-pe-07-a, p5-pe-07-b]
+      skills: [cooperation]
+      issues: [health]
+      objective: Plays volleyball with correct skills.
+      teacher_notes: Use a light ball for beginners.
+      criteria:
+        - name: Shows skills
+          outcome: p5-pe-07-a
+          evidence: The skills test
+          further_practice: Most wrong.
+          developing: Some right.
+          demonstrating: All three right.
+        - name: Plays the game
+          outcome: p5-pe-07-b
+          evidence: The game
+          further_practice: Rules not kept.
+          developing: Mostly kept.
+          demonstrating: Rotates and keeps the rules.
+
+  - code: p5-pe-08
+    name: Handball and End-of-Year Competitions
+    strand: Physical Education
+    term: 3
+    periods: 24
+    pages: 91–94
+    competency: The learner catches, throws, dribbles and shoots in handball, attacks and defends within its rules, and applies the year's skills in mini-competitions.
+    subtopics:
+      - {code: p5-pe-08-1, name: "Handball skills and the game"}
+      - {code: p5-pe-08-2, name: "Mini-competitions in the year's games"}
+    outcomes:
+      - {code: p5-pe-08-a, subtopic: p5-pe-08-1, kinds: [s], text: "Catch, throw, dribble and shoot with one hand with correct technique."}
+      - {code: p5-pe-08-b, subtopic: p5-pe-08-1, kinds: [k, gs], text: "Attack and defend in a handball game within its basic rules."}
+      - {code: p5-pe-08-c, subtopic: p5-pe-08-2, kinds: [s, gs], text: "Apply the year's skills in mini-competitions and officiate a mini-game."}
+    activities:
+      - Practise handball skills in drills.
+      - Play handball mini-games.
+      - Take part in and officiate mini-competitions.
+    assessment:
+      - Observe skills and officiating.
+      - Talk with learners about rules.
+      - Look at learners' self-assessment of the year.
+    skills: [cooperation, critical-thinking]
+    values: [integrity, respect]
+    issues: [health]
+    integration:
+      title: The end-of-year sports festival
+      situation: The class is running a sports festival with handball and mini-competitions in the year's games.
+      support: Each learner plays and also officiates once.
+      tasks:
+        - Show handball skills and play a match.
+        - Officiate one mini-game in another sport, applying its rules.
+      output: Match play and officiating.
+      materials: Balls, whistles and goal posts.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [p5-pe-08-a, p5-pe-08-b, p5-pe-08-c]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: Plays handball and officiates fairly.
+      teacher_notes: Assess skill and fairness, not who wins.
+      criteria:
+        - name: Shows handball skills
+          outcome: p5-pe-08-a
+          evidence: The match
+          further_practice: Most wrong.
+          developing: Some right.
+          demonstrating: All right.
+        - name: Attacks and defends
+          outcome: p5-pe-08-b
+          evidence: The match
+          further_practice: Rules not kept.
+          developing: Mostly kept.
+          demonstrating: Attacks and defends within the rules.
+        - name: Officiates
+          outcome: p5-pe-08-c
+          evidence: The officiating
+          further_practice: Wrong decisions.
+          developing: Mostly right.
+          demonstrating: Fair and right decisions.
+
+  # CAPE 3: Art and Technology
+  - code: p5-art-01
+    name: Making Crochet Articles
+    strand: Art and Technology
+    term: 1
+    periods: 12
+    pages: 101–103
+    competency: The learner makes a crochet chair back with the basic stitches using a made or improvised needle, and costs and prices it.
+    subtopics:
+      - {code: p5-art-01-1, name: "Crochet stitches and tools"}
+      - {code: p5-art-01-2, name: "Making and pricing a chair back"}
+    outcomes:
+      - {code: p5-art-01-a, subtopic: p5-art-01-1, kinds: [k, s], text: "Name crochet tools and work the chain and basic stitches."}
+      - {code: p5-art-01-b, subtopic: p5-art-01-2, kinds: [s, gs], text: "Make a chair back, finish it neatly and work out its cost and price."}
+    activities:
+      - Examine crocheted articles.
+      - Make improvised needles from safe materials.
+      - Crochet and price a chair back.
+    assessment:
+      - Observe stitching.
+      - Talk with learners about costing.
+      - Look at finished articles.
+    skills: [creativity, mathematics-ict]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Chair backs for the staffroom
+      situation: The staffroom chairs need chair backs, and the head teacher will buy them from the class.
+      support: Thread and needles are provided.
+      tasks:
+        - Make a chair back using the basic stitches.
+        - Work out its cost and a fair price.
+      output: A chair back and a price tag.
+      materials: Crochet thread, needles and paper.
+      minutes: 120
+      evidence: [observations, data_calculations]
+      outcomes: [p5-art-01-a, p5-art-01-b]
+      skills: [creativity, mathematics-ict]
+      issues: [socio-economic]
+      objective: Makes and prices a crochet article.
+      teacher_notes: Spread the making over several lessons.
+      criteria:
+        - name: Works the stitches
+          outcome: p5-art-01-a
+          evidence: The article
+          further_practice: Stitches uneven or wrong.
+          developing: Mostly even.
+          demonstrating: Even and correct.
+        - name: Finishes and prices
+          outcome: p5-art-01-b
+          evidence: The article and price
+          further_practice: Unfinished; no price.
+          developing: Finished; price unclear.
+          demonstrating: Neat with a reasoned price.
+
+  - code: p5-art-02
+    name: Making Simple Tools
+    strand: Art and Technology
+    term: 1
+    periods: 8
+    pages: 103–105
+    competency: The learner measures, cuts, shapes and finishes a wooden thong cutter safely and uses it.
+    subtopics:
+      - {code: p5-art-02-1, name: "Making a wooden thong cutter"}
+    outcomes:
+      - {code: p5-art-02-a, subtopic: p5-art-02-1, kinds: [k, s], text: "Measure, cut, shape and smooth wood to make a thong cutter, using tools safely."}
+      - {code: p5-art-02-b, subtopic: p5-art-02-1, kinds: [s, gs], text: "Use the thong cutter to cut thongs and display it with a price."}
+    activities:
+      - Study a drawing of a thong cutter.
+      - Measure, cut and smooth the wood.
+      - Fit the blade and cut thongs.
+    assessment:
+      - Observe safe use of tools.
+      - Talk with learners about the steps.
+      - Look at finished tools.
+    skills: [creativity, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Tools for the craft club
+      situation: The craft club needs thong cutters to cut strips for its leather and paper work.
+      support: A local carpenter helps.
+      tasks:
+        - Make a thong cutter to measured sizes, using tools safely.
+        - Cut five thongs with it and price it for the club.
+      output: A thong cutter, thongs and a price tag.
+      materials: Hard wood, saw, sandpaper, blade and ruler.
+      minutes: 120
+      evidence: [observations, data_calculations]
+      outcomes: [p5-art-02-a, p5-art-02-b]
+      skills: [creativity, mathematics-ict]
+      issues: [life-skills]
+      objective: Makes and uses a simple tool.
+      teacher_notes: The teacher fits blades. Supervise every cutting tool.
+      criteria:
+        - name: Makes the tool
+          outcome: p5-art-02-a
+          evidence: The tool
+          further_practice: Sizes wrong or unsafe work.
+          developing: Mostly right.
+          demonstrating: Right sizes, smooth and safe.
+        - name: Uses and prices it
+          outcome: p5-art-02-b
+          evidence: The thongs and price
+          further_practice: Does not cut.
+          developing: Cuts; price unclear.
+          demonstrating: Cuts evenly with a reasoned price.
+
+  - code: p5-art-03
+    name: Preparing Snacks and Special Dishes
+    strand: Art and Technology
+    term: 1
+    periods: 20
+    pages: 105–107
+    competency: The learner prepares, serves, costs and prices snacks and a special dish hygienically.
+    subtopics:
+      - {code: p5-art-03-1, name: "Snacks"}
+      - {code: p5-art-03-2, name: "Special dishes"}
+    outcomes:
+      - {code: p5-art-03-a, subtopic: p5-art-03-1, kinds: [k, s], text: "Describe types of snacks and prepare and serve one hygienically."}
+      - {code: p5-art-03-b, subtopic: p5-art-03-2, kinds: [s], text: "Prepare and garnish a special dish for an occasion."}
+      - {code: p5-art-03-c, subtopic: p5-art-03-1, kinds: [s, gs], text: "Cost and price snacks for sale."}
+    activities:
+      - List snacks and what they need.
+      - Prepare snacks such as popcorn or pancakes.
+      - Prepare a special dish and set a table.
+    assessment:
+      - Observe hygiene and preparation.
+      - Talk with learners about costing.
+      - Taste and look at the food.
+    skills: [cooperation, mathematics-ict]
+    values: [hard-work]
+    issues: [health, socio-economic]
+    integration:
+      title: A snack stall on visitation day
+      situation: The class will sell snacks to parents on visitation day and serve a special dish to guests.
+      support: Ingredients are bought with class money.
+      tasks:
+        - Prepare and serve a snack hygienically.
+        - Prepare and garnish a special dish.
+        - Cost the snack and set a price that makes a profit.
+      output: Food served and a costing sheet.
+      materials: Ingredients, saucepans, fuel and price tags.
+      minutes: 120
+      evidence: [observations, data_calculations]
+      outcomes: [p5-art-03-a, p5-art-03-b, p5-art-03-c]
+      skills: [cooperation, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: Prepares and sells food hygienically and profitably.
+      teacher_notes: Supervise all cooking. Check for food allergies.
+      criteria:
+        - name: Prepares a snack
+          outcome: p5-art-03-a
+          evidence: The snack
+          further_practice: Unhygienic.
+          developing: Hygienic; poorly made.
+          demonstrating: Hygienic and well made.
+        - name: Prepares a dish
+          outcome: p5-art-03-b
+          evidence: The dish
+          further_practice: Not ready.
+          developing: Ready; not garnished.
+          demonstrating: Well made and garnished.
+        - name: Costs and prices
+          outcome: p5-art-03-c
+          evidence: The costing sheet
+          further_practice: Wrong.
+          developing: Cost right; price not reasoned.
+          demonstrating: Right with a profitable price.
+
+  - code: p5-art-04
+    name: Care and Cleaning of Surfaces and Equipment
+    strand: Art and Technology
+    term: 1
+    periods: 12
+    pages: 127–128
+    competency: The learner cleans and cares for surfaces and equipment at home and school with the right materials and methods.
+    subtopics:
+      - {code: p5-art-04-1, name: "Surfaces, equipment and cleaning materials"}
+    outcomes:
+      - {code: p5-art-04-a, subtopic: p5-art-04-1, kinds: [k], text: "Name surfaces and equipment and the materials and tools used to clean each."}
+      - {code: p5-art-04-b, subtopic: p5-art-04-1, kinds: [s, v], text: "Clean a surface and a piece of equipment correctly and safely and store the materials."}
+    activities:
+      - List surfaces and equipment and their cleaning materials.
+      - Clean floors, windows and saucepans.
+      - Make a cleaning rota.
+    assessment:
+      - Observe cleaning.
+      - Talk with learners about safe use of cleaning materials.
+      - Look at rotas.
+    skills: [cooperation]
+    values: [social-responsibility, hard-work]
+    issues: [health]
+    integration:
+      title: A clean classroom
+      situation: The school inspector visits next week, and the class wants its room and equipment clean.
+      support: Brooms, mops, soap and cloths are available.
+      tasks:
+        - Choose the right materials for three surfaces and two items.
+        - Clean one surface and one item correctly and store the materials safely.
+      output: A list and the cleaned surface and item.
+      materials: Brooms, mops, soap, cloths and basins.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-art-04-a, p5-art-04-b]
+      skills: [cooperation]
+      issues: [health]
+      objective: Cleans surfaces and equipment correctly.
+      teacher_notes: Keep strong cleaners such as bleach away from learners.
+      criteria:
+        - name: Chooses materials
+          outcome: p5-art-04-a
+          evidence: The list
+          further_practice: Wrong.
+          developing: Some right.
+          demonstrating: All right.
+        - name: Cleans correctly
+          outcome: p5-art-04-b
+          evidence: The cleaning
+          further_practice: Not clean or unsafe.
+          developing: Clean; materials not stored.
+          demonstrating: Clean, safe and stored.
+
+  - code: p5-art-05
+    name: Tie and Dye
+    strand: Art and Technology
+    term: 2
+    periods: 10
+    pages: 108–109
+    competency: The learner prepares dyes, including local dyes, and decorates fabric by tying and dyeing.
+    subtopics:
+      - {code: p5-art-05-1, name: "Dyes and tying methods"}
+      - {code: p5-art-05-2, name: "Dyeing and finishing fabric"}
+    outcomes:
+      - {code: p5-art-05-a, subtopic: p5-art-05-1, kinds: [k, s], text: "Prepare a local or man-made dye and tie fabric using two methods."}
+      - {code: p5-art-05-b, subtopic: p5-art-05-2, kinds: [s, gs], text: "Dye, rinse, dry and iron a tie-and-dye piece and price it."}
+    activities:
+      - Make dyes from leaves, roots or bark.
+      - Tie fabric with string and objects.
+      - Dye and finish the fabric.
+    assessment:
+      - Observe dyeing.
+      - Talk with learners about methods.
+      - Look at finished pieces.
+    skills: [creativity]
+    values: [creativity]
+    issues: [environment, socio-economic]
+    integration:
+      title: Table cloths for the school
+      situation: The school needs table cloths for its functions and will buy them from the class.
+      support: Plain cloth is provided.
+      tasks:
+        - Prepare a dye and tie the cloth using two methods.
+        - Dye, finish and price the cloth.
+      output: A tie-and-dye cloth with a price.
+      materials: Cloth, dye, salt, string, containers and iron.
+      minutes: 120
+      evidence: [observations, data_calculations]
+      outcomes: [p5-art-05-a, p5-art-05-b]
+      skills: [creativity]
+      issues: [socio-economic]
+      objective: Decorates fabric by tie and dye.
+      teacher_notes: The teacher handles hot water and irons.
+      criteria:
+        - name: Prepares and ties
+          outcome: p5-art-05-a
+          evidence: The dye and tying
+          further_practice: Dye weak; one method.
+          developing: Dye fair; two methods.
+          demonstrating: Good dye; two neat methods.
+        - name: Dyes and finishes
+          outcome: p5-art-05-b
+          evidence: The cloth
+          further_practice: Patterns unclear.
+          developing: Clear; finish rough.
+          demonstrating: Clear, neat and priced.
+
+  - code: p5-art-06
+    name: Drawing and Painting Landscapes
+    strand: Art and Technology
+    term: 2
+    periods: 5
+    pages: 110–111
+    competency: The learner uses a viewfinder to choose a view and draws and paints a landscape composition.
+    subtopics:
+      - {code: p5-art-06-1, name: "Viewfinders and landscape compositions"}
+    outcomes:
+      - {code: p5-art-06-a, subtopic: p5-art-06-1, kinds: [s], text: "Make and use a viewfinder to select a view."}
+      - {code: p5-art-06-b, subtopic: p5-art-06-1, kinds: [s], text: "Draw and paint a landscape with near and far objects and suitable colours."}
+    activities:
+      - Make a viewfinder from card.
+      - Choose views around the school.
+      - Draw and paint landscapes.
+    assessment:
+      - Observe learners using viewfinders.
+      - Talk with learners about their compositions.
+      - Look at finished paintings.
+    skills: [creativity]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: A postcard of our school
+      situation: The school wants postcards showing views of its grounds to sell at the open day.
+      support: Paint and card are provided.
+      tasks:
+        - Make a viewfinder and choose a view.
+        - Draw and paint it as a postcard.
+      output: A viewfinder and a painted postcard.
+      materials: Card, pencils, paint and brushes.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [p5-art-06-a, p5-art-06-b]
+      skills: [creativity]
+      issues: [environment]
+      objective: Paints a landscape chosen with a viewfinder.
+      teacher_notes: Assess the skills taught, not talent alone.
+      criteria:
+        - name: Uses a viewfinder
+          outcome: p5-art-06-a
+          evidence: The viewfinder and view
+          further_practice: Not used.
+          developing: Used; view crowded.
+          demonstrating: Used to choose a clear view.
+        - name: Paints the landscape
+          outcome: p5-art-06-b
+          evidence: The postcard
+          further_practice: No depth; colours unsuitable.
+          developing: Some depth.
+          demonstrating: Clear near and far with suitable colours.
+
+  - code: p5-art-07
+    name: Weaving a Basket
+    strand: Art and Technology
+    term: 2
+    periods: 12
+    pages: 112–113
+    competency: The learner prepares fibres and weaves a basket of a set shape and size.
+    subtopics:
+      - {code: p5-art-07-1, name: "Fibres and weaving a basket"}
+    outcomes:
+      - {code: p5-art-07-a, subtopic: p5-art-07-1, kinds: [k, s], text: "Identify and prepare fibres such as raffia, sisal and papyrus for weaving."}
+      - {code: p5-art-07-b, subtopic: p5-art-07-1, kinds: [s, gs], text: "Weave a basket with a firm base, even sides and a neat finish."}
+    activities:
+      - Collect and prepare fibres.
+      - Weave a base and sides.
+      - Finish and display baskets.
+    assessment:
+      - Observe weaving.
+      - Talk with learners about fibres.
+      - Look at finished baskets.
+    skills: [creativity, cooperation]
+    values: [hard-work, patriotism]
+    issues: [environment, socio-economic]
+    integration:
+      title: Baskets for the market
+      situation: A trader in the market will buy small baskets from the class.
+      support: Use fibres from the local area.
+      tasks:
+        - Prepare fibres for weaving.
+        - Weave a basket with a firm base and neat finish.
+      output: A woven basket.
+      materials: Fibres, knife and needle.
+      minutes: 120
+      evidence: [observations]
+      outcomes: [p5-art-07-a, p5-art-07-b]
+      skills: [creativity]
+      issues: [socio-economic]
+      objective: Weaves a basket from local fibres.
+      teacher_notes: Spread the making over several lessons.
+      criteria:
+        - name: Prepares fibres
+          outcome: p5-art-07-a
+          evidence: The fibres
+          further_practice: Unprepared.
+          developing: Partly prepared.
+          demonstrating: Well prepared.
+        - name: Weaves the basket
+          outcome: p5-art-07-b
+          evidence: The basket
+          further_practice: Loose and uneven.
+          developing: Firm with uneven sides.
+          demonstrating: Firm, even and neat.
+
+  - code: p5-art-08
+    name: Knitting Cords in Colour
+    strand: Art and Technology
+    term: 2
+    periods: 8
+    pages: 114–115
+    competency: The learner makes a knitting jig and knits a multi-coloured cord for use on an article.
+    subtopics:
+      - {code: p5-art-08-1, name: "The knitting jig and cords in colour"}
+    outcomes:
+      - {code: p5-art-08-a, subtopic: p5-art-08-1, kinds: [s], text: "Make a knitting jig from a bobbin and knit a cord, changing colours neatly."}
+      - {code: p5-art-08-b, subtopic: p5-art-08-1, kinds: [s, gs], text: "Use the cord on an article such as a bag handle or belt."}
+    activities:
+      - Make a jig from a bobbin and pins.
+      - Knit cords and change colours.
+      - Use cords on articles.
+    assessment:
+      - Observe knitting.
+      - Talk with learners about uses of cords.
+      - Look at finished cords.
+    skills: [creativity]
+    values: [creativity]
+    issues: [socio-economic]
+    integration:
+      title: Coloured cords for school bags
+      situation: Learners want bright cords as handles and ties for their bags.
+      support: Yarn of different colours is provided.
+      tasks:
+        - Make a jig and knit a cord in two or more colours.
+        - Use the cord on a bag or another article.
+      output: A cord and an article.
+      materials: Yarn, bobbin, pins and hook.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [p5-art-08-a, p5-art-08-b]
+      skills: [creativity]
+      issues: [socio-economic]
+      objective: Knits and uses a coloured cord.
+      teacher_notes: Assess even knitting and neat colour changes.
+      criteria:
+        - name: Knits the cord
+          outcome: p5-art-08-a
+          evidence: The cord
+          further_practice: Uneven.
+          developing: Even; colour changes rough.
+          demonstrating: Even with neat colour changes.
+        - name: Uses the cord
+          outcome: p5-art-08-b
+          evidence: The article
+          further_practice: Not used.
+          developing: Used loosely.
+          demonstrating: Used neatly and firmly.
+
+  - code: p5-art-09
+    name: Starting a Business
+    strand: Art and Technology
+    term: 3
+    periods: 22
+    pages: 116–121
+    competency: The learner explains where business capital comes from, recognises sole proprietorships in the local area and explains why businesses and people pay taxes.
+    subtopics:
+      - {code: p5-art-09-1, name: "Sources of capital"}
+      - {code: p5-art-09-2, name: "Business forms: sole proprietorship"}
+      - {code: p5-art-09-3, name: "Introduction to taxes"}
+    outcomes:
+      - {code: p5-art-09-a, subtopic: p5-art-09-1, kinds: [k, u], text: "Explain capital and identify sources such as savings, family, groups and banks."}
+      - {code: p5-art-09-b, subtopic: p5-art-09-2, kinds: [k, u], text: "Describe the features, advantages and challenges of a sole proprietorship."}
+      - {code: p5-art-09-c, subtopic: p5-art-09-3, kinds: [u, v], text: "Explain what taxes are and why paying them matters to the community."}
+    activities:
+      - Talk with a local business owner about how they started.
+      - Visit businesses near the school.
+      - Discuss taxes and the services they pay for.
+    assessment:
+      - Observe learners' questions during visits.
+      - Talk with learners about capital and taxes.
+      - Look at learners' visit reports.
+    skills: [communication, critical-thinking, mathematics-ict]
+    values: [honesty, social-responsibility]
+    issues: [socio-economic, citizenship]
+    integration:
+      title: Planning a class business
+      situation: The class wants to start a small business selling a product it makes.
+      support: A business person has agreed to advise.
+      tasks:
+        - Explain where the class could get capital and choose the best source.
+        - Explain why the business would be a sole proprietorship or not, with its advantages and challenges.
+        - Explain which taxes a business like it pays and what the community gains.
+      output: A short written business plan.
+      materials: Exercise book.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-art-09-a, p5-art-09-b, p5-art-09-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Plans how to start and run a small business.
+      teacher_notes: Keep figures realistic and simple.
+      criteria:
+        - name: Chooses capital
+          outcome: p5-art-09-a
+          evidence: The plan
+          further_practice: No source.
+          developing: Sources listed.
+          demonstrating: Best source chosen with reasons.
+        - name: Explains the business form
+          outcome: p5-art-09-b
+          evidence: The plan
+          further_practice: Wrong.
+          developing: Partly right.
+          demonstrating: Features, advantages and challenges right.
+        - name: Explains taxes
+          outcome: p5-art-09-c
+          evidence: The plan
+          further_practice: Wrong.
+          developing: General.
+          demonstrating: Clear with a community benefit.
+
+  - code: p5-art-10
+    name: Conducting a Market Survey
+    strand: Art and Technology
+    term: 3
+    periods: 8
+    pages: 122–124
+    competency: The learner designs a simple survey guide, collects information from customers and competitors and uses it to choose an enterprise.
+    subtopics:
+      - {code: p5-art-10-1, name: "Market survey"}
+    outcomes:
+      - {code: p5-art-10-a, subtopic: p5-art-10-1, kinds: [k, s], text: "Design a survey guide and collect information on customers' needs, prices and competitors."}
+      - {code: p5-art-10-b, subtopic: p5-art-10-1, kinds: [u, gs], text: "Analyse the survey results and recommend a product to make and sell."}
+    activities:
+      - Design survey questions in groups.
+      - Survey customers near the school.
+      - Present findings.
+    assessment:
+      - Observe learners surveying.
+      - Talk with learners about their results.
+      - Look at survey guides and reports.
+    skills: [communication, mathematics-ict, critical-thinking]
+    values: [honesty]
+    issues: [socio-economic]
+    integration:
+      title: What should we sell?
+      situation: The class has some capital and must decide what to sell at the school canteen.
+      support: You may survey learners and staff.
+      tasks:
+        - Design a survey guide and survey at least ten people.
+        - Tally the results and recommend a product with a price.
+      output: A survey guide, a tally and a recommendation.
+      materials: Exercise book and pen.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p5-art-10-a, p5-art-10-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [socio-economic]
+      objective: Uses a market survey to choose a product.
+      teacher_notes: Survey only within the school.
+      criteria:
+        - name: Collects information
+          outcome: p5-art-10-a
+          evidence: The guide and tally
+          further_practice: Questions unclear; too few people.
+          developing: Clear questions; small sample.
+          demonstrating: Clear questions; ten or more people.
+        - name: Recommends a product
+          outcome: p5-art-10-b
+          evidence: The recommendation
+          further_practice: Not based on results.
+          developing: Partly based on results.
+          demonstrating: Clearly based on results with a price.
+
+  - code: p5-art-11
+    name: Making Clay Pots
+    strand: Art and Technology
+    term: 3
+    periods: 12
+    pages: 124–126
+    competency: The learner prepares clay, builds, decorates, dries and fires a pot in an open kiln.
+    subtopics:
+      - {code: p5-art-11-1, name: "Preparing clay and building pots"}
+      - {code: p5-art-11-2, name: "Decorating, drying and firing"}
+    outcomes:
+      - {code: p5-art-11-a, subtopic: p5-art-11-1, kinds: [k, s], text: "Prepare clay and build a pot by coiling or pinching."}
+      - {code: p5-art-11-b, subtopic: p5-art-11-2, kinds: [s, gs], text: "Decorate, dry and fire a pot in an open kiln safely."}
+    activities:
+      - Dig, soak and knead clay.
+      - Build pots by coiling.
+      - Decorate, dry and fire pots.
+    assessment:
+      - Observe building and firing.
+      - Talk with learners about drying and firing.
+      - Look at finished pots.
+    skills: [creativity, cooperation]
+    values: [patriotism, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Flower pots for the compound
+      situation: The school compound needs flower pots, and the class will make them from local clay.
+      support: A local potter helps.
+      tasks:
+        - Prepare clay and build a pot.
+        - Decorate, dry and fire it.
+      output: A fired, decorated pot.
+      materials: Clay, maize cobs, sticks, firewood and a kiln.
+      minutes: 120
+      evidence: [observations]
+      outcomes: [p5-art-11-a, p5-art-11-b]
+      skills: [creativity, cooperation]
+      issues: [environment]
+      objective: Makes a fired clay pot.
+      teacher_notes: Adults manage the kiln.
+      criteria:
+        - name: Builds the pot
+          outcome: p5-art-11-a
+          evidence: The pot
+          further_practice: Walls uneven; cracks.
+          developing: Mostly even.
+          demonstrating: Even walls and firm shape.
+        - name: Decorates and fires
+          outcome: p5-art-11-b
+          evidence: The fired pot
+          further_practice: Not fired or cracked.
+          developing: Fired; little decoration.
+          demonstrating: Decorated and fired whole.
+
+projects:
+  - code: p5-cape-project-1
+    title: A class craft and snack enterprise
+    type: entrepreneurship
+    problem: The class wants to raise money for a class trip by making and selling products the school community wants.
+    background: A small business finds out what customers want, makes a quality product, prices it to cover costs and keeps records.
+    delivers: A survey report, a product, a costing and price list, a sales record and a reflection.
+    materials: Craft materials or ingredients, exercise books and price tags.
+    weeks: 6
+    objectives:
+      - Survey the school community to choose a product.
+      - Make the product to a good standard.
+      - Cost, price and sell it, keeping records.
+      - Report the profit or loss and reflect.
+    safety: Food is prepared under supervision. Money is kept by the teacher.
+    reflection: What would you change to make the business more successful?
+    topics: [p5-art-03, p5-art-10]
+    outcomes: [p5-art-03-c, p5-art-10-a, p5-art-10-b]
+    skills: [mathematics-ict, cooperation, critical-thinking]
+    issues: [socio-economic]
+    objective: Runs a small class enterprise from survey to sales.
+    teacher_notes: Any product from Art and Technology may be chosen. Assess each learner's records.
+    milestones:
+      - {title: "Survey", description: "Survey customers and choose a product.", evidence: research_notes}
+      - {title: "Make and cost", description: "Make the product and cost it.", evidence: data_calculations}
+      - {title: "Sell", description: "Sell and record sales.", evidence: progress_report}
+      - {title: "Report", description: "Report profit or loss and reflect.", evidence: presentation_notes}
+    criteria:
+      - name: Costs and prices
+        outcome: p5-art-03-c
+        evidence: The costing and price list
+        further_practice: Costing is wrong.
+        developing: Costing right; price not reasoned.
+        demonstrating: Costing right with a reasoned price.
+      - name: Surveys the market
+        outcome: p5-art-10-a
+        evidence: The survey report
+        further_practice: The survey is incomplete.
+        developing: The survey is complete with a small sample.
+        demonstrating: The survey is complete and well recorded.
+      - name: Chooses from evidence
+        outcome: p5-art-10-b
+        evidence: The survey report
+        further_practice: The choice ignores the results.
+        developing: The choice partly follows the results.
+        demonstrating: The choice clearly follows the results.
+      - name: Reflects on the enterprise
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what to change and why.
+
+  - code: p5-cape-project-2
+    title: A safety and culture concert
+    type: creative_arts
+    problem: The school wants a concert that entertains the community and teaches children to stay safe and value Uganda's cultures.
+    background: A concert combines songs, dances and drama in a planned programme with costumes and props.
+    delivers: A programme, a performed item with costumes and props, an original melody and a review.
+    materials: Costumes, props, drums and exercise books.
+    weeks: 6
+    objectives:
+      - Plan a programme of songs, dances and drama.
+      - Compose a short melody for the concert.
+      - Make costumes and props and rehearse.
+      - Perform and review the concert.
+    safety: Rehearse in safe spaces; props must have no sharp edges.
+    reflection: What did performing for the community teach you?
+    topics: [p5-mdd-03, p5-mdd-06, p5-mdd-08]
+    outcomes: [p5-mdd-03-b, p5-mdd-06-c, p5-mdd-08-c]
+    skills: [creativity, cooperation, communication]
+    issues: [life-skills, mixed-abilities]
+    objective: Plans and performs a concert with a message.
+    teacher_notes: Every learner takes part on stage or behind it.
+    milestones:
+      - {title: "Plan", description: "Plan the programme and roles.", evidence: design_description}
+      - {title: "Compose", description: "Compose and write a short melody.", evidence: progress_report}
+      - {title: "Rehearse", description: "Rehearse with costumes and props.", evidence: observation_records}
+      - {title: "Perform", description: "Perform and review.", evidence: presentation_notes}
+    criteria:
+      - name: Acts a safety play
+        outcome: p5-mdd-03-b
+        evidence: The performance
+        further_practice: No technique or message.
+        developing: A clear message.
+        demonstrating: Techniques used with a clear message.
+      - name: Performs a dance
+        outcome: p5-mdd-06-c
+        evidence: The performance
+        further_practice: Steps wrong.
+        developing: Mostly right.
+        demonstrating: Right and described.
+      - name: Composes a melody
+        outcome: p5-mdd-08-c
+        evidence: The written melody
+        further_practice: Not singable.
+        developing: Errors.
+        demonstrating: Correct and performed.
+      - name: Reflects on the concert
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what performing taught them.

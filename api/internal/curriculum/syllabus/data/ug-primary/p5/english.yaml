@@ -1,0 +1,631 @@
+# P5 English: Maple's competency-based adaptation of the NCDC Primary Five English syllabus (Primary 5 Curriculum,
+# Set One, 2010, pp. 2–24). Every topic and sub-topic of the book is kept in its term with the periods the book prints;
+# the book's vocabulary and structures are taught through each topic. The wording is Maple's
+# (docs/curriculum-primary.md §1, §3). Pages are printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P5
+subject: English
+source: ncdc-p5-set-one-2010
+
+topics:
+  - code: p5-eng-01
+    name: Vehicle Repair and Maintenance
+    term: 1
+    periods: 23
+    pages: 5–7
+    competency: The learner uses the vocabulary and structures of vehicle repair and maintenance to talk, read and write about keeping vehicles safe.
+    subtopics:
+      - {code: p5-eng-01-1, name: "Parts of a vehicle"}
+      - {code: p5-eng-01-2, name: "Equipment used in vehicle repair"}
+    outcomes:
+      - {code: p5-eng-01-a, subtopic: p5-eng-01-1, kinds: [k], text: "Name and spell the parts of a car and a bicycle."}
+      - {code: p5-eng-01-b, subtopic: p5-eng-01-1, kinds: [s], text: "Make sentences with the present perfect tense, has and have, and must and mustn't."}
+      - {code: p5-eng-01-c, subtopic: p5-eng-01-2, kinds: [s], text: "Make sentences with if and in order to about tools used in vehicle repair."}
+      - {code: p5-eng-01-d, subtopic: p5-eng-01-2, kinds: [s, gs], text: "Read and write short texts about repairing and maintaining vehicles."}
+      - {code: p5-eng-01-e, subtopic: p5-eng-01-1, kinds: [v], text: "Value well-maintained vehicles as a way of preventing accidents."}
+    activities:
+      - Visit a garage or bicycle repairer and name the parts and tools seen.
+      - Draw and label a car or bicycle.
+      - Act a conversation between a mechanic and a customer.
+      - Read a text about a vehicle breakdown and answer questions.
+    assessment:
+      - Observe learners using the new words in conversation.
+      - Talk with learners about why vehicles must be maintained.
+      - Look at learners' labelled drawings and written texts.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility, hard-work]
+    issues: [life-skills]
+    integration:
+      title: A safety notice for the bicycle shed
+      situation: Several learners ride bicycles with broken brakes and no reflectors. The head teacher asks your class to write a safety notice for the bicycle shed.
+      support: The notice should be short and clear for P3 to P7 learners.
+      tasks:
+        - Label a drawing of a bicycle with at least eight parts.
+        - Write four rules using must and mustn't.
+        - Write two sentences with if and in order to about the tools a rider needs.
+        - Write a short paragraph telling riders why maintenance matters.
+      output: A labelled drawing and a safety notice.
+      materials: Manila paper, markers and a bicycle to look at.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-eng-01-a, p5-eng-01-b, p5-eng-01-c, p5-eng-01-d]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Uses the language of vehicle repair to write a safety notice.
+      teacher_notes: Display the best notices at the bicycle shed.
+      criteria:
+        - name: Names the parts
+          outcome: p5-eng-01-a
+          evidence: The labelled drawing
+          further_practice: Fewer than four parts are right.
+          developing: Four to seven parts are right.
+          demonstrating: Eight or more parts are right and spelt correctly.
+        - name: Uses must and mustn't
+          outcome: p5-eng-01-b
+          evidence: The four rules
+          further_practice: The structure is wrong.
+          developing: Two or three rules are correct.
+          demonstrating: All four rules are correct.
+        - name: Uses if and in order to
+          outcome: p5-eng-01-c
+          evidence: The two sentences
+          further_practice: Both are wrong.
+          developing: One is correct.
+          demonstrating: Both are correct.
+        - name: Writes the paragraph
+          outcome: p5-eng-01-d
+          evidence: The paragraph
+          further_practice: The meaning is unclear.
+          developing: The meaning is clear with errors.
+          demonstrating: The paragraph is clear, correct and persuasive.
+
+  - code: p5-eng-02
+    name: Print Media
+    term: 1
+    periods: 16
+    pages: 8–9
+    competency: The learner reads and writes for newspapers, magazines and newsletters using articles, relative pronouns and tenses correctly.
+    subtopics:
+      - {code: p5-eng-02-1, name: "Newspapers, magazines and newsletters"}
+    outcomes:
+      - {code: p5-eng-02-a, subtopic: p5-eng-02-1, kinds: [k], text: "Name and use the words for the parts and people of the print media."}
+      - {code: p5-eng-02-b, subtopic: p5-eng-02-1, kinds: [s], text: "Use a, an, the, relative pronouns and the past, present and future tenses in sentences."}
+      - {code: p5-eng-02-c, subtopic: p5-eng-02-1, kinds: [s, gs], text: "Read and report on articles, adverts and announcements."}
+      - {code: p5-eng-02-d, subtopic: p5-eng-02-1, kinds: [s, gs], text: "Write short articles, adverts and announcements."}
+    activities:
+      - Look through newspapers and magazines and name their parts.
+      - Read a news article and report it to a group.
+      - Write an advert and an announcement for a school event.
+    assessment:
+      - Observe learners reporting on what they read.
+      - Talk with learners about the difference between news and adverts.
+      - Look at learners' articles and adverts.
+    skills: [communication, creativity]
+    values: [honesty, social-responsibility]
+    issues: [citizenship]
+    integration:
+      title: The class newsletter
+      situation: Your class is producing a one-page newsletter for parents about the term's events.
+      support: The newsletter has a front page story, an announcement and an advert.
+      tasks:
+        - Read a newspaper story and report its main points to your group.
+        - Write the front page story about a school event.
+        - Write an announcement and an advert for the newsletter.
+      output: A spoken report and three newsletter items.
+      materials: Old newspapers, paper and pens.
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [p5-eng-02-a, p5-eng-02-b, p5-eng-02-c, p5-eng-02-d]
+      skills: [communication, creativity]
+      issues: [citizenship]
+      objective: Reads and writes print media for a real audience.
+      teacher_notes: Send the newsletter home if the school can copy it.
+      criteria:
+        - name: Uses print media words
+          outcome: p5-eng-02-a
+          evidence: The newsletter
+          further_practice: Uses few of the words.
+          developing: Uses some words correctly.
+          demonstrating: Uses the words correctly throughout.
+        - name: Uses grammar correctly
+          outcome: p5-eng-02-b
+          evidence: The written items
+          further_practice: Many errors in articles and tenses.
+          developing: Some errors.
+          demonstrating: Few or no errors.
+        - name: Reports on a story
+          outcome: p5-eng-02-c
+          evidence: The spoken report
+          further_practice: Misses the main points.
+          developing: Gives some main points.
+          demonstrating: Gives all the main points clearly.
+        - name: Writes for the newsletter
+          outcome: p5-eng-02-d
+          evidence: The three items
+          further_practice: Items are unclear.
+          developing: Items are clear but plain.
+          demonstrating: Items are clear, correct and fit their purpose.
+
+  - code: p5-eng-03
+    name: Travelling
+    term: 1
+    periods: 15
+    pages: 10–11
+    competency: The learner talks, reads and writes about travel using adverbs and the past simple and past continuous tenses.
+    subtopics:
+      - {code: p5-eng-03-1, name: "Means of travel"}
+    outcomes:
+      - {code: p5-eng-03-a, subtopic: p5-eng-03-1, kinds: [k], text: "Use the vocabulary of travel such as fare, destination and luggage."}
+      - {code: p5-eng-03-b, subtopic: p5-eng-03-1, kinds: [s], text: "Make sentences with adverbs and with while in the past continuous tense."}
+      - {code: p5-eng-03-c, subtopic: p5-eng-03-1, kinds: [s, gs], text: "Read travel charts and write about a journey."}
+    activities:
+      - Act a dialogue between a passenger and a conductor.
+      - Read a bus timetable and answer questions.
+      - Write an imaginative composition about a journey.
+    assessment:
+      - Observe learners in the dialogue.
+      - Talk with learners about travel they have made.
+      - Look at learners' compositions.
+    skills: [communication, creativity]
+    values: [respect, integrity]
+    issues: [life-skills]
+    integration:
+      title: A journey to visit a relative
+      situation: You are travelling by bus to visit a relative in another town and must buy a ticket and tell your family about the journey afterwards.
+      support: A bus timetable with fares is provided.
+      tasks:
+        - Use the timetable to choose a bus and work out the departure and arrival.
+        - Act the conversation of buying a ticket with a conductor.
+        - Write a letter-length account of the journey using while and adverbs.
+      output: A chosen bus, a performed dialogue and a written account.
+      materials: A bus timetable and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-eng-03-a, p5-eng-03-b, p5-eng-03-c]
+      skills: [communication, creativity]
+      issues: [life-skills]
+      objective: Uses the language of travel to plan and describe a journey.
+      teacher_notes: A local taxi or boat timetable works as well.
+      criteria:
+        - name: Uses travel words
+          outcome: p5-eng-03-a
+          evidence: The dialogue
+          further_practice: Uses few travel words.
+          developing: Uses some correctly.
+          demonstrating: Uses them correctly and confidently.
+        - name: Uses adverbs and while
+          outcome: p5-eng-03-b
+          evidence: The written account
+          further_practice: The structures are wrong.
+          developing: Some are correct.
+          demonstrating: They are used correctly throughout.
+        - name: Reads the chart and writes the account
+          outcome: p5-eng-03-c
+          evidence: The chosen bus and account
+          further_practice: Reads the timetable wrongly.
+          developing: Reads it correctly; the account is thin.
+          demonstrating: Reads it correctly and writes a clear, ordered account.
+
+  - code: p5-eng-04
+    name: Letter Writing
+    term: 2
+    periods: 10
+    pages: 12–13
+    competency: The learner writes personal letters such as greetings and invitations with correct layout, punctuation and polite language.
+    subtopics:
+      - {code: p5-eng-04-1, name: "Personal letters and invitations"}
+    outcomes:
+      - {code: p5-eng-04-a, subtopic: p5-eng-04-1, kinds: [k, u], text: "Name the parts of a personal letter and an envelope."}
+      - {code: p5-eng-04-b, subtopic: p5-eng-04-1, kinds: [s], text: "Use would, could, interjections and punctuation correctly."}
+      - {code: p5-eng-04-c, subtopic: p5-eng-04-1, kinds: [s, gs], text: "Write and reply to personal letters and invitations."}
+    activities:
+      - Read sample letters and invitation cards and name their parts.
+      - Address envelopes.
+      - Write and exchange invitations and replies with classmates.
+    assessment:
+      - Observe learners reading letters aloud.
+      - Talk with learners about polite language in letters.
+      - Look at learners' letters and envelopes.
+    skills: [communication, creativity]
+    values: [respect, social-harmony]
+    issues: [life-skills]
+    integration:
+      title: Inviting a guest to class day
+      situation: Your class is holding a class day and wants to invite a former pupil who now works in town.
+      support: The guest will reply to the class by letter.
+      tasks:
+        - Write an invitation letter with the date, time and place.
+        - Address an envelope for it.
+        - Write a reply as the guest would, using would or could.
+      output: An invitation letter, an addressed envelope and a reply.
+      materials: Paper, envelopes and pens.
+      minutes: 60
+      evidence: [written_report]
+      outcomes: [p5-eng-04-a, p5-eng-04-b, p5-eng-04-c]
+      skills: [communication, creativity]
+      issues: [life-skills]
+      objective: Writes and replies to a personal invitation.
+      teacher_notes: Send a real invitation if the class agrees on a guest.
+      criteria:
+        - name: Lays out the letter
+          outcome: p5-eng-04-a
+          evidence: The letter and envelope
+          further_practice: Parts are missing.
+          developing: Most parts are present.
+          demonstrating: Every part is present and correctly placed.
+        - name: Uses language correctly
+          outcome: p5-eng-04-b
+          evidence: The letters
+          further_practice: Many errors.
+          developing: Some errors.
+          demonstrating: Few or no errors.
+        - name: Writes the invitation and reply
+          outcome: p5-eng-04-c
+          evidence: The two letters
+          further_practice: The details are unclear.
+          developing: The details are clear; the tone is plain.
+          demonstrating: The details are clear and the tone is warm and polite.
+
+  - code: p5-eng-05
+    name: Communication
+    term: 2
+    periods: 74
+    pages: 14–17
+    competency: The learner uses the language of the post office, the telephone and the internet to send and receive information.
+    subtopics:
+      - {code: p5-eng-05-1, name: "The post office"}
+      - {code: p5-eng-05-2, name: "The telephone"}
+      - {code: p5-eng-05-3, name: "The internet"}
+    outcomes:
+      - {code: p5-eng-05-a, subtopic: p5-eng-05-1, kinds: [k, s], text: "Use the vocabulary of the post office with either ... or, might and unless."}
+      - {code: p5-eng-05-b, subtopic: p5-eng-05-2, kinds: [s], text: "Use the vocabulary of the telephone with enough ... to and need to in conversation."}
+      - {code: p5-eng-05-c, subtopic: p5-eng-05-3, kinds: [k, s], text: "Use the vocabulary of the internet with too ... to, in order to and so as to."}
+      - {code: p5-eng-05-d, subtopic: p5-eng-05-3, kinds: [s, gs], text: "Read and write messages for the post, the telephone and email."}
+      - {code: p5-eng-05-e, subtopic: p5-eng-05-2, kinds: [v], text: "Communicate politely and responsibly by phone and online."}
+    activities:
+      - Role play posting a parcel and collecting a registered letter.
+      - Act telephone conversations, including taking a message.
+      - Read and write email messages on paper or a computer.
+      - Write compositions about the post office and the telephone.
+    assessment:
+      - Observe learners in role plays.
+      - Talk with learners about safe and polite use of phones and email.
+      - Look at learners' messages and compositions.
+    skills: [communication, mathematics-ict]
+    values: [respect, honesty]
+    issues: [life-skills]
+    integration:
+      title: Getting the message to Grandmother
+      situation: Your family needs to tell Grandmother in the village about a wedding. She has a phone, but the network is poor, and a cousin in town has email.
+      support: The message must arrive within a week.
+      tasks:
+        - Write a telephone conversation in which you leave a message with a neighbour.
+        - Write a short letter to Grandmother and say how you will post it, using either ... or and unless.
+        - Write an email to the cousin asking them to print and deliver the letter, using in order to.
+      output: A written telephone conversation, a letter and an email.
+      materials: Exercise book or a computer.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [p5-eng-05-a, p5-eng-05-b, p5-eng-05-c, p5-eng-05-d]
+      skills: [communication, mathematics-ict]
+      issues: [life-skills]
+      objective: Chooses and uses the right means to send an important message.
+      teacher_notes: Learners without computers write the email on paper.
+      criteria:
+        - name: Writes about the post
+          outcome: p5-eng-05-a
+          evidence: The letter and posting plan
+          further_practice: The structures are wrong.
+          developing: One structure is correct.
+          demonstrating: Both structures and post office words are correct.
+        - name: Writes the phone call
+          outcome: p5-eng-05-b
+          evidence: The telephone conversation
+          further_practice: The message is not left clearly.
+          developing: The message is clear with errors.
+          demonstrating: The message is clear and the language correct.
+        - name: Writes the email
+          outcome: p5-eng-05-c
+          evidence: The email
+          further_practice: The email is unclear.
+          developing: The email is clear with errors.
+          demonstrating: The email is clear, correct and polite.
+        - name: Chooses the means
+          outcome: p5-eng-05-d
+          evidence: All three messages
+          further_practice: The messages do not work together.
+          developing: The messages mostly work together.
+          demonstrating: The messages work together to reach Grandmother in time.
+
+  - code: p5-eng-06
+    name: Culture
+    term: 2
+    periods: 29
+    pages: 18–20
+    competency: The learner talks, reads and writes about nationalities and languages using adjectives, the passive voice and conditionals.
+    subtopics:
+      - {code: p5-eng-06-1, name: "Nationalities"}
+      - {code: p5-eng-06-2, name: "Languages"}
+    outcomes:
+      - {code: p5-eng-06-a, subtopic: p5-eng-06-1, kinds: [k], text: "Name countries, their people and their languages."}
+      - {code: p5-eng-06-b, subtopic: p5-eng-06-1, kinds: [s], text: "Use adjectives of nationality and prepositions in sentences."}
+      - {code: p5-eng-06-c, subtopic: p5-eng-06-2, kinds: [s], text: "Change sentences into the passive voice and use if ... would."}
+      - {code: p5-eng-06-d, subtopic: p5-eng-06-2, kinds: [v], text: "Appreciate other people's cultures and languages."}
+    activities:
+      - Play a game matching countries, people and languages.
+      - Act dialogues of visitors from different countries.
+      - Write sentence transformations and an imaginative composition.
+    assessment:
+      - Observe learners in games and dialogues.
+      - Talk with learners about the languages spoken in their area.
+      - Look at learners' sentences and compositions.
+    skills: [communication, cooperation]
+    values: [respect, national-unity]
+    issues: [citizenship]
+    integration:
+      title: Welcoming visitors from other countries
+      situation: Learners from Kenya, Tanzania and Rwanda are visiting your school for a sports event. Your class is making a welcome board.
+      support: Each visitor's country and language is given.
+      tasks:
+        - Write a sentence about each visitor's nationality and language.
+        - Write three sentences in the passive voice about where languages are spoken.
+        - Write what you would do if you visited one of their countries, using if ... would.
+      output: A welcome board with sentences about the visitors.
+      materials: Manila paper and markers.
+      minutes: 60
+      evidence: [written_report]
+      outcomes: [p5-eng-06-a, p5-eng-06-b, p5-eng-06-c]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Uses the language of culture to welcome visitors.
+      teacher_notes: Teach a greeting in each visitor's language if possible.
+      criteria:
+        - name: Names nationalities and languages
+          outcome: p5-eng-06-a
+          evidence: The visitor sentences
+          further_practice: Most are wrong.
+          developing: Some are right.
+          demonstrating: All are right.
+        - name: Uses adjectives and prepositions
+          outcome: p5-eng-06-b
+          evidence: The visitor sentences
+          further_practice: Many errors.
+          developing: Some errors.
+          demonstrating: Few or no errors.
+        - name: Uses the passive and if ... would
+          outcome: p5-eng-06-c
+          evidence: The passive and conditional sentences
+          further_practice: The structures are wrong.
+          developing: Some are correct.
+          demonstrating: All are correct.
+
+  - code: p5-eng-07
+    name: Peace and Security
+    term: 3
+    periods: 15
+    pages: 21–22
+    competency: The learner uses the language of peace and security to report wrongdoing, tell stories and resolve conflicts peacefully.
+    subtopics:
+      - {code: p5-eng-07-1, name: "Keeping peace and security"}
+    outcomes:
+      - {code: p5-eng-07-a, subtopic: p5-eng-07-1, kinds: [k], text: "Use the vocabulary of the police, courts and security."}
+      - {code: p5-eng-07-b, subtopic: p5-eng-07-1, kinds: [s], text: "Use so ... that, and, about and the present perfect tense in sentences."}
+      - {code: p5-eng-07-c, subtopic: p5-eng-07-1, kinds: [s, gs], text: "Tell, retell and write stories and reports about peace and security."}
+      - {code: p5-eng-07-d, subtopic: p5-eng-07-1, kinds: [v], text: "Resolve disagreements without violence, using polite and persuasive language."}
+    activities:
+      - Act a dialogue of reporting a lost item at a police post.
+      - Read and retell a story about a community keeping peace.
+      - Write a guided composition and draw a scene of peace.
+    assessment:
+      - Observe learners in dialogues.
+      - Talk with learners about how disagreements can be settled peacefully.
+      - Look at learners' compositions.
+    skills: [communication, critical-thinking]
+    values: [justice, social-harmony]
+    issues: [citizenship, life-skills]
+    integration:
+      title: Reporting a theft
+      situation: A learner's bicycle was stolen from the school compound. You saw a stranger near the shed and must make a statement to the police.
+      support: The police officer will ask what you saw, when and where.
+      tasks:
+        - Act the conversation of making a statement at the police post.
+        - Write the statement using the present perfect tense and so ... that.
+        - Write a short report for the school assembly on how to keep bicycles safe.
+      output: A performed conversation, a written statement and a short report.
+      materials: Exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-eng-07-a, p5-eng-07-b, p5-eng-07-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Uses the language of security to report an incident.
+      teacher_notes: Keep the situation imaginary; do not name real learners.
+      criteria:
+        - name: Uses security words
+          outcome: p5-eng-07-a
+          evidence: The conversation
+          further_practice: Uses few of the words.
+          developing: Uses some correctly.
+          demonstrating: Uses them correctly throughout.
+        - name: Uses the structures
+          outcome: p5-eng-07-b
+          evidence: The statement
+          further_practice: The structures are wrong.
+          developing: Some are correct.
+          demonstrating: They are correct throughout.
+        - name: Writes the report
+          outcome: p5-eng-07-c
+          evidence: The report
+          further_practice: The report is unclear.
+          developing: The report is clear with errors.
+          demonstrating: The report is clear, ordered and useful.
+
+  - code: p5-eng-08
+    name: Banking
+    term: 3
+    periods: 16
+    pages: 23–24
+    competency: The learner uses the language of banking to describe, act and write about saving, depositing and withdrawing money.
+    subtopics:
+      - {code: p5-eng-08-1, name: "Banking services"}
+    outcomes:
+      - {code: p5-eng-08-a, subtopic: p5-eng-08-1, kinds: [k], text: "Use the vocabulary of banking such as deposit, withdraw, balance and account."}
+      - {code: p5-eng-08-b, subtopic: p5-eng-08-1, kinds: [s], text: "Use neither ... nor and as soon as with the past, present and future tenses."}
+      - {code: p5-eng-08-c, subtopic: p5-eng-08-1, kinds: [s, gs], text: "Read and complete banking forms and write about banking."}
+    activities:
+      - Role play depositing and withdrawing money at a bank counter.
+      - Fill in sample deposit and withdrawal forms.
+      - Read a bank statement and answer questions.
+    assessment:
+      - Observe learners in the role play.
+      - Talk with learners about why people save.
+      - Look at learners' forms and written texts.
+    skills: [communication, mathematics-ict]
+    values: [honesty, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Opening a savings account
+      situation: Your parents want you to open a children's savings account for your school fees savings.
+      support: Sample forms and a sample statement are provided.
+      tasks:
+        - Act the conversation of opening the account with a bank teller.
+        - Fill in a deposit form and a withdrawal form.
+        - Write a paragraph explaining to a friend how to save at a bank, using neither ... nor and as soon as.
+      output: A performed conversation, two completed forms and a paragraph.
+      materials: Sample bank forms and exercise book.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p5-eng-08-a, p5-eng-08-b, p5-eng-08-c]
+      skills: [communication, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses the language of banking in a real banking task.
+      teacher_notes: Use sample forms only; never real account details.
+      criteria:
+        - name: Uses banking words
+          outcome: p5-eng-08-a
+          evidence: The conversation
+          further_practice: Uses few of the words.
+          developing: Uses some correctly.
+          demonstrating: Uses them correctly and confidently.
+        - name: Uses the structures
+          outcome: p5-eng-08-b
+          evidence: The paragraph
+          further_practice: The structures are wrong.
+          developing: One is correct.
+          demonstrating: Both are correct.
+        - name: Completes forms and writes
+          outcome: p5-eng-08-c
+          evidence: The forms and paragraph
+          further_practice: The forms are wrong.
+          developing: The forms are right; the paragraph is unclear.
+          demonstrating: The forms are right and the paragraph is clear.
+
+projects:
+  - code: p5-eng-project-1
+    title: Our community in the news
+    type: research
+    problem: Good things happen in the community that nobody writes about. Research a local story and publish it as a news article.
+    background: Reporters gather facts by asking questions, then write clear articles for readers.
+    delivers: Interview notes, a news article, a headline and a short spoken report to the class.
+    materials: Exercise book, pens and old newspapers as models.
+    weeks: 3
+    objectives:
+      - Choose a local story and plan interview questions.
+      - Interview at least one person and take notes.
+      - Write the article with a headline.
+      - Report the story to the class.
+    safety: Interview only adults the teacher or a parent knows, in a safe place.
+    reflection: What did you learn about writing for readers?
+    topics: [p5-eng-02, p5-eng-07]
+    outcomes: [p5-eng-02-c, p5-eng-02-d, p5-eng-07-c]
+    skills: [communication, critical-thinking]
+    issues: [citizenship]
+    objective: Researches and writes a local news story.
+    teacher_notes: Each learner writes their own article.
+    milestones:
+      - {title: "Plan", description: "Choose the story and write questions.", evidence: research_notes}
+      - {title: "Interview", description: "Interview and take notes.", evidence: observation_records}
+      - {title: "Write", description: "Write the article and headline.", evidence: progress_report}
+      - {title: "Report", description: "Report the story to the class.", evidence: presentation_notes}
+    criteria:
+      - name: Reports the story
+        outcome: p5-eng-02-c
+        evidence: The spoken report
+        further_practice: Misses the main points.
+        developing: Gives some main points.
+        demonstrating: Gives the main points clearly.
+      - name: Writes the article
+        outcome: p5-eng-02-d
+        evidence: The article and headline
+        further_practice: The article is unclear.
+        developing: Clear with errors.
+        demonstrating: Clear, correct and interesting.
+      - name: Tells the story in order
+        outcome: p5-eng-07-c
+        evidence: The article
+        further_practice: Events are out of order.
+        developing: Mostly in order.
+        demonstrating: Events are in a clear order.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about writing for readers.
+
+  - code: p5-eng-project-2
+    title: A guide to communication services
+    type: community
+    problem: Many people in the community do not know how to use the post office, mobile money or email safely. Make a simple guide for them.
+    background: A guide explains steps clearly and warns readers about common mistakes.
+    delivers: A short illustrated guide, a role play for parents' day and a reflection.
+    materials: Paper, markers and sample forms.
+    weeks: 3
+    objectives:
+      - Find out which services people in the community use and find hard.
+      - Write simple step-by-step instructions for three services.
+      - Add safety tips.
+      - Present the guide in a role play.
+    safety: Never share real PINs or passwords in the guide or role play.
+    reflection: How could your guide help someone in your family?
+    topics: [p5-eng-05, p5-eng-08]
+    outcomes: [p5-eng-05-a, p5-eng-05-c, p5-eng-05-d, p5-eng-08-c]
+    skills: [communication, mathematics-ict, cooperation]
+    issues: [life-skills, socio-economic]
+    objective: Writes and presents a guide to communication and banking services.
+    teacher_notes: Groups share the role play; each learner writes their own section.
+    milestones:
+      - {title: "Find out", description: "Ask family members which services they find hard.", evidence: research_notes}
+      - {title: "Write", description: "Write the steps and safety tips.", evidence: progress_report}
+      - {title: "Illustrate", description: "Add pictures and check the guide with a classmate.", evidence: design_description}
+      - {title: "Present", description: "Present the guide in a role play.", evidence: presentation_notes}
+    criteria:
+      - name: Explains the post office
+        outcome: p5-eng-05-a
+        evidence: The guide
+        further_practice: The steps are unclear.
+        developing: The steps are clear with gaps.
+        demonstrating: The steps are complete and clear.
+      - name: Explains email
+        outcome: p5-eng-05-c
+        evidence: The guide
+        further_practice: The steps are unclear.
+        developing: The steps are clear with gaps.
+        demonstrating: The steps are complete, clear and safe.
+      - name: Writes clear messages
+        outcome: p5-eng-05-d
+        evidence: The example messages
+        further_practice: Messages are unclear.
+        developing: Messages are clear with errors.
+        demonstrating: Messages are clear and correct.
+      - name: Explains banking forms
+        outcome: p5-eng-08-c
+        evidence: The guide
+        further_practice: The form steps are wrong.
+        developing: Mostly right.
+        demonstrating: Complete and right.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says how the guide could help.
+        demonstrating: Explains clearly how the guide would help a family member.
