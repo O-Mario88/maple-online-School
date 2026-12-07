@@ -3,11 +3,13 @@
 # (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms and
 # periods, 96 a term and 288 for the year. The syllabus names no subtopics, so outcomes stand under their topic; each
 # keeps its kinds and printed page. Social Entrepreneurship letters its outcomes a, b and a again; Maple keeps them in
-# order as a, b and c. Where an outcome prints a list inside it (i), ii), iii)) the list is joined into its sentence, and
-# two slips are mended: "characteristics potential customers" in Marketing a reads "characteristics of potential
+# order as a, b and c. Where an outcome prints a list inside it (i), ii), iii)) the list is joined into its sentence,
+# and two slips are mended: "characteristics potential customers" in Marketing a reads "characteristics of potential
 # customers", and Production d, broken across the columns, reads as one sentence. The suggested activities and
 # assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
-# Integration; Maple writes its own in N5e. Pages are printed pages.
+# Integration: each topic's is Maple's own (N5e), scored on bases of assessment in the Assessment Framework's item
+# format. The Entrepreneurship Education assessment guideline is awaited, so the topics have no constructs and the items
+# count towards none until it is held. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S5
@@ -36,6 +38,70 @@ topics:
     skills: [critical-thinking, communication, creativity]
     values: [hard-work, honesty, integrity]
     issues: [socio-economic, life-skills]
+    integration:
+      title: A job offer or a soap business in Masaka
+      situation: "A school leaver in Masaka has been offered a job at a supermarket. She has also learned to make liquid soap and her neighbours already buy from her. Her parents want the steady pay; her friends say she should be her own boss. She asks your class to help her decide, and if she starts the business, to help her build a brand people will trust."
+      support: "Figures for the task: the supermarket pays 450,000 shillings a month. A 20-litre batch of soap needs inputs costing 60,000 shillings, including bottles, and fills 40 half-litre bottles that sell at 3,000 shillings each. She can make three batches a week. Sales are not guaranteed and she would have to find customers beyond her neighbours."
+      tasks:
+        - Work out her likely monthly profit from soap, and compare the benefits and challenges of self-employment and paid employment for her and for Uganda's economy.
+        - Identify the entrepreneurial skills she would need and show how each would help the business.
+        - Explain why a personal brand matters and set out guidelines for building hers.
+        - Create her brand, with a name, a short message, a logo sketch and how she will present herself to customers, and advise her on her choice.
+      output: Advice to the school leaver with the calculation and her brand.
+      materials: The data, a calculator, paper and colours.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-ent-01-a, s5-ent-01-b, s5-ent-01-c]
+      skills: [critical-thinking, communication, creativity]
+      issues: [socio-economic, life-skills]
+      objective: Weighs self-employment against paid employment and builds a personal brand.
+      construct: 0
+      teacher_notes: "Each batch earns 40 × 3,000 = 120,000 shillings for 60,000 of inputs, a profit of 60,000, so three batches a week give about 180,000 a week and 720,000 in four weeks, before her own time, transport and unsold stock. That is more than the 450,000 salary but less certain. Good answers weigh income, risk, independence and the jobs a business can create, name skills such as selling, record keeping and risk taking, and build a brand that is honest and consistent. Either choice is acceptable if it is reasoned. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that she must weigh income, risk and independence, and needs a brand if she starts."
+          three: "Identifies the choice with a minor gap."
+          two: "Compares pay only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives accurate benefits, challenges, skills and branding guidelines."
+          three: "Gives most of these accurately."
+          two: "Gives some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links the profit and risks to her choice and the skills to her brand."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculation is correct and the advice and brand are clear and attractive."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives reasoned advice that weighs profit against risk."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Examines self-employment and paid employment
+          outcome: s5-ent-01-a
+          evidence: The profit and the comparison
+          further_practice: The two are not compared.
+          developing: The profit or the comparison is missing.
+          demonstrating: The profit is correct and both options are weighed.
+        - name: Demonstrates entrepreneurial skills
+          outcome: s5-ent-01-b
+          evidence: The skills and how each helps the business
+          further_practice: Skills are not identified.
+          developing: Skills are listed without their use.
+          demonstrating: Each skill is tied to the business.
+        - name: Creates a personal brand
+          outcome: s5-ent-01-c
+          evidence: The guidelines and the brand
+          further_practice: No brand is made.
+          developing: A brand is made without guidelines.
+          demonstrating: An honest, consistent brand follows the guidelines.
 
   - code: s5-ent-02
     name: The Entrepreneurial Environment
@@ -54,6 +120,58 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [hard-work, social-responsibility]
     issues: [socio-economic, citizenship]
+    integration:
+      title: The business environment for an Arua fish-drying group
+      situation: "A youth group in Arua wants to dry and smoke fish from the Nile at Pakwach and sell it in Arua and across the border. Some members worry about fuel wood, changing fish catches, border rules and whether customers will trust their hygiene. Others think a government or private programme might help them start. The group asks your class to study the environment their business would face."
+      support: "Notes for the task: the business environment can be studied by its political, economic, social, technological, legal and ecological factors, and as internal and external, local and international. Organisations that support enterprises in Uganda include the Uganda Registration Services Bureau, the Uganda National Bureau of Standards, the Uganda Investment Authority and Enterprise Uganda, as well as district production offices and banks' small business desks."
+      tasks:
+        - Identify the types of environment the group would work in and their characteristics.
+        - Analyse the factors in each part of the environment that would help or hinder the business.
+        - Find out, using the internet or other sources where available, how organisations that support enterprises could help the group, and what each requires.
+        - Advise the group on whether and how to start, with the steps to take first.
+      output: A short environmental analysis for the group with the advice.
+      materials: The notes, and internet access or printed information if available.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-ent-02-a]
+      skills: [critical-thinking, communication, ict]
+      issues: [socio-economic, citizenship]
+      objective: Analyses the environment of an enterprise and the organisations that support it.
+      construct: 0
+      teacher_notes: "Good answers sort factors such as trade rules and licences, fish prices and fuel costs, customers' tastes and trust, solar dryers and mobile money, standards and registration, and fish stocks and wood fuel into the parts of the environment, saying which help and which hinder. They match organisations to needs: registration, product standards, training and finance. Advice should start with registration, hygiene and a fuel-saving dryer. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the group needs to know what in its environment will help or hinder it and who can support it."
+          three: "Identifies the need with a minor gap."
+          two: "Lists problems without the environment."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Identifies the types of environment, their factors and the supporting organisations accurately."
+          three: "Identifies most of these accurately."
+          two: "Identifies some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links each factor and organisation to the group's fish business."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The analysis is well ordered and the advice is clear."
+          three: "Mostly ordered and clear."
+          two: "Partly ordered or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Advises practical first steps justified by the analysis."
+          three: "Advises soundly with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Examines the entrepreneurial environment
+          outcome: s5-ent-02-a
+          evidence: The analysis of factors and supporting organisations
+          further_practice: The environment is not analysed.
+          developing: Factors or organisations are listed without the business.
+          demonstrating: Factors and organisations are applied to the business.
 
   - code: s5-ent-03
     name: Business Ideas and Opportunities
@@ -73,6 +191,64 @@ topics:
     skills: [critical-thinking, creativity, communication]
     values: [hard-work, creativity]
     issues: [socio-economic]
+    integration:
+      title: Choosing a business idea in Mbale
+      situation: "An S5 class in Mbale wants to start one business as a class enterprise. In a brainstorm they listed problems they see around them, such as bamboo shoots rotting after the harvest on Mount Elgon, broken phones that take weeks to repair and parents struggling to find well-made uniforms. They narrowed these to three ideas and asked the teacher how to choose. The teacher asks your class to generate and screen ideas properly."
+      support: "The class's screening scores, out of 5, with the weight of each criterion: market demand 30 per cent; capital needed 20 per cent (5 means little capital); skills available 20 per cent; risk 15 per cent (5 means low risk); profit 15 per cent. Dried and packed bamboo shoots: 4, 4, 3, 3, 4. Phone repair: 5, 3, 2, 4, 3. School uniform tailoring: 3, 3, 4, 4, 3."
+      tasks:
+        - Explain the sources of business ideas and generate at least three more ideas from problems in your own area.
+        - Work out the weighted score of each of the class's three ideas and rank them.
+        - Evaluate the best-scoring idea as a business opportunity, checking it against what makes an opportunity profitable.
+        - Advise the class which business to start, and what it must check before it begins.
+      output: The screening table, the evaluation and the advice.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-ent-03-a, s5-ent-03-b]
+      skills: [critical-thinking, creativity, communication]
+      issues: [socio-economic]
+      objective: Generates and screens business ideas and selects a profitable opportunity.
+      construct: 0
+      teacher_notes: "The weighted scores are 3.65 for bamboo shoots (1.2 + 0.8 + 0.6 + 0.45 + 0.6), 3.55 for phone repair and 3.35 for uniforms, so bamboo shoots rank first but only narrowly. A good evaluation checks real demand, a reachable market, available inputs, the skills the class lacks, packaging and food safety, and the profit margin. Ideas generated should come from real problems, hobbies, skills, waste and changes in the area. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the class must turn problems into ideas and choose one on evidence."
+          three: "Identifies the need with a minor gap."
+          two: "Picks an idea without screening."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives sources of ideas and several new, realistic ideas from the area."
+          three: "Gives most of these."
+          two: "Gives few or unrealistic ideas."
+          one: "Gives no ideas."
+        - name: Connecting ideas
+          four: "Links the scores to what makes an opportunity profitable and to the class's resources."
+          three: "Links most of these."
+          two: "States scores without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The scores are correct and the table and advice are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Recommends an idea and the checks it needs, justified by the scores and evaluation."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Generates and evaluates business ideas
+          outcome: s5-ent-03-a
+          evidence: The sources, new ideas and weighted scores
+          further_practice: Ideas are not generated or scored.
+          developing: Ideas are generated but the scores are wrong.
+          demonstrating: New ideas are realistic and the scores correct.
+        - name: Selects a profitable opportunity
+          outcome: s5-ent-03-b
+          evidence: The evaluation and the recommendation
+          further_practice: No opportunity is selected.
+          developing: One is selected without evaluation.
+          demonstrating: One is selected and evaluated for profitability.
 
   - code: s5-ent-04
     name: Business Planning
@@ -94,6 +270,70 @@ topics:
     skills: [critical-thinking, communication, mathematics]
     values: [hard-work, integrity]
     issues: [socio-economic]
+    integration:
+      title: A business plan for a Lira egg farm
+      situation: "A young couple in Lira want to start a layers farm on their family land. Their SACCO will consider a loan, but only if they bring a business plan. They have the land and some savings and have kept a few local hens before. They ask your class to prepare the plan with them."
+      support: "Figures for the task: 300 point-of-lay hens at 20,000 shillings each; a poultry house 3,000,000; feeders, drinkers and other equipment 500,000. On average 80 per cent of the hens lay each day, and eggs sell at 12,000 shillings a tray of 30. Each hen eats 0.12 kg of feed a day at 1,800 shillings a kg. Other running costs are 300,000 shillings a month."
+      tasks:
+        - Explain why the couple need a business plan, the steps in preparing one and the challenges in carrying it out.
+        - Set out the structure the plan should follow and what each part contains.
+        - Work out the start-up costs, the monthly income, costs and profit over 30 days, and how long the farm would take to repay its start-up costs.
+        - Prepare the plan's summary, marketing and financial sections for the SACCO.
+      output: The business plan's summary, marketing and financial sections.
+      materials: The data and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-ent-04-a, s5-ent-04-b, s5-ent-04-c]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [socio-economic]
+      objective: Prepares a workable business plan with its financial projections.
+      construct: 0
+      teacher_notes: "Start-up costs are 6,000,000 + 3,000,000 + 500,000 = 9,500,000 shillings. The hens lay 240 eggs a day, 8 trays, earning 96,000 a day and 2,880,000 in 30 days. Feed is 36 kg a day, 64,800 shillings, or 1,944,000 a month; with other costs of 300,000 the monthly profit is 636,000, so the start-up costs are repaid in about 15 months. Good plans include the business description, market, operations, management, finance and risks such as disease and feed prices. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the plan must convince the SACCO with a sound structure and correct figures."
+          three: "Identifies the need with a minor gap."
+          two: "Works the figures without the plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the purpose, steps, structure and challenges of business planning accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links the figures to the plan's sections and to the risks the SACCO will weigh."
+          three: "Links most of these."
+          two: "States figures without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the sections are clear and complete."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Presents a realistic plan that recognises its risks."
+          three: "Presents a sound plan with some gaps."
+          two: "Presents a plan without its risks."
+          one: "Presents no plan."
+      criteria:
+        - name: Examines the rationale and steps of a business plan
+          outcome: s5-ent-04-a
+          evidence: The explanation of why, how and the challenges
+          further_practice: They are not explained.
+          developing: Some are explained.
+          demonstrating: The reasons, steps and challenges are explained.
+        - name: Analyses the structure of a business plan
+          outcome: s5-ent-04-b
+          evidence: The structure and the contents of each part
+          further_practice: No structure is given.
+          developing: Parts are listed without contents.
+          demonstrating: Each part and its contents are set out.
+        - name: Prepares a workable business plan
+          outcome: s5-ent-04-c
+          evidence: The financial working and the plan's sections
+          further_practice: No plan is prepared.
+          developing: The sections are written but the figures are wrong.
+          demonstrating: The figures are correct and the sections workable.
 
   - code: s5-ent-05
     name: Production in an Enterprise
@@ -120,6 +360,76 @@ topics:
     skills: [critical-thinking, creativity, mathematics]
     values: [hard-work, integrity, honesty]
     issues: [environment, socio-economic]
+    integration:
+      title: Peanut butter for the school enterprise in Soroti
+      situation: "A school's entrepreneurship club in Soroti makes peanut butter to sell to staff and parents. Last term some jars went off, a customer found a bitter taste, stock went missing from the store and the club could not say whether it made a profit. This term the club wants to run the enterprise properly. It asks your class to set up its production records, quality checks and costing, and to make and label a trial batch."
+      support: "Figures for one batch: 10 kg of groundnuts at 6,000 shillings a kg; milling 10,000 shillings; 25 jars at 1,200 shillings each; 25 labels at 200 shillings each. The batch fills 25 jars, which the club sells at 6,000 shillings each. Notes for the task: mouldy or shrivelled groundnuts can carry aflatoxin, which is harmful, so they must be sorted out before roasting."
+      tasks:
+        - Design the documents the club needs to buy inputs and the tools to manage its stock, and show how they would have prevented last term's losses.
+        - Set out the quality checks for the groundnuts, the process and the store, and the controls on the club's assets.
+        - Work out the cost of a batch and of a jar, and the profit, and suggest ways to reduce costs.
+        - Make a small trial batch with your teacher, pack it in a suitable container and design its label.
+      output: The documents, the quality plan, the costing and the labelled trial product.
+      materials: Groundnuts, a roasting pan, access to a mill or grinder, clean jars, label paper, the data and a calculator.
+      minutes: 120
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s5-ent-05-b, s5-ent-05-d, s5-ent-05-f, s5-ent-05-g]
+      skills: [critical-thinking, creativity, mathematics]
+      issues: [environment, socio-economic]
+      objective: Runs an enterprise's production with records, quality control, costing and packaging.
+      construct: 0
+      teacher_notes: "A batch costs 60,000 + 10,000 + 30,000 + 5,000 = 105,000 shillings, or 4,200 a jar; at 6,000 a jar the batch earns 150,000 and a profit of 45,000, 1,800 a jar. Useful documents are a purchase order, a goods received note, a stock card and a store issue record. Quality checks include sorting nuts, hygiene, roasting time, sealing and dating jars. A label should give the name, ingredients, weight, date of production, best-before date and the maker. Check the trial batch for hygiene and the label for these details. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that records, quality, costing and packaging must all be fixed for the enterprise to succeed."
+          three: "Identifies the needs with a minor gap."
+          two: "Addresses one need only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Designs fitting documents, quality checks and cost-saving measures."
+          three: "Designs most of these well."
+          two: "Designs some with gaps."
+          one: "Designs little or nothing usable."
+        - name: Connecting ideas
+          four: "Links each document and check to last term's problems."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The costing is correct and the product, jar and label are of good quality."
+          three: "Mostly correct and of fair quality."
+          two: "Partly correct or poor quality."
+          one: "Missing or unsafe."
+        - name: Making an informed judgement
+          four: "Recommends practical controls and savings justified by the figures."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Designs purchasing documents and stock tools
+          outcome: s5-ent-05-b
+          evidence: The documents and stock records
+          further_practice: No documents are designed.
+          developing: Documents are designed without stock control.
+          demonstrating: Documents and stock tools would prevent the losses.
+        - name: Manages quality and assets
+          outcome: s5-ent-05-d
+          evidence: The quality plan and asset controls
+          further_practice: Quality is not addressed.
+          developing: Checks are listed without the process or store.
+          demonstrating: Checks cover the nuts, process, store and assets.
+        - name: Estimates production costs
+          outcome: s5-ent-05-f
+          evidence: The batch and jar costs and savings
+          further_practice: Costs are not worked.
+          developing: Costs are worked with errors.
+          demonstrating: Costs and profit are correct with sensible savings.
+        - name: Produces and labels a quality product
+          outcome: s5-ent-05-g
+          evidence: The trial batch, its container and label
+          further_practice: No product is made.
+          developing: The product or label falls short.
+          demonstrating: The product is hygienic and the label complete.
 
   - code: s5-ent-06
     name: Marketing in an Enterprise
@@ -142,6 +452,76 @@ topics:
     skills: [critical-thinking, communication, creativity]
     values: [hard-work, honesty]
     issues: [socio-economic]
+    integration:
+      title: Selling passion fruit juice in Kabale
+      situation: "A women's group in Kabale makes passion fruit juice and sells a little at its own stall. It wants to sell in Kabale town's shops and to tourists at Lake Bunyonyi, but it does not know who will buy, at what price, or how to reach them. The group asks your class to research the market and plan how to sell."
+      support: "A survey the group ran last month, for the task: of 50 people asked in Kabale town, 30 would buy a 500 ml bottle at 1,500 shillings, 12 at 2,000 shillings and 8 would not buy. Of 20 tourists asked at the lake, 16 would buy at 3,000 shillings in a bottle with a local label. Shops in town want a margin of 20 per cent."
+      tasks:
+        - Design a short market survey tool the group could use to find out more about its customers, and say how to carry out the survey.
+        - Use the survey to describe the group's customer segments and set out its marketing mix for each.
+        - Evaluate ways to promote the juice and the advertising media it could use, and choose the most effective for each segment.
+        - Evaluate the distribution channels open to the group, work out the shop price that leaves the shop its margin at 1,500 to the group, and recommend a channel for each segment.
+      output: The survey tool and a marketing plan for the group.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-ent-06-a, s5-ent-06-b, s5-ent-06-c, s5-ent-06-d]
+      skills: [critical-thinking, communication, creativity]
+      issues: [socio-economic]
+      objective: Researches a market and plans product, price, promotion and distribution.
+      construct: 0
+      teacher_notes: "Sixty per cent of town buyers would pay 1,500 and 24 per cent 2,000, while 80 per cent of tourists would pay 3,000, so the group has two segments: price-conscious townspeople and tourists who value a local, attractive product. If the group sells to shops at 1,500 and the shop's margin is 20 per cent of its selling price, the shop sells at 1,875; if the margin is read as a mark-up on cost, at 1,800, and either reading is accepted if explained. A good plan uses sampling, word of mouth and radio in town, hotel partnerships and attractive labels for tourists, and both direct and retail channels. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the group must learn who its customers are and reach each in the right way."
+          three: "Identifies the need with a minor gap."
+          two: "Plans selling without the customers."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Designs a sound survey and gives a full marketing mix, promotion and channels."
+          three: "Gives most of these soundly."
+          two: "Gives some with gaps."
+          one: "Gives little or nothing usable."
+        - name: Connecting ideas
+          four: "Links the survey results to the segments, prices, promotion and channels."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the survey tool and plan are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Recommends a plan for each segment justified by the survey."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Explores the marketing mix and segments
+          outcome: s5-ent-06-a
+          evidence: The segments and marketing mix
+          further_practice: They are not set out.
+          developing: The mix is given without segments.
+          demonstrating: Each segment has a fitting mix.
+        - name: Evaluates promotion and advertising
+          outcome: s5-ent-06-b
+          evidence: The evaluation and choice of promotion
+          further_practice: Promotion is not evaluated.
+          developing: Methods are listed without choosing.
+          demonstrating: Methods are weighed and chosen for each segment.
+        - name: Selects distribution channels
+          outcome: s5-ent-06-c
+          evidence: The channels and the shop price
+          further_practice: Channels are not evaluated.
+          developing: Channels are listed or the price is wrong.
+          demonstrating: Channels are chosen and the price is correct.
+        - name: Develops a market survey tool
+          outcome: s5-ent-06-d
+          evidence: The survey tool and method
+          further_practice: No tool is designed.
+          developing: The tool has unclear or leading questions.
+          demonstrating: The tool is clear and the method sound.
 
   - code: s5-ent-07
     name: Social Entrepreneurship
@@ -163,3 +543,67 @@ topics:
     skills: [critical-thinking, creativity, cooperation]
     values: [social-responsibility, justice, creativity]
     issues: [environment, socio-economic]
+    integration:
+      title: Plastic waste into paving blocks in Jinja
+      situation: "Plastic bags and bottles pile up around a market in Jinja, block the drains and are burned at night. A group of young people want to start a social enterprise that collects the plastic and melts it with sand into paving blocks. They want it to pay its way and to employ young people from the market. They ask your class to help them plan it."
+      support: "Figures for the task: the market produces about 400 kg of plastic waste a week. Each paving block uses 3 kg of plastic and sells at 2,500 shillings. Melting plastic gives off fumes, so the work must be done with good ventilation and protective masks."
+      tasks:
+        - Evaluate what makes an enterprise a social enterprise, its types and importance, the steps to becoming a social entrepreneur, and the opportunities in the community.
+        - Work out how many blocks the market's plastic could make each week and the income from them.
+        - Write the enterprise's plan, with its theory of change, the opportunity, the innovation, how it will be managed and how it will last.
+        - Investigate the threats the market's businesses, and the new enterprise itself, pose to the environment, and propose how to manage them.
+      output: The social enterprise plan with the calculation and the environmental measures.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-ent-07-a, s5-ent-07-b, s5-ent-07-c]
+      skills: [critical-thinking, creativity, cooperation]
+      issues: [environment, socio-economic]
+      objective: Plans a social enterprise that solves a community problem and manages its environmental threats.
+      construct: 0
+      teacher_notes: "The plastic makes about 133 blocks a week, 400 ÷ 3, earning about 333,000 shillings. A social enterprise puts its social or environmental mission first while trading to sustain itself. The theory of change should run from collecting plastic to cleaner drains, jobs and less burning. Good answers see that melting plastic itself threatens health and the air, and plan for ventilation, masks, safe sites and sorting. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the enterprise must solve the waste problem, pay its way and not cause new harm."
+          three: "Identifies the need with a minor gap."
+          two: "Plans the business without its mission or harm."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains social entrepreneurship and plans each part of the enterprise soundly."
+          three: "Does most of these soundly."
+          two: "Does some with gaps."
+          one: "Gives little or nothing usable."
+        - name: Connecting ideas
+          four: "Links the figures, the theory of change and the environmental threats in one plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the plan is clear and complete."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a sustainable, safe enterprise justified by the analysis."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Evaluates social entrepreneurship
+          outcome: s5-ent-07-a
+          evidence: The explanation and the community's opportunities
+          further_practice: It is not evaluated.
+          developing: Features are listed without the opportunities.
+          demonstrating: Features, steps and opportunities are explained.
+        - name: Writes a social enterprise plan
+          outcome: s5-ent-07-b
+          evidence: The plan and its calculation
+          further_practice: No plan is written.
+          developing: The plan lacks a theory of change or sustainability.
+          demonstrating: The plan is complete and the figures correct.
+        - name: Manages environmental threats
+          outcome: s5-ent-07-c
+          evidence: The threats and measures
+          further_practice: Threats are not investigated.
+          developing: Threats are listed without measures.
+          demonstrating: Threats, including the enterprise's own, have measures.

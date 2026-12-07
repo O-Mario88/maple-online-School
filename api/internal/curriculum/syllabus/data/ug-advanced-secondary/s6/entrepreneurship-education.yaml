@@ -3,8 +3,10 @@
 # (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, 8 to 14, its terms and periods, 96 a
 # term and 288 for the year. The syllabus names no subtopics, so outcomes stand under their topic; each keeps its kinds
 # and printed page, and Insurance b's "(k, s, g)" is read as k, s and gs. The suggested activities and assessment
-# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple
-# writes its own in N5e. Pages are printed pages.
+# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration: each
+# topic's is Maple's own (N5e), scored on bases of assessment in the Assessment Framework's item format. The
+# Entrepreneurship Education assessment guideline is awaited, so the topics have no constructs and the items count
+# towards none until it is held. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -32,6 +34,70 @@ topics:
     skills: [critical-thinking, communication, diversity]
     values: [hard-work, justice, social-responsibility]
     issues: [socio-economic, mixed-abilities]
+    integration:
+      title: A family hardware business in Hoima
+      situation: "A hardware shop in Hoima was built up by a father over twenty years and is now run by his two sons. Family members take goods without paying, the sons argue over money, and sales have fallen as new shops open. Their sister, who is deaf, studied accounts and wants to help, but the sons say business is not for women and that customers could not talk to her. The family asks your class for advice."
+      support: "Figures for the task: last year the shop's sales were 180 million shillings, down from 240 million two years ago. Goods worth about 9 million shillings were taken by family members without being recorded."
+      tasks:
+        - Explore the role of small and medium enterprises in Uganda, why so many fail and what helps them grow.
+        - Examine the importance and challenges of family businesses, using the shop's figures, and propose solutions.
+        - Examine the barriers to women's participation in business that the sister faces, including those linked to her disability, and how they can be removed.
+        - Write advice to the family on how to run and grow the shop, including the sister's role.
+      output: Advice to the family with the analysis.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-ent-08-a, s6-ent-08-b, s6-ent-08-c]
+      skills: [critical-thinking, communication, diversity]
+      issues: [socio-economic, mixed-abilities]
+      objective: Analyses the challenges of a family SME and promotes inclusive participation in business.
+      construct: 0
+      teacher_notes: "Sales fell by 60 million, 25 per cent, and the unrecorded goods are 5 per cent of last year's sales. SMEs create jobs and income but often fail through poor records, mixing family and business money, competition and weak management. Family businesses offer trust and continuity but suffer from conflict and succession problems; solutions include separating family and business money, written roles and a family charter. The sister's barriers are attitudes about women and disability, both removable through her accounting skills, sign language, written and phone communication, and fair inclusion. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the shop's decline, the family's conduct and the sister's exclusion are linked problems."
+          three: "Identifies the problems with a minor gap."
+          two: "Addresses sales only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains SMEs, family businesses and barriers to women accurately with solutions."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links the figures and the sister's skills to the shop's survival."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the advice is clear and respectful."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives practical, inclusive advice justified by the analysis."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Explores the role of SMEs
+          outcome: s6-ent-08-a
+          evidence: The role, causes of failure and growth measures
+          further_practice: SMEs are not explored.
+          developing: Causes are listed without remedies.
+          demonstrating: Role, causes and remedies are explained.
+        - name: Examines family businesses
+          outcome: s6-ent-08-b
+          evidence: The analysis of the shop's family problems
+          further_practice: They are not examined.
+          developing: Problems are named without solutions.
+          demonstrating: Problems and solutions fit the shop.
+        - name: Examines gender partnership
+          outcome: s6-ent-08-c
+          evidence: The sister's barriers and how to remove them
+          further_practice: Barriers are not examined.
+          developing: Barriers are named without solutions.
+          demonstrating: Barriers and solutions are given respectfully.
 
   - code: s6-ent-09
     name: Insurance in Business
@@ -52,6 +118,64 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [honesty, integrity]
     issues: [socio-economic]
+    integration:
+      title: A fire, a claim and a boda SACCO in Mbarara
+      situation: "A fire destroyed part of a shop in Mbarara's market. The owner had insured the stock but is shocked that the insurer will pay less than the loss. Nearby, a boda-boda SACCO is deciding which insurance its members and their motorcycles need after a rider injured a pedestrian. Both ask your class to explain how insurance works."
+      support: "Figures for the task: the shop's stock was insured for 20 million shillings, but its full value on the day of the fire was 40 million; the fire destroyed stock worth 30 million. The policy carries an average clause."
+      tasks:
+        - Explain the meaning of insurance, its common terms and its types and classes, and the principles that govern it.
+        - Work out what the insurer will pay the shop owner under the average clause and explain the principle behind it.
+        - Analyse the importance of insurance to the SACCO and its members, the documents and steps in taking out a policy and making a claim, and the challenges of insurance business in Uganda.
+        - Advise the shop owner and the SACCO on the cover they need, using a comparison you find of insurers' products if internet access is available.
+      output: Advice to the shop owner and the SACCO with the calculation.
+      materials: The data, a calculator and internet access if available.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-ent-09-a, s6-ent-09-b]
+      skills: [critical-thinking, communication, ict]
+      issues: [socio-economic]
+      objective: Explains insurance principles and advises businesses on cover and claims.
+      construct: 0
+      teacher_notes: "The stock was insured for half its value, so under the average clause the insurer pays 20 ÷ 40 × 30 = 15 million shillings, applying indemnity to under-insurance. The principles include utmost good faith, insurable interest, indemnity, subrogation, contribution and proximate cause. The SACCO needs third-party cover, which the law requires for motor vehicles, and may add comprehensive and personal accident cover. Challenges include low awareness, fraud and slow claims. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that both clients need insurance explained and the cover suited to their risks."
+          three: "Identifies the needs with a minor gap."
+          two: "Addresses one client only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains insurance terms, types, principles, documents and steps accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links the principles to the shop's payout and the SACCO's risks."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The payout is correct and the advice is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Recommends fitting cover for each client with reasons."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Examines the concept of insurance
+          outcome: s6-ent-09-a
+          evidence: The terms, types and principles and the payout
+          further_practice: Insurance is not explained.
+          developing: Terms are given but the payout is wrong.
+          demonstrating: The principles are explained and the payout correct.
+        - name: Analyses the importance and process of insurance
+          outcome: s6-ent-09-b
+          evidence: The importance, documents, steps and challenges
+          further_practice: They are not analysed.
+          developing: Some are explained.
+          demonstrating: All are explained and applied to the SACCO.
 
   - code: s6-ent-10
     name: Capital Markets
@@ -73,6 +197,70 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [integrity, patriotism]
     issues: [socio-economic]
+    integration:
+      title: Teachers' savings and a dairy listing in Gulu
+      situation: "A savings club of teachers in Gulu has 20 million shillings it will not need for five years and wonders whether to buy shares, government bonds or a unit trust. A dairy company the teachers know wants to raise money to build a new cooling plant and is thinking of listing on the stock exchange. Both ask your class to explain the capital markets."
+      support: "Figures for the task, not market prices: a listed company's shares trade at 500 shillings and it paid a dividend of 25 shillings a share last year; a government bond pays 10 per cent a year; a unit trust earned 9 per cent last year but promises no return. Notes for the task: the Capital Markets Authority regulates the market and the Uganda Securities Exchange is where shares and bonds are listed and traded."
+      tasks:
+        - Examine the role of capital markets in Uganda's development, their key terms and players, and how they are regulated.
+        - Work out the dividend yield on the shares and what 20 million would earn in a year in each product, and explain the process the club would follow to invest.
+        - Weigh the risks and returns of the three products and advise the club.
+        - Explain the ways the dairy company could raise capital through the market, the process and benefits of listing, and advise it, using information from the internet where available.
+      output: Advice to the club and the company with the calculations.
+      materials: The data, a calculator and internet access if available.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-ent-10-a, s6-ent-10-b, s6-ent-10-c]
+      skills: [critical-thinking, communication, ict]
+      issues: [socio-economic]
+      objective: Explains capital markets and advises savers and a company on using them.
+      construct: 0
+      teacher_notes: "The dividend yield is 25 ÷ 500 = 5 per cent, so 20 million in shares would earn about 1 million a year in dividends plus or minus any change in price; the bond would pay 2 million; the unit trust earned 1.8 million last year but may earn more or less. Investors open an account through a licensed broker and the securities depository. Good advice spreads the money across products to match the five-year horizon and the club's tolerance for risk. Listing lets the company raise equity or issue a bond, gives it visibility and liquidity for owners, and brings costs of disclosure and governance. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the club must match products to its goal and the company must weigh listing."
+          three: "Identifies the needs with a minor gap."
+          two: "Addresses one client only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains capital markets, products, the investment process and listing accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links returns and risks to the club's horizon and listing's benefits to the company's needs."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the advice is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives balanced, reasoned advice to both clients."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Examines the role of capital markets
+          outcome: s6-ent-10-a
+          evidence: The role, terms, players and regulation
+          further_practice: The role is not examined.
+          developing: Terms are listed without the role.
+          demonstrating: The role, players and regulation are explained.
+        - name: Explores investment products
+          outcome: s6-ent-10-b
+          evidence: The yields, the process and the advice to the club
+          further_practice: Products are not explored.
+          developing: Returns are worked without the process or risks.
+          demonstrating: Returns, risks and process lead to sound advice.
+        - name: Uses the market to finance a business
+          outcome: s6-ent-10-c
+          evidence: The financing options and the listing advice
+          further_practice: Financing options are not explained.
+          developing: Listing is described without weighing it.
+          demonstrating: Options and listing are weighed for the company.
 
   - code: s6-ent-11
     name: Human Resources in an Enterprise
@@ -94,6 +282,70 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [justice, hard-work, respect]
     issues: [socio-economic, life-skills]
+    integration:
+      title: Keeping workers at a Mukono bakery
+      situation: "A bakery in Mukono keeps losing workers. Bakers leave after a few months for other bakeries, new staff are hired through relatives without checking their skills, and those who stay complain of night shifts without extra pay and of never being thanked. The owner says bakers are lazy and that pay is not the problem. She asks your class to study the bakery's labour problem and advise her."
+      support: "Figures for the task: the bakery employed an average of 30 workers last year, and 12 left. Each departure costs the bakery about 300,000 shillings in training and lost output."
+      tasks:
+        - Explore the bakery's labour requirements and set out a fair recruitment procedure that would raise productivity.
+        - Evaluate the motivation and pay of the bakery's workers, and the strategies that would improve their performance.
+        - Work out the bakery's labour turnover rate and its cost, and design strategies to reduce turnover.
+        - In groups, role-play a meeting between the owner and the workers, then write the advice to the owner.
+      output: The recruitment procedure, the turnover strategies and the advice, with notes on the role play.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s6-ent-11-a, s6-ent-11-b, s6-ent-11-c]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [socio-economic, life-skills]
+      objective: Manages recruitment, motivation and labour turnover in an enterprise.
+      construct: 0
+      teacher_notes: "Turnover is 12 ÷ 30 = 40 per cent a year, costing about 3,600,000 shillings. A fair procedure runs from job analysis and description through advertising, shortlisting, interviews and practical tests to appointment and induction. Motivation includes fair pay and night allowances, recognition, training, safe conditions and a voice for workers; the owner's view that pay is not the problem should be tested against the workers' complaints. Observe the role play for listening, respect and problem solving. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that recruitment, motivation and turnover are linked in the bakery's problem."
+          three: "Identifies the problem with a minor gap."
+          two: "Addresses one part only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains recruitment, motivation, pay and turnover strategies accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links the turnover figures and complaints to the recruitment and motivation strategies."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the procedure and advice are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives practical, fair advice justified by the figures and the workers' views."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Explores labour requirements and recruitment
+          outcome: s6-ent-11-a
+          evidence: The recruitment procedure
+          further_practice: No procedure is given.
+          developing: Steps are missing or out of order.
+          demonstrating: A fair, complete procedure is set out.
+        - name: Evaluates motivation and pay
+          outcome: s6-ent-11-b
+          evidence: The evaluation of motivation strategies
+          further_practice: Motivation is not evaluated.
+          developing: Strategies are listed without judging them.
+          demonstrating: Strategies are weighed against the complaints.
+        - name: Designs strategies against labour turnover
+          outcome: s6-ent-11-c
+          evidence: The turnover rate, its cost and the strategies
+          further_practice: Turnover is not addressed.
+          developing: The rate or the strategies are missing.
+          demonstrating: The rate is correct and the strategies fit.
 
   - code: s6-ent-12
     name: Finance in an Enterprise
@@ -114,6 +366,64 @@ topics:
     skills: [mathematics, critical-thinking, communication]
     values: [honesty, integrity, hard-work]
     issues: [socio-economic]
+    integration:
+      title: The year's accounts for a Kasese stationery shop
+      situation: "The owner of a stationery shop in Kasese keeps a notebook of sales and payments but has never prepared accounts. Her bank wants an income statement and a balance sheet before it will consider a loan to stock up for the new school year, and she wants to know how much money she will need. She asks your class to prepare the accounts and advise her."
+      support: "Figures for the year, in shillings: sales 48,000,000; opening stock 4,000,000; purchases 36,000,000; closing stock 6,000,000; rent 2,400,000; wages 4,800,000; electricity 600,000; transport 1,200,000. At the year's end: equipment 3,000,000; debtors 1,000,000; cash 2,500,000; creditors 1,500,000; bank loan 2,000,000. Her capital at the start of the year was 6,000,000 and she took 2,000,000 for her own use during the year. For the new term she expects to need stock worth 12,000,000, of which suppliers will give 3,000,000 on credit."
+      tasks:
+        - Prepare the shop's income statement for the year.
+        - Prepare its balance sheet at the year's end and check that it balances.
+        - Interpret the accounts, working out the gross and net profit margins and saying what they show about the shop.
+        - Estimate how much finance she needs for the new term's stock, and advise her on sources of finance and how to manage the flow of funds.
+      output: The income statement, the balance sheet and the advice.
+      materials: The data and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-ent-12-a, s6-ent-12-b]
+      skills: [mathematics, critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Prepares and interprets financial statements and estimates a business's financing needs.
+      construct: 0
+      teacher_notes: "Cost of sales is 4,000,000 + 36,000,000 − 6,000,000 = 34,000,000, so gross profit is 14,000,000; expenses are 9,000,000 and net profit 5,000,000. Assets total 12,500,000: equipment 3,000,000, stock 6,000,000, debtors 1,000,000 and cash 2,500,000. Capital is 6,000,000 + 5,000,000 − 2,000,000 = 9,000,000, and with creditors of 1,500,000 and the loan of 2,000,000 the balance sheet totals 12,500,000. The gross margin is about 29 per cent and the net margin about 10 per cent. She needs 9,000,000 beyond supplier credit, of which her cash of 2,500,000 could cover part, leaving about 6,500,000 to finance. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the accounts must show the bank the shop's results and position and her financing need."
+          three: "Identifies the need with a minor gap."
+          two: "Prepares one statement only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses the correct formats, margins and sources of finance."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect content."
+        - name: Connecting ideas
+          four: "Links the statements and margins to the loan and the new term's needs."
+          three: "Links most of these."
+          two: "States figures without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The statements are correct, balanced and clearly set out."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Advises on finance and cash flow with reasons from the accounts."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Estimates financial requirements and manages funds
+          outcome: s6-ent-12-a
+          evidence: The financing estimate and advice on funds
+          further_practice: No estimate is made.
+          developing: The estimate is wrong or has no advice.
+          demonstrating: The estimate is correct with sound advice on funds.
+        - name: Prepares and interprets financial statements
+          outcome: s6-ent-12-b
+          evidence: The income statement, balance sheet and margins
+          further_practice: The statements are not prepared.
+          developing: The statements have errors or are not interpreted.
+          demonstrating: The statements are correct and interpreted.
 
   - code: s6-ent-13
     name: Taxation
@@ -135,6 +445,70 @@ topics:
     skills: [mathematics, critical-thinking, communication]
     values: [honesty, patriotism, integrity]
     issues: [citizenship, socio-economic]
+    integration:
+      title: Taxes for a Fort Portal salon
+      situation: "A salon owner in Fort Portal employs three stylists and has just won a contract to dress the brides at a government school's functions. She has never registered for tax and fears that tax will close her business. A friend tells her small businesses never get caught. She asks your class what tax she owes, why she should pay it and how to comply."
+      support: "Rates for the task, not the law: a small business with turnover between 30 million and 150 million shillings a year pays presumptive tax of 2 per cent of turnover; a government body withholds 6 per cent of a payment of 1 million shillings or more for goods or services, which counts towards the business's tax; each employee pays local service tax of 10,000 shillings a year. The salon's turnover last year was 60 million shillings, and the school contract is worth 5 million shillings."
+      tasks:
+        - Examine the role taxation plays in Uganda's development, using the services the salon and its customers use.
+        - Work out the salon's presumptive tax, the tax withheld on the school contract and what remains to pay, and the local service tax its stylists pay.
+        - Explain the factors that encourage and those that limit tax compliance, and answer the friend's claim.
+        - Set out the steps she should take to comply, such as registering and keeping records, and advise her.
+      output: Advice to the salon owner with the calculations.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-ent-13-a, s6-ent-13-b, s6-ent-13-c]
+      skills: [mathematics, critical-thinking, communication]
+      issues: [citizenship, socio-economic]
+      objective: Computes a small business's taxes and advises it on compliance.
+      construct: 0
+      teacher_notes: "Presumptive tax is 2 per cent of 60 million, 1,200,000 shillings. The school withholds 6 per cent of 5 million, 300,000, which counts towards her tax, leaving 900,000 to pay if the contract falls in the same year. The three stylists pay 30,000 in local service tax between them. Good answers explain that taxes fund roads, health and schools, that compliance is helped by simple systems and fair treatment and limited by ignorance, complexity and distrust, and that registering, issuing receipts and keeping records protect her. Accept answers that state the rates were given for the task. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that she needs her taxes worked, the reasons to pay and the steps to comply."
+          three: "Identifies the need with a minor gap."
+          two: "Works the taxes only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains taxation's role, compliance factors and steps accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate content."
+        - name: Connecting ideas
+          four: "Links the taxes to the services she uses and the compliance steps to her fears."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The taxes are correct and set out step by step, and the advice is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives honest, practical advice justified by the figures and the law's purpose."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Examines the role of taxation
+          outcome: s6-ent-13-a
+          evidence: The role of tax in development
+          further_practice: The role is not examined.
+          developing: Roles are listed without examples.
+          demonstrating: Roles are explained with the salon's examples.
+        - name: Complies with tax laws
+          outcome: s6-ent-13-b
+          evidence: The compliance factors and steps
+          further_practice: Compliance is not discussed.
+          developing: Factors are listed without steps.
+          demonstrating: Factors and steps are explained and the claim answered.
+        - name: Computes taxes
+          outcome: s6-ent-13-c
+          evidence: The tax calculations
+          further_practice: Taxes are not computed.
+          developing: Some taxes are wrong.
+          demonstrating: All taxes are correct.
 
   - code: s6-ent-14
     name: Business Competition
@@ -153,3 +527,55 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [honesty, hard-work, respect]
     issues: [socio-economic]
+    integration:
+      title: A Gulu restaurant and a new fast-food outlet
+      situation: "A family restaurant in Gulu has served local dishes for ten years. Six months ago a fast-food outlet opened across the road with bright signs, delivery by motorcycle and a loyalty card, and the restaurant's sales have fallen. The owners are thinking of cutting prices sharply or copying the fast-food menu. They ask your class how to compete."
+      support: "Figures for the task: the restaurant's weekly sales fell from 2,400,000 to 1,680,000 shillings. Customers interviewed said they still prefer the restaurant's food and its friendly staff, but find the service slow and the dining room tired."
+      tasks:
+        - Work out the fall in sales and analyse the competition the restaurant faces, with the strengths and weaknesses of both businesses.
+        - Evaluate the restaurant's options, including price cuts, copying the menu and other forms of price and non-price competition.
+        - In groups, design a strategy for the restaurant to compete and to manage competition fairly.
+        - Present the strategy to the class as if to the owners, and answer their questions.
+      output: The analysis, the strategy and the presentation.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s6-ent-14-a]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [socio-economic]
+      objective: Evaluates and manages business competition.
+      construct: 0
+      teacher_notes: "Sales fell by 720,000 shillings a week, 30 per cent. The restaurant's strengths are its food and staff; its weaknesses are slow service and a tired room, while the outlet wins on speed, convenience and promotion. Sharp price cuts may start a price war the smaller business cannot win, and copying the menu throws away its difference. Good strategies improve service speed, refresh the room, add delivery or take-away of local dishes, reward loyal customers and promote the restaurant's local identity, without unfair practices. Observe the presentation for clarity and reasoned answers. The bases score the item for the school's Activity of Integration record only; the Entrepreneurship Education guideline is awaited, so the item counts towards no construct yet."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the restaurant must compete on its strengths and fix its weaknesses."
+          three: "Identifies the need with a minor gap."
+          two: "Considers price only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Analyses competition and gives sound price and non-price strategies."
+          three: "Does most of these soundly."
+          two: "Does some with gaps."
+          one: "Gives little or nothing usable."
+        - name: Connecting ideas
+          four: "Links the customers' views and the figures to each option and the strategy."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The figures are correct and the presentation is clear and convincing."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Recommends a fair, workable strategy justified by the analysis."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Evaluates and manages competition
+          outcome: s6-ent-14-a
+          evidence: The analysis, the options and the strategy
+          further_practice: Competition is not analysed.
+          developing: Options are listed without a strategy.
+          demonstrating: Options are weighed and a fair strategy is designed.

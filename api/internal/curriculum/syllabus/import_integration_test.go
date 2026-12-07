@@ -146,7 +146,7 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 		{"Clothing and Textile", "clothing-and-textiles", "cat", "ncdc-asc-clothing-textile-2025", 9, 30, 30, 9},
 		{"Economics", "economics", "eco", "ncdc-asc-economics-2025", 11, 52, 0, 11},
 		{"Christian Religious Education", "christian-religious-education", "cre", "ncdc-asc-cre-2025", 17, 68, 68, 17},
-		{"Entrepreneurship Education", "entrepreneurship-education", "ent", "ncdc-asc-entrepreneurship-2025", 14, 40, 0, 0},
+		{"Entrepreneurship Education", "entrepreneurship-education", "ent", "ncdc-asc-entrepreneurship-2025", 14, 40, 0, 14},
 		{"Geography", "geography", "geo", "ncdc-asc-geography-2025", 14, 75, 75, 0},
 		{"General Paper", "general-paper", "gp", "ncdc-asc-general-paper-2025", 5, 18, 18, 0},
 	} {
@@ -188,9 +188,12 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 				  (SELECT count(*) FROM learning_activities a JOIN assessment_rubrics r ON r.id = a.rubric_id
 				    WHERE a.syllabus_code ~ $1 AND a.kind = 'integration' AND a.origin = 'maple' AND a.status = 'published'
 				      AND r.score_grid IS NULL AND jsonb_array_length(r.bases) BETWEEN 4 AND 6
-				      AND EXISTS (SELECT 1 FROM learning_activity_topics lt
+				      AND (EXISTS (SELECT 1 FROM learning_activity_topics lt
 				        JOIN curriculum_topic_constructs tc ON tc.topic_id = lt.topic_id AND tc.construct_id = a.construct_id
-				        WHERE lt.activity_id = a.id))`, codes, c.source).
+				        WHERE lt.activity_id = a.id)
+				      OR (a.construct_id IS NULL AND EXISTS (SELECT 1 FROM learning_activity_topics lt WHERE lt.activity_id = a.id)
+				        AND NOT EXISTS (SELECT 1 FROM learning_activity_topics lt
+				          JOIN curriculum_topic_constructs tc ON tc.topic_id = lt.topic_id WHERE lt.activity_id = a.id))))`, codes, c.source).
 				Scan(&official, &traced, &outcomes, &untagged, &placed, &aoi, &onBases)
 			if err != nil {
 				t.Fatal(err)
@@ -199,9 +202,10 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 				t.Fatalf("%d official, %d traced topics; %d outcomes (%d untagged, %d under a subtopic); want %d, %d, %d, 0, %d",
 					official, traced, outcomes, untagged, placed, c.topics, c.topics, c.outcomes, c.placed)
 			}
-			// Each of Maple's items is published on bases of assessment for a construct of its topic.
+			// Each of Maple's items is published on bases of assessment for a construct of its topic, or for none
+			// while its subject's guideline is awaited and its topic has no constructs.
 			if aoi != c.items || onBases != c.items {
-				t.Fatalf("%d activities, %d of them published on bases for their topic's construct; want %d", aoi, onBases, c.items)
+				t.Fatalf("%d activities, %d of them published on bases for their topic's construct or none; want %d", aoi, onBases, c.items)
 			}
 		})
 	}
