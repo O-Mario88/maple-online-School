@@ -1,0 +1,158 @@
+# S6 Economics: the NCDC Advanced Secondary Curriculum Economics Syllabus (2025), Senior Six (planner p. 9, detailed
+# syllabus pp. 26–45), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the planner's numbers, run on from S5, its terms and periods. The syllabus names no subtopics, so outcomes
+# stand under their topic; each keeps its printed letter, kinds (va read as v, NR8) and printed page. Money, Banking and
+# Inflation letters its outcomes a, c to f: there is no b. Central Bank outcome c opens a bracket it never closes; Maple
+# closes it. The year is 288 periods, 96 a term, as the planner gives them. The suggested activities and assessment
+# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple
+# writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Economics
+source: ncdc-asc-economics-2025
+
+topics:
+  - code: s6-eco-06
+    name: Economic Development Strategies
+    term: 1
+    periods: 36
+    pages: "26–28"
+    competency: The learner models for the community and policymakers the most effective strategies for tackling local development challenges by assessing and comparing different development strategies.
+    outcomes:
+      - {code: s6-eco-06-a, kinds: [k, v, gs], pages: "26", text: "Appraise labour-intensive and capital-intensive techniques of production, explain why labour-intensive techniques of production are predominant in Uganda and suggest the most appropriate technique of production for Uganda."}
+      - {code: s6-eco-06-b, kinds: [u, v, gs], pages: "27", text: "Compare intermediate and appropriate technology, features of intermediate technology and appropriate technology, their advantages and disadvantages in the production process relating to their applicability to Uganda."}
+      - {code: s6-eco-06-c, kinds: [u, v, gs], pages: "27", text: "Describe the role of foreign aid in the economic development of the country and the advantages and disadvantages of foreign aid to the government of Uganda."}
+      - {code: s6-eco-06-d, kinds: [u, s, v, gs], pages: "28", text: "Analyse the roles of agriculture and industry in the development process and import substitution and export promotion strategies, specifically relating to Uganda's economy."}
+      - {code: s6-eco-06-e, kinds: [u, s, v, gs], pages: "28", text: "Assess the role of education in the economic development process of the country, its challenges and solutions, with reference to Uganda."}
+    activities:
+      - Debate labour-intensive against capital-intensive production, and intermediate against appropriate technology, for Uganda.
+      - Weigh the gains and costs of foreign aid to Uganda.
+      - Listen to a guest speaker from a ministry or agency on agriculture, industry and trade, ask questions and report on import substitution and export promotion.
+      - Assess what education contributes to development and what holds it back.
+    assessment:
+      - Watch learners debate and listen, looking for reasoned argument and respect for other views.
+      - Ask learners which strategy they would recommend for their district and why.
+      - Check reports on the guest speaker and on each strategy for analysis and coherence.
+    skills: [critical-thinking, communication, cooperation]
+    values: [patriotism, respect]
+    issues: [socio-economic, citizenship]
+
+  - code: s6-eco-07
+    name: Population, Labour, Labour Unions and Employment
+    term: 1
+    periods: 60
+    pages: "29–31"
+    competency: The learner analyses population trends, labour market dynamics, and their impact on national development and employment, using relevant statistics and graphical data to develop evidence-based policy recommendations that incorporate ethical principles and promote sustainable community and national development.
+    outcomes:
+      - {code: s6-eco-07-a, kinds: [u, v, gs], pages: "29", text: "Analyse population including size, structure, trend and distribution, implications, factors that impact on population, over, under and optimum population, consequences of increasing, declining, and an ageing population, rapid population growth rate and its influence on the development process of a country paying particular attention to Uganda."}
+      - {code: s6-eco-07-b, kinds: [u, s, v, gs], pages: "29", text: "Assess the contribution of labour to community and national development including the structure of the labour force and factors that influence it, supply and demand for labour and factors determining them, theories of wage determination and methods of wage payment (piece and time rate) merits and demerits of each."}
+      - {code: s6-eco-07-c, kinds: [u, v, gs], pages: "30", text: "Evaluate the performance of labour unions in negotiating for better conditions of work and higher wages for their members including types of labour unions, objectives of labour unions, tools used by labour unions to negotiate for wages, achievements and failures of labour unions in Uganda."}
+      - {code: s6-eco-07-d, kinds: [u, s], pages: "31", text: "Design interventions to address the unemployment problem in a country including the meaning of employment, full employment, underemployment and unemployment, types of employment, nature of unemployment, types of unemployment, causes of unemployment and how they can be solved in developing countries particularly in Uganda."}
+    activities:
+      - Read Uganda's population statistics and population pyramids, and discuss what a fast-growing, young population means for development.
+      - Study the labour force, the supply of and demand for labour, how wages are set and paid, and how unions bargain.
+      - Assess unemployment in the community and design practical ways to create work, especially for young people.
+    assessment:
+      - Watch learners read graphs and tables, looking for accurate interpretation and use of ICT.
+      - Ask learners how a union decides what it can win and what a policy would do for employment.
+      - Check reports and proposals for evidence, analysis and ethical, workable recommendations.
+    skills: [critical-thinking, mathematics, communication, ict]
+    values: [social-responsibility, justice]
+    issues: [socio-economic, citizenship]
+
+  - code: s6-eco-08
+    name: Money, Banking and Inflation
+    term: 2
+    periods: 40
+    pages: "32–35"
+    competency: The learner demonstrates ethical financial management prowess by generating income through legitimate means, utilising financial institutions to optimise resource allocation, and developing strategies to mitigate the effects of inflation, ultimately contributing to sustainable national development.
+    outcomes:
+      - {code: s6-eco-08-a, kinds: [u, v, gs], pages: "32", text: "Analyse the concept of money, including its functions, types, and supply, and explain the determinants of money supply in an open economy, the quantity theory of money, and the interrelationships between money supply, price level, and output, as well as the factors influencing demand for money and its value in an economy."}
+      - {code: s6-eco-08-c, kinds: [u, gs], pages: "33", text: "Evaluate the role of the Central Bank in the economic development of a country; covering monetary policy (objectives, tools, effectiveness) and performance of the monetary sector in Uganda."}
+      - {code: s6-eco-08-d, kinds: [u, v, gs], pages: "33", text: "Assess the role of the commercial banks (local and foreign) in the economic development of a country, how commercial banks reconcile profitability, liquidity and security, challenges faced by commercial banks in Uganda and credit creation (assumptions, process, factors influencing, and limitations) in Uganda."}
+      - {code: s6-eco-08-e, kinds: [u, v, gs], pages: "34", text: "Describe the role of the non-banking institutions (development banks, insurance companies, credit associations) in the economic development of a country including challenges faced in Uganda."}
+      - {code: s6-eco-08-f, kinds: [u, v, gs], pages: "35", text: "Design measures of controlling inflation in an economy, including meaning, degree, types, causes, effects and relationship between inflation and unemployment, giving specific reference to Uganda."}
+    activities:
+      - Discuss money, its supply and demand and the quantity theory of money.
+      - Read a case study of the Bank of Uganda and present how it runs monetary policy.
+      - Hear a guest speaker on commercial banks, development banks, insurance and savings groups, ask how to use them, and report back; work through how banks create credit.
+      - Trace the causes and effects of inflation in Uganda and propose ways to control it.
+    assessment:
+      - Watch learners present the case study, looking for accurate understanding and clear communication.
+      - Ask learners how a change in the central bank rate reaches prices and jobs.
+      - Check reports and proposals for accuracy and sound reasoning.
+    skills: [critical-thinking, communication, mathematics]
+    values: [honesty, integrity]
+    issues: [socio-economic, life-skills]
+
+  - code: s6-eco-09
+    name: Public Finance and Fiscal Policy
+    term: 2
+    periods: 56
+    pages: "36–40"
+    competency: The learner advises the community on the sources of Public Finance and its uses, the need to have an effective Fiscal Policy for a country, the need to improve a country's tax revenue collection and the need for good public debt management practices in an economy for national development.
+    outcomes:
+      - {code: s6-eco-09-a, kinds: [u, gs], pages: "36", text: "Examine public finance, branches, public revenue and its need, sources of public revenue (tax and non-tax), types of public expenditure, and reasons for the persistent increase in public expenditure in Uganda."}
+      - {code: s6-eco-09-b, kinds: [u, v, gs], pages: "36", text: "Recommend measures to increase the country's tax revenue including the meaning of taxation, the role of taxation in the development of an economy, canons of taxation, types of taxes, the advantages and disadvantages of each, categories of taxes, taxes and duties collected by the Central Government, taxes and duties collected by the local government, reasons for low tax revenue in Uganda, measures to increase tax revenue in Uganda, the role of taxation in the development of an economy with specific reference to Uganda."}
+      - {code: s6-eco-09-c, kinds: [u, gs], pages: "37", text: "Describe tax administration and tax compliance including the role of URA in tax administration, key stakeholders in Uganda's tax administration, elements of tax compliance, factors influencing tax compliance, benefits of tax compliance, forms of non-tax compliance, measures for enhancing tax compliance and rights and obligations of a taxpayer in a country with specific reference to Uganda."}
+      - {code: s6-eco-09-d, kinds: [u, s, v, gs], pages: "38", text: "Compute taxes payable using prevailing rates, including domestic taxes, individual tax incomes, employment income tax, presumptive tax, rental income tax, value added tax, local service tax, excise duty, import duty, corporate tax, VAT, withholding tax, infrastructural levy, and environmental levy in a country with specific reference to Uganda."}
+      - {code: s6-eco-09-e, kinds: [u, v, gs], pages: "38", text: "Show understanding of a public debt, pointing out its meaning, classification, reasons for incurring it, strategies for effective public debt management, and its role in the economic development of a country with specific reference to Uganda."}
+      - {code: s6-eco-09-f, kinds: [u, gs], pages: "39", text: "Analyse the meaning of fiscal policy and its objectives in achieving economic stability and growth in an economy with specific reference to Uganda."}
+      - {code: s6-eco-09-g, kinds: [u, v, gs], pages: "39", text: "Examine the national budget including the types, persistent budget deficit in Uganda, ways to minimise a deficit budget, and ways of financing a deficit budget to foster economic development in the economy of Uganda."}
+    activities:
+      - Discuss where public revenue comes from and why public spending keeps rising, and weigh the canons and kinds of taxes.
+      - Hear a guest speaker on tax administration and compliance and the work of the Uganda Revenue Authority, and write a report.
+      - Compute sample taxes at current rates, such as employment income tax, VAT, rental income tax and import duty.
+      - Discuss public debt and fiscal policy, then listen to the National Budget speech and present its main economic and social points.
+    assessment:
+      - Watch learners compute taxes, looking for accuracy and correct use of the rates.
+      - Ask learners how a budget deficit could be reduced or financed and at what cost.
+      - Check tax computations and reports for accuracy, analysis and practical advice.
+    skills: [critical-thinking, mathematics, communication]
+    values: [honesty, integrity, patriotism]
+    issues: [citizenship, socio-economic]
+
+  - code: s6-eco-10
+    name: International Trade
+    term: 3
+    periods: 60
+    pages: "41–43"
+    competency: The learner demonstrates knowledge, understanding, and application of the concept of International Trade in the development of an economy.
+    outcomes:
+      - {code: s6-eco-10-a, kinds: [u, gs], pages: "41", text: "Analyse the fundamental concepts of International Trade, including its forms and basis, benefits, the principle of comparative advantage and its implications, arguments for free trade, merits and demerits of protectionism, terms of trade, the balance of trade and balance of payment, balance of payments problems, balance of payments (causes of unfavourable balance of payments effects and solutions to overcome balance of payments problems) in an economy with specific reference to Uganda."}
+      - {code: s6-eco-10-b, kinds: [s, v, gs], pages: "42", text: "Examine the role of foreign currency, meaning of foreign exchange, types of exchange rates in an economy, advantages, and disadvantages of each exchange rate to the economic development of a country with specific reference to Uganda."}
+      - {code: s6-eco-10-c, kinds: [s, v, gs], pages: "43", text: "Describe the forms, benefits and challenges of economic integration including the necessary conditions for success and gains from economic integration in developing countries with reference to the East African Community (EAC)."}
+    activities:
+      - Work through comparative advantage with numbers, and argue for and against free trade and protection.
+      - Read Uganda's terms of trade and balance of payments figures and propose ways to correct a deficit.
+      - Compare fixed and floating exchange rates and what each means for Uganda.
+      - Read a case study on the East African Community and discuss the forms, conditions, gains and challenges of integration.
+    assessment:
+      - Watch learners compute and discuss, looking for accurate working and cooperation.
+      - Ask learners probing questions on the case study about who gains and who loses from integration.
+      - Check computations and write-ups for accuracy and reasoned conclusions.
+    skills: [critical-thinking, mathematics, communication, cooperation]
+    values: [patriotism, national-unity]
+    issues: [socio-economic, citizenship]
+
+  - code: s6-eco-11
+    name: Economic Development Planning
+    term: 3
+    periods: 36
+    pages: "44–45"
+    competency: The learner demonstrates the ability to analyse economic development plans, propose strategies to address development needs, and suggest alternative development plans for an economy.
+    outcomes:
+      - {code: s6-eco-11-a, kinds: [u, s, gs], pages: "44", text: "Analyse an economic development plan for a country, taking note of, the meaning, need for, forms, principles, features, and challenges in formulation and implementation of economic development plans in Uganda."}
+      - {code: s6-eco-11-b, kinds: [s, gs], pages: "45", text: "Evaluate the current development plan in Uganda in achieving the intended goals."}
+    activities:
+      - Discuss why countries plan, the forms and principles of a development plan, and what makes plans hard to carry out.
+      - Study Uganda's current National Development Plan and judge its progress against its own goals.
+      - Propose changes or an alternative plan for a sector or district, and present it.
+    assessment:
+      - Watch learners present, looking for evidence drawn from the plan and clear argument.
+      - Ask learners which goal of the plan is furthest behind and why.
+      - Check evaluations and proposals for accuracy, balance and practicality.
+    skills: [critical-thinking, communication, creativity]
+    values: [patriotism, social-responsibility]
+    issues: [citizenship, socio-economic]

@@ -135,13 +135,14 @@ func TestImportPlacesLowerSecondarySyllabusesOnTheOfficialFramework(t *testing.T
 func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 	for _, c := range []struct {
 		subject, file, code, source string
-		topics, outcomes            int
+		topics, outcomes, placed    int // placed: outcomes under a subtopic; Economics prints none
 	}{
-		{"Biology", "biology", "bio", "ncdc-asc-biology-2025", 9, 30},
-		{"Chemistry", "chemistry", "che", "ncdc-asc-chemistry-2025", 13, 71},
-		{"Agriculture", "agriculture", "agr", "ncdc-asc-agriculture-2025", 11, 28},
-		{"Food and Nutrition", "food-and-nutrition", "fdn", "ncdc-asc-food-nutrition-2025", 16, 59},
-		{"Clothing and Textile", "clothing-and-textiles", "cat", "ncdc-asc-clothing-textile-2025", 9, 30},
+		{"Biology", "biology", "bio", "ncdc-asc-biology-2025", 9, 30, 30},
+		{"Chemistry", "chemistry", "che", "ncdc-asc-chemistry-2025", 13, 71, 71},
+		{"Agriculture", "agriculture", "agr", "ncdc-asc-agriculture-2025", 11, 28, 28},
+		{"Food and Nutrition", "food-and-nutrition", "fdn", "ncdc-asc-food-nutrition-2025", 16, 59, 59},
+		{"Clothing and Textile", "clothing-and-textiles", "cat", "ncdc-asc-clothing-textile-2025", 9, 30, 30},
+		{"Economics", "economics", "eco", "ncdc-asc-economics-2025", 11, 52, 0},
 	} {
 		t.Run(c.subject, func(t *testing.T) {
 			w := testkit.New(t)
@@ -182,9 +183,9 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if official != c.topics || traced != c.topics || outcomes != c.outcomes || untagged != 0 || placed != c.outcomes || aoi != 0 {
+			if official != c.topics || traced != c.topics || outcomes != c.outcomes || untagged != 0 || placed != c.placed || aoi != 0 {
 				t.Fatalf("%d official, %d traced topics; %d outcomes (%d untagged, %d under a subtopic); %d activities; want %d, %d, %d, 0, %d, 0",
-					official, traced, outcomes, untagged, placed, aoi, c.topics, c.topics, c.outcomes, c.outcomes)
+					official, traced, outcomes, untagged, placed, aoi, c.topics, c.topics, c.outcomes, c.placed)
 			}
 		})
 	}

@@ -1,0 +1,140 @@
+# S5 Economics: the NCDC Advanced Secondary Curriculum Economics Syllabus (2025), Senior Five (planner p. 9, detailed
+# syllabus pp. 11–25), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the planner's numbers, which run on through S6, its terms and periods. The syllabus names no subtopics, so
+# outcomes stand under their topic; each keeps its printed letter, kinds (va read as v, NR8) and printed page. Price
+# Theory letters its outcomes a, b, d to h and National Income a, b, d to g: there is no c in either. Obvious slips in
+# the printed outcomes are mended, such as "Gross Domestic Product, Gross (GDP), National Product" in National Income a,
+# read as Gross Domestic Product (GDP) and Gross National Product. The year is 288 periods, 96 a term, as the planner
+# gives them. The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
+# syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Economics
+source: ncdc-asc-economics-2025
+
+topics:
+  - code: s5-eco-01
+    name: Introduction to Economics
+    term: 1
+    periods: 16
+    pages: "11–12"
+    competency: The learner applies key economic concepts and fundamental economic problems through analysing specific data to make proper decisions for personal and community development.
+    outcomes:
+      - {code: s5-eco-01-a, kinds: [u, v, gs], pages: "11", text: "Describe the economic concepts, types of goods, economic questions and fundamental economic problems, in microeconomics."}
+      - {code: s5-eco-01-b, kinds: [s, v, gs], pages: "11", text: "Illustrate and interpret the Production Possibility Frontier (PPF) for effective resource allocation."}
+      - {code: s5-eco-01-c, kinds: [u, s, gs], pages: "12", text: "Analyse the economic systems that determine the allocation and utilisation of resources in different countries."}
+    activities:
+      - Discuss scarcity, choice and opportunity cost, the kinds of goods and the basic economic questions, using examples from the learners' own homes and community.
+      - Plot a production possibility frontier from a production schedule and display the graphs for a gallery walk.
+      - Compare how market, command and mixed economies allocate resources, with countries as examples.
+    assessment:
+      - Watch learners plot and explain their graphs, looking for accuracy and clear reasoning.
+      - Ask learners what a point inside or outside the frontier means for a community's choices.
+      - Check write-ups for correct concepts and sound comparison of economic systems.
+    skills: [critical-thinking, mathematics, communication]
+    values: [hard-work]
+    issues: [socio-economic]
+
+  - code: s5-eco-02
+    name: Price Theory
+    term: 1
+    periods: 80
+    pages: "13–16"
+    competency: The learner supports community actors on the efficient allocation of resources, by analysing data on market behaviour and household consumption concerning community welfare.
+    outcomes:
+      - {code: s5-eco-02-a, kinds: [u, v, gs], pages: "13", text: "Analyse economic concepts including market and price, types of price, functions of price in the market, types and characteristics of a market in a market economy."}
+      - {code: s5-eco-02-b, kinds: [u, s, gs], pages: "13", text: "Demonstrate understanding of the theory of demand including, types of demand, demand function, the slope of the demand curve and law of demand, determinants of quantity demanded, change in quantity demanded and change in demand, exceptional demand curves, market demand and its determinants, the indifference curve approach and consumer's equilibrium, deriving the equilibrium of the consumer using the indifference curve approach, and the utility theory as used in a free market economy."}
+      - {code: s5-eco-02-d, kinds: [u, s, gs], pages: "14", text: "Demonstrate understanding of the theory of supply, including the law of supply and deriving the normal supply curve, the supply schedule, the slope of the supply curve, factors influencing supply, aggregate supply, exceptional supply curves, interrelated supply, change in quantity supplied and change in supply in a free market economy."}
+      - {code: s5-eco-02-e, kinds: [u, s, gs], pages: "14", text: "Analyse market equilibrium including the meaning of equilibrium price and quantity, derivation of the market equilibrium, consumer's and producer's surplus."}
+      - {code: s5-eco-02-f, kinds: [u, s, gs], pages: "14", text: "Demonstrate an understanding of elasticity of demand, types of elasticity of demand, types of price elasticity of demand, determinants of price elasticity of demand, incidence of a tax and subsidy, income elasticity of demand and its factors, uses of income elasticity of demand, cross elasticity of demand and their respective interpretation in a market."}
+      - {code: s5-eco-02-g, kinds: [u, s, gs], pages: "15", text: "Illustrate elasticity of supply including the meaning of elasticity of supply, types of elasticity of supply, its computation and interpretation, determinants of elasticity of supply, elasticity and incidence of tax and subsidy, and importance of elasticity of supply in the market."}
+      - {code: s5-eco-02-h, kinds: [u, v, gs], pages: "16", text: "Describe price fluctuations and price control, including causes of price fluctuations of agricultural products compared to industrial products, price control, types and implications of price control in the market."}
+    activities:
+      - Search and discuss markets, kinds of price and what price does, drawing on local markets.
+      - Derive demand and supply curves from schedules, show their exceptions and shifts, and find the consumer's equilibrium with indifference curves.
+      - Use given data to find market equilibrium and consumer's and producer's surplus, and display the graphs for critique.
+      - Compute and interpret elasticities of demand and supply and the incidence of a tax or subsidy, and explain why farm prices swing more than factory prices.
+    assessment:
+      - Watch learners compute and graph, looking for accuracy and use of ICT.
+      - Ask learners what a given elasticity means for a seller or for the government.
+      - Check graphs, computations and write-ups for accuracy and coherence.
+    skills: [critical-thinking, mathematics, ict, cooperation]
+    values: [hard-work, honesty]
+    issues: [socio-economic]
+
+  - code: s5-eco-03
+    name: Production and Market Structures
+    term: 2
+    periods: 96
+    pages: "17–20"
+    competency: The learner participates in evaluating local producers by analysing data from surveys to understand the dynamics of production and market settings, and applies this knowledge to efficiently operate firms that support community development.
+    outcomes:
+      - {code: s5-eco-03-a, kinds: [u, v, gs], pages: "17", text: "Analyse the concepts of production, including types, forms, levels, factors, and mobility of factors, as well as division of labour and specialisation, to understand how they contribute to wealth creation in a community."}
+      - {code: s5-eco-03-b, kinds: [s, v, gs], pages: "18", text: "Demonstrate an understanding of a firm, its objectives, size, input-output relationship, the law of diminishing returns, location and localisation, their merits and demerits, survival of firms, and co-existence of small-scale and large-scale firms in the production process."}
+      - {code: s5-eco-03-c, kinds: [s, v, gs], pages: "18", text: "Analyse the theory of costs including types of costs in the short run, relationship between total cost, total variable cost, fixed cost and average costs, average variable costs, marginal cost, economies of scale and diseconomies of scale and performance of firms in terms of output, profits and efficiency in production."}
+      - {code: s5-eco-03-d, kinds: [s, v, gs], pages: "19", text: "Analyse the theory of revenue including types of revenue, their relationship, determination of different types of revenue, profits and losses, and relationship between, total revenue, average revenue, marginal revenue and demand in a firm."}
+      - {code: s5-eco-03-e, kinds: [u, gs], pages: "19", text: "Classify different market structures including, Perfect competition, Monopoly, Monopolistic competition and Oligopoly, while considering the dynamics of price in the market."}
+      - {code: s5-eco-03-f, kinds: [u, s, gs], pages: "19", text: "Examine market structures including Perfect competition, Monopoly, Monopolistic competition, and Oligopoly, considering their characteristics, the relationship between average revenue, marginal revenue, price, and demand, short and long-run equilibrium, break-even, and shutdown points of a firm under perfect competition, advantages, and disadvantages, price discrimination, price determination under oligopoly and forms of non-price competition in a market situation."}
+    activities:
+      - Survey local producers on their factors of production, scale and location, and report on how they create wealth in the community.
+      - Draw cost and revenue curves from given data and relate them to the law of diminishing returns and economies of scale.
+      - Classify market structures and compare their features, using round robin discussion.
+      - Show the short- and long-run equilibrium, break-even and shut-down points of firms, and weigh price discrimination and non-price competition.
+    assessment:
+      - Watch learners gather and analyse survey data, looking for cooperation and sound method.
+      - Ask learners probing questions on why a firm under a given structure behaves as it does.
+      - Check survey reports, curves and calculations for accuracy and analysis.
+    skills: [critical-thinking, mathematics, cooperation, communication]
+    values: [hard-work, integrity]
+    issues: [socio-economic]
+
+  - code: s5-eco-04
+    name: National Income
+    term: 3
+    periods: 50
+    pages: "21–23"
+    competency: The learner assesses the impact of various income variables on community development, by collecting and analysing relevant data on macroeconomic indicators and income distribution, to inform the decisions of community actors.
+    outcomes:
+      - {code: s5-eco-04-a, kinds: [u, v, gs], pages: "21", text: "Analyse and apply key concepts related to National Income, such as Gross Domestic Product (GDP), Gross National Product, Net National Product (NNP), per capita income, disposable income, real income, transfer payments."}
+      - {code: s5-eco-04-b, kinds: [u, v, gs], pages: "21", text: "Analyse National Income concepts including the circular flow of income in a closed and open economy, uses of National Income statistics and the equilibrium position of National Income in Closed and Open Economies."}
+      - {code: s5-eco-04-d, kinds: [u, s, v, gs], pages: "22", text: "Estimate the National Income figures of a country using different approaches of measuring National Income, considering the problems of measuring national income, adjustment of national income, comparison of national income and per capita income over time and between countries, inflationary and deflationary gaps, the concepts of the multiplier and accelerator and factors that influence the investment multiplier in an economy, particularly of Uganda."}
+      - {code: s5-eco-04-e, kinds: [u, v, gs], pages: "22", text: "Explain national income determination including factors determining the national income of a country."}
+      - {code: s5-eco-04-f, kinds: [u, s, v, gs], pages: "22", text: "Compare per capita income and welfare including distribution of income and wealth in East African countries, income inequality, types of income inequality and their causes, arguments for and against uneven distribution of income and wealth and low per capita incomes in developing countries drawing specific reference to Uganda."}
+      - {code: s5-eco-04-g, kinds: [u, s, v, gs], pages: "23", text: "Demonstrate understanding of cost and standard of living, the relationship between cost and standard of living, consumer price indices, uses and limitations in an economy."}
+    activities:
+      - Discuss the national income measures and trace the circular flow of income in closed and open economies.
+      - Estimate national income by the output, income and expenditure approaches from given data, and work the multiplier and accelerator.
+      - Compare per capita income, income inequality and welfare across East Africa using published statistics.
+      - Build a simple consumer price index from local prices and discuss what it shows about the cost and standard of living.
+    assessment:
+      - Watch learners work with data, looking for accurate computation and use of ICT.
+      - Ask learners why national income figures can mislead as a measure of welfare.
+      - Check computations and reports for accuracy and sound interpretation.
+    skills: [critical-thinking, mathematics, ict, communication]
+    values: [honesty, social-responsibility]
+    issues: [socio-economic, citizenship]
+
+  - code: s5-eco-05
+    name: Economic Growth, Economic Development and Development Theories
+    term: 3
+    periods: 46
+    pages: "24–25"
+    competency: The learner analyses and applies growth theories to develop evidence-based recommendations for community stakeholders and policymakers, promoting informed decision-making for sustainable economic growth and national development.
+    outcomes:
+      - {code: s5-eco-05-a, kinds: [u, s, gs], pages: "24", text: "Evaluate economic growth emphasising the factors determining it, costs, benefits and its implication on the development of Uganda's economy."}
+      - {code: s5-eco-05-b, kinds: [u, s, gs], pages: "24", text: "Analyse economic development, its objectives and factors influencing it in a country with specific reference to Uganda."}
+      - {code: s5-eco-05-c, kinds: [u, s, v, gs], pages: "24", text: "Recommend the most appropriate theory for economic growth and development concerning balanced growth, unbalanced growth and big push, assessing their advantages, disadvantages and limitations in the Ugandan context."}
+      - {code: s5-eco-05-d, kinds: [u, s, v, gs], pages: "25", text: "Design measures to address poverty and underdevelopment in an economy, pointing out the forms, vicious cycle of poverty, and causes of poverty and underdevelopment, with reference to Uganda."}
+    activities:
+      - Visit the school's surroundings or a nearby community to judge its schools, health care, water, housing and quality of life, and report on growth and development.
+      - Weigh the costs and benefits of economic growth for Uganda.
+      - Compare balanced growth, unbalanced growth and the big push, and argue which suits Uganda.
+      - Assess poverty in the community, trace the vicious cycle of poverty and design a project to address it.
+    assessment:
+      - Watch learners collect information in the field, looking for careful observation and respect for the people met.
+      - Ask learners which theory they would recommend and why.
+      - Check field and project reports for evidence, analysis and practical measures.
+    skills: [critical-thinking, communication, cooperation, creativity]
+    values: [social-responsibility, patriotism]
+    issues: [socio-economic, citizenship, environment]

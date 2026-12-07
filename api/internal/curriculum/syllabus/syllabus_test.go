@@ -136,7 +136,10 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 		{"s6/food-and-nutrition", "Food and Nutrition", "ncdc-asc-food-nutrition-2025", []string{"09", "10", "11", "12", "13", "14", "15", "16"}, 288, []int{1, 1, 1, 2, 2, 2, 2, 3}},
 		{"s5/clothing-and-textiles", "Clothing and Textile", "ncdc-asc-clothing-textile-2025", []string{"01", "02", "03", "04", "05"}, 288, []int{1, 1, 2, 3, 3}},
 		{"s6/clothing-and-textiles", "Clothing and Textile", "ncdc-asc-clothing-textile-2025", []string{"06", "07", "08", "09"}, 288, []int{1, 2, 2, 3}},
+		{"s5/economics", "Economics", "ncdc-asc-economics-2025", []string{"01", "02", "03", "04", "05"}, 288, []int{1, 1, 2, 3, 3}},
+		{"s6/economics", "Economics", "ncdc-asc-economics-2025", []string{"06", "07", "08", "09", "10", "11"}, 288, []int{1, 1, 2, 2, 3, 3}},
 	}
+	noSubtopics := map[string]bool{"Economics": true} // its planner and detailed syllabus name no subtopics
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {
 			f, err := Load("data/ug-advanced-secondary/" + c.file + ".yaml")
@@ -153,8 +156,8 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 				_, number, _ := strings.Cut(strings.TrimPrefix(topic.Code, class+"-"), "-")
 				numbers = append(numbers, number)
 				terms = append(terms, topic.Term)
-				if len(topic.Subtopics) == 0 || topic.Pages == "" {
-					t.Errorf("%s needs the planner's subtopics and its printed pages", topic.Code)
+				if topic.Pages == "" || (len(topic.Subtopics) == 0) != noSubtopics[c.subject] {
+					t.Errorf("%s needs its printed pages and the planner's subtopics, none where the syllabus names none", topic.Code)
 				}
 			}
 			if !strings.EqualFold(f.Class, class) || !slices.Equal(numbers, c.numbers) || f.TaughtPeriods() != c.periods || !slices.Equal(terms, c.terms) {
