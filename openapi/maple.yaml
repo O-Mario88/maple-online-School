@@ -7633,20 +7633,29 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, levels, rules]
+            required: [id, name, levels, rules, sources]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
               rules: { type: array, items: { $ref: "#/components/schemas/ProgrammeRule" } }
+              sources:
+                type: array
+                description: The documents that serve every level, such as NCDC's translation guidelines
+                items: { $ref: "#/components/schemas/SourceDocument" }
               levels:
                 type: array
                 items:
                   type: object
-                  required: [id, name, classes, curriculum]
+                  required: [id, name, classes, curriculum, sources, assessment]
                   properties:
                     id: { type: integer, format: int64 }
                     name: { type: string }
                     curriculum: { allOf: [{ $ref: "#/components/schemas/LevelCurriculum" }], nullable: true }
+                    sources:
+                      type: array
+                      description: "The level's documents, held and awaited, by kind (docs/curriculum-ncdc.md, N2)"
+                      items: { $ref: "#/components/schemas/SourceDocument" }
+                    assessment: { allOf: [{ $ref: "#/components/schemas/LevelAssessment" }], nullable: true }
                     classes:
                       type: array
                       items:
@@ -8446,7 +8455,7 @@ components:
             authority: { type: string }
             year: { type: integer, nullable: true }
             isbn: { type: string }
-            status: { type: string, enum: [verified, awaiting] }
+            status: { type: string, enum: [verified, reference, awaiting] }
         elements:
           type: array
           items:
@@ -8461,6 +8470,55 @@ components:
               indicators: { type: array, items: { type: string } }
               assessed: { type: boolean, description: Values shape teaching and are never assessed. }
               pages: { type: string, description: "The source document's printed pages, e.g. 7–8." }
+    SourceDocument:
+      type: object
+      description: >-
+        An NCDC (or UNEB) document behind a level's curriculum. verified: held and read; reference: held and read but
+        not the level's curriculum, such as an Accelerated Education Programme or superseded syllabus; awaiting: needed
+        and not yet held, so it has no year or ISBN. Maple stores what the document is, never its text.
+      required: [code, title, kind, authority, year, isbn, status, subject, subject_name, note]
+      properties:
+        code: { type: string, example: ncdc-asc-biology-2025 }
+        title: { type: string, example: "Advanced Secondary Curriculum: Biology Syllabus" }
+        kind: { type: string, enum: [framework, syllabus, assessment_framework, assessment_guidelines, sample_items, prototype, teachers_guide, learners_book, guideline] }
+        authority: { type: string, example: NCDC }
+        year: { type: integer, nullable: true }
+        isbn: { type: string, description: As the document prints it; empty when it prints none }
+        status: { type: string, enum: [verified, reference, awaiting] }
+        subject: { type: string, description: "The subject's code, or empty when the document covers several or none" }
+        subject_name: { type: string }
+        note: { type: string, description: "Maple's note, such as why a held document is reference only, with its review register entry" }
+    LevelAssessment:
+      type: object
+      description: >-
+        How a level's subjects are assessed at the end of the cycle: each subject's assessment constructs and papers,
+        from the curriculum version they belong to, which may be a draft not yet offered, and the document's pages.
+      required: [version_label, status, pages, source, subjects]
+      properties:
+        version_label: { type: string, example: Curriculum 2025 }
+        status: { type: string, enum: [draft, pending_approval, approved, active] }
+        pages: { type: string, example: "4–11" }
+        source:
+          type: object
+          nullable: true
+          required: [title, authority, year, isbn, status]
+          properties:
+            title: { type: string }
+            authority: { type: string }
+            year: { type: integer, nullable: true }
+            isbn: { type: string }
+            status: { type: string, enum: [verified, reference, awaiting] }
+        subjects:
+          type: array
+          items:
+            type: object
+            required: [id, code, name, constructs, papers]
+            properties:
+              id: { type: integer, format: int64 }
+              code: { type: string, example: BIO }
+              name: { type: string, example: Biology }
+              constructs: { type: integer, description: The assessment constructs the subject is assessed by }
+              papers: { type: integer, description: Its end-of-cycle papers }
     ProgrammeRule:
       type: object
       required: [key, kind, classes]

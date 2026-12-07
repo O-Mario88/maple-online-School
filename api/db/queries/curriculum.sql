@@ -121,6 +121,40 @@ LEFT JOIN curriculum_source_documents d ON d.id = v.source_document_id
 WHERE c.code = sqlc.arg(country)::text AND v.status IN ('approved', 'active')
 ORDER BY v.education_level_id, v.id;
 
+-- name: ProgrammeSources :many
+-- A country's source documents (migration 00075): those Maple holds and those it awaits, by level, kind and
+-- subject. A document with no level serves every level.
+SELECT d.id, d.track_id, d.education_level_id AS level_id, d.code, d.title, d.kind, d.authority, d.year, d.isbn,
+       d.status, d.note, COALESCE(s.code, '')::text AS subject_code, COALESCE(s.name, '')::text AS subject_name
+FROM curriculum_source_documents d
+JOIN curriculum_curriculumtrack t ON t.id = d.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+LEFT JOIN curriculum_subject s ON s.id = d.subject_id
+WHERE c.code = sqlc.arg(country)::text
+ORDER BY d.track_id, d.education_level_id NULLS FIRST,
+  CASE d.kind WHEN 'framework' THEN 1 WHEN 'syllabus' THEN 2 WHEN 'assessment_framework' THEN 3
+    WHEN 'assessment_guidelines' THEN 4 WHEN 'sample_items' THEN 5 WHEN 'prototype' THEN 6
+    WHEN 'teachers_guide' THEN 7 WHEN 'learners_book' THEN 8 ELSE 9 END,
+  CASE d.status WHEN 'verified' THEN 1 WHEN 'reference' THEN 2 ELSE 3 END,
+  COALESCE(s.name, ''), d.year DESC NULLS LAST, d.title;
+
+-- name: ProgrammeAssessments :many
+-- Each subject's end-of-cycle assessment constructs and papers (migration 00075), on its level's newest version
+-- that is not archived, with the document they come from.
+SELECT v.id AS version_id, v.education_level_id::bigint AS level_id, v.version_label, v.status, a.pages,
+       a.constructs, a.papers, s.id AS subject_id, COALESCE(s.code, '')::text AS subject_code, s.name::text AS subject_name,
+       COALESCE(d.title, '')::text AS source_title, COALESCE(d.authority, '')::text AS source_authority,
+       d.year AS source_year, COALESCE(d.isbn, '')::text AS source_isbn, COALESCE(d.status, '')::text AS source_status
+FROM curriculum_subject_assessments a
+JOIN curriculum_curriculumversion v ON v.id = a.version_id AND v.status <> 'archived'
+JOIN curriculum_educationlevel el ON el.id = v.education_level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+JOIN curriculum_subject s ON s.id = a.subject_id
+LEFT JOIN curriculum_source_documents d ON d.id = a.source_document_id
+WHERE c.code = sqlc.arg(country)::text
+ORDER BY v.education_level_id, v.id DESC, s.name;
+
 -- name: ProgrammeFrameworkElements :many
 -- The Key Learning Outcomes, generic skills, values and cross-cutting issues of a country's approved versions.
 SELECT e.id, e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages

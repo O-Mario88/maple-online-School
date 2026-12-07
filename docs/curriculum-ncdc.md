@@ -29,20 +29,21 @@ the two plans already running:
 ## 2. What was supplied
 
 Text was extracted from all 107 files. Nine had a scrambled text layer and were read with on-device OCR (PDFKit
-render plus Vision). Thirteen files are duplicates.
+render plus Vision). Eight files are copies of another, so the library holds 99 distinct documents (N2 lists
+each one).
 
 | Kind | Documents | Level | Use |
 |---|---|---|---|
 | Curriculum framework | Lower Secondary Curriculum Framework (2019, already held); Early Childhood Learning Framework (2005) | S1–S4; Nursery | Lower Secondary framework already in use. ECD not used: Nursery is out of scope. |
 | Lower Secondary syllabuses (mainstream, 2019) | Agriculture, Arabic, Art and Design, Biology, Chemistry, Nutrition and Food Technology, General Science, History and Political Education (2019, reissued June 2023), ICT, Physical Education, Physics, Technology and Design | S1–S4 | Official topics, competencies and outcomes (N3) |
-| Lower Secondary Accelerated Education Programme syllabuses | Levels 1–2: 2019 (Biology, Chemistry, CRE, English, Geography, History, Mathematics, Physics); revised 2023 (Biology, Chemistry, CRE, English, Geography, History, ICT, Mathematics, Physical Education, Physics); Social Studies Levels 2–3 | Out-of-school learners | Not the S1–S4 class syllabus (NR1) |
+| Lower Secondary Accelerated Education Programme syllabuses | Levels 1–2: 2019 (Biology, Chemistry, CRE, English, Geography, History, Mathematics, Physics); revised 2023 (Biology, Chemistry, CRE, English, Geography, History, ICT, Mathematics, Physical Education, Physics) | Out-of-school learners | Not the S1–S4 class syllabus (NR1) |
 | Lower Secondary assessment | Sample assessment items S1–S2 (2022): Biology, English, General Science, ICT, Literature, Mathematics, Nutrition and Food Technology, Physical Education, Physics, Technology and Design, and one more set; Guidelines on Project-Based Learning (2024) | S1–S2 | Activity of Integration item format and Project Work standards (N4) |
 | Lower Secondary textbooks | S1 prototypes: Agriculture, Biology, CRE, Geography, General Science, Nutrition and Food Technology, Technology and Design; teacher's guides: Biology, Geography, Physics; S4 History and Political Education learner's book (2021); Textbook Specification | S1–S4 | How Maple's own books and teacher guides are built (N6) |
-| Lower Secondary school life | Guidelines on school time 2:55–4:30 pm (co-curricular, 2024); Integration of Guidance and Counselling | S1–S4 | Co-curricular records and guidance (N8) |
-| Advanced Secondary Curriculum (2025) | Syllabuses: Agriculture, Biology, Chemistry, Clothing and Textile, CRE, Economics, Entrepreneurship, Foods and Nutrition, Geography, General Paper, Subsidiary Mathematics; ICT extract | S5–S6 | Official topics and outcomes (N5) |
+| Lower Secondary school life | Guidelines on school time 2:55–4:30 pm (co-curricular, 2024); Integration of Guidance and Counselling; Digital Content for Teacher Support, Module 4: Assessment in CBC | S1–S4 | Co-curricular records, guidance and teacher support (N4, N8) |
+| Advanced Secondary Curriculum (2025) | Syllabuses: Agriculture, Biology, Chemistry, Clothing and Textile, CRE, Economics, Entrepreneurship, Foods and Nutrition, Geography, General Paper | S5–S6 | Official topics and outcomes (N5) |
 | Advanced Secondary assessment | Assessment Framework for the Advanced Secondary Curriculum (2026); subject assessment guidelines (2026): Agriculture, Biology, Chemistry, Clothing and Textile, CRE, Economics, Food and Nutrition, ICT, Literature, Principal Mathematics | S5–S6 | Constructs, papers, rubric, performance levels and grades (N5) |
-| Advanced Secondary, previous | Teaching syllabuses, Uganda Advanced Certificate of Education (2013, five volumes); Entrepreneurship Education A-level syllabus and teacher's guide (2011–2012) | S5–S6 | Superseded by the 2025 curriculum: reference only |
-| Primary | P4 English, Integrated Science, Mathematics and Social Studies (2009–2010); P6 Set One (2010); P4 Kiswahili Syllabus Training Manual (2022) | P4–P7 | Primary adaptation (phases P5–P6 of the primary plan) |
+| Advanced Secondary, previous | Teaching syllabuses, Uganda Advanced Certificate of Education (2013, five volumes); General Paper and Subsidiary Mathematics, revised editions (2020); Entrepreneurship Education A-level syllabus, teacher's guide and learner's book (2011–2012) | S5–S6 | Superseded by the 2025 curriculum: reference only (NR5) |
+| Primary | P4 English, Integrated Science, Mathematics and Social Studies (2009–2010); P6 Set One (2010); P4 Kiswahili Syllabus Training Manual (2022); Accelerated Education Programme Social Studies, Levels 2–3 | P4–P7 | Primary adaptation (phases P5–P6 of the primary plan). The Kiswahili manual and the AEP Social Studies are reference only. |
 | NCDC practice | Translation Guidelines (2024); Terminology Development Handbook; Materials Quality Assurance: Illustration and Layout | All | Local Language and translation work; Maple's book quality review (N6) |
 
 ### What the library does not hold
@@ -51,9 +52,9 @@ render plus Vision). Thirteen files are duplicates.
   Literature in English, Performing Arts, Local Languages and the foreign languages.
 - **Lower Secondary assessment:** the Lower Secondary assessment framework and UNEB's Uganda Certificate of
   Education (UCE) guidelines.
-- **Advanced Secondary:** the syllabuses for Physics, Principal Mathematics, History, Literature, ICT (full),
-  Arabic, Chinese, Art and Design, the languages, Technical Drawing, Wood Work and the rest of the 29 subjects. It
-  also lacks assessment guidelines for the 19 subjects not listed above.
+- **Advanced Secondary:** the 2025 syllabuses for 19 of its 29 subjects, among them Physics, Principal and
+  Subsidiary Mathematics, History, Literature, Subsidiary ICT, Arabic, Chinese, Art and Design, the languages,
+  Technical Drawing and Wood Work. It also lacks assessment guidelines for the 19 subjects not listed above.
 - **Primary:** P4 Religious Education, Local Language, and Creative Arts and Physical Education.
 
 Until these come, those subjects keep today's catalogue topics, read as awaiting verification.
@@ -93,6 +94,7 @@ Primary follows Lower Secondary at primary level.
 | NR4 | History and Political Education | The 2019 syllabus was reissued in June 2023. | The 2023 issue is the source. |
 | NR5 | Advanced Secondary, 2013 and 2011–2012 syllabuses | Superseded by the 2025 curriculum. | Reference only, never imported. |
 | NR6 | Nursery and P1–P3 | Maple no longer teaches them. Existing classes and records made on them remain. | Levels kept but not offered (N1). Nothing new is made on them. |
+| NR7 | Advanced Secondary assessment guidelines (2026) | Five of them print the ISBN of a 2023 Accelerated Education Programme syllabus (Chemistry, CRE, Food and Nutrition, Literature), or one that differs only in its prefix (Clothing and Textile). | Each is kept as its own document with the ISBN as printed and a note. The ISBN is not used to identify a document. |
 
 ## 5. Phases
 
@@ -101,10 +103,10 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | Phase | What it does | Status |
 |---|---|---|
 | N1. Classes P4 to S6 | Nursery and P1–P3 leave the programme, the set-up, the classes a school can open, the public curriculum and the library's level buttons. Their rows stay, so earlier records keep their class (NR6). | Built |
-| N2. Source library | Every held document becomes a source of its level with its kind (framework, syllabus, assessment framework, assessment guidelines, sample items, prototype, teacher's guide, guideline). The Advanced Secondary Curriculum 2025 becomes a draft version of its level with its subject constructs and papers (Table 1). P4 Mathematics joins the Primary sources. The Curriculum page lists what is held and what is awaited. | Next |
-| N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. | Planned |
+| N2. Source library | Every held document becomes a source of its level with its kind (framework, syllabus, assessment framework, assessment guidelines, sample items, prototype, teacher's guide, guideline). The Advanced Secondary Curriculum 2025 becomes a draft version of its level with its subject constructs and papers (Table 1). P4 Mathematics joins the Primary sources. The Curriculum page lists what is held and what is awaited. | Built |
+| N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. | Next |
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Planned |
-| N5. Advanced Secondary curriculum | Import the eleven 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Planned |
+| N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Planned |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
 | N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned |
@@ -200,3 +202,37 @@ The first screen is the architecture. Each part is a piece Maple already has:
 | Primary topics with Maple's CBC enhancements; competency-based primary assessment | The primary plan, N7 and the applied questions above |
 | Co-curricular time, guidance and counselling | N8 |
 | AI support | Only for teachers, school staff, counsellors and parents, reviewed before publishing. Learners never use AI. |
+
+## 8. N2: what this change builds
+
+- **Migration 00075** turns `curriculum_source_documents` into the source library:
+  - each document has a kind (framework, syllabus, assessment framework, assessment guidelines, sample items,
+    prototype, teacher's guide, learner's book, guideline), its level, its subject and Maple's note;
+  - a source is verified (held and worked from), reference (held, but not the level's curriculum: NR1, NR5, NR6) or
+    awaiting (not held, so it has no year or ISBN);
+  - all 99 documents are entered with the year and ISBN they print, and the documents still awaited are listed
+    against their level and subject: 74 verified, 31 reference and 57 awaiting;
+  - Primary gains P4 Mathematics (2010), with the Kiswahili manual and the AEP Social Studies as reference, and
+    Religious Education, Local Language and Creative Arts and Physical Education awaited;
+  - the translation, terminology and illustration and layout guides serve every level.
+- **Advanced Secondary Curriculum 2025** is a draft version of its level, with NCDC as the curriculum authority,
+  UNEB as the examining body and the Assessment Framework (2026) as its source. A draft is never offered, so S5–S6
+  keep today's topics until N5 imports the syllabuses.
+- **Table 1** of the Assessment Framework (pp. 4–11) is stored in `curriculum_subject_assessments`: the constructs
+  and papers of each of the 29 subjects, from General Paper (2 and 1) to Principal Mathematics (5 and 2) and
+  Technical Drawing (4 and 3).
+- **The programme** (`GET /api/v1/curriculum/programmes/{country}/`) gives each level its sources and its
+  end-of-cycle assessment, and the track the sources that serve every level.
+- **The Curriculum page**, below a level's framework:
+  - **End-of-cycle assessment:** the version and its status (Draft, not yet offered), the source and its pages, and
+    each subject's constructs and papers;
+  - **Source documents:** one card per kind, listing what is held with its year and ISBN, what is kept for
+    reference and why, and what is awaited; then the documents for every level.
+
+### Checks
+
+- Each level lists the documents it holds and awaits, by kind and subject, with the AEP syllabuses as reference
+  (NR1) and the 2013 volumes as reference (NR5).
+- P4 Mathematics is a verified Primary source with its year and ISBN.
+- Advanced Secondary's assessment is the draft Curriculum 2025 with 29 subjects and the pages 4–11, and the level
+  still offers no draft curriculum.

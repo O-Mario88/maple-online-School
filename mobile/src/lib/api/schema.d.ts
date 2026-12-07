@@ -17433,11 +17433,16 @@ export interface components {
                 id: number;
                 name: string;
                 rules: components["schemas"]["ProgrammeRule"][];
+                /** @description The documents that serve every level, such as NCDC's translation guidelines */
+                sources: components["schemas"]["SourceDocument"][];
                 levels: {
                     /** Format: int64 */
                     id: number;
                     name: string;
                     curriculum: components["schemas"]["LevelCurriculum"] | null;
+                    /** @description The level's documents, held and awaited, by kind (docs/curriculum-ncdc.md, N2) */
+                    sources: components["schemas"]["SourceDocument"][];
+                    assessment: components["schemas"]["LevelAssessment"] | null;
                     classes: {
                         /** Format: int64 */
                         id: number;
@@ -18198,7 +18203,7 @@ export interface components {
                 year: number | null;
                 isbn: string;
                 /** @enum {string} */
-                status: "verified" | "awaiting";
+                status: "verified" | "reference" | "awaiting";
             } | null;
             elements: {
                 /** Format: int64 */
@@ -18213,6 +18218,56 @@ export interface components {
                 assessed: boolean;
                 /** @description The source document's printed pages, e.g. 7–8. */
                 pages: string;
+            }[];
+        };
+        /** @description An NCDC (or UNEB) document behind a level's curriculum. verified: held and read; reference: held and read but not the level's curriculum, such as an Accelerated Education Programme or superseded syllabus; awaiting: needed and not yet held, so it has no year or ISBN. Maple stores what the document is, never its text. */
+        SourceDocument: {
+            /** @example ncdc-asc-biology-2025 */
+            code: string;
+            /** @example Advanced Secondary Curriculum: Biology Syllabus */
+            title: string;
+            /** @enum {string} */
+            kind: "framework" | "syllabus" | "assessment_framework" | "assessment_guidelines" | "sample_items" | "prototype" | "teachers_guide" | "learners_book" | "guideline";
+            /** @example NCDC */
+            authority: string;
+            year: number | null;
+            /** @description As the document prints it; empty when it prints none */
+            isbn: string;
+            /** @enum {string} */
+            status: "verified" | "reference" | "awaiting";
+            /** @description The subject's code, or empty when the document covers several or none */
+            subject: string;
+            subject_name: string;
+            /** @description Maple's note, such as why a held document is reference only, with its review register entry */
+            note: string;
+        };
+        /** @description How a level's subjects are assessed at the end of the cycle: each subject's assessment constructs and papers, from the curriculum version they belong to, which may be a draft not yet offered, and the document's pages. */
+        LevelAssessment: {
+            /** @example Curriculum 2025 */
+            version_label: string;
+            /** @enum {string} */
+            status: "draft" | "pending_approval" | "approved" | "active";
+            /** @example 4–11 */
+            pages: string;
+            source: {
+                title: string;
+                authority: string;
+                year: number | null;
+                isbn: string;
+                /** @enum {string} */
+                status: "verified" | "reference" | "awaiting";
+            } | null;
+            subjects: {
+                /** Format: int64 */
+                id: number;
+                /** @example BIO */
+                code: string;
+                /** @example Biology */
+                name: string;
+                /** @description The assessment constructs the subject is assessed by */
+                constructs: number;
+                /** @description Its end-of-cycle papers */
+                papers: number;
             }[];
         };
         ProgrammeRule: {

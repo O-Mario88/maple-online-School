@@ -335,6 +335,78 @@ func (q *Queries) OfferedSubjectIDs(ctx context.Context, classLevelID int64) ([]
 	return items, nil
 }
 
+const programmeAssessments = `-- name: ProgrammeAssessments :many
+SELECT v.id AS version_id, v.education_level_id::bigint AS level_id, v.version_label, v.status, a.pages,
+       a.constructs, a.papers, s.id AS subject_id, COALESCE(s.code, '')::text AS subject_code, s.name::text AS subject_name,
+       COALESCE(d.title, '')::text AS source_title, COALESCE(d.authority, '')::text AS source_authority,
+       d.year AS source_year, COALESCE(d.isbn, '')::text AS source_isbn, COALESCE(d.status, '')::text AS source_status
+FROM curriculum_subject_assessments a
+JOIN curriculum_curriculumversion v ON v.id = a.version_id AND v.status <> 'archived'
+JOIN curriculum_educationlevel el ON el.id = v.education_level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+JOIN curriculum_subject s ON s.id = a.subject_id
+LEFT JOIN curriculum_source_documents d ON d.id = a.source_document_id
+WHERE c.code = $1::text
+ORDER BY v.education_level_id, v.id DESC, s.name
+`
+
+type ProgrammeAssessmentsRow struct {
+	VersionID       int64
+	LevelID         int64
+	VersionLabel    string
+	Status          string
+	Pages           string
+	Constructs      int16
+	Papers          int16
+	SubjectID       int64
+	SubjectCode     string
+	SubjectName     string
+	SourceTitle     string
+	SourceAuthority string
+	SourceYear      pgtype.Int4
+	SourceIsbn      string
+	SourceStatus    string
+}
+
+// Each subject's end-of-cycle assessment constructs and papers (migration 00075), on its level's newest version
+// that is not archived, with the document they come from.
+func (q *Queries) ProgrammeAssessments(ctx context.Context, country string) ([]ProgrammeAssessmentsRow, error) {
+	rows, err := q.db.Query(ctx, programmeAssessments, country)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProgrammeAssessmentsRow{}
+	for rows.Next() {
+		var i ProgrammeAssessmentsRow
+		if err := rows.Scan(
+			&i.VersionID,
+			&i.LevelID,
+			&i.VersionLabel,
+			&i.Status,
+			&i.Pages,
+			&i.Constructs,
+			&i.Papers,
+			&i.SubjectID,
+			&i.SubjectCode,
+			&i.SubjectName,
+			&i.SourceTitle,
+			&i.SourceAuthority,
+			&i.SourceYear,
+			&i.SourceIsbn,
+			&i.SourceStatus,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const programmeCountries = `-- name: ProgrammeCountries :many
 SELECT DISTINCT c.code, c.name
 FROM curriculum_country c
@@ -581,6 +653,74 @@ func (q *Queries) ProgrammeRules(ctx context.Context, country string) ([]Program
 	for rows.Next() {
 		var i ProgrammeRulesRow
 		if err := rows.Scan(&i.TrackID, &i.RulePayload); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const programmeSources = `-- name: ProgrammeSources :many
+SELECT d.id, d.track_id, d.education_level_id AS level_id, d.code, d.title, d.kind, d.authority, d.year, d.isbn,
+       d.status, d.note, COALESCE(s.code, '')::text AS subject_code, COALESCE(s.name, '')::text AS subject_name
+FROM curriculum_source_documents d
+JOIN curriculum_curriculumtrack t ON t.id = d.track_id
+JOIN curriculum_country c ON c.id = t.country_id
+LEFT JOIN curriculum_subject s ON s.id = d.subject_id
+WHERE c.code = $1::text
+ORDER BY d.track_id, d.education_level_id NULLS FIRST,
+  CASE d.kind WHEN 'framework' THEN 1 WHEN 'syllabus' THEN 2 WHEN 'assessment_framework' THEN 3
+    WHEN 'assessment_guidelines' THEN 4 WHEN 'sample_items' THEN 5 WHEN 'prototype' THEN 6
+    WHEN 'teachers_guide' THEN 7 WHEN 'learners_book' THEN 8 ELSE 9 END,
+  CASE d.status WHEN 'verified' THEN 1 WHEN 'reference' THEN 2 ELSE 3 END,
+  COALESCE(s.name, ''), d.year DESC NULLS LAST, d.title
+`
+
+type ProgrammeSourcesRow struct {
+	ID          int64
+	TrackID     int64
+	LevelID     pgtype.Int8
+	Code        string
+	Title       string
+	Kind        string
+	Authority   string
+	Year        pgtype.Int4
+	Isbn        string
+	Status      string
+	Note        string
+	SubjectCode string
+	SubjectName string
+}
+
+// A country's source documents (migration 00075): those Maple holds and those it awaits, by level, kind and
+// subject. A document with no level serves every level.
+func (q *Queries) ProgrammeSources(ctx context.Context, country string) ([]ProgrammeSourcesRow, error) {
+	rows, err := q.db.Query(ctx, programmeSources, country)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProgrammeSourcesRow{}
+	for rows.Next() {
+		var i ProgrammeSourcesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TrackID,
+			&i.LevelID,
+			&i.Code,
+			&i.Title,
+			&i.Kind,
+			&i.Authority,
+			&i.Year,
+			&i.Isbn,
+			&i.Status,
+			&i.Note,
+			&i.SubjectCode,
+			&i.SubjectName,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

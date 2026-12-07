@@ -481,21 +481,34 @@ type CurriculumFrameworkElement struct {
 }
 
 type CurriculumSourceDocument struct {
-	ID         int64
-	TrackID    int64
-	Code       string
-	Title      string
-	Authority  string
-	Year       pgtype.Int4
-	Isbn       string
-	Status     string
-	ReviewedOn pgtype.Date
+	ID               int64
+	TrackID          int64
+	Code             string
+	Title            string
+	Authority        string
+	Year             pgtype.Int4
+	Isbn             string
+	Status           string
+	ReviewedOn       pgtype.Date
+	Kind             string
+	EducationLevelID pgtype.Int8
+	SubjectID        pgtype.Int8
+	Note             string
 }
 
 type CurriculumSubject struct {
 	ID   int64
 	Name string
 	Code pgtype.Text
+}
+
+type CurriculumSubjectAssessment struct {
+	VersionID        int64
+	SubjectID        int64
+	Constructs       int16
+	Papers           int16
+	SourceDocumentID pgtype.Int8
+	Pages            string
 }
 
 type CurriculumSubjectcombination struct {

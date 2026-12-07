@@ -16,12 +16,13 @@ const uganda: Programme = {
       id: 1,
       name: 'NCDC',
       rules: [],
+      sources: [],
       levels: [
-        { id: 1, name: 'Nursery', curriculum: null, classes: [{ id: 3, name: 'Top Class', grade: 0, subjects: [] }] },
+        { id: 1, name: 'Nursery', curriculum: null, sources: [], assessment: null, classes: [{ id: 3, name: 'Top Class', grade: 0, subjects: [] }] },
         {
           id: 2,
           name: 'Primary',
-          curriculum: null,
+          curriculum: null, sources: [], assessment: null,
           classes: [
             { id: 9, name: 'P6', grade: 6, subjects: [subject(21, 'English'), subject(22, 'Mathematics')] },
             { id: 10, name: 'P7', grade: 7, subjects: [subject(21, 'English'), subject(22, 'Mathematics'), subject(23, 'Integrated Science')] },
@@ -97,11 +98,12 @@ describe("a learner's subjects where the class has CBC rules", () => {
           { key: 'electives-s3-s4', kind: 'elective_limit', classes: ['S3'], min_electives: 1, max_electives: 2 },
           { key: 'alt-general-science', kind: 'alternative', classes: ['S1', 'S3'], subject: 'GEN', replaces: ['BIO'], requires: 'approved_accommodation' },
         ],
+        sources: [],
         levels: [
           {
             id: 3,
             name: 'Lower Secondary',
-            curriculum: null,
+            curriculum: null, sources: [], assessment: null,
             classes: [
               { id: 11, name: 'S1', grade: 8, subjects: [subject(31, 'English'), subject(32, 'Biology'), subject(33, 'General Science', false), subject(34, 'French', false), subject(35, 'ICT', false)] },
               { id: 13, name: 'S3', grade: 10, subjects: [subject(31, 'English'), subject(34, 'French', false), subject(35, 'ICT', false), subject(36, 'Art', false)] },

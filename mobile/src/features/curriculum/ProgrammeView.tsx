@@ -23,6 +23,7 @@ import { useProgramme } from '@/lib/curriculum/queries';
 import type { IconName } from '@/lib/icons';
 
 import { FrameworkView, PeriodsCard, ruleSource } from './FrameworkView';
+import { AssessmentView, SourceLibrary } from './SourcesView';
 
 const RULE_ICONS: Partial<Record<string, IconName>> = {
   exam: 'flag',
@@ -95,6 +96,8 @@ function TrackView({ track }: { track: ProgrammeTrack }) {
 
       {current ? <ClassView key={current.id} cls={current} rules={track.rules} names={names} curriculum={level?.curriculum ?? null} /> : null}
       {level?.curriculum ? <FrameworkView curriculum={level.curriculum} /> : null}
+      {level?.assessment ? <AssessmentView assessment={level.assessment} levelName={level.name} /> : null}
+      {level ? <SourceLibrary levelName={level.name} sources={level.sources} shared={track.sources} /> : null}
     </>
   );
 }

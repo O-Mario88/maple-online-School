@@ -22,6 +22,8 @@ type ProgrammeTrack struct {
 	Name   string            `json:"name"`
 	Levels []ProgrammeLevel  `json:"levels"`
 	Rules  []json.RawMessage `json:"rules"`
+	// Sources are the documents that serve every level, such as NCDC's translation guidelines.
+	Sources []SourceDocument `json:"sources"`
 }
 
 type ProgrammeLevel struct {
@@ -30,6 +32,11 @@ type ProgrammeLevel struct {
 	Classes []ProgrammeClass `json:"classes"`
 	// Curriculum is the level's approved curriculum version and its framework, null when none is recorded.
 	Curriculum *LevelCurriculum `json:"curriculum"`
+	// Sources are the level's documents, held and awaited (docs/curriculum-ncdc.md, N2).
+	Sources []SourceDocument `json:"sources"`
+	// Assessment is the level's end-of-cycle assessment by subject, null when none is recorded. It may come from a
+	// draft version that is not yet the level's curriculum.
+	Assessment *LevelAssessment `json:"assessment"`
 }
 
 // LevelCurriculum is an education level's curriculum version (migration 00051): what learners call it, who sets
@@ -108,6 +115,16 @@ func (s *PostgresStore) Programme(ctx context.Context, country string) (Programm
 		return Programme{}, fmt.Errorf("programme framework elements: %w", err)
 	}
 	attachCurricula(&p, versions, elements)
+	sources, err := s.q.ProgrammeSources(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme sources: %w", err)
+	}
+	attachSources(&p, sources)
+	assessments, err := s.q.ProgrammeAssessments(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme assessments: %w", err)
+	}
+	attachAssessments(&p, assessments)
 	return p, nil
 }
 
@@ -171,14 +188,16 @@ func buildProgramme(country string, rows []dbgen.ProgrammeRowsRow, rules []dbgen
 		if !ok {
 			ti = len(p.Tracks)
 			trackIdx[r.TrackID] = ti
-			p.Tracks = append(p.Tracks, ProgrammeTrack{ID: r.TrackID, Name: r.TrackName, Levels: []ProgrammeLevel{}, Rules: []json.RawMessage{}})
+			p.Tracks = append(p.Tracks, ProgrammeTrack{ID: r.TrackID, Name: r.TrackName, Levels: []ProgrammeLevel{}, Rules: []json.RawMessage{},
+				Sources: []SourceDocument{}})
 		}
 		track := &p.Tracks[ti]
 		li, ok := levelIdx[r.LevelID]
 		if !ok {
 			li = len(track.Levels)
 			levelIdx[r.LevelID] = li
-			track.Levels = append(track.Levels, ProgrammeLevel{ID: r.LevelID, Name: r.LevelName, Classes: []ProgrammeClass{}})
+			track.Levels = append(track.Levels, ProgrammeLevel{ID: r.LevelID, Name: r.LevelName, Classes: []ProgrammeClass{},
+				Sources: []SourceDocument{}})
 		}
 		level := &track.Levels[li]
 		ci, ok := classIdx[r.ClassID]
