@@ -148,6 +148,9 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 		{"s6/general-paper", "General Paper", "ncdc-asc-general-paper-2025", []string{"05"}, 90, []int{1}},
 	}
 	noSubtopics := map[string]bool{"Economics": true, "Entrepreneurship Education": true} // their planners and detailed syllabuses name no subtopics
+	// constructs: how many each subject's assessment guideline sets (N5b, NR14); a subject without one names none.
+	constructs := map[string]int{"Agriculture": 4, "Biology": 4, "Chemistry": 4, "Christian Religious Education": 5,
+		"Clothing and Textile": 3, "Economics": 4, "Food and Nutrition": 3}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {
 			f, err := Load("data/ug-advanced-secondary/" + c.file + ".yaml")
@@ -166,6 +169,14 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 				terms = append(terms, topic.Term)
 				if topic.Pages == "" || (len(topic.Subtopics) == 0) != noSubtopics[c.subject] {
 					t.Errorf("%s needs its printed pages and the planner's subtopics, none where the syllabus names none", topic.Code)
+				}
+				if n := constructs[c.subject]; (len(topic.Constructs) == 0) != (n == 0) {
+					t.Errorf("%s names constructs %v; its guideline sets %d", topic.Code, topic.Constructs, n)
+				}
+				for i, k := range topic.Constructs {
+					if k < 1 || k > constructs[c.subject] || slices.Contains(topic.Constructs[:i], k) {
+						t.Errorf("%s names construct %d of %d, or twice", topic.Code, k, constructs[c.subject])
+					}
 				}
 			}
 			if !strings.EqualFold(f.Class, class) || !slices.Equal(numbers, c.numbers) || f.TaughtPeriods() != c.periods || !slices.Equal(terms, c.terms) {

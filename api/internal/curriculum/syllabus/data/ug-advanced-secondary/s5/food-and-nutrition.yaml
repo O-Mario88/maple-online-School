@@ -19,6 +19,7 @@ topics:
     term: 1
     periods: 36
     pages: "16–19"
+    constructs: [1]
     competency: The learner designs and manages a kitchen that is safe, efficient and functional taking into account of the various elements.
     subtopics:
       - {code: s5-fdn-01-layout, name: Designing and Laying Out the Kitchen}
@@ -53,6 +54,7 @@ topics:
     term: 1
     periods: 100
     pages: "19–25"
+    constructs: [3]
     competency: The learner develops appropriate diet plans to prevent and manage nutritional imbalances for the health of an individual, family and the community.
     subtopics:
       - {code: s5-fdn-02-proteins, name: Proteins}
@@ -94,6 +96,7 @@ topics:
     term: 2
     periods: 30
     pages: "26–27"
+    constructs: [1]
     competency: The learner applies heat and thermodynamics principles to manage cooking processes, optimises energy use, and controls temperatures for efficient kitchen operations.
     subtopics:
       - {code: s5-fdn-03-measurement, name: Heat and Its Measurement}
@@ -126,6 +129,7 @@ topics:
     term: 2
     periods: 14
     pages: "28–29"
+    constructs: [3]
     competency: The learner develops an understanding of nutrient absorption and metabolism and applies this knowledge to promote health, manage diet, and enhance overall well-being.
     subtopics:
       - {code: s5-fdn-04-absorption, name: Absorption of Nutrients}
@@ -153,6 +157,7 @@ topics:
     term: 3
     periods: 50
     pages: "29–33"
+    constructs: [1]
     competency: The learner optimises the use of scientific principles and applications for efficient operations to promote sustainability and safety in the food production unit.
     subtopics:
       - {code: s5-fdn-05-matter, name: Properties and Measurement of Matter}
@@ -191,6 +196,7 @@ topics:
     term: 3
     periods: 8
     pages: "34–35"
+    constructs: [2]
     competency: The learner justifies the importance of various additives, evaluates their safety and applies them to produce variety in organoleptic properties, nutritional value and shelf life of foods.
     subtopics:
       - {code: s5-fdn-06-classes, name: Classification of Food Additives}
@@ -216,6 +222,7 @@ topics:
     term: 3
     periods: 32
     pages: "36–37"
+    constructs: [3]
     competency: The learner plans and prepares balanced meals efficiently, while considering dietary needs to promote health and minimise wastage of resources.
     subtopics:
       - {code: s5-fdn-07-values, name: Nutritive and Dietetic Value of Foods}
@@ -245,6 +252,7 @@ topics:
     term: 3
     periods: 18
     pages: "38"
+    constructs: [3]
     competency: The learner explores various types of beverages, and incorporates them appropriately in the diet for health and wellbeing.
     subtopics:
       - {code: s5-fdn-08-value, name: Value of Beverages in the Diet}

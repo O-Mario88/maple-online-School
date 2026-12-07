@@ -21,6 +21,7 @@ topics:
     term: 1
     periods: 18
     pages: "23–25"
+    constructs: [2]
     competency: The learner demonstrates an understanding of land rights, land tenure and land reform to ensure sustainable crop production.
     subtopics:
       - {code: s6-agr-01-tenure, name: Land Tenure System}
@@ -44,6 +45,7 @@ topics:
     term: 1
     periods: 32
     pages: "26–28"
+    constructs: [2]
     competency: The learner demonstrates understanding of soil systems for crop productivity.
     subtopics:
       - {code: s6-agr-02-properties, name: Soil Properties}
@@ -71,6 +73,7 @@ topics:
     term: 1
     periods: 90
     pages: "29–30"
+    constructs: [2]
     competency: The learner applies evidence-based husbandry practices to ensure optimal quality production.
     subtopics:
       - {code: s6-agr-03-establishing, name: Establishing a Crop Enterprise}
@@ -96,6 +99,7 @@ topics:
     term: 2
     periods: 31
     pages: "31–32"
+    constructs: [2]
     competency: The learner harvests optimal quality crop products for the market.
     subtopics:
       - {code: s6-agr-04-pre-harvest, name: Pre-harvest Practices}
@@ -121,6 +125,7 @@ topics:
     term: 3
     periods: 54
     pages: "33–34"
+    constructs: [3]
     competency: The learner markets crop and crop products for profit.
     subtopics:
       - {code: s6-agr-05-cobweb, name: Cobweb Theorem Application in Crop and Crop Products Marketing}

@@ -19,6 +19,7 @@ topics:
     term: 1
     periods: 16
     pages: "11–12"
+    constructs: [1]
     competency: The learner applies key economic concepts and fundamental economic problems through analysing specific data to make proper decisions for personal and community development.
     outcomes:
       - {code: s5-eco-01-a, kinds: [u, v, gs], pages: "11", text: "Describe the economic concepts, types of goods, economic questions and fundamental economic problems, in microeconomics."}
@@ -41,6 +42,7 @@ topics:
     term: 1
     periods: 80
     pages: "13–16"
+    constructs: [1]
     competency: The learner supports community actors on the efficient allocation of resources, by analysing data on market behaviour and household consumption concerning community welfare.
     outcomes:
       - {code: s5-eco-02-a, kinds: [u, v, gs], pages: "13", text: "Analyse economic concepts including market and price, types of price, functions of price in the market, types and characteristics of a market in a market economy."}
@@ -68,6 +70,7 @@ topics:
     term: 2
     periods: 96
     pages: "17–20"
+    constructs: [4]
     competency: The learner participates in evaluating local producers by analysing data from surveys to understand the dynamics of production and market settings, and applies this knowledge to efficiently operate firms that support community development.
     outcomes:
       - {code: s5-eco-03-a, kinds: [u, v, gs], pages: "17", text: "Analyse the concepts of production, including types, forms, levels, factors, and mobility of factors, as well as division of labour and specialisation, to understand how they contribute to wealth creation in a community."}
@@ -94,6 +97,7 @@ topics:
     term: 3
     periods: 50
     pages: "21–23"
+    constructs: [3]
     competency: The learner assesses the impact of various income variables on community development, by collecting and analysing relevant data on macroeconomic indicators and income distribution, to inform the decisions of community actors.
     outcomes:
       - {code: s5-eco-04-a, kinds: [u, v, gs], pages: "21", text: "Analyse and apply key concepts related to National Income, such as Gross Domestic Product (GDP), Gross National Product, Net National Product (NNP), per capita income, disposable income, real income, transfer payments."}
@@ -120,6 +124,7 @@ topics:
     term: 3
     periods: 46
     pages: "24–25"
+    constructs: [2]
     competency: The learner analyses and applies growth theories to develop evidence-based recommendations for community stakeholders and policymakers, promoting informed decision-making for sustainable economic growth and national development.
     outcomes:
       - {code: s5-eco-05-a, kinds: [u, s, gs], pages: "24", text: "Evaluate economic growth emphasising the factors determining it, costs, benefits and its implication on the development of Uganda's economy."}

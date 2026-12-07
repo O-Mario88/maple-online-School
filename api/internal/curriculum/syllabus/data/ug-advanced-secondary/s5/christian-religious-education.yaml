@@ -20,6 +20,7 @@ topics:
     term: 1
     periods: 51
     pages: "14–16"
+    constructs: [1]
     competency: The learner demonstrates an understanding of the Pentateuch by analysing the centrality of God and mankind, divine election and salvation, the significance of covenants, and the role of priests in order to guide spiritual, moral and ethical issues in modern times.
     subtopics:
       - {code: s5-cre-01-creation, name: The Creation of the Universe}
@@ -52,6 +53,7 @@ topics:
     term: 1
     periods: 21
     pages: "17–18"
+    constructs: [2]
     competency: The learner analyses the Israelites' transition from migrant to settled life by focusing on the conquest, settlement and the role of judges in upholding the covenant faith and theocratic rule, in order to relate to the judicial roles in contemporary society.
     subtopics:
       - {code: s5-cre-02-judges, name: Israel in the Time of Judges}
@@ -77,6 +79,7 @@ topics:
     term: 2
     periods: 45
     pages: "19–21"
+    constructs: [2]
     competency: The learner develops an understanding of monarchism in ancient Israel by analysing the establishment, leadership, and impact of key monarchs, and assessing the socio-political, religious, and cultural implications for ancient Israelite society, and relates it to modern governance and leadership.
     subtopics:
       - {code: s5-cre-03-demand, name: Demand for Human Kingship in Israel}
@@ -104,6 +107,7 @@ topics:
     term: 2
     periods: 45
     pages: "22–24"
+    constructs: [2]
     competency: Learners appreciate the significance of prophetic work in ancient Israel, by examining the social, political, and economic contexts of the time, exploring the theme of the broken covenant, and analysing the general messages delivered by the selected prophets in order to build a contemporary understanding of justice, leadership, and community values.
     subtopics:
       - {code: s5-cre-04-situation, name: "The Social, Political and Economic Situation in Israel at the Time of Prophets"}
@@ -129,6 +133,7 @@ topics:
     term: 2
     periods: 18
     pages: "25–26"
+    constructs: [1]
     competency: The learner demonstrates appreciation of perseverance and worship in ancient Israel through applying the teachings of Job and Psalms; analysing the themes of suffering, faith, and divine justice in Job; and exploring the expressions of worship, lament, and thanksgiving in Psalms to enable people in the modern society connect these ancient insights to contemporary issues.
     subtopics:
       - {code: s5-cre-05-psalms, name: The Book of Psalms}
@@ -153,6 +158,7 @@ topics:
     term: 3
     periods: 24
     pages: "27–28"
+    constructs: [3]
     competency: The learner examines the historical, cultural, and religious context of the apostolic period, by evaluating the New Testament canonisation process, and reflecting on its significance and influence on modern Christian practice.
     subtopics:
       - {code: s5-cre-06-linkage, name: Linkage Between Old and New Testament}
@@ -178,6 +184,7 @@ topics:
     term: 3
     periods: 84
     pages: "29–31"
+    constructs: [3]
     competency: The learner demonstrates an understanding of the selected themes and perspectives in the Gospels of John and Mark, recognising their unique contributions to the development of Christian faith, and applies them to address contemporary issues.
     subtopics:
       - {code: s5-cre-07-baptist, name: The Ministry of John The Baptist}

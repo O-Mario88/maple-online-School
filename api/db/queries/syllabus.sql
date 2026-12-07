@@ -61,6 +61,21 @@ INSERT INTO curriculum_topic_elements (topic_id, element_id)
 SELECT sqlc.arg(topic_id), unnest(sqlc.arg(element_ids)::bigint[])
 ON CONFLICT DO NOTHING;
 
+-- name: SyllabusConstructs :many
+-- The subject's assessment constructs on the version, by number (N5b).
+SELECT id, number FROM curriculum_assessment_constructs
+WHERE version_id = sqlc.arg(version_id) AND subject_id = sqlc.arg(subject_id);
+
+-- name: SetSyllabusTopicConstructs :exec
+-- The topic belongs to exactly these assessment constructs.
+WITH gone AS (
+    DELETE FROM curriculum_topic_constructs l
+    WHERE l.topic_id = sqlc.arg(topic_id) AND NOT (l.construct_id = ANY (sqlc.arg(construct_ids)::bigint[]))
+)
+INSERT INTO curriculum_topic_constructs (topic_id, construct_id)
+SELECT sqlc.arg(topic_id), unnest(sqlc.arg(construct_ids)::bigint[])
+ON CONFLICT DO NOTHING;
+
 -- name: UpsertSyllabusSubtopic :one
 INSERT INTO curriculum_subtopic (topic_id, code, name, position, optional)
 VALUES (sqlc.arg(topic_id), sqlc.arg(code), sqlc.arg(name), sqlc.arg(position), sqlc.arg(optional))

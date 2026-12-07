@@ -425,6 +425,19 @@ type CoverageExemption struct {
 	CreatedAt    pgtype.Timestamptz
 }
 
+type CurriculumAssessmentConstruct struct {
+	ID               int64
+	VersionID        int64
+	SubjectID        int64
+	Number           int16
+	Name             string
+	OtherName        string
+	Description      string
+	Objective        string
+	SourceDocumentID pgtype.Int8
+	Pages            string
+}
+
 type CurriculumClasslevel struct {
 	ID                     int64
 	Name                   string
@@ -557,6 +570,11 @@ type CurriculumTopic struct {
 	ChoiceGroup      pgtype.Text
 	ChoiceName       pgtype.Text
 	ChoicePick       pgtype.Int2
+}
+
+type CurriculumTopicConstruct struct {
+	TopicID     int64
+	ConstructID int64
 }
 
 type CurriculumTopicElement struct {

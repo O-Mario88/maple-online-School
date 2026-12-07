@@ -18,6 +18,7 @@ topics:
     term: 1
     periods: 45
     pages: "37–39"
+    constructs: [4]
     competency: The learner applies principles of physical equilibria and colligative properties to analyse and predict changes in physical systems, including phase transitions and effects of solute concentration on solution behaviour, in scientific and real-world contexts.
     subtopics:
       - {code: s6-che-08-physical, name: Physical Equilibria}
@@ -45,6 +46,7 @@ topics:
     term: 1
     periods: 63
     pages: "40–43"
+    constructs: [2]
     competency: The learner analyses reaction mechanisms, evaluates reaction pathways and conditions, and designs multi-step syntheses to achieve target compounds (considering alcohols, phenols, carbonyl compounds).
     subtopics:
       - {code: s6-che-09-alcohols, name: Alcohols and Phenols}
@@ -75,6 +77,7 @@ topics:
     term: 2
     periods: 54
     pages: "44–46"
+    constructs: [3]
     competency: The learner analyses redox reactions, electrochemical processes and electrochemical cells, applies the principles of electrode potentials to predict reaction spontaneity and electrolysis outcomes.
     subtopics:
       - {code: s6-che-10-redox, name: Redox Reactions and Oxidation Numbers}
@@ -105,6 +108,7 @@ topics:
     term: 2
     periods: 54
     pages: "47–52"
+    constructs: [1]
     competency: The learner analyses the trends in the physical and chemical properties of Group 14 elements, Group 17 elements and d-block elements and relates these trends to their applications in industrial and environmental contexts.
     subtopics:
       - {code: s6-che-11-group14, name: Trends in Properties of Group 14 Elements and their Compounds}
@@ -137,6 +141,7 @@ topics:
     term: 3
     periods: 36
     pages: "53–55"
+    constructs: [2]
     competency: The learner analyses the chemical properties, industrial applications, and environmental impacts of amines and polymers, evaluates their social and ecological implications, and proposes innovations and sustainable solutions for addressing challenges in their use and disposal.
     subtopics:
       - {code: s6-che-12-amines, name: Amines}
@@ -164,6 +169,7 @@ topics:
     term: 3
     periods: 36
     pages: "55–56"
+    constructs: [3]
     competency: The learner evaluates factors influencing reaction rates, and applies the principles of reaction, mechanisms and rate laws to predict the speed of chemical reactions under various conditions.
     subtopics:
       - {code: s6-che-13-rate-equations, name: Rate Equations and Orders of Reaction}

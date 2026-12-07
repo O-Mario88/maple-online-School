@@ -59,6 +59,27 @@ func (q *Queries) SetActivitySyllabusCode(ctx context.Context, arg SetActivitySy
 	return err
 }
 
+const setSyllabusTopicConstructs = `-- name: SetSyllabusTopicConstructs :exec
+WITH gone AS (
+    DELETE FROM curriculum_topic_constructs l
+    WHERE l.topic_id = $1 AND NOT (l.construct_id = ANY ($2::bigint[]))
+)
+INSERT INTO curriculum_topic_constructs (topic_id, construct_id)
+SELECT $1, unnest($2::bigint[])
+ON CONFLICT DO NOTHING
+`
+
+type SetSyllabusTopicConstructsParams struct {
+	TopicID      int64
+	ConstructIds []int64
+}
+
+// The topic belongs to exactly these assessment constructs.
+func (q *Queries) SetSyllabusTopicConstructs(ctx context.Context, arg SetSyllabusTopicConstructsParams) error {
+	_, err := q.db.Exec(ctx, setSyllabusTopicConstructs, arg.TopicID, arg.ConstructIds)
+	return err
+}
+
 const setSyllabusTopicElements = `-- name: SetSyllabusTopicElements :exec
 WITH gone AS (
     DELETE FROM curriculum_topic_elements e
@@ -128,6 +149,42 @@ func (q *Queries) SyllabusClass(ctx context.Context, arg SyllabusClassParams) ([
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const syllabusConstructs = `-- name: SyllabusConstructs :many
+SELECT id, number FROM curriculum_assessment_constructs
+WHERE version_id = $1 AND subject_id = $2
+`
+
+type SyllabusConstructsParams struct {
+	VersionID int64
+	SubjectID int64
+}
+
+type SyllabusConstructsRow struct {
+	ID     int64
+	Number int16
+}
+
+// The subject's assessment constructs on the version, by number (N5b).
+func (q *Queries) SyllabusConstructs(ctx context.Context, arg SyllabusConstructsParams) ([]SyllabusConstructsRow, error) {
+	rows, err := q.db.Query(ctx, syllabusConstructs, arg.VersionID, arg.SubjectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SyllabusConstructsRow{}
+	for rows.Next() {
+		var i SyllabusConstructsRow
+		if err := rows.Scan(&i.ID, &i.Number); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

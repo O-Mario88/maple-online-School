@@ -18,6 +18,7 @@ topics:
     term: 1
     periods: 51
     pages: "12–15"
+    constructs: [4]
     competency: The learner analyses stoichiometric relationships, evaluates experimental methods, and synthesises solutions to complex chemical problems.
     subtopics:
       - {code: s5-che-01-masses, name: "Masses of Atoms and Molecules, Accurate Relative Atomic Masses"}
@@ -50,6 +51,7 @@ topics:
     term: 1
     periods: 27
     pages: "16–17"
+    constructs: [1]
     competency: The learner deduces electronic configurations, evaluates their implications for chemical properties and bonding, and synthesises models to predict atomic behaviour in various contexts.
     subtopics:
       - {code: s5-che-02-configurations, name: Electron Configurations of Atoms and Ions}
@@ -75,6 +77,7 @@ topics:
     term: 1
     periods: 30
     pages: "18–19"
+    constructs: [1]
     competency: The learner analyses the types of chemical bonds and molecular structures, and relates them to the properties and uses of substances in real-life contexts.
     subtopics:
       - {code: s5-che-03-ionic, name: Formation of Ionic and Metallic Bonds}
@@ -102,6 +105,7 @@ topics:
     term: 2
     periods: 33
     pages: "20–23"
+    constructs: [1]
     competency: The learner analyses the trends and periodic properties of elements, to explain and predict the reactivity and properties of elements in the Periodic Table.
     subtopics:
       - {code: s5-che-04-table, name: The Periodic Table}
@@ -131,6 +135,7 @@ topics:
     term: 2
     periods: 45
     pages: "24–26"
+    constructs: [3]
     competency: The learner analyses and evaluates thermodynamic principles and processes to predict the spontaneity and feasibility of chemical reactions and processes.
     subtopics:
       - {code: s5-che-05-profiles, name: Enthalpy Changes and Energy Profiles}
@@ -161,6 +166,7 @@ topics:
     term: 2
     periods: 57
     pages: "27–31"
+    constructs: [2]
     competency: The learner analyses the structures, functional groups, and reactivity of organic compounds, and applies knowledge of organic reactions and organic reaction mechanisms to synthesise organic molecules.
     subtopics:
       - {code: s5-che-06-introduction, name: Introduction to Organic Compounds}
@@ -194,6 +200,7 @@ topics:
     term: 3
     periods: 81
     pages: "32–36"
+    constructs: [4]
     competency: The learner analyses principles of chemical equilibrium and applies them to explain and solve problems related to industrial processes, ionic equilibria, buffer systems, and solubility equilibria in various chemical and real-world contexts.
     subtopics:
       - {code: s5-che-07-concept, name: The Concept of Chemical Equilibrium}

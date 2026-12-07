@@ -18,6 +18,7 @@ topics:
     term: 1
     periods: 36
     pages: "26–28"
+    constructs: [2]
     competency: The learner models for the community and policymakers the most effective strategies for tackling local development challenges by assessing and comparing different development strategies.
     outcomes:
       - {code: s6-eco-06-a, kinds: [k, v, gs], pages: "26", text: "Appraise labour-intensive and capital-intensive techniques of production, explain why labour-intensive techniques of production are predominant in Uganda and suggest the most appropriate technique of production for Uganda."}
@@ -43,6 +44,7 @@ topics:
     term: 1
     periods: 60
     pages: "29–31"
+    constructs: [4]
     competency: The learner analyses population trends, labour market dynamics, and their impact on national development and employment, using relevant statistics and graphical data to develop evidence-based policy recommendations that incorporate ethical principles and promote sustainable community and national development.
     outcomes:
       - {code: s6-eco-07-a, kinds: [u, v, gs], pages: "29", text: "Analyse population including size, structure, trend and distribution, implications, factors that impact on population, over, under and optimum population, consequences of increasing, declining, and an ageing population, rapid population growth rate and its influence on the development process of a country paying particular attention to Uganda."}
@@ -66,6 +68,7 @@ topics:
     term: 2
     periods: 40
     pages: "32–35"
+    constructs: [3]
     competency: The learner demonstrates ethical financial management prowess by generating income through legitimate means, utilising financial institutions to optimise resource allocation, and developing strategies to mitigate the effects of inflation, ultimately contributing to sustainable national development.
     outcomes:
       - {code: s6-eco-08-a, kinds: [u, v, gs], pages: "32", text: "Analyse the concept of money, including its functions, types, and supply, and explain the determinants of money supply in an open economy, the quantity theory of money, and the interrelationships between money supply, price level, and output, as well as the factors influencing demand for money and its value in an economy."}
@@ -91,6 +94,7 @@ topics:
     term: 2
     periods: 56
     pages: "36–40"
+    constructs: [3]
     competency: The learner advises the community on the sources of Public Finance and its uses, the need to have an effective Fiscal Policy for a country, the need to improve a country's tax revenue collection and the need for good public debt management practices in an economy for national development.
     outcomes:
       - {code: s6-eco-09-a, kinds: [u, gs], pages: "36", text: "Examine public finance, branches, public revenue and its need, sources of public revenue (tax and non-tax), types of public expenditure, and reasons for the persistent increase in public expenditure in Uganda."}
@@ -118,6 +122,7 @@ topics:
     term: 3
     periods: 60
     pages: "41–43"
+    constructs: [2]
     competency: The learner demonstrates knowledge, understanding, and application of the concept of International Trade in the development of an economy.
     outcomes:
       - {code: s6-eco-10-a, kinds: [u, gs], pages: "41", text: "Analyse the fundamental concepts of International Trade, including its forms and basis, benefits, the principle of comparative advantage and its implications, arguments for free trade, merits and demerits of protectionism, terms of trade, the balance of trade and balance of payment, balance of payments problems, balance of payments (causes of unfavourable balance of payments effects and solutions to overcome balance of payments problems) in an economy with specific reference to Uganda."}
@@ -141,6 +146,7 @@ topics:
     term: 3
     periods: 36
     pages: "44–45"
+    constructs: [3]
     competency: The learner demonstrates the ability to analyse economic development plans, propose strategies to address development needs, and suggest alternative development plans for an economy.
     outcomes:
       - {code: s6-eco-11-a, kinds: [u, s, gs], pages: "44", text: "Analyse an economic development plan for a country, taking note of, the meaning, need for, forms, principles, features, and challenges in formulation and implementation of economic development plans in Uganda."}

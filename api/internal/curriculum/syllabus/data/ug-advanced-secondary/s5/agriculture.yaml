@@ -21,6 +21,7 @@ topics:
     term: 1
     periods: 63
     pages: "10–11"
+    constructs: [1, 4]
     competency: The learner demonstrates understanding of cellular Biology principles to illustrate their role in supporting agricultural production.
     subtopics:
       - {code: s5-agr-01-cells, name: Cells and Cell Physiology}
@@ -47,6 +48,7 @@ topics:
     term: 2
     periods: 40
     pages: "12–13"
+    constructs: [1, 4]
     competency: The learner demonstrates the relationship between anatomy and physiology of animals for increased production.
     subtopics:
       - {code: s5-agr-02-animal, name: "Animal Anatomy, Morphology and Physiology"}
@@ -72,6 +74,7 @@ topics:
     term: 2
     periods: 50
     pages: "14–15"
+    constructs: [1]
     competency: The learner applies evidence-based livestock management and rearing practices to ensure optimal quality production.
     subtopics:
       - {code: s5-agr-03-enterprise, name: Establishing a Farm Animal Enterprise}
@@ -98,6 +101,7 @@ topics:
     term: 3
     periods: 27
     pages: "16–17"
+    constructs: [1]
     competency: The learner harvests optimal quality farm animals and animal products for the market.
     subtopics:
       - {code: s5-agr-04-preparation, name: Preparation for Harvesting}
@@ -123,6 +127,7 @@ topics:
     term: 3
     periods: 23
     pages: "18–20"
+    constructs: [3]
     competency: The learner adds value to the farm animal and to animal products for the market.
     subtopics:
       - {code: s5-agr-05-value, name: Value Addition to Farm Animal Products}
@@ -147,6 +152,7 @@ topics:
     term: 3
     periods: 22
     pages: "21–22"
+    constructs: [3]
     competency: The learner markets the farm animal and animal products for profit.
     subtopics:
       - {code: s5-agr-06-marketing, name: Marketing Animal Products}

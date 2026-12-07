@@ -18,6 +18,7 @@ topics:
     term: 1
     periods: 108
     pages: "31–33"
+    constructs: [3]
     competency: The learner applies sewing skills and techniques to produce well-crafted adult clothing for a proper fit, durability, and style.
     subtopics:
       - {code: s6-cat-06-adults-wear, name: "Adults' Wear: Women's and Men's Garments"}
@@ -44,6 +45,7 @@ topics:
     term: 2
     periods: 52
     pages: "34–35"
+    constructs: [3]
     competency: The learner applies basic sewing skills and techniques to create functional and visually appealing interior apparel for home décor and self-reliance.
     subtopics:
       - {code: s6-cat-07-construction, name: Construction Techniques of Soft Furnishings}
@@ -68,6 +70,7 @@ topics:
     term: 2
     periods: 56
     pages: "36–40"
+    constructs: [1]
     competency: The learner explores the evolution of textiles and creates a mini-museum featuring traditional and contemporary textile pieces to foster heritage preservation, originality, and cultural diversity.
     subtopics:
       - {code: s6-cat-08-trends, name: Fashion Industry Trends and Fashion Cycles}
@@ -95,6 +98,7 @@ topics:
     term: 3
     periods: 72
     pages: "41–44"
+    constructs: [1]
     competency: The learner creates and applies marketing strategies that showcase textile quality, meet customer needs and promote sustainability.
     subtopics:
       - {code: s6-cat-09-quality, name: Quality Control}

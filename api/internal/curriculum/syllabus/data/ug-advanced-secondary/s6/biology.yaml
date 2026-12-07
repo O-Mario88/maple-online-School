@@ -17,6 +17,7 @@ topics:
     term: 1
     periods: 90
     pages: "21–23"
+    constructs: [2, 3]
     competency: The learner assesses the physiological and behavioural processes during organisms' responses to internal and external stimuli, in order to appreciate the adaptive behaviour of organisms and, therefore, promote their welfare to ensure survival and reproductive success.
     subtopics:
       - {code: s6-bio-06-hormones, name: Plant Hormones and Responses}
@@ -48,6 +49,7 @@ topics:
     term: 2
     periods: 90
     pages: "24–26"
+    constructs: [1, 4]
     competency: The learner appreciates the transmission of traits from one generation to the next, and the mechanisms that drive change in a gene pool, by analysing the concepts of inheritance and evolution, so as to make informed decisions regarding inheritable conditions, for genetic engineering, conservation biology, and health.
     subtopics:
       - {code: s6-bio-07-nucleic-acids, name: Nucleic Acids Structure and Function}
@@ -82,6 +84,7 @@ topics:
     term: 2
     periods: 36
     pages: "27"
+    constructs: [2, 4]
     competency: The learner justifies changes in the size and complexity of plants and insects, through data analysis of research findings, in order to develop strategies to improve agricultural productivity and environmental sustainability.
     subtopics:
       - {code: s6-bio-08-plant-growth, name: Growth in Plants}
@@ -106,6 +109,7 @@ topics:
     term: 3
     periods: 90
     pages: "28–30"
+    constructs: [4]
     competency: The learner evaluates the interactions within ecosystems by analysing data and personal experiences to develop strategies for enhancing food security and promoting sustainable management of natural resources.
     subtopics:
       - {code: s6-bio-09-populations, name: Population Ecology}

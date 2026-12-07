@@ -161,6 +161,7 @@ type Topic struct {
 	Issues      []string     `yaml:"issues"` // cross-cutting issue codes
 	Integration *Integration `yaml:"integration"`
 	Choice      string       `yaml:"choice"` // the code of the choice the topic is one option of, if any
+	Constructs  []int        `yaml:"constructs"` // the numbers of the assessment constructs the topic belongs to (N5b)
 }
 
 // Subtopic is a named part of a topic. An optional subtopic is one of those the school picks one of (NR10).

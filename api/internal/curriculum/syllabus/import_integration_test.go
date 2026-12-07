@@ -3,6 +3,7 @@ package syllabus
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -375,5 +376,99 @@ func TestImportKeepsTheSchoolsChoices(t *testing.T) {
 	}
 	if g, n, p := choiceOf(f.Topics[0].Code); g != "" || n != "" || p != 0 {
 		t.Errorf("a topic taken out of its group is still kept as %q %q %d", g, n, p)
+	}
+}
+
+// Each subject guideline's constructs are stored with Curriculum 2025 (N5b, docs/curriculum-ncdc.md section 11), as
+// many as the Assessment Framework's Table 1 counts except where the guideline prints another number (NR14), and
+// every imported topic of a subject with a guideline belongs to the constructs its linkage table gives it (NR12).
+// Subjects whose guideline is not held link nothing.
+func TestImportLinksAdvancedSecondaryTopicsToTheirGuidelinesConstructs(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	tx, err := w.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback(ctx) })
+
+	rows, err := tx.Query(ctx, `
+		SELECT s.code, count(c.id), a.constructs
+		FROM curriculum_subject_assessments a
+		JOIN curriculum_subject s ON s.id = a.subject_id
+		JOIN curriculum_curriculumversion v ON v.id = a.version_id AND v.version_label = 'Curriculum 2025'
+		LEFT JOIN curriculum_assessment_constructs c ON c.version_id = a.version_id AND c.subject_id = a.subject_id
+		GROUP BY s.code, a.constructs`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := map[string][2]int{}
+	for rows.Next() {
+		var code string
+		var n, table1 int
+		if err := rows.Scan(&code, &n, &table1); err != nil {
+			t.Fatal(err)
+		}
+		stored[code] = [2]int{n, table1}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	guidelines := map[string]int{"AGR": 4, "BIO": 4, "CHE": 4, "CRE": 5, "CT": 3, "ECO": 4, "FN": 3, "SICT": 4, "LIT": 2, "PMATH": 5}
+	for code, got := range stored {
+		want, held := guidelines[code]
+		if !held {
+			want = 0 // constructs await the subject's guideline
+		}
+		if got[0] != want {
+			t.Errorf("%s: %d constructs stored, want %d", code, got[0], want)
+		}
+		if held && got[0] != got[1] && code != "AGR" && code != "FN" {
+			t.Errorf("%s: %d constructs, but Table 1 counts %d and no review note explains it", code, got[0], got[1])
+		}
+	}
+
+	for _, c := range []struct {
+		file, code string
+		links      int // topic-construct links; a topic in two constructs counts twice
+	}{
+		{"agriculture", "agr", 13}, {"biology", "bio", 12}, {"chemistry", "che", 13},
+		{"christian-religious-education", "cre", 17}, {"clothing-and-textiles", "cat", 9}, {"economics", "eco", 11},
+		{"food-and-nutrition", "fdn", 16}, {"entrepreneurship-education", "ent", 0}, {"geography", "geo", 0},
+		{"general-paper", "gp", 0},
+	} {
+		for _, class := range []string{"s5", "s6"} {
+			name := "data/ug-advanced-secondary/" + class + "/" + c.file + ".yaml"
+			f, err := Load(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Import(ctx, tx, name, f); err != nil {
+				t.Fatalf("import %s: %v", name, err)
+			}
+		}
+		var links, unlinked int
+		if err := tx.QueryRow(ctx, `
+			SELECT (SELECT count(*) FROM curriculum_topic_constructs l JOIN curriculum_topic t ON t.id = l.topic_id
+			         JOIN curriculum_assessment_constructs k ON k.id = l.construct_id AND k.subject_id = t.subject_id
+			         WHERE t.code ~ $1),
+			       (SELECT count(*) FROM curriculum_topic t WHERE t.code ~ $1
+			         AND NOT EXISTS (SELECT 1 FROM curriculum_topic_constructs l WHERE l.topic_id = t.id))`,
+			"^s[56]-"+c.code+"-").Scan(&links, &unlinked); err != nil {
+			t.Fatal(err)
+		}
+		if links != c.links || (c.links > 0 && unlinked != 0) {
+			t.Errorf("%s: %d links to its own subject's constructs, %d topics in none; want %d and none", c.file, links, unlinked, c.links)
+		}
+	}
+
+	const bio = "data/ug-advanced-secondary/s5/biology.yaml"
+	f, err := Load(bio)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Topics[0].Constructs = []int{9}
+	if _, err := Import(ctx, tx, bio, f); err == nil || !strings.Contains(err.Error(), "no assessment construct 9") {
+		t.Errorf("a construct the guideline does not set is refused before anything is written: %v", err)
 	}
 }

@@ -16,6 +16,7 @@ topics:
     term: 1
     periods: 90
     pages: "10–12"
+    constructs: [1]
     competency: The learner evaluates cells and tissues, by analysing and relating their structure to function, as a basis for medical research in order to improve health.
     subtopics:
       - {code: s5-bio-01-chemicals, name: Chemicals of Life}
@@ -47,6 +48,7 @@ topics:
     term: 2
     periods: 28
     pages: "13–14"
+    constructs: [2]
     competency: The learner evaluates the nutritional strategies of carbon three (C3) and carbon four (C4) plants by analysing their photosynthetic pathways and adaptation to environmental conditions so as to optimise agricultural productivity and food security under varying climatic conditions.
     subtopics:
       - {code: s5-bio-02-photosynthesis, name: Photosynthesis in C3 and C4 Plants}
@@ -72,6 +74,7 @@ topics:
     term: 2
     periods: 80
     pages: "15–16"
+    constructs: [3]
     competency: The learner appreciates the mechanisms of transport of substances in the blood, and the immune system's role in protecting the human body by analysing the processes and their role in the maintenance of human health, to prevent diseases in everyday life.
     subtopics:
       - {code: s5-bio-03-gases, name: Transport of Gases in Humans}
@@ -98,6 +101,7 @@ topics:
     term: 3
     periods: 30
     pages: "17–18"
+    constructs: [1]
     competency: The learner appreciates how living organisms generate cellular energy, by analysing respiratory processes and the chemical breakdown of food within cells, to make informed decisions that promote good health and wellbeing.
     subtopics:
       - {code: s5-bio-04-mitochondrion, name: Mitochondrion Structure and Function}
@@ -123,6 +127,7 @@ topics:
     term: 3
     periods: 78
     pages: "19–20"
+    constructs: [3]
     competency: The learner evaluates the regulation and maintenance of optimal internal environment in living organisms by analysing how organ systems generate and eliminate metabolic wastes and maintain the functioning of cells, to make life choices that promote wellness.
     subtopics:
       - {code: s5-bio-05-feedback, name: Negative Feedback Mechanisms}

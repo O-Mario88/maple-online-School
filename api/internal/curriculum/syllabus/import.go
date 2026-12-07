@@ -44,6 +44,7 @@ type target struct {
 	version, class, subject int64
 	sources                 map[string]int64
 	elements                map[string]int64 // kind/code
+	constructs              map[int]int64    // the subject's assessment constructs, by number
 	topics, outcomes        map[string]int64 // code
 }
 
@@ -123,7 +124,7 @@ func resolve(ctx context.Context, q *dbgen.Queries, f File) (target, error) {
 		return target{}, fmt.Errorf("%s does not offer a single subject %q (%v)", f.Class, f.Subject, err)
 	}
 	tg := target{version: v.ID, class: classes[0], subject: subjects[0], sources: map[string]int64{}, elements: map[string]int64{},
-		topics: map[string]int64{}, outcomes: map[string]int64{}}
+		constructs: map[int]int64{}, topics: map[string]int64{}, outcomes: map[string]int64{}}
 	sources, err := q.SyllabusSources(ctx, v.TrackID)
 	if err != nil {
 		return target{}, fmt.Errorf("read sources: %w", err)
@@ -138,6 +139,13 @@ func resolve(ctx context.Context, q *dbgen.Queries, f File) (target, error) {
 	for _, e := range elements {
 		tg.elements[e.Kind+"/"+e.Code] = e.ID
 	}
+	constructs, err := q.SyllabusConstructs(ctx, dbgen.SyllabusConstructsParams{VersionID: v.ID, SubjectID: subjects[0]})
+	if err != nil {
+		return target{}, fmt.Errorf("read assessment constructs: %w", err)
+	}
+	for _, c := range constructs {
+		tg.constructs[int(c.Number)] = c.ID
+	}
 	return tg, tg.check(f)
 }
 
@@ -149,6 +157,9 @@ func (tg target) check(f File) error {
 			errs = append(errs, fmt.Errorf("topic %s: no source document %q", t.Code, f.SourceOf(t)))
 		}
 		if _, err := tg.elementIDs(t); err != nil {
+			errs = append(errs, fmt.Errorf("topic %s: %w", t.Code, err))
+		}
+		if _, err := tg.constructIDs(t); err != nil {
 			errs = append(errs, fmt.Errorf("topic %s: %w", t.Code, err))
 		}
 	}
@@ -172,6 +183,21 @@ func (tg target) elementIDs(t Topic) ([]int64, error) {
 				ids = append(ids, id)
 			}
 		}
+	}
+	return ids, errors.Join(errs...)
+}
+
+// constructIDs finds the subject's assessment constructs the topic belongs to.
+func (tg target) constructIDs(t Topic) ([]int64, error) {
+	ids := []int64{}
+	var errs []error
+	for _, n := range t.Constructs {
+		id, ok := tg.constructs[n]
+		if !ok {
+			errs = append(errs, fmt.Errorf("the subject has no assessment construct %d", n))
+			continue
+		}
+		ids = append(ids, id)
 	}
 	return ids, errors.Join(errs...)
 }
@@ -208,6 +234,13 @@ func importTopic(ctx context.Context, q *dbgen.Queries, tg target, f File, i int
 	}
 	if err := q.SetSyllabusTopicElements(ctx, dbgen.SetSyllabusTopicElementsParams{TopicID: row.ID, ElementIds: ids}); err != nil {
 		return fmt.Errorf("save framework elements: %w", err)
+	}
+	constructs, err := tg.constructIDs(t)
+	if err != nil {
+		return err
+	}
+	if err := q.SetSyllabusTopicConstructs(ctx, dbgen.SetSyllabusTopicConstructsParams{TopicID: row.ID, ConstructIds: constructs}); err != nil {
+		return fmt.Errorf("save assessment constructs: %w", err)
 	}
 	subtopics := map[string]int64{}
 	for j, s := range t.Subtopics {

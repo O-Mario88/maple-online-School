@@ -19,6 +19,7 @@ topics:
     term: 1
     periods: 12
     pages: "39"
+    constructs: [1]
     competency: The learner manages resources, evaluates their sustainability, and applies practices to improve food production efficiency.
     subtopics:
       - {code: s6-fdn-09-finance, name: Financial Resources in Food Production}
@@ -44,6 +45,7 @@ topics:
     term: 1
     periods: 38
     pages: "40–41"
+    constructs: [3]
     competency: The learner analyses the basic ingredients used in baking, modifies them, utilising their properties to achieve desired outcomes in the products.
     subtopics:
       - {code: s6-fdn-10-flours, name: Flours Used in Baking}
@@ -76,6 +78,7 @@ topics:
     term: 1
     periods: 58
     pages: "42"
+    constructs: [3]
     competency: The learner plans and prepares balanced meals efficiently while considering dietary needs to promote health and minimise wastage of resources.
     subtopics:
       - {code: s6-fdn-11-plant, name: "Plant Protein: Beans, Peas and Nuts"}
@@ -104,6 +107,7 @@ topics:
     term: 2
     periods: 20
     pages: "43–44"
+    constructs: [3]
     competency: The learner examines nutritional value of réchauffé dishes and convenience foods, uses them to prepare safe and nutritionally adequate dishes in order to reduce food waste and save time.
     subtopics:
       - {code: s6-fdn-12-rechauffe, name: Réchauffé Dishes}
@@ -128,6 +132,7 @@ topics:
     term: 2
     periods: 48
     pages: "44–46"
+    constructs: [2]
     competency: The learner analyses sources of food contamination, explores different food processing methods, and applies effective preservation techniques to ensure food safety, quality, and extended shelf life.
     subtopics:
       - {code: s6-fdn-13-contamination, name: "Food Contamination, Spoilage and Poisoning"}
@@ -159,6 +164,7 @@ topics:
     term: 2
     periods: 14
     pages: "47–48"
+    constructs: [3]
     competency: The learner evaluates the nutritional needs in different stages of the life cycle, designs strategies that promote optimal health and development throughout the life cycle.
     subtopics:
       - {code: s6-fdn-14-requirements, name: Nutritional Requirements Through the Life Cycle}
@@ -183,6 +189,7 @@ topics:
     term: 2
     periods: 26
     pages: "48–49"
+    constructs: [3]
     competency: The learner examines the food systems and environment, analyses the impact of food misinformation, and makes informed decisions about food choices to ensure healthier eating habits and food security.
     subtopics:
       - {code: s6-fdn-15-systems, name: Urban and Rural Food Systems}
@@ -210,6 +217,7 @@ topics:
     term: 3
     periods: 72
     pages: "50–51"
+    constructs: [3]
     competency: The learner examines the role of nutrition in promoting optimal health and quality of life for individuals with different conditions and applies this knowledge to support their rehabilitation and recovery.
     subtopics:
       - {code: s6-fdn-16-ecology, name: Ecology of Malnutrition}

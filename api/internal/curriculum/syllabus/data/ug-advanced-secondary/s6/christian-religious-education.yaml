@@ -23,6 +23,7 @@ topics:
     term: 1
     periods: 54
     pages: "32–35"
+    constructs: [3]
     competency: The learner develops an appreciation of key apostolic teachings through examining the Letters of 1 Corinthians, 1 Peter, and James, following selected themes to explore how these teachings can provide practical guidance and inspiration for addressing modern issues.
     subtopics:
       - {code: s6-cre-08-spirit, name: The Holy Spirit}
@@ -61,6 +62,7 @@ topics:
     term: 1
     periods: 27
     pages: "36–38"
+    constructs: [4]
     competency: The learner develops an appreciation for the purpose of sex and sexuality basing on the traditional African, contemporary, and biblical dimensions in order to develop right attitudes and proper decision-making skills.
     subtopics:
       - {code: s6-cre-09-traditional, name: The African Traditional Perspective of Sex and Sexuality}
@@ -89,6 +91,7 @@ topics:
     term: 1
     periods: 27
     pages: "39–40"
+    constructs: [4]
     competency: The learner appreciates marriage as a sacred institution which elevates the roles of both men and women based on the traditional, contemporary and Christian dimensions thereby assigning them the vital responsibilities of bearing and nurturing children to become responsible citizens.
     subtopics:
       - {code: s6-cre-10-traditional, name: Traditional Perspective of Marriage}
@@ -115,6 +118,7 @@ topics:
     term: 2
     periods: 27
     pages: "41–42"
+    constructs: [4]
     competency: The learner appreciates family as a divine institution and a foundation of human civilisation basing on traditional, contemporary and Christian dimensions to evaluate and guide contemporary family trends.
     subtopics:
       - {code: s6-cre-11-traditional, name: The African Traditional Perspective to Family Life}
@@ -143,6 +147,7 @@ topics:
     term: 2
     periods: 33
     pages: "43–45"
+    constructs: [4]
     competency: The learner appreciates the divine origin of work, by examining its historical significance, and humanity's creative ability basing on traditional, contemporary and biblical teachings in order to foster a positive attitude towards work and develop the world.
     subtopics:
       - {code: s6-cre-12-traditional, name: The African Traditional Perspective to Work}
@@ -173,6 +178,7 @@ topics:
     term: 2
     periods: 24
     pages: "46–47"
+    constructs: [4]
     competency: The learner demonstrates an understanding of leisure in view of traditional, contemporary and biblical teachings in order to promote a positive attitude towards the use of leisure.
     subtopics:
       - {code: s6-cre-13-traditional, name: The African Traditional Perspective to Leisure}
@@ -198,6 +204,7 @@ topics:
     term: 2
     periods: 24
     pages: "48–49"
+    constructs: [4]
     competency: The learner appreciates the acceptable means of acquiring and spending money and wealth, its impact on society in relation to traditional, contemporary and biblical teachings, in order to develop the rightful attitude towards money and wealth.
     subtopics:
       - {code: s6-cre-14-traditional, name: The African Traditional Perspective to Money and Wealth}
@@ -223,6 +230,7 @@ topics:
     term: 3
     periods: 24
     pages: "50–51"
+    constructs: [5]
     competency: The learner appreciates the importance of obedience to God's law and state laws by examining traditional African, contemporary and biblical teachings in order to cultivate harmonious relationships between man and fellow man, man and God and man and the environment.
     subtopics:
       - {code: s6-cre-15-law, name: Law and Morality}
@@ -248,6 +256,7 @@ topics:
     term: 3
     periods: 24
     pages: "52–53"
+    constructs: [5]
     competency: The learner appreciates the duties and rights of the state and citizens, basing on contemporary and biblical perspectives to create harmonious co-existence between the church and the state.
     subtopics:
       - {code: s6-cre-16-duties, name: Duties of the State and the Citizen}
@@ -276,6 +285,7 @@ topics:
     term: 3
     periods: 24
     pages: "54"
+    constructs: [5]
     competency: The learner appreciates the causes of armed conflict with their associated problems through analysing the different international aims and objectives in order to promote harmonious international relations.
     subtopics:
       - {code: s6-cre-17-peace, name: Peace and Armed Conflict}
