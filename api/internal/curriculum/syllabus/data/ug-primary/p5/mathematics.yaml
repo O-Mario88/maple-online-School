@@ -52,6 +52,20 @@ topics:
       issues: [life-skills]
       objective: Uses sets and a Venn diagram to organise information about the class.
       teacher_notes: Learners may first act the situation with name cards in two hoops.
+      grid:
+        relevance:
+          three: "Tells the teacher how many learners will play each game."
+          two: "Gives some of the numbers the teacher needs."
+          one: "Does not answer the teacher."
+        accuracy:
+          three: "The sets have 18 and 15 members, so they are neither equal nor equivalent; 11 like only football, 8 only netball and 7 both."
+          two: "Mostly right; one region is wrong."
+          one: "Most of the numbers are wrong."
+        coherence:
+          three: "The sets, the Venn diagram and the answers agree with each other."
+          two: "Mostly clear; the diagram is not labelled."
+          one: "The work is hard to follow."
+        excellence: "Finds that 26 learners are in the class and checks it on the diagram."
       criteria:
         - name: Compares the sets
           outcome: p5-mtc-01-a
@@ -116,6 +130,20 @@ topics:
       issues: [citizenship]
       objective: Reads, writes and converts large numbers for a public chart.
       teacher_notes: Use the district's real figures if they are known.
+      grid:
+        relevance:
+          three: "The wall chart would let readers understand the district's numbers."
+          two: "The chart helps but some numbers are hard to read."
+          one: "No chart readers could use."
+        accuracy:
+          three: "The numbers are written correctly in words, the 8 in 485,370 is worth 80,000, they round to 490,000 and 240,000, and XLVIII is 48."
+          two: "Mostly right; one word form or rounding is wrong."
+          one: "Most of the numbers are wrong."
+        coherence:
+          three: "The chart sets out each number in figures, in words and rounded, side by side."
+          two: "Mostly clear; the chart is crowded."
+          one: "The chart is hard to follow."
+        excellence: "Works out the year the school was founded from this year."
       criteria:
         - name: Finds values
           outcome: p5-mtc-02-a
@@ -187,6 +215,20 @@ topics:
       issues: [socio-economic]
       objective: Uses the four operations to plan the use of the school's harvest.
       teacher_notes: Base five is assessed in class exercises, not in this activity.
+      grid:
+        relevance:
+          three: "Tells the kitchen whether the maize will last the term."
+          two: "Gives the bags but does not answer about the term."
+          one: "Does not answer the kitchen."
+        accuracy:
+          three: "8,830 kg are left, which make 353 full bags with 5 kg over; the bags last 706 days, far more than the 84-day term."
+          two: "Mostly right; one step is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "Each step is shown in order and labelled with what it finds."
+          two: "Mostly clear; a step is missing."
+          one: "The working is hard to follow."
+        excellence: "Suggests what the school could do with the maize it will not need this term."
       criteria:
         - name: Subtracts accurately
           outcome: p5-mtc-03-a
@@ -249,6 +291,20 @@ topics:
       issues: [environment]
       objective: Uses LCM, GCF and number patterns to plan a planting.
       teacher_notes: Let learners model the rows with bottle tops first.
+      grid:
+        relevance:
+          three: "Tells the prefects how many seedlings to buy and how to plant them."
+          two: "Gives the number to buy but not the rows."
+          one: "Does not help the prefects."
+        accuracy:
+          three: "The smallest number is 36 of each, the largest number of equal groups is 6, and the rows are triangular numbers going on 10, 15, 21."
+          two: "Mostly right; one answer is wrong."
+          one: "Most of the answers are wrong."
+        coherence:
+          three: "The working for each part is shown clearly and in order."
+          two: "Mostly clear; the pattern is not explained."
+          one: "The working is hard to follow."
+        excellence: "Works out how many packs of each seedling to buy."
       criteria:
         - name: Names the numbers
           outcome: p5-mtc-04-a
@@ -312,6 +368,20 @@ topics:
       issues: [life-skills]
       objective: Uses operations on fractions to share food fairly.
       teacher_notes: A real or paper cake helps learners see the parts.
+      grid:
+        relevance:
+          three: "Tells the class how many teachers can share the cake."
+          two: "Gives the fraction left but not the number of teachers."
+          one: "Does not answer the class."
+        accuracy:
+          three: "The groups ate 7/12, so 5/12 is left; 3/4 of it is 5/16; and 4 teachers can each get 1/10 of the cake."
+          two: "Mostly right; one fraction is wrong."
+          one: "Most of the fractions are wrong."
+        coherence:
+          three: "The drawing and the working agree and each step is shown."
+          two: "Mostly clear; the drawing does not match the working."
+          one: "The working is hard to follow."
+        excellence: "Says how much cake is left after the 4 teachers are served."
       criteria:
         - name: Adds and subtracts
           outcome: p5-mtc-05-a
@@ -382,6 +452,20 @@ topics:
       issues: [health]
       objective: Uses decimals to rank and compare sports results.
       teacher_notes: Learners may use their own measured jumps instead.
+      grid:
+        relevance:
+          three: "Gives the sports teacher the ranking and the gaps."
+          two: "Gives the ranking but not the gaps."
+          one: "Does not answer the sports teacher."
+        accuracy:
+          three: "The 4 is worth 4 tenths; the order is 2.5, 2.45, 2.38 and 2.07 m; 2.5 m is 2 1/2 m; the best jump is 0.26 m short of the record; and the two best total 4.95 m."
+          two: "Mostly right; one value or gap is wrong."
+          one: "Most of the answers are wrong."
+        coherence:
+          three: "The number line is marked evenly and agrees with the ranking."
+          two: "Mostly clear; the number line is uneven."
+          one: "The work is hard to follow."
+        excellence: "Works out how much the last jumper must improve to reach the best jump."
       criteria:
         - name: Gives the value
           outcome: p5-mtc-06-a
@@ -454,6 +538,20 @@ topics:
       issues: [citizenship]
       objective: Uses geometric construction to design a symmetrical badge.
       teacher_notes: Display the badges and let the class vote.
+      grid:
+        relevance:
+          three: "The badge could be used on sports day and looks the same on both sides of a fold."
+          two: "The badge is good but not symmetrical."
+          one: "No badge is designed."
+        accuracy:
+          three: "The circle, hexagon, parallel and perpendicular lines are constructed accurately, and the lines of symmetry and quarter turn are shown correctly."
+          two: "Mostly right; one construction is off."
+          one: "Most constructions are wrong."
+        coherence:
+          three: "Construction lines are left showing and the badge is neat and labelled."
+          two: "Mostly clear; labels are missing."
+          one: "The badge is untidy."
+        excellence: "Colours the badge with the school's colours and explains them."
       criteria:
         - name: Draws the lines
           outcome: p5-mtc-07-a
@@ -521,6 +619,20 @@ topics:
       issues: [health]
       objective: Presents and interprets attendance data for the school.
       teacher_notes: Use the class's real attendance if possible.
+      grid:
+        relevance:
+          three: "The report tells the head teacher how attendance changed and why."
+          two: "Gives the figures but no reason."
+          one: "Does not answer the head teacher."
+        accuracy:
+          three: "The bar graph uses a suitable scale, Thursday has the lowest attendance at 35, and the average is 38."
+          two: "Mostly right; one bar or the average is wrong."
+          one: "Most of the answers are wrong."
+        coherence:
+          three: "The graph is titled and labelled, and the report follows from it."
+          two: "Mostly clear; the graph lacks labels."
+          one: "The work is hard to follow."
+        excellence: "Works out how many learners were absent in the whole week."
       criteria:
         - name: Draws the graph
           outcome: p5-mtc-08-a
@@ -583,6 +695,20 @@ topics:
       issues: [life-skills]
       objective: Uses time, duration and speed to plan a trip.
       teacher_notes: Use a local trip the class could take.
+      grid:
+        relevance:
+          three: "Tells the class when they arrive and how long they have in the park."
+          two: "Gives the arrival time but not the time in the park."
+          one: "Does not answer the class."
+        accuracy:
+          three: "The times are written correctly in words; the journey takes 2 hours, the bus arrives at 9:45 a.m. and the class has 7 hours 45 minutes in the park."
+          two: "Mostly right; one time is wrong."
+          one: "Most of the times are wrong."
+        coherence:
+          three: "Each step is shown in order."
+          two: "Mostly clear; a step is skipped."
+          one: "The working is hard to follow."
+        excellence: "Plans a time to leave the park so the class is back by evening."
       criteria:
         - name: Tells the time
           outcome: p5-mtc-09-a
@@ -643,6 +769,20 @@ topics:
       issues: [socio-economic]
       objective: Uses money calculations to advise the school canteen.
       teacher_notes: Use local prices familiar to learners.
+      grid:
+        relevance:
+          three: "Tells the canteen whether it made a profit and how to avoid a loss."
+          two: "Gives the result but no suggestion."
+          one: "Does not answer the canteen."
+        accuracy:
+          three: "The bill is 1,200 shillings with 800 change; sales are 16,800 shillings; and the canteen made a profit of 1,800 shillings."
+          two: "Mostly right; one sum is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "The bill is set out as a bill and the working follows in order."
+          two: "Mostly clear; the bill's layout slips."
+          one: "The work is hard to follow."
+        excellence: "Works out how many mandazi the canteen must sell to break even."
       criteria:
         - name: Makes the bill
           outcome: p5-mtc-10-a
@@ -700,6 +840,20 @@ topics:
       issues: [health]
       objective: Uses measurement to plan a hand-washing station.
       teacher_notes: Build a real station if the school can.
+      grid:
+        relevance:
+          three: "Tells the class what the station needs and how many learners it serves."
+          two: "Gives some of the answers the class needs."
+          one: "Does not help the class."
+        accuracy:
+          three: "The fencing is 7 m, the area 3 square metres, one jerrycan serves 80 learners and a bar gives 16 pieces."
+          two: "Mostly right; one answer is wrong."
+          one: "Most of the answers are wrong."
+        coherence:
+          three: "Each answer shows the change of units clearly."
+          two: "Mostly clear; the units are left out."
+          one: "The working is hard to follow."
+        excellence: "Works out how many jerrycans the class needs each day."
       criteria:
         - name: Converts lengths
           outcome: p5-mtc-11-a
@@ -768,6 +922,20 @@ topics:
       issues: [socio-economic]
       objective: Uses integers to report the class shop's week.
       teacher_notes: Use a floor number line for learners who need it.
+      grid:
+        relevance:
+          three: "Tells the shop whether the week was a profit or a loss."
+          two: "Gives the total but does not explain it."
+          one: "Does not answer the shop."
+        accuracy:
+          three: "The results are placed rightly on the number line; the worst day is −6 and the best +5; and the total is +2, a profit of 2,000 shillings."
+          two: "Mostly right; one comparison or sum is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "The number line, order and total agree with each other."
+          two: "Mostly clear; the explanation is short."
+          one: "The work is hard to follow."
+        excellence: "Suggests why the shop lost money on two days."
       criteria:
         - name: Shows the integers
           outcome: p5-mtc-12-a
@@ -829,6 +997,20 @@ topics:
       issues: [life-skills]
       objective: Uses algebra to solve and set a real puzzle.
       teacher_notes: Accept counting or drawing methods as a first step.
+      grid:
+        relevance:
+          three: "Solves the library's puzzle and gives a classmate a fair puzzle like it."
+          two: "Solves the puzzle but the classmate's puzzle does not work."
+          one: "Does not solve the puzzle."
+        accuracy:
+          three: "The expressions are 3x and 4x, the equation is 4x = 48, and there are 12 textbooks and 36 storybooks."
+          two: "Mostly right; one step is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "The steps are shown in order and the check agrees."
+          two: "Mostly clear; the check is missing."
+          one: "The working is hard to follow."
+        excellence: "Writes a harder puzzle with three kinds of books."
       criteria:
         - name: Forms the expressions
           outcome: p5-mtc-13-a
@@ -852,6 +1034,7 @@ topics:
 projects:
   - code: p5-mtc-project-1
     title: Running a class shop
+    driving_question: "How can a class shop sell what learners need and still make a profit?"
     type: entrepreneurship
     problem: Learners want to raise money for class materials. Run a small class shop for two weeks and use mathematics to price goods, keep records and report the result.
     background: A small shop must buy well, price fairly, keep honest records and know whether it makes a profit.
@@ -875,7 +1058,7 @@ projects:
       - {title: "Plan the shop", description: "Agree the goods and work out the prices.", evidence: research_notes}
       - {title: "Record sales", description: "Record sales each day.", evidence: observation_records}
       - {title: "Work it out", description: "Draw the graph, find the average and the profit or loss.", evidence: data_calculations}
-      - {title: "Report", description: "Report the result to the class.", evidence: progress_report}
+      - {title: "Present", description: "Present the sales, the average and the profit or loss to the class.", evidence: presentation_notes}
     criteria:
       - name: Prices the goods
         outcome: p5-mtc-10-a
@@ -909,6 +1092,7 @@ projects:
 
   - code: p5-mtc-project-2
     title: Designing a school vegetable garden
+    driving_question: "How can we fit the most vegetables into the school's space with paths, fencing and water?"
     type: technology_design
     problem: The school wants a vegetable garden for the kitchen. Design and mark out a garden using measurement and geometry.
     background: A good garden plan shows the beds' sizes, paths and fencing and how much water the plants need.
