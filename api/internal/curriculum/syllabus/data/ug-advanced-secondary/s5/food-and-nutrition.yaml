@@ -1,12 +1,13 @@
-# S5 Food and Nutrition: the NCDC Advanced Secondary Curriculum Food and Nutrition Syllabus (2025), Senior Five
-# (planner pp. 9–12, detailed syllabus pp. 16–38), imported as the official syllabus of Curriculum 2025
-# (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms,
-# periods and subtopics; each outcome keeps its kinds and printed page and sits under the planner subtopic it is about.
-# Nutrients runs from Term 1 (proteins and carbohydrates) into Term 2 (lipids to water) and is placed in Term 1, where it
-# begins (NR9). Nutrients d, on fibre, prints no kind: Maple tags it by its verb, "analyse", as u and s (NR8). The year
-# is 288 periods, 72 in Term 1 and 108 in Terms 2 and 3, as the planner gives them (NR9). The suggested activities and
-# assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
-# Integration; Maple writes its own in N5e. Pages are printed pages.
+# S5 Food and Nutrition: the NCDC Advanced Secondary Curriculum Food and Nutrition Syllabus (2025), Senior Five (planner
+# pp. 9–12, detailed syllabus pp. 16–38), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md
+# section 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics; each
+# outcome keeps its kinds and printed page and sits under the planner subtopic it is about. Nutrients runs from Term 1
+# (proteins and carbohydrates) into Term 2 (lipids to water) and is placed in Term 1, where it begins (NR9). Nutrients
+# d, on fibre, prints no kind: Maple tags it by its verb, "analyse", as u and s (NR8). The year is 288 periods, 72 in
+# Term 1 and 108 in Terms 2 and 3, as the planner gives them (NR9). The suggested activities and assessment strategy are
+# Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration: each topic's is
+# Maple's own (N5e), scored on bases of assessment for one of its constructs, after the Food and Nutrition assessment
+# guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S5
@@ -48,6 +49,76 @@ topics:
     skills: [critical-thinking, creativity, cooperation, communication]
     values: [social-responsibility, hard-work]
     issues: [environment, health]
+    integration:
+      title: Setting up a catering unit for a Gulu women's group
+      situation: "A women's group in Gulu has rented a room to cook food for weddings and meetings. The room is dark and smoky, the group cooks on open charcoal stoves, and their water comes from a borehole that recently tested positive for faecal bacteria. One member was burned last month. The group asks your class to plan how to make the unit safe, clean and efficient."
+      support: "The room measures 6 m by 4 m and has one window of 0.5 m². A common guide is window area of at least 15% of the floor area for light and air. The group spends 80,000 shillings a week on charcoal; an improved charcoal stove uses about 40% less, and two cost 150,000 shillings in all. Bringing water to a rolling boil for one minute, or adding the dose of chlorine on the label and waiting 30 minutes, makes it safe to drink."
+      tasks:
+        - Design a layout for the unit, with its ventilation, lighting, work surfaces, materials and colours, and work out how much window area it needs.
+        - Explain how the group should make its water safe for cooking and drinking, and why.
+        - Identify the risks and hazards in the unit and set out how to prevent and manage burns, fires and smoke.
+        - Work out how soon two improved stoves would pay for themselves, and advise the group on fuel.
+      output: A plan for the catering unit with a layout sketch and the fuel calculation.
+      materials: The data, squared paper and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-fdn-01-a, s5-fdn-01-c, s5-fdn-01-e, s5-fdn-01-f]
+      skills: [critical-thinking, creativity, communication]
+      issues: [environment, health]
+      objective: Plans a safe, hygienic and efficient food production unit.
+      construct: 1
+      teacher_notes: "The floor is 24 m², so the unit needs about 3.6 m² of windows. The improved stoves save about 32,000 shillings a week and pay for themselves in about five weeks. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the unit must be made safe, hygienic and efficient together, within what the group can afford."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses one problem without the others."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives sound layout, ventilation, water treatment, safety and fuel practices."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect practice."
+        - name: Connecting ideas
+          four: "Links the room's design, water and fuel choices to the health, safety and costs of the group."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The sketch and calculations are correct and the plan is clear and complete."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives practical, affordable advice for each problem, justified by safety and cost."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Designs the kitchen
+          outcome: s5-fdn-01-a
+          evidence: The layout and window calculation
+          further_practice: No layout is given.
+          developing: The layout leaves out ventilation or lighting.
+          demonstrating: Ventilation, lighting, surfaces and colours are all planned.
+        - name: Purifies water
+          outcome: s5-fdn-01-c
+          evidence: The water treatment plan
+          further_practice: Water treatment is not addressed.
+          developing: A method is named without how to do it.
+          demonstrating: A correct method is explained step by step.
+        - name: Prevents and manages hazards
+          outcome: s5-fdn-01-e
+          evidence: The safety plan
+          further_practice: Hazards are not identified.
+          developing: Hazards are listed without prevention.
+          demonstrating: Each hazard has prevention and first aid.
+        - name: Manages fuels safely and efficiently
+          outcome: s5-fdn-01-f
+          evidence: The fuel advice and payback
+          further_practice: Fuel is not discussed.
+          developing: Fuel is discussed without the saving.
+          demonstrating: The saving and safe use of fuel are both shown.
 
   - code: s5-fdn-02
     name: Nutrients
@@ -90,6 +161,76 @@ topics:
     skills: [critical-thinking, creativity, cooperation, communication, mathematics]
     values: [social-responsibility, hard-work]
     issues: [health, life-skills]
+    integration:
+      title: One family's diet at a Kasese health centre
+      situation: "A mother in Kasese brings her two-year-old to the health centre with swollen feet, thin pale hair and little appetite. She herself is pregnant, pale and tired, and the child's grandmother has just been told she has diabetes. The family eats mostly matooke and cassava with a little bean sauce, and the grandmother drinks sweet tea through the day. The nutritionist asks your class to explain the family's problems and plan changes they can afford."
+      support: "Protein per 100 g: matooke 1 g, dry beans 22 g, groundnuts 25 g, dried silver fish (mukene) 60 g. The child eats about 300 g of matooke and 20 g of beans a day and needs about 13 g of protein. The mother's haemoglobin is 9 g/dL; below 11 g/dL counts as anaemia in pregnancy. The grandmother's fasting blood sugar is 9 mmol/L, against a healthy level below 5.6. She drinks four cups of tea a day, each with three teaspoons (4 g each) of sugar; health guidance is to keep added sugar below about 25 g a day."
+      tasks:
+        - Explain protein quality and why the child's diet leads to the signs seen, and work out the child's daily protein against the need.
+        - Explain the grandmother's carbohydrate imbalance and how fibre and less sugar help manage it.
+        - Explain the mother's anaemia and the vitamins and minerals she needs, including how vitamin C helps iron absorption.
+        - Plan affordable changes to the family's meals for each member, using foods available in Kasese.
+      output: A short report and meal advice for the family.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-fdn-02-b, s5-fdn-02-e, s5-fdn-02-k, s5-fdn-02-m]
+      skills: [critical-thinking, creativity, mathematics]
+      issues: [health]
+      objective: Uses the chemistry and functions of nutrients to prevent and manage a family's nutrition problems.
+      construct: 3
+      teacher_notes: "The child gets about 7.4 g of protein a day; adding 20 g of mukene adds about 12 g. The grandmother takes 48 g of added sugar a day. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that each family member has a different nutrient problem that one affordable plan must address."
+          three: "Identifies most of the problems."
+          two: "Addresses one member only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains protein quality, carbohydrate balance, fibre and the iron and vitamin needs correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each sign or test result to the nutrient involved and to a food that corrects it."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The protein and sugar figures are correct and the advice is clear for the family."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Plans affordable, local meal changes for each member, justified by the nutrition."
+          three: "Plans sound changes with partial reasons."
+          two: "Plans changes without reasons."
+          one: "Plans no changes."
+      criteria:
+        - name: Evaluates protein quality
+          outcome: s5-fdn-02-b
+          evidence: The child's protein working and advice
+          further_practice: Protein is not discussed.
+          developing: The shortfall is found without better sources.
+          demonstrating: The shortfall and better protein sources are shown.
+        - name: Manages carbohydrate imbalances
+          outcome: s5-fdn-02-e
+          evidence: The grandmother's advice
+          further_practice: The imbalance is not addressed.
+          developing: Sugar is cut without fibre or meal changes.
+          demonstrating: Sugar, fibre and meal changes are all advised.
+        - name: Manages vitamin imbalances
+          outcome: s5-fdn-02-k
+          evidence: The vitamins advised
+          further_practice: Vitamins are not discussed.
+          developing: Vitamins are named without their role.
+          demonstrating: The vitamins needed and their sources are explained.
+        - name: Manages mineral imbalances
+          outcome: s5-fdn-02-m
+          evidence: The mother's iron advice
+          further_practice: Minerals are not discussed.
+          developing: Iron is named without how to absorb it.
+          demonstrating: Iron sources and absorption are explained.
 
   - code: s5-fdn-03
     name: Heat and Thermodynamics in Food Production
@@ -123,6 +264,70 @@ topics:
     skills: [critical-thinking, cooperation, communication]
     values: [hard-work]
     issues: [environment]
+    integration:
+      title: Saving fuel and glassware in a Soroti school kitchen
+      situation: "A school kitchen in Soroti cooks beans for 600 learners in open pots on firewood. Cooking takes three hours and uses a great deal of wood. Last week several glass flasks cracked when hot porridge was poured into them, and a pot of milk boiled over. The bursar asks your class to explain the science and propose changes."
+      support: "Each day the kitchen heats 60 kg of water and beans from 25 °C to 100 °C. Specific heat capacity of water: 4.18 kJ per kg per °C; latent heat of vaporisation: 2,260 kJ per kg. Without lids, about 10 kg of water boils away during cooking. A pressure cooker raises the boiling point to about 120 °C and cuts cooking time to about 45 minutes. A fireless cooker (hay box) keeps food simmering after it has boiled."
+      tasks:
+        - Explain, from expansion, why the flasks cracked and how to fill hot containers safely.
+        - Explain the phase changes in boiling, steaming and the milk boiling over, and how lids and pressure change them.
+        - Work out the energy needed to heat the water and beans to boiling and the energy lost by boiling 10 kg of water away.
+        - Propose changes to the kitchen's cooking methods, using conduction, convection, radiation and insulation, and advise the bursar.
+      output: A short report with the energy calculation for the bursar.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-fdn-03-a, s5-fdn-03-b, s5-fdn-03-c]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Uses expansion, phase changes and heat transfer to make a kitchen safer and more efficient.
+      construct: 1
+      teacher_notes: "Heating takes about 18,810 kJ; boiling away 10 kg of water wastes about 22,600 kJ, more than the heating itself, so lids and a fireless cooker save much wood. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the kitchen needs safer handling of hot food and less fuel, both explained by the science of heat."
+          three: "Identifies the need with a minor gap."
+          two: "Explains the science without the kitchen's problems."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains expansion, phase changes, pressure and heat transfer correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect science."
+        - name: Connecting ideas
+          four: "Links each problem in the kitchen to the science behind it and to the change that fixes it."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The energy calculations are correct with units and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Proposes practical changes that save fuel and prevent accidents, justified by the science and the figures."
+          three: "Proposes sound changes with partial reasons."
+          two: "Proposes changes without reasons."
+          one: "Proposes no changes."
+      criteria:
+        - name: Applies expansion
+          outcome: s5-fdn-03-a
+          evidence: The explanation of the cracked flasks
+          further_practice: Expansion is not used.
+          developing: Expansion is named without uneven heating.
+          demonstrating: Uneven expansion and safe filling are explained.
+        - name: Applies phase changes
+          outcome: s5-fdn-03-b
+          evidence: The explanation of boiling and boiling over
+          further_practice: Phase changes are not explained.
+          developing: Some are explained.
+          demonstrating: Boiling, steaming and the effect of lids and pressure are explained.
+        - name: Applies thermodynamics
+          outcome: s5-fdn-03-c
+          evidence: The energy calculation and proposed changes
+          further_practice: No calculation is given.
+          developing: The calculation is given without the changes.
+          demonstrating: The calculation is correct and drives the changes.
 
   - code: s5-fdn-04
     name: Absorption and Metabolism of Nutrients
@@ -151,6 +356,64 @@ topics:
     skills: [critical-thinking, cooperation, mathematics]
     values: [hard-work]
     issues: [health]
+    integration:
+      title: Eating for training and for weight loss
+      situation: "At a school in Kapchorwa, a 16-year-old runner training for the 5,000 metres feels weak in the afternoons, and a teacher wants to lose weight safely. The school nurse asks your class to explain how the body uses food and to plan a day's eating for each of them."
+      support: "The runner weighs 55 kg and needs about 3,200 kcal a day. His usual day: tea with two slices of bread (250 kcal), posho and beans at lunch (900 kcal), a mandazi and soda after training (400 kcal), posho and greens at supper (700 kcal). The teacher weighs 85 kg and is 1.60 m tall. About 7,700 kcal of energy is stored in 1 kg of body fat. A healthy body mass index (BMI) is 18.5 to 24.9; 30 and above counts as obese."
+      tasks:
+        - Explain how carbohydrates, proteins and fats are digested, absorbed and used in the body for energy and repair.
+        - Work out the runner's daily energy intake against his need, and the teacher's BMI.
+        - Work out how long the teacher would take to lose 10 kg with a daily energy deficit of 500 kcal.
+        - Plan a day's meals for each of them using local foods, showing how the plan meets their needs.
+      output: Two meal plans with the calculations behind them.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-fdn-04-a, s5-fdn-04-b]
+      skills: [critical-thinking, mathematics]
+      issues: [health]
+      objective: Uses nutrient absorption, metabolism and energy needs to plan meals for different people.
+      construct: 3
+      teacher_notes: "The runner eats about 2,250 kcal, some 950 kcal short. The teacher's BMI is about 33.2; losing 10 kg at 500 kcal a day takes about 154 days, some 22 weeks. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the two people need opposite energy balances, each met with a sound plan."
+          three: "Identifies the need with a minor gap."
+          two: "Plans for one person only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains digestion, absorption and metabolism correctly and uses energy needs well."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links how the body uses each nutrient to the timing and content of each person's meals."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The energy, BMI and time figures are correct and the plans are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives safe, practical plans with local foods, justified by the figures."
+          three: "Gives sound plans with partial reasons."
+          two: "Gives plans without reasons."
+          one: "Gives no plans."
+      criteria:
+        - name: Applies absorption and metabolism to meals
+          outcome: s5-fdn-04-a
+          evidence: The explanation and meal plans
+          further_practice: Metabolism is not used.
+          developing: Metabolism is explained but not used in the plans.
+          demonstrating: The plans follow from how the body uses food.
+        - name: Relates needs to dietary allowances
+          outcome: s5-fdn-04-b
+          evidence: The energy and BMI working
+          further_practice: Needs are not worked out.
+          developing: One person's needs are worked out.
+          demonstrating: Both people's needs are worked out and met.
 
   - code: s5-fdn-05
     name: Scientific Principles and their Applications in Food Production
@@ -190,6 +453,70 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics]
     values: [hard-work, social-responsibility]
     issues: [environment, health]
+    integration:
+      title: Running a juice and pickle unit in Masaka safely
+      situation: "A young entrepreneur in Masaka makes fruit juice and mango pickle in a small unit with an electric kettle, a fridge, a blender and a pressure cooker. The power bill is higher than expected, a fuse keeps blowing, and a customer asked whether the pickle is safe. The entrepreneur asks your class to explain the science and advise."
+      support: "Appliances: kettle 2,000 W used 2 hours a day; fridge 150 W, running half the time over 24 hours; blender 400 W used 1 hour a day. Mains supply 240 V; electricity costs 750 shillings a kWh. The kettle's plug has a 5 A fuse. The mango pickle measures pH 5.0; pickles should be at pH 4.6 or below to stop dangerous bacteria growing. The pressure cooker's valve holds the pressure inside at about twice atmospheric pressure."
+      tasks:
+        - Explain how the pressure cooker cooks faster and why its safety valve and gasket must be kept clean.
+        - Work out the unit's daily and monthly (30-day) electricity use and cost, and the current the kettle draws.
+        - Explain why the fuse blows and choose a suitable fuse.
+        - Explain pH and how to bring the pickle to a safe pH, and advise the entrepreneur on saving power and keeping products safe.
+      output: A short technical report for the entrepreneur.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-fdn-05-c, s5-fdn-05-d, s5-fdn-05-g]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [environment, health]
+      objective: Uses pressure, electric current and pH to run a small food unit safely and efficiently.
+      construct: 1
+      teacher_notes: "Daily use is 4 + 1.8 + 0.4 = 6.2 kWh, 186 kWh a month costing about 139,500 shillings. The kettle draws about 8.3 A, so it needs a 13 A fuse. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the unit's power, fuse and pickle problems each need the right science and a fix."
+          three: "Identifies most of the problems."
+          two: "Addresses one problem only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains pressure and boiling point, power and current, and pH correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect science."
+        - name: Connecting ideas
+          four: "Links each appliance's power to the bill and the fuse, and pH to food safety."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The energy, cost and current figures are correct with units and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives safe, practical advice on power, the fuse and the pickle, justified by the science."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Analyses pressure in kitchen tasks
+          outcome: s5-fdn-05-c
+          evidence: The pressure cooker explanation
+          further_practice: Pressure is not explained.
+          developing: Faster cooking is stated without the boiling point.
+          demonstrating: The higher boiling point and safe use are explained.
+        - name: Applies electric current
+          outcome: s5-fdn-05-d
+          evidence: The energy, cost and fuse working
+          further_practice: No working is given.
+          developing: The cost or the fuse is worked out.
+          demonstrating: The cost, current and fuse are all correct.
+        - name: Applies pH and its modification
+          outcome: s5-fdn-05-g
+          evidence: The pickle advice
+          further_practice: pH is not discussed.
+          developing: pH is explained without how to lower it.
+          demonstrating: pH, the safe limit and how to reach it are explained.
 
   - code: s5-fdn-06
     name: Food Additives
@@ -216,6 +543,64 @@ topics:
     skills: [critical-thinking, creativity, cooperation]
     values: [honesty, social-responsibility]
     issues: [health]
+    integration:
+      title: What goes into a Mbale passion fruit squash?
+      situation: "A small factory in Mbale plans to launch a passion fruit squash. The production manager wants to add a preservative, colours and an acid so it looks bright and lasts, but a parents' group has asked shops to stop selling drinks with artificial colours. The manager asks your class to explain the additives and advise on a safe recipe."
+      support: "A competitor's label reads: water, sugar, passion fruit pulp (10%), citric acid, sodium benzoate (E211), ascorbic acid (vitamin C), tartrazine (E102) and sunset yellow (E110). The factory's food safety adviser allows at most 150 mg of sodium benzoate a litre; the manager planned 300 mg. One batch is 1,000 litres. Benzoate with ascorbic acid can form small amounts of benzene, especially in heat and light."
+      tasks:
+        - Classify each additive on the label by its purpose and explain how it improves the drink.
+        - Evaluate the possible health effects of the preservative, the colours and the sugar.
+        - Work out the mass of sodium benzoate allowed in one batch, and how much the manager's plan exceeds it.
+        - Advise the manager on a recipe and label for the squash that is safe and honest.
+      output: A short report with a proposed recipe and label.
+      materials: The data, paper for the label and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-fdn-06-a, s5-fdn-06-b]
+      skills: [critical-thinking, creativity]
+      issues: [health]
+      objective: Evaluates food additives to make a safe, honest product.
+      construct: 2
+      teacher_notes: "One batch may take at most 150 g of sodium benzoate; the plan's 300 g is twice that. Learners might suggest colour from the fruit itself, less sugar and storage out of heat and light. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the factory needs a drink that keeps and sells but is safe and honestly labelled."
+          three: "Identifies the need with a minor gap."
+          two: "Lists additives without the decision."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Classifies each additive correctly and states its benefits and risks."
+          three: "Classifies most correctly."
+          two: "Classifies some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each additive's purpose to its risk and to the safe limit."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The benzoate calculation is correct and the recipe and label are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a safe recipe and label, weighing quality, safety and customers' concerns."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Appreciates the use of additives
+          outcome: s5-fdn-06-a
+          evidence: The classification of the additives
+          further_practice: The additives are not classified.
+          developing: Some additives are classified.
+          demonstrating: Each additive's purpose is explained.
+        - name: Evaluates health effects of additives
+          outcome: s5-fdn-06-b
+          evidence: The health evaluation and safe recipe
+          further_practice: Health effects are not discussed.
+          developing: Effects are listed without the safe limit.
+          demonstrating: Effects are weighed and the recipe keeps to the limit.
 
   - code: s5-fdn-07
     name: Planning and Preparation of Meals (Part I)
@@ -246,6 +631,76 @@ topics:
     skills: [critical-thinking, creativity, cooperation, communication]
     values: [respect, national-unity]
     issues: [health, mixed-abilities]
+    integration:
+      title: A family lunch for three generations in Hoima
+      situation: "A family in Hoima is preparing Sunday lunch for a grandmother of 75 who has few teeth, a pregnant daughter, a ten-year-old who refuses vegetables and two working adults. The family keeps hens and a cow and wants to include a traditional dish. They ask your class to plan, cook and serve a lunch that suits everyone within their budget."
+      support: "Budget: 30,000 shillings beyond the family's own eggs and milk. Prices: matooke 5,000 a bunch, beef 16,000 a kg, dry beans 4,000 a kg, groundnut paste 8,000 a kg, greens (dodo or nakati) 1,000 a bunch, tomatoes and onions 2,000, a 250 g pack of local cheese 8,000, oranges 500 each. The family has 12 eggs and 3 litres of milk."
+      tasks:
+        - Explain the food values of the dishes the family could make, and the needs of each family member.
+        - Plan the lunch menu, with a traditional dish and at least one egg, milk or cheese dish, and cost it against the budget.
+        - Prepare, cook and serve an egg, milk or cheese dish and the traditional dish, adapting them for the grandmother and the child.
+        - Explain how the menu meets each member's needs and how it could be improved.
+      output: A costed menu, the prepared dishes and a short evaluation.
+      materials: The data, a kitchen, ingredients and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s5-fdn-07-a, s5-fdn-07-b, s5-fdn-07-c, s5-fdn-07-d]
+      skills: [critical-thinking, creativity, communication]
+      issues: [health, mixed-abilities]
+      objective: Plans, cooks and serves a balanced meal for different people within a budget.
+      construct: 3
+      teacher_notes: "Many menus are possible, such as a groundnut-sauce dish with matooke, a soft egg custard or milk pudding for the grandmother, greens blended into a sauce for the child and fruit to finish. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that one menu must meet several people's needs, include a traditional dish and stay within budget."
+          three: "Identifies most of the requirements."
+          two: "Plans a meal without the members' needs."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Chooses suitable dishes and cooking methods for each member's needs."
+          three: "Chooses mostly suitable dishes."
+          two: "Chooses some unsuitable dishes."
+          one: "Gives little or unsuitable planning."
+        - name: Connecting ideas
+          four: "Links each dish's food value and texture to the member it serves and to its cost."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The costing is correct and the dishes are well prepared, hygienic and attractively served."
+          three: "Mostly correct and well presented."
+          two: "Partly correct or poorly presented."
+          one: "Missing or unsafe."
+        - name: Making an informed judgement
+          four: "Evaluates the menu honestly against each member's needs and suggests sound improvements."
+          three: "Evaluates with partial reasons."
+          two: "Evaluates without reasons."
+          one: "Gives no evaluation."
+      criteria:
+        - name: Explores the values of foods
+          outcome: s5-fdn-07-a
+          evidence: The food values and members' needs
+          further_practice: Food values are not given.
+          developing: Food values are given without the members' needs.
+          demonstrating: Food values are matched to each member's needs.
+        - name: Prepares egg, milk and cheese dishes
+          outcome: s5-fdn-07-b
+          evidence: The prepared dish
+          further_practice: No dish is prepared.
+          developing: The dish is prepared with faults.
+          demonstrating: The dish is well prepared and suits its eaters.
+        - name: Plans meals for different people
+          outcome: s5-fdn-07-c
+          evidence: The costed menu
+          further_practice: No menu is planned.
+          developing: The menu misses a member or the budget.
+          demonstrating: The menu suits every member within budget.
+        - name: Prepares traditional dishes
+          outcome: s5-fdn-07-d
+          evidence: The traditional dish
+          further_practice: No traditional dish is made.
+          developing: The dish is made with faults.
+          demonstrating: The traditional dish is well made and served.
 
   - code: s5-fdn-08
     name: Beverages
@@ -272,3 +727,61 @@ topics:
     skills: [creativity, cooperation, communication]
     values: [hard-work]
     issues: [health]
+    integration:
+      title: Healthy drinks for a sports day in Mbarara
+      situation: "A school in Mbarara is planning drinks for 200 learners at its sports day. The canteen usually sells soda, but the school nurse wants healthier drinks. The sports committee asks your class to compare drinks, prepare a sample of the healthier ones and recommend what to serve."
+      support: "A 500 ml bottle of soda contains about 50 g of sugar and costs 1,500 shillings. Health guidance is to keep added sugar below about 25 g a day for children. A litre of passion fruit juice uses 250 g of passion fruit at 4,000 shillings a kilogram and 60 g of sugar at 4,000 shillings a kilogram. Other options: hibiscus (sorrel) drink, fresh milk at 1,500 shillings a litre, and clean drinking water. Each learner is to get 500 ml."
+      tasks:
+        - Classify the drinks and analyse what each one gives the body, including water, sugar and other nutrients.
+        - Work out the cost of 100 litres of soda and of 100 litres of passion fruit juice, and the sugar in a learner's serving of each.
+        - Prepare a sample of passion fruit juice and one other healthy drink, hygienically and attractively served.
+        - Recommend the drinks for sports day, and how to serve them safely in the heat.
+      output: Prepared drinks and a short recommendation to the committee.
+      materials: The data, a kitchen, ingredients and a calculator.
+      minutes: 90
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s5-fdn-08-a, s5-fdn-08-b]
+      skills: [creativity, communication]
+      issues: [health]
+      objective: Analyses and prepares beverages that promote learners' wellbeing.
+      construct: 3
+      teacher_notes: "100 litres of soda cost 300,000 shillings; 100 litres of juice cost about 124,000. A serving of soda has about 50 g of sugar, of the juice about 30 g, so learners may suggest diluting the juice or offering water. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the drinks must be healthy, affordable and safe for 200 active learners."
+          three: "Identifies the need with a minor gap."
+          two: "Compares drinks without the sports day's needs."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Classifies the drinks correctly and identifies what each gives the body."
+          three: "Classifies most correctly."
+          two: "Classifies some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links sugar, hydration and cost to the learners' needs on the day."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The costs and sugar are correct and the drinks are well prepared and served."
+          three: "Mostly correct and well presented."
+          two: "Partly correct or poorly presented."
+          one: "Missing or unsafe."
+        - name: Making an informed judgement
+          four: "Recommends healthy, affordable drinks and safe serving, justified by the analysis."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Analyses beverages in the diet
+          outcome: s5-fdn-08-a
+          evidence: The classification and cost comparison
+          further_practice: The drinks are not analysed.
+          developing: The drinks are compared on cost only.
+          demonstrating: The drinks are compared on nutrition, sugar and cost.
+        - name: Prepares beverages
+          outcome: s5-fdn-08-b
+          evidence: The prepared drinks
+          further_practice: No drink is prepared.
+          developing: The drinks are prepared with faults.
+          demonstrating: The drinks are hygienically prepared and well served.

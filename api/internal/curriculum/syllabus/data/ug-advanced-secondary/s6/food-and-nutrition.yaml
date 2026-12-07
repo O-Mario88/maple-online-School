@@ -1,12 +1,13 @@
-# S6 Food and Nutrition: the NCDC Advanced Secondary Curriculum Food and Nutrition Syllabus (2025), Senior Six
-# (planner pp. 12–14, detailed syllabus pp. 39–51), imported as the official syllabus of Curriculum 2025
-# (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, run on from S5, its terms, periods and
-# subtopics; each outcome keeps its kinds and printed page and sits under the planner subtopic it is about. The planner
-# gives Food Safety, Processing and Preservation 48 periods, the sum of its subtopics and what brings Term 2 to 108,
-# though the detailed syllabus heads it 40; Maple keeps the planner's (NR9). Nutrition in Rehabilitation's second outcome
-# is lettered "b." Maple keeps it as b. The year is 288 periods, 108 in Terms 1 and 2 and 72 in Term 3 before the
-# examinations. The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
-# syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+# S6 Food and Nutrition: the NCDC Advanced Secondary Curriculum Food and Nutrition Syllabus (2025), Senior Six (planner
+# pp. 12–14, detailed syllabus pp. 39–51), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md
+# section 11, N5a). Topics keep the planner's numbers, run on from S5, its terms, periods and subtopics; each outcome
+# keeps its kinds and printed page and sits under the planner subtopic it is about. The planner gives Food Safety,
+# Processing and Preservation 48 periods, the sum of its subtopics and what brings Term 2 to 108, though the detailed
+# syllabus heads it 40; Maple keeps the planner's (NR9). Nutrition in Rehabilitation's second outcome is lettered "b."
+# Maple keeps it as b. The year is 288 periods, 108 in Terms 1 and 2 and 72 in Term 3 before the examinations. The
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no
+# Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment for one of its constructs,
+# after the Food and Nutrition assessment guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -39,6 +40,64 @@ topics:
     skills: [critical-thinking, cooperation, mathematics]
     values: [hard-work, integrity]
     issues: [socio-economic, environment]
+    integration:
+      title: Feeding 400 learners within an Iganga school's budget
+      situation: "A boarding school in Iganga feeds 400 learners and its food spending is running over budget. The cooks start at 4 a.m. and are often late with lunch, and the kitchen burns a lot of firewood. The bursar asks your class to find savings in money, time and energy without making the meals worse."
+      support: "Budget: 1,800 shillings a learner a day. Current daily amounts and prices per learner: maize flour 0.30 kg at 2,500 a kg (posho and porridge), dry beans 0.15 kg at 4,000 a kg, vegetables 200 shillings, sugar 0.05 kg at 4,000 a kg, firewood 150 shillings. A wholesaler offers 10% off maize flour and beans bought for the whole term. Soaking beans overnight cuts their cooking from three hours to about one and a half."
+      tasks:
+        - Work out the current cost per learner per day and the shortfall against the budget.
+        - Work out the cost per learner with the wholesaler's discount, and for the whole term of 90 days for 400 learners.
+        - Plan the cooks' work schedule and the kitchen's use of energy so that meals are on time with less firewood.
+        - Recommend how the school should manage its food money, time and energy, without cutting nutrition.
+      output: A costed plan and work schedule for the bursar.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-fdn-09-a, s6-fdn-09-b]
+      skills: [critical-thinking, mathematics]
+      issues: [socio-economic, environment]
+      objective: Manages money, time and energy in large-scale food production.
+      construct: 1
+      teacher_notes: "Current cost is 750 + 600 + 200 + 200 + 150 = 1,900 shillings, 100 over budget. The discount saves 135, bringing it to 1,765 shillings, or 63,540,000 shillings for the term against a budget of 64,800,000. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that savings in money, time and energy must not reduce the learners' nutrition."
+          three: "Identifies the need with a minor gap."
+          two: "Cuts costs without regard to nutrition."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives sound ways to save money, time and energy in a large kitchen."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or unsuitable ideas."
+        - name: Connecting ideas
+          four: "Links buying, preparation and cooking methods to cost, time and fuel together."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The costs are correct and the schedule is clear and workable."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a practical plan that meets the budget and keeps meals nutritious, justified by the figures."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Manages financial resources
+          outcome: s6-fdn-09-a
+          evidence: The costings and savings
+          further_practice: Costs are not worked out.
+          developing: Costs are worked out without savings.
+          demonstrating: Costs and savings are correct and keep within budget.
+        - name: Manages time and energy
+          outcome: s6-fdn-09-b
+          evidence: The work schedule and energy plan
+          further_practice: No schedule is given.
+          developing: The schedule ignores energy or time.
+          demonstrating: The schedule saves both time and energy.
 
   - code: s6-fdn-10
     name: Bread, Cakes, Pastries and Confectioneries
@@ -72,6 +131,70 @@ topics:
     skills: [critical-thinking, creativity, cooperation]
     values: [hard-work, creativity]
     issues: [socio-economic, life-skills]
+    integration:
+      title: Fixing a Lira youth bakery's bread and cakes
+      situation: "A youth bakery in Lira makes bread, buns and cakes for nearby shops. Customers complain that the bread is heavy and the cakes sink in the middle, and sales are falling. The group asks your class to find out what is going wrong, improve their products and suggest new ones."
+      support: "Their bread recipe: 1 kg wheat flour, 10 g dried yeast, 20 g salt, 50 g sugar and 600 ml of water at about 60 °C, proved for 20 minutes. Yeast works best at about 35 to 40 °C and is killed above about 55 °C. Their cakes: the oven door is opened after 10 minutes to check them, and they add twice the baking powder in the recipe. One kilogram of flour makes four 400 g loaves selling at 3,500 shillings each; ingredients for the batch cost 7,000 shillings."
+      tasks:
+        - Explain the role of each ingredient in bread and cakes and why the bakery's bread is heavy and its cakes sink.
+        - Explain the main methods of making doughs, cake mixtures, pastries and batters, and which products each suits.
+        - Make an improved loaf or batch of buns and one pastry, cake or batter product, showing the skills each needs.
+        - Work out the gross profit on a batch of bread and recommend a product range for the bakery.
+      output: Baked products and a short report for the bakery.
+      materials: The data, a kitchen with an oven, ingredients and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s6-fdn-10-a, s6-fdn-10-b, s6-fdn-10-c]
+      skills: [critical-thinking, creativity]
+      issues: [socio-economic, life-skills]
+      objective: Uses the science of baking ingredients and methods to make quality products for sale.
+      construct: 3
+      teacher_notes: "Water at 60 °C kills much of the yeast and 20 minutes is too short to prove, so the bread is heavy; opening the oven early and too much baking powder make cakes rise and then collapse. A batch of bread earns 14,000 shillings, a gross profit of 7,000 before fuel and labour. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the bakery needs the faults explained and fixed, and a range that sells."
+          three: "Identifies the need with a minor gap."
+          two: "Bakes without addressing the faults."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the role of each ingredient and the methods of mixing correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each fault to the ingredient or step that caused it and to its correction."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The products are well made and the profit and report are correct and clear."
+          three: "Mostly well made and clear."
+          two: "Partly correct or poorly made."
+          one: "Missing or failed."
+        - name: Making an informed judgement
+          four: "Recommends a product range that suits the bakery's skills, costs and customers."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Manipulates baking ingredients
+          outcome: s6-fdn-10-a
+          evidence: The explanation of the faults
+          further_practice: The faults are not explained.
+          developing: One fault is explained.
+          demonstrating: Both faults are explained from the ingredients and steps.
+        - name: Uses doughs, mixtures, pastries and batters
+          outcome: s6-fdn-10-b
+          evidence: The methods and their products
+          further_practice: The methods are not given.
+          developing: Some methods are given.
+          demonstrating: The methods are explained and matched to products.
+        - name: Demonstrates advanced baking skills
+          outcome: s6-fdn-10-c
+          evidence: The baked products
+          further_practice: No product is made.
+          developing: The products are made with faults.
+          demonstrating: The products are well made and finished.
 
   - code: s6-fdn-11
     name: Planning and Preparation of Meals (Part II)
@@ -101,6 +224,64 @@ topics:
     skills: [critical-thinking, creativity, cooperation, mathematics]
     values: [hard-work, respect]
     issues: [health, life-skills]
+    integration:
+      title: Protein dishes for a wedding buffet in Fort Portal
+      situation: "A hotel training kitchen in Fort Portal is catering a wedding lunch for 150 guests. The couple want beef, chicken and fish, a dish for vegetarian guests and a balanced, attractive spread. The head chef asks your class to plan the protein dishes and their accompaniments, cost them and prepare samples."
+      support: "Expected choices: 30% beef, 30% chicken, 30% fish and 10% vegetarian. Portions per guest: 150 g of boneless beef, 250 g of chicken on the bone, 300 g of whole tilapia, 100 g of dry beans. Prices: beef 16,000, chicken 18,000, tilapia 12,000 and dry beans 5,000 shillings a kilogram. The protein budget is 600,000 shillings. Hot food must be held above 63 °C."
+      tasks:
+        - Plan the four protein dishes, choosing a cooking method for each that suits the food and the occasion.
+        - Plan accompaniments that make each plate a balanced meal, including starches, vegetables and fruit.
+        - Work out the quantity and cost of each protein and compare the total with the budget.
+        - Prepare, cook and serve a sample of one protein dish with its accompaniments, and set out how the buffet will be kept safe.
+      output: A costed menu plan and a sample plate.
+      materials: The data, a kitchen, ingredients and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s6-fdn-11-a, s6-fdn-11-b]
+      skills: [critical-thinking, creativity, mathematics]
+      issues: [health, life-skills]
+      objective: Plans, cooks and serves protein dishes and accompaniments for an occasion.
+      construct: 3
+      teacher_notes: "Beef 6.75 kg costs 108,000; chicken 11.25 kg costs 202,500; tilapia 13.5 kg costs 162,000; beans 1.5 kg cost 7,500; the total of 480,000 shillings is within budget. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the buffet must be balanced, safe, attractive and within budget for every guest."
+          three: "Identifies most of the requirements."
+          two: "Plans dishes without the budget or balance."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Chooses suitable cooking methods and accompaniments for each protein."
+          three: "Chooses mostly suitable ones."
+          two: "Chooses some unsuitable ones."
+          one: "Gives little or unsuitable planning."
+        - name: Connecting ideas
+          four: "Links each dish and accompaniment to balance, cost and food safety."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The costing is correct and the sample plate is well cooked and attractively served."
+          three: "Mostly correct and well presented."
+          two: "Partly correct or poorly presented."
+          one: "Missing or unsafe."
+        - name: Making an informed judgement
+          four: "Justifies the menu and safety plan by balance, cost and the occasion."
+          three: "Justifies with partial reasons."
+          two: "Gives the plan without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Plans and cooks protein dishes
+          outcome: s6-fdn-11-a
+          evidence: The plan, costing and sample dish
+          further_practice: No dish is planned or cooked.
+          developing: The dish is planned or cooked with faults.
+          demonstrating: The dishes are well planned, costed and cooked.
+        - name: Prepares accompaniments for balanced meals
+          outcome: s6-fdn-11-b
+          evidence: The accompaniments
+          further_practice: No accompaniments are given.
+          developing: The accompaniments do not balance the plate.
+          demonstrating: The accompaniments make each plate balanced.
 
   - code: s6-fdn-12
     name: Réchauffé Dishes and Convenience Foods
@@ -126,6 +307,64 @@ topics:
     skills: [critical-thinking, creativity, cooperation]
     values: [social-responsibility, hard-work]
     issues: [environment, socio-economic]
+    integration:
+      title: Leftovers at a Kampala university hall
+      situation: "A university hall in Kampala throws away cooked rice, beans and matooke every day, and the students complain about the same meals. The catering manager is also thinking of buying more convenience foods to save time. The manager asks your class to plan how to use the leftovers safely and whether to buy convenience foods."
+      support: "Daily leftovers: 20 kg of rice, 15 kg of beans and 10 kg of matooke, each worth about 1,500 shillings a kilogram to cook. A term has 90 days. Leftovers must be cooled within two hours, kept below 5 °C, reheated only once and heated right through to 75 °C. Convenience options: tinned beans at 6,000 shillings a kilogram against 2,500 for home-cooked beans; pre-cut vegetables at twice the price of whole ones; instant noodles high in salt."
+      tasks:
+        - Explain why leftover food matters and the rules for storing and reheating it safely.
+        - Work out the value of the food thrown away in a day and in a term.
+        - Design three réchauffé dishes from the leftovers that students would enjoy, with how to make them.
+        - Evaluate the convenience foods on cost, time, nutrition and safety, and advise the manager.
+      output: A plan with réchauffé recipes and advice on convenience foods.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-fdn-12-a, s6-fdn-12-b]
+      skills: [critical-thinking, creativity]
+      issues: [environment, socio-economic]
+      objective: Uses leftovers and convenience foods wisely in large-scale catering.
+      construct: 3
+      teacher_notes: "The hall throws away 45 kg a day, worth 67,500 shillings, or about 6,075,000 shillings a term. Dishes might include fried rice, bean patties and katogo. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the hall needs safe use of leftovers and a sound view on convenience foods."
+          three: "Identifies the need with a minor gap."
+          two: "Gives recipes without safety or the decision."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives correct safety rules and appealing, practical réchauffé dishes."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or unsafe ideas."
+        - name: Connecting ideas
+          four: "Links waste, safety, cost and students' tastes into one plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The waste figures are correct and the recipes are clear and complete."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Advises the manager clearly on leftovers and convenience foods, justified by cost, safety and nutrition."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Analyses the use of leftovers
+          outcome: s6-fdn-12-a
+          evidence: The safety rules, waste figures and recipes
+          further_practice: Leftovers are not addressed.
+          developing: Recipes are given without safety rules.
+          demonstrating: Safe, appealing réchauffé dishes are planned.
+        - name: Explores convenience foods
+          outcome: s6-fdn-12-b
+          evidence: The evaluation of convenience foods
+          further_practice: Convenience foods are not evaluated.
+          developing: They are judged on cost alone.
+          demonstrating: They are weighed on cost, time, nutrition and safety.
 
   - code: s6-fdn-13
     name: Food Safety, Processing and Preservation
@@ -158,6 +397,64 @@ topics:
     skills: [critical-thinking, creativity, cooperation, communication]
     values: [honesty, integrity, social-responsibility]
     issues: [health, socio-economic]
+    integration:
+      title: Saving the mango harvest in Arua
+      situation: "In Arua, mangoes ripen all at once, prices crash and much of the fruit rots. A farmers' group has one tonne of mangoes this season and wants to preserve them to sell later. The group asks your class to explain why the fruit spoils and to plan safe processing."
+      support: "Fresh mangoes sell at 300 shillings a kilogram in the glut. Ten kilograms of fresh mango gives about one kilogram of solar-dried slices, which sell at 30,000 shillings a kilogram in 100 g packs; each pack costs 200 shillings and labour for the season costs 400,000 shillings. Mango jam uses equal masses of pulp and sugar; half the fruit's mass is usable pulp. Spoilage organisms need water, warmth, air and a pH above about 4.5 to grow well."
+      tasks:
+        - Explain the causes of spoilage in fresh mangoes and the principles by which drying, sugar, acid, heat and cold preserve food.
+        - Plan the steps for making solar-dried mango and mango jam, marking the points where hygiene and safety must be checked.
+        - Work out the group's income from selling the tonne fresh and from drying it all, after costs.
+        - Advise the group on which products to make and how to package and store them.
+      output: A processing plan with the income comparison.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-fdn-13-a, s6-fdn-13-b]
+      skills: [critical-thinking, creativity, communication]
+      issues: [health, socio-economic]
+      objective: Processes and preserves fruit safely to extend its shelf life and add value.
+      construct: 2
+      teacher_notes: "Sold fresh, the tonne earns 300,000 shillings. Dried, it gives 100 kg, 1,000 packs earning 3,000,000; less 200,000 for packs and 400,000 for labour it nets 2,400,000. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the group needs safe preserved products that earn more than the glut price."
+          three: "Identifies the need with a minor gap."
+          two: "Explains spoilage without a plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains spoilage and each preservation principle correctly and gives sound processing steps."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each processing step to the principle that preserves the fruit and to its safety check."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The incomes are correct and the plan is clear and complete."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends products, packaging and storage, justified by safety, shelf life and income."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Explores principles of preservation
+          outcome: s6-fdn-13-a
+          evidence: The explanation of spoilage and preservation
+          further_practice: The principles are not explained.
+          developing: Some principles are explained.
+          demonstrating: Spoilage and each principle are explained.
+        - name: Processes and preserves fruit
+          outcome: s6-fdn-13-b
+          evidence: The processing plan
+          further_practice: No plan is given.
+          developing: The plan misses safety checks.
+          demonstrating: The plan is complete with its safety checks.
 
   - code: s6-fdn-14
     name: Nutrition in the Different Stages of Life
@@ -183,6 +480,64 @@ topics:
     skills: [critical-thinking, communication, creativity]
     values: [respect, social-responsibility]
     issues: [health, mixed-abilities]
+    integration:
+      title: Feeding a Bushenyi household from infancy to old age
+      situation: "A household in Bushenyi includes a six-month-old baby girl starting solid food, a 14-year-old girl who often feels dizzy, her aunt who is four months pregnant, and a grandfather of 72 with weak bones and constipation. A village health team member asks your class to plan what each should eat."
+      support: "The baby weighs 6.0 kg; the median for girls at six months is about 7.3 kg. At six to eight months a breastfed baby needs about 200 kcal a day from other foods. A 250 ml cup of plain millet porridge gives about 100 kcal; a tablespoon (16 g) of groundnut paste gives about 95 kcal. A pregnant woman needs about 300 kcal a day more in the second and third trimesters, with extra iron and folate. Older people need calcium, vitamin D from sunlight, fibre and plenty of fluids."
+      tasks:
+        - Analyse the nutritional needs of each member at their stage of life.
+        - Work out how much energy a cup of millet porridge enriched with two tablespoons of groundnut paste gives the baby, against her need.
+        - Design a day's diet for the baby and for one other member, using foods available in Bushenyi.
+        - Advise the household on feeding practices that support each member's health and growth.
+      output: Diet plans and advice for the village health team.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-fdn-14-a, s6-fdn-14-b]
+      skills: [critical-thinking, communication, creativity]
+      issues: [health, mixed-abilities]
+      objective: Plans diets that meet nutritional needs at each stage of life.
+      construct: 3
+      teacher_notes: "The enriched cup gives about 290 kcal, more than the baby's 200 kcal need from other foods. Learners should keep breastfeeding, feed the baby often and add mashed fruit, vegetables and animal foods. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that each member's stage of life brings different needs that the household's food must meet."
+          three: "Identifies most of the needs."
+          two: "Plans for one member only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the needs of infants, adolescents, pregnant women and older people correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each member's signs and stage to the nutrients and foods they need."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The energy working is correct and the diet plans are clear and practical."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives practical, local feeding advice for each member, justified by their needs."
+          three: "Gives advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Analyses needs at each stage of life
+          outcome: s6-fdn-14-a
+          evidence: The analysis and diet plans
+          further_practice: Needs are not analysed.
+          developing: Some members' needs are analysed.
+          demonstrating: Each member's needs are analysed and planned for.
+        - name: Applies nutrition across the life cycle
+          outcome: s6-fdn-14-b
+          evidence: The feeding advice
+          further_practice: No advice is given.
+          developing: Advice is general.
+          demonstrating: Advice is specific to each member's health and growth.
 
   - code: s6-fdn-15
     name: Food Systems and Environment
@@ -211,6 +566,64 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [social-responsibility, honesty]
     issues: [environment, citizenship, socio-economic]
+    integration:
+      title: Food security for a Moroto household
+      situation: "In Moroto district, a household of seven depends mainly on sorghum from its own field. Dry spells have cut harvests, and by the middle of the year the family buys food at high prices or skips meals. The district nutrition officer asks your class to analyse the local food system and propose ways to make the household food secure."
+      support: "Each member needs about 2,100 kcal a day. Sorghum gives about 3,400 kcal a kilogram. This year the household harvested 600 kg. Market sorghum prices double between harvest and the hungry season. Local options include drought-tolerant crops such as cassava and cowpeas, kitchen gardens watered from roof water, keeping goats and poultry, improved granaries and selling through a farmers' group."
+      tasks:
+        - Describe the household's food system from production to consumption and identify where it fails.
+        - Work out how many months the harvest will feed the household.
+        - Design strategies that would make the household and its community food secure, using the food environment around them.
+        - Advise the district on the two strategies that would help most, with reasons.
+      output: A food security analysis with strategies for the district.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-fdn-15-a, s6-fdn-15-b]
+      skills: [critical-thinking, communication]
+      issues: [environment, citizenship, socio-economic]
+      objective: Analyses a food system and designs strategies for food security.
+      construct: 3
+      teacher_notes: "The household needs about 5,365,500 kcal a year; the harvest gives 2,040,000, enough for about 4.6 months. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the household needs food all year, not just more sorghum at harvest."
+          three: "Identifies the need with a minor gap."
+          two: "Describes the problem without strategies."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Describes the food system accurately and gives sound, varied strategies."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or unsuitable ideas."
+        - name: Connecting ideas
+          four: "Links each weak point in the system to a strategy that fixes it."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The months of food are worked out correctly and the analysis is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Chooses the two most useful strategies and justifies them by the analysis and local conditions."
+          three: "Chooses with partial reasons."
+          two: "Chooses without reasons."
+          one: "Makes no choice."
+      criteria:
+        - name: Analyses food systems
+          outcome: s6-fdn-15-a
+          evidence: The food system analysis and months of food
+          further_practice: The system is not analysed.
+          developing: The system is described without its weak points.
+          demonstrating: The system and its weak points are analysed.
+        - name: Designs strategies for food security
+          outcome: s6-fdn-15-b
+          evidence: The strategies and advice
+          further_practice: No strategies are given.
+          developing: Strategies are general.
+          demonstrating: Strategies fit the food environment and weak points.
 
   - code: s6-fdn-16
     name: Nutrition in Rehabilitation
@@ -240,3 +653,61 @@ topics:
     skills: [critical-thinking, communication, cooperation, creativity]
     values: [respect, social-responsibility]
     issues: [health, citizenship, mixed-abilities]
+    integration:
+      title: Recovering from a road accident with high blood pressure
+      situation: "A 45-year-old boda boda rider in Kampala is recovering from a broken leg after a road accident. At the hospital he was also found to have high blood pressure. He eats chapati, fried foods and salty snacks most days. The ward nutritionist asks your class to plan his diet and lifestyle for recovery."
+      support: "He weighs 92 kg and is 1.75 m tall. His blood pressure is 160/100 mmHg; below 120/80 is normal. He takes about 10 g of salt a day; health guidance is below 5 g. For healing he needs about 1.2 g of protein per kilogram of body weight a day, with calcium, vitamin D and vitamin C for bone and tissue repair. He will use crutches for about three months."
+      tasks:
+        - Analyse his health conditions, including his BMI, blood pressure and the needs of a healing bone.
+        - Work out his daily protein need and how far he must cut his salt.
+        - Design a day's diet for his recovery using local foods, low in salt and fat and rich in what he needs to heal.
+        - Advise him on lifestyle practices that support his recovery and manage his blood pressure.
+      output: A recovery diet and lifestyle plan.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-fdn-16-a, s6-fdn-16-b]
+      skills: [critical-thinking, communication, creativity]
+      issues: [health, mixed-abilities]
+      objective: Designs diet and lifestyle plans that support recovery and manage health conditions.
+      construct: 3
+      teacher_notes: "His BMI is about 30.0. He needs about 110 g of protein a day and should at least halve his salt. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that his diet must heal the bone and lower blood pressure at the same time."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses one condition only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the nutrients for healing and the diet and lifestyle for blood pressure correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each condition to the nutrients, foods and habits that manage it."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The BMI, protein and salt figures are correct and the plan is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives a practical, affordable recovery plan, justified by his conditions."
+          three: "Gives a plan with partial reasons."
+          two: "Gives a plan without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Analyses health conditions
+          outcome: s6-fdn-16-a
+          evidence: The analysis and figures
+          further_practice: The conditions are not analysed.
+          developing: One condition is analysed.
+          demonstrating: Both conditions and their figures are analysed.
+        - name: Applies diet and lifestyle practices
+          outcome: s6-fdn-16-b
+          evidence: The diet and lifestyle plan
+          further_practice: No plan is given.
+          developing: The plan addresses one condition.
+          demonstrating: The plan supports recovery and lowers blood pressure.
