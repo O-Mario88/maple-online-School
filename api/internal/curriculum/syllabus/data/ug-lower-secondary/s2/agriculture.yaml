@@ -1,0 +1,807 @@
+# S2 Agriculture: the NCDC Lower Secondary Curriculum Agriculture Syllabus (2019), Senior Two (pp. 21–31),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3), two periods a
+# week. Each topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with
+# their kinds and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own, and each Activity of Integration and project is Maple's. The syllabus numbers its topics 2.1 to 2.4;
+# Maple numbers them 01 to 05. As NR10 records, the school chooses Root and Stem Tuber Growing (2.2A) or Legume and Oil
+# Seed Growing (2.2B) in Term 1, so a class teaches 72 periods; it rears one animal in Domestic Animal Rearing and
+# grows one kind of perennial crop in Perennial Crop Production, held as optional subtopics whose outcomes keep their
+# own printed pages. As NR8 records, 2.2B's heading is printed below its competency and outcomes, Beverage Production
+# skips the letters c and l and Fruit Crop Production the letter o, which Maple keeps; kinds printed "a" are read as v.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Agriculture
+source: ncdc-lsc-agriculture-2019
+
+choices:
+  - {code: s2-agr-term-1-crop, name: "Term 1 crop", pick: 1}
+
+topics:
+  - code: s2-agr-01
+    name: "Cereal Growing"
+    term: 1
+    periods: 12
+    strand: "Crop Production"
+    pages: "21"
+    competency: "The learner understands the basic parts of a plant and their functions; appreciates the growth requirements of crop plants, and grows cereals successfully."
+    outcomes:
+      - {code: s2-agr-01-a, kinds: [k, u, v], text: "Explain the ways in which crops are important to humans."}
+      - {code: s2-agr-01-b, kinds: [u], text: "Understand the structures and functions of the basic parts of a plant."}
+      - {code: s2-agr-01-c, kinds: [k, u, v], text: "Understand the structures and functions of the parts of the reproductive system of a plant."}
+      - {code: s2-agr-01-d, kinds: [k, u, s, v], text: "Understand the factors that influence plant growth and crop production."}
+      - {code: s2-agr-01-e, kinds: [u, s, v], text: "Show skills in classifying crops as annual, biennial and perennial."}
+      - {code: s2-agr-01-f, kinds: [k, u, v], text: "Understand the value of cereals both in nutritional terms and as a commodity."}
+      - {code: s2-agr-01-g, kinds: [k, u, v], text: "Understand how to select appropriate planting material for the cereal chosen for growing."}
+      - {code: s2-agr-01-h, kinds: [s], text: "Show skills in growing cereals."}
+      - {code: s2-agr-01-i, kinds: [k, u, s, v], text: "Show skill in maintaining soil fertility in cereals."}
+      - {code: s2-agr-01-j, kinds: [s, v], text: "Show skills in handling cereals during and after harvest."}
+      - {code: s2-agr-01-k, kinds: [k, u, v], text: "Understand the various methods for storing cereals."}
+    activities:
+      - "Discuss how crops feed people, earn money and provide raw materials."
+      - "Examine, draw and label the parts of a plant and of a flower and state their functions."
+      - "Discuss the factors that affect plant growth and classify local crops by their life cycle."
+      - "Select planting material, then plant and manage a cereal such as maize, millet or sorghum, keeping the soil fertile."
+      - "Harvest, dry, thresh and store the cereal, comparing methods of storage."
+    assessment:
+      - "Observe learners growing, harvesting and storing the cereal."
+      - "Check drawings, classification tables and storage plans."
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic, environment]
+    integration:
+      title: "Maize for the school store"
+      situation: "The school buys maize for posho every term. The headteacher asks your class to grow maize on an unused plot to reduce the cost."
+      support: "A plot, maize seed of different qualities, manure, and notes on plant structure and growth."
+      tasks:
+        - "Explain why crops such as maize matter to the school and to Uganda."
+        - "Draw and label a maize plant and its flowers, giving the function of each part."
+        - "Explain what the maize needs to grow well, and say whether it is an annual, biennial or perennial."
+        - "Explain the value of maize as food and as a commodity."
+        - "Select the best seed and plant the plot."
+        - "Keep the soil fertile as the maize grows."
+        - "Harvest and dry the maize correctly."
+        - "Recommend how the school should store it."
+      output: "A planted plot, a labelled drawing and a written plan for the maize from seed to store."
+      materials: "Seed, manure, hoes and drawing materials."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-agr-01-a, s2-agr-01-b, s2-agr-01-c, s2-agr-01-d, s2-agr-01-e, s2-agr-01-f, s2-agr-01-g, s2-agr-01-h, s2-agr-01-i, s2-agr-01-j, s2-agr-01-k]
+      skills: [critical-thinking, cooperation, mathematics-ict]
+      issues: [socio-economic, environment]
+      objective: "Plans and grows a cereal from seed to store."
+      teacher_notes: "The plot can be judged in stages through the term."
+      criteria:
+        - name: "Explains why crops matter to people"
+          outcome: s2-agr-01-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains the parts of a plant and their functions"
+          outcome: s2-agr-01-b
+          evidence: "The labelled drawing"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains the parts of a flower and their functions"
+          outcome: s2-agr-01-c
+          evidence: "The labelled drawing"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains what affects plant growth"
+          outcome: s2-agr-01-d
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Classifies crops as annual, biennial or perennial"
+          outcome: s2-agr-01-e
+          evidence: "The classification table"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains the value of cereals"
+          outcome: s2-agr-01-f
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Selects good planting material"
+          outcome: s2-agr-01-g
+          evidence: "The seed selection record"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Grows a cereal"
+          outcome: s2-agr-01-h
+          evidence: "Observation of the plot"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Maintains soil fertility"
+          outcome: s2-agr-01-i
+          evidence: "Observation of the plot"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Handles the cereal during and after harvest"
+          outcome: s2-agr-01-j
+          evidence: "Observation of the harvest"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains methods of storing cereals"
+          outcome: s2-agr-01-k
+          evidence: "The storage plan"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+
+  - code: s2-agr-02
+    name: "Root and Stem Tuber Growing"
+    term: 1
+    periods: 12
+    strand: "Crop Production"
+    pages: "22"
+    competency: "The learner grows and processes root and stem tubers for the market"
+    choice: s2-agr-term-1-crop
+    outcomes:
+      - {code: s2-agr-02-a, kinds: [u, v], text: "Understand the meanings and the value of roots and stem tubers, both in terms of nutrition and as a commodity."}
+      - {code: s2-agr-02-b, kinds: [k, u, v], text: "Understand how to select appropriate planting material for the crop chosen for growing."}
+      - {code: s2-agr-02-c, kinds: [s, v], text: "Show skills in growing roots/stem tubers."}
+      - {code: s2-agr-02-d, kinds: [s, v], text: "Show skill in handling roots/stem tubers during and after harvest."}
+      - {code: s2-agr-02-e, kinds: [k, s, v], text: "Show skill in processing and solar drying of roots/stem tubers."}
+    activities:
+      - "Research what root and stem tubers are, with examples, and their value as food and for sale."
+      - "Choose a root or stem tuber to grow and give the reasons."
+      - "Select planting material, then plant, manage and harvest the crop, keeping records at each stage."
+      - "Design and build a simple solar dryer, then sort, clean, chip and dry the harvest."
+    assessment:
+      - "Observe learners growing, harvesting and processing the crop and using the dryer."
+      - "Check reports, records and the quality of the dried product."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [hard-work, creativity]
+    issues: [socio-economic, health]
+    integration:
+      title: "Cassava chips that keep"
+      situation: "Farmers in a village lose much of their cassava because fresh roots rot within days of harvest. A trader will buy clean dried chips."
+      support: "Cassava or sweet potato planting material, a plot and materials for a simple solar dryer."
+      tasks:
+        - "Explain the value of cassava as food and for sale."
+        - "Select good planting material and give your reasons."
+        - "Plant and manage the crop."
+        - "Harvest and handle the roots without damage."
+        - "Process the roots into chips and dry them in a solar dryer you build."
+      output: "A record of growing the crop and a sample of dried chips with a short report."
+      materials: "Planting material, knives, a solar dryer and trays."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-agr-02-a, s2-agr-02-b, s2-agr-02-c, s2-agr-02-d, s2-agr-02-e]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [socio-economic, health]
+      objective: "Grows a tuber crop and processes it so that it keeps."
+      teacher_notes: "Where the crop cannot be grown in time, learners process roots bought locally."
+      criteria:
+        - name: "Explains the value of root and stem tubers"
+          outcome: s2-agr-02-a
+          evidence: "The written report"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Selects good planting material"
+          outcome: s2-agr-02-b
+          evidence: "The selection record"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Grows a root or stem tuber"
+          outcome: s2-agr-02-c
+          evidence: "Observation of the plot"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Handles tubers during and after harvest"
+          outcome: s2-agr-02-d
+          evidence: "Observation of the harvest"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Processes and solar-dries tubers"
+          outcome: s2-agr-02-e
+          evidence: "The dried product"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s2-agr-03
+    name: "Legume and Oil Seed Growing"
+    term: 1
+    periods: 12
+    strand: "Crop Production"
+    pages: "23"
+    competency: "The learner grows and stores legumes and oil seeds for the market"
+    choice: s2-agr-term-1-crop
+    outcomes:
+      - {code: s2-agr-03-a, kinds: [k, u], text: "Know the structure of a seed and understand the functions of each part."}
+      - {code: s2-agr-03-b, kinds: [u, s], text: "Show skills in breaking seed dormancy in crops and optimising germination."}
+      - {code: s2-agr-03-c, kinds: [k, u, v], text: "Understand the value of legumes and oil seeds in both nutritional and financial terms."}
+      - {code: s2-agr-03-d, kinds: [k, u, s, v], text: "Understand how to select appropriate seeds for growing a chosen crop."}
+      - {code: s2-agr-03-e, kinds: [s, v], text: "Show skills in growing legumes and oil seeds."}
+      - {code: s2-agr-03-f, kinds: [s, v], text: "Show skill in handling legumes and oil seeds during and after harvest."}
+      - {code: s2-agr-03-g, kinds: [k, u, s, v], text: "Know, understand, and apply the skills involved in the various methods of storing legumes and oil seeds."}
+    activities:
+      - "Examine and draw the internal structure of a seed and research the functions of its parts and the types of dormancy."
+      - "Make a chart of legumes and oil seeds and their food and money value."
+      - "Test seed viability and work out the germination percentage."
+      - "Plant, manage and harvest a legume or oil seed crop, recording lessons learnt."
+      - "Research and practise hygienic drying and storage of the harvest."
+    assessment:
+      - "Observe learners testing seed, growing the crop and storing the harvest."
+      - "Check drawings, charts, viability reports and the yield."
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: "Better beans and groundnuts"
+      situation: "A farmers' group planted beans and groundnuts last season, but many seeds did not come up and much of the harvest was spoilt in store."
+      support: "Seed samples, trays, water and notes on seeds, germination and storage."
+      tasks:
+        - "Draw and explain the structure of a bean seed."
+        - "Show how to break dormancy and improve germination."
+        - "Explain the value of legumes and oil seeds as food and for sale."
+        - "Test the seed samples and work out their germination percentage."
+        - "Grow a small plot of the crop."
+        - "Show how to handle the crop at harvest."
+        - "Recommend how the group should store its harvest."
+      output: "A germination test record, a planted plot and written advice for the group."
+      materials: "Seeds, trays, water and storage containers."
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-agr-03-a, s2-agr-03-b, s2-agr-03-c, s2-agr-03-d, s2-agr-03-e, s2-agr-03-f, s2-agr-03-g]
+      skills: [critical-thinking, cooperation, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: "Improves the growing and storage of legumes and oil seeds."
+      teacher_notes: "The germination test takes about a week; plan the task around it."
+      criteria:
+        - name: "Explains the structure of a seed"
+          outcome: s2-agr-03-a
+          evidence: "The labelled drawing"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Breaks seed dormancy and improves germination"
+          outcome: s2-agr-03-b
+          evidence: "The germination record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains the value of legumes and oil seeds"
+          outcome: s2-agr-03-c
+          evidence: "The chart"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Selects good seed"
+          outcome: s2-agr-03-d
+          evidence: "The viability test record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Grows a legume or oil seed"
+          outcome: s2-agr-03-e
+          evidence: "Observation of the plot"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Handles the crop during and after harvest"
+          outcome: s2-agr-03-f
+          evidence: "Observation of the harvest"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Stores legumes and oil seeds"
+          outcome: s2-agr-03-g
+          evidence: "The storage plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s2-agr-04
+    name: "Domestic Animal Rearing"
+    term: 2
+    periods: 24
+    strand: "Animal Production"
+    pages: "24–28"
+    competency: "The learner rears and markets a domestic animal profitably."
+    subtopics:
+      - {code: s2-agr-04-poultry, name: "Poultry Rearing", optional: true}
+      - {code: s2-agr-04-fish, name: "Fish and Aquaponics Farming", optional: true}
+      - {code: s2-agr-04-rabbit, name: "Rabbit Rearing", optional: true}
+      - {code: s2-agr-04-goat, name: "Goat Rearing", optional: true}
+    outcomes:
+      - {code: s2-agr-04-a, kinds: [k, u, v], text: "Identify different types of farm/farmed animals and their purpose."}
+      - {code: s2-agr-04-b, kinds: [k, v], text: "Understand the value of rearing domestic animals both in terms of their contribution to the human diet and as a commodity through which farmers make a living."}
+      - {code: s2-agr-04-c, kinds: [u, s, v], text: "Understand how to select an animal to rear."}
+      - {code: s2-agr-04-d, kinds: [k, u, v], text: "Understand the basics of caring for domestic animals, including the nutrient and feed requirements and provision of water."}
+      - {code: s2-agr-04-e, kinds: [u, s, v], text: "Show skills needed to keep farm animals in a healthy state."}
+      - {code: s2-agr-04-f, kinds: [u, s, v], text: "Understand the types of housing for different animals and the reasons for the designs, and show skills in constructing an animal house."}
+      - {code: s2-agr-04-g, kinds: [u, v], text: "Understand the digestive and reproductive system of ruminants and non-ruminant animals."}
+      - {code: s2-agr-04-h, kinds: [u, v], text: "Understand the significance of animal feeding programs."}
+      - {code: s2-agr-04-i, kinds: [k, s, v], text: "Know how to conserve and use feeding resources."}
+      - {code: s2-agr-04-j, kinds: [u, s, v], text: "Understand how to prepare fodder grass and crops for feeding animals."}
+      - {code: s2-agr-04-k, kinds: [k, u], text: "Understand the importance of planned animal breeding and selection."}
+      - {code: s2-agr-04-poultry-a, kinds: [u, s], text: "Understand and identify the important breeds of poultry reared in Uganda and their place in supplying the market.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-b, kinds: [u, s], text: "Understand how eggs are hatched and ways of raising chickens.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-c, kinds: [k, u, v], text: "Know how to care for the health of poultry and understand the role of veterinary services.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-d, kinds: [k, s, v], text: "Demonstrate knowledge of diseases and pests affecting poultry.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-e, kinds: [s, v], text: "Demonstrate the use of tools and equipment for controlling diseases and pests in poultry.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-f, kinds: [s, v], text: "Show skill in handling poultry and its products.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-g, kinds: [u, s, v], text: "Understand how to market animal products.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-h, kinds: [u, s, v], text: "Understand the importance of and demonstrate entrepreneurial skills in marketing poultry.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-poultry-i, kinds: [k, s, v], text: "Apply knowledge and skills related to the marketing of animals and their products.", subtopic: s2-agr-04-poultry, pages: "25"}
+      - {code: s2-agr-04-fish-a, kinds: [k, u], text: "Know and understand terminology relating to fish farming and aquaponics.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-fish-b, kinds: [k, u, v], text: "Understand why fish farming is important in Uganda and the value of fish, both in nutritional terms and as a commercial product.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-fish-c, kinds: [k, s, v], text: "Know how to select appropriate fish for rearing.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-fish-d, kinds: [u, s, v], text: "Understand how a fish pond is constructed and how to determine whether the soil in a given area is suitable for a pond.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-fish-e, kinds: [u, s, v], text: "Construct a fixed pond or a mobile pond/aquaponic system or an aquarium.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-fish-f, kinds: [u, s, v], text: "Understand how to, and show skills in, stocking and managing a fish pond and/ or an aquaponic system.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-fish-g, kinds: [k, u, v], text: "Recognise and understand how to deal with different diseases, parasites, and predators.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-fish-h, kinds: [k, u, s, v], text: "Understand methods of harvesting fish and apply learning in practice.", subtopic: s2-agr-04-fish, pages: "26"}
+      - {code: s2-agr-04-rabbit-a, kinds: [k, u, v], text: "Know the most important breeds of rabbits, their characteristics, their importance in commercial farming, and their value in nutritional and financial terms.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-rabbit-b, kinds: [u, s, v], text: "Show skills in constructing a rabbit house.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-rabbit-c, kinds: [u, s, v], text: "Understand the safety dos and don’ts of rabbit-keeping.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-rabbit-d, kinds: [s, v], text: "Show skills in feeding, managing, and rearing of rabbits.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-rabbit-e, kinds: [s, v], text: "Show skills in carrying out rabbit health checks.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-rabbit-f, kinds: [k, u, s, v], text: "Demonstrate skills of treating diseases and pests in rabbits.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-rabbit-g, kinds: [k, u, s, v], text: "Show skills in processing, marketing of rabbits, and rabbit products.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-rabbit-h, kinds: [k, u, v], text: "Show entrepreneurial skills in rabbit rearing.", subtopic: s2-agr-04-rabbit, pages: "27"}
+      - {code: s2-agr-04-goat-a, kinds: [k, u, v], text: "Identify the breeds of goats reared in Uganda, understand their qualities and the value of goat products in financial and nutritional terms.", subtopic: s2-agr-04-goat, pages: "28"}
+      - {code: s2-agr-04-goat-b, kinds: [u, v], text: "Understand how to choose a goat breed for rearing.", subtopic: s2-agr-04-goat, pages: "28"}
+      - {code: s2-agr-04-goat-c, kinds: [u, v], text: "Understand the different systems for mating and breeding goats.", subtopic: s2-agr-04-goat, pages: "28"}
+      - {code: s2-agr-04-goat-d, kinds: [u, s, v], text: "Show skills in caring for goats, male and female, and kids.", subtopic: s2-agr-04-goat, pages: "28"}
+      - {code: s2-agr-04-goat-e, kinds: [k, s, v], text: "Show skills in producing and conserving pastures for goats.", subtopic: s2-agr-04-goat, pages: "28"}
+      - {code: s2-agr-04-goat-f, kinds: [u, s, v], text: "Understand the importance of weaning kids and how to rear them.", subtopic: s2-agr-04-goat, pages: "28"}
+      - {code: s2-agr-04-goat-g, kinds: [k, u, s, v], text: "Show skills in processing and marketing of goats and their products.", subtopic: s2-agr-04-goat, pages: "28"}
+      - {code: s2-agr-04-goat-h, kinds: [u, s, v], text: "Show entrepreneurial skills in goat rearing.", subtopic: s2-agr-04-goat, pages: "28"}
+    activities:
+      - "Identify farm animals in the area and what each is kept for."
+      - "Discuss the value of domestic animals for food and income, and choose an animal to rear."
+      - "Draw and compare the digestive and reproductive systems of ruminants and non-ruminants."
+      - "Plan feeding, watering and health care, prepare fodder and conserve feed."
+      - "Design and build a house for the chosen animal, then rear, handle and market it: poultry, fish, rabbits or goats, as the school chooses."
+    assessment:
+      - "Observe learners caring for, feeding and handling the animal."
+      - "Check care plans, feeding programmes, drawings and the animal house."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [hard-work, social-responsibility]
+    issues: [health, socio-economic]
+    integration:
+      title: "Starting a small animal unit"
+      situation: "A youth group has a small grant to start rearing animals, but its members have never kept animals and do not know which to choose."
+      support: "Notes on local animals, feed prices, and materials for a model or real animal house."
+      tasks:
+        - "List the farm animals kept in the area and what each is for."
+        - "Explain the value of rearing animals for food and income."
+        - "Recommend one animal for the group, with reasons."
+        - "Plan its care, feeding and watering."
+        - "Show how to check the animal's health."
+        - "Design and build a house, or a model of one, for the animal."
+        - "Explain how the animal digests its food and reproduces."
+        - "Write a feeding programme that conserves feed and uses fodder."
+        - "Explain how planned breeding would improve the group's animals."
+      output: "A written plan for the youth group and an animal house or model."
+      materials: "Local building materials, feed samples and paper."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-agr-04-a, s2-agr-04-b, s2-agr-04-c, s2-agr-04-d, s2-agr-04-e, s2-agr-04-f, s2-agr-04-g, s2-agr-04-h, s2-agr-04-i, s2-agr-04-j, s2-agr-04-k]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [health, socio-economic]
+      objective: "Plans a small animal unit that can be run profitably."
+      teacher_notes: "This activity assesses the outcomes every school teaches; the outcomes of the animal the school rears are assessed in Project Work, and the rest show as gaps in Coverage."
+      criteria:
+        - name: "Identifies farm animals and their purposes"
+          outcome: s2-agr-04-a
+          evidence: "The chart"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains the value of rearing domestic animals"
+          outcome: s2-agr-04-b
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Selects an animal to rear"
+          outcome: s2-agr-04-c
+          evidence: "The selection record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains care, feeding and watering"
+          outcome: s2-agr-04-d
+          evidence: "The care plan"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Keeps animals healthy"
+          outcome: s2-agr-04-e
+          evidence: "Observation of the health check"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Designs and builds an animal house"
+          outcome: s2-agr-04-f
+          evidence: "The house built"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains ruminant and non-ruminant digestion and reproduction"
+          outcome: s2-agr-04-g
+          evidence: "The labelled drawing"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains feeding programmes"
+          outcome: s2-agr-04-h
+          evidence: "The feeding programme"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Conserves and uses feed resources"
+          outcome: s2-agr-04-i
+          evidence: "Observation of the feed store"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Prepares fodder for feeding"
+          outcome: s2-agr-04-j
+          evidence: "Observation of the preparation"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains planned breeding and selection"
+          outcome: s2-agr-04-k
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+
+  - code: s2-agr-05
+    name: "Perennial Crop Production"
+    term: 3
+    periods: 24
+    strand: "Crop Production"
+    pages: "29–31"
+    competency: "The learner produces and markets perennial crops profitably."
+    subtopics:
+      - {code: s2-agr-05-beverage, name: "Beverage Production (Coffee, Tea or Cocoa)", optional: true}
+      - {code: s2-agr-05-fruit, name: "Fruit Crop Production", optional: true}
+      - {code: s2-agr-05-agroforestry, name: "Agroforestry, Watershed and Permaculture Production", optional: true}
+    outcomes:
+      - {code: s2-agr-05-beverage-a, kinds: [k, v], text: "Know the value of coffee/tea / cocoa to the Ugandan economy and the key markets for these products.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-b, kinds: [k, u, v], text: "Understand the general geographical areas in which coffee/tea/cocoa is grown in Uganda and the soil and climatic requirements for propagating and growing.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-d, kinds: [u, s, v], text: "Understand how to establish and manage a coffee/tea/cocoa nursery and coffee garden.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-e, kinds: [k, s, v], text: "Show skills in applying financial management principles to coffee/tea/ cocoa production.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-f, kinds: [s, v], text: "Show skills in the preparation of the soil for growing coffee/tea/cocoa seedlings.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-g, kinds: [s, v], text: "Show skills in transplanting coffee/tea/ cocoa seedlings into the garden.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-h, kinds: [s, v], text: "Show skills in managing coffee/tea/cocoa plants until harvesting.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-i, kinds: [s, v], text: "Harvest and process coffee/tea/cocoa for the market.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-j, kinds: [k, u, s, v], text: "Roast/cure, grind and serve coffee/tea/ cocoa.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-k, kinds: [u, v], text: "Understand the importance of taste, recognize, and describe the differences in taste and smell as functions in cupping specialty coffees/teas and cocoa.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-beverage-m, kinds: [s, v], text: "Show entrepreneurial skills in coffee/tea/ cocoa production.", subtopic: s2-agr-05-beverage, pages: "29"}
+      - {code: s2-agr-05-fruit-a, kinds: [k, v], text: "Know the varieties and value of fruit crops grown in Uganda.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-b, kinds: [u, v], text: "Understand how to select an appropriate fruit crop for growing.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-c, kinds: [u, s, v], text: "Show skills in the methods of planting fruit trees.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-d, kinds: [k, u, v], text: "Understand the soil and climatic requirements for propagating a selected fruit tree.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-e, kinds: [s, v], text: "Propagate fruit tree crops.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-f, kinds: [s, v], text: "Show skills in the preparation of the soil for growing selected fruit trees.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-g, kinds: [s, v], text: "Show skills needed in the planting of seeds and seedlings/cuttings.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-h, kinds: [u, s, v], text: "Understand and apply the principles of good management of fruit trees.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-i, kinds: [s, v], text: "Carry out basic fruit tree nursery tending operations.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-j, kinds: [k, s, v], text: "Show skills in applying financial management principles to fruit production.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-k, kinds: [s, v], text: "Establish and harvest fruit tree crops in the field.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-l, kinds: [k, s, v], text: "Perform vegetative propagation in fruit trees.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-m, kinds: [u, s, v], text: "Exercise disease and pest control.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-n, kinds: [k, s, v], text: "Know how to market fruit products.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-fruit-p, kinds: [s, v], text: "Show entrepreneurial skills in fruit growing.", subtopic: s2-agr-05-fruit, pages: "30"}
+      - {code: s2-agr-05-agroforestry-a, kinds: [k, u, v], text: "Know the meaning of the terms: agroforestry, watershed, and permaculture. Understand their importance to the environment and value to the Ugandan economy.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-b, kinds: [u, s, v], text: "Understand the rationale for eco-friendly farming techniques in managing and caring for the environment and natural resources. Show appropriate skills in agroforestry, watershed, and permaculture development.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-c, kinds: [s, v], text: "Design an agroforestry, a watershed and a permaculture model plan for the area.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-d, kinds: [u, s, v], text: "Understand how to select appropriate tree species and crops for an agroforestry garden, a watershed development area, and a permaculture garden.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-e, kinds: [u, s, v], text: "Understand how to establish and manage an agroforestry garden, a watershed development area, and a permaculture garden.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-f, kinds: [k, s, v], text: "Show skills in applying financial management principles to planning an agroforestry garden, a watershed development area, and a permaculture garden.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-g, kinds: [k, v], text: "Know how to harvest and process the products of agroforestry, watershed, and permaculture.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-h, kinds: [k, v], text: "Know how to market agroforestry, watershed, and permaculture.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+      - {code: s2-agr-05-agroforestry-i, kinds: [s, v], text: "Show entrepreneurial skills required to make a success of agroforestry, watershed, and permaculture.", subtopic: s2-agr-05-agroforestry, pages: "31"}
+    activities:
+      - "Research the value of the chosen perennial crops to Uganda's economy and map where they grow."
+      - "Establish a nursery, prepare the soil and transplant or propagate seedlings."
+      - "Manage the crop, controlling pests and diseases, until harvest."
+      - "Harvest and process the crop for the market: coffee, tea or cocoa, fruit, or agroforestry products, as the school chooses."
+      - "Budget for production and plan how to market the products."
+    assessment:
+      - "Observe learners in the nursery, the field and processing."
+      - "Check budgets, business plans and marketing plans."
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, patriotism]
+    issues: [environment, socio-economic]
+    integration:
+      title: "A perennial crop for a family farm"
+      situation: "A family has an acre of land it wants to put under a perennial crop that will earn money for many years. It asks your class for a plan."
+      support: "Notes on the perennial crop the school studies, local prices and the family's land."
+      tasks:
+        - "Explain the value of the crop and where it is sold."
+        - "Draw up a budget for establishing the acre."
+        - "Show how the crop is harvested and prepared for the market."
+        - "Write a short business plan for the family, with how it will market the products."
+      output: "A budget and business plan for the family."
+      materials: "Price lists, paper and calculators."
+      minutes: 80
+      evidence: [data_calculations, written_report]
+      outcomes: [s2-agr-05-beverage-a, s2-agr-05-beverage-e, s2-agr-05-beverage-i, s2-agr-05-beverage-m, s2-agr-05-fruit-a, s2-agr-05-fruit-j, s2-agr-05-fruit-n, s2-agr-05-fruit-p, s2-agr-05-agroforestry-a, s2-agr-05-agroforestry-f, s2-agr-05-agroforestry-h, s2-agr-05-agroforestry-i]
+      skills: [critical-thinking, cooperation, mathematics-ict]
+      issues: [environment, socio-economic]
+      objective: "Plans a profitable perennial crop enterprise."
+      teacher_notes: "Assess the four criteria of the crop the school chose (beverage crops, fruit crops or agroforestry); the other options' criteria do not apply."
+      criteria:
+        - name: "Beverage crops: explains their value and markets"
+          outcome: s2-agr-05-beverage-a
+          evidence: "The written report"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Beverage crops: applies financial management"
+          outcome: s2-agr-05-beverage-e
+          evidence: "The budget"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Beverage crops: harvests and processes for the market"
+          outcome: s2-agr-05-beverage-i
+          evidence: "Observation of the processing"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Beverage crops: shows entrepreneurial skills"
+          outcome: s2-agr-05-beverage-m
+          evidence: "The business plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Fruit crops: explains their varieties and value"
+          outcome: s2-agr-05-fruit-a
+          evidence: "The written report"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Fruit crops: applies financial management"
+          outcome: s2-agr-05-fruit-j
+          evidence: "The budget"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Fruit crops: markets fruit products"
+          outcome: s2-agr-05-fruit-n
+          evidence: "The marketing plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Fruit crops: shows entrepreneurial skills"
+          outcome: s2-agr-05-fruit-p
+          evidence: "The business plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Agroforestry: explains the terms and their value"
+          outcome: s2-agr-05-agroforestry-a
+          evidence: "The written report"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Agroforestry: applies financial management"
+          outcome: s2-agr-05-agroforestry-f
+          evidence: "The budget"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Agroforestry: markets its products"
+          outcome: s2-agr-05-agroforestry-h
+          evidence: "The marketing plan"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Agroforestry: shows entrepreneurial skills"
+          outcome: s2-agr-05-agroforestry-i
+          evidence: "The business plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+projects:
+  - code: s2-agr-project-1
+    title: "Rearing and selling our class animal"
+    type: agricultural
+    problem: "Rear the animal your school chose (poultry, fish, rabbits or goats) for a term, keep it healthy, and sell it or its products at a profit."
+    background: "Rearing an animal through to sale brings together housing, feeding, health and marketing."
+    delivers: "A housing and care record, a health record, a sales record and a reflection."
+    materials: "Animals, housing materials, feed, a record book and a health kit."
+    weeks: 10
+    objectives:
+      - "Build or prepare housing."
+      - "Feed and care for the animals."
+      - "Keep them healthy."
+      - "Sell the animals or their products and work out the profit."
+    safety: "Wash hands after handling animals and keep drugs and chemicals locked away."
+    reflection: "What was the hardest part of keeping the animals healthy, and what would you change?"
+    topics: [s2-agr-04]
+    outcomes: [s2-agr-04-e, s2-agr-04-f, s2-agr-04-poultry-e, s2-agr-04-poultry-i, s2-agr-04-fish-f, s2-agr-04-fish-h, s2-agr-04-rabbit-d, s2-agr-04-rabbit-g, s2-agr-04-goat-d, s2-agr-04-goat-g]
+    skills: [cooperation, mathematics-ict, critical-thinking]
+    issues: [health, socio-economic]
+    objective: "Rears an animal and sells it at a profit."
+    teacher_notes: "Assess the two shared criteria and the two of the animal the school rears; the other animals' criteria do not apply."
+    milestones:
+      - {title: "Housing", description: "Prepare housing and stock the animals.", evidence: design_description}
+      - {title: "Rearing", description: "Feed and care for the animals, keeping records.", evidence: observation_records}
+      - {title: "Sales", description: "Sell and work out the profit.", evidence: data_calculations}
+      - {title: "Review", description: "Present the results.", evidence: presentation_notes}
+    criteria:
+      - name: "Keeps the animals healthy"
+        outcome: s2-agr-04-e
+        evidence: "The health record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Houses the animals"
+        outcome: s2-agr-04-f
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Poultry: controls diseases and pests"
+        outcome: s2-agr-04-poultry-e
+        evidence: "The health record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Poultry: markets the birds and eggs"
+        outcome: s2-agr-04-poultry-i
+        evidence: "The sales record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Fish: stocks and manages the pond"
+        outcome: s2-agr-04-fish-f
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Fish: harvests the fish"
+        outcome: s2-agr-04-fish-h
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Rabbits: feeds and manages them"
+        outcome: s2-agr-04-rabbit-d
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Rabbits: processes and markets them"
+        outcome: s2-agr-04-rabbit-g
+        evidence: "The sales record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Goats: cares for goats and kids"
+        outcome: s2-agr-04-goat-d
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Goats: processes and markets them"
+        outcome: s2-agr-04-goat-g
+        evidence: "The sales record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Reflects on rearing the animal"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
+
+  - code: s2-agr-project-2
+    title: "From nursery to market"
+    type: entrepreneurship
+    problem: "Grow seedlings of your school's perennial crop in a nursery alongside a cereal plot, and plan how both can earn money for the school."
+    background: "Nurseries and cereals are among the quickest ways for a school farm to earn money."
+    delivers: "A nursery, a cereal plot, a storage plan, a business plan and a reflection."
+    materials: "Seed, nursery bags, soil, manure, tools and a record book."
+    weeks: 8
+    objectives:
+      - "Establish a nursery of the perennial crop."
+      - "Grow and manage a cereal plot."
+      - "Harvest and store the cereal."
+      - "Plan sales of seedlings and grain."
+    safety: "Handle pesticides only with gloves and under supervision."
+    reflection: "Which of the two enterprises would you expand, and why?"
+    topics: [s2-agr-01, s2-agr-05]
+    outcomes: [s2-agr-01-h, s2-agr-01-i, s2-agr-01-j, s2-agr-01-k, s2-agr-05-beverage-d, s2-agr-05-beverage-h, s2-agr-05-fruit-i, s2-agr-05-fruit-m, s2-agr-05-agroforestry-c, s2-agr-05-agroforestry-e]
+    skills: [cooperation, mathematics-ict, creativity]
+    issues: [environment, socio-economic]
+    objective: "Runs a nursery and a cereal plot as small enterprises."
+    teacher_notes: "Assess the four cereal criteria and the two of the school's perennial crop; the other crops' criteria do not apply."
+    milestones:
+      - {title: "Plan", description: "Plan the nursery and the plot.", evidence: design_description}
+      - {title: "Growing", description: "Raise the seedlings and the cereal.", evidence: observation_records}
+      - {title: "Harvest", description: "Harvest, store and count the yield.", evidence: data_calculations}
+      - {title: "Business plan", description: "Present the plan for sales.", evidence: presentation_notes}
+    criteria:
+      - name: "Grows the cereal"
+        outcome: s2-agr-01-h
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Keeps the soil fertile"
+        outcome: s2-agr-01-i
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Handles the harvest"
+        outcome: s2-agr-01-j
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Plans the storage"
+        outcome: s2-agr-01-k
+        evidence: "The storage plan"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Beverage crops: runs the nursery"
+        outcome: s2-agr-05-beverage-d
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Beverage crops: manages the plants"
+        outcome: s2-agr-05-beverage-h
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Fruit crops: tends the nursery"
+        outcome: s2-agr-05-fruit-i
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Fruit crops: controls pests and diseases"
+        outcome: s2-agr-05-fruit-m
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Agroforestry: designs a model plan"
+        outcome: s2-agr-05-agroforestry-c
+        evidence: "The plan"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Agroforestry: establishes the garden"
+        outcome: s2-agr-05-agroforestry-e
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Reflects on the enterprises"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."

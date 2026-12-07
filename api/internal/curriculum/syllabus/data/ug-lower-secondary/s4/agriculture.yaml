@@ -1,0 +1,732 @@
+# S4 Agriculture: the NCDC Lower Secondary Curriculum Agriculture Syllabus (2019), Senior Four (pp. 39–47),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3), four periods a
+# week. Each topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with
+# their kinds and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own, and each Activity of Integration and project is Maple's. The syllabus numbers its topics 4.1 to 4.8;
+# Maple numbers them 01 to 08. As NR10 records, the school chooses Value Addition to Vegetables or Value Addition to
+# Fruits in Term 3, so a class teaches 144 periods. As NR8 records, Milk Products a prints two parts with their own
+# kinds, which Maple keeps as one outcome; kinds printed "a" are read as v.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Agriculture
+source: ncdc-lsc-agriculture-2019
+
+choices:
+  - {code: s4-agr-term-3-value-addition, name: "Term 3 value addition", pick: 1}
+
+topics:
+  - code: s4-agr-01
+    name: "Value Addition to Domestic Milk Products"
+    term: 1
+    periods: 12
+    strand: "Animal Production"
+    pages: "39"
+    competency: "The learner demonstrates hygienic milk handling, processing and milk safety"
+    outcomes:
+      - {code: s4-agr-01-a, kinds: [k, u, s, v], text: "Understand and be able to carry out the following processes: (i) pasteurization of milk; (ii) homogenization of milk."}
+      - {code: s4-agr-01-b, kinds: [s, v], text: "Demonstrate skills in processing fermented and other milk products."}
+      - {code: s4-agr-01-c, kinds: [s, v], text: "Process flavored milk and sweetened condensed milk."}
+      - {code: s4-agr-01-d, kinds: [k, s, v], text: "Handle, collect, test, and quality control milk."}
+    activities:
+      - "Collect, handle and test milk for quality."
+      - "Pasteurise and homogenise milk by simple methods."
+      - "Make fermented products such as yoghurt and ghee."
+      - "Make flavoured milk and sweetened condensed milk."
+    assessment:
+      - "Observe learners processing milk hygienically."
+      - "Check quality test records and the products."
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: "Selling milk that keeps"
+      situation: "A dairy farmer pours away milk every evening because it goes sour before it can be sold."
+      support: "Fresh milk, a heat source, clean containers, starter culture, sugar and flavourings."
+      tasks:
+        - "Test the milk for quality."
+        - "Pasteurise and homogenise a sample."
+        - "Make a fermented product from part of it."
+        - "Make flavoured or condensed milk from another part."
+      output: "Samples of processed milk products with a quality record."
+      materials: "Milk, a stove, containers and ingredients."
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-agr-01-a, s4-agr-01-b, s4-agr-01-c, s4-agr-01-d]
+      skills: [critical-thinking, cooperation, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: "Processes milk into safe products that keep."
+      teacher_notes: "Insist on hand washing and clean utensils throughout."
+      criteria:
+        - name: "Pasteurises and homogenises milk"
+          outcome: s4-agr-01-a
+          evidence: "Observation of the processing"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Processes fermented milk products"
+          outcome: s4-agr-01-b
+          evidence: "The product made"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Processes flavoured and condensed milk"
+          outcome: s4-agr-01-c
+          evidence: "The product made"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Tests and controls milk quality"
+          outcome: s4-agr-01-d
+          evidence: "The quality test record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s4-agr-02
+    name: "Value Addition to Domestic Meat Products"
+    term: 1
+    periods: 12
+    strand: "Animal Production"
+    pages: "40"
+    competency: "The learner understands and follows safe and hygienic procedures when handling and processing meat"
+    outcomes:
+      - {code: s4-agr-02-a, kinds: [k, v], text: "Know the different sources of meat for processing and the meat products made."}
+      - {code: s4-agr-02-b, kinds: [u, s, v], text: "Select, handle, and process meat safely and hygienically."}
+      - {code: s4-agr-02-c, kinds: [u, s, v], text: "Demonstrate basic practical skills such as the use of relevant tools in meat processing."}
+      - {code: s4-agr-02-d, kinds: [s, v], text: "Show skill in meat processing of different animals."}
+      - {code: s4-agr-02-e, kinds: [s, v], text: "Know how to smoke meat."}
+      - {code: s4-agr-02-f, kinds: [u, s, v], text: "Market processed meat."}
+    activities:
+      - "List sources of meat and the products made from them."
+      - "Handle and process meat hygienically using the right tools."
+      - "Make products such as sausages or dried meat, and smoke meat in a simple smoker."
+      - "Plan how to package and sell the products."
+    assessment:
+      - "Observe learners processing meat hygienically and safely."
+      - "Check the products and marketing plans."
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: "Meat for the market day"
+      situation: "A butcher sells fresh meat only on market day and loses what is left. He wants products that can be sold over the week."
+      support: "Meat, knives, a chopping board, salt, spices and a simple smoker."
+      tasks:
+        - "List the meats available and the products that can be made from them."
+        - "Show how to handle the meat safely and hygienically."
+        - "Use the tools correctly to cut and prepare the meat."
+        - "Make a product from the meat."
+        - "Smoke part of the meat."
+        - "Plan how to package and sell the products."
+      output: "Processed meat samples and a marketing plan."
+      materials: "Meat, tools, salt, spices and a smoker."
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-agr-02-a, s4-agr-02-b, s4-agr-02-c, s4-agr-02-d, s4-agr-02-e, s4-agr-02-f]
+      skills: [critical-thinking, cooperation, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: "Turns fresh meat into products that sell over a week."
+      teacher_notes: "Keep raw meat cool and work surfaces clean."
+      criteria:
+        - name: "Knows sources of meat and meat products"
+          outcome: s4-agr-02-a
+          evidence: "The chart"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Handles and processes meat safely"
+          outcome: s4-agr-02-b
+          evidence: "Observation of the processing"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Uses meat processing tools"
+          outcome: s4-agr-02-c
+          evidence: "Observation of the processing"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Processes meat of different animals"
+          outcome: s4-agr-02-d
+          evidence: "The product made"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Smokes meat"
+          outcome: s4-agr-02-e
+          evidence: "The smoked product"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Markets processed meat"
+          outcome: s4-agr-02-f
+          evidence: "The marketing plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s4-agr-03
+    name: "Biotechnology and Biosafety in Agriculture"
+    term: 1
+    periods: 24
+    strand: "Crop Production"
+    pages: "41"
+    competency: "The learner should be able to appreciate the emerging trends in agricultural production and their implications."
+    outcomes:
+      - {code: s4-agr-03-a, kinds: [k, v], text: "Know the meaning of biotechnology, bioengineering and bio safety."}
+      - {code: s4-agr-03-b, kinds: [u, v], text: "Understand how genetic engineering is carried out in crops and animals."}
+      - {code: s4-agr-03-c, kinds: [u, s, v], text: "Understand and put the case for the use and development of biotechnology in agricultural production."}
+      - {code: s4-agr-03-d, kinds: [s, v], text: "Research and understand emerging trends in biotechnology, bioengineering and biosafety."}
+    activities:
+      - "Define biotechnology, bioengineering and biosafety with local examples such as tissue culture bananas."
+      - "Discuss how genetic engineering is done in crops and animals."
+      - "Debate the benefits and risks of biotechnology in Uganda's agriculture."
+      - "Research new trends and Uganda's biosafety rules."
+    assessment:
+      - "Assess the debate arguments and research reports."
+      - "Ask learners to explain the terms and the process of genetic engineering."
+    skills: [critical-thinking, communication]
+    values: [integrity, social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: "Should our district grow improved varieties?"
+      situation: "A seed company wants farmers in the district to plant a new bioengineered maize variety. Some farmers are worried about safety."
+      support: "Articles on biotechnology, examples of improved varieties and Uganda's biosafety guidance."
+      tasks:
+        - "Explain biotechnology, bioengineering and biosafety in simple terms."
+        - "Explain how the new variety was made."
+        - "Set out the case for and against planting it."
+        - "Report on new trends and how biosafety protects farmers."
+      output: "A balanced briefing paper for the farmers."
+      materials: "Articles and paper."
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-agr-03-a, s4-agr-03-b, s4-agr-03-c, s4-agr-03-d]
+      skills: [critical-thinking, communication]
+      issues: [health, environment]
+      objective: "Weighs biotechnology for local farmers."
+      teacher_notes: "Encourage learners to separate evidence from opinion."
+      criteria:
+        - name: "Knows the meaning of biotechnology, bioengineering and biosafety"
+          outcome: s4-agr-03-a
+          evidence: "Answers in conversation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains genetic engineering in crops and animals"
+          outcome: s4-agr-03-b
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Argues the case for biotechnology in agriculture"
+          outcome: s4-agr-03-c
+          evidence: "The debate"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Researches emerging trends"
+          outcome: s4-agr-03-d
+          evidence: "The research report"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s4-agr-04
+    name: "Land Tenure System"
+    term: 2
+    periods: 24
+    strand: "Agricultural Economics"
+    pages: "42"
+    competency: "The learner appreciates land reforms in Uganda."
+    outcomes:
+      - {code: s4-agr-04-a, kinds: [k, u, v], text: "Know and understand the land tenure system, tenure types and land legislation of Uganda."}
+      - {code: s4-agr-04-b, kinds: [s, v], text: "Obtain information from land tenure documents and maps."}
+      - {code: s4-agr-04-c, kinds: [u, s, v], text: "Distinguish between land reform and land registration."}
+      - {code: s4-agr-04-d, kinds: [s, v], text: "Promote land reforms."}
+    activities:
+      - "Discuss customary, freehold, mailo and leasehold tenure and the main land laws."
+      - "Read sample land titles, agreements and maps."
+      - "Compare land reform and land registration."
+      - "Make awareness materials on land reforms for the community."
+    assessment:
+      - "Check the document exercises and awareness materials."
+      - "Ask learners to explain tenure types and reforms."
+    skills: [critical-thinking, communication]
+    values: [justice, honesty]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: "A land dispute in the family"
+      situation: "After a father's death, his children argue over the family land. Nobody knows what kind of tenure it is or how to register it."
+      support: "Sample land documents, a map and notes on land law."
+      tasks:
+        - "Explain the tenure types and which may apply to the family's land."
+        - "Read the sample documents and map to find the facts."
+        - "Explain the difference between land reform and registration."
+        - "Recommend how the family can secure its land."
+      output: "Written advice for the family."
+      materials: "Sample documents and a map."
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-agr-04-a, s4-agr-04-b, s4-agr-04-c, s4-agr-04-d]
+      skills: [critical-thinking, communication]
+      issues: [citizenship, socio-economic]
+      objective: "Advises a family on securing its land."
+      teacher_notes: "Use sample documents only."
+      criteria:
+        - name: "Explains land tenure types and land law"
+          outcome: s4-agr-04-a
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Reads land documents and maps"
+          outcome: s4-agr-04-b
+          evidence: "The completed exercise"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Tells land reform from land registration"
+          outcome: s4-agr-04-c
+          evidence: "Answers in conversation"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Promotes land reforms"
+          outcome: s4-agr-04-d
+          evidence: "The awareness poster"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s4-agr-05
+    name: "Cooperatives and Self-Help Groups in Agriculture"
+    term: 2
+    periods: 24
+    strand: "Agricultural Economics"
+    pages: "43"
+    competency: "The learner organizes and participates in farmers’ organisations."
+    outcomes:
+      - {code: s4-agr-05-a, kinds: [k, v], text: "Know the different types of farmers’ organisations in Uganda and understand their purposes."}
+      - {code: s4-agr-05-b, kinds: [k, v], text: "Explain the principles that govern cooperatives and self-help groups."}
+      - {code: s4-agr-05-c, kinds: [u, v], text: "Understand how to participate in a meeting following parliamentary procedures."}
+    activities:
+      - "Research farmers' organisations in the area and what they do."
+      - "Discuss the principles of cooperatives and self-help groups."
+      - "Hold a mock meeting of a farmers' group following parliamentary procedure."
+    assessment:
+      - "Observe learners in the mock meeting."
+      - "Check charts and explanations."
+    skills: [communication, cooperation]
+    values: [justice, social-harmony]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: "Starting a farmers' cooperative"
+      situation: "Small coffee farmers in a parish each sell to middlemen at low prices. They want to form a group to sell together."
+      support: "Notes on cooperatives and an agenda template."
+      tasks:
+        - "Describe the kinds of farmers' organisations they could form."
+        - "Explain the principles their group should follow."
+        - "Hold the first meeting of the group by parliamentary procedure."
+      output: "Minutes of the meeting and a short constitution outline."
+      materials: "Paper and an agenda."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s4-agr-05-a, s4-agr-05-b, s4-agr-05-c]
+      skills: [communication, cooperation]
+      issues: [citizenship, socio-economic]
+      objective: "Organises a farmers' group that works fairly."
+      teacher_notes: "Rotate the chair and secretary roles."
+      criteria:
+        - name: "Knows farmers' organisations and their purposes"
+          outcome: s4-agr-05-a
+          evidence: "The chart"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains the principles of cooperatives"
+          outcome: s4-agr-05-b
+          evidence: "The written explanation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Takes part in a meeting by parliamentary procedure"
+          outcome: s4-agr-05-c
+          evidence: "Observation of the meeting"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+
+  - code: s4-agr-06
+    name: "Value Addition to Agro-Wastes and By-Products"
+    term: 3
+    periods: 24
+    strand: "Crop Production and Animal Production"
+    pages: "44"
+    competency: "The learner manufactures biofuels and handmade paper to preserve the environment."
+    outcomes:
+      - {code: s4-agr-06-a, kinds: [k, v], text: "Know materials used in making paper, biogas and briquettes."}
+      - {code: s4-agr-06-b, kinds: [k, u, s, v], text: "Show creativity and skills in utilising domestic animal wastes."}
+      - {code: s4-agr-06-c, kinds: [k, u, s, v], text: "Make uncarbonized and carbonized briquettes from crop and animal domestic waste."}
+      - {code: s4-agr-06-d, kinds: [u, s, v], text: "Understand how handmade paper is manufactured."}
+    activities:
+      - "Collect crop and animal wastes and list what each can become."
+      - "Set up a simple biogas digester or compost from animal waste."
+      - "Make uncarbonised and carbonised briquettes."
+      - "Make handmade paper from crop residues."
+    assessment:
+      - "Observe learners making briquettes, paper and biogas."
+      - "Check the products for quality."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [creativity, social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: "Turning farm waste into money"
+      situation: "A farm burns its maize stalks, coffee husks and cow dung, polluting the air, while the family spends a lot on firewood."
+      support: "Crop residues, cow dung, a mould and a press."
+      tasks:
+        - "List the wastes and what each could become."
+        - "Show how the cow dung could be used, for example in a biogas digester."
+        - "Make briquettes from the residues."
+        - "Make a sheet of handmade paper."
+      output: "Sample briquettes and paper, and a plan for the farm."
+      materials: "Residues, dung, a mould and a press."
+      minutes: 120
+      evidence: [observations, recommended_solution]
+      outcomes: [s4-agr-06-a, s4-agr-06-b, s4-agr-06-c, s4-agr-06-d]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [environment, socio-economic]
+      objective: "Adds value to farm wastes."
+      teacher_notes: "Carbonise only in the open under supervision."
+      criteria:
+        - name: "Knows materials for paper, biogas and briquettes"
+          outcome: s4-agr-06-a
+          evidence: "The materials list"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Uses animal wastes creatively"
+          outcome: s4-agr-06-b
+          evidence: "Observation of the biogas or manure work"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Makes briquettes"
+          outcome: s4-agr-06-c
+          evidence: "The briquettes"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains and makes handmade paper"
+          outcome: s4-agr-06-d
+          evidence: "The paper made"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s4-agr-07
+    name: "Value Addition to Vegetables"
+    term: 3
+    periods: 24
+    strand: "Crop Production"
+    pages: "45"
+    competency: "The learner processes vegetables for sale."
+    choice: s4-agr-term-3-value-addition
+    outcomes:
+      - {code: s4-agr-07-a, kinds: [k, v], text: "Know how to find information on vegetable processing."}
+      - {code: s4-agr-07-b, kinds: [u, s, v], text: "Understand the principles of and show skills in using different methods of drying vegetables."}
+      - {code: s4-agr-07-c, kinds: [k, u, s, v], text: "Understand the principles and demonstrate methods of preserving vegetables with acids, salt, and sugar."}
+      - {code: s4-agr-07-d, kinds: [s, v], text: "Market processed vegetable products."}
+    activities:
+      - "Find information on processing vegetables from books, the internet and processors."
+      - "Dry vegetables by sun and solar drying."
+      - "Preserve vegetables with vinegar, salt and sugar."
+      - "Package, label and plan sales of the products."
+    assessment:
+      - "Observe learners processing vegetables hygienically."
+      - "Check products, labels and marketing plans."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [hard-work, creativity]
+    issues: [health, socio-economic]
+    integration:
+      title: "Tomatoes all year"
+      situation: "In the rainy season tomatoes and greens rot unsold, and in the dry season they are scarce and expensive."
+      support: "Fresh vegetables, a solar dryer, salt, sugar, vinegar and jars."
+      tasks:
+        - "Find out how vegetables are processed locally."
+        - "Dry one vegetable."
+        - "Preserve another with acid, salt or sugar."
+        - "Label the products and plan how to sell them in the dry season."
+      output: "Processed vegetable samples, labels and a marketing plan."
+      materials: "Vegetables, a dryer, jars and preservatives."
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-agr-07-a, s4-agr-07-b, s4-agr-07-c, s4-agr-07-d]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [health, socio-economic]
+      objective: "Processes vegetables so they sell all year."
+      teacher_notes: "Sterilise jars before use."
+      criteria:
+        - name: "Finds information on vegetable processing"
+          outcome: s4-agr-07-a
+          evidence: "The research notes"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Dries vegetables"
+          outcome: s4-agr-07-b
+          evidence: "The dried product"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Preserves vegetables with acid, salt and sugar"
+          outcome: s4-agr-07-c
+          evidence: "The preserved product"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Markets processed vegetables"
+          outcome: s4-agr-07-d
+          evidence: "The marketing plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s4-agr-08
+    name: "Value Addition to Fruits"
+    term: 3
+    periods: 24
+    strand: "Crop Production"
+    pages: "46–47"
+    competency: "The learner processes and markets quality fruit products."
+    choice: s4-agr-term-3-value-addition
+    outcomes:
+      - {code: s4-agr-08-a, kinds: [u, s], text: "Show skills in planning and budgeting (using Excel/ spreadsheets or books and calculators) for a recipe, and purchasing."}
+      - {code: s4-agr-08-b, kinds: [k, u, s, v], text: "Know and understand the requirements regarding quality of water to use in processing fruit, and apply basic methods of water treatment."}
+      - {code: s4-agr-08-c, kinds: [k, u, s, v], text: "Plan and prepare processing premises, taking account of the importance of premises hygiene."}
+      - {code: s4-agr-08-d, kinds: [s, v], text: "Know the different types of fruit beverages and their specifications."}
+      - {code: s4-agr-08-e, kinds: [s, v], text: "Show skills in juice and pulp extraction, processing and preservation, taking account of good manufacturing practices."}
+      - {code: s4-agr-08-f, kinds: [k, u, s, v], text: "Understand the principles and demonstrate methods of preserving fruit with acids, salt, and sugar."}
+      - {code: s4-agr-08-g, kinds: [u, s, v], text: "Know how to advertise and market processed fruits."}
+    activities:
+      - "Plan and budget for a fruit recipe and buy the materials."
+      - "Treat water and prepare clean premises for processing."
+      - "Compare fruit beverages and their specifications."
+      - "Extract and preserve juice or pulp following good manufacturing practice."
+      - "Make jam, jelly or marmalade, dry fruit, and design labels and adverts."
+    assessment:
+      - "Observe learners processing fruit hygienically."
+      - "Check budgets, products, labels and adverts."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [hard-work, creativity]
+    issues: [health, socio-economic]
+    integration:
+      title: "Mangoes that do not go to waste"
+      situation: "In the mango season the school compound is full of fallen mangoes that rot, while the canteen buys bottled juice."
+      support: "Mangoes or other fruit, sugar, citric acid, bottles, a water filter and a stove."
+      tasks:
+        - "Budget for making juice and jam from the fruit."
+        - "Treat the water you will use."
+        - "Prepare the processing room hygienically."
+        - "Describe the fruit beverages you could make."
+        - "Extract and preserve juice."
+        - "Make a jam or preserve."
+        - "Design a label and an advert for the canteen."
+      output: "Bottled juice and jam with a budget, label and advert."
+      materials: "Fruit, sugar, acid, bottles and a stove."
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-agr-08-a, s4-agr-08-b, s4-agr-08-c, s4-agr-08-d, s4-agr-08-e, s4-agr-08-f, s4-agr-08-g]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [health, socio-economic]
+      objective: "Turns surplus fruit into products for sale."
+      teacher_notes: "Sterilise bottles and supervise all heating."
+      criteria:
+        - name: "Plans and budgets for a recipe"
+          outcome: s4-agr-08-a
+          evidence: "The budget"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Treats water for processing"
+          outcome: s4-agr-08-b
+          evidence: "Observation of the treatment"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Prepares hygienic premises"
+          outcome: s4-agr-08-c
+          evidence: "The hygiene checklist"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Knows types of fruit beverages"
+          outcome: s4-agr-08-d
+          evidence: "The chart"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Extracts, processes and preserves juice or pulp"
+          outcome: s4-agr-08-e
+          evidence: "The juice made"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Preserves fruit with acid, salt and sugar"
+          outcome: s4-agr-08-f
+          evidence: "The jam or preserve"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Advertises and markets processed fruit"
+          outcome: s4-agr-08-g
+          evidence: "The label and advert"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+projects:
+  - code: s4-agr-project-1
+    title: "A farm products enterprise"
+    type: entrepreneurship
+    problem: "Set up a small enterprise that adds value to milk, meat or farm wastes from the school or community farm, and sell the products at a school open day."
+    background: "Value addition raises farm income and cuts waste."
+    delivers: "Processed products, a quality record, a sales record and a reflection."
+    materials: "Milk or meat, farm wastes, processing equipment and packaging."
+    weeks: 8
+    objectives:
+      - "Choose products to make."
+      - "Process them hygienically."
+      - "Control quality."
+      - "Sell them and work out the profit."
+    safety: "Keep food cool and clean, and supervise all heating and carbonising."
+    reflection: "Which product made the most profit, and how could you improve it?"
+    topics: [s4-agr-01, s4-agr-02, s4-agr-06]
+    outcomes: [s4-agr-01-b, s4-agr-01-d, s4-agr-02-b, s4-agr-02-f, s4-agr-06-b, s4-agr-06-c, s4-agr-06-d]
+    skills: [cooperation, mathematics-ict, creativity]
+    issues: [health, environment, socio-economic]
+    objective: "Runs a value-addition enterprise at a profit."
+    teacher_notes: "Groups can each run a different product line."
+    milestones:
+      - {title: "Plan", description: "Choose products and plan the work.", evidence: design_description}
+      - {title: "Processing", description: "Make the products, keeping quality records.", evidence: observation_records}
+      - {title: "Sales", description: "Sell and work out the profit.", evidence: data_calculations}
+      - {title: "Review", description: "Present the results.", evidence: presentation_notes}
+    criteria:
+      - name: "Makes fermented milk products"
+        outcome: s4-agr-01-b
+        evidence: "The product"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Controls milk quality"
+        outcome: s4-agr-01-d
+        evidence: "The quality record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Processes meat safely"
+        outcome: s4-agr-02-b
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Markets processed meat"
+        outcome: s4-agr-02-f
+        evidence: "The sales record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Uses animal wastes"
+        outcome: s4-agr-06-b
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Makes briquettes for sale"
+        outcome: s4-agr-06-c
+        evidence: "The product"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Makes handmade paper"
+        outcome: s4-agr-06-d
+        evidence: "The product"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Reflects on the enterprise"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
+
+  - code: s4-agr-project-2
+    title: "Land, groups and new technology in our parish"
+    type: community
+    problem: "Find out how farmers in your parish hold land, work together and view new technology, and hold a community meeting to share what you found."
+    background: "Secure land, strong groups and sound information help farmers invest."
+    delivers: "Survey results, a briefing, minutes of the meeting and a reflection."
+    materials: "Survey forms, sample land documents and paper."
+    weeks: 6
+    objectives:
+      - "Survey farmers on land, groups and technology."
+      - "Analyse the results."
+      - "Prepare a briefing."
+      - "Hold a community meeting."
+    safety: "Visit homes in groups with an adult, and keep answers anonymous."
+    reflection: "What would you do to help farmers in your parish secure their land?"
+    topics: [s4-agr-03, s4-agr-04, s4-agr-05]
+    outcomes: [s4-agr-03-c, s4-agr-03-d, s4-agr-04-b, s4-agr-04-d, s4-agr-05-a, s4-agr-05-c]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [citizenship, socio-economic]
+    objective: "Informs the community on land, groups and technology."
+    teacher_notes: "Invite a local leader to open the meeting."
+    milestones:
+      - {title: "Survey", description: "Survey farmers.", evidence: research_notes}
+      - {title: "Analysis", description: "Count and chart the results.", evidence: data_calculations}
+      - {title: "Briefing", description: "Prepare the briefing.", evidence: progress_report}
+      - {title: "Meeting", description: "Hold the meeting.", evidence: presentation_notes}
+    criteria:
+      - name: "Puts the case for biotechnology"
+        outcome: s4-agr-03-c
+        evidence: "The briefing"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Researches new trends"
+        outcome: s4-agr-03-d
+        evidence: "The briefing"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Reads land documents"
+        outcome: s4-agr-04-b
+        evidence: "The survey notes"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Promotes land reforms"
+        outcome: s4-agr-04-d
+        evidence: "The briefing"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Identifies local farmers' organisations"
+        outcome: s4-agr-05-a
+        evidence: "The survey notes"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Runs the meeting by parliamentary procedure"
+        outcome: s4-agr-05-c
+        evidence: "The minutes"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Reflects on the community work"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."

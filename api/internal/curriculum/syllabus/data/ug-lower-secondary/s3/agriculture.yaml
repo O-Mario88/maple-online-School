@@ -1,0 +1,755 @@
+# S3 Agriculture: the NCDC Lower Secondary Curriculum Agriculture Syllabus (2019), Senior Three (pp. 32–38),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3), four periods a
+# week. Each topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with
+# their kinds and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own, and each Activity of Integration and project is Maple's. The syllabus numbers its topics 3.1 to 3.4,
+# with 3.2.1 and 3.2.2; Maple numbers them 01 to 06. As NR10 records, the school chooses Pasture Management and
+# Conservation or Hydroponics Farming in Term 2, so a class teaches 144 periods. As NR8 records, the Pasture heading
+# prints "Management or Conservation" where the planner and its competency mean both, and Livestock Feed Making c
+# prints four parts with their own kinds, which Maple keeps as one outcome; kinds printed "a" are read as v. Cattle
+# Production's last three outcomes are assessed in Project Work.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Agriculture
+source: ncdc-lsc-agriculture-2019
+
+choices:
+  - {code: s3-agr-term-2-crop-production, name: "Term 2 crop production", pick: 1}
+
+topics:
+  - code: s3-agr-01
+    name: "Cattle Production"
+    term: 1
+    periods: 48
+    strand: "Animal Production"
+    pages: "32–33"
+    competency: "The learner selects desirable cattle for production and breeding and carries out all processes involved in their rearing"
+    outcomes:
+      - {code: s3-agr-01-a, kinds: [k, u], text: "Distinguish different breeds of cattle and describe their characteristics."}
+      - {code: s3-agr-01-b, kinds: [u, s, v], text: "Understand the physical characteristics of cattle with potential for rearing profitably, and show skills in selecting the best breed for rearing."}
+      - {code: s3-agr-01-c, kinds: [u, s, v], text: "Understand the internal organs and outline their functions, particularly the digestive system and related physiological processes."}
+      - {code: s3-agr-01-d, kinds: [u], text: "Understand female and male reproductive systems."}
+      - {code: s3-agr-01-e, kinds: [u, s], text: "Understand and outline the different breeding and selection systems used in cattle."}
+      - {code: s3-agr-01-f, kinds: [u, s, v], text: "Apply artificial insemination in rearing of cattle."}
+      - {code: s3-agr-01-g, kinds: [u, s, v], text: "Understand the significance of good nutrition in rearing of cattle, and be able to prepare a balanced ration and various feeds required by dairy cattle at different stages from locally available foodstuff."}
+      - {code: s3-agr-01-h, kinds: [u, s, v], text: "Make efficient use of high-quality roughage in rearing cattle."}
+      - {code: s3-agr-01-i, kinds: [u, s, v], text: "Distinguish between and evaluate different cattle management systems."}
+      - {code: s3-agr-01-j, kinds: [k, u, s, v], text: "Show skills in prevention and control of diseases and parasites affecting cattle."}
+      - {code: s3-agr-01-k, kinds: [s, v], text: "Detect milk abnormalities using a strip cup."}
+      - {code: s3-agr-01-l, kinds: [k, u, s, v], text: "Keep records of breeding, management, and production."}
+      - {code: s3-agr-01-m, kinds: [u, s, v], text: "Carry out identification, dehorning, and castration in cattle."}
+      - {code: s3-agr-01-n, kinds: [u, v], text: "Understand the importance of milking techniques and clean milk/meat production."}
+      - {code: s3-agr-01-o, kinds: [s, v], text: "Show skills in handling cattle products and bi-products."}
+    activities:
+      - "Identify local and exotic breeds of cattle and judge animals for production and breeding."
+      - "Draw and explain the digestive and reproductive systems, and discuss breeding systems and artificial insemination."
+      - "Formulate a balanced ration from local feeds and plan the use of roughage."
+      - "Compare management systems, and practise disease and parasite control, strip-cup tests and record-keeping on a farm visit or the school farm."
+      - "Observe or practise identification, dehorning, castration, clean milking and the handling of cattle products."
+    assessment:
+      - "Observe learners handling cattle, testing milk and controlling parasites."
+      - "Check drawings, ration calculations and record books."
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, social-responsibility]
+    issues: [health, socio-economic]
+    integration:
+      title: "Advice for a new dairy farmer"
+      situation: "A teacher has bought land and wants to start a small dairy unit of five cows, but knows little about cattle. She asks your class for advice."
+      support: "Pictures or visits to local cattle, feed prices, a strip cup and notes on cattle health."
+      tasks:
+        - "Describe the breeds she could keep and choose the best for milk, with reasons."
+        - "Explain the digestive and reproductive systems of a cow."
+        - "Explain how she should breed and select her herd, including artificial insemination."
+        - "Work out a balanced ration from local feeds, with roughage."
+        - "Compare management systems and recommend one."
+        - "Plan how to prevent and control diseases and parasites."
+        - "Show how to test milk for abnormalities with a strip cup."
+        - "Design the records she should keep."
+      output: "A written advice pack with a ration, a health plan and record sheets."
+      materials: "A strip cup, feed price lists and paper."
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-agr-01-a, s3-agr-01-b, s3-agr-01-c, s3-agr-01-d, s3-agr-01-e, s3-agr-01-f, s3-agr-01-g, s3-agr-01-h, s3-agr-01-i, s3-agr-01-j, s3-agr-01-k, s3-agr-01-l]
+      skills: [critical-thinking, cooperation, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: "Advises on starting and running a small dairy unit."
+      teacher_notes: "Outcomes m to o are assessed in the class's dairy unit project."
+      criteria:
+        - name: "Distinguishes breeds of cattle"
+          outcome: s3-agr-01-a
+          evidence: "The breed chart"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Selects cattle with potential for profit"
+          outcome: s3-agr-01-b
+          evidence: "The selection record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains the internal organs and digestion"
+          outcome: s3-agr-01-c
+          evidence: "The labelled drawing"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains the reproductive systems"
+          outcome: s3-agr-01-d
+          evidence: "The labelled drawing"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains breeding and selection systems"
+          outcome: s3-agr-01-e
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains and applies artificial insemination"
+          outcome: s3-agr-01-f
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Prepares a balanced ration for dairy cattle"
+          outcome: s3-agr-01-g
+          evidence: "The ration calculation"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Uses high-quality roughage"
+          outcome: s3-agr-01-h
+          evidence: "The feeding plan"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Evaluates cattle management systems"
+          outcome: s3-agr-01-i
+          evidence: "The written comparison"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Prevents and controls diseases and parasites"
+          outcome: s3-agr-01-j
+          evidence: "Observation of the health check"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Detects milk abnormalities with a strip cup"
+          outcome: s3-agr-01-k
+          evidence: "Observation of the test"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Keeps breeding, management and production records"
+          outcome: s3-agr-01-l
+          evidence: "The record book"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s3-agr-02
+    name: "Livestock Feed Making"
+    term: 2
+    periods: 24
+    strand: "Animal Production"
+    pages: "34"
+    competency: "The learner makes animal feeds based on nutritional requirements, using feed ingredients available for maximum nutrition and optimal economic production."
+    outcomes:
+      - {code: s3-agr-02-a, kinds: [k, v], text: "Know the range and types of livestock feeds."}
+      - {code: s3-agr-02-b, kinds: [k, u, v], text: "Know the ingredients and understand the technique for making livestock feeds according to specific animal requirements."}
+      - {code: s3-agr-02-c, kinds: [k, v], text: "Know how to: (i) prepare and process a single material feed for livestock; (ii) prepare air-dried livestock compound feeds; (iii) make dry season livestock feeds; (iv) blend prepared livestock feeds."}
+      - {code: s3-agr-02-d, kinds: [k, v], text: "Know how to make mineral supplements."}
+    activities:
+      - "Collect and classify feeds and feed ingredients available locally."
+      - "Work out a feed formula to meet an animal's needs."
+      - "Prepare a single-material feed, an air-dried compound feed and a dry-season feed, then blend them."
+      - "Make a mineral lick or supplement."
+    assessment:
+      - "Observe learners preparing and blending feeds."
+      - "Check feed charts and formulas."
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [hard-work, creativity]
+    issues: [socio-economic, environment]
+    integration:
+      title: "Cheaper feed for the school's animals"
+      situation: "The school spends a lot on bought feed for its animals, while maize bran, cassava peels and grass go to waste."
+      support: "Local feed materials, a weighing scale, containers and notes on animals' needs."
+      tasks:
+        - "List the feeds the school could use and their types."
+        - "Work out a feed formula for one kind of animal."
+        - "Prepare, dry and blend a feed from local materials."
+        - "Make a simple mineral supplement."
+      output: "A feed formula, a sample of feed and a mineral supplement."
+      materials: "Local feed materials, a scale and containers."
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [s3-agr-02-a, s3-agr-02-b, s3-agr-02-c, s3-agr-02-d]
+      skills: [critical-thinking, cooperation, mathematics-ict]
+      issues: [socio-economic, environment]
+      objective: "Makes affordable livestock feed from local materials."
+      teacher_notes: "Check that no mouldy materials are used."
+      criteria:
+        - name: "Knows the types of livestock feeds"
+          outcome: s3-agr-02-a
+          evidence: "The feed chart"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains how feeds are made for an animal's needs"
+          outcome: s3-agr-02-b
+          evidence: "The written method"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Prepares, dries, blends and stores feeds"
+          outcome: s3-agr-02-c
+          evidence: "Observation of the feed making"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Makes a mineral supplement"
+          outcome: s3-agr-02-d
+          evidence: "Observation of the mixing"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+
+  - code: s3-agr-03
+    name: "Pasture Management and Conservation"
+    term: 2
+    periods: 24
+    strand: "Crop Production"
+    pages: "35"
+    competency: "The learner identifies, establishes, manages, and conserves nutritive pasture."
+    choice: s3-agr-term-2-crop-production
+    outcomes:
+      - {code: s3-agr-03-a, kinds: [k, u, s, v], text: "Identify and describe different types of pasture."}
+      - {code: s3-agr-03-b, kinds: [u, s, v], text: "Evaluate the quality of natural pasture land and improve it."}
+      - {code: s3-agr-03-c, kinds: [u, s, v], text: "Select appropriate plant species to improve the botanical composition of a pasture land."}
+      - {code: s3-agr-03-d, kinds: [u, s, v], text: "Select appropriate planting material for growing pastures."}
+      - {code: s3-agr-03-e, kinds: [u, s, v], text: "Show skills in managing and conserving pastures."}
+      - {code: s3-agr-03-f, kinds: [u, s, v], text: "Show creativity in using available waste resources to grow irrigated crops."}
+      - {code: s3-agr-03-g, kinds: [u, s, v], text: "Understand the causes of soil erosion, how soil can be conserved, and apply learning in practice."}
+      - {code: s3-agr-03-h, kinds: [u, s, v], text: "Understand and apply learning in relation to the importance of the conservation of soil moisture."}
+    activities:
+      - "Survey pastures in the area, identifying grasses and legumes."
+      - "Assess the quality of a natural pasture and plan its improvement with better species."
+      - "Establish a pasture plot and manage it, then make hay or silage."
+      - "Design simple irrigation from waste materials such as used bottles."
+      - "Practise soil erosion control and soil moisture conservation."
+    assessment:
+      - "Observe learners establishing, managing and conserving pasture."
+      - "Check surveys, evaluations and designs."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [hard-work, social-responsibility]
+    issues: [environment]
+    integration:
+      title: "Feeding cattle through the dry season"
+      situation: "Every dry season a farmer's cattle lose weight because the pasture dries up and the soil on the slope is washing away."
+      support: "Access to a pasture, samples of grasses and legumes, and waste materials."
+      tasks:
+        - "Identify the types of pasture on the farm."
+        - "Judge the quality of the natural pasture and say how to improve it."
+        - "Choose the plant species and planting material to improve it."
+        - "Show how to make hay or silage to conserve pasture."
+        - "Design a simple irrigation system from waste materials."
+        - "Explain the erosion on the slope and show how to control it."
+        - "Show how to keep moisture in the soil."
+      output: "A pasture improvement plan with a sample of hay or silage and an irrigation design."
+      materials: "Pasture samples, a panga, polythene and waste bottles."
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [s3-agr-03-a, s3-agr-03-b, s3-agr-03-c, s3-agr-03-d, s3-agr-03-e, s3-agr-03-f, s3-agr-03-g, s3-agr-03-h]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [environment]
+      objective: "Plans pasture that feeds cattle all year."
+      teacher_notes: "Silage can be made in a sealed bag to save time."
+      criteria:
+        - name: "Identifies and describes types of pasture"
+          outcome: s3-agr-03-a
+          evidence: "The pasture survey"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Evaluates and improves natural pasture"
+          outcome: s3-agr-03-b
+          evidence: "The evaluation report"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Selects species to improve the pasture"
+          outcome: s3-agr-03-c
+          evidence: "The selection record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Selects planting material for pasture"
+          outcome: s3-agr-03-d
+          evidence: "The selection record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Manages and conserves pasture"
+          outcome: s3-agr-03-e
+          evidence: "Observation of hay or silage making"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Uses waste resources to irrigate crops"
+          outcome: s3-agr-03-f
+          evidence: "The irrigation design"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains and controls soil erosion"
+          outcome: s3-agr-03-g
+          evidence: "Observation of the conservation work"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Conserves soil moisture"
+          outcome: s3-agr-03-h
+          evidence: "Observation of the conservation work"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s3-agr-04
+    name: "Hydroponics Farming"
+    term: 2
+    periods: 24
+    strand: "Crop Production"
+    pages: "36"
+    competency: "The learner identifies, establishes, manages, and produces crops using hydroponic systems."
+    choice: s3-agr-term-2-crop-production
+    outcomes:
+      - {code: s3-agr-04-a, kinds: [k, u, v], text: "Know the meaning and understand the principles of hydroponics."}
+      - {code: s3-agr-04-b, kinds: [u, s, v], text: "Distinguish between and explain open and closed hydroponic systems."}
+      - {code: s3-agr-04-c, kinds: [u, s, v], text: "Understand how to select an appropriate hydroponic system and media to suit the requirements of different plants."}
+      - {code: s3-agr-04-d, kinds: [u, s, v], text: "Understand and apply the practical steps involved in growing crops in the hydroponic farming system."}
+      - {code: s3-agr-04-e, kinds: [u, s, v], text: "Budget and estimate the construction costs of a selected hydroponic farming system."}
+      - {code: s3-agr-04-f, kinds: [k, v], text: "Know how to apply agrochemicals in the hydroponic garden for increased production."}
+      - {code: s3-agr-04-g, kinds: [u, v], text: "Understand how to market crops produced in hydroponic farming system."}
+    activities:
+      - "Discuss what hydroponics is and why it suits places with little land or poor soil."
+      - "Compare open and closed systems and media such as sand, gravel and coconut husk."
+      - "Build a simple hydroponic unit and grow a crop such as fodder or vegetables."
+      - "Cost the unit and apply nutrients safely."
+      - "Plan how to sell the crop."
+    assessment:
+      - "Observe learners building and running the unit."
+      - "Check drawings, budgets and marketing plans."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [creativity, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: "Farming without a garden"
+      situation: "A family in a town has no garden but wants to grow vegetables and fodder for sale in its backyard."
+      support: "Containers, pipes, growing media, seeds and a nutrient solution."
+      tasks:
+        - "Explain how hydroponics works."
+        - "Draw an open and a closed system and say how they differ."
+        - "Choose the system and medium for one crop, with reasons."
+        - "Build a small unit and grow the crop."
+        - "Budget for a unit the family could build."
+        - "Show how to apply nutrients safely."
+        - "Plan how the family will sell the crop."
+      output: "A working unit, a budget and a marketing plan for the family."
+      materials: "Containers, pipes, media, seeds and nutrients."
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-agr-04-a, s3-agr-04-b, s3-agr-04-c, s3-agr-04-d, s3-agr-04-e, s3-agr-04-f, s3-agr-04-g]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [environment, socio-economic]
+      objective: "Sets up a hydroponic unit that can earn money."
+      teacher_notes: "Fodder sprouts grow within a week and suit the time available."
+      criteria:
+        - name: "Explains the principles of hydroponics"
+          outcome: s3-agr-04-a
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Distinguishes open and closed systems"
+          outcome: s3-agr-04-b
+          evidence: "The labelled drawing"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Selects a system and medium for a crop"
+          outcome: s3-agr-04-c
+          evidence: "The selection record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Grows a crop hydroponically"
+          outcome: s3-agr-04-d
+          evidence: "Observation of the system"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Budgets for a hydroponic system"
+          outcome: s3-agr-04-e
+          evidence: "The budget"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Applies nutrients and agrochemicals correctly"
+          outcome: s3-agr-04-f
+          evidence: "Observation of the application"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Plans how to market the crop"
+          outcome: s3-agr-04-g
+          evidence: "The marketing plan"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+
+  - code: s3-agr-05
+    name: "Financial Services and Money in Agriculture"
+    term: 3
+    periods: 24
+    strand: "Agricultural Economics"
+    pages: "37"
+    competency: "The learner understands the importance of prudent financial management and uses knowledge and skills to manage financial resources effectively."
+    outcomes:
+      - {code: s3-agr-05-a, kinds: [u, v], text: "Understand the difference between needs and wants."}
+      - {code: s3-agr-05-b, kinds: [u, v], text: "Explain the five core pillars of financial literacy."}
+      - {code: s3-agr-05-c, kinds: [k, u], text: "Know the difference between investment and saving."}
+      - {code: s3-agr-05-d, kinds: [u, s, v], text: "Understand the importance of the saving culture."}
+      - {code: s3-agr-05-e, kinds: [k, u, v], text: "Know the different types of banks and bank accounts."}
+      - {code: s3-agr-05-f, kinds: [s, v], text: "Demonstrate the ability to open a bank account."}
+      - {code: s3-agr-05-g, kinds: [s, v], text: "Show skills in budgeting using spread-sheets/Excel, or books and calculators."}
+    activities:
+      - "Sort a list of a farmer's spending into needs and wants."
+      - "Discuss earning, spending, saving, investing and borrowing as the pillars of financial literacy."
+      - "Compare banks, microfinance and savings groups and their accounts."
+      - "Fill in an account-opening form as a role play."
+      - "Prepare a farm budget on a spreadsheet or by hand."
+    assessment:
+      - "Check budgets, savings plans and comparison tables."
+      - "Observe the role play of opening an account."
+    skills: [mathematics-ict, critical-thinking, communication]
+    values: [honesty, integrity]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: "Where did the harvest money go?"
+      situation: "A farmer sold her maize for a good price, but three months later the money was gone and she had nothing to buy seed with."
+      support: "The farmer's list of spending, bank brochures and account forms."
+      tasks:
+        - "Sort her spending into needs and wants."
+        - "Explain the five pillars of financial literacy she should follow."
+        - "Explain the difference between saving and investing."
+        - "Recommend how she should save next season."
+        - "Compare two banks or accounts she could use."
+        - "Fill in an account-opening form."
+        - "Prepare her budget for next season."
+      output: "A budget, a savings plan and advice for the farmer."
+      materials: "Brochures, forms, calculators or a computer."
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-agr-05-a, s3-agr-05-b, s3-agr-05-c, s3-agr-05-d, s3-agr-05-e, s3-agr-05-f, s3-agr-05-g]
+      skills: [mathematics-ict, critical-thinking, communication]
+      issues: [socio-economic, life-skills]
+      objective: "Plans a farmer's money from harvest to the next season."
+      teacher_notes: "Use sample forms, never real personal details."
+      criteria:
+        - name: "Tells needs from wants"
+          outcome: s3-agr-05-a
+          evidence: "The sorted list"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains the five pillars of financial literacy"
+          outcome: s3-agr-05-b
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Tells investment from saving"
+          outcome: s3-agr-05-c
+          evidence: "Answers in conversation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Shows a saving culture"
+          outcome: s3-agr-05-d
+          evidence: "The savings plan"
+          further_practice: "Rarely shows it."
+          developing: "Shows it sometimes."
+          demonstrating: "Shows it consistently and encourages others."
+        - name: "Knows types of banks and accounts"
+          outcome: s3-agr-05-e
+          evidence: "The comparison table"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Opens a bank account"
+          outcome: s3-agr-05-f
+          evidence: "The completed form"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Budgets with a spreadsheet or by hand"
+          outcome: s3-agr-05-g
+          evidence: "The budget"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s3-agr-06
+    name: "Farm Buildings and Farm Structures"
+    term: 3
+    periods: 24
+    strand: "Agricultural Machinery"
+    pages: "38"
+    competency: "The learner establishes a cost effective and functional farm building and farm structure."
+    outcomes:
+      - {code: s3-agr-06-a, kinds: [k, u, s, v], text: "Show skills in handling building tools correctly and safely."}
+      - {code: s3-agr-06-b, kinds: [u, s, v], text: "Understand and perform the processes of concrete mixing, mortar mixing, brick making, plastering and painting of farm structures and farm building."}
+      - {code: s3-agr-06-c, kinds: [k, u, v], text: "Know appropriate types of housing for different animals."}
+      - {code: s3-agr-06-d, kinds: [k, u, v], text: "Budget and procure materials for establishing farm buildings and farm structures."}
+      - {code: s3-agr-06-e, kinds: [s, v], text: "Show skills in constructing farm building and structures."}
+      - {code: s3-agr-06-f, kinds: [k, s, v], text: "Know how to use locally available materials for roofing."}
+    activities:
+      - "Identify building tools and use them safely."
+      - "Mix concrete and mortar, make bricks, and plaster and paint a small structure."
+      - "Compare housing for poultry, pigs, cattle and goats."
+      - "Budget for and procure materials for a farm structure."
+      - "Build a structure such as a feed store or a goat shed, roofed with local materials."
+    assessment:
+      - "Observe learners using tools and building."
+      - "Check budgets and the finished structure."
+    skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+    values: [hard-work, creativity]
+    issues: [environment, socio-economic]
+    integration:
+      title: "A feed store for the school farm"
+      situation: "The school farm's feed is spoilt by rain and rats because there is nowhere safe to keep it."
+      support: "Building tools, sand, cement, bricks or blocks and local roofing materials."
+      tasks:
+        - "Show how to use the building tools safely."
+        - "Mix mortar and make or lay bricks."
+        - "Explain which animals the farm houses and what each needs."
+        - "Budget for and list the materials for the store."
+        - "Build a small store or a model of it."
+        - "Roof it with local materials."
+      output: "A budget and a small store or model."
+      materials: "Building tools and materials."
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-agr-06-a, s3-agr-06-b, s3-agr-06-c, s3-agr-06-d, s3-agr-06-e, s3-agr-06-f]
+      skills: [critical-thinking, cooperation, mathematics-ict, creativity]
+      issues: [environment, socio-economic]
+      objective: "Builds an affordable, functional farm structure."
+      teacher_notes: "A scaled model is acceptable where materials are short."
+      criteria:
+        - name: "Handles building tools safely"
+          outcome: s3-agr-06-a
+          evidence: "Observation of the work"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Mixes concrete and mortar and makes bricks"
+          outcome: s3-agr-06-b
+          evidence: "Observation of the work"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Knows housing for different animals"
+          outcome: s3-agr-06-c
+          evidence: "The chart"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Budgets and procures materials"
+          outcome: s3-agr-06-d
+          evidence: "The budget"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Constructs a farm structure"
+          outcome: s3-agr-06-e
+          evidence: "The structure built"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Uses local materials for roofing"
+          outcome: s3-agr-06-f
+          evidence: "Observation of the roofing"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+projects:
+  - code: s3-agr-project-1
+    title: "Running the school dairy unit"
+    type: agricultural
+    problem: "Help run the school's or a neighbouring farm's dairy cattle for a term: feed and house them, produce clean milk and handle the products."
+    background: "Clean milk and well-fed, well-housed cattle are the base of a profitable dairy."
+    delivers: "Feed records, a milk record, a housing improvement and a reflection."
+    materials: "Access to cattle, feed materials, milking equipment and building materials."
+    weeks: 10
+    objectives:
+      - "Make and give feed."
+      - "Produce clean milk."
+      - "Handle cattle and their products."
+      - "Improve the cattle housing."
+    safety: "Approach cattle calmly with a handler present, and keep equipment clean."
+    reflection: "Which change made the most difference to the cattle, and why?"
+    topics: [s3-agr-01, s3-agr-02, s3-agr-06]
+    outcomes: [s3-agr-01-m, s3-agr-01-n, s3-agr-01-o, s3-agr-01-k, s3-agr-02-b, s3-agr-02-c, s3-agr-02-d, s3-agr-06-c, s3-agr-06-e]
+    skills: [cooperation, mathematics-ict, critical-thinking]
+    issues: [health, socio-economic]
+    objective: "Runs a dairy unit that produces clean milk."
+    teacher_notes: "Where the school has no cattle, arrange regular visits to a local dairy farm."
+    milestones:
+      - {title: "Plan", description: "Plan feeding, milking and housing.", evidence: design_description}
+      - {title: "Feeding", description: "Make and give feed, keeping records.", evidence: observation_records}
+      - {title: "Milk", description: "Record milk yield and quality.", evidence: data_calculations}
+      - {title: "Review", description: "Present the results.", evidence: presentation_notes}
+    criteria:
+      - name: "Identifies, dehorns or castrates cattle"
+        outcome: s3-agr-01-m
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Produces clean milk"
+        outcome: s3-agr-01-n
+        evidence: "The milk record"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Handles cattle products and by-products"
+        outcome: s3-agr-01-o
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Tests milk for abnormalities"
+        outcome: s3-agr-01-k
+        evidence: "The milk record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Formulates feed for the cattle"
+        outcome: s3-agr-02-b
+        evidence: "The feed record"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Prepares and blends feed"
+        outcome: s3-agr-02-c
+        evidence: "Observation"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Makes a mineral supplement"
+        outcome: s3-agr-02-d
+        evidence: "Observation"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Chooses suitable cattle housing"
+        outcome: s3-agr-06-c
+        evidence: "The design"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Improves the housing"
+        outcome: s3-agr-06-e
+        evidence: "The structure"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Reflects on running the dairy unit"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
+
+  - code: s3-agr-project-2
+    title: "A savings plan for a young farmer"
+    type: entrepreneurship
+    problem: "Plan the money of a young farmer who wants to build a poultry house next year: what to save, where to save it and how to budget for the building."
+    background: "Farmers who save and budget can invest in buildings that raise their income."
+    delivers: "A savings plan, a building budget, a bank comparison and a reflection."
+    materials: "Bank brochures, price lists, calculators or a computer."
+    weeks: 4
+    objectives:
+      - "Sort the farmer's spending."
+      - "Plan savings."
+      - "Choose a bank account."
+      - "Budget for the building."
+    safety: "Use made-up figures and sample forms, never real personal details."
+    reflection: "What saving habit will you start yourself, and why?"
+    topics: [s3-agr-05, s3-agr-06]
+    outcomes: [s3-agr-05-a, s3-agr-05-b, s3-agr-05-c, s3-agr-05-d, s3-agr-05-e, s3-agr-05-f, s3-agr-05-g, s3-agr-06-d]
+    skills: [mathematics-ict, critical-thinking, communication]
+    issues: [socio-economic, life-skills]
+    objective: "Plans savings and a budget for a farm investment."
+    teacher_notes: "Groups can each plan for a different farmer."
+    milestones:
+      - {title: "Research", description: "Find prices and compare banks.", evidence: research_notes}
+      - {title: "Plan", description: "Draft the savings plan.", evidence: progress_report}
+      - {title: "Budget", description: "Cost the building.", evidence: data_calculations}
+      - {title: "Presentation", description: "Present the plan.", evidence: presentation_notes}
+    criteria:
+      - name: "Tells the farmer's needs from wants"
+        outcome: s3-agr-05-a
+        evidence: "The plan"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Applies the pillars of financial literacy"
+        outcome: s3-agr-05-b
+        evidence: "The plan"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Chooses between saving and investing"
+        outcome: s3-agr-05-c
+        evidence: "The plan"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Builds a saving culture"
+        outcome: s3-agr-05-d
+        evidence: "The savings plan"
+        further_practice: "Rarely shows it."
+        developing: "Shows it sometimes."
+        demonstrating: "Shows it consistently and encourages others."
+      - name: "Compares banks and accounts"
+        outcome: s3-agr-05-e
+        evidence: "The comparison"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Completes an account form"
+        outcome: s3-agr-05-f
+        evidence: "The form"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Budgets on a spreadsheet or by hand"
+        outcome: s3-agr-05-g
+        evidence: "The budget"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Budgets for the farm building"
+        outcome: s3-agr-06-d
+        evidence: "The budget"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Reflects on the plan"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."

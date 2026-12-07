@@ -1,0 +1,507 @@
+# S1 Agriculture: the NCDC Lower Secondary Curriculum Agriculture Syllabus (2019), Senior One (pp. 16–20),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Agriculture is an
+# elective in S1 to S4, two periods a week in S1 and S2 and four in S3 and S4. Each topic keeps the syllabus's term,
+# periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. The syllabus numbers its topics 1.1 to 1.4; Maple numbers them 01 to 04. As NR8
+# records, kinds printed "a" are read as v. Pages are printed pages (the PDF page less one).
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Agriculture
+source: ncdc-lsc-agriculture-2019
+
+topics:
+  - code: s1-agr-01
+    name: "Introduction to Agriculture"
+    term: 1
+    periods: 24
+    strand: "Agriculture"
+    pages: "16–17"
+    competency: "The learner understands the sector and of the opportunities in agriculture for making a living in Uganda"
+    outcomes:
+      - {code: s1-agr-01-a, kinds: [k, u], text: "Understand the historical background of agriculture in terms of animal herding, the nomadic way of life, food gathering and hunting."}
+      - {code: s1-agr-01-b, kinds: [k, u, v], text: "Understand the value of agriculture to human beings and to society as a whole, and the importance of the farm as a production unit."}
+      - {code: s1-agr-01-c, kinds: [k, u, v], text: "Understand the value of various farming systems and their socioeconomic impact in Uganda."}
+      - {code: s1-agr-01-d, kinds: [k, u, v], text: "Understand the importance of keeping records in agriculture."}
+      - {code: s1-agr-01-e, kinds: [k, u, v], text: "Understand the requirements of a career in agriculture and key principles of the Labour Act on the living conditions of farmworkers."}
+    activities:
+      - "Compare agriculture with nomadism, food gathering and hunting in pairs."
+      - "Trace how the work of family members links to agriculture, and make posters of food and other products from crops and animals."
+      - "Research the farming systems of Uganda's regions and their social and economic effects, and map where crops and animals are produced."
+      - "Role-play two farmers, one who keeps records and one who does not, and discuss which is more productive."
+      - "Investigate careers in agriculture and the working conditions of farmworkers."
+    assessment:
+      - "Assess the tables, posters, maps and presentations learners produce."
+      - "Listen to group discussions and ask questions that deepen learners' understanding of agriculture."
+    skills: [communication, critical-thinking]
+    values: [hard-work, patriotism]
+    issues: [socio-economic, citizenship]
+    integration:
+      title: "Is farming a future for us?"
+      situation: "Young people in a village say farming is only for those who failed at school. The youth leader asks your class to show them what agriculture offers."
+      support: "Notes from class, examples of farms and farm products in the area, and the main points of the Labour Act on farmworkers."
+      tasks:
+        - "Explain how farming grew out of herding, food gathering and hunting."
+        - "Show the value of agriculture to a family and to Uganda, and why a farm is a production unit."
+        - "Compare two farming systems used in your area and their effects on people's lives."
+        - "Explain, with a sample record, why a farmer should keep records."
+        - "Describe two careers in agriculture and the rights farmworkers have."
+      output: "A short illustrated talk and a one-page handout for the youth group."
+      materials: "Paper, pens and examples of farm records."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-agr-01-a, s1-agr-01-b, s1-agr-01-c, s1-agr-01-d, s1-agr-01-e]
+      skills: [communication, critical-thinking]
+      issues: [socio-economic, citizenship]
+      objective: "Makes the case for agriculture as a way of making a living."
+      teacher_notes: "Groups may each prepare one part of the talk and present together."
+      criteria:
+        - name: "Explains how farming grew from herding, gathering and hunting"
+          outcome: s1-agr-01-a
+          evidence: "The written comparison"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains the value of agriculture and of the farm as a production unit"
+          outcome: s1-agr-01-b
+          evidence: "The poster and talk"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Compares farming systems and their effects in Uganda"
+          outcome: s1-agr-01-c
+          evidence: "The group report"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Explains why farmers keep records"
+          outcome: s1-agr-01-d
+          evidence: "The sample record and explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Describes careers in agriculture and the rights of farmworkers"
+          outcome: s1-agr-01-e
+          evidence: "The careers presentation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+
+  - code: s1-agr-02
+    name: "Farm Tools, Equipment and Implements"
+    term: 2
+    periods: 24
+    strand: "Agricultural Machinery"
+    pages: "18"
+    competency: "The learner uses measurement tools, farm tools, equipment, and implements properly and safely in agricultural activities"
+    outcomes:
+      - {code: s1-agr-02-a, kinds: [k, u], text: "Identify tools used on the farm, including garden tools, wood working tools, metal tools, and the basic tools used for fencing, mechanics and other farming activities."}
+      - {code: s1-agr-02-b, kinds: [s, v], text: "Demonstrate skills of using farm tools and implements correctly for better production."}
+      - {code: s1-agr-02-c, kinds: [k, u, s], text: "Show skill in using common measurement tools for length, volume, time and mass/weight."}
+      - {code: s1-agr-02-d, kinds: [k, u, s], text: "Show skills in handling conversion of agricultural measurements into SI units."}
+      - {code: s1-agr-02-e, kinds: [u, s, v], text: "Demonstrate basic occupational safety and health standards in agriculture."}
+      - {code: s1-agr-02-f, kinds: [k, u, s, v], text: "Show skills in applying the steps in giving first aid on the farm and during agricultural activities."}
+    activities:
+      - "Identify, group and sketch garden, woodwork, metalwork, fencing and workshop tools and their uses."
+      - "Use, clean and store tools and simple implements correctly on the school farm."
+      - "Measure plots, volumes, times and masses with common tools, and convert local measures to SI units."
+      - "Discuss hazards on the farm, protective clothing and safe working habits."
+      - "Practise the steps of first aid for cuts, sprains and chemical splashes."
+    assessment:
+      - "Observe learners using tools and measuring instruments, noting correctness and safety."
+      - "Check tool inventories, measurement records and conversions."
+    skills: [cooperation, mathematics-ict]
+    values: [hard-work, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: "Getting the school garden ready"
+      situation: "The tools in the school store are mixed up and some are broken, and two learners cut themselves last term. The garden must be prepared for planting next week."
+      support: "The school's tools, a tape measure, a balance, containers and a first aid box."
+      tasks:
+        - "Sort the tools into groups and list the use of each."
+        - "Demonstrate the correct use, cleaning and storage of three tools."
+        - "Measure the plot and the water and fertiliser it needs."
+        - "Convert the local measures the gardener uses into SI units."
+        - "Set safety rules for working in the garden."
+        - "Demonstrate first aid for a cut from a panga."
+      output: "A tool inventory, a measured plot plan and a safety and first aid poster."
+      materials: "Farm tools, measuring instruments and a first aid box."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-agr-02-a, s1-agr-02-b, s1-agr-02-c, s1-agr-02-d, s1-agr-02-e, s1-agr-02-f]
+      skills: [cooperation, mathematics-ict]
+      issues: [health, life-skills]
+      objective: "Prepares a garden safely with the right tools and measures."
+      teacher_notes: "Supervise all work with sharp tools closely."
+      criteria:
+        - name: "Identifies farm tools and their uses"
+          outcome: s1-agr-02-a
+          evidence: "The tool inventory"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Uses farm tools and implements correctly"
+          outcome: s1-agr-02-b
+          evidence: "Observation of the work"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Measures length, volume, time and mass"
+          outcome: s1-agr-02-c
+          evidence: "The measurement record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Converts farm measurements to SI units"
+          outcome: s1-agr-02-d
+          evidence: "The calculations"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Works to safety and health standards"
+          outcome: s1-agr-02-e
+          evidence: "Observation of the work"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Gives first aid for a farm injury"
+          outcome: s1-agr-02-f
+          evidence: "Observation of the first aid"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s1-agr-03
+    name: "Soil Science"
+    term: 3
+    periods: 12
+    strand: "Soil Science"
+    pages: "19"
+    competency: "The learner understands how soil is formed from rocks through the process of weathering."
+    outcomes:
+      - {code: s1-agr-03-a, kinds: [s, v], text: "Show skills in analyzing soil and identifying its different components."}
+      - {code: s1-agr-03-b, kinds: [k, u, s, v], text: "Understand various types of weathering processes and factors influencing soil formation."}
+      - {code: s1-agr-03-c, kinds: [u, s, v], text: "Show skills in distinguishing between the different soil particles, soil textures, and soil structures, as well as soil profile horizons and types of soils as used for agricultural purposes."}
+      - {code: s1-agr-03-d, kinds: [u, s], text: "Show skills in soil sampling."}
+      - {code: s1-agr-03-e, kinds: [u, s, v], text: "Understand the importance of plant nutrients and soil pH."}
+      - {code: s1-agr-03-f, kinds: [u, s, v], text: "Demonstrate soil improvement practices and understand their effects on plant growth."}
+    activities:
+      - "Separate a soil sample into its components and record what each is."
+      - "Discuss the physical, chemical and biological weathering of rocks and the factors in soil formation."
+      - "Examine soil particles, textures and structures, and draw a soil profile from a pit or road cutting."
+      - "Take soil samples from a field by a correct method."
+      - "Test soil pH and discuss the main plant nutrients."
+      - "Try out soil improvement practices such as manuring, mulching and liming and observe their effects."
+    assessment:
+      - "Observe learners sampling and testing soil."
+      - "Assess soil profile drawings, test records and explanations of soil formation."
+    skills: [critical-thinking, cooperation]
+    values: [hard-work, social-responsibility]
+    issues: [environment]
+    integration:
+      title: "Why does one side of the field fail?"
+      situation: "A farmer's beans grow well on one side of a field and poorly on the other. The farmer asks your class to find out why."
+      support: "Soil from both sides of the field, jars, water, pH paper or indicator, and a hoe for a small pit."
+      tasks:
+        - "Take soil samples from both sides of the field correctly."
+        - "Separate each sample into its components."
+        - "Compare the texture and structure of the two soils and describe their profiles."
+        - "Explain how the soils formed from rock."
+        - "Test the pH of each soil and say what it means for plant nutrients."
+        - "Recommend how to improve the poorer soil."
+      output: "A test record and a short written advice for the farmer."
+      materials: "Soil samples, jars, water and pH paper."
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [s1-agr-03-a, s1-agr-03-b, s1-agr-03-c, s1-agr-03-d, s1-agr-03-e, s1-agr-03-f]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: "Investigates a soil problem and recommends an improvement."
+      teacher_notes: "Any local field with uneven growth works; groups can compare their results."
+      criteria:
+        - name: "Analyses soil and identifies its components"
+          outcome: s1-agr-03-a
+          evidence: "The sedimentation record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains weathering and soil formation"
+          outcome: s1-agr-03-b
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Distinguishes soil particles, textures, structures and horizons"
+          outcome: s1-agr-03-c
+          evidence: "The soil profile drawing"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Samples soil correctly"
+          outcome: s1-agr-03-d
+          evidence: "Observation of the sampling"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Explains plant nutrients and soil pH"
+          outcome: s1-agr-03-e
+          evidence: "The pH test record"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Recommends and applies soil improvement"
+          outcome: s1-agr-03-f
+          evidence: "The recommendation"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+  - code: s1-agr-04
+    name: "Vegetable Growing"
+    term: 3
+    periods: 12
+    strand: "Crop Production"
+    pages: "20"
+    competency: "The learner selects a suitable vegetable for a locality and carries out all the processes required in order to grow and market the vegetable"
+    outcomes:
+      - {code: s1-agr-04-a, kinds: [k, u, v], text: "Know a range of vegetables grown locally and understand their value in both nutritional and financial terms."}
+      - {code: s1-agr-04-b, kinds: [k, u, v], text: "Understand how to select an appropriate vegetable for growing locally."}
+      - {code: s1-agr-04-c, kinds: [k, u, s, v], text: "Establish a nursery and apply good practice for vegetable growing."}
+      - {code: s1-agr-04-d, kinds: [k, u, s, v], text: "Show skills in preparing bio pesticides and plant derivatives."}
+      - {code: s1-agr-04-e, kinds: [s, v], text: "Handle vegetables during and after harvest in order to maintain quality."}
+      - {code: s1-agr-04-f, kinds: [s, v], text: "Market vegetables effectively."}
+      - {code: s1-agr-04-g, kinds: [u, s, v], text: "Follow food safety guideline for harvested fresh vegetables."}
+    activities:
+      - "List vegetables grown locally and compare their food and money value."
+      - "Choose a vegetable for the school garden from soil, climate and market facts."
+      - "Raise seedlings in a nursery and transplant them, caring for them with good practice."
+      - "Prepare bio-pesticides from plants such as neem, chilli and garlic."
+      - "Harvest, sort, pack and sell the vegetables, following food safety guidelines."
+    assessment:
+      - "Observe nursery work, harvesting and handling."
+      - "Check the vegetable charts, sales records and food safety checklists."
+    skills: [cooperation, mathematics-ict, critical-thinking]
+    values: [hard-work, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: "Vegetables for the school kitchen"
+      situation: "The school kitchen buys vegetables at high prices from the market. The bursar asks your class to grow vegetables and sell them to the kitchen."
+      support: "The school garden, seeds, local plants for bio-pesticides and the kitchen's weekly needs."
+      tasks:
+        - "List the vegetables the kitchen uses and their food and money value."
+        - "Choose one to grow and give your reasons."
+        - "Raise its seedlings in a nursery and look after them."
+        - "Prepare a bio-pesticide for its pests."
+        - "Plan how to harvest and handle it to keep it fresh."
+        - "Set a price and plan how to sell it to the kitchen."
+        - "Write food safety rules for the harvested vegetables."
+      output: "A nursery, a growing and handling plan, and a price and sales plan for the kitchen."
+      materials: "Seeds, nursery materials and local plants."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-agr-04-a, s1-agr-04-b, s1-agr-04-c, s1-agr-04-d, s1-agr-04-e, s1-agr-04-f, s1-agr-04-g]
+      skills: [cooperation, mathematics-ict, critical-thinking]
+      issues: [health, socio-economic]
+      objective: "Grows and sells a vegetable safely and for a profit."
+      teacher_notes: "The nursery can be judged over two weeks; the plan completes the task."
+      criteria:
+        - name: "Explains the food and money value of local vegetables"
+          outcome: s1-agr-04-a
+          evidence: "The vegetable chart"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Selects a vegetable suited to the locality"
+          outcome: s1-agr-04-b
+          evidence: "The written choice"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from farming."
+        - name: "Establishes a nursery and follows good practice"
+          outcome: s1-agr-04-c
+          evidence: "Observation of the nursery"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Prepares a bio-pesticide"
+          outcome: s1-agr-04-d
+          evidence: "Observation of the preparation"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Handles vegetables during and after harvest"
+          outcome: s1-agr-04-e
+          evidence: "Observation of the harvest"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Markets vegetables"
+          outcome: s1-agr-04-f
+          evidence: "The sales record"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+        - name: "Follows food safety guidelines"
+          outcome: s1-agr-04-g
+          evidence: "The food safety checklist"
+          further_practice: "Carries it out only with help and with major faults."
+          developing: "Carries it out with some faults."
+          demonstrating: "Carries it out correctly and safely, without help."
+
+projects:
+  - code: s1-agr-project-1
+    title: "A school vegetable enterprise"
+    type: agricultural
+    problem: "The school garden produces little and the kitchen buys vegetables expensively. Prepare the soil, grow a vegetable and sell it to the kitchen, keeping records of costs and sales."
+    background: "A small vegetable enterprise teaches soil care, safe tool use and marketing together."
+    delivers: "A soil report, a growing record, a sales and cost record and a reflection."
+    materials: "Farm tools, seeds, manure, measuring instruments and a record book."
+    weeks: 8
+    objectives:
+      - "Test and improve the soil of the plot."
+      - "Raise and grow a vegetable safely."
+      - "Harvest and sell the produce."
+      - "Keep records and work out the profit."
+    safety: "Use sharp tools under supervision and wash hands after handling manure."
+    reflection: "What would you do differently to make a bigger profit next season?"
+    topics: [s1-agr-01, s1-agr-02, s1-agr-03, s1-agr-04]
+    outcomes: [s1-agr-03-d, s1-agr-03-f, s1-agr-02-b, s1-agr-02-e, s1-agr-04-c, s1-agr-04-e, s1-agr-04-f, s1-agr-01-d]
+    skills: [cooperation, mathematics-ict, critical-thinking]
+    issues: [socio-economic, environment]
+    objective: "Runs a small vegetable enterprise from soil to sale."
+    teacher_notes: "Groups may each grow a different vegetable."
+    milestones:
+      - {title: "Soil", description: "Sample, test and improve the soil.", evidence: research_notes}
+      - {title: "Growing", description: "Raise and grow the vegetable.", evidence: observation_records}
+      - {title: "Sales", description: "Harvest, sell and record costs and income.", evidence: data_calculations}
+      - {title: "Review", description: "Present the results and the profit.", evidence: presentation_notes}
+    criteria:
+      - name: "Samples the soil"
+        outcome: s1-agr-03-d
+        evidence: "The soil report"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Improves the soil"
+        outcome: s1-agr-03-f
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Uses tools correctly"
+        outcome: s1-agr-02-b
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Works safely"
+        outcome: s1-agr-02-e
+        evidence: "Observation"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Raises the crop"
+        outcome: s1-agr-04-c
+        evidence: "The growing record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Handles the harvest"
+        outcome: s1-agr-04-e
+        evidence: "The growing record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Sells the produce"
+        outcome: s1-agr-04-f
+        evidence: "The sales record"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Keeps farm records"
+        outcome: s1-agr-01-d
+        evidence: "The record book"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Reflects on the enterprise"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
+
+  - code: s1-agr-project-2
+    title: "Farming in our community"
+    type: research
+    problem: "Find out how people in your community farm: their systems, tools, measures and careers, and how they keep safe. Make a guide for new S1 learners."
+    background: "Local farming shows how agriculture supports families and the country."
+    delivers: "Interview notes, a data table, an illustrated guide and a reflection."
+    materials: "Notebooks, a survey form and drawing materials."
+    weeks: 4
+    objectives:
+      - "Interview farmers about their systems, tools and work."
+      - "Record the measures they use."
+      - "Write and illustrate a guide."
+      - "Present the guide to the class."
+    safety: "Visit farms in groups, with permission and an adult."
+    reflection: "What surprised you most about farming in your community, and why?"
+    topics: [s1-agr-01, s1-agr-02]
+    outcomes: [s1-agr-01-b, s1-agr-01-c, s1-agr-01-e, s1-agr-02-a, s1-agr-02-c, s1-agr-02-d, s1-agr-02-f]
+    skills: [communication, mathematics-ict, critical-thinking]
+    issues: [socio-economic, citizenship]
+    objective: "Researches and explains farming in the community."
+    teacher_notes: "Each group can visit a different farm."
+    milestones:
+      - {title: "Interviews", description: "Interview farmers.", evidence: research_notes}
+      - {title: "Measures", description: "Record and convert the measures used.", evidence: data_calculations}
+      - {title: "Guide", description: "Write and illustrate the guide.", evidence: progress_report}
+      - {title: "Sharing", description: "Present the guide.", evidence: presentation_notes}
+    criteria:
+      - name: "Shows the value of farming to families"
+        outcome: s1-agr-01-b
+        evidence: "The guide"
+        further_practice: "Rarely shows it."
+        developing: "Shows it sometimes."
+        demonstrating: "Shows it consistently and encourages others."
+      - name: "Describes local farming systems"
+        outcome: s1-agr-01-c
+        evidence: "The guide"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Describes farm careers"
+        outcome: s1-agr-01-e
+        evidence: "The interview notes"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Identifies the tools farmers use"
+        outcome: s1-agr-02-a
+        evidence: "The guide"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Measures local produce"
+        outcome: s1-agr-02-c
+        evidence: "The data table"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Converts local measures to SI units"
+        outcome: s1-agr-02-d
+        evidence: "The data table"
+        further_practice: "Carries it out only with help and with major faults."
+        developing: "Carries it out with some faults."
+        demonstrating: "Carries it out correctly and safely, without help."
+      - name: "Explains first aid on the farm"
+        outcome: s1-agr-02-f
+        evidence: "The guide"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from farming."
+      - name: "Reflects on the research"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
