@@ -36,3 +36,7 @@ var SchemeApprovers = []string{"headteacher", "deputy", "dos"}
 // Office runs a school's fees and admissions without leading it (the registrar). They see the
 // school's classes, to bill and admit by class, but don't change them.
 var Office = []string{"registrar"}
+
+// CoCurricularLeads run their school's co-curricular programme and may keep any activity on it (docs/curriculum-ncdc.md
+// section 14, N8a): the headteacher, deputy and director of studies. Each activity's patrons keep their own.
+var CoCurricularLeads = []string{"headteacher", "deputy", "dos"}

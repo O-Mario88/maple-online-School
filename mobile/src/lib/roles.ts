@@ -80,6 +80,17 @@ export function accommodationSchools(memberships: readonly SchoolMembership[]): 
 }
 
 /**
+ * Roles that run a school's co-curricular programme and may keep any activity on it. Matches the Go API's
+ * roles.CoCurricularLeads (docs/curriculum-ncdc.md section 14, N8a); each activity's patrons keep their own.
+ */
+const CO_CURRICULAR_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools whose co-curricular programme the person runs. */
+export function coCurricularSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, CO_CURRICULAR_ROLES);
+}
+
+/**
  * Roles that decide whether a school reviews its library and review what its teachers add. Matches the Go API's
  * roles.LibraryReviewers (docs/curriculum-cbc.md phase 6c).
  */

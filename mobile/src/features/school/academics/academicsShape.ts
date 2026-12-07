@@ -200,6 +200,40 @@ export const ACADEMICS_TABLES = [
   },
 ] as readonly AdminTableShape[];
 
+/**
+ * The co-curricular programme (docs/curriculum-ncdc.md section 14, N8a): the school's clubs, games, debates, community
+ * work and field visits in the time after lessons, as NCDC's 2024 guideline sets it out. Real builds add it to the page
+ * for the school's headteacher, deputy and director of studies; the design sample keeps its seven parts.
+ */
+export const CO_CURRICULAR_SECTION = {
+  key: 'cocurricular',
+  label: 'Co-curricular Programme',
+  body: 'Clubs, games, debates and community work after lessons',
+  icon: 'flag',
+  tone: 'green',
+  countLabel: 'Activities',
+} as const satisfies (typeof ACADEMICS_SECTIONS)[number];
+
+export const CO_CURRICULAR_TAB = { label: 'Co-curricular', icon: 'flag' } as const satisfies (typeof ACADEMICS_TABS)[number];
+
+export const CO_CURRICULAR_TABLE: AdminTableShape = {
+  key: 'cocurricular',
+  title: 'Co-curricular Programme',
+  subtitle: 'Activities after lessons, their patrons, the classes they are open to and when they meet.',
+  icon: 'flag',
+  tone: 'green',
+  actions: ['Manage Programme'],
+  columns: [
+    { label: '#', flex: 0.4 },
+    { label: 'Activity', flex: 1.8 },
+    { label: 'Kind', flex: 1.8 },
+    { label: 'Classes', flex: 1.1 },
+    { label: 'Meets', flex: 1.7 },
+    { label: 'Patrons', flex: 1.6 },
+    { label: 'Members', flex: 0.9 },
+  ],
+};
+
 /** Everything the Academics design draws, from sample data (design builds) or the API (real builds). */
 export interface AcademicsPage {
   me: { name: string; role: string; avatar?: number; initial: string; notifications: number };
@@ -214,8 +248,8 @@ export interface AcademicsPage {
   tables: readonly AdminTable[];
 }
 
-/** What a real build opens for an Academics button: a form, the school's subject matrix or the curriculum page. */
-export type AcademicsTarget = 'term' | 'grade' | 'matrix' | 'curriculum';
+/** What a real build opens for an Academics button: a form, the school's subject matrix, its co-curricular programme or the curriculum page. */
+export type AcademicsTarget = 'term' | 'grade' | 'matrix' | 'curriculum' | 'programme';
 
 const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'Add Term': 'term',
@@ -225,6 +259,7 @@ const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'Add Grade': 'grade',
   'Add Subject': 'curriculum',
   'Manage Matrix': 'matrix',
+  'Manage Programme': 'programme',
 };
 
 /** The form an Academics button opens, or null when the API has no form for it yet (shown disabled). */

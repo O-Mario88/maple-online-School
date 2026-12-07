@@ -64,6 +64,7 @@ const PART: Readonly<Record<string, { icon: IconName; tint: string; ink: string;
   subjects: { icon: 'grid', tint: Maple.warningSoft, ink: Maple.warning, one: 'Subject', tab: 'grid', wide: 163 },
   grading: { icon: 'star', tint: Maple.blueSoft, ink: Maple.blue, one: 'Grading Scale', tab: 'chart', wide: 167 },
   competency: { icon: 'layers', tint: Palette.teal100, ink: Palette.cyan700b, one: 'Competency Area', tab: 'layers', wide: 192 },
+  cocurricular: { icon: 'flag', tint: Maple.successSoft, ink: Maple.successText, one: 'Activity', tab: 'flag', wide: 170 },
 };
 const TERMS_TILE = { icon: 'calendar' as IconName, tint: Maple.warningSoft, ink: Maple.warning };
 
@@ -137,7 +138,7 @@ function TableCard({ t, act }: { t: AdminTable; act?: AcademicsActions }) {
   );
 }
 
-/** The seven counts, each on its own card: campuses, years, terms, grade levels, subjects, scales and competency areas. */
+/** The counts, each on its own card: campuses, years, terms, grade levels, subjects, scales and competency areas, and in real builds the co-curricular activities. */
 function Stats({ a }: { a: Academics }) {
   return (
     <View style={styles.stats}>
@@ -243,6 +244,7 @@ const TAB_FOR_TABLE: Readonly<Record<string, string>> = {
   subjects: 'Subjects & Matrix',
   grading: 'Grading Scales',
   competency: 'Competency Framework',
+  cocurricular: 'Co-curricular',
 };
 
 /** Academic Structure, Terms, Grades & Subject Matrix on the desktop design. */
@@ -262,6 +264,8 @@ export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsAc
   };
   const focused = a.tables.find((t) => TAB_FOR_TABLE[t.key] === tab);
   const grading = table('grading');
+  // Real builds add the co-curricular programme for those who run it (N8a); the design sample has none.
+  const coCurricular = table('cocurricular');
   const competency = table('competency');
   const inUse = (grading?.rows ?? []).filter((r) => r[r.length - 1] === 'Active').length;
   const levelsAt = competency?.columns.findIndex((c) => c.label === 'Levels') ?? -1;
@@ -280,6 +284,7 @@ export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsAc
           <Stats a={a} />
           {pair('campuses', 'years')}
           {pair('terms', 'streams')}
+          {coCurricular ? <TableCard t={coCurricular} act={act} /> : null}
           <View style={styles.row}>
             <Summary
               title="Subjects & Subject Matrix"

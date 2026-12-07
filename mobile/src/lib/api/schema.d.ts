@@ -6479,6 +6479,851 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/co-curricular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A school's co-curricular programme (headteacher, deputy, director of studies)
+         * @description The activities of the school's co-curricular programme, of the eight kinds NCDC's 2024 guideline on the time between 2:55 and 4:30 pm names, with each club's area, its patrons, the classes it is open to, when it meets and how many members it has; the school's classes and staff to choose from; the timetable's co-curricular block (a secondary school's 2:55 to 4:30 pm; a primary school sets its own, so none); and the learners who belong to no activity (docs/curriculum-ncdc.md section 14, N8a). Only the school's active headteacher, deputy and director of studies may read it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The school's programme */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoProgramme"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Add an activity to the school's programme */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CoActivityInput"];
+                };
+            };
+            responses: {
+                /** @description The programme after the change */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoProgramme"];
+                    };
+                };
+                /** @description An unknown kind, a club without an area or another kind with one, no name, a patron who is not on the school's staff, a class it does not teach, or a day or time that does not hold */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/co-curricular/{activity}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an activity of the school's programme */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CoActivityInput"];
+                };
+            };
+            responses: {
+                /** @description The programme after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoProgramme"];
+                    };
+                };
+                /** @description As for adding one */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school or activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Take an activity off the programme
+         * @description The activity is archived with its members, meetings and records, and closed to its patrons.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The programme after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoProgramme"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school or activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/co-curricular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The activities the user is patron of
+         * @description Current activities at schools where the user is still on the staff; none for anyone else.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The user's activities */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            activities: components["schemas"]["CoPatronActivity"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An activity as its patron keeps it
+         * @description Its members with their class, the meetings each came to, a field visit's parental consent and the chosen term's record; the school's learners who may still join; its meetings and who came; a roster's turns; a field visit's preparation and reflection; the school's terms; and the record's eight areas with the guideline's words for each. The record describes a learner and holds no score, grade or mark. Only the activity's patrons (still on the school's staff) and the school's headteacher, deputy and director of studies may open it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The term whose record to show; else the active term */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["CoActivityDetail"];
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/members/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place a learner in the activity */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        learner_id: number;
+                    };
+                };
+            };
+            responses: {
+                201: components["responses"]["CoActivityDetail"];
+                /** @description Not one of the school's learners in a class it is open to, or already a member */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/members/{learner}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a learner off the activity */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["CoActivityDetail"];
+                /** @description Not a member */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/members/{learner}/consent/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record whether a member's parent consented to a field visit */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        consent: boolean;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["CoActivityDetail"];
+                /** @description Not a field visit */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/meetings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a meeting and who came */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CoMeetingInput"];
+                };
+            };
+            responses: {
+                201: components["responses"]["CoActivityDetail"];
+                /** @description A meeting on that day already, someone marked present who is not a member, or a note over 500 characters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/meetings/{meeting}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct a meeting or who came */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                    meeting: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CoMeetingInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["CoActivityDetail"];
+                /** @description As for recording one */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/records/{learner}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write or rewrite a member's record for a term
+         * @description Each of the eight areas takes one of its own words from the guideline; leadership may be left out where it does not apply. No score, grade or mark is taken. Answers with the activity for that term.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term_id: number;
+                        /** @enum {string} */
+                        attendance: "excellent" | "good" | "fair" | "needs_improvement";
+                        /** @enum {string} */
+                        participation: "active" | "moderate" | "minimal" | "not_engaged";
+                        /** @enum {string} */
+                        interest: "high" | "average" | "low";
+                        /** @enum {string} */
+                        teamwork: "outstanding" | "satisfactory" | "needs_support";
+                        /** @enum {string} */
+                        initiative: "frequently" | "occasionally" | "rarely";
+                        /** @enum {string|null} */
+                        leadership?: "strong" | "developing" | "not_demonstrated" | null;
+                        /** @enum {string} */
+                        skills: "excellent" | "good" | "basic" | "yet_to_develop";
+                        /** @enum {string} */
+                        conduct: "exemplary" | "acceptable" | "needs_guidance";
+                        comment: string;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["CoActivityDetail"];
+                /** @description A word that is not the area's own, an area left out, not a member, not one of the school's terms, or a comment over 600 characters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/turns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a turn to a community work or field visit roster */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        duty: string;
+                        learner_ids: number[];
+                    };
+                };
+            };
+            responses: {
+                201: components["responses"]["CoActivityDetail"];
+                /** @description Not community work or a field visit, no duty, nobody chosen, or someone who is not a member */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/turns/{turn}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a turn from the roster */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                    turn: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["CoActivityDetail"];
+                /** @description No such turn */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/co-curricular/{activity}/visit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Prepare a field visit, or write its reflection afterwards */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        site: string;
+                        /** @description YYYY-MM-DD, or empty while not yet set */
+                        visit_date: string;
+                        tasks: string;
+                        tools: string;
+                        safety_rules: string;
+                        reflection: string;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["CoActivityDetail"];
+                /** @description Not a field visit */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Neither a patron nor one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/schemes/": {
         parameters: {
             query?: never;
@@ -17877,6 +18722,174 @@ export interface components {
             }[];
             accommodations: components["schemas"]["Accommodation"][];
         };
+        CoOption: {
+            value: string;
+            label: string;
+        };
+        CoNamed: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        CoLearner: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Empty when the learner's class is not known */
+            class_name: string;
+        };
+        /** @enum {string} */
+        CoKind: "self_study" | "debate" | "project_work" | "club" | "games_sports" | "community_work" | "field_visit" | "guidance_counselling";
+        CoActivity: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["CoKind"];
+            /** @enum {string|null} */
+            club_area: "academic" | "service" | "environment" | "enterprise" | "arts_media" | "sports_wellness" | null;
+            name: string;
+            description: string;
+            /** @description 1 is Monday */
+            meeting_day: number | null;
+            /** @description HH:MM, or empty */
+            start_time: string;
+            /** @description HH:MM, or empty */
+            end_time: string;
+            /** @description None means every class */
+            classes: components["schemas"]["CoNamed"][];
+            patrons: components["schemas"]["CoNamed"][];
+            members_count: number;
+        };
+        CoActivityInput: {
+            kind: components["schemas"]["CoKind"];
+            /** @description A club's area; empty for every other kind */
+            club_area?: string;
+            name: string;
+            description?: string;
+            meeting_day?: number | null;
+            /** @description HH:MM, or empty */
+            start_time?: string;
+            /** @description HH:MM, or empty */
+            end_time?: string;
+            class_level_ids: number[];
+            patron_ids: number[];
+        };
+        CoProgramme: {
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            school_level: string;
+            block: {
+                start: string;
+                end: string;
+            } | null;
+            kinds: components["schemas"]["CoOption"][];
+            club_areas: components["schemas"]["CoOption"][];
+            classes: components["schemas"]["CoNamed"][];
+            staff: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                role: string;
+            }[];
+            activities: components["schemas"]["CoActivity"][];
+            learners_count: number;
+            unplaced: components["schemas"]["CoLearner"][];
+        };
+        CoPatronActivity: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            kind: components["schemas"]["CoKind"];
+            club_area: string | null;
+            name: string;
+            meeting_day: number | null;
+            start_time: string;
+            end_time: string;
+            members_count: number;
+        };
+        /** @description A member's record for a term in the guideline's words. It holds no score, grade or mark. */
+        CoRecord: {
+            attendance: string;
+            participation: string;
+            interest: string;
+            teamwork: string;
+            initiative: string;
+            leadership: string | null;
+            skills: string;
+            conduct: string;
+            comment: string;
+            assessed_by: string;
+            /** Format: date-time */
+            assessed_at: string;
+        };
+        CoMeetingInput: {
+            /** Format: date */
+            date: string;
+            note?: string;
+            present_ids: number[];
+        };
+        CoDetail: {
+            activity: components["schemas"]["CoActivity"];
+            /** Format: int64 */
+            school_id: number;
+            school_name: string;
+            /** @description Whether the user leads the school's programme */
+            leads: boolean;
+            terms: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                active: boolean;
+            }[];
+            /** Format: int64 */
+            term_id: number | null;
+            areas: {
+                key: string;
+                label: string;
+                optional: boolean;
+                options: components["schemas"]["CoOption"][];
+            }[];
+            members: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                class_name: string;
+                consent: boolean;
+                meetings_attended: number;
+                record: components["schemas"]["CoRecord"] | null;
+            }[];
+            candidates: components["schemas"]["CoLearner"][];
+            meetings: {
+                /** Format: int64 */
+                id: number;
+                /** Format: date */
+                date: string;
+                note: string;
+                present_ids: number[];
+            }[];
+            turns: {
+                /** Format: int64 */
+                id: number;
+                /** Format: date */
+                date: string;
+                duty: string;
+                learners: components["schemas"]["CoNamed"][];
+            }[];
+            /** @description A field visit's preparation and reflection; none for other kinds */
+            visit: {
+                site: string;
+                visit_date: string;
+                tasks: string;
+                tools: string;
+                safety_rules: string;
+                reflection: string;
+                updated_by: string;
+                /** Format: date-time */
+                updated_at: string | null;
+            } | null;
+        };
         /** @enum {string} */
         SchemeStatus: "draft" | "submitted" | "approved" | "changes_requested";
         SchemeSummary: {
@@ -20384,6 +21397,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The activity as its patron keeps it */
+        CoActivityDetail: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CoDetail"];
             };
         };
         /** @description Signed in, but not allowed to do this */

@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Grid, Loading, Row, Screen, Segmented } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { countOf } from '@/lib/plural';
-import { leaderSchools, type SchoolRef } from '@/lib/roles';
+import { coCurricularSchools, leaderSchools, type SchoolRef } from '@/lib/roles';
+import { activitiesOnDay, clock12, kindLine, type CoActivity } from '@/lib/school/cocurricular';
+import { useCoProgramme } from '@/lib/school/cocurricular-queries';
 import { useClasses } from '@/lib/school/queries';
 import { useRemoveLesson, useRooms, useSlots, useTerms } from '@/lib/school/timetable-queries';
 import { pickTerm, weekDays } from '@/lib/school/timetable-week';
@@ -12,8 +14,11 @@ import { toast } from '@/lib/toast';
 
 import { AddLessonCard, RoomsCard, TermsCard } from './TimetableForms';
 
-/** One day's lessons; removing asks for a second tap so a slip doesn't delete a lesson. */
-function DayCard({ name, lessons }: { name: string; lessons: readonly Slot[] }) {
+/**
+ * One day's lessons, then the co-curricular activities that meet that day (N8a), which are set up in Academics and
+ * not removed here; removing a lesson asks for a second tap so a slip doesn't delete it.
+ */
+function DayCard({ name, lessons, activities = [] }: { name: string; lessons: readonly Slot[]; activities?: readonly CoActivity[] }) {
   const remove = useRemoveLesson();
   const [confirming, setConfirming] = useState<number | null>(null);
 
@@ -44,6 +49,9 @@ function DayCard({ name, lessons }: { name: string; lessons: readonly Slot[] }) 
           }
         />
       ))}
+      {activities.map((a) => (
+        <Row key={`co-${a.id}`} title={`${a.start_time}–${a.end_time} · ${a.name}`} detail={`Co-curricular · ${kindLine(a)} · ${a.patrons.map((p) => p.name).join(', ')}`} />
+      ))}
     </Card>
   );
 }
@@ -59,6 +67,10 @@ function SchoolTimetable({ school }: { school: SchoolRef }) {
   const [classId, setClassId] = useState<number | null>(null);
   const term = schoolTerms.find((t) => t.id === termId) ?? pickTerm(schoolTerms);
   const slots = useSlots(term?.id ?? null, classId);
+  // The co-curricular programme's activities sit in their day (N8a); only those who run it read it.
+  const me = useMe();
+  const runsProgramme = coCurricularSchools(me.data?.memberships ?? []).some((s) => s.id === school.id);
+  const programme = useCoProgramme(school.id, runsProgramme);
 
   if (terms.isPending || rooms.isPending || classes.isPending) return <Loading label="Loading the timetable" />;
   const loadError = terms.error ?? rooms.error ?? classes.error;
@@ -88,10 +100,13 @@ function SchoolTimetable({ school }: { school: SchoolRef }) {
       ) : null}
       {slots.isPending ? <Loading label="Loading lessons" /> : null}
       <ErrorText message={slots.error?.message} />
+      {programme.data?.block ? (
+        <Body muted>{`${clock12(programme.data.block.start)} to ${clock12(programme.data.block.end)} is kept for co-curricular work. Its activities are set up in Academics › Co-curricular Programme and shown on their days below.`}</Body>
+      ) : null}
       {slots.data ? (
         <Grid min={260}>
           {weekDays(slots.data).map((d) => (
-            <DayCard key={d.day} name={d.name} lessons={d.lessons} />
+            <DayCard key={d.day} name={d.name} lessons={d.lessons} activities={programme.data ? activitiesOnDay(programme.data, d.day) : []} />
           ))}
         </Grid>
       ) : null}

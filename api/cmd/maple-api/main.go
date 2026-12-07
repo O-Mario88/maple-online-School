@@ -18,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/bootcamps"
 	"github.com/O-Mario88/maple-online-School/api/internal/careers"
 	"github.com/O-Mario88/maple-online-School/api/internal/catalogue"
+	"github.com/O-Mario88/maple-online-School/api/internal/cocurricular"
 	careercompass "github.com/O-Mario88/maple-online-School/api/internal/compass"
 	"github.com/O-Mario88/maple-online-School/api/internal/config"
 	"github.com/O-Mario88/maple-online-School/api/internal/course"
@@ -129,6 +130,9 @@ func run() error {
 	join := signup.NewHandler(signup.NewPostgresStore(pool), signup.Signer{Key: cfg.JWTSigningKey}, mailer(cfg.SMTP), cfg.AppURL)
 
 	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, pastpapers.NewHandler(pastpapers.NewPostgresStore(pool)).Mount, practice.NewHandler(pool, signedIn).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefront.NewHandler(storefront.NewPostgresStore(pool)).Mount, ops.NewHandler(ops.NewPostgresStore(pool), signedIn).Mount, applications.Mount, saved.Mount}
+	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
+	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
+
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

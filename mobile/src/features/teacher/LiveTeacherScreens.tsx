@@ -4,6 +4,7 @@ import { Linking } from 'react-native';
 
 import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { ApplicationStatusCard } from '@/features/public/for-teachers/apply/ApplicationStatusCard';
+import { CoCurricularPanel } from '@/features/teacher/class-spaces/CoCurricularPanel';
 import { useMe } from '@/lib/auth/auth-context';
 import { formatMoney } from '@/lib/finance/fees';
 import { useClassInsight, useIntervene } from '@/lib/insights/queries';
@@ -216,6 +217,8 @@ export function LiveTeacherClassSpaces() {
           />
         ))}
       </Card>
+      {/* The co-curricular activities the teacher is patron of (docs/curriculum-ncdc.md section 14, N8a). */}
+      <CoCurricularPanel />
       <Card title="Recent assignments" icon="clipboard">
         {(assignments.data ?? []).slice(0, 6).map((a) => (
           <Row

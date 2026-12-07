@@ -1,4 +1,4 @@
-import { accommodationSchools, admissionsSchools, libraryReviewSchools, homeFor, isLeader, isStaff, leaderSchools, schemeSchools } from './roles';
+import { accommodationSchools, admissionsSchools, coCurricularSchools, libraryReviewSchools, homeFor, isLeader, isStaff, leaderSchools, schemeSchools } from './roles';
 
 describe('isLeader', () => {
   it('is true only for active school leadership roles', () => {
@@ -114,5 +114,18 @@ describe('schemeSchools', () => {
       { id: 2, name: 'Beta', approves: false },
       { id: 3, name: 'Gamma', approves: true },
     ]);
+  });
+});
+
+describe('coCurricularSchools', () => {
+  it('lists only the schools whose co-curricular programme the person runs: headteacher, deputy or director of studies', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'headteacher', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'subject_teacher', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'counselor', status: 'active' },
+      { institution_id: 4, institution_name: 'Delta', role: 'dos', status: 'suspended' },
+      { institution_id: 5, institution_name: 'Epsilon', role: 'ict_admin', status: 'active' },
+    ];
+    expect(coCurricularSchools(memberships)).toEqual([{ id: 1, name: 'Alpha' }]);
   });
 });

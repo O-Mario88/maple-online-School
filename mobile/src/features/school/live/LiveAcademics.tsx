@@ -4,17 +4,30 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { EmptyState, ErrorText, Screen, useShell } from '@/components/ui';
-import { ACADEMICS_NAV, ACADEMICS_QUICK_ACTIONS, ACADEMICS_SECTIONS, ACADEMICS_TABLES, ACADEMICS_TABS, academicsAction, type AcademicsPage } from '@/features/school/academics/academicsShape';
+import {
+  ACADEMICS_NAV,
+  ACADEMICS_QUICK_ACTIONS,
+  ACADEMICS_SECTIONS,
+  ACADEMICS_TABLES,
+  ACADEMICS_TABS,
+  academicsAction,
+  CO_CURRICULAR_SECTION,
+  CO_CURRICULAR_TAB,
+  CO_CURRICULAR_TABLE,
+  type AcademicsPage,
+} from '@/features/school/academics/academicsShape';
 import { AdminAcademicsDesk, AdminAcademicsPhone, type AcademicsActions } from '@/features/school/academics/AdminAcademicsViews';
 import { BLUE } from '@/features/portal/tokens';
 import { api } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useProgramme } from '@/lib/curriculum/queries';
 import { useUnreadCount } from '@/lib/inbox/queries';
-import { accommodationSchools, leaderSchools, type SchoolRef } from '@/lib/roles';
+import { accommodationSchools, coCurricularSchools, leaderSchools, type SchoolRef } from '@/lib/roles';
 import { alternativeNamed } from '@/lib/school/accommodations';
 import { useSchoolAccommodations } from '@/lib/school/accommodations-queries';
 import { academicsData, type AcademicsKey } from '@/lib/school/academics-live';
+import { programmeRows } from '@/lib/school/cocurricular';
+import { useCoProgramme } from '@/lib/school/cocurricular-queries';
 import { adminMe, countryName } from '@/lib/school/admin-me';
 import { useClasses, useClassLevels, useSchools } from '@/lib/school/queries';
 import { rosterGroups } from '@/lib/school/roster';
@@ -25,9 +38,10 @@ import { useTerms } from '@/lib/school/timetable-queries';
 import { AddGradeSheet, AddTermSheet } from './AcademicsForms';
 import { ArrangementsSheet } from './ArrangementsSheet';
 import { OfferingsSheet } from './OfferingsSheet';
+import { ProgrammeSheet } from './ProgrammeSheet';
 
 const LEVEL_NAMES: Readonly<Record<string, string>> = { primary: 'Primary', secondary: 'Secondary', nursery: 'Nursery' };
-type Sheet = 'term' | 'grade' | 'matrix' | 'arrangements' | null;
+type Sheet = 'term' | 'grade' | 'matrix' | 'arrangements' | 'programme' | null;
 
 /** The designed Academics page on the school's real data. */
 function SchoolAcademics({ school }: { school: SchoolRef }) {
@@ -46,6 +60,9 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
   // Who an alternative is arranged for is read only by those who decide it (phase 6b); nobody else asks.
   const arranges = accommodationSchools(me.data?.memberships ?? []).some((s) => s.id === school.id);
   const accommodations = useSchoolAccommodations(school.id, arranges);
+  // The co-curricular programme (N8a) is run by the same three roles; the page gains its part only for them.
+  const runsProgramme = coCurricularSchools(me.data?.memberships ?? []).some((s) => s.id === school.id);
+  const coProgramme = useCoProgramme(school.id, runsProgramme);
   const schoolClasses = (classes.data ?? []).filter((c) => c.institution === school.id);
   const rosters = useQueries({
     queries: schoolClasses.map((c) => ({
@@ -91,10 +108,16 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
     school: school.name,
     matrices: data.matrices,
     nav: ACADEMICS_NAV,
-    sections: ACADEMICS_SECTIONS.map((s) => ({ ...s, count: data.counts[s.key as AcademicsKey] ?? 0 })),
-    tabs: ACADEMICS_TABS,
+    sections: [
+      ...ACADEMICS_SECTIONS.map((s) => ({ ...s, count: data.counts[s.key as AcademicsKey] ?? 0 })),
+      ...(runsProgramme ? [{ ...CO_CURRICULAR_SECTION, count: coProgramme.data?.activities.length ?? 0 }] : []),
+    ],
+    tabs: runsProgramme ? [...ACADEMICS_TABS, CO_CURRICULAR_TAB] : ACADEMICS_TABS,
     quickActions: ACADEMICS_QUICK_ACTIONS,
-    tables: ACADEMICS_TABLES.map((t) => ({ ...t, rows: data.rows[t.key as AcademicsKey] ?? [] })),
+    tables: [
+      ...ACADEMICS_TABLES.map((t) => ({ ...t, rows: data.rows[t.key as AcademicsKey] ?? [] })),
+      ...(runsProgramme ? [{ ...CO_CURRICULAR_TABLE, rows: coProgramme.data ? programmeRows(coProgramme.data) : [] }] : []),
+    ],
   };
 
   // A General Science or Sign Language row's options open its arrangements, for those who may see them.
@@ -105,10 +128,11 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
       if (alternative) return openArrangements(alternative.subject_id);
       const target = academicsAction(action);
       if (target === 'curriculum') router.push('/curriculum');
+      else if (target === 'programme') setSheet(runsProgramme ? 'programme' : null);
       else if (target) setSheet(target);
     },
     // Buttons the API has no form for yet are drawn disabled instead of answering with a toast.
-    isAvailable: (action) => academicsAction(action) !== null || rowAlternative(action) !== undefined,
+    isAvailable: (action) => (academicsAction(action) === 'programme' ? runsProgramme : academicsAction(action) !== null) || rowAlternative(action) !== undefined,
   };
 
   return (
@@ -116,6 +140,7 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
       {wide ? <AdminAcademicsDesk a={page} act={act} /> : <AdminAcademicsPhone a={page} act={act} />}
       <AddTermSheet visible={sheet === 'term'} onClose={() => setSheet(null)} school={school.id} />
       <OfferingsSheet visible={sheet === 'matrix'} onClose={() => setSheet(null)} school={school.id} onArrangements={(accommodations.data?.alternatives.length ?? 0) > 0 ? () => openArrangements() : undefined} />
+      {runsProgramme ? <ProgrammeSheet visible={sheet === 'programme'} onClose={() => setSheet(null)} school={school.id} /> : null}
       {arranges ? <ArrangementsSheet key={arrangeFor ?? 0} visible={sheet === 'arrangements'} onClose={() => setSheet(null)} school={school.id} subject={arrangeFor} /> : null}
       <AddGradeSheet
         visible={sheet === 'grade'}

@@ -2315,6 +2315,276 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "Not the school's headteacher, deputy or director of studies" }
         "404": { description: No such school or arrangement }
+  /api/v1/schools/{school}/co-curricular/:
+    get:
+      summary: A school's co-curricular programme (headteacher, deputy, director of studies)
+      description: >-
+        The activities of the school's co-curricular programme, of the eight kinds NCDC's 2024 guideline on the time
+        between 2:55 and 4:30 pm names, with each club's area, its patrons, the classes it is open to, when it meets and
+        how many members it has; the school's classes and staff to choose from; the timetable's co-curricular block (a
+        secondary school's 2:55 to 4:30 pm; a primary school sets its own, so none); and the learners who belong to no
+        activity (docs/curriculum-ncdc.md section 14, N8a). Only the school's active headteacher, deputy and director
+        of studies may read it.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The school's programme
+          content: { application/json: { schema: { $ref: "#/components/schemas/CoProgramme" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school }
+    post:
+      summary: Add an activity to the school's programme
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CoActivityInput" } } }
+      responses:
+        "201":
+          description: The programme after the change
+          content: { application/json: { schema: { $ref: "#/components/schemas/CoProgramme" } } }
+        "400": { description: "An unknown kind, a club without an area or another kind with one, no name, a patron who is not on the school's staff, a class it does not teach, or a day or time that does not hold" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school }
+  /api/v1/schools/{school}/co-curricular/{activity}/:
+    put:
+      summary: Change an activity of the school's programme
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CoActivityInput" } } }
+      responses:
+        "200":
+          description: The programme after the change
+          content: { application/json: { schema: { $ref: "#/components/schemas/CoProgramme" } } }
+        "400": { description: As for adding one }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school or activity }
+    delete:
+      summary: Take an activity off the programme
+      description: The activity is archived with its members, meetings and records, and closed to its patrons.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The programme after the change
+          content: { application/json: { schema: { $ref: "#/components/schemas/CoProgramme" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the school's headteacher, deputy or director of studies" }
+        "404": { description: No such school or activity }
+  /api/v1/teacher/co-curricular/:
+    get:
+      summary: The activities the user is patron of
+      description: Current activities at schools where the user is still on the staff; none for anyone else.
+      responses:
+        "200":
+          description: The user's activities
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activities]
+                properties:
+                  activities: { type: array, items: { $ref: "#/components/schemas/CoPatronActivity" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/co-curricular/{activity}/:
+    get:
+      summary: An activity as its patron keeps it
+      description: >-
+        Its members with their class, the meetings each came to, a field visit's parental consent and the chosen
+        term's record; the school's learners who may still join; its meetings and who came; a roster's turns; a field
+        visit's preparation and reflection; the school's terms; and the record's eight areas with the guideline's words
+        for each. The record describes a learner and holds no score, grade or mark. Only the activity's patrons (still
+        on the school's staff) and the school's headteacher, deputy and director of studies may open it.
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: false, schema: { type: integer, format: int64 }, description: The term whose record to show; else the active term, else the latest }
+      responses:
+        "200": { $ref: "#/components/responses/CoActivityDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity, or it was taken off the programme }
+  /api/v1/co-curricular/{activity}/members/:
+    post:
+      summary: Place a learner in the activity
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [learner_id]
+              properties:
+                learner_id: { type: integer, format: int64 }
+      responses:
+        "201": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: "Not one of the school's learners in a class it is open to, or already a member" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/members/{learner}/:
+    delete:
+      summary: Take a learner off the activity
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: Not a member }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/members/{learner}/consent/:
+    put:
+      summary: Record whether a member's parent consented to a field visit
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [consent]
+              properties:
+                consent: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: Not a field visit, or not a member }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/meetings/:
+    post:
+      summary: Record a meeting and who came
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CoMeetingInput" } } }
+      responses:
+        "201": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: "A meeting on that day already, someone marked present who is not a member, or a note over 500 characters" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/meetings/{meeting}/:
+    put:
+      summary: Correct a meeting or who came
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: meeting, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CoMeetingInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: As for recording one, or no such meeting }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/records/{learner}/:
+    put:
+      summary: Write or rewrite a member's record for a term
+      description: >-
+        Each of the eight areas takes one of its own words from the guideline; leadership may be left out where it
+        does not apply. No score, grade or mark is taken. Answers with the activity for that term.
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [term_id, attendance, participation, interest, teamwork, initiative, skills, conduct, comment]
+              properties:
+                term_id: { type: integer, format: int64 }
+                attendance: { type: string, enum: [excellent, good, fair, needs_improvement] }
+                participation: { type: string, enum: [active, moderate, minimal, not_engaged] }
+                interest: { type: string, enum: [high, average, low] }
+                teamwork: { type: string, enum: [outstanding, satisfactory, needs_support] }
+                initiative: { type: string, enum: [frequently, occasionally, rarely] }
+                leadership: { type: string, enum: [strong, developing, not_demonstrated], nullable: true }
+                skills: { type: string, enum: [excellent, good, basic, yet_to_develop] }
+                conduct: { type: string, enum: [exemplary, acceptable, needs_guidance] }
+                comment: { type: string, maxLength: 600 }
+      responses:
+        "200": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: "A word that is not the area's own, an area left out, not a member, not one of the school's terms, or a comment over 600 characters" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/turns/:
+    post:
+      summary: Add a turn to a community work or field visit roster
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, duty, learner_ids]
+              properties:
+                date: { type: string, format: date }
+                duty: { type: string, maxLength: 200 }
+                learner_ids: { type: array, items: { type: integer, format: int64 } }
+      responses:
+        "201": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: "Not community work or a field visit, no duty, nobody chosen, or someone who is not a member" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/turns/{turn}/:
+    delete:
+      summary: Remove a turn from the roster
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: turn, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: No such turn }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
+  /api/v1/co-curricular/{activity}/visit/:
+    put:
+      summary: Prepare a field visit, or write its reflection afterwards
+      parameters:
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [site, visit_date, tasks, tools, safety_rules, reflection]
+              properties:
+                site: { type: string, maxLength: 200 }
+                visit_date: { type: string, description: "YYYY-MM-DD, or empty while not yet set" }
+                tasks: { type: string, maxLength: 1500 }
+                tools: { type: string, maxLength: 1000 }
+                safety_rules: { type: string, maxLength: 1500 }
+                reflection: { type: string, maxLength: 2000 }
+      responses:
+        "200": { $ref: "#/components/responses/CoActivityDetail" }
+        "400": { description: Not a field visit, or something too long }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Neither a patron nor one of the school's leaders }
+        "404": { description: No such activity }
   /api/v1/curriculum/schemes/:
     get:
       summary: The user's schemes of work and, where they approve, every scheme of their school
@@ -5018,6 +5288,9 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    CoActivityDetail:
+      description: The activity as its patron keeps it
+      content: { application/json: { schema: { $ref: "#/components/schemas/CoDetail" } } }
     Forbidden:
       description: Signed in, but not allowed to do this
       content:
@@ -8046,6 +8319,197 @@ components:
               id: { type: integer, format: int64 }
               name: { type: string }
         accommodations: { type: array, items: { $ref: "#/components/schemas/Accommodation" } }
+    CoOption:
+      type: object
+      required: [value, label]
+      properties:
+        value: { type: string }
+        label: { type: string }
+    CoNamed:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    CoLearner:
+      type: object
+      required: [id, name, class_name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        class_name: { type: string, description: Empty when the learner's class is not known }
+    CoKind:
+      type: string
+      enum: [self_study, debate, project_work, club, games_sports, community_work, field_visit, guidance_counselling]
+    CoActivity:
+      type: object
+      required: [id, kind, club_area, name, description, meeting_day, start_time, end_time, classes, patrons, members_count]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { $ref: "#/components/schemas/CoKind" }
+        club_area: { type: string, nullable: true, enum: [academic, service, environment, enterprise, arts_media, sports_wellness] }
+        name: { type: string }
+        description: { type: string }
+        meeting_day: { type: integer, nullable: true, minimum: 1, maximum: 7, description: 1 is Monday }
+        start_time: { type: string, description: "HH:MM, or empty" }
+        end_time: { type: string, description: "HH:MM, or empty" }
+        classes: { type: array, items: { $ref: "#/components/schemas/CoNamed" }, description: None means every class }
+        patrons: { type: array, items: { $ref: "#/components/schemas/CoNamed" } }
+        members_count: { type: integer }
+    CoActivityInput:
+      type: object
+      required: [kind, name, class_level_ids, patron_ids]
+      properties:
+        kind: { $ref: "#/components/schemas/CoKind" }
+        club_area: { type: string, description: A club's area; empty for every other kind }
+        name: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 1000 }
+        meeting_day: { type: integer, nullable: true, minimum: 1, maximum: 7 }
+        start_time: { type: string, description: "HH:MM, or empty" }
+        end_time: { type: string, description: "HH:MM, or empty" }
+        class_level_ids: { type: array, items: { type: integer, format: int64 } }
+        patron_ids: { type: array, items: { type: integer, format: int64 } }
+    CoProgramme:
+      type: object
+      required: [school_id, school_name, school_level, block, kinds, club_areas, classes, staff, activities, learners_count, unplaced]
+      properties:
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        school_level: { type: string }
+        block:
+          type: object
+          nullable: true
+          required: [start, end]
+          properties:
+            start: { type: string }
+            end: { type: string }
+        kinds: { type: array, items: { $ref: "#/components/schemas/CoOption" } }
+        club_areas: { type: array, items: { $ref: "#/components/schemas/CoOption" } }
+        classes: { type: array, items: { $ref: "#/components/schemas/CoNamed" } }
+        staff:
+          type: array
+          items:
+            type: object
+            required: [id, name, role]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              role: { type: string }
+        activities: { type: array, items: { $ref: "#/components/schemas/CoActivity" } }
+        learners_count: { type: integer }
+        unplaced: { type: array, items: { $ref: "#/components/schemas/CoLearner" } }
+    CoPatronActivity:
+      type: object
+      required: [id, school_id, school_name, kind, club_area, name, meeting_day, start_time, end_time, members_count]
+      properties:
+        id: { type: integer, format: int64 }
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        kind: { $ref: "#/components/schemas/CoKind" }
+        club_area: { type: string, nullable: true }
+        name: { type: string }
+        meeting_day: { type: integer, nullable: true }
+        start_time: { type: string }
+        end_time: { type: string }
+        members_count: { type: integer }
+    CoRecord:
+      type: object
+      description: A member's record for a term in the guideline's words. It holds no score, grade or mark.
+      required: [attendance, participation, interest, teamwork, initiative, leadership, skills, conduct, comment, assessed_by, assessed_at]
+      properties:
+        attendance: { type: string }
+        participation: { type: string }
+        interest: { type: string }
+        teamwork: { type: string }
+        initiative: { type: string }
+        leadership: { type: string, nullable: true }
+        skills: { type: string }
+        conduct: { type: string }
+        comment: { type: string }
+        assessed_by: { type: string }
+        assessed_at: { type: string, format: date-time }
+    CoMeetingInput:
+      type: object
+      required: [date, present_ids]
+      properties:
+        date: { type: string, format: date }
+        note: { type: string, maxLength: 500 }
+        present_ids: { type: array, items: { type: integer, format: int64 } }
+    CoDetail:
+      type: object
+      required: [activity, school_id, school_name, leads, terms, term_id, areas, members, candidates, meetings, turns, visit]
+      properties:
+        activity: { $ref: "#/components/schemas/CoActivity" }
+        school_id: { type: integer, format: int64 }
+        school_name: { type: string }
+        leads: { type: boolean, description: Whether the user leads the school's programme }
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, name, active]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              active: { type: boolean }
+        term_id: { type: integer, format: int64, nullable: true }
+        areas:
+          type: array
+          items:
+            type: object
+            required: [key, label, optional, options]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              optional: { type: boolean }
+              options: { type: array, items: { $ref: "#/components/schemas/CoOption" } }
+        members:
+          type: array
+          items:
+            type: object
+            required: [id, name, class_name, consent, meetings_attended, record]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              class_name: { type: string }
+              consent: { type: boolean }
+              meetings_attended: { type: integer }
+              record: { allOf: [{ $ref: "#/components/schemas/CoRecord" }], nullable: true }
+        candidates: { type: array, items: { $ref: "#/components/schemas/CoLearner" } }
+        meetings:
+          type: array
+          items:
+            type: object
+            required: [id, date, note, present_ids]
+            properties:
+              id: { type: integer, format: int64 }
+              date: { type: string, format: date }
+              note: { type: string }
+              present_ids: { type: array, items: { type: integer, format: int64 } }
+        turns:
+          type: array
+          items:
+            type: object
+            required: [id, date, duty, learners]
+            properties:
+              id: { type: integer, format: int64 }
+              date: { type: string, format: date }
+              duty: { type: string }
+              learners: { type: array, items: { $ref: "#/components/schemas/CoNamed" } }
+        visit:
+          type: object
+          nullable: true
+          description: A field visit's preparation and reflection; none for other kinds
+          required: [site, visit_date, tasks, tools, safety_rules, reflection, updated_by, updated_at]
+          properties:
+            site: { type: string }
+            visit_date: { type: string }
+            tasks: { type: string }
+            tools: { type: string }
+            safety_rules: { type: string }
+            reflection: { type: string }
+            updated_by: { type: string }
+            updated_at: { type: string, format: date-time, nullable: true }
     SchemeStatus:
       type: string
       enum: [draft, submitted, approved, changes_requested]

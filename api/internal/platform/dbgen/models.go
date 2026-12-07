@@ -389,6 +389,98 @@ type ClassesClassenrollment struct {
 	StudentID       int64
 }
 
+type CoCurricularActivity struct {
+	ID            int64
+	InstitutionID int64
+	Kind          string
+	ClubArea      pgtype.Text
+	Name          string
+	Description   string
+	MeetingDay    pgtype.Int2
+	StartTime     pgtype.Time
+	EndTime       pgtype.Time
+	CreatedBy     pgtype.Int8
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	ArchivedAt    pgtype.Timestamptz
+}
+
+type CoCurricularActivityClass struct {
+	ActivityID   int64
+	ClassLevelID int64
+}
+
+type CoCurricularAttendance struct {
+	MeetingID int64
+	LearnerID int64
+}
+
+type CoCurricularMeeting struct {
+	ID          int64
+	ActivityID  int64
+	MeetingDate pgtype.Date
+	Note        string
+	RecordedBy  pgtype.Int8
+	RecordedAt  pgtype.Timestamptz
+}
+
+type CoCurricularMember struct {
+	ActivityID        int64
+	LearnerID         int64
+	AddedBy           pgtype.Int8
+	JoinedAt          pgtype.Timestamptz
+	ConsentRecordedAt pgtype.Timestamptz
+	ConsentRecordedBy pgtype.Int8
+}
+
+type CoCurricularPatron struct {
+	ActivityID int64
+	UserID     int64
+}
+
+type CoCurricularRecord struct {
+	ActivityID    int64
+	LearnerID     int64
+	TermID        int64
+	Attendance    string
+	Participation string
+	Interest      string
+	Teamwork      string
+	Initiative    string
+	Leadership    pgtype.Text
+	Skills        string
+	Conduct       string
+	Comment       string
+	AssessedBy    pgtype.Int8
+	AssessedAt    pgtype.Timestamptz
+}
+
+type CoCurricularTurn struct {
+	ID         int64
+	ActivityID int64
+	TurnDate   pgtype.Date
+	Duty       string
+	CreatedBy  pgtype.Int8
+	CreatedAt  pgtype.Timestamptz
+}
+
+type CoCurricularTurnMember struct {
+	TurnID    int64
+	LearnerID int64
+}
+
+type CoCurricularVisit struct {
+	ActivityID  int64
+	Site        string
+	VisitDate   pgtype.Date
+	Tasks       string
+	Tools       string
+	SafetyRules string
+	Reflection  string
+	UpdatedBy   pgtype.Int8
+	UpdatedAt   pgtype.Timestamptz
+}
+
 type CompetencyEvidence struct {
 	ID           int64
 	LearnerID    int64
