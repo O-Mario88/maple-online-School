@@ -1,0 +1,234 @@
+# S6 Food and Nutrition: the NCDC Advanced Secondary Curriculum Food and Nutrition Syllabus (2025), Senior Six
+# (planner pp. 12–14, detailed syllabus pp. 39–51), imported as the official syllabus of Curriculum 2025
+# (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, run on from S5, its terms, periods and
+# subtopics; each outcome keeps its kinds and printed page and sits under the planner subtopic it is about. The planner
+# gives Food Safety, Processing and Preservation 48 periods, the sum of its subtopics and what brings Term 2 to 108,
+# though the detailed syllabus heads it 40; Maple keeps the planner's (NR9). Nutrition in Rehabilitation's second outcome
+# is lettered "b." Maple keeps it as b. The year is 288 periods, 108 in Terms 1 and 2 and 72 in Term 3 before the
+# examinations. The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
+# syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Food and Nutrition
+source: ncdc-asc-food-nutrition-2025
+
+topics:
+  - code: s6-fdn-09
+    name: Management of Resources
+    term: 1
+    periods: 12
+    pages: "39"
+    competency: The learner manages resources, evaluates their sustainability, and applies practices to improve food production efficiency.
+    subtopics:
+      - {code: s6-fdn-09-finance, name: Financial Resources in Food Production}
+      - {code: s6-fdn-09-time, name: Time in Food Production}
+      - {code: s6-fdn-09-energy, name: Energy in Food Production}
+    outcomes:
+      - {code: s6-fdn-09-a, kinds: [u, s, v, gs], subtopic: s6-fdn-09-finance, pages: "39", text: "Manage financial resources in meal planning and preparation for efficient food production operations."}
+      - {code: s6-fdn-09-b, kinds: [u, s, v, gs], subtopic: s6-fdn-09-time, pages: "39", text: "Manage time and energy in food production operations to ensure efficiency."}
+    activities:
+      - Draw up a realistic kitchen budget that balances income and spending, and weigh the risks and gains of different money choices in meal management.
+      - Write a time plan for an elaborate meal using batch cooking and mise en place, justifying the order of tasks so every dish is ready on time.
+      - Find ways to cut energy waste without losing food quality, including energy-saving appliances such as pressure cookers.
+    assessment:
+      - Ask learners how a financial idea shaped their budget and why tasks sit in that order on their time plan.
+      - Watch learners carry out a time plan, looking for dishes ready together and little energy wasted.
+      - Check budgets and time plans for realism and accuracy.
+    skills: [critical-thinking, cooperation, mathematics]
+    values: [hard-work, integrity]
+    issues: [socio-economic, environment]
+
+  - code: s6-fdn-10
+    name: Bread, Cakes, Pastries and Confectioneries
+    term: 1
+    periods: 38
+    pages: "40–41"
+    competency: The learner analyses the basic ingredients used in baking, modifies them, utilising their properties to achieve desired outcomes in the products.
+    subtopics:
+      - {code: s6-fdn-10-flours, name: Flours Used in Baking}
+      - {code: s6-fdn-10-sugar, name: Sugar in Baking and Confectionery}
+      - {code: s6-fdn-10-fats, name: Fats Used in Baking}
+      - {code: s6-fdn-10-leavening, name: Leavening Agents and Additives}
+      - {code: s6-fdn-10-eggs, name: Eggs and Other Ingredients in Baking}
+      - {code: s6-fdn-10-cakes, name: Making and Decorating Cakes}
+      - {code: s6-fdn-10-biscuits, name: "Biscuits, Cookies and Scones"}
+      - {code: s6-fdn-10-bread, name: Fancy Bread and Other Yeast Products}
+      - {code: s6-fdn-10-pastry, name: Making and Using Pastry}
+    outcomes:
+      - {code: s6-fdn-10-a, kinds: [u, s, v, gs], subtopic: s6-fdn-10-flours, pages: "40", text: "Explore the different ingredients used in baking and to manipulate them to produce quality products."}
+      - {code: s6-fdn-10-b, kinds: [u, s, v, gs], subtopic: s6-fdn-10-pastry, pages: "41", text: "Explore the use of doughs, mixtures, pastries and batters in cookery to produce interesting products."}
+      - {code: s6-fdn-10-c, kinds: [u, s, v, gs], subtopic: s6-fdn-10-cakes, pages: "41", text: "Demonstrate advanced skills in making different yeast doughs, pastries cake mixture, batters and confectionery products."}
+    activities:
+      - Compare flours and their uses, the gluten that makes wheat flour so versatile, extraction rates and how flour should be stored, and what sugar, eggs, fat and raising agents each do in baking.
+      - Tell apart yeast doughs, pastries, cake mixtures and batters, and the faults each is prone to.
+      - Make and finish cakes, fancy breads, scones and pastry dishes such as meat pies, samosas and sausage rolls, then exhibit and film the products for critique.
+    assessment:
+      - Watch learners bake, looking for accurate measuring, hygiene and inventive variations.
+      - Ask learners why a mixture failed and how an ingredient changes the product.
+      - Judge baked products for texture, volume, flavour and finish.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work, creativity]
+    issues: [socio-economic, life-skills]
+
+  - code: s6-fdn-11
+    name: Planning and Preparation of Meals (Part II)
+    term: 1
+    periods: 58
+    pages: "42"
+    competency: The learner plans and prepares balanced meals efficiently while considering dietary needs to promote health and minimise wastage of resources.
+    subtopics:
+      - {code: s6-fdn-11-plant, name: "Plant Protein: Beans, Peas and Nuts"}
+      - {code: s6-fdn-11-red-meat, name: Red Meat and Offal}
+      - {code: s6-fdn-11-poultry, name: Poultry and Rabbit}
+      - {code: s6-fdn-11-fish, name: Fish}
+      - {code: s6-fdn-11-tvp, name: Textured Vegetable Protein}
+      - {code: s6-fdn-11-accompaniments, name: Accompaniments for Protein Dishes}
+    outcomes:
+      - {code: s6-fdn-11-a, kinds: [u, s, v, gs], subtopic: s6-fdn-11-plant, pages: "42", text: "Plan, prepare, cook and serve protein dishes for different occasions."}
+      - {code: s6-fdn-11-b, kinds: [u, s, v, gs], subtopic: s6-fdn-11-accompaniments, pages: "42", text: "Prepare, cook and serve suitable accompaniments for the different protein dishes to make balanced meals."}
+    activities:
+      - Write time plans, shopping lists and budgets for meals built on plant protein, red meat, offal, poultry, rabbit, fish and textured vegetable protein.
+      - Cook these protein dishes by different methods, with fitting soups, sauces, gravies, starters, starchy foods, vegetables, fruit and desserts.
+      - Exhibit the finished meals for critique.
+    assessment:
+      - Check time plans, shopping lists and budgets for order, accuracy and sensible choices.
+      - Watch learners cook, looking for good reading of recipes, new ideas and time kept.
+      - Judge dishes for suitability, taste, colour, texture, readiness and presentation.
+    skills: [critical-thinking, creativity, cooperation, mathematics]
+    values: [hard-work, respect]
+    issues: [health, life-skills]
+
+  - code: s6-fdn-12
+    name: Réchauffé Dishes and Convenience Foods
+    term: 2
+    periods: 20
+    pages: "43–44"
+    competency: The learner examines nutritional value of réchauffé dishes and convenience foods, uses them to prepare safe and nutritionally adequate dishes in order to reduce food waste and save time.
+    subtopics:
+      - {code: s6-fdn-12-rechauffe, name: Réchauffé Dishes}
+      - {code: s6-fdn-12-convenience, name: Convenience Foods}
+    outcomes:
+      - {code: s6-fdn-12-a, kinds: [u, s, v, gs], subtopic: s6-fdn-12-rechauffe, pages: "43", text: "Analyse the importance of using leftover foods to create réchauffé dishes."}
+      - {code: s6-fdn-12-b, kinds: [u, s, v, gs], subtopic: s6-fdn-12-convenience, pages: "43", text: "Explore the use of convenience foods in food preparation."}
+    activities:
+      - Study why and how leftover food is made into new dishes, the rules for reheating safely and what nutrients survive, then devise and cook a réchauffé dish.
+      - Weigh the kinds, gains and drawbacks of convenience foods, read their nutrition labels and instructions, and use them to cook a quick, balanced meal.
+      - Exhibit and critique the dishes.
+    assessment:
+      - Watch learners cook with leftovers and convenience foods, looking for safe handling and the reheating rules followed.
+      - Ask learners why they chose a convenience food and how much time it saved.
+      - Judge dishes for nutritive value, a fitting cooking method and nutrients kept.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [social-responsibility, hard-work]
+    issues: [environment, socio-economic]
+
+  - code: s6-fdn-13
+    name: Food Safety, Processing and Preservation
+    term: 2
+    periods: 48
+    pages: "44–46"
+    competency: The learner analyses sources of food contamination, explores different food processing methods, and applies effective preservation techniques to ensure food safety, quality, and extended shelf life.
+    subtopics:
+      - {code: s6-fdn-13-contamination, name: "Food Contamination, Spoilage and Poisoning"}
+      - {code: s6-fdn-13-principles, name: Principles and Methods of Processing and Preservation}
+      - {code: s6-fdn-13-plants, name: "Fruits, Vegetables, Pulses, Nuts, Spices and Herbs"}
+      - {code: s6-fdn-13-meat, name: "Enriched Meat, Fish and Poultry"}
+      - {code: s6-fdn-13-eggs-milk, name: Eggs and Milk Products}
+      - {code: s6-fdn-13-packaging, name: "Packaging, Labelling and Marketing"}
+    outcomes:
+      - {code: s6-fdn-13-a, kinds: [u, s, v, gs], subtopic: s6-fdn-13-principles, pages: "44", text: "Explore the principles and methods of food processing and preservation in relation to enhancing the shelf life of fresh foods."}
+      - {code: s6-fdn-13-b, kinds: [u, s, v, gs], subtopic: s6-fdn-13-plants, pages: "45", text: "Process and preserve fruits, vegetables, pulses, nuts, spices and herbs to enhance shelf life."}
+      - {code: s6-fdn-13-c, kinds: [u, s, v, gs], subtopic: s6-fdn-13-meat, pages: "46", text: "Apply processing and preservation techniques to produce enriched meat, fish, and poultry products to enhance shelf life."}
+      - {code: s6-fdn-13-d, kinds: [u, s, v, gs], subtopic: s6-fdn-13-eggs-milk, pages: "46", text: "Process and preserve eggs and milk products to enrich their nutritional value, improve quality and extend shelf life."}
+    activities:
+      - Review the causes of contamination, spoilage and food poisoning, and the principles behind curing, smoking, freezing, canning and drying.
+      - Process and preserve fruit, vegetables, pulses, nuts, spices and herbs, and enriched meat, fish and poultry products, handling and storing them safely.
+      - Make cheese, yoghurt and ice cream and preserve eggs, following good manufacturing practice and hazard analysis.
+      - Find out what national certification requires, then package, label and market a product as a project.
+    assessment:
+      - Watch learners process food, looking for safe handling, sound investigation and new ideas.
+      - Ask learners which principle a method relies on and how it stops spoilage.
+      - Judge products for quality, keeping and packaging, and labels for the information required.
+    skills: [critical-thinking, creativity, cooperation, communication]
+    values: [honesty, integrity, social-responsibility]
+    issues: [health, socio-economic]
+
+  - code: s6-fdn-14
+    name: Nutrition in the Different Stages of Life
+    term: 2
+    periods: 14
+    pages: "47–48"
+    competency: The learner evaluates the nutritional needs in different stages of the life cycle, designs strategies that promote optimal health and development throughout the life cycle.
+    subtopics:
+      - {code: s6-fdn-14-requirements, name: Nutritional Requirements Through the Life Cycle}
+      - {code: s6-fdn-14-meal-plans, name: Meal Plans for Each Stage of Life}
+    outcomes:
+      - {code: s6-fdn-14-a, kinds: [u, s, v, gs], subtopic: s6-fdn-14-requirements, pages: "47", text: "Analyse the nutritional needs of individuals at different stages of life to design suitable diet plans for them."}
+      - {code: s6-fdn-14-b, kinds: [u, s, v, gs], subtopic: s6-fdn-14-meal-plans, pages: "48", text: "Apply the knowledge of nutrition to support optimal health and development throughout the life cycle."}
+    activities:
+      - Set out the nutritional needs and challenges of each stage of life, from before pregnancy through breastfeeding, infancy, childhood and adolescence to old age.
+      - Examine why school feeding matters and how a school can promote it.
+      - Design meal plans for each stage against nutrition guidelines, and turn them into posters, leaflets or posts shared at school events or health fairs.
+    assessment:
+      - Ask learners what changes in a person's needs from one stage of life to the next.
+      - Watch learners share their materials, looking for clear and accurate messages.
+      - Check meal plans against the guidelines for the stage they serve.
+    skills: [critical-thinking, communication, creativity]
+    values: [respect, social-responsibility]
+    issues: [health, mixed-abilities]
+
+  - code: s6-fdn-15
+    name: Food Systems and Environment
+    term: 2
+    periods: 26
+    pages: "48–49"
+    competency: The learner examines the food systems and environment, analyses the impact of food misinformation, and makes informed decisions about food choices to ensure healthier eating habits and food security.
+    subtopics:
+      - {code: s6-fdn-15-systems, name: Urban and Rural Food Systems}
+      - {code: s6-fdn-15-blocks, name: Food Blocks and Their Interactions}
+      - {code: s6-fdn-15-supply, name: Protecting the Food Supply}
+      - {code: s6-fdn-15-environment, name: The Food Environment and Food Security}
+      - {code: s6-fdn-15-misinformation, name: Food Misinformation}
+    outcomes:
+      - {code: s6-fdn-15-a, kinds: [u, s, v, gs], subtopic: s6-fdn-15-systems, pages: "48", text: "Analyse the different food systems to ensure food security."}
+      - {code: s6-fdn-15-b, kinds: [u, s, v, gs], subtopic: s6-fdn-15-environment, pages: "49", text: "Apply the knowledge of the food environment and design strategies to make adjustment which will ensure food security."}
+    activities:
+      - Investigate how culture and geography shape urban and rural food systems, and how the stages of the food supply chain work together for food and nutrition security.
+      - Argue why the environment must be protected to keep the food supply going.
+      - Study how media and culture shape the food environment, trace common food misinformation and who it reaches, and devise ways to protect those most exposed.
+    assessment:
+      - Ask learners how one stage of the food chain affects the others.
+      - Watch learners present strategies, looking for reasoned, practical proposals.
+      - Check write-ups for accurate accounts of food systems and of misinformation.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, honesty]
+    issues: [environment, citizenship, socio-economic]
+
+  - code: s6-fdn-16
+    name: Nutrition in Rehabilitation
+    term: 3
+    periods: 72
+    pages: "50–51"
+    competency: The learner examines the role of nutrition in promoting optimal health and quality of life for individuals with different conditions and applies this knowledge to support their rehabilitation and recovery.
+    subtopics:
+      - {code: s6-fdn-16-ecology, name: Ecology of Malnutrition}
+      - {code: s6-fdn-16-deficiency, name: Nutritional Deficiency Diseases and Conditions}
+      - {code: s6-fdn-16-care-principles, name: Principles of Nutritional Care for Metabolic Disorders}
+      - {code: s6-fdn-16-causes, name: "Causes and Symptoms of Metabolic Disorders, Stress and Injury"}
+      - {code: s6-fdn-16-management, name: "Care and Management of Metabolic Disorders, Stress and Injury"}
+    outcomes:
+      - {code: s6-fdn-16-a, kinds: [u, s, v, gs], subtopic: s6-fdn-16-deficiency, pages: "50", text: "Analyse the different health conditions in order to design strategies that promote optimal health in rehabilitation and recovery."}
+      - {code: s6-fdn-16-b, kinds: [u, s, v, gs], subtopic: s6-fdn-16-management, pages: "51", text: "Apply diet and lifestyle practices that help in the management of health conditions, rehabilitation and recovery."}
+    activities:
+      - Examine how the person, the cause and the surroundings together bring about malnutrition, and the signs of metabolic, digestive and other disorders that need nutritional care.
+      - Visit a health centre or watch recordings to learn the types and levels of child malnutrition in the community and how it is managed.
+      - Plan and carry out a community campaign on preventing malnutrition with brochures, leaflets and posters, and report on it.
+      - Write a care plan for a person with a metabolic disorder, with nutritional needs, dietary guidance, lifestyle advice and a one-day meal plan.
+    assessment:
+      - Watch learners in the community, looking for clear, respectful communication.
+      - Ask learners how a disorder changes what a person should eat.
+      - Check care plans for accurate guidelines and sound lifestyle advice.
+    skills: [critical-thinking, communication, cooperation, creativity]
+    values: [respect, social-responsibility]
+    issues: [health, citizenship, mixed-abilities]

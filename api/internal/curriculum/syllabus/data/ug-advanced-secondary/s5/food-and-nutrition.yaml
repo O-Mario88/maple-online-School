@@ -1,0 +1,266 @@
+# S5 Food and Nutrition: the NCDC Advanced Secondary Curriculum Food and Nutrition Syllabus (2025), Senior Five
+# (planner pp. 9–12, detailed syllabus pp. 16–38), imported as the official syllabus of Curriculum 2025
+# (docs/curriculum-ncdc.md section 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms,
+# periods and subtopics; each outcome keeps its kinds and printed page and sits under the planner subtopic it is about.
+# Nutrients runs from Term 1 (proteins and carbohydrates) into Term 2 (lipids to water) and is placed in Term 1, where it
+# begins (NR9). Nutrients d, on fibre, prints no kind: Maple tags it by its verb, "analyse", as u and s (NR8). The year
+# is 288 periods, 72 in Term 1 and 108 in Terms 2 and 3, as the planner gives them (NR9). The suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
+# Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Food and Nutrition
+source: ncdc-asc-food-nutrition-2025
+
+topics:
+  - code: s5-fdn-01
+    name: "The Kitchen: Food Production and Processing Unit"
+    term: 1
+    periods: 36
+    pages: "16–19"
+    competency: The learner designs and manages a kitchen that is safe, efficient and functional taking into account of the various elements.
+    subtopics:
+      - {code: s5-fdn-01-layout, name: Designing and Laying Out the Kitchen}
+      - {code: s5-fdn-01-ventilation, name: "Ventilation, Illumination and Colour"}
+      - {code: s5-fdn-01-detergents, name: Detergents for Cleaning Surfaces}
+      - {code: s5-fdn-01-water, name: Types of Water and Water Purification}
+      - {code: s5-fdn-01-refuse, name: Refuse Disposal}
+      - {code: s5-fdn-01-safety, name: Safety in the Kitchen}
+      - {code: s5-fdn-01-fuels, name: Fuels}
+    outcomes:
+      - {code: s5-fdn-01-a, kinds: [u, s, gs], subtopic: s5-fdn-01-layout, pages: "16", text: "Design the kitchen considering ventilation, illumination, materials and colour to ensure efficiency in work."}
+      - {code: s5-fdn-01-b, kinds: [u, s, v, gs], subtopic: s5-fdn-01-detergents, pages: "17", text: "Apply detergents appropriately for cleaning different surfaces in the kitchen."}
+      - {code: s5-fdn-01-c, kinds: [s, v, gs], subtopic: s5-fdn-01-water, pages: "17", text: "Purify water for use in the kitchen/food processing unit."}
+      - {code: s5-fdn-01-d, kinds: [u, s, v, gs], subtopic: s5-fdn-01-refuse, pages: "18", text: "Dispose of refuse appropriately to maintain hygiene in the kitchen/food processing unit."}
+      - {code: s5-fdn-01-e, kinds: [u, s, v, gs], subtopic: s5-fdn-01-safety, pages: "18", text: "Prevent and manage risks and hazards to ensure safety in the kitchen/food processing unit."}
+      - {code: s5-fdn-01-f, kinds: [u, s, gs], subtopic: s5-fdn-01-fuels, pages: "19", text: "Use and manage fuels safely and efficiently in the kitchen/food processing unit."}
+    activities:
+      - Sketch L-shaped, U-shaped, island and galley kitchens around the work triangle of sink, stove and refrigerator, and explain how ventilation, lighting, colour, counters and flooring make the design efficient.
+      - Compare how modern and locally made detergents clean different surfaces, and purify water by more than one method.
+      - Study liquid and solid refuse and the drainage systems that carry it, and take a message on safe refuse disposal to the community.
+      - Practise kitchen safety, including how a fire extinguisher works, and classify, make and use solid and gas fuels and the equipment that burns them.
+    assessment:
+      - Watch learners plan kitchens, demonstrate detergents and fire safety, purify water and produce fuels, looking for correct steps and good teamwork.
+      - Ask learners how their layout uses the work triangle, why water needs purifying and how they would manage a kitchen hazard.
+      - Judge kitchen plans and write-ups for accuracy, purified water by colour, taste and smell, and fuels by how usable and cost-effective they are.
+    skills: [critical-thinking, creativity, cooperation, communication]
+    values: [social-responsibility, hard-work]
+    issues: [environment, health]
+
+  - code: s5-fdn-02
+    name: Nutrients
+    term: 1
+    periods: 100
+    pages: "19–25"
+    competency: The learner develops appropriate diet plans to prevent and manage nutritional imbalances for the health of an individual, family and the community.
+    subtopics:
+      - {code: s5-fdn-02-proteins, name: Proteins}
+      - {code: s5-fdn-02-carbohydrates, name: Carbohydrates and Fibre}
+      - {code: s5-fdn-02-lipids, name: Lipids}
+      - {code: s5-fdn-02-vitamins, name: Vitamins}
+      - {code: s5-fdn-02-minerals, name: Mineral Elements}
+      - {code: s5-fdn-02-water, name: Water and Electrolytes}
+    outcomes:
+      - {code: s5-fdn-02-a, kinds: [u, s, gs], subtopic: s5-fdn-02-proteins, pages: "19", text: "Analyse the chemistry of proteins in relation to their biological functions."}
+      - {code: s5-fdn-02-b, kinds: [u, gs], subtopic: s5-fdn-02-proteins, pages: "20", text: "Evaluate the quality of protein in preventing and managing protein imbalances in individuals, family and community."}
+      - {code: s5-fdn-02-c, kinds: [u, s, gs], subtopic: s5-fdn-02-carbohydrates, pages: "20", text: "Examine the chemistry of carbohydrates in relation to their biological functions."}
+      - {code: s5-fdn-02-d, kinds: [u, s], subtopic: s5-fdn-02-carbohydrates, pages: "21", text: "Analyse the importance of fibre in maintaining a healthy diet and preventing chronic diseases for good nutrition, health and overall well-being."}
+      - {code: s5-fdn-02-e, kinds: [u, s, gs], subtopic: s5-fdn-02-carbohydrates, pages: "21", text: "Manage the effects of carbohydrate imbalances in the body."}
+      - {code: s5-fdn-02-f, kinds: [u, gs], subtopic: s5-fdn-02-lipids, pages: "22", text: "Examine the chemistry of lipids in relation to their biological functions."}
+      - {code: s5-fdn-02-g, kinds: [u, s, gs], subtopic: s5-fdn-02-lipids, pages: "22", text: "Apply the properties of lipids to their use in food production."}
+      - {code: s5-fdn-02-h, kinds: [s, v, gs], subtopic: s5-fdn-02-lipids, pages: "23", text: "Manage lipid imbalances in the body."}
+      - {code: s5-fdn-02-i, kinds: [u, s, v, gs], subtopic: s5-fdn-02-lipids, pages: "23", text: "Apply the knowledge of food processing to produce lipids for home use."}
+      - {code: s5-fdn-02-j, kinds: [u, s, v, gs], subtopic: s5-fdn-02-vitamins, pages: "23", text: "Analyse vitamins and apply the knowledge to promote nutrition, health and disease prevention."}
+      - {code: s5-fdn-02-k, kinds: [u, s, v, gs], subtopic: s5-fdn-02-vitamins, pages: "24", text: "Manage vitamin imbalances in the body."}
+      - {code: s5-fdn-02-l, kinds: [u, s, v, gs], subtopic: s5-fdn-02-minerals, pages: "24", text: "Explore mineral elements and apply the knowledge to promote nutrition, health and disease prevention."}
+      - {code: s5-fdn-02-m, kinds: [u, s, v, gs], subtopic: s5-fdn-02-minerals, pages: "25", text: "Manage mineral element imbalances in the body."}
+      - {code: s5-fdn-02-n, kinds: [u, v, gs], subtopic: s5-fdn-02-water, pages: "25", text: "Appreciate the essential role of water in maintaining overall health and well-being."}
+    activities:
+      - Relate the building blocks, structure and properties of proteins, carbohydrates and lipids to what each does in the body, and judge protein quality by biological value and net protein utilisation.
+      - Study the imbalances of each nutrient, from acute malnutrition and obesity to vitamin and mineral deficiency and toxicity, and take measurements such as BMI and MUAC.
+      - Write and cook recipes that manage an imbalance, including a fibre-rich version of a common dish, and take a message on fibre to a school, church or village.
+      - Extract, pack, label and price oil from avocado, simsim, groundnut, sunflower or shea, and explain how the body keeps its water and electrolytes in balance.
+    assessment:
+      - Watch learners take measurements, follow recipes and extract oil, looking for accurate work, problem solving and creativity.
+      - Ask learners how a nutrient's structure explains its function and how their dish manages a given imbalance.
+      - Judge dishes for suitability, appearance, taste and portion size, and write-ups for accurate classification, sources and functions of each nutrient.
+    skills: [critical-thinking, creativity, cooperation, communication, mathematics]
+    values: [social-responsibility, hard-work]
+    issues: [health, life-skills]
+
+  - code: s5-fdn-03
+    name: Heat and Thermodynamics in Food Production
+    term: 2
+    periods: 30
+    pages: "26–27"
+    competency: The learner applies heat and thermodynamics principles to manage cooking processes, optimises energy use, and controls temperatures for efficient kitchen operations.
+    subtopics:
+      - {code: s5-fdn-03-measurement, name: Heat and Its Measurement}
+      - {code: s5-fdn-03-expansion, name: Expansion in Solids and Fluids}
+      - {code: s5-fdn-03-latent, name: Heat Capacity and Latent Heat}
+      - {code: s5-fdn-03-evaporation, name: Evaporation and Cooling}
+      - {code: s5-fdn-03-condensation, name: Condensation and Distillation}
+      - {code: s5-fdn-03-humidity, name: Humidity and Damp}
+      - {code: s5-fdn-03-refrigeration, name: Refrigeration}
+      - {code: s5-fdn-03-transfer, name: "Heat Transfer in Solids, Liquids and Gases"}
+      - {code: s5-fdn-03-transfer-use, name: Applying Methods of Heat Transfer}
+    outcomes:
+      - {code: s5-fdn-03-a, kinds: [u, s, gs], subtopic: s5-fdn-03-expansion, pages: "26", text: "Apply the knowledge of expansion in states of matter to food production operations."}
+      - {code: s5-fdn-03-b, kinds: [u, s, v, gs], subtopic: s5-fdn-03-evaporation, pages: "27", text: "Apply the knowledge of phase changes in the various food production processes and technologies."}
+      - {code: s5-fdn-03-c, kinds: [u, s, v, gs], subtopic: s5-fdn-03-transfer, pages: "27", text: "Apply the knowledge of thermodynamics in operations of the food production unit."}
+    activities:
+      - Demonstrate expansion in the kitchen, such as loosening a tight metal lid with heat or gases rising in leavened dough, and show how a bimetallic strip works a cooker, heater or fire alarm.
+      - Tell apart melting, boiling, evaporation, condensation, distillation, humidity and damp, and find where each is used or met in the kitchen.
+      - Trace conduction, convection and radiation in cooking, and apply heat capacity and latent heat to food production and processing.
+    assessment:
+      - Watch learners demonstrate expansion, looking for the right equipment, sound procedure and clear results.
+      - Ask learners where a given phase change or mode of heat transfer happens in a kitchen task.
+      - Check write-ups for correct application of each principle to the food production unit.
+    skills: [critical-thinking, cooperation, communication]
+    values: [hard-work]
+    issues: [environment]
+
+  - code: s5-fdn-04
+    name: Absorption and Metabolism of Nutrients
+    term: 2
+    periods: 14
+    pages: "28–29"
+    competency: The learner develops an understanding of nutrient absorption and metabolism and applies this knowledge to promote health, manage diet, and enhance overall well-being.
+    subtopics:
+      - {code: s5-fdn-04-absorption, name: Absorption of Nutrients}
+      - {code: s5-fdn-04-metabolism, name: Nutrients and Energy Metabolism}
+      - {code: s5-fdn-04-control, name: Control of Energy in Human Metabolism}
+      - {code: s5-fdn-04-energy, name: Requirements and Measurement of Energy}
+      - {code: s5-fdn-04-rda, name: Recommended Dietary Allowances and Food Composition Tables}
+    outcomes:
+      - {code: s5-fdn-04-a, kinds: [u, gs], subtopic: s5-fdn-04-absorption, pages: "28", text: "Apply the knowledge of nutrient absorption and metabolism in management of meals."}
+      - {code: s5-fdn-04-b, kinds: [u, s, gs], subtopic: s5-fdn-04-rda, pages: "29", text: "Relate the energy and other nutrient requirements with recommended dietary allowances (RDA) to make informed dietary choices."}
+    activities:
+      - Trace how nutrients pass into the bloodstream and what helps or hinders their absorption.
+      - Follow the breakdown and building up of proteins, carbohydrates and lipids in the cell, including glycolysis and the Krebs cycle, and the hormones that steer them.
+      - Use food composition tables to work out the nutrients in dishes and the needs of different groups, and compare them with recommended dietary allowances.
+    assessment:
+      - Watch learners present, looking for the steps of absorption and metabolism in the right order.
+      - Ask learners what affects absorption and what decides a person's energy needs.
+      - Check calculations from food tables and write-ups on energy needs and allowances for accuracy.
+    skills: [critical-thinking, cooperation, mathematics]
+    values: [hard-work]
+    issues: [health]
+
+  - code: s5-fdn-05
+    name: Scientific Principles and their Applications in Food Production
+    term: 3
+    periods: 50
+    pages: "29–33"
+    competency: The learner optimises the use of scientific principles and applications for efficient operations to promote sustainability and safety in the food production unit.
+    subtopics:
+      - {code: s5-fdn-05-matter, name: Properties and Measurement of Matter}
+      - {code: s5-fdn-05-density, name: Density and Relative Density}
+      - {code: s5-fdn-05-forces, name: Forces in Appliances}
+      - {code: s5-fdn-05-advantage, name: "Mechanical Advantage, Velocity Ratio and Efficiency"}
+      - {code: s5-fdn-05-machines, name: Simple Machines}
+      - {code: s5-fdn-05-pressure, name: Pressure}
+      - {code: s5-fdn-05-electricity, name: Current Electricity}
+      - {code: s5-fdn-05-oxidation, name: Oxidation Applications}
+      - {code: s5-fdn-05-reduction, name: Reduction Applications}
+      - {code: s5-fdn-05-ph, name: Neutralisation and pH Applications}
+    outcomes:
+      - {code: s5-fdn-05-a, kinds: [u, s, gs], subtopic: s5-fdn-05-matter, pages: "29", text: "Apply the concepts of matter to improve the operation techniques in the food industry."}
+      - {code: s5-fdn-05-b, kinds: [u, s, gs], subtopic: s5-fdn-05-forces, pages: "30", text: "Apply various types of forces in the operation of kitchen appliances to improve efficiency."}
+      - {code: s5-fdn-05-c, kinds: [u, s, v, gs], subtopic: s5-fdn-05-pressure, pages: "30", text: "Analyse the application of pressure in specific kitchen tasks and appliances to ensure efficiency."}
+      - {code: s5-fdn-05-d, kinds: [u, s, v, gs], subtopic: s5-fdn-05-electricity, pages: "31", text: "Apply the knowledge of electric current in the operation of the food production unit."}
+      - {code: s5-fdn-05-e, kinds: [u, s, v, gs], subtopic: s5-fdn-05-oxidation, pages: "32", text: "Analyse the process of oxidation and reduction in food production."}
+      - {code: s5-fdn-05-f, kinds: [u, s, v, gs], subtopic: s5-fdn-05-reduction, pages: "32", text: "Apply the concept of oxidation and reduction in daily life."}
+      - {code: s5-fdn-05-g, kinds: [u, s, v, gs], subtopic: s5-fdn-05-ph, pages: "33", text: "Apply the concept of pH and pH modifications."}
+    activities:
+      - Find how density, capillarity, osmosis, surface tension and solubility shape the texture of bread, cakes and dressings, and weigh the health and environmental cost of kitchen materials such as plastics.
+      - Analyse the forces and simple machines at work in kitchen tasks, and choose equipment by mechanical advantage, velocity ratio and efficiency.
+      - Study appliances that use pressure, calculate the power appliances use, and practise safe electrical repairs such as changing a fuse or wiring a plug.
+      - Slow or use oxidation, for example browning of cut fruit, rusting and the Maillard reaction, test reducing agents such as vitamin C, and measure the pH of foods and cleaners.
+    assessment:
+      - Watch learners carry out experiments and repairs, looking for correct, safe procedure and work in diverse teams.
+      - Ask learners to explain the force, pressure or reaction behind a kitchen task and how they would control it.
+      - Check calculations and write-ups for correct relations between quantities and sound applications.
+    skills: [critical-thinking, cooperation, communication, mathematics]
+    values: [hard-work, social-responsibility]
+    issues: [environment, health]
+
+  - code: s5-fdn-06
+    name: Food Additives
+    term: 3
+    periods: 8
+    pages: "34–35"
+    competency: The learner justifies the importance of various additives, evaluates their safety and applies them to produce variety in organoleptic properties, nutritional value and shelf life of foods.
+    subtopics:
+      - {code: s5-fdn-06-classes, name: Classification of Food Additives}
+      - {code: s5-fdn-06-functions, name: Functions and Practical Applications}
+      - {code: s5-fdn-06-health, name: Food Additives and Health}
+    outcomes:
+      - {code: s5-fdn-06-a, kinds: [u, s, v, gs], subtopic: s5-fdn-06-functions, pages: "34", text: "Appreciate food additives as used in food production to improve quality."}
+      - {code: s5-fdn-06-b, kinds: [u, s, v, gs], subtopic: s5-fdn-06-health, pages: "35", text: "Evaluate the potential health effects of using various food additives."}
+    activities:
+      - Classify food additives and their roles, and make a poster or brochure from labels and empty packets collected for a gallery walk.
+      - Cook two versions of a dish, one with additives and one without, and record how taste, texture, appearance and shelf life differ over time.
+      - Weigh the good and harmful effects of seasonings, flavourings and other additives, and suggest ways to limit the harm.
+    assessment:
+      - Watch learners modify recipes, looking for fair comparisons and careful records.
+      - Ask learners why a given additive is used and what risk it carries.
+      - Judge the products for differences in taste, colour, texture and shelf life.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [honesty, social-responsibility]
+    issues: [health]
+
+  - code: s5-fdn-07
+    name: Planning and Preparation of Meals (Part I)
+    term: 3
+    periods: 32
+    pages: "36–37"
+    competency: The learner plans and prepares balanced meals efficiently, while considering dietary needs to promote health and minimise wastage of resources.
+    subtopics:
+      - {code: s5-fdn-07-values, name: Nutritive and Dietetic Value of Foods}
+      - {code: s5-fdn-07-dishes, name: "Egg, Milk, Meat and Cheese Dishes"}
+      - {code: s5-fdn-07-planning, name: Food Guides and Planning Meals}
+      - {code: s5-fdn-07-habits, name: Food Habits and Traditional Dishes}
+    outcomes:
+      - {code: s5-fdn-07-a, kinds: [u, gs], subtopic: s5-fdn-07-values, pages: "36", text: "Explore the values of foods in order to make informed food choices for diets of different categories of people."}
+      - {code: s5-fdn-07-b, kinds: [u, s, v, gs], subtopic: s5-fdn-07-dishes, pages: "36", text: "Prepare, cook and serve egg, milk and cheese dishes as part of a meal to suit the dietary needs of different categories of people."}
+      - {code: s5-fdn-07-c, kinds: [u, s, v, gs], subtopic: s5-fdn-07-planning, pages: "37", text: "Plan meals to suit different categories of people."}
+      - {code: s5-fdn-07-d, kinds: [u, s, v, gs], subtopic: s5-fdn-07-habits, pages: "37", text: "Appreciate traditional dishes and prepare them as part of meals for different categories of people."}
+    activities:
+      - Compare the nutritive, economic, dietetic and culinary value of milk, meat, offal, eggs, cereals, pulses, fruit, vegetables, roots and textured vegetable protein.
+      - Write recipes and cook egg, milk and cheese dishes for people with different needs, then critique each other's in a gallery walk.
+      - Design a plate from the eat-well guide and plan meals for invalids, vegetarians and people with allergies.
+      - Study what shapes food habits, then cook traditional dishes from different regions with their accompaniments.
+    assessment:
+      - Watch learners cook, looking for fitting recipes and new ideas tried out.
+      - Ask learners how the value of a food decides where it fits in a balanced meal.
+      - Judge meal plans and dishes for suitability to the people they are meant for, taste and presentation.
+    skills: [critical-thinking, creativity, cooperation, communication]
+    values: [respect, national-unity]
+    issues: [health, mixed-abilities]
+
+  - code: s5-fdn-08
+    name: Beverages
+    term: 3
+    periods: 18
+    pages: "38"
+    competency: The learner explores various types of beverages, and incorporates them appropriately in the diet for health and wellbeing.
+    subtopics:
+      - {code: s5-fdn-08-value, name: Value of Beverages in the Diet}
+      - {code: s5-fdn-08-hot, name: Hot Beverages}
+      - {code: s5-fdn-08-cold, name: Cold Non-Alcoholic Beverages}
+      - {code: s5-fdn-08-fermented, name: Fermented Non-Alcoholic Beverages}
+    outcomes:
+      - {code: s5-fdn-08-a, kinds: [u, s, gs], subtopic: s5-fdn-08-value, pages: "38", text: "Analyse beverages as used in the diet to promote wellbeing."}
+      - {code: s5-fdn-08-b, kinds: [u, s, v, gs], subtopic: s5-fdn-08-hot, pages: "38", text: "Prepare beverages as part of a meal."}
+    activities:
+      - Classify beverages and weigh what each adds to or takes from the diet, presenting findings in a gallery.
+      - Adapt recipes to make healthier beverages, then prepare hot, cold and fermented non-alcoholic drinks to serve with a meal.
+    assessment:
+      - Watch learners prepare beverages, looking for hygiene and accurate measuring.
+      - Ask learners why they changed a recipe and what the change does for health.
+      - Judge the beverages for taste, colour, presentation and fit with the meal.
+    skills: [creativity, cooperation, communication]
+    values: [hard-work]
+    issues: [health]
