@@ -442,9 +442,12 @@ func (q *Queries) ProgrammeCountries(ctx context.Context) ([]ProgrammeCountriesR
 }
 
 const programmeFrameworkElements = `-- name: ProgrammeFrameworkElements :many
-SELECT e.id, e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages
+SELECT e.id, e.version_id, e.kind, e.code, e.name, e.summary, e.indicators, e.assessed, e.pages,
+       COALESCE(d.title, '')::text AS source_title
 FROM curriculum_framework_elements e
 JOIN curriculum_curriculumversion v ON v.id = e.version_id AND v.status IN ('approved', 'active')
+LEFT JOIN curriculum_source_documents d ON d.id = e.source_document_id
+  AND e.source_document_id IS DISTINCT FROM v.source_document_id
 JOIN curriculum_educationlevel el ON el.id = v.education_level_id
 JOIN curriculum_curriculumtrack t ON t.id = el.track_id
 JOIN curriculum_country c ON c.id = t.country_id
@@ -454,18 +457,21 @@ ORDER BY e.version_id,
 `
 
 type ProgrammeFrameworkElementsRow struct {
-	ID         int64
-	VersionID  int64
-	Kind       string
-	Code       string
-	Name       string
-	Summary    string
-	Indicators []string
-	Assessed   bool
-	Pages      string
+	ID          int64
+	VersionID   int64
+	Kind        string
+	Code        string
+	Name        string
+	Summary     string
+	Indicators  []string
+	Assessed    bool
+	Pages       string
+	SourceTitle string
 }
 
-// The Key Learning Outcomes, generic skills, values and cross-cutting issues of a country's approved versions.
+// The Key Learning Outcomes, generic skills, values and cross-cutting issues of a country's approved versions. source_title
+// names the document an element's pages are in when it is not the version's own source, as the Advanced Secondary
+// elements come from the 2025 syllabuses rather than the Assessment Framework (migration 00079); otherwise it is empty.
 func (q *Queries) ProgrammeFrameworkElements(ctx context.Context, country string) ([]ProgrammeFrameworkElementsRow, error) {
 	rows, err := q.db.Query(ctx, programmeFrameworkElements, country)
 	if err != nil {
@@ -485,6 +491,7 @@ func (q *Queries) ProgrammeFrameworkElements(ctx context.Context, country string
 			&i.Indicators,
 			&i.Assessed,
 			&i.Pages,
+			&i.SourceTitle,
 		); err != nil {
 			return nil, err
 		}

@@ -230,12 +230,27 @@ const SECTION_TITLES: readonly [FrameworkElement['kind'], string][] = [
   ['cross_cutting_issue', 'Cross-cutting issues'],
 ];
 
-/** A curriculum's framework elements by kind, in the framework's order, each kind with its pages. */
+/**
+ * A document's name read as one phrase that keeps its level: "Advanced Secondary Biology Syllabus" from "Advanced
+ * Secondary Curriculum: Biology Syllabus", and "Lower Secondary Curriculum Framework" from "Lower Secondary Curriculum:
+ * Curriculum Framework".
+ */
+function shortTitle(title: string): string {
+  return title.replace(' Curriculum: ', ' ');
+}
+
+/**
+ * A curriculum's framework elements by kind, in the framework's order, each kind with its pages, and the document they
+ * are in when it is not the curriculum's own source.
+ */
 export function frameworkSections(c: LevelCurriculum): FrameworkSection[] {
   return SECTION_TITLES.flatMap(([kind, title]) => {
     const items = c.elements.filter((e) => e.kind === kind);
     if (items.length === 0) return [];
     const pages = [...new Set(items.map((i) => i.pages).filter(Boolean))].join(', ');
-    return [{ kind, title, pages: pagesLabel(pages), assessed: items.every((i) => i.assessed), items }];
+    // A response cached from before the source field has none: the API caches the programme for ten minutes.
+    const sources = [...new Set(items.map((i) => shortTitle(i.source ?? '')).filter(Boolean))].join(', ');
+    const label = [sources, pagesLabel(pages)].filter(Boolean).join(', ');
+    return [{ kind, title, pages: label, assessed: items.every((i) => i.assessed), items }];
   });
 }

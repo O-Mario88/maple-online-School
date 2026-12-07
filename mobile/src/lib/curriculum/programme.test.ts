@@ -166,7 +166,7 @@ describe('the Lower Secondary CBC rules', () => {
 
 describe("a level's curriculum framework", () => {
   let ids = 0;
-  const el = (kind: LevelCurriculum['elements'][number]['kind'], code: string, pages: string, assessed = true) => ({ id: ++ids, kind, code, name: code, summary: '', indicators: [], assessed, pages });
+  const el = (kind: LevelCurriculum['elements'][number]['kind'], code: string, pages: string, assessed = true, source = '') => ({ id: ++ids, kind, code, name: code, summary: '', indicators: [], assessed, pages, source });
   const lsc: LevelCurriculum = {
     id: 1,
     name: 'Uganda Lower Secondary — Competency-Based Curriculum (CBC)',
@@ -195,5 +195,33 @@ describe("a level's curriculum framework", () => {
       ['Values', 'p. 7', ['V1'], false],
       ['Cross-cutting issues', 'p. 10', ['CC1'], true],
     ]);
+  });
+
+  it('names the document the pages are in when it is not the curriculum\'s own source', () => {
+    const asc: LevelCurriculum = {
+      ...lsc,
+      elements: [
+        el('generic_skill', 'critical-thinking', '3', true, 'Advanced Secondary Curriculum: Biology Syllabus'),
+        el('value', 'respect', '4', false, 'Advanced Secondary Curriculum: Biology Syllabus'),
+      ],
+    };
+    expect(frameworkSections(asc).map((s) => s.pages)).toEqual([
+      'Advanced Secondary Biology Syllabus, p. 3',
+      'Advanced Secondary Biology Syllabus, p. 4',
+    ]);
+  });
+
+  it('keeps the level in the name, as Primary takes its elements from the Lower Secondary framework', () => {
+    const primary: LevelCurriculum = {
+      ...lsc,
+      elements: [el('key_learning_outcome', 'self-assured', '6', true, 'Lower Secondary Curriculum: Curriculum Framework')],
+    };
+    expect(frameworkSections(primary).map((s) => s.pages)).toEqual(['Lower Secondary Curriculum Framework, p. 6']);
+  });
+
+  it('still lists the pages when a cached response from before the source field has none', () => {
+    const { source: _source, ...old } = el('generic_skill', 'critical-thinking', '3', true);
+    const cached = { ...lsc, elements: [old] } as unknown as LevelCurriculum;
+    expect(frameworkSections(cached).map((s) => s.pages)).toEqual(['p. 3']);
   });
 });

@@ -120,10 +120,16 @@ func projectInput(class, subject int64, p Project, ids ids) activities.ActivityI
 		Publish: true}
 }
 
+// AdvancedSecondary is the education level of S5 and S6.
+const AdvancedSecondary = "Advanced Secondary"
+
 // validateAssessment checks that every topic has its Activity of Integration and the file its Project Work, that
 // they assess only outcomes they name, and that the activity rules accept them.
 func (f File) validateAssessment() []error {
 	var errs []error
+	// The Advanced Secondary syllabuses (2025) set no Project Work, and Maple writes their Activities of Integration in
+	// N5e (docs/curriculum-ncdc.md section 11): a topic may have none yet, but one it has is checked in full.
+	advanced := f.Level == AdvancedSecondary
 	topicOutcomes := map[string][]string{}
 	for _, t := range f.Topics {
 		for _, o := range t.Outcomes {
@@ -134,7 +140,9 @@ func (f File) validateAssessment() []error {
 	for _, t := range f.Topics {
 		where := fmt.Sprintf("topic %s: Activity of Integration", t.Code)
 		if t.Integration == nil {
-			errs = append(errs, fmt.Errorf("%s is missing", where))
+			if !advanced {
+				errs = append(errs, fmt.Errorf("%s is missing", where))
+			}
 			continue
 		}
 		errs = append(errs, assessed(where, t.Integration.Outcomes, topicOutcomes[t.Code], t.Integration.Skills, t.Integration.Criteria)...)
@@ -142,7 +150,7 @@ func (f File) validateAssessment() []error {
 			errs = append(errs, fmt.Errorf("%s: %w", where, err))
 		}
 	}
-	if len(f.Projects) == 0 {
+	if len(f.Projects) == 0 && !advanced {
 		errs = append(errs, errors.New("no Project Work"))
 	}
 	seen := map[string]bool{}

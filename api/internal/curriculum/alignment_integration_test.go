@@ -58,7 +58,7 @@ func newAlignmentFixture(t *testing.T) *alignmentFixture {
 	t.Helper()
 	w := setupWorld(t)
 	f := &alignmentFixture{w: w, admin: w.Person("admin", "", 0), learner: w.Person("student", "", 0)}
-	f.level, f.unversioned = f.levelID("Lower Secondary"), f.levelID("Advanced Secondary")
+	f.level, f.unversioned = f.levelID("Lower Secondary"), f.levelID("Nursery")
 	f.s1, f.p7 = f.classID("S1"), f.classID("P7")
 	f.biology, f.chemistry = f.offered(f.s1, "BIO"), f.offered(f.s1, "CHE")
 	f.primarySubject = f.scalar(`SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $1

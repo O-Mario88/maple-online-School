@@ -18269,6 +18269,8 @@ export interface components {
                 assessed: boolean;
                 /** @description The source document's printed pages, e.g. 7–8. */
                 pages: string;
+                /** @description The document the pages are in when it is not the curriculum's own source: "Advanced Secondary Curriculum: Biology Syllabus" for the Advanced Secondary elements, and the Lower Secondary Curriculum Framework for Primary's, which Maple's adaptation takes from it; empty otherwise. */
+                source: string;
             }[];
         };
         /** @description An NCDC (or UNEB) document behind a level's curriculum. verified: held and read; reference: held and read but not the level's curriculum, such as an Accelerated Education Programme or superseded syllabus; awaiting: needed and not yet held, so it has no year or ISBN. Maple stores what the document is, never its text. */

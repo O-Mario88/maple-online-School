@@ -1,0 +1,137 @@
+# S6 Biology: the NCDC Advanced Secondary Curriculum Biology Syllabus (2025), Senior Six (planner pp. 8–9, detailed
+# syllabus pp. 21–30), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the planner's numbers, 6 to 9, its terms, periods and subtopics; each outcome keeps its kinds (v/a read
+# as v, NR8) and printed page. The planner prints Inheritance and Evolution's periods as 18 and 72 on two lines; its
+# heading gives the 90 they add up to, which Maple keeps (NR9). Ecology b prints no kind: Maple tags it by its verb,
+# "analyse", as u and s (NR8). The suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own. The year is 306 periods, nine a week (p. 7). Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Biology
+source: ncdc-asc-biology-2025
+
+topics:
+  - code: s6-bio-06
+    name: Coordination
+    term: 1
+    periods: 90
+    pages: "21–23"
+    competency: The learner assesses the physiological and behavioural processes during organisms' responses to internal and external stimuli, in order to appreciate the adaptive behaviour of organisms and, therefore, promote their welfare to ensure survival and reproductive success.
+    subtopics:
+      - {code: s6-bio-06-hormones, name: Plant Hormones and Responses}
+      - {code: s6-bio-06-impulses, name: Impulse Transmission}
+      - {code: s6-bio-06-receptors, name: Sensory Receptors}
+      - {code: s6-bio-06-behaviour, name: Behaviour}
+    outcomes:
+      - {code: s6-bio-06-a, kinds: [u, s, gs, v], subtopic: s6-bio-06-hormones, pages: "21", text: "Examine the role of plant hormones in tropisms, photoperiodism, and the application of these processes in agricultural practices."}
+      - {code: s6-bio-06-b, kinds: [u, gs, v], subtopic: s6-bio-06-impulses, pages: "22", text: "Analyse impulse transmission in relation to the structure of a neurone, a chemical synapse, and the factors that influence neural activity in response to environmental stimuli."}
+      - {code: s6-bio-06-c, kinds: [u, s, gs, v], subtopic: s6-bio-06-receptors, pages: "22", text: "Examine the properties and functions of sensory receptors, the role of the retina in visual perception, and the ear's organs of balance in relation to their response to environmental stimuli."}
+      - {code: s6-bio-06-d, kinds: [u, s, gs, v], subtopic: s6-bio-06-behaviour, pages: "23", text: "Examine the adaptive significance of diverse animal behaviour in promoting survival and reproductive success."}
+    activities:
+      - Investigate phototropism and geotropism and report their ecological and farming significance.
+      - Research how gibberellins, cytokinins, abscisic acid and ethylene regulate growth and are used commercially; test ethylene on unripe fruit.
+      - Visit or research a flower farm to find out how day length controls flowering and how growers use it.
+      - Relate the neurone's parts to their functions, analyse impulse speed data (warm-ups, cold packs) and explain synapses and local anaesthetics.
+      - Research sensory receptors, the retina's photoreceptors and how the ear keeps balance.
+      - Observe innate and learned behaviour on a field excursion and explain its value for survival and reproduction.
+    assessment:
+      - Watch learners' inquiry skills, collaboration and listening, and how they read neural data.
+      - Ask about growth regulators, day length and flowering, neurone properties, synapses, receptor properties and photoreceptor distribution.
+      - Check reports and write-ups for links between observations and conclusions, and comparisons of behaviour types.
+    skills: [critical-thinking, cooperation, creativity, communication, mathematics]
+    values: [respect]
+    issues: [environment, health]
+
+  - code: s6-bio-07
+    name: Inheritance and Evolution
+    term: 2
+    periods: 90
+    pages: "24–26"
+    competency: The learner appreciates the transmission of traits from one generation to the next, and the mechanisms that drive change in a gene pool, by analysing the concepts of inheritance and evolution, so as to make informed decisions regarding inheritable conditions, for genetic engineering, conservation biology, and health.
+    subtopics:
+      - {code: s6-bio-07-nucleic-acids, name: Nucleic Acids Structure and Function}
+      - {code: s6-bio-07-gene-technology, name: Gene Technology}
+      - {code: s6-bio-07-inheritance, name: Mendelian and Non-Mendelian Inheritance}
+      - {code: s6-bio-07-advancements, name: Evolutionary Advancements in Life Process in Animals}
+      - {code: s6-bio-07-speciation, name: Speciation and Extinction}
+    outcomes:
+      - {code: s6-bio-07-a, kinds: [u, s, gs, v], subtopic: s6-bio-07-nucleic-acids, pages: "24", text: "Analyse the structural and functional significance of nucleic acids in meiosis and mitosis, their role in cellular functions, and how mutations in nucleotide sequences can contribute to disease (cancer)."}
+      - {code: s6-bio-07-b, kinds: [u, s, gs, v], subtopic: s6-bio-07-gene-technology, pages: "24–25", text: "Assess gene technology techniques, their applications in various fields, and the associated ethical implications."}
+      - {code: s6-bio-07-c, kinds: [u, s], subtopic: s6-bio-07-inheritance, pages: "25", text: "Apply Mendelian principles to predict inheritance patterns and utilise mathematical models to analyse allele frequencies and genotype distributions within populations."}
+      - {code: s6-bio-07-d, kinds: [u, s, gs], subtopic: s6-bio-07-inheritance, pages: "25", text: "Examine different forms of allele interactions (autosomal linkage, multiple alleles, codominance and incomplete dominance), including their examples and influence on phenotypic expression."}
+      - {code: s6-bio-07-e, kinds: [u, s, gs, v], subtopic: s6-bio-07-advancements, pages: "26", text: "Analyse evolutionary advancements in key life processes (circulation, reproduction, gaseous exchange, coordination, movement, and excretion), as well as their suitability for survival across different species."}
+      - {code: s6-bio-07-f, kinds: [u, s, gs, v], subtopic: s6-bio-07-speciation, pages: "26", text: "Assess speciation and resistance, mechanisms driving them, and factors contributing to extinction events, through comparison of historical and contemporary examples."}
+    activities:
+      - Build 3D models of DNA, RNA and chromosomes, research the genetic code, and act out DNA replication and protein synthesis.
+      - Relate mitosis and meiosis to the causes, prevention and management of cancer in a mind map.
+      - Visit a genetic engineering facility or research recombinant DNA, gene cloning and PCR and their uses in GM crops, insulin and vaccines; debate the ethics of GMOs.
+      - Demonstrate Mendel's laws with local materials, relate them to meiosis, and use the Hardy–Weinberg principle to calculate allele frequencies.
+      - Research allele interactions and demonstrate a dihybrid linkage ratio.
+      - Trace evolutionary advances in one life process, analyse antimicrobial and pesticide resistance cases, and build a timeline of mass extinctions.
+    assessment:
+      - Watch how learners build models, work in role play, take charge of their learning and calculate allele frequencies.
+      - Ask learners to link the genetic code to protein structure, Mendel's laws to cell division, and isolation to speciation, and to explain how resistance arises.
+      - Check write-ups for the right sequence of events, correct genetic crosses and ratios, and accurate accounts of gene technology.
+    skills: [critical-thinking, cooperation, creativity, communication, mathematics]
+    values: [integrity, social-responsibility]
+    issues: [health, environment]
+
+  - code: s6-bio-08
+    name: Growth in Plants and Development in Insects
+    term: 2
+    periods: 36
+    pages: "27"
+    competency: The learner justifies changes in the size and complexity of plants and insects, through data analysis of research findings, in order to develop strategies to improve agricultural productivity and environmental sustainability.
+    subtopics:
+      - {code: s6-bio-08-plant-growth, name: Growth in Plants}
+      - {code: s6-bio-08-metamorphosis, name: Metamorphosis in Insects}
+    outcomes:
+      - {code: s6-bio-08-a, kinds: [u, s, gs, v], subtopic: s6-bio-08-plant-growth, pages: "27", text: "Analyse the pre- and post-germination stages during the growth and development of plants in relation to their significance in crop production."}
+      - {code: s6-bio-08-b, kinds: [u, s], subtopic: s6-bio-08-metamorphosis, pages: "27", text: "Analyse the role of insect growth stages in ecosystems, focusing on their contributions to waste management, food security, and water quality assessment."}
+    activities:
+      - Research seed dormancy and seed banks, how growth is measured and affected, and primary and secondary growth.
+      - Use microscopes to compare cell sizes in the regions of a young dicot root or shoot.
+      - Research how insect growth stages help manage waste, add to food security and show water quality.
+    assessment:
+      - Watch how learners find information on plant growth and count and estimate cell size.
+      - Ask about the significance of primary and secondary growth and of indicator species.
+      - Check write-ups for correct facts on seed dormancy, seed banks and insects' roles.
+    skills: [critical-thinking, cooperation, mathematics, communication]
+    values: [hard-work]
+    issues: [environment, socio-economic]
+
+  - code: s6-bio-09
+    name: Ecology
+    term: 3
+    periods: 90
+    pages: "28–30"
+    competency: The learner evaluates the interactions within ecosystems by analysing data and personal experiences to develop strategies for enhancing food security and promoting sustainable management of natural resources.
+    subtopics:
+      - {code: s6-bio-09-populations, name: Population Ecology}
+      - {code: s6-bio-09-succession, name: Succession and Ecological Restoration}
+      - {code: s6-bio-09-energy-flow, name: Energy Flow in the Ecosystem}
+      - {code: s6-bio-09-carbon-footprint, name: Concept of Carbon Footprint}
+      - {code: s6-bio-09-invasive, name: Invasive Species}
+      - {code: s6-bio-09-food-security, name: Food Security}
+    outcomes:
+      - {code: s6-bio-09-a, kinds: [u, s, gs, v], subtopic: s6-bio-09-populations, pages: "28", text: "Analyse population dynamics and the factors affecting them in different ecosystems."}
+      - {code: s6-bio-09-b, kinds: [u, s], subtopic: s6-bio-09-succession, pages: "28", text: "Analyse the processes of ecological succession and strategies for effective ecological restoration practices in diverse environments."}
+      - {code: s6-bio-09-c, kinds: [u, s], subtopic: s6-bio-09-energy-flow, pages: "29", text: "Examine the concept of energy flow through ecosystems, its role in maintaining ecosystem stability, and the impact of human activities on energy flow."}
+      - {code: s6-bio-09-d, kinds: [u, gs, v], subtopic: s6-bio-09-carbon-footprint, pages: "29", text: "Explain the concept of carbon footprint in relation to climate change, including its measurement, as well as the role of carbon sequestration in mitigating climate change."}
+      - {code: s6-bio-09-e, kinds: [u, s, gs, v], subtopic: s6-bio-09-invasive, pages: "30", text: "Examine the impact of invasive species on native biodiversity, ecosystems, and economies, as well as strategies for their management and control."}
+      - {code: s6-bio-09-f, kinds: [u, s, gs, v], subtopic: s6-bio-09-food-security, pages: "30", text: "Analyse the concept of food security, focusing on its components and sustainable agricultural practices to address its challenges."}
+    activities:
+      - Research population characteristics, growth and density, and estimate populations in the field with quadrats and capture–recapture.
+      - Research succession and restoration, then plan and carry out a small restoration project on degraded land at or near school.
+      - Illustrate energy flow, research bioaccumulation, biomagnification and feed conversion ratio, and measure feed conversion in a small mammal on different diets.
+      - Research carbon footprints, their measurement and the main sources of greenhouse gases.
+      - Analyse a case study of an invasive species and of a pest controlled by biological agents, and propose management.
+      - Research the components of food security, threats to it and sustainable farming practices that support it.
+    assessment:
+      - Watch how accurately learners measure and interpret population and bioaccumulation data, and how they use ICT and work in teams.
+      - Ask about sampling precautions, energy losses, biomagnification, carbon sequestration, biological control and the components of food security.
+      - Check reports for correct facts, seral changes, feasible control measures and sustainable practices.
+    skills: [critical-thinking, cooperation, mathematics, ict, communication]
+    values: [respect, social-responsibility, hard-work]
+    issues: [environment, socio-economic, health]

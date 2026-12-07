@@ -12,7 +12,7 @@ import (
 // Every syllabus Maple ships reads and passes every check, including the activity rules its Activities of
 // Integration and Project Work must meet (docs/curriculum-primary.md §3).
 func TestShippedSyllabusesAreValid(t *testing.T) {
-	for _, set := range []string{"ug-primary", "ug-lower-secondary"} {
+	for _, set := range []string{"ug-primary", "ug-lower-secondary", "ug-advanced-secondary"} {
 		names, err := Files(set)
 		if err != nil {
 			t.Fatal(err)
@@ -116,6 +116,46 @@ func TestLowerSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 	}
 }
 
+// The Advanced Secondary files keep each 2025 syllabus's programme planner (docs/curriculum-ncdc.md section 11, N5a):
+// topics are numbered on through S5 and S6 as the planner numbers them, in its terms with its periods, each with its
+// subtopics and traced to its printed pages in the syllabus.
+func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
+	cases := []struct {
+		file, subject, source string
+		numbers               []string
+		periods               int
+		terms                 []int
+	}{
+		{"s5/biology", "Biology", "ncdc-asc-biology-2025", []string{"01", "02", "03", "04", "05"}, 306, []int{1, 2, 2, 3, 3}},
+		{"s6/biology", "Biology", "ncdc-asc-biology-2025", []string{"06", "07", "08", "09"}, 306, []int{1, 2, 2, 3}},
+	}
+	for _, c := range cases {
+		t.Run(c.file, func(t *testing.T) {
+			f, err := Load("data/ug-advanced-secondary/" + c.file + ".yaml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Level != "Advanced Secondary" || f.Version != "Curriculum 2025" || f.Subject != c.subject || f.Source != c.source {
+				t.Fatalf("file is for %s %s %s from %s", f.Level, f.Version, f.Subject, f.Source)
+			}
+			class, _, _ := strings.Cut(c.file, "/")
+			var numbers []string
+			var terms []int
+			for _, topic := range f.Topics {
+				_, number, _ := strings.Cut(strings.TrimPrefix(topic.Code, class+"-"), "-")
+				numbers = append(numbers, number)
+				terms = append(terms, topic.Term)
+				if len(topic.Subtopics) == 0 || topic.Pages == "" {
+					t.Errorf("%s needs the planner's subtopics and its printed pages", topic.Code)
+				}
+			}
+			if !strings.EqualFold(f.Class, class) || !slices.Equal(numbers, c.numbers) || f.TaughtPeriods() != c.periods || !slices.Equal(terms, c.terms) {
+				t.Fatalf("%s: topics %v, %d periods, terms %v; want %v, %d, %v", f.Class, numbers, f.TaughtPeriods(), terms, c.numbers, c.periods, c.terms)
+			}
+		})
+	}
+}
+
 // Each topic is written to the Lower Secondary standard: every outcome is tagged and every topic is assessed by an
 // Activity of Integration whose rubric covers the outcomes it names; the subject has Project Work.
 func TestValidateRefusesWhatTheStandardNeeds(t *testing.T) {
@@ -153,6 +193,23 @@ func TestValidateRefusesWhatTheStandardNeeds(t *testing.T) {
 }
 
 // A file that names a field the import does not know is refused rather than silently dropped.
+// An Advanced Secondary file needs no Project Work, which the 2026 Assessment Framework does not assess, and its topics
+// may wait for Maple's own Activities of Integration (N5e); the same file at another level is refused.
+func TestAdvancedSecondaryFilesWaitForTheirItems(t *testing.T) {
+	f, err := Load("data/ug-advanced-secondary/s5/biology.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Projects) != 0 || f.Topics[0].Integration != nil {
+		t.Fatalf("S5 Biology has no items yet")
+	}
+	f.Level = "Lower Secondary"
+	err = f.Validate()
+	if err == nil || !strings.Contains(err.Error(), "Activity of Integration is missing") || !strings.Contains(err.Error(), "no Project Work") {
+		t.Fatalf("a Lower Secondary file needs both: %v", err)
+	}
+}
+
 func TestParseRefusesUnknownFields(t *testing.T) {
 	if _, err := Parse([]byte("level: Primary\nsyllabus_owner: someone\n")); err == nil {
 		t.Fatal("an unknown field was accepted")

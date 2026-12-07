@@ -1,0 +1,144 @@
+# S5 Biology: the NCDC Advanced Secondary Curriculum Biology Syllabus (2025), Senior Five (planner pp. 8–9, detailed
+# syllabus pp. 10–20), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics; each outcome keeps its
+# kinds (v/a read as v, NR8) and printed page. The suggested activities and assessment strategy are Maple's short
+# summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own in N5e.
+# The year is 306 periods, nine a week (p. 7). Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Biology
+source: ncdc-asc-biology-2025
+
+topics:
+  - code: s5-bio-01
+    name: Cell Biology
+    term: 1
+    periods: 90
+    pages: "10–12"
+    competency: The learner evaluates cells and tissues, by analysing and relating their structure to function, as a basis for medical research in order to improve health.
+    subtopics:
+      - {code: s5-bio-01-chemicals, name: Chemicals of Life}
+      - {code: s5-bio-01-microscopy, name: Microscopy}
+      - {code: s5-bio-01-ultrastructure, name: "Ultrastructure of Plant, Animal, and Bacterial Cells"}
+      - {code: s5-bio-01-tissues, name: Diversity of Tissues}
+    outcomes:
+      - {code: s5-bio-01-a, kinds: [s, gs], subtopic: s5-bio-01-chemicals, pages: "10", text: "Analyse the properties and functions of chemical compounds (water, lipids, proteins including enzymes from mammals) in a cell, focusing on their roles in maintaining cellular structure and metabolic processes in living organisms. (Thermal properties of water not required.)"}
+      - {code: s5-bio-01-b, kinds: [s, gs], subtopic: s5-bio-01-microscopy, pages: "11", text: "Operate a light microscope to observe tissues from plants and animals under different magnifications."}
+      - {code: s5-bio-01-c, kinds: [s, gs], subtopic: s5-bio-01-ultrastructure, pages: "11", text: "Analyse the ultrastructure of animal/plant cells, bacterial cells, and the plasma membrane, to distinguish prokaryotic and eukaryotic cell characteristics."}
+      - {code: s5-bio-01-d, kinds: [u, s, v, gs], subtopic: s5-bio-01-tissues, pages: "12", text: "Analyse the structures of plant (parenchyma, collenchyma, sclerenchyma, xylem, and phloem) and animal (epithelial, cardiac, areolar, fibrous, and skeletal) tissues to assess their roles in physiological processes, disease diagnosis, and levels of organisation."}
+    activities:
+      - In groups, research how water interacts with polar and non-polar substances and the kinds, properties and functions of lipids and proteins, and present the findings.
+      - Model or act out enzyme action (lock and key, induced fit) and the kinds of enzyme inhibition.
+      - Extract enzymes from a dissected small mammal and investigate substrate specificity, inhibitors and substrate and enzyme concentration; write a scientific report.
+      - Prepare slides, observe cells under low and medium power and work out their linear magnification.
+      - Compare images of plant, animal and bacterial cells, model the fluid-mosaic membrane and sort cells into prokaryotes and eukaryotes, including why Monera was split.
+      - Relate plant and animal tissues to their functions from micrographs and slides, compare healthy and diseased organ tissues, and debate whether organisms at organ level are more efficient.
+    assessment:
+      - Watch how learners sort information, use the microscope and work in teams during investigations.
+      - Ask learners to relate each compound's properties to its function, explain uses of enzyme inhibition and tell diseased tissue from healthy.
+      - Check write-ups, models and drawings for correct facts and scientific reports for a complete, coherent structure.
+    skills: [critical-thinking, cooperation, communication, mathematics]
+    values: [respect]
+    issues: [health]
+
+  - code: s5-bio-02
+    name: Nutrition in Plants
+    term: 2
+    periods: 28
+    pages: "13–14"
+    competency: The learner evaluates the nutritional strategies of carbon three (C3) and carbon four (C4) plants by analysing their photosynthetic pathways and adaptation to environmental conditions so as to optimise agricultural productivity and food security under varying climatic conditions.
+    subtopics:
+      - {code: s5-bio-02-photosynthesis, name: Photosynthesis in C3 and C4 Plants}
+    outcomes:
+      - {code: s5-bio-02-a, kinds: [u, s, gs], subtopic: s5-bio-02-photosynthesis, pages: "13", text: "Evaluate the relationship between the structure of chloroplast and photosynthesis in C3 and C4 plants. (Details of biochemistry are not required.)"}
+      - {code: s5-bio-02-b, kinds: [u, s, gs, v], subtopic: s5-bio-02-photosynthesis, pages: "14", text: "Assess the influence of environmental factors on the photosynthetic efficiency of plants to optimise photosynthetic rates and crop yields."}
+    activities:
+      - Model the chloroplast from images and explain its parts; role-play the light-dependent and light-independent stages in C3 and C4 plants.
+      - Research how photosynthesis intermediates (ATP, NADPH, G3P) lead to proteins and lipids and present an infographic.
+      - Design, build and run a mini-greenhouse as a project.
+      - Investigate guard cells in different sucrose concentrations and use the results to explain stomatal opening and closing.
+      - Analyse data on where C3 and C4 plants grow by altitude, temperature and oxygen concentration and present the findings.
+    assessment:
+      - Watch teamwork in discussions and role play, and how learners interpret photosynthesis data.
+      - Ask how the chloroplast's parts suit their functions, why C4 plants have the advantage, and how water stress and light affect the rate.
+      - Check presentations for the right sequence of events and reports for accurate science and greenhouse applications.
+    skills: [critical-thinking, cooperation, creativity, ict]
+    values: [hard-work]
+    issues: [environment, socio-economic]
+
+  - code: s5-bio-03
+    name: Transport in Humans
+    term: 2
+    periods: 80
+    pages: "15–16"
+    competency: The learner appreciates the mechanisms of transport of substances in the blood, and the immune system's role in protecting the human body by analysing the processes and their role in the maintenance of human health, to prevent diseases in everyday life.
+    subtopics:
+      - {code: s5-bio-03-gases, name: Transport of Gases in Humans}
+      - {code: s5-bio-03-immunity, name: Immunity in Humans}
+    outcomes:
+      - {code: s5-bio-03-a, kinds: [u, s, gs, v], subtopic: s5-bio-03-gases, pages: "15", text: "Assess the role of the human heart in blood circulation and the role of haemoglobin in the transportation of gases in blood under various physiological conditions."}
+      - {code: s5-bio-03-b, kinds: [u, s, gs, v], subtopic: s5-bio-03-immunity, pages: "16", text: "Analyse the role of antibodies in vaccination and allergic reactions in relation to human body immunity."}
+    activities:
+      - Research how oxygen and carbon dioxide are carried, what changes the blood's oxygen, how carbon dioxide changes heart rate, and how athletes and highland dwellers respond to exercise.
+      - Analyse carbon monoxide poisoning case studies and propose ways to prevent and manage it.
+      - Use animations to explain the heart's myogenic beat and its nervous control, and critique each group's findings.
+      - Research innate and adaptive immunity, vaccination, histamine in allergy and haemolytic disease of the newborn.
+      - Model an antibody and find out how rapid test kits detect infections.
+    assessment:
+      - Watch how learners share tasks and make visual aids that show gas transport.
+      - Ask about the chloride shift, oxygen dissociation, carbon monoxide, the nodes that control heartbeat, and how antibodies and histamine act.
+      - Check models and presentations for the right sequence of the body's defences and correct facts.
+    skills: [critical-thinking, cooperation, communication, ict]
+    values: [respect, social-responsibility]
+    issues: [health, life-skills]
+
+  - code: s5-bio-04
+    name: Respiration
+    term: 3
+    periods: 30
+    pages: "17–18"
+    competency: The learner appreciates how living organisms generate cellular energy, by analysing respiratory processes and the chemical breakdown of food within cells, to make informed decisions that promote good health and wellbeing.
+    subtopics:
+      - {code: s5-bio-04-mitochondrion, name: Mitochondrion Structure and Function}
+      - {code: s5-bio-04-atp, name: ATP Production Processes}
+    outcomes:
+      - {code: s5-bio-04-a, kinds: [u, s], subtopic: s5-bio-04-mitochondrion, pages: "17", text: "Examine the relationship between the structure of the mitochondrion and the stages of cellular respiration in living organisms."}
+      - {code: s5-bio-04-b, kinds: [u, s, gs, v], subtopic: s5-bio-04-atp, pages: "17–18", text: "Analyse the biochemical processes leading to ATP production in living organisms, and how these processes are affected by physical activities and respiratory poisons (cyanide). (Details of biochemistry are not required.)"}
+    activities:
+      - Draw the mitochondrion from images and relate its structure to its functions and to the release of energy from ATP in a concept map.
+      - Use simulations of glycolysis and discuss acetyl-CoA's place in carbohydrate, lipid and protein metabolism.
+      - Build a flowchart of the citric acid cycle and act out electron transport and oxidative phosphorylation.
+      - Find out how cyanide stops electron transport and how ATP production changes with exercise intensity.
+    assessment:
+      - Watch whether learners listen, contribute and build on each other's ideas, and how they represent the sequence of reactions.
+      - Ask about the steps of sugar breakdown, the fate of acetyl-CoA, NAD and FAD, cyanide and exercise intensity.
+      - Check concept maps and presentations for the right structure–function links and sequence of events.
+    skills: [critical-thinking, cooperation, communication]
+    values: [respect]
+    issues: [health]
+
+  - code: s5-bio-05
+    name: Homeostasis
+    term: 3
+    periods: 78
+    pages: "19–20"
+    competency: The learner evaluates the regulation and maintenance of optimal internal environment in living organisms by analysing how organ systems generate and eliminate metabolic wastes and maintain the functioning of cells, to make life choices that promote wellness.
+    subtopics:
+      - {code: s5-bio-05-feedback, name: Negative Feedback Mechanisms}
+      - {code: s5-bio-05-osmoregulation, name: Osmoregulation}
+    outcomes:
+      - {code: s5-bio-05-a, kinds: [u, s, gs], subtopic: s5-bio-05-feedback, pages: "19", text: "Analyse the homeostatic control system, focusing on the role of negative feedback mechanisms in maintaining internal stability."}
+      - {code: s5-bio-05-b, kinds: [u, s, gs, v], subtopic: s5-bio-05-osmoregulation, pages: "20", text: "Examine the adaptations and management of different plant categories (xerophytes, mesophytes, and hydrophytes) based on their osmoregulatory abilities and the application of excretory plant products in everyday life."}
+    activities:
+      - Research why a stable internal environment matters and what an efficient homeostatic system needs.
+      - Mind-map how endotherms survive changing temperatures and how the hypothalamus and skin regulate temperature.
+      - Explain how ADH keeps the body's water balance and discuss animals' adaptations to water availability.
+      - Research plant adaptations to water availability and how people manage such plants, then investigate the everyday uses of plant excretory products as a project.
+    assessment:
+      - Watch how learners share ideas and make illustrations together and plan project work.
+      - Ask what happens when the internal environment changes, the hypothalamus's role, how organisms manage water stress and how to classify plants by water needs.
+      - Check presentations and write-ups for accurate facts, management strategies and uses of excretory products.
+    skills: [critical-thinking, cooperation, creativity, communication]
+    values: [respect, hard-work]
+    issues: [health, environment]

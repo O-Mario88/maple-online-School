@@ -129,6 +129,63 @@ func TestImportPlacesLowerSecondarySyllabusesOnTheOfficialFramework(t *testing.T
 	}
 }
 
+// The Advanced Secondary syllabuses go onto Curriculum 2025, the level's active curriculum (docs/curriculum-ncdc.md
+// section 11, N5a): every topic official and traced to its 2025 syllabus, every outcome tagged, under the planner's
+// subtopics. The files carry no Activity of Integration until N5e writes Maple's own.
+func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
+	for _, c := range []struct {
+		subject, file, code, source string
+		topics, outcomes            int
+	}{
+		{"Biology", "biology", "bio", "ncdc-asc-biology-2025", 9, 30},
+	} {
+		t.Run(c.subject, func(t *testing.T) {
+			w := testkit.New(t)
+			ctx := context.Background()
+			tx, err := w.Pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = tx.Rollback(ctx) })
+			for _, class := range []string{"s5", "s6"} {
+				name := "data/ug-advanced-secondary/" + class + "/" + c.file + ".yaml"
+				f, err := Load(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := Import(ctx, tx, name, f); err != nil {
+					t.Fatalf("import %s: %v", name, err)
+				}
+			}
+			codes := "^s[56]-" + c.code + "-"
+			var official, traced, outcomes, untagged, placed, aoi int
+			err = tx.QueryRow(ctx, `
+				SELECT
+				  (SELECT count(*) FROM curriculum_topic t
+				    JOIN curriculum_curriculumversion v ON v.id = t.version_id
+				    JOIN curriculum_educationlevel l ON l.id = v.education_level_id
+				    WHERE t.code ~ $1 AND v.basis = 'official' AND v.status = 'active' AND v.version_label = 'Curriculum 2025'
+				      AND l.name = 'Advanced Secondary'),
+				  (SELECT count(*) FROM curriculum_topic t JOIN curriculum_source_documents d ON d.id = t.source_document_id
+				    WHERE t.code ~ $1 AND d.code = $2 AND d.status = 'verified' AND t.source_pages <> ''),
+				  (SELECT count(*) FROM curriculum_topiccompetency c JOIN curriculum_topic t ON t.id = c.topic_id WHERE t.code ~ $1),
+				  (SELECT count(*) FROM curriculum_topiccompetency c JOIN curriculum_topic t ON t.id = c.topic_id
+				    WHERE t.code ~ $1 AND cardinality(c.kinds) = 0),
+				  (SELECT count(*) FROM curriculum_topiccompetency c JOIN curriculum_topic t ON t.id = c.topic_id
+				    WHERE t.code ~ $1 AND c.subtopic_id IS NOT NULL),
+				  (SELECT count(*) FROM learning_activities WHERE syllabus_code ~ $1)`, codes, c.source).
+				Scan(&official, &traced, &outcomes, &untagged, &placed, &aoi)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if official != c.topics || traced != c.topics || outcomes != c.outcomes || untagged != 0 || placed != c.outcomes || aoi != 0 {
+				t.Fatalf("%d official, %d traced topics; %d outcomes (%d untagged, %d under a subtopic); %d activities; want %d, %d, %d, 0, %d, 0",
+					official, traced, outcomes, untagged, placed, aoi, c.topics, c.topics, c.outcomes, c.outcomes)
+			}
+		})
+	}
+}
+
 func assertOfficialImport(t *testing.T, file, code, source string, wantTopics int) {
 	t.Helper()
 	w := testkit.New(t)

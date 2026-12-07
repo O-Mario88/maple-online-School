@@ -145,20 +145,41 @@ func TestEachLevelListsTheNCDCDocumentsItHoldsAndAwaits(t *testing.T) {
 	}
 }
 
-// The Advanced Secondary Curriculum 2025 is recorded as a draft, so it is not yet offered as the level's curriculum,
-// with each subject's assessment constructs and papers from the Assessment Framework's Table 1 (pp. 4–11).
+// The Advanced Secondary Curriculum 2025 is the level's curriculum from N5a (docs/curriculum-ncdc.md section 11), with
+// the generic skills, values and cross-cutting issues its syllabuses list, and each subject's assessment constructs
+// and papers from the Assessment Framework's Table 1 (pp. 4–11).
 func TestAdvancedSecondaryCarriesTheAssessmentFrameworksConstructsAndPapers(t *testing.T) {
 	_, levels := programmeLevels(t)
 	advanced := levels["Advanced Secondary"]
-	if advanced["curriculum"] != nil {
-		t.Errorf("a draft curriculum is not the level's approved curriculum: %v", advanced["curriculum"])
+	c, ok := advanced["curriculum"].(map[string]any)
+	if !ok || c["version_label"] != "Curriculum 2025" || c["status"] != "active" || c["basis"] != "official" {
+		t.Fatalf("the 2025 curriculum is the level's official curriculum: %v", advanced["curriculum"])
+	}
+	kinds := map[string][]string{}
+	for _, e := range c["elements"].([]any) {
+		el := e.(map[string]any)
+		kinds[el["kind"].(string)] = append(kinds[el["kind"].(string)], el["code"].(string))
+		// The elements come from the syllabuses, not the Assessment Framework the version names as its source.
+		if el["source"] != "Advanced Secondary Curriculum: Biology Syllabus" {
+			t.Errorf("%s names the syllabus its pages are in: %v", el["code"], el["source"])
+		}
+	}
+	lower := levels["Lower Secondary"]["curriculum"].(map[string]any)
+	for _, e := range lower["elements"].([]any) {
+		if el := e.(map[string]any); el["source"] != "" {
+			t.Errorf("a Lower Secondary element comes from the framework itself, so names no other source: %v", el)
+		}
+	}
+	wantSkills := []string{"critical-thinking", "cooperation", "creativity", "communication", "mathematics", "diversity", "ict"}
+	if !slices.Equal(kinds["generic_skill"], wantSkills) || len(kinds["value"]) != 10 || len(kinds["cross_cutting_issue"]) != 6 {
+		t.Errorf("the syllabuses list seven generic skills, ten values and six cross-cutting issues: %v", kinds)
 	}
 	a, ok := advanced["assessment"].(map[string]any)
 	if !ok {
 		t.Fatalf("Advanced Secondary names its end-of-cycle assessment: %v", advanced["assessment"])
 	}
-	if a["version_label"] != "Curriculum 2025" || a["status"] != "draft" || a["pages"] != "4–11" {
-		t.Errorf("the 2025 curriculum is a draft, from Table 1: %v", a)
+	if a["version_label"] != "Curriculum 2025" || a["status"] != "active" || a["pages"] != "4–11" {
+		t.Errorf("the 2025 curriculum is assessed as Table 1 sets out: %v", a)
 	}
 	if src, _ := a["source"].(map[string]any); src == nil || src["year"] != float64(2026) || src["isbn"] != "978-9970-494-50-7" {
 		t.Errorf("Table 1 comes from the 2026 Assessment Framework: %v", a["source"])

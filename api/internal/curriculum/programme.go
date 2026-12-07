@@ -77,6 +77,9 @@ type FrameworkElement struct {
 	Indicators []string `json:"indicators"`
 	Assessed   bool     `json:"assessed"`
 	Pages      string   `json:"pages"`
+	// Source names the document the pages are in when it is not the curriculum's own source (the Advanced Secondary
+	// elements are in the 2025 syllabuses, not the Assessment Framework); empty otherwise.
+	Source string `json:"source"`
 }
 
 type ProgrammeClass struct {
@@ -137,7 +140,7 @@ func attachCurricula(p *Programme, versions []dbgen.ProgrammeFrameworksRow, elem
 			indicators = []string{}
 		}
 		byVersion[e.VersionID] = append(byVersion[e.VersionID], FrameworkElement{ID: e.ID, Kind: e.Kind, Code: e.Code, Name: e.Name,
-			Summary: e.Summary, Indicators: indicators, Assessed: e.Assessed, Pages: e.Pages})
+			Summary: e.Summary, Indicators: indicators, Assessed: e.Assessed, Pages: e.Pages, Source: e.SourceTitle})
 	}
 	chosen := map[int64]dbgen.ProgrammeFrameworksRow{}
 	for _, v := range versions {

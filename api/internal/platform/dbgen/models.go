@@ -2032,6 +2032,17 @@ type SchoolSubjectOffering struct {
 	SubjectID     int64
 }
 
+type SeedAscElement struct {
+	Kind       pgtype.Text
+	Code       pgtype.Text
+	Name       pgtype.Text
+	Summary    pgtype.Text
+	Indicators []string
+	Assessed   pgtype.Bool
+	Position   pgtype.Int4
+	Pages      pgtype.Text
+}
+
 type SeedCbcRule struct {
 	Payload []byte
 }
@@ -2068,9 +2079,28 @@ type SeedRule struct {
 	Payload []byte
 }
 
+type SeedSource struct {
+	Code      pgtype.Text
+	Title     pgtype.Text
+	Kind      pgtype.Text
+	Level     pgtype.Text
+	Subject   pgtype.Text
+	Year      pgtype.Int4
+	Isbn      pgtype.Text
+	Status    pgtype.Text
+	Note      pgtype.Text
+	Authority pgtype.Text
+}
+
 type SeedSubject struct {
 	Code pgtype.Text
 	Name pgtype.Text
+}
+
+type SeedTable1 struct {
+	Subject    pgtype.Text
+	Constructs pgtype.Int2
+	Papers     pgtype.Int2
 }
 
 type SiteAsset struct {

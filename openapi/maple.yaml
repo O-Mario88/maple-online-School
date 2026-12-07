@@ -8527,7 +8527,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, kind, code, name, summary, indicators, assessed, pages]
+            required: [id, kind, code, name, summary, indicators, assessed, pages, source]
             properties:
               id: { type: integer, format: int64 }
               kind: { type: string, enum: [key_learning_outcome, generic_skill, value, cross_cutting_issue] }
@@ -8537,6 +8537,12 @@ components:
               indicators: { type: array, items: { type: string } }
               assessed: { type: boolean, description: Values shape teaching and are never assessed. }
               pages: { type: string, description: "The source document's printed pages, e.g. 7–8." }
+              source:
+                type: string
+                description: >-
+                  The document the pages are in when it is not the curriculum's own source: "Advanced Secondary
+                  Curriculum: Biology Syllabus" for the Advanced Secondary elements, and the Lower Secondary
+                  Curriculum Framework for Primary's, which Maple's adaptation takes from it; empty otherwise.
     SourceDocument:
       type: object
       description: >-
