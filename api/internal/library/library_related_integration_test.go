@@ -66,7 +66,8 @@ func newRelatedShelf(t *testing.T) relatedShelf {
 // item adds a published, platform-wide item by the admin (or a private draft by the teacher) in the subject.
 func (r relatedShelf) item(t *testing.T, title string, private bool, topic *int64) string {
 	t.Helper()
-	body := map[string]any{"title": title, "content_type": "textbook", "external_url": "https://example.org/b", "visibility_scope": "global"}
+	body := map[string]any{"title": title, "content_type": "textbook", "external_url": "https://example.org/b", "visibility_scope": "global",
+		"parts": allChapterParts}
 	by := r.admin
 	if private {
 		body, by = map[string]any{"title": title, "content_type": "textbook", "external_url": "https://example.org/b"}, r.teacher

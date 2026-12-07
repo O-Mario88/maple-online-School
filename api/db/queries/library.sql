@@ -7,6 +7,8 @@
 --   * Maple administrators, for platform-wide items (to moderate them);
 --   * everyone else, once published: platform-wide items, their schools'
 --     items, and items shared with a class they teach, lead or attend.
+--   * a teacher's guide carries the answers, so learners and parents never
+--     see one (docs/curriculum-ncdc.md, N6b).
 
 -- name: MemberSchoolIDs :many
 SELECT DISTINCT institution_id
@@ -36,6 +38,7 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
   AND i.archived_at IS NULL
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (sqlc.narg(search)::text IS NULL OR i.title ILIKE sqlc.narg(search) OR i.description ILIKE sqlc.narg(search))
   AND (sqlc.narg(content_type)::text IS NULL OR i.content_type = sqlc.narg(content_type))
   AND (sqlc.narg(subject_id)::bigint IS NULL OR i.subject_id = sqlc.narg(subject_id))
@@ -67,6 +70,7 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
   AND i.archived_at IS NULL
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (sqlc.narg(search)::text IS NULL OR i.title ILIKE sqlc.narg(search) OR i.description ILIKE sqlc.narg(search))
   AND (sqlc.narg(content_type)::text IS NULL OR i.content_type = sqlc.narg(content_type))
   AND (sqlc.narg(subject_id)::bigint IS NULL OR i.subject_id = sqlc.narg(subject_id))
@@ -91,6 +95,7 @@ LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
 LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE i.id = sqlc.arg(id) AND i.archived_at IS NULL
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (i.uploaded_by_id = sqlc.arg(viewer_id)
        OR i.owner_institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
        OR (sqlc.arg(is_admin)::boolean AND i.visibility_scope = 'global')
@@ -177,7 +182,7 @@ SELECT e.content_item_id, e.completion_percentage, e.last_position, e.last_acces
        i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.duration_seconds
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
-WHERE e.student_id = sqlc.arg(student_id) AND NOT e.is_completed AND i.archived_at IS NULL
+WHERE e.student_id = sqlc.arg(student_id) AND NOT e.is_completed AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
   AND (i.uploaded_by_id = sqlc.arg(student_id)
        OR (i.publication_status = 'published' AND (
              i.visibility_scope = 'global'
@@ -246,7 +251,7 @@ SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class
        i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
-JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL
+JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE a.is_active AND a.student_id = ANY(sqlc.arg(learner_ids)::bigint[])
 ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title;

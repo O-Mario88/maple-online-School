@@ -182,7 +182,7 @@ SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class
        i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
-JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL
+JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE a.is_active AND a.student_id = ANY($1::bigint[])
 ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title
@@ -301,7 +301,7 @@ SELECT e.content_item_id, e.completion_percentage, e.last_position, e.last_acces
        i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.duration_seconds
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
-WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL
+WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
   AND (i.uploaded_by_id = $1
        OR (i.publication_status = 'published' AND (
              i.visibility_scope = 'global'
@@ -375,14 +375,15 @@ WHERE (i.uploaded_by_id = $1
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY($5::bigint[]))))))
   AND i.archived_at IS NULL
-  AND ($6::text IS NULL OR i.title ILIKE $6 OR i.description ILIKE $6)
-  AND ($7::text IS NULL OR i.content_type = $7)
-  AND ($8::bigint IS NULL OR i.subject_id = $8)
-  AND ($9::bigint IS NULL OR i.topic_id = $9)
-  AND ($10::bigint IS NULL OR i.class_level_id = $10)
-  AND ($11::text IS NULL OR i.publication_status = $11)
-  AND (NOT $12::boolean OR i.uploaded_by_id = $1)
-  AND ($13::uuid[] IS NULL OR i.id = ANY($13::uuid[]))
+  AND ($6::boolean OR i.content_type <> 'teacher_guide')
+  AND ($7::text IS NULL OR i.title ILIKE $7 OR i.description ILIKE $7)
+  AND ($8::text IS NULL OR i.content_type = $8)
+  AND ($9::bigint IS NULL OR i.subject_id = $9)
+  AND ($10::bigint IS NULL OR i.topic_id = $10)
+  AND ($11::bigint IS NULL OR i.class_level_id = $11)
+  AND ($12::text IS NULL OR i.publication_status = $12)
+  AND (NOT $13::boolean OR i.uploaded_by_id = $1)
+  AND ($14::uuid[] IS NULL OR i.id = ANY($14::uuid[]))
 `
 
 type CountLibraryItemsParams struct {
@@ -391,6 +392,7 @@ type CountLibraryItemsParams struct {
 	IsAdmin       bool
 	MemberSchools []int64
 	ClassIds      []int64
+	SeesGuides    bool
 	Search        pgtype.Text
 	ContentType   pgtype.Text
 	SubjectID     pgtype.Int8
@@ -408,6 +410,7 @@ func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsPa
 		arg.IsAdmin,
 		arg.MemberSchools,
 		arg.ClassIds,
+		arg.SeesGuides,
 		arg.Search,
 		arg.ContentType,
 		arg.SubjectID,
@@ -658,19 +661,21 @@ LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
 LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE i.id = $1 AND i.archived_at IS NULL
-  AND (i.uploaded_by_id = $2
-       OR i.owner_institution_id = ANY($3::bigint[])
-       OR ($4::boolean AND i.visibility_scope = 'global')
+  AND ($2::boolean OR i.content_type <> 'teacher_guide')
+  AND (i.uploaded_by_id = $3
+       OR i.owner_institution_id = ANY($4::bigint[])
+       OR ($5::boolean AND i.visibility_scope = 'global')
        OR (i.publication_status = 'published' AND (
              i.visibility_scope = 'global'
-             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($5::bigint[]))
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($6::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($6::bigint[]))))))
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($7::bigint[]))))))
 `
 
 type GetLibraryItemParams struct {
 	ID            pgtype.UUID
+	SeesGuides    bool
 	ViewerID      int64
 	LeaderSchools []int64
 	IsAdmin       bool
@@ -711,6 +716,7 @@ type GetLibraryItemRow struct {
 func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) (GetLibraryItemRow, error) {
 	row := q.db.QueryRow(ctx, getLibraryItem,
 		arg.ID,
+		arg.SeesGuides,
 		arg.ViewerID,
 		arg.LeaderSchools,
 		arg.IsAdmin,
@@ -997,16 +1003,17 @@ WHERE (i.uploaded_by_id = $1
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY($5::bigint[]))))))
   AND i.archived_at IS NULL
-  AND ($6::text IS NULL OR i.title ILIKE $6 OR i.description ILIKE $6)
-  AND ($7::text IS NULL OR i.content_type = $7)
-  AND ($8::bigint IS NULL OR i.subject_id = $8)
-  AND ($9::bigint IS NULL OR i.topic_id = $9)
-  AND ($10::bigint IS NULL OR i.class_level_id = $10)
-  AND ($11::text IS NULL OR i.publication_status = $11)
-  AND (NOT $12::boolean OR i.uploaded_by_id = $1)
-  AND ($13::uuid[] IS NULL OR i.id = ANY($13::uuid[]))
+  AND ($6::boolean OR i.content_type <> 'teacher_guide')
+  AND ($7::text IS NULL OR i.title ILIKE $7 OR i.description ILIKE $7)
+  AND ($8::text IS NULL OR i.content_type = $8)
+  AND ($9::bigint IS NULL OR i.subject_id = $9)
+  AND ($10::bigint IS NULL OR i.topic_id = $10)
+  AND ($11::bigint IS NULL OR i.class_level_id = $11)
+  AND ($12::text IS NULL OR i.publication_status = $12)
+  AND (NOT $13::boolean OR i.uploaded_by_id = $1)
+  AND ($14::uuid[] IS NULL OR i.id = ANY($14::uuid[]))
 ORDER BY i.is_featured DESC, i.published_at DESC NULLS LAST, i.created_at DESC, i.id
-LIMIT $15 OFFSET $14
+LIMIT $16 OFFSET $15
 `
 
 type ListLibraryItemsParams struct {
@@ -1015,6 +1022,7 @@ type ListLibraryItemsParams struct {
 	IsAdmin       bool
 	MemberSchools []int64
 	ClassIds      []int64
+	SeesGuides    bool
 	Search        pgtype.Text
 	ContentType   pgtype.Text
 	SubjectID     pgtype.Int8
@@ -1064,6 +1072,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 		arg.IsAdmin,
 		arg.MemberSchools,
 		arg.ClassIds,
+		arg.SeesGuides,
 		arg.Search,
 		arg.ContentType,
 		arg.SubjectID,
@@ -1164,6 +1173,8 @@ WHERE user_id = $1 AND status = 'active'
 //   - Maple administrators, for platform-wide items (to moderate them);
 //   - everyone else, once published: platform-wide items, their schools'
 //     items, and items shared with a class they teach, lead or attend.
+//   - a teacher's guide carries the answers, so learners and parents never
+//     see one (docs/curriculum-ncdc.md, N6b).
 func (q *Queries) MemberSchoolIDs(ctx context.Context, userID int64) ([]int64, error) {
 	rows, err := q.db.Query(ctx, memberSchoolIDs, userID)
 	if err != nil {

@@ -7,6 +7,7 @@ import type { BadgeTone } from '@/components/ui';
 import type { components } from '@/lib/api/schema';
 
 import { dueLabel, MAX_BRIEF, type ContentGap } from './content';
+import { CHAPTER_PARTS, GUIDE_PARTS } from '@/lib/library/book-parts';
 
 export type BookPlanSummary = components['schemas']['BookPlanSummary'];
 export type BookPlanSubject = BookPlanSummary['subjects'][number];
@@ -117,6 +118,9 @@ export function chapterBrief(className: string, subjectName: string, chapter: Bo
   if (chapter.subtopics.length) parts.push(`Subtopics: ${chapter.subtopics.join('; ')}.`);
   const codes = chapter.outcomes.map((o) => o.code).filter(Boolean);
   if (codes.length) parts.push(`Cover outcomes ${codes.length > 1 ? `${codes.slice(0, -1).join(', ')} and ${codes[codes.length - 1]}` : codes[0]}.`);
+  // The parts its author confirms when submitting it (N6b).
+  const held = place.book === 'teachers_guide' ? GUIDE_PARTS : CHAPTER_PARTS;
+  parts.push(`It holds: ${held.map((p) => p.words).join('; ')}.`);
   const brief = parts.join(' ');
   return brief.length > MAX_BRIEF ? `${brief.slice(0, MAX_BRIEF - 1)}…` : brief;
 }

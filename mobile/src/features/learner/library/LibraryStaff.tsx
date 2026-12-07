@@ -8,11 +8,13 @@ import { useMe } from '@/lib/auth/auth-context';
 import { starterType, taskPlacement, taskTitle, type ContentTask } from '@/lib/curriculum/content';
 import { useAnswerTask } from '@/lib/curriculum/content-queries';
 import { parseLessonTime } from '@/lib/lessons/lessons';
+import { type BookPart, needsParts, partsInput, partsProblem } from '@/lib/library/book-parts';
 import { checkNewLink, type LibraryChoice, type LibraryItem } from '@/lib/library/library';
 import { useAddItem, useLibrary, useReviewQueue, useReviseItem, useShareWithClass } from '@/lib/library/queries';
 import { currentReview, type Destination, emptyPlacement, mySubmissions, needsPlacement, type Placement, placementInput, placementLine, placementOf, placementProblem, reviewBadge, reviewLine, saveAction, savedMessage, waitsForReview } from '@/lib/library/review';
 import { useClasses } from '@/lib/school/queries';
 
+import { BookPartsFields } from './BookPartsFields';
 import { ContentRequests } from './ContentRequests';
 import { LibraryReview } from './LibraryReview';
 import { PlacementFields } from './PlacementFields';
@@ -59,9 +61,12 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
   const [type, setType] = useState(editing?.content_type ?? (task ? starterType(task.kind, task.book) : 'notes'));
   const [where, setWhere] = useState<Where>(editing ? whereOf(editing) : task ? { scope: 'global' } : choices[0] ? { scope: 'institution', school: choices[0].id } : { scope: 'private' });
   const [placement, setPlacement] = useState<Placement>(editing ? placementOf(editing) : task ? taskPlacement(task) : emptyPlacement());
+  const [parts, setParts] = useState<BookPart[]>(editing?.parts ?? []);
+  const [companion, setCompanion] = useState<string | null>(editing?.companion_book ?? null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const placing = needsPlacement(where.scope);
+  const confirming = needsParts(where.scope, type);
   const outcomes = useTopicOutcomes(placing && !placement.supplementary && placement.topic !== null ? [placement.topic] : []);
   const fileOnly = editing !== null && !editing.external_url;
   const busy = add.busy || revise.busy || answer.isPending;
@@ -70,11 +75,11 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
 
   const save = async () => {
     const linkProblem = fileOnly ? (title.trim() ? null : 'Give the item a title.') : checkNewLink(title, link);
-    const message = linkProblem ?? placementProblem(placement, where.scope, outcomes.outcomes.length > 0);
+    const message = linkProblem ?? placementProblem(placement, where.scope, outcomes.outcomes.length > 0) ?? partsProblem(where.scope, type, parts);
     setProblem(message);
     if (message) return;
     const audience = where.scope === 'institution' ? { visibility_scope: 'institution' as const, owner_institution: where.school } : { visibility_scope: where.scope };
-    const body = { title: title.trim(), content_type: type, ...(fileOnly ? {} : { external_url: link.trim() }), ...audience, ...(placing ? placementInput(placement) : {}) };
+    const body = { title: title.trim(), content_type: type, ...(fileOnly ? {} : { external_url: link.trim() }), ...audience, ...(placing ? placementInput(placement) : {}), ...partsInput(where.scope, type, parts, companion) };
     const done = editing ? await revise.submit({ id: editing.id, body }) : await add.submit(body);
     if (done.status !== 'done') return;
     if (task) {
@@ -93,6 +98,8 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
     setTitle('');
     setLink('');
     setPlacement(emptyPlacement());
+    setParts([]);
+    setCompanion(null);
   };
 
   const action = saveAction(where, { editing: editing !== null, admin, reviewed });
@@ -124,6 +131,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       </Choices>
       )}
       {placing ? <PlacementFields placement={placement} onChange={setPlacement} outcomes={outcomes.outcomes} outcomesLoading={outcomes.loading} /> : null}
+      {confirming ? <BookPartsFields type={type} parts={parts} onParts={setParts} companion={companion} onCompanion={setCompanion} classLevel={placement.classLevel} subject={placement.subject} /> : null}
       <FormMessage text={problem ?? add.error?.message ?? revise.error?.message ?? answer.error?.message} />
       <FormMessage text={saved} good />
       <PrimaryButton label={action} busy={busy} onPress={save} />

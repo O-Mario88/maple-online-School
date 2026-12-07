@@ -19420,7 +19420,19 @@ export interface components {
             approved: boolean;
             /** @description The latest review decision; only for the item's author, its school's leaders and, for items for every learner, administrators */
             review: components["schemas"]["LibraryReview"] | null;
+            /** @description The parts a Maple learner's book or teacher's guide chapter's author confirmed it holds; empty for every other item */
+            parts: components["schemas"]["LibraryBookPart"][];
+            /**
+             * Format: uuid
+             * @description The Maple learner's book a teacher's guide goes with
+             */
+            companion_book: string | null;
         };
+        /**
+         * @description A learner's book chapter holds key_words to summary and may confirm the whole book's front_matter, glossary, index and references; a teacher's guide chapter holds background to answers
+         * @enum {string}
+         */
+        LibraryBookPart: "key_words" | "competency_outcomes" | "introduction" | "activities" | "exercises" | "self_assessment" | "practical_work" | "integration" | "summary" | "front_matter" | "glossary" | "index" | "references" | "background" | "outcomes" | "preparation" | "new_terms" | "methods" | "materials" | "time" | "procedure" | "assessment" | "follow_up" | "differentiation" | "answers";
         LibraryOutcome: {
             /** Format: int64 */
             id: number;
@@ -19483,6 +19495,13 @@ export interface components {
             supplementary_topic?: string;
             /** @description The topic's learning outcomes it covers; when sent, replaces them */
             outcomes?: number[];
+            /** @description A learner's book or teacher's guide for all of Maple confirms every part its chapter must hold; when sent, replaces them. A teacher's guide is never shown to learners or parents. */
+            parts?: components["schemas"]["LibraryBookPart"][];
+            /**
+             * Format: uuid
+             * @description For a teacher's guide: the Maple learner's book it goes with
+             */
+            companion_book?: string | null;
         };
         LibraryItemPage: {
             count: number;

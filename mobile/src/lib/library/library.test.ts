@@ -28,6 +28,8 @@ const base: LibraryItem = {
   review_status: 'published',
   approved: false,
   review: null,
+  parts: [],
+  companion_book: null,
 };
 
 describe('itemHref', () => {

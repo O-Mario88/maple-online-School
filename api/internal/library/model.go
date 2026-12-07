@@ -98,6 +98,10 @@ type Item struct {
 	Approved bool `json:"approved"`
 	// Review is the latest decision, for the item's author, its school's leaders and administrators only.
 	Review *Review `json:"review"`
+	// Parts are the parts a Maple book chapter's author confirmed it holds; empty for every other item.
+	Parts []string `json:"parts"`
+	// CompanionBook is the Maple learner's book a teacher's guide goes with, or nil.
+	CompanionBook *string `json:"companion_book"`
 	// hasFile: Maple holds a file for the item; the handler signs FileURL for it.
 	hasFile bool
 }
@@ -208,6 +212,10 @@ type Input struct {
 	// SupplementaryTopic and Outcomes place the item on the curriculum (6c); Outcomes, when sent, replaces them.
 	SupplementaryTopic *string  `json:"supplementary_topic"`
 	Outcomes           *[]int64 `json:"outcomes"`
+	// Parts are the parts a Maple book chapter's author confirms it holds (N6b); when sent they replace them.
+	Parts *[]string `json:"parts"`
+	// CompanionBook is the Maple learner's book a teacher's guide goes with.
+	CompanionBook field[string] `json:"companion_book"`
 }
 
 // Draft is the full set of item fields Go writes.
@@ -217,6 +225,8 @@ type Draft struct {
 	OwnerInstitution, Subject, Topic, ClassLevel                  *int64
 	Supplementary                                                 string
 	Outcomes                                                      []int64
+	Parts                                                         []string
+	Companion                                                     *string
 	// Version is the curriculum version the placement is checked against; the store sets it.
 	Version *int64
 }
@@ -231,7 +241,7 @@ func draftOf(i Item) Draft {
 		Language: i.Language, Scope: i.VisibilityScope, OwnerType: i.OwnerType, Status: i.PublicationStatus,
 		Moderation: i.ModerationStatus, RejectionReason: i.RejectionReason, OwnerInstitution: i.OwnerInstitution,
 		Subject: i.Subject, Topic: i.Topic, ClassLevel: i.ClassLevel, Supplementary: i.SupplementaryTopic,
-		Outcomes: outcomeIDs(i.Outcomes),
+		Outcomes: outcomeIDs(i.Outcomes), Parts: slices.Clone(i.Parts), Companion: i.CompanionBook,
 	}
 }
 
@@ -254,6 +264,13 @@ func (in Input) merge(d Draft) Draft {
 	set(&d.Supplementary, in.SupplementaryTopic)
 	if in.Outcomes != nil {
 		d.Outcomes = slices.Clone(*in.Outcomes)
+	}
+	if in.Parts != nil {
+		d.Parts = slices.Clone(*in.Parts)
+	}
+	in.CompanionBook.apply(&d.Companion)
+	if d.ContentType != teachersGuide && !in.CompanionBook.Set {
+		d.Companion = nil // an item that stops being a guide stops naming a learner's book
 	}
 	return d
 }

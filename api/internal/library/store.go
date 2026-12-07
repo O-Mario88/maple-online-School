@@ -86,7 +86,7 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 	}
 	ids := uuids(f.IDs)
 	count, err := s.q.CountLibraryItems(ctx, dbgen.CountLibraryItemsParams{
-		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
+		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),
 		Search: search, ContentType: text(f.ContentType), SubjectID: id(f.Subject), TopicID: id(f.Topic),
 		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly, Ids: ids,
 	})
@@ -94,7 +94,7 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 		return nil, 0, fmt.Errorf("count items: %w", err)
 	}
 	rows, err := s.q.ListLibraryItems(ctx, dbgen.ListLibraryItemsParams{
-		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
+		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),
 		Search: search, ContentType: text(f.ContentType), SubjectID: id(f.Subject), TopicID: id(f.Topic),
 		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly, Ids: ids,
 		PageLimit: page.Limit, PageOffset: page.Offset,
@@ -114,7 +114,7 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 
 func (s *PostgresStore) Get(ctx context.Context, v Viewer, itemID pgtype.UUID) (Item, error) {
 	r, err := s.q.GetLibraryItem(ctx, dbgen.GetLibraryItemParams{
-		ID: itemID, ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
+		ID: itemID, ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Item{}, ErrNotFound
@@ -146,6 +146,9 @@ func (s *PostgresStore) Create(ctx context.Context, by int64, d Draft) (pgtype.U
 		if err := savePlacement(ctx, q, newID, d); err != nil {
 			return err
 		}
+		if err := saveParts(ctx, q, newID, by, d); err != nil {
+			return err
+		}
 		return logChange(ctx, q, newID, by, "created", nil, d, "")
 	})
 	return newID, err
@@ -163,6 +166,9 @@ func (s *PostgresStore) Update(ctx context.Context, by int64, before Item, d Dra
 			return err
 		}
 		if err := savePlacement(ctx, q, itemID, d); err != nil {
+			return err
+		}
+		if err := saveParts(ctx, q, itemID, by, d); err != nil {
 			return err
 		}
 		old := draftOf(before)
@@ -286,6 +292,7 @@ func toItem(r dbgen.GetLibraryItemRow) Item {
 		Topic: optID(r.TopicID), UploadedBy: r.UploadedByID, UploaderName: r.UploaderName,
 		Cover:       cover(r.Thumbnail),
 		SubjectName: r.SubjectName, TopicName: r.TopicName, ClassLevelName: r.ClassLevelName,
+		Parts: []string{},
 	}
 }
 

@@ -69,8 +69,10 @@ describe('the book plan', () => {
     const c = chapter();
     expect(chapterBrief('S1', 'Biology', c, c.books[0])).toBe(
       'Chapter 1 of the S1 Biology Learner’s Book, about 144 pages. Term 1, 6 periods. Competency: Explains how cells make up living things. ' +
-        'Subtopics: Plant cells; Animal cells. Cover outcomes a and b.',
+        'Subtopics: Plant cells; Animal cells. Cover outcomes a and b. ' +
+        'It holds: key words; competency and outcomes; introduction; activities; exercises; self-assessment; practical, project or home work; Activity of Integration; summary.',
     );
+    expect(chapterBrief('S1', 'Biology', c, c.books[1])).toMatch(/ It holds: background; learning outcomes; .*; answers\.$/);
     const long = chapter({ competency: 'x'.repeat(1200), subtopics: [], outcomes: [], term: null, periods: null });
     const brief = chapterBrief('S1', 'Biology', long, long.books[1]);
     expect(brief.length).toBe(1000);

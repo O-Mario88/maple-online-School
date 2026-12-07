@@ -35,7 +35,7 @@ FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
-WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL
+WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 1;
 

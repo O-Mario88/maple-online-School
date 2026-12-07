@@ -78,6 +78,10 @@ func (h *Handler) share(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if item.ContentType == teachersGuide {
+		badRequest(w, "A teacher's guide is for staff and carries the answers, so it isn't shared with a class. Share its learner's book instead.")
+		return
+	}
 	if !shareableWith(item, school, v) {
 		badRequest(w, "The class can't open this item. Share your own items, your school's library, or published Maple items.")
 		return

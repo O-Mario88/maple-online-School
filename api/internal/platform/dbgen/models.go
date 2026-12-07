@@ -1172,6 +1172,14 @@ type LibraryItemOutcome struct {
 	CompetencyID int64
 }
 
+type LibraryItemPart struct {
+	ItemID          pgtype.UUID
+	Parts           []string
+	CompanionItemID pgtype.UUID
+	ConfirmedBy     pgtype.Int8
+	ConfirmedAt     pgtype.Timestamptz
+}
+
 type LibraryItemPlacement struct {
 	ItemID              pgtype.UUID
 	CurriculumVersionID pgtype.Int8

@@ -16,9 +16,21 @@ import (
 // queueLimit matches LibraryReviewQueue's LIMIT.
 const queueLimit = 200
 
-// Place checks d's place against the curriculum (§44) and sets the curriculum version of its class's level. It
-// returns a message for a 400 when the class, subject, topic and outcomes do not fit together.
+// Place checks a Maple book chapter's parts and learner's book (N6b), then d's place against the curriculum (§44),
+// and sets the curriculum version of its class's level. It returns a message for a 400 when the parts are not all
+// confirmed, or the class, subject, topic and outcomes do not fit together.
 func (s *PostgresStore) Place(ctx context.Context, d Draft) (Draft, string, error) {
+	if msg := d.checkParts(); msg != "" {
+		return d, msg, nil
+	}
+	if msg, err := s.checkCompanion(ctx, d); err != nil || msg != "" {
+		return d, msg, err
+	}
+	return s.place(ctx, d)
+}
+
+// place checks the class takes the subject and sets the curriculum version the placement is checked against.
+func (s *PostgresStore) place(ctx context.Context, d Draft) (Draft, string, error) {
 	d.Outcomes = unique(d.Outcomes)
 	d.Version = nil
 	if d.ClassLevel == nil || d.Subject == nil {
@@ -256,6 +268,9 @@ func (s *PostgresStore) enrich(ctx context.Context, v Viewer, items []Item) ([]I
 	}
 	for i := range out {
 		out[i] = withReview(v, out[i], placements, outcomes, reviews)
+	}
+	if err := s.withParts(ctx, out, ids); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

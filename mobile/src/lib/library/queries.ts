@@ -30,6 +30,20 @@ export function useLibrary(search: string, mine = false) {
   });
 }
 
+/** Maple's learner's books for a class and subject, which a teacher's guide may go with (N6b). */
+export function useMapleBooks(classLevel: number | null, subject: number | null) {
+  return useQuery({
+    queryKey: ['library', 'maple-books', classLevel, subject],
+    enabled: classLevel !== null && subject !== null,
+    queryFn: async (): Promise<LibraryItem[]> => {
+      const query = { content_type: 'textbook', class_level: classLevel ?? undefined, subject: subject ?? undefined };
+      const { data, error } = await api.GET('/api/v1/library/items/', { params: { query } });
+      if (error || !data) fail(error, 'Could not load Maple’s learner’s books.');
+      return data.results.filter((b) => b.visibility_scope === 'global');
+    },
+  });
+}
+
 /** Reading assigned to the student, or to a parent's children. */
 export function useAssignedReading() {
   return useQuery({

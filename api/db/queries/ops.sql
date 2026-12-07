@@ -144,11 +144,13 @@ ORDER BY avg(gr.score / a.max_score * 100), t.id
 LIMIT 3;
 
 -- name: RemedialItems :many
--- Vetted library items for a topic, visible to the school: published, approved by moderation, not archived,
+-- Vetted library items for a topic, visible to the school: published, approved by moderation, not archived, never a
+-- teacher's guide,
 -- for everyone or for this school. Items on the topic itself come first, then the subject at that level.
 SELECT i.id, i.title, i.content_type
 FROM resources_contentitem i
 WHERE i.publication_status = 'published' AND i.moderation_status = 'approved' AND i.archived_at IS NULL
+  AND i.content_type <> 'teacher_guide'
   AND (i.visibility_scope = 'global' OR (i.visibility_scope = 'institution' AND i.owner_institution_id = sqlc.arg(school)))
   AND (i.topic_id = sqlc.arg(topic) OR (i.subject_id = sqlc.arg(subject) AND i.class_level_id = sqlc.arg(class_level)))
 ORDER BY (i.topic_id = sqlc.arg(topic)) DESC, i.is_featured DESC, i.published_at DESC NULLS LAST, i.id

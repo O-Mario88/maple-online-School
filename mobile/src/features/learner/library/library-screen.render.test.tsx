@@ -45,6 +45,8 @@ const BOOK: LibraryItem = {
   review_status: 'published',
   approved: false,
   review: null,
+  parts: [],
+  companion_book: null,
 };
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));

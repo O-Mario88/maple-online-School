@@ -30,6 +30,8 @@ const item = (id: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
   review_status: 'published',
   approved: false,
   review: null,
+  parts: [],
+  companion_book: null,
   ...over,
 });
 

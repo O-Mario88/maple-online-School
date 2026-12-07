@@ -170,6 +170,8 @@ function itemOf(r: ReaderData, file: string | null): LibraryItem {
     review_status: 'published',
     approved: false,
     review: null,
+    parts: [],
+    companion_book: null,
   };
 }
 

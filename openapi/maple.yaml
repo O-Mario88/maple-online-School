@@ -9578,7 +9578,7 @@ components:
         email: { type: string }
     LibraryItem:
       type: object
-      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover, supplementary_topic, curriculum_version, outcomes, review_status, approved, review]
+      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover, supplementary_topic, curriculum_version, outcomes, review_status, approved, review, parts, companion_book]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -9619,6 +9619,15 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/LibraryReview" }
             - { type: "null" }
+        parts:
+          type: array
+          description: "The parts a Maple learner's book or teacher's guide chapter's author confirmed it holds; empty for every other item"
+          items: { $ref: "#/components/schemas/LibraryBookPart" }
+        companion_book: { type: [string, "null"], format: uuid, description: "The Maple learner's book a teacher's guide goes with" }
+    LibraryBookPart:
+      type: string
+      description: "A learner's book chapter holds key_words to summary and may confirm the whole book's front_matter, glossary, index and references; a teacher's guide chapter holds background to answers"
+      enum: [key_words, competency_outcomes, introduction, activities, exercises, self_assessment, practical_work, integration, summary, front_matter, glossary, index, references, background, outcomes, preparation, new_terms, methods, materials, time, procedure, assessment, follow_up, differentiation, answers]
     LibraryOutcome:
       type: object
       required: [id, description]
@@ -9686,6 +9695,11 @@ components:
           type: array
           description: "The topic's learning outcomes it covers; when sent, replaces them"
           items: { type: integer, format: int64 }
+        parts:
+          type: array
+          description: "A learner's book or teacher's guide for all of Maple confirms every part its chapter must hold; when sent, replaces them. A teacher's guide is never shown to learners or parents."
+          items: { $ref: "#/components/schemas/LibraryBookPart" }
+        companion_book: { type: [string, "null"], format: uuid, description: "For a teacher's guide: the Maple learner's book it goes with" }
     LibraryItemPage:
       type: object
       required: [count, next, previous, results]
