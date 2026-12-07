@@ -62,6 +62,20 @@ topics:
       issues: [mixed-abilities]
       objective: Leads a song in time and in tune.
       teacher_notes: Assess each learner's own part. Adapt for learners with hearing or speech difficulties.
+      grid:
+        relevance:
+          three: "After the lead, the class sings the song well at assembly."
+          two: "The class sings parts of it well."
+          one: "The class is not led."
+        accuracy:
+          three: "The rhythm is written and clapped with the right French rhythm names, and the ladder and song are sung in tune."
+          two: "Mostly right; one rhythm name or pitch is wrong."
+          one: "The rhythm or singing is mostly wrong."
+        coherence:
+          three: "The clapping, singing and strong beats match."
+          two: "Mostly together; the beat drifts."
+          one: "The parts do not match."
+        excellence: "Shows the class where to breathe."
       criteria:
         - name: Reads rhythm
           outcome: p5-mdd-01-a
@@ -125,6 +139,20 @@ topics:
       issues: [environment]
       objective: Makes an idiophone and composes a melody to perform.
       teacher_notes: Collect only clean, safe materials.
+      grid:
+        relevance:
+          three: "The shaker and melody could accompany songs at the open day."
+          two: "The shaker works but the melody does not fit."
+          one: "Nothing ready for the band."
+        accuracy:
+          three: "The shaker sounds as it should and how it makes sound is explained rightly; the melody has eight beats in correct sol-fa; the chart answers are right."
+          two: "Mostly right; one beat or answer is wrong."
+          one: "The melody or answers are mostly wrong."
+        coherence:
+          three: "The singer and player keep together from start to end."
+          two: "Mostly together; they drift."
+          one: "The performance falls apart."
+        excellence: "Decorates the shaker with the school's colours."
       criteria:
         - name: Reads the chart
           outcome: p5-mdd-02-a
@@ -191,6 +219,20 @@ topics:
       issues: [life-skills]
       objective: Performs songs, dance and drama with a safety message.
       teacher_notes: Give every learner a part they can perform well.
+      grid:
+        relevance:
+          three: "The show would warn children about dangers on the way to school."
+          two: "The show entertains but the warning is weak."
+          one: "The show is not about safety."
+        accuracy:
+          three: "The lullaby is sung rightly with when and why it is sung, and flashback, freeze and chorus are used correctly."
+          two: "Mostly right; one technique is weak."
+          one: "The items are mostly weak."
+        coherence:
+          three: "The song, play and dance flow in order, and the comment on another group is fair."
+          two: "Mostly clear; the order slips."
+          one: "The show is hard to follow."
+        excellence: "Ends with a safety message the audience repeats."
       criteria:
         - name: Sings a lullaby
           outcome: p5-mdd-03-a
@@ -261,6 +303,20 @@ topics:
       issues: [mixed-abilities]
       objective: Learns a song from staff notation.
       teacher_notes: Assess each learner's own reading.
+      grid:
+        relevance:
+          three: "The class could learn the new song from the chart without the teacher."
+          two: "The class could learn part of it."
+          one: "The song is not learnt."
+        accuracy:
+          three: "The rhythm is written in staff symbols correctly and the notes are named and sung rightly."
+          two: "Mostly right; one note is wrong."
+          one: "The notes are mostly wrong."
+        coherence:
+          three: "The singing follows the chart and stresses the strong beats."
+          two: "Mostly clear; the strong beats are lost."
+          one: "The singing does not follow the chart."
+        excellence: "Teaches a classmate who was absent."
       criteria:
         - name: Writes rhythm
           outcome: p5-mdd-04-a
@@ -324,6 +380,20 @@ topics:
       issues: [mixed-abilities]
       objective: Shows understanding of chordophones and staff notation.
       teacher_notes: Use an instrument from the community where possible.
+      grid:
+        relevance:
+          three: "The work would add to the music corner and teach visitors about instruments."
+          two: "The work helps but one part is weak."
+          one: "The work would not suit the corner."
+        accuracy:
+          three: "The chordophone's names, origin, materials and sound are right, and the melody is written correctly on the stave."
+          two: "Mostly right; one fact or note is wrong."
+          one: "The facts or melody are mostly wrong."
+        coherence:
+          three: "The table is neat and the melody is sung as written."
+          two: "Mostly clear; the singing differs from the stave."
+          one: "The work is hard to follow."
+        excellence: "Adds a drawing of the chordophone with its parts labelled."
       criteria:
         - name: Interprets the song
           outcome: p5-mdd-05-a
@@ -388,6 +458,20 @@ topics:
       issues: [environment]
       objective: Performs songs, drama and dance that celebrate Uganda's cultures.
       teacher_notes: Treat every culture with respect.
+      grid:
+        relevance:
+          three: "The items would celebrate Uganda's cultures and care for the environment at the gala."
+          two: "The items celebrate culture but the environment is thin."
+          one: "The items do not suit the gala."
+        accuracy:
+          three: "The play song's features, the play and the dance from another culture are performed and described correctly."
+          two: "Mostly right; one item lacks technique."
+          one: "The items are mostly weak."
+        coherence:
+          three: "The items flow and the costumes and props support the message."
+          two: "Mostly clear; the props distract."
+          one: "The items are hard to follow."
+        excellence: "Makes the props from waste materials."
       criteria:
         - name: Sings a play song
           outcome: p5-mdd-06-a
@@ -450,6 +534,20 @@ topics:
       issues: [mixed-abilities]
       objective: Sings with accuracy and expression.
       teacher_notes: Assess each learner's own singing.
+      grid:
+        relevance:
+          three: "The song would honour the P7 leavers at their farewell."
+          two: "The song is good but does not suit a farewell."
+          one: "No song is ready."
+        accuracy:
+          three: "The rhythm is written correctly and the song is sung in tune."
+          two: "Mostly right; one note is out of tune."
+          one: "The singing is mostly out of tune."
+        coherence:
+          three: "The expression suits a farewell from start to end."
+          two: "Mostly clear; the expression slips."
+          one: "The song does not hold together."
+        excellence: "Adds a line that names the leavers."
       criteria:
         - name: Writes rhythm
           outcome: p5-mdd-07-a
@@ -507,6 +605,20 @@ topics:
       issues: [mixed-abilities]
       objective: Composes a tune and accompanies it on a drum.
       teacher_notes: Assess each learner's own part.
+      grid:
+        relevance:
+          three: "The tune and drum could lead the sports day march."
+          two: "The tune works but the drum does not keep the march."
+          one: "Nothing ready for the march."
+        accuracy:
+          three: "The melody has eight beats on the stave, the drum keeps a steady rhythm, and how the drum is made and sounds is described rightly."
+          two: "Mostly right; one note or the drum's tempo is wrong."
+          one: "The melody or drumming is mostly wrong."
+        coherence:
+          three: "The singer and drummer keep together."
+          two: "Mostly together; they drift."
+          one: "The performance falls apart."
+        excellence: "Marches to the tune with the class."
       criteria:
         - name: Writes and names notes
           outcome: p5-mdd-08-a
@@ -573,6 +685,20 @@ topics:
       issues: [mixed-abilities]
       objective: Performs and reviews a storytelling show.
       teacher_notes: Give every learner a part they can perform well.
+      grid:
+        relevance:
+          three: "The items would entertain the storytelling night."
+          two: "The items entertain but one is weak."
+          one: "Nothing ready for the night."
+        accuracy:
+          three: "The story and song are told rightly, the scene uses only face and gesture, and the dance uses aerial movement correctly."
+          two: "Mostly right; one item lacks technique."
+          one: "The items are mostly weak."
+        coherence:
+          three: "The story, scene and dance follow each other, and the review of another group is fair."
+          two: "Mostly clear; the order slips."
+          one: "The items are hard to follow."
+        excellence: "Ends the story with a lesson the audience can name."
       criteria:
         - name: Sings a story song
           outcome: p5-mdd-09-a
@@ -643,6 +769,20 @@ topics:
       issues: [health]
       objective: Performs athletics events with correct technique.
       teacher_notes: Assess technique, not speed or strength alone. Adapt events for learners with disabilities.
+      grid:
+        relevance:
+          three: "The athlete or helper would be ready for sports day."
+          two: "The athlete is ready in some events."
+          one: "The athlete is not ready."
+        accuracy:
+          three: "The baton change, jump and throw are done with correct technique and the results are recorded rightly."
+          two: "Mostly right; one technique is weak."
+          one: "The techniques are mostly wrong."
+        coherence:
+          three: "The results and the target agree."
+          two: "Mostly clear; the target is vague."
+          one: "The record is hard to follow."
+        excellence: "Plans a week of practice to reach the target."
       criteria:
         - name: Runs
           outcome: p5-pe-01-a
@@ -703,6 +843,20 @@ topics:
       issues: [health]
       objective: Performs a safe, linked gymnastics sequence.
       teacher_notes: Spot learners on apparatus. Adapt movements for learners who need it.
+      grid:
+        relevance:
+          three: "The display would show visitors a skilful and safe routine."
+          two: "The display is skilful but not fully safe."
+          one: "No display is ready."
+        accuracy:
+          three: "The balances and roll are done with control and correct technique."
+          two: "Mostly right; one movement lacks control."
+          one: "The movements are mostly wrong."
+        coherence:
+          three: "The five movements link smoothly with the partner."
+          two: "Mostly smooth; there are stops."
+          one: "The sequence falls apart."
+        excellence: "Adds a movement where the partners mirror each other."
       criteria:
         - name: Controls movements
           outcome: p5-pe-02-a
@@ -756,6 +910,20 @@ topics:
       issues: [health]
       objective: Plays mini-cricket with correct skills and rules.
       teacher_notes: Schools offering Swimming use that topic instead.
+      grid:
+        relevance:
+          three: "The class would be ready to play its first match."
+          two: "The class would be ready in some skills."
+          one: "The class is not ready."
+        accuracy:
+          three: "Bowling, batting and fielding are done correctly and the rules and safety measure are right."
+          two: "Mostly right; one rule is wrong."
+          one: "The skills or rules are mostly wrong."
+        coherence:
+          three: "The play stays within the rules and the explanation is clear."
+          two: "Mostly clear; the explanation is thin."
+          one: "The work is hard to follow."
+        excellence: "Explains how to keep the fielders safe from the ball."
       criteria:
         - name: Bowls and bats
           outcome: p5-pe-03-a
@@ -809,6 +977,20 @@ topics:
       issues: [health]
       objective: Swims basic skills and explains water safety.
       teacher_notes: Never in open water. Schools without a pool use Mini-Cricket instead.
+      grid:
+        relevance:
+          three: "The new pupil would feel safer in the water."
+          two: "The pupil would feel safer in part."
+          one: "The pupil is not helped."
+        accuracy:
+          three: "Entering, floating and the stroke are done correctly, and the safety, hygiene and rescue rules are right."
+          two: "Mostly right; one rule is wrong."
+          one: "The rules are mostly wrong."
+        coherence:
+          three: "The rules are explained simply and in order."
+          two: "Mostly clear; the order slips."
+          one: "The explanation is hard to follow."
+        excellence: "Shows the pupil a first step to try with help."
       criteria:
         - name: Swims basic skills
           outcome: p5-pe-04-a
@@ -863,6 +1045,20 @@ topics:
       issues: [health]
       objective: Plays football with skill and fair play.
       teacher_notes: Assess skill and fair play, not who wins. Mixed teams are welcome.
+      grid:
+        relevance:
+          three: "The team would be ready for the tournament."
+          two: "The team would be ready in some skills."
+          one: "The team is not ready."
+        accuracy:
+          three: "Passing, control, dribbling and shooting are done correctly and the match is played within the rules."
+          two: "Mostly right; one skill or rule is wrong."
+          one: "The skills are mostly wrong."
+        coherence:
+          three: "The team plays together and fairly."
+          two: "Mostly together; fair play slips."
+          one: "The team does not play together."
+        excellence: "Explains how fair play keeps the tournament friendly."
       criteria:
         - name: Shows skills
           outcome: p5-pe-05-a
@@ -917,6 +1113,20 @@ topics:
       issues: [health]
       objective: Plays netball with correct skills.
       teacher_notes: Boys and girls both take part.
+      grid:
+        relevance:
+          three: "The team would be ready for the friendly."
+          two: "The team would be ready in some skills."
+          one: "The team is not ready."
+        accuracy:
+          three: "Catching, throwing and footwork are correct, and passes, dodging, marking and shooting are used rightly."
+          two: "Mostly right; footwork slips."
+          one: "The skills are mostly wrong."
+        coherence:
+          three: "The team moves the ball well and keeps its positions."
+          two: "Mostly together; positions are lost."
+          one: "The team does not play together."
+        excellence: "Thanks the visiting team in a sporting way."
       criteria:
         - name: Uses footwork
           outcome: p5-pe-06-a
@@ -971,6 +1181,20 @@ topics:
       issues: [health]
       objective: Plays volleyball with correct skills.
       teacher_notes: Use a light ball for beginners.
+      grid:
+        relevance:
+          three: "The teams would enjoy a fair game at the picnic."
+          two: "They could play parts of the game."
+          one: "The teams are not ready."
+        accuracy:
+          three: "The serve, volley and dig are done correctly, and rotation and the rules are followed rightly."
+          two: "Mostly right; rotation slips."
+          one: "The skills or rules are mostly wrong."
+        coherence:
+          three: "The team rotates and plays in turn."
+          two: "Mostly together; rotation is lost."
+          one: "The game falls apart."
+        excellence: "Explains the rules to a friend who has not played."
       criteria:
         - name: Shows skills
           outcome: p5-pe-07-a
@@ -1026,6 +1250,20 @@ topics:
       issues: [health]
       objective: Plays handball and officiates fairly.
       teacher_notes: Assess skill and fairness, not who wins.
+      grid:
+        relevance:
+          three: "The festival would run fairly with the games' rules kept."
+          two: "The festival runs but one game is unfair."
+          one: "The festival is not ready."
+        accuracy:
+          three: "The handball skills are correct and the rules of the other game are applied rightly."
+          two: "Mostly right; one rule is wrong."
+          one: "The skills or rules are mostly wrong."
+        coherence:
+          three: "The official's decisions are clear and given in order."
+          two: "Mostly clear; some decisions are unclear."
+          one: "The officiating is hard to follow."
+        excellence: "Shows the signals an official uses."
       criteria:
         - name: Shows handball skills
           outcome: p5-pe-08-a
@@ -1087,6 +1325,20 @@ topics:
       issues: [socio-economic]
       objective: Makes and prices a crochet article.
       teacher_notes: Spread the making over several lessons.
+      grid:
+        relevance:
+          three: "The chair back would be good enough for the head teacher to buy."
+          two: "The chair back is useful but not well finished."
+          one: "No chair back is made."
+        accuracy:
+          three: "The basic stitches are worked correctly, and the cost and fair price are worked out rightly."
+          two: "Mostly right; one stitch or cost is wrong."
+          one: "The stitches or working are mostly wrong."
+        coherence:
+          three: "The design is neat and the price follows from the cost."
+          two: "Mostly clear; the price is not explained."
+          one: "The work is untidy."
+        excellence: "Works out the price for a set of chair backs for the whole staffroom."
       criteria:
         - name: Works the stitches
           outcome: p5-art-01-a
@@ -1140,6 +1392,20 @@ topics:
       issues: [life-skills]
       objective: Makes and uses a simple tool.
       teacher_notes: The teacher fits blades. Supervise every cutting tool.
+      grid:
+        relevance:
+          three: "The cutter would cut strips the craft club could use."
+          two: "The cutter works but the strips are uneven."
+          one: "No working cutter."
+        accuracy:
+          three: "The cutter is made to the measured sizes with tools used safely, and the price is fair."
+          two: "Mostly right; one size is off."
+          one: "The cutter is mostly wrong."
+        coherence:
+          three: "The five thongs are even and the price follows from the cost."
+          two: "Mostly clear; the thongs are uneven."
+          one: "The work is untidy."
+        excellence: "Suggests how to store the cutter safely."
       criteria:
         - name: Makes the tool
           outcome: p5-art-02-a
@@ -1196,6 +1462,20 @@ topics:
       issues: [health, socio-economic]
       objective: Prepares and sells food hygienically and profitably.
       teacher_notes: Supervise all cooking. Check for food allergies.
+      grid:
+        relevance:
+          three: "The snack and dish would please parents and guests and make a profit."
+          two: "The food pleases but makes no profit, or the reverse."
+          one: "The food would not sell."
+        accuracy:
+          three: "The food is prepared and served hygienically, the dish is garnished well, and the cost and price give a profit."
+          two: "Mostly right; one hygiene step or cost is missed."
+          one: "Hygiene or costing is mostly wrong."
+        coherence:
+          three: "The work is in order from preparing to serving to costing."
+          two: "Mostly clear; the order slips."
+          one: "The work is hard to follow."
+        excellence: "Works out how many snacks must be sold to cover the cost."
       criteria:
         - name: Prepares a snack
           outcome: p5-art-03-a
@@ -1255,6 +1535,20 @@ topics:
       issues: [health]
       objective: Cleans surfaces and equipment correctly.
       teacher_notes: Keep strong cleaners such as bleach away from learners.
+      grid:
+        relevance:
+          three: "The room would be clean and ready for the inspector."
+          two: "Most of the room would be ready."
+          one: "The room would not be ready."
+        accuracy:
+          three: "The right materials are chosen for each surface and item, and they are used and stored safely."
+          two: "Mostly right; one material is wrong."
+          one: "The materials are mostly wrong or unsafe."
+        coherence:
+          three: "The cleaning is done in a sensible order, top to bottom."
+          two: "Mostly clear; the order slips."
+          one: "The cleaning is untidy."
+        excellence: "Plans a daily cleaning rota for the class."
       criteria:
         - name: Chooses materials
           outcome: p5-art-04-a
@@ -1309,6 +1603,20 @@ topics:
       issues: [socio-economic]
       objective: Decorates fabric by tie and dye.
       teacher_notes: The teacher handles hot water and irons.
+      grid:
+        relevance:
+          three: "The table cloth would be fit for the school's functions."
+          two: "The cloth is useful but not well finished."
+          one: "No cloth is made."
+        accuracy:
+          three: "The dye is prepared rightly and the two tying methods, dyeing and finishing are done correctly, with a fair price."
+          two: "Mostly right; one method is weak."
+          one: "The methods are mostly wrong."
+        coherence:
+          three: "The pattern is even and the colours work together."
+          two: "Mostly clear; the pattern is uneven."
+          one: "The cloth is untidy."
+        excellence: "Suggests how to keep the colours from fading."
       criteria:
         - name: Prepares and ties
           outcome: p5-art-05-a
@@ -1362,6 +1670,20 @@ topics:
       issues: [environment]
       objective: Paints a landscape chosen with a viewfinder.
       teacher_notes: Assess the skills taught, not talent alone.
+      grid:
+        relevance:
+          three: "The postcard would sell at the open day."
+          two: "The postcard is good but would not sell well."
+          one: "No postcard is made."
+        accuracy:
+          three: "The viewfinder is used to choose a view, and it is drawn and painted with correct proportion and colour."
+          two: "Mostly right; the proportion is off."
+          one: "The drawing is mostly unlike the view."
+        coherence:
+          three: "The postcard has a clear centre of interest and a neat finish."
+          two: "Mostly clear; it is crowded."
+          one: "The postcard is untidy."
+        excellence: "Writes a short caption on the back."
       criteria:
         - name: Uses a viewfinder
           outcome: p5-art-06-a
@@ -1415,6 +1737,20 @@ topics:
       issues: [socio-economic]
       objective: Weaves a basket from local fibres.
       teacher_notes: Spread the making over several lessons.
+      grid:
+        relevance:
+          three: "The basket would be good enough for the trader to buy."
+          two: "The basket is useful but would not sell well."
+          one: "No basket is made."
+        accuracy:
+          three: "The fibres are prepared rightly and the base is firm and the weave even."
+          two: "Mostly right; the weave is uneven in places."
+          one: "The weaving is mostly wrong."
+        coherence:
+          three: "The basket's shape and finish are neat."
+          two: "Mostly clear; the finish is rough."
+          one: "The basket is untidy."
+        excellence: "Suggests a price the trader could pay."
       criteria:
         - name: Prepares fibres
           outcome: p5-art-07-a
@@ -1468,6 +1804,20 @@ topics:
       issues: [socio-economic]
       objective: Knits and uses a coloured cord.
       teacher_notes: Assess even knitting and neat colour changes.
+      grid:
+        relevance:
+          three: "The cord would make a strong and bright handle for a bag."
+          two: "The cord works but is weak or plain."
+          one: "No cord is made."
+        accuracy:
+          three: "The jig is made rightly and the cord is knitted evenly in two or more colours."
+          two: "Mostly right; the knitting is uneven."
+          one: "The knitting is mostly wrong."
+        coherence:
+          three: "The cord fits the bag and the colours work together."
+          two: "Mostly clear; the cord does not fit."
+          one: "The work is untidy."
+        excellence: "Makes a matching cord for a friend."
       criteria:
         - name: Knits the cord
           outcome: p5-art-08-a
@@ -1525,6 +1875,20 @@ topics:
       issues: [socio-economic]
       objective: Plans how to start and run a small business.
       teacher_notes: Keep figures realistic and simple.
+      grid:
+        relevance:
+          three: "The plan would help the class start its business."
+          two: "The plan helps but leaves out capital or taxes."
+          one: "The plan would not help the class."
+        accuracy:
+          three: "The sources of capital, the kind of business and the taxes are explained correctly."
+          two: "Mostly right; one source or tax is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The choices follow from the explanations."
+          two: "Mostly clear; the choice is not explained."
+          one: "The parts do not connect."
+        excellence: "Works out how much capital the business needs to start."
       criteria:
         - name: Chooses capital
           outcome: p5-art-09-a
@@ -1584,6 +1948,20 @@ topics:
       issues: [socio-economic]
       objective: Uses a market survey to choose a product.
       teacher_notes: Survey only within the school.
+      grid:
+        relevance:
+          three: "The recommendation would help the class sell well at the canteen."
+          two: "The recommendation helps but the price is weak."
+          one: "No recommendation."
+        accuracy:
+          three: "The survey guide is sound, at least ten people are surveyed and the tally is correct."
+          two: "Mostly right; one tally is wrong."
+          one: "The survey or tally is mostly wrong."
+        coherence:
+          three: "The tally leads to the recommendation and price."
+          two: "Mostly clear; the price is not explained."
+          one: "The parts do not connect."
+        excellence: "Shows the tally as a bar graph."
       criteria:
         - name: Collects information
           outcome: p5-art-10-a
@@ -1638,6 +2016,20 @@ topics:
       issues: [environment]
       objective: Makes a fired clay pot.
       teacher_notes: Adults manage the kiln.
+      grid:
+        relevance:
+          three: "The pot would be good enough for the compound."
+          two: "The pot is useful but would crack or leak."
+          one: "No pot is made."
+        accuracy:
+          three: "The clay is prepared, the pot built, decorated, dried and fired correctly."
+          two: "Mostly right; one step is rushed."
+          one: "The steps are mostly wrong."
+        coherence:
+          three: "The pot's shape and decoration are neat."
+          two: "Mostly clear; the decoration is uneven."
+          one: "The pot is untidy."
+        excellence: "Suggests which flowers would grow well in the pot."
       criteria:
         - name: Builds the pot
           outcome: p5-art-11-a
@@ -1655,6 +2047,7 @@ topics:
 projects:
   - code: p5-cape-project-1
     title: A class craft and snack enterprise
+    driving_question: "What can our class make or cook that people will buy, and how do we make a profit?"
     type: entrepreneurship
     problem: The class wants to raise money for a class trip by making and selling products the school community wants.
     background: A small business finds out what customers want, makes a quality product, prices it to cover costs and keeps records.
@@ -1678,7 +2071,7 @@ projects:
       - {title: "Survey", description: "Survey customers and choose a product.", evidence: research_notes}
       - {title: "Make and cost", description: "Make the product and cost it.", evidence: data_calculations}
       - {title: "Sell", description: "Sell and record sales.", evidence: progress_report}
-      - {title: "Report", description: "Report profit or loss and reflect.", evidence: presentation_notes}
+      - {title: "Present", description: "Present the profit or loss to the class and reflect on what you would change.", evidence: presentation_notes}
     criteria:
       - name: Costs and prices
         outcome: p5-art-03-c
@@ -1706,6 +2099,7 @@ projects:
 
   - code: p5-cape-project-2
     title: A safety and culture concert
+    driving_question: "How can music, dance and drama teach children to stay safe and value our cultures?"
     type: creative_arts
     problem: The school wants a concert that entertains the community and teaches children to stay safe and value Uganda's cultures.
     background: A concert combines songs, dances and drama in a planned programme with costumes and props.
