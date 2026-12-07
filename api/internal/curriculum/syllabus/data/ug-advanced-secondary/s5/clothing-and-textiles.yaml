@@ -6,7 +6,8 @@
 # and decoration) into Term 2 (finishes and fabric care) and is placed in Term 1, where it begins (NR9); the detailed
 # syllabus prints it whole under Term 1. The year is 288 periods, 72 in Term 1 and 108 in Terms 2 and 3, as the planner
 # gives them. The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
-# syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+# syllabus prints no Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment for one
+# of its constructs, after the Clothing and Textile assessment guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S5
@@ -38,6 +39,64 @@ topics:
     skills: [critical-thinking, cooperation, ict]
     values: [hard-work]
     issues: [environment]
+    integration:
+      title: Choosing a fabric for a Jinja school's shirts
+      situation: "A uniform supplier in Jinja must make 1,200 school shirts for a school in a hot, humid area. Parents complain that last year's shirts were hot and clung to the skin, though they lasted well. The supplier has three fabric samples and asks your class to identify them, explain how they will behave and recommend one."
+      support: "Burning tests on the three samples. Sample A burned quickly with a glow, smelled like burning paper and left soft grey ash. Sample B melted and shrank from the flame, gave black smoke and left a hard bead. Sample C partly melted and partly glowed, leaving some ash and a small bead. Moisture regain: cotton about 8.5%, polyester about 0.4%. Price a metre: A 9,000, B 5,000, C (a 65/35 polyester-cotton blend) 7,500 shillings. Each shirt needs 1.5 m. Yarn options: combed ring-spun yarn (smooth, strong) or carded open-end yarn (cheaper, rougher)."
+      tasks:
+        - Identify each sample's fibre from the burning test and explain how its polymer structure gives its properties.
+        - Explain how moisture regain, strength and care affect the comfort and life of a school shirt.
+        - Work out the cost of fabric for 1,200 shirts in each sample.
+        - Recommend a fabric and a yarn for the shirts, and give the care instructions for its label.
+      output: A short fabric report and recommendation for the supplier.
+      materials: The data, fabric samples, a burning test set-up with safety equipment, and a calculator.
+      minutes: 90
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s5-cat-01-a, s5-cat-01-b]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Uses fibre and yarn properties to choose a fabric for a purpose.
+      construct: 2
+      teacher_notes: "A is cotton, B polyester and C the blend. Fabric for 1,200 shirts (1,800 m) costs 16,200,000 shillings in cotton, 9,000,000 in polyester and 13,500,000 in the blend. The blend with a combed yarn balances comfort, strength and cost. Burning tests need close supervision. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the shirts must be comfortable in heat, durable and affordable, and that the fibre decides this."
+          three: "Identifies the need with a minor gap."
+          two: "Identifies fibres without the shirts' needs."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Identifies each fibre correctly and explains its polymer structure and properties."
+          three: "Identifies and explains most correctly."
+          two: "Identifies some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links structure to moisture regain, strength and care, and these to comfort and cost."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The test record and costs are correct and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a fabric, yarn and care label, justified by comfort, durability and cost."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Analyses fibres and their properties
+          outcome: s5-cat-01-a
+          evidence: The fibre identification and explanation
+          further_practice: The fibres are not identified.
+          developing: The fibres are identified without their structure.
+          demonstrating: Each fibre is identified and its properties explained from its structure.
+        - name: Selects yarn for the purpose
+          outcome: s5-cat-01-b
+          evidence: The yarn and fabric choice
+          further_practice: No yarn is chosen.
+          developing: A yarn is chosen with weak reasons.
+          demonstrating: The yarn suits the fabric and the shirts' use.
 
   - code: s5-cat-02
     name: Fabric Construction and Decoration
@@ -71,6 +130,70 @@ topics:
     skills: [creativity, critical-thinking, cooperation, communication]
     values: [hard-work, creativity]
     issues: [environment, life-skills]
+    integration:
+      title: Decorated table runners for Kabale's tourist market
+      situation: "A craft cooperative in Kabale sells plain cotton table runners to tourists visiting Lake Bunyonyi. Sales are slow, and buyers who did buy complained that the colours ran in the wash. The cooperative asks your class to design decorations that will sell and to make the colours last."
+      support: "The runners are plain-weave cotton, 35 cm by 150 cm. Decoration options: tie-and-dye, batik with wax, embroidery and appliqué. The cooperative used a cold-water dye without fixing it; a fibre-reactive dye needs salt and soda ash to fix it to cotton. Materials cost 12,000 shillings a runner; decorated runners sell at about 35,000 shillings. The cooperative plans 40 runners for the tourist season."
+      tasks:
+        - Design a decoration for a runner inspired by the Kabale landscape, explaining your use of the elements and principles of design.
+        - Decorate a sample piece of fabric by one of the techniques, showing each step.
+        - Explain why the colours ran and how to fix the dye and care for the runners, and write a care label.
+        - Work out the profit on 40 runners and advise the cooperative on its range.
+      output: A design, a decorated sample, a care label and a short report.
+      materials: Cotton fabric, dyes with salt and soda ash, wax or threads as the technique needs, protective gloves, and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s5-cat-02-a, s5-cat-02-d, s5-cat-02-f]
+      skills: [creativity, critical-thinking, communication]
+      issues: [environment, life-skills]
+      objective: Designs and decorates fabric that is attractive and easy to care for.
+      construct: 2
+      teacher_notes: "Each runner makes about 23,000 shillings, so 40 runners make about 920,000 before labour. Learners should handle dyes and hot wax safely and dispose of dye water away from streams. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the runners need attractive, local designs and colours that last."
+          three: "Identifies the need with a minor gap."
+          two: "Designs without addressing the colour problem."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses the elements and principles of design well and chooses a suitable technique."
+          three: "Uses most of these well."
+          two: "Uses some with weaknesses."
+          one: "Shows little design thinking."
+        - name: Connecting ideas
+          four: "Links the design, technique, dye fixing and care to what tourists want and to durability."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The sample is neatly decorated and the label and figures are correct and clear."
+          three: "Mostly neat and correct."
+          two: "Partly neat or correct."
+          one: "Missing or poorly done."
+        - name: Making an informed judgement
+          four: "Advises a range and care routine justified by appeal, durability and profit."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Applies the elements and principles of design
+          outcome: s5-cat-02-a
+          evidence: The design and its explanation
+          further_practice: No design is given.
+          developing: The design uses few elements or principles.
+          demonstrating: The design uses the elements and principles to good effect.
+        - name: Decorates fabric
+          outcome: s5-cat-02-d
+          evidence: The decorated sample
+          further_practice: No sample is decorated.
+          developing: The sample has faults.
+          demonstrating: The sample is neat and attractive.
+        - name: Cares for fabric
+          outcome: s5-cat-02-f
+          evidence: The explanation and care label
+          further_practice: Care is not addressed.
+          developing: Care is given without dye fixing.
+          demonstrating: Dye fixing and correct care are both given.
 
   - code: s5-cat-03
     name: Basic Sewing Processes
@@ -104,6 +227,70 @@ topics:
     skills: [critical-thinking, creativity, cooperation]
     values: [hard-work, integrity]
     issues: [life-skills, socio-economic]
+    integration:
+      title: Aprons that came back to a Masaka workshop
+      situation: "A tailoring workshop in Masaka made 100 aprons for a hotel, but the hotel returned 15 of them: seams had split, hems were puckered and pockets had torn off. The workshop trains young apprentices and asks your class to find the causes and show how the aprons should be made."
+      support: "The aprons are of medium-weight cotton. Faults seen: stitches of uneven length, loops on the underside of seams, seams not neatened, hems turned only once, and pockets stitched with a single row. Guidance for medium cotton: needle size 80/12 (11), stitch length about 2.5 mm, balanced thread tension, seams neatened, pocket corners reinforced. Remaking each returned apron costs 8,000 shillings."
+      tasks:
+        - Explain how to set up and operate the sewing machine correctly for this fabric, and the causes of the loops and uneven stitches.
+        - Make samples of two seams, a neatened edge, a double-turned hem and a reinforced patch pocket.
+        - Make a decorative feature suitable for the apron, such as a contrast binding or an appliquéd logo.
+        - Work out the cost of the returns and advise the workshop on quality checks before delivery.
+      output: A set of labelled samples and a short quality report.
+      materials: A sewing machine, cotton fabric, threads and sewing tools, and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s5-cat-03-a, s5-cat-03-b, s5-cat-03-c]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills, socio-economic]
+      objective: Uses sewing equipment and processes to make quality textile articles.
+      construct: 3
+      teacher_notes: "Loops on the underside point to the upper thread tension being too loose or the machine wrongly threaded. The returns cost 120,000 shillings. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that each fault has a cause in the machine or the process, and that both must be fixed."
+          three: "Identifies most of the causes."
+          two: "Lists faults without causes."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains correct machine setting and the right processes for each part of the apron."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links each fault to its cause and to the process or check that prevents it."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The samples are neat, accurate and labelled, and the report is clear."
+          three: "Mostly neat and clear."
+          two: "Partly neat or unclear."
+          one: "Missing or poorly made."
+        - name: Making an informed judgement
+          four: "Advises practical quality checks justified by the faults and their cost."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Operates sewing tools and equipment
+          outcome: s5-cat-03-a
+          evidence: The machine set-up and explanation of faults
+          further_practice: The machine is not set up correctly.
+          developing: The machine is set up with help.
+          demonstrating: The machine is set up and the faults explained correctly.
+        - name: Constructs basic sewing processes
+          outcome: s5-cat-03-b
+          evidence: The seam, edge, hem and pocket samples
+          further_practice: The samples are missing.
+          developing: Some samples have faults.
+          demonstrating: All samples are neat and accurate.
+        - name: Makes aesthetic designs
+          outcome: s5-cat-03-c
+          evidence: The decorative feature
+          further_practice: No feature is made.
+          developing: The feature has faults.
+          demonstrating: The feature is neat and suits the apron.
 
   - code: s5-cat-04
     name: Pattern Making and Style Interpretation
@@ -134,6 +321,76 @@ topics:
     skills: [creativity, mathematics, cooperation, critical-thinking]
     values: [respect, hard-work]
     issues: [mixed-abilities, life-skills]
+    integration:
+      title: A ceremony outfit for a customer who uses a wheelchair
+      situation: "A dressmaker in Mbarara has an order from a woman of 50 who uses a wheelchair. She wants a skirt and top for her daughter's introduction ceremony that look elegant, fit well while she is seated and are easy to put on. The dressmaker asks your class to design the style and draft the skirt pattern."
+      support: "Her measurements, taken seated: waist 76 cm, hip 104 cm, seated skirt length from waist to mid-calf 70 cm. For a straight skirt block, a common method uses a quarter of the waist plus 1 cm ease and a quarter of the hip plus 1.5 cm ease for each quarter panel. Allow 1.5 cm for seams and 5 cm for the hem. The fabric is 150 cm wide."
+      tasks:
+        - Design a style for the occasion, her age and her seated figure, with features that make it easy to wear and sit in.
+        - Take a full set of body measurements from a partner and record them in a metric table, explaining how each is taken.
+        - Draft a straight skirt block to the customer's measurements, using the correct pattern symbols.
+        - Adapt the block to your style and explain each change.
+      output: A style sketch, a measurement table, a drafted block and an adapted pattern.
+      materials: Tape measures, pattern paper, rulers and curves, pencils and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s5-cat-04-a, s5-cat-04-b, s5-cat-04-d, s5-cat-04-e]
+      skills: [creativity, mathematics, critical-thinking]
+      issues: [mixed-abilities, life-skills]
+      objective: Designs styles and drafts patterns that fit the wearer's figure and needs.
+      construct: 3
+      teacher_notes: "Each quarter panel is 20 cm at the waist and 27.5 cm at the hip. A cut length of about 77 cm fits both panels across the 150 cm fabric. Good adaptations include a longer back rise, side or front openings and no bulky back seam to sit on. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the outfit must be elegant, fit a seated figure and be easy to put on."
+          three: "Identifies the need with a minor gap."
+          two: "Designs without the customer's needs."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Designs suitable style features and takes and uses measurements correctly."
+          three: "Does most of these correctly."
+          two: "Does some with errors."
+          one: "Shows little design or measuring skill."
+        - name: Connecting ideas
+          four: "Links each style feature and pattern change to the customer's figure, needs and the occasion."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The sketch, table and patterns are accurate, labelled and neat."
+          three: "Mostly accurate and neat."
+          two: "Partly accurate or untidy."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Justifies the final style and pattern by fit, comfort and appearance."
+          three: "Justifies with partial reasons."
+          two: "Gives no clear reasons."
+          one: "Makes no judgement."
+      criteria:
+        - name: Designs styles for occasions and figures
+          outcome: s5-cat-04-a
+          evidence: The style sketch
+          further_practice: No style is designed.
+          developing: The style ignores the seated figure.
+          demonstrating: The style suits the occasion, age and figure.
+        - name: Takes body measurements
+          outcome: s5-cat-04-b
+          evidence: The measurement table
+          further_practice: Measurements are missing.
+          developing: Some measurements are wrong.
+          demonstrating: The measurements are accurate and well recorded.
+        - name: Drafts paper patterns
+          outcome: s5-cat-04-d
+          evidence: The skirt block
+          further_practice: No block is drafted.
+          developing: The block has errors.
+          demonstrating: The block is accurate with correct symbols.
+        - name: Adapts basic blocks
+          outcome: s5-cat-04-e
+          evidence: The adapted pattern
+          further_practice: The block is not adapted.
+          developing: The adaptation has errors.
+          demonstrating: The adaptation is accurate and fits the style.
 
   - code: s5-cat-05
     name: Garment Construction (Part I)
@@ -161,3 +418,67 @@ topics:
     skills: [creativity, critical-thinking, cooperation, communication]
     values: [hard-work, integrity]
     issues: [socio-economic, life-skills]
+    integration:
+      title: Play clothes for a Wakiso nursery school
+      situation: "A nursery school in Wakiso has asked a youth tailoring group for 30 play outfits for children aged four and five. The head teacher wants clothes that survive rough play and daily washing, that children can put on by themselves, and that have no small parts a child could swallow. The group asks your class to make and check a sample outfit and price the order."
+      support: "Each outfit needs 1.2 m of fabric at 8,000 shillings a metre, 2,500 shillings of thread, elastic and fastenings, and 6,000 shillings of labour. The school offers 25,000 shillings an outfit. Average measurements for the age group: chest 56 cm, waist 52 cm, hip 60 cm, height 108 cm."
+      tasks:
+        - Plan the outfit, choosing fabric, seams and fastenings that suit young children, and construct one sample.
+        - Examine the sample against a quality checklist of seams, fastenings, finishing and safety, and correct any faults.
+        - Display the sample on a model or hanger to show its fit and style, and explain the features to the head teacher.
+        - Work out the profit on the order and advise the group whether to accept it.
+      output: A finished sample outfit, a completed checklist and a short costing.
+      materials: A sewing machine, fabric, notions, a quality checklist and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s5-cat-05-a, s5-cat-05-b, s5-cat-05-c]
+      skills: [creativity, critical-thinking, communication]
+      issues: [socio-economic, life-skills]
+      objective: Constructs children's garments that are durable, safe and well finished.
+      construct: 3
+      teacher_notes: "Each outfit costs 18,100 shillings to make, a profit of 6,900, or 207,000 on the order. Suitable features include elastic waists, large press studs or Velcro, flat-fell seams and growth tucks. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the outfits must be durable, safe and easy for young children to wear, at a profit."
+          three: "Identifies the need with a minor gap."
+          two: "Makes a garment without the children's needs."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Chooses fabric, seams and fastenings that suit young children."
+          three: "Chooses mostly suitable ones."
+          two: "Chooses some unsuitable ones."
+          one: "Shows little planning."
+        - name: Connecting ideas
+          four: "Links each choice to durability, safety, ease of wear and cost."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The sample is well made and displayed, and the checklist and costing are correct."
+          three: "Mostly well made and correct."
+          two: "Partly well made or correct."
+          one: "Missing or poorly made."
+        - name: Making an informed judgement
+          four: "Advises on the order with reasons from quality, safety and profit."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Constructs children's garments
+          outcome: s5-cat-05-a
+          evidence: The sample outfit
+          further_practice: No sample is made.
+          developing: The sample has faults.
+          demonstrating: The sample is durable and well finished.
+        - name: Examines faults for quality
+          outcome: s5-cat-05-b
+          evidence: The completed checklist
+          further_practice: The sample is not checked.
+          developing: Some faults are missed.
+          demonstrating: Faults are found and corrected.
+        - name: Displays garments for fit and style
+          outcome: s5-cat-05-c
+          evidence: The display and explanation
+          further_practice: The sample is not displayed.
+          developing: The display is untidy or unexplained.
+          demonstrating: The display shows the fit and style clearly.

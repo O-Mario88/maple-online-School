@@ -4,8 +4,9 @@
 # numbers, run on from S5, its terms, periods and subtopics; each outcome keeps its kinds (Marketing Quality Textile
 # Products a prints "(u, k, s, gs)") and printed page and sits under the planner subtopic it is about. The year is 288
 # periods, 108 in Terms 1 and 2 and 72 in Term 3 before the examinations. The suggested activities and assessment
-# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple
-# writes its own in N5e. Pages are printed pages.
+# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration: each
+# topic's is Maple's own (N5e), scored on bases of assessment for one of its constructs, after the Clothing and Textile
+# assessment guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -39,6 +40,70 @@ topics:
     skills: [creativity, critical-thinking, cooperation, communication]
     values: [hard-work, integrity]
     issues: [socio-economic, life-skills]
+    integration:
+      title: Staff shirts for a Gulu savings cooperative
+      situation: "A savings and credit cooperative in Gulu wants smart work shirts for its 20 staff. Before ordering, the manager wants a sample shirt for one staff member that fits well, keeps its shape after washing and looks professional. A tailoring group asks your class to make the sample, check it and price the order."
+      support: "The sample is for a staff member with neck 39 cm, chest 100 cm, shirt length 76 cm and sleeve length 62 cm. Each shirt needs 1.8 m of fabric at 10,000 shillings a metre, 3,000 shillings of buttons, interfacing and thread, and 12,000 shillings of labour. The cooperative offers 45,000 shillings a shirt. A good shirt has an even collar, crisp cuffs, buttonholes in line and seams that lie flat."
+      tasks:
+        - Construct the sample shirt with a collar, cuffs, a buttoned front and neat seams.
+        - Examine the shirt against a quality checklist and correct any faults.
+        - Fit and display the shirt on the wearer or a dress form, and explain how it meets the cooperative's needs.
+        - Work out the profit on the order and advise the tailoring group.
+      output: A finished sample shirt, a completed checklist and a short costing.
+      materials: A sewing machine, fabric and notions, a pattern, a quality checklist and a calculator.
+      minutes: 180
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s6-cat-06-a, s6-cat-06-b, s6-cat-06-c]
+      skills: [creativity, critical-thinking, communication]
+      issues: [socio-economic, life-skills]
+      objective: Constructs adult garments of professional quality and checks them before sale.
+      construct: 3
+      teacher_notes: "Each shirt costs 33,000 shillings, a profit of 12,000, or 240,000 on the order. Teachers may spread the construction over more than one session. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the shirt must fit, last and look professional, and that the order must pay."
+          three: "Identifies the need with a minor gap."
+          two: "Makes a shirt without the client's standards."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses the right processes for the collar, cuffs, front and seams."
+          three: "Uses mostly the right processes."
+          two: "Uses some unsuitable processes."
+          one: "Shows little skill."
+        - name: Connecting ideas
+          four: "Links each process to the shirt's fit, durability and appearance."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The shirt is professionally finished and the checklist and costing are correct."
+          three: "Mostly well finished and correct."
+          two: "Partly well finished or correct."
+          one: "Missing or poorly made."
+        - name: Making an informed judgement
+          four: "Advises on the order with reasons from quality and profit."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Constructs adult garments
+          outcome: s6-cat-06-a
+          evidence: The sample shirt
+          further_practice: No shirt is made.
+          developing: The shirt has faults.
+          demonstrating: The shirt is durable and professionally finished.
+        - name: Examines faults for quality
+          outcome: s6-cat-06-b
+          evidence: The completed checklist
+          further_practice: The shirt is not checked.
+          developing: Some faults are missed.
+          demonstrating: Faults are found and corrected.
+        - name: Displays garments for fit and style
+          outcome: s6-cat-06-c
+          evidence: The fitting and display
+          further_practice: The shirt is not fitted or displayed.
+          developing: The fit is checked without adjustment.
+          demonstrating: The fit is checked, adjusted and well displayed.
 
   - code: s6-cat-07
     name: Soft Furnishings
@@ -64,6 +129,64 @@ topics:
     skills: [creativity, cooperation, communication]
     values: [hard-work, creativity]
     issues: [socio-economic, life-skills]
+    integration:
+      title: Refurnishing guest rooms near Bwindi
+      situation: "A family guesthouse in Kisoro hosts visitors on their way to see the mountain gorillas. Its six rooms have faded curtains and no cushions or bedspreads, and guests say the rooms feel cold and plain. The owner asks your class to plan new soft furnishings that reflect the area's culture and to make a sample."
+      support: "Each room has one window 1.8 m wide with a drop of 1.5 m. Curtains need twice the window width in fabric for fullness. The fabric is 1.4 m wide and costs 12,000 shillings a metre. Allow 15 cm for the hem and 10 cm for the heading on each cut length. Nights in Kisoro are cool; the rooms face east."
+      tasks:
+        - Plan a decorating scheme for a room, choosing colours, textures, patterns and fabrics that make it warm and reflect local culture.
+        - Work out how many widths and metres of curtain fabric each window needs, and the cost for all six rooms.
+        - Make a sample soft furnishing, such as a cushion cover with a zip or a lined curtain panel.
+        - Advise the owner on the furnishings, their care and the order in which to make them.
+      output: A decorating scheme, a fabric calculation and a sample furnishing.
+      materials: A sewing machine, fabric samples and notions, and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s6-cat-07-a, s6-cat-07-b]
+      skills: [creativity, communication]
+      issues: [socio-economic, life-skills]
+      objective: Plans and makes soft furnishings that suit a client and a space.
+      construct: 3
+      teacher_notes: "Each window needs three widths (3.6 m ÷ 1.4 m, rounded up), each cut 1.75 m long, so 5.25 m a window and 31.5 m for six rooms, costing 378,000 shillings. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the rooms must feel warm and reflect the area, within the owner's budget."
+          three: "Identifies the need with a minor gap."
+          two: "Plans furnishings without the owner's aims."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Chooses colours, textures and fabrics that suit the room, light and climate."
+          three: "Chooses mostly suitable ones."
+          two: "Chooses some unsuitable ones."
+          one: "Shows little planning."
+        - name: Connecting ideas
+          four: "Links each choice to warmth, culture, light and care."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The fabric calculation is correct and the sample is neat and well finished."
+          three: "Mostly correct and neat."
+          two: "Partly correct or untidy."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Advises the owner with reasons from the guests' comfort, cost and care."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Creates soft furnishings for a client
+          outcome: s6-cat-07-a
+          evidence: The fabric calculation and sample
+          further_practice: No furnishing is made.
+          developing: The sample or calculation has faults.
+          demonstrating: The sample is neat and the calculation correct.
+        - name: Decorates interior spaces
+          outcome: s6-cat-07-b
+          evidence: The decorating scheme
+          further_practice: No scheme is given.
+          developing: The scheme ignores the room's needs.
+          demonstrating: The scheme suits the room, guests and culture.
 
   - code: s6-cat-08
     name: Development of Textile, Clothing and Fashion Industry
@@ -92,6 +215,70 @@ topics:
     skills: [diversity, communication, cooperation, creativity]
     values: [respect, patriotism, national-unity]
     issues: [citizenship, environment]
+    integration:
+      title: A school museum of what Ugandans wear
+      situation: "A school in Mbale is opening a small museum for its open day. The clothing and textiles class has been asked to show how textiles developed in the world and in Uganda, and to show visitors how today's fashion choices affect local industry and the environment."
+      support: "A survey of 50 learners' wardrobes found that about 62% of their clothes were imported second-hand, 24% imported new, 10% made in Uganda and 4% traditional wear. Examples the class can collect or picture: bark cloth, raffia and sisal work, cotton from local ginneries, a kitenge, a gomesi and kanzu, nylon and polyester items, and a garment made from offcuts."
+      tasks:
+        - Trace the main stages in the development of textiles in different civilisations and in Uganda.
+        - Analyse current fashion trends from the survey and what they mean for local tailors, factories and the environment.
+        - Plan a mini-museum exhibition with labelled exhibits, arranged to tell the story from early textiles to today.
+        - Propose two sustainable fashion ideas the school community could take up.
+      output: An exhibition plan with exhibit labels and a short analysis.
+      materials: Textile samples or pictures, card for labels and display space.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s6-cat-08-a, s6-cat-08-b, s6-cat-08-c]
+      skills: [communication, creativity]
+      issues: [citizenship, environment]
+      objective: Analyses the development of textiles and fashion and presents it to the community.
+      construct: 1
+      teacher_notes: "Learners may draw on bark cloth making, cotton and silk in early civilisations, the industrial revolution, and Uganda's cotton and textile mills. Good proposals include upcycling, buying locally made clothes and repair. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the exhibition must tell the history of textiles and help visitors think about today's choices."
+          three: "Identifies the need with a minor gap."
+          two: "Lists exhibits without a story or message."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives accurate history, a sound analysis of trends and workable sustainable ideas."
+          three: "Gives most of these accurately."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links the history, the survey and the environment into one clear message."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The exhibition plan and labels are clear, accurate and attractive."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or accurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes sustainable ideas justified by the analysis and suited to the school community."
+          three: "Proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Proposes nothing."
+      criteria:
+        - name: Analyses fashion trends for sustainable solutions
+          outcome: s6-cat-08-a
+          evidence: The analysis and proposals
+          further_practice: The trends are not analysed.
+          developing: The trends are described without their effects.
+          demonstrating: The trends, their effects and sustainable ideas are given.
+        - name: Examines the history of textiles
+          outcome: s6-cat-08-b
+          evidence: The historical account
+          further_practice: The history is not given.
+          developing: The history is partial or inaccurate.
+          demonstrating: The main stages are given accurately.
+        - name: Assembles textiles for an exhibition
+          outcome: s6-cat-08-c
+          evidence: The exhibition plan and labels
+          further_practice: No exhibition is planned.
+          developing: The exhibits are listed without a story.
+          demonstrating: The exhibits are arranged and labelled to tell the story.
 
   - code: s6-cat-09
     name: Marketing Quality Textile Products
@@ -119,3 +306,67 @@ topics:
     skills: [critical-thinking, communication, mathematics, cooperation]
     values: [honesty, integrity, hard-work]
     issues: [socio-economic, life-skills]
+    integration:
+      title: Pricing school uniforms against cheaper rivals in Hoima
+      situation: "A school leavers' tailoring enterprise in Hoima makes school uniform dresses. A trader now sells imported uniforms more cheaply, and some parents returned the enterprise's dresses because they shrank after washing. The enterprise asks your class to check its quality, cost its dresses and plan how to sell them."
+      support: "Costs for one dress: fabric 1.6 m at 7,000 shillings a metre, thread and buttons 1,500, labour 5,000 and overheads 1,800. The enterprise adds 30% to cost. The trader sells a similar dress for 22,000 shillings. A wash test shrank the enterprise's fabric by 6%; schools expect no more than 3%. The enterprise can buy pre-shrunk fabric at 8,000 shillings a metre."
+      tasks:
+        - Evaluate the quality standards a uniform should meet, such as shrinkage, colour fastness, seam strength and correct sizes, and how to test them.
+        - Work out the cost and selling price of a dress, and the cost and price with pre-shrunk fabric.
+        - Plan how the enterprise will sell its dresses to schools and parents against the cheaper imports.
+        - Advise the enterprise on its quality, pricing and selling.
+      output: A quality and costing report with a sales plan.
+      materials: The data, fabric samples for a wash test, and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-cat-09-a, s6-cat-09-b, s6-cat-09-c]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [socio-economic, life-skills]
+      objective: Controls quality, costs products and sells them for profit.
+      construct: 1
+      teacher_notes: "A dress costs 19,500 shillings and sells at 25,350. With pre-shrunk fabric it costs 21,100 and sells at 27,430; learners may argue for a smaller mark-up, selling on quality and contracts with schools. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the enterprise must fix quality and still price and sell competitively."
+          three: "Identifies the need with a minor gap."
+          two: "Costs the dress without the quality problem."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives correct quality standards and tests and sound selling methods."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect knowledge."
+        - name: Connecting ideas
+          four: "Links quality, cost, price and the competitor into one strategy."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The costings are correct and the report and plan are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Advises on quality, price and selling, justified by the figures and the market."
+          three: "Advises with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Evaluates quality control standards
+          outcome: s6-cat-09-a
+          evidence: The quality evaluation
+          further_practice: Quality is not evaluated.
+          developing: Standards are named without tests.
+          demonstrating: Standards and their tests are explained and applied.
+        - name: Costs products
+          outcome: s6-cat-09-b
+          evidence: The costings
+          further_practice: No costing is given.
+          developing: Some costings are correct.
+          demonstrating: All costings are correct.
+        - name: Sells textile products
+          outcome: s6-cat-09-c
+          evidence: The sales plan
+          further_practice: No sales plan is given.
+          developing: The plan is general.
+          demonstrating: The plan targets schools and parents and answers the competition.
