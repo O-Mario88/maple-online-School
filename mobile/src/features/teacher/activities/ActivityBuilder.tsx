@@ -27,6 +27,7 @@ import { Pick, TextList } from './FormParts';
 import { ProjectPlanCard, ProjectProblemCard, ProjectWorkingCard } from './ProjectBriefCards';
 import { PracticalAimCard, PracticalProcedureCard, PracticalSafetyCard } from './PracticalBriefCards';
 import { ProjectGroupsCard } from './ProjectGroupsCard';
+import { ProjectStandardsCard } from './ProjectStandardsCard';
 import { RubricEditor } from './RubricEditor';
 import { ScoreGridEditor } from './ScoreGridForms';
 
@@ -138,6 +139,7 @@ function BuilderForm({ saved, kind }: { saved: StaffActivity | null; kind: Activ
           <ProjectProblemCard form={form} set={set} />
           <ProjectPlanCard form={form} set={set} />
           <ProjectWorkingCard form={form} set={set} />
+          <ProjectStandardsCard form={form} set={set} />
         </>
       ) : kind === 'practical' ? (
         <>

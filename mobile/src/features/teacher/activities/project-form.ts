@@ -48,6 +48,8 @@ export interface MilestoneForm {
 }
 
 export interface ProjectPart {
+  /** The open question the project answers, first of the Project-Based Learning standards (pbl-standards.ts). */
+  drivingQuestion: string;
   type: ProjectType | null;
   grouping: 'individual' | 'group';
   groupSize: string;
@@ -63,6 +65,7 @@ export const emptyMilestone = (): MilestoneForm => ({ title: '', description: ''
 
 export function emptyProject(): ProjectPart {
   return {
+    drivingQuestion: '',
     type: null,
     grouping: 'individual',
     groupSize: '',
@@ -93,7 +96,8 @@ function isDay(text: string): boolean {
 /** A milestone with nothing typed in it, like the one a new form starts with: left out rather than refused. */
 const isBlank = (m: MilestoneForm) => [m.title, m.description, m.dueOn].every((t) => !t.trim());
 
-const writtenMilestones = (p: ProjectPart) => p.milestones.filter((m) => !isBlank(m));
+/** The milestones the teacher has written, leaving out any blank row. */
+export const writtenMilestones = (p: ProjectPart): MilestoneForm[] => p.milestones.filter((m) => !isBlank(m));
 const objectives = (p: ProjectPart) => p.objectives.map((o) => o.trim()).filter(Boolean);
 
 /** What is wrong with the brief whether or not it is published: the kind, the numbers and each milestone. */
@@ -123,6 +127,7 @@ export function missingFromBrief(p: ProjectPart): { objectives: string | null; w
 /** What the API reads. Call it once briefProblems is empty. */
 export function toProjectInput(p: ProjectPart): BriefInput {
   return {
+    driving_question: p.drivingQuestion.trim(),
     type: p.type ?? 'research',
     grouping: p.grouping,
     group_size: p.grouping === 'group' ? wholeNumber(p.groupSize, GROUP.min, GROUP.max) : null,
@@ -143,6 +148,7 @@ export function toProjectInput(p: ProjectPart): BriefInput {
 /** A saved brief back in the form. */
 export function projectFromBrief(b: Brief): ProjectPart {
   return {
+    drivingQuestion: b.driving_question,
     type: b.type,
     grouping: b.grouping,
     groupSize: b.group_size === null ? '' : String(b.group_size),

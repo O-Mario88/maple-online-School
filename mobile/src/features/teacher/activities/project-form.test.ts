@@ -4,6 +4,7 @@ import { emptyMilestone, emptyProject, type ProjectPart } from './project-form';
 const brief = (over: Partial<ProjectPart> = {}): ProjectPart => ({
   ...emptyProject(),
   type: 'agricultural',
+  drivingQuestion: ' Which bed feeds the most learners? ',
   objectives: ['Measure each bed’s yield', ' '],
   weeks: '4',
   safety: ' Wash your hands. ',
@@ -35,6 +36,7 @@ describe('the project form', () => {
     expect(f.kind).toBe('project');
     expect(f.project).toEqual(emptyProject());
     expect(f.project.grouping).toBe('individual');
+    expect(f.project.drivingQuestion).toBe('');
     expect(f.project.proposalRequired).toBe(true);
     expect(f.project.objectives).toEqual(['']);
     expect(f.project.milestones).toEqual([emptyMilestone()]);
@@ -47,6 +49,7 @@ describe('the project form', () => {
     expect(input.evidence_kinds).toEqual([]);
     expect(input.minutes).toBeNull();
     expect(input.project).toEqual({
+      driving_question: 'Which bed feeds the most learners?',
       type: 'agricultural',
       grouping: 'individual',
       group_size: null,
@@ -127,6 +130,7 @@ describe('the project form', () => {
       kind: 'project',
       practical: null,
       project: {
+        driving_question: 'Which bed feeds most?',
         type: 'agricultural',
         grouping: 'group',
         group_size: 3,
@@ -140,6 +144,7 @@ describe('the project form', () => {
     });
     expect(f.kind).toBe('project');
     expect(f.project).toEqual({
+      drivingQuestion: 'Which bed feeds most?',
       type: 'agricultural',
       grouping: 'group',
       groupSize: '3',

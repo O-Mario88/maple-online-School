@@ -1,7 +1,8 @@
 /**
  * Create Assignment's cards for a project's brief (docs/curriculum-cbc.md §9, part 5b, spec §29): the problem it
- * addresses, the project itself (its kind, objectives, deliverable, duration, resources and safety notes), and how
- * learners work on it (alone or in groups, a proposal first or not, its milestones and the reflection it asks for).
+ * addresses and its driving question (docs/curriculum-ncdc.md section 10, N4b), the project itself (its kind,
+ * objectives, deliverable, duration, resources and safety notes), and how learners work on it (alone or in groups, a
+ * proposal first or not, its milestones and the reflection it asks for). The standards card is ProjectStandardsCard.
  */
 import { StyleSheet, View } from 'react-native';
 
@@ -31,6 +32,14 @@ export function ProjectProblemCard({ form, set }: CardProps) {
   return (
     <Card title="The problem" icon="bulb">
       <Field label="Title" value={form.title} onChangeText={(title) => set({ title })} maxLength={200} placeholder="e.g. Which garden bed feeds the most learners?" />
+      <Field
+        label="Driving question"
+        hint="The open question the project answers, shown to learners first."
+        value={form.project.drivingQuestion}
+        onChangeText={(drivingQuestion) => set({ project: { ...form.project, drivingQuestion } })}
+        maxLength={300}
+        placeholder="e.g. How can our garden feed more learners next term?"
+      />
       <Field label="In one line" hint="What learners will do, shown under the title." value={form.framing} onChangeText={(framing) => set({ framing })} maxLength={300} />
       <Field label="Problem statement" hint="A real question from learners’ school or community." value={form.scenario} onChangeText={(scenario) => set({ scenario })} multiline maxLength={4000} />
       <Field label="Background" hint="What learners need to know before they start." value={form.supportingInfo} onChangeText={(supportingInfo) => set({ supportingInfo })} multiline maxLength={4000} />

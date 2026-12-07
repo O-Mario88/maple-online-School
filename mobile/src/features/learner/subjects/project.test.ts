@@ -14,6 +14,7 @@ import {
 const NOW = new Date('2026-12-05T08:00:00Z');
 
 const brief = (over: Partial<ProjectBrief> = {}): ProjectBrief => ({
+  driving_question: '',
   type: 'agricultural',
   grouping: 'individual',
   group_size: null,

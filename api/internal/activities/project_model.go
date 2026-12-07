@@ -37,6 +37,7 @@ const (
 	maxWeeks           = 40
 	maxSafety          = 2000
 	maxReflectionAsk   = 1000
+	maxDrivingQuestion = 300
 	maxMilestones      = 12
 	maxMilestoneTitle  = 160
 	maxMilestoneDetail = 1000
@@ -61,9 +62,11 @@ type MilestoneInput struct {
 	DueOn        *string `json:"due_on"`
 }
 
-// ProjectInput is a project's brief: its type, who carries it out, objectives, duration, safety, the reflection asked
-// for, whether a proposal comes first, and its milestones.
+// ProjectInput is a project's brief: its driving question, type, who carries it out, objectives, duration, safety, the
+// reflection asked for, whether a proposal comes first, and its milestones.
 type ProjectInput struct {
+	// DrivingQuestion is the open question the project answers, first of the Project-Based Learning standards (N4b).
+	DrivingQuestion  string           `json:"driving_question"`
 	Type             string           `json:"type"`
 	Grouping         string           `json:"grouping"`
 	GroupSize        *int16           `json:"group_size"`
@@ -107,7 +110,10 @@ func checkKind(in ActivityInput) (string, error) {
 func checkProject(p ProjectInput) (ProjectInput, error) {
 	p.Objectives = nonBlank(p.Objectives)
 	p.Safety, p.ReflectionPrompt = strings.TrimSpace(p.Safety), strings.TrimSpace(p.ReflectionPrompt)
+	p.DrivingQuestion = strings.TrimSpace(p.DrivingQuestion)
 	switch {
+	case len(p.DrivingQuestion) > maxDrivingQuestion:
+		return p, bad("Keep the driving question under %d characters.", maxDrivingQuestion)
 	case !slices.Contains(projectTypes, p.Type):
 		return p, bad("Choose the kind of project.")
 	case p.Grouping != "individual" && p.Grouping != "group":

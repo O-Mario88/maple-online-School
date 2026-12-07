@@ -6152,8 +6152,13 @@ components:
       description: >-
         A project's brief (§29). On the activity, scenario is the problem statement, supporting_info the background,
         expected_output the deliverable and materials the resources; tasks, evidence_kinds and minutes stay empty.
-      required: [type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, milestones]
+      required: [driving_question, type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, milestones]
       properties:
+        driving_question:
+          type: string
+          description: >-
+            The open question the project answers, first of the Project-Based Learning standards (N4b); empty if the
+            teacher has not written one.
         type: { $ref: "#/components/schemas/ProjectType" }
         grouping: { type: string, enum: [individual, group] }
         group_size: { type: integer, nullable: true, description: The largest group, for a group project }
@@ -6167,6 +6172,7 @@ components:
       type: object
       required: [type, grouping]
       properties:
+        driving_question: { type: string, maxLength: 300, description: "Trimmed; optional, as the standards advise and never block" }
         type: { $ref: "#/components/schemas/ProjectType" }
         grouping: { type: string, enum: [individual, group] }
         group_size: { type: integer, minimum: 2, maximum: 8, nullable: true }

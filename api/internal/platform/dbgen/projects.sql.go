@@ -505,7 +505,7 @@ func (q *Queries) MilestoneWorkOf(ctx context.Context, teamID int64) ([]Mileston
 }
 
 const projectBriefOf = `-- name: ProjectBriefOf :one
-SELECT activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required FROM project_briefs WHERE activity_id = $1
+SELECT activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, driving_question FROM project_briefs WHERE activity_id = $1
 `
 
 func (q *Queries) ProjectBriefOf(ctx context.Context, activityID int64) (ProjectBrief, error) {
@@ -521,6 +521,7 @@ func (q *Queries) ProjectBriefOf(ctx context.Context, activityID int64) (Project
 		&i.Safety,
 		&i.ReflectionPrompt,
 		&i.ProposalRequired,
+		&i.DrivingQuestion,
 	)
 	return i, err
 }
@@ -977,12 +978,14 @@ func (q *Queries) TeamsWaiting(ctx context.Context, schools []int64) ([]TeamsWai
 
 const upsertProjectBrief = `-- name: UpsertProjectBrief :exec
 
-INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required)
+INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
+    driving_question)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9)
+    $6, $7, $8, $9, $10)
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
-    reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required
+    reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
+    driving_question = EXCLUDED.driving_question
 `
 
 type UpsertProjectBriefParams struct {
@@ -995,6 +998,7 @@ type UpsertProjectBriefParams struct {
 	Safety           string
 	ReflectionPrompt string
 	ProposalRequired bool
+	DrivingQuestion  string
 }
 
 // Project Work (docs/curriculum-cbc.md, phase 5b): a project's brief and milestones, the teams carrying it out, their
@@ -1010,6 +1014,7 @@ func (q *Queries) UpsertProjectBrief(ctx context.Context, arg UpsertProjectBrief
 		arg.Safety,
 		arg.ReflectionPrompt,
 		arg.ProposalRequired,
+		arg.DrivingQuestion,
 	)
 	return err
 }

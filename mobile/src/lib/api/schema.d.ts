@@ -15960,6 +15960,8 @@ export interface components {
         };
         /** @description A project's brief (§29). On the activity, scenario is the problem statement, supporting_info the background, expected_output the deliverable and materials the resources; tasks, evidence_kinds and minutes stay empty. */
         ProjectBrief: {
+            /** @description The open question the project answers, first of the Project-Based Learning standards (N4b); empty if the teacher has not written one. */
+            driving_question: string;
             type: components["schemas"]["ProjectType"];
             /** @enum {string} */
             grouping: "individual" | "group";
@@ -15973,6 +15975,8 @@ export interface components {
             milestones: components["schemas"]["ProjectMilestone"][];
         };
         ProjectBriefInput: {
+            /** @description Trimmed; optional, as the standards advise and never block */
+            driving_question?: string;
             type: components["schemas"]["ProjectType"];
             /** @enum {string} */
             grouping: "individual" | "group";

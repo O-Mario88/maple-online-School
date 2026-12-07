@@ -424,3 +424,26 @@ func TestAnIndependentLearnersProposalNeedsNoApproval(t *testing.T) {
 		t.Fatalf("an independent learner's project waits for a school: %v", waiting)
 	}
 }
+
+// A project's driving question (docs/curriculum-ncdc.md section 10, N4b) is kept with its brief, trimmed, and reaches the
+// learner with the project; one too long is refused.
+func TestAProjectKeepsItsDrivingQuestion(t *testing.T) {
+	aw := newActivityWorld(t)
+	b := aw.garden("individual", true)
+	b["project"].(map[string]any)["driving_question"] = "  Which garden bed feeds the most learners?  "
+	code, created := aw.staff(aw.teacher2, http.MethodPost, "", b)
+	if project, _ := created["project"].(map[string]any); code != http.StatusCreated || project["driving_question"] != "Which garden bed feeds the most learners?" {
+		t.Fatalf("create = %d %v", code, created)
+	}
+	_, view := aw.projectCall(aw.learner, http.MethodGet, num(created["id"]), "", nil)
+	activity, _ := view["activity"].(map[string]any)
+	if project, _ := activity["project"].(map[string]any); project["driving_question"] != "Which garden bed feeds the most learners?" {
+		t.Fatalf("the learner's project = %v", view)
+	}
+
+	long := aw.garden("individual", true)
+	long["project"].(map[string]any)["driving_question"] = fmt.Sprintf("%0301d", 0)
+	if code, body := aw.staff(aw.teacher2, http.MethodPost, "", long); code != http.StatusBadRequest {
+		t.Errorf("a driving question of 301 characters = %d %v", code, body)
+	}
+}

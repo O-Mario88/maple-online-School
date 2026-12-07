@@ -56,7 +56,10 @@ interface BriefProps {
   team: ProjectTeam | null;
 }
 
-/** What the project asks: its framing, outcomes, problem, objectives, skills, what it delivers and its milestones. */
+/**
+ * What the project asks: its driving question, framing, outcomes, problem, objectives, skills, what it delivers and its
+ * milestones.
+ */
 function Brief({ activity: a, brief, team }: BriefProps) {
   const badge = teamBadge(team?.status ?? '');
   const weeks = brief.weeks ? `${brief.weeks} ${brief.weeks === 1 ? 'week' : 'weeks'}` : '';
@@ -71,6 +74,12 @@ function Brief({ activity: a, brief, team }: BriefProps) {
           {a.status === 'archived' ? <Badge label="Closed" tone="neutral" /> : null}
           {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
         </View>
+        {brief.driving_question ? (
+          <View style={st.stackTight}>
+            <Type role="meta">Driving question</Type>
+            <Type role="cardTitle">{brief.driving_question}</Type>
+          </View>
+        ) : null}
         {a.framing ? <Type role="body">{a.framing}</Type> : null}
         <Type role="meta">{facts}</Type>
       </View>

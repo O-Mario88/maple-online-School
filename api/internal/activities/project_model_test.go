@@ -18,8 +18,9 @@ func gardenProject() ActivityInput {
 		Rubric: RubricInput{Criteria: []CriterionInput{criterion("Planning"), criterion("Data and findings")}},
 		Project: &ProjectInput{
 			Type: "environmental", Grouping: "group", GroupSize: &size, Weeks: &weeks,
-			Objectives: []string{" Choose plants suited to our soil ", "", "Record growth for four weeks"},
-			Safety:     "Wear gloves when handling manure.",
+			DrivingQuestion: " How can we stop our compound washing away in the rains? ",
+			Objectives:      []string{" Choose plants suited to our soil ", "", "Record growth for four weeks"},
+			Safety:          "Wear gloves when handling manure.",
 			Milestones: []MilestoneInput{
 				{Title: " Research suitable plants ", EvidenceKind: "research_notes"},
 				{Title: "Growth records", EvidenceKind: "observation_records", DueOn: &due},
@@ -43,6 +44,20 @@ func TestCheckActivityKeepsAPublishableProject(t *testing.T) {
 	}
 	if !p.NeedsProposal() {
 		t.Error("a project asks for a proposal unless the teacher says otherwise")
+	}
+	if p.DrivingQuestion != "How can we stop our compound washing away in the rains?" {
+		t.Errorf("driving question should be trimmed: %q", p.DrivingQuestion)
+	}
+}
+
+// The Project-Based Learning standards (docs/curriculum-ncdc.md section 10, N4b) advise a teacher; a project without a
+// driving question still publishes.
+func TestAProjectPublishesWithoutADrivingQuestion(t *testing.T) {
+	in := gardenProject()
+	in.Project.DrivingQuestion = "  "
+	got, err := CheckActivity(in)
+	if err != nil || got.Project.DrivingQuestion != "" {
+		t.Fatalf("driving question %q, err %v", got.Project.DrivingQuestion, err)
 	}
 }
 
@@ -70,6 +85,7 @@ func TestCheckActivityRefusesAProjectThatIsNotRight(t *testing.T) {
 		"unknown milestone evidence":  func(in *ActivityInput) { in.Project.Milestones[0].EvidenceKind = "photo" },
 		"bad milestone date":          func(in *ActivityInput) { d := "12/03/2027"; in.Project.Milestones[1].DueOn = &d },
 		"thirteen milestones":         func(in *ActivityInput) { in.Project.Milestones = make([]MilestoneInput, 13) },
+		"long driving question":       func(in *ActivityInput) { in.Project.DrivingQuestion = strings.Repeat("why ", 76) },
 		"publish without a problem":   func(in *ActivityInput) { in.Scenario = "" },
 		"publish without objectives":  func(in *ActivityInput) { in.Project.Objectives = nil },
 		"publish without deliverable": func(in *ActivityInput) { in.ExpectedOutput = "" },

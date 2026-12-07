@@ -2,12 +2,14 @@
 -- work, journal and the teacher's reviews.
 
 -- name: UpsertProjectBrief :exec
-INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required)
+INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
+    driving_question)
 VALUES (sqlc.arg(activity_id), sqlc.arg(project_type), sqlc.arg(grouping), sqlc.narg(group_size), sqlc.arg(objectives),
-    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required))
+    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question))
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
-    reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required;
+    reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
+    driving_question = EXCLUDED.driving_question;
 
 -- name: ProjectBriefOf :one
 SELECT * FROM project_briefs WHERE activity_id = $1;

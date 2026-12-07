@@ -25,6 +25,8 @@ type Milestone struct {
 
 // ProjectBrief is a project's brief and milestones.
 type ProjectBrief struct {
+	// DrivingQuestion is the open question the project answers, or "" if the teacher has not written one.
+	DrivingQuestion  string      `json:"driving_question"`
 	Type             string      `json:"type"`
 	Grouping         string      `json:"grouping"`
 	GroupSize        *int16      `json:"group_size"`
@@ -202,7 +204,7 @@ func loadBrief(ctx context.Context, q *dbgen.Queries, id int64) (*ProjectBrief, 
 	if err != nil {
 		return nil, fmt.Errorf("project milestones: %w", err)
 	}
-	out := &ProjectBrief{Type: b.ProjectType, Grouping: b.Grouping, GroupSize: int16Ptr(b.GroupSize), Objectives: b.Objectives,
+	out := &ProjectBrief{DrivingQuestion: b.DrivingQuestion, Type: b.ProjectType, Grouping: b.Grouping, GroupSize: int16Ptr(b.GroupSize), Objectives: b.Objectives,
 		Weeks: int16Ptr(b.Weeks), Safety: b.Safety, ReflectionPrompt: b.ReflectionPrompt, ProposalRequired: b.ProposalRequired,
 		Milestones: make([]Milestone, 0, len(rows))}
 	for _, m := range rows {

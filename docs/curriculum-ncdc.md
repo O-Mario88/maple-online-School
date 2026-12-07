@@ -108,7 +108,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N1. Classes P4 to S6 | Nursery and P1–P3 leave the programme, the set-up, the classes a school can open, the public curriculum and the library's level buttons. Their rows stay, so earlier records keep their class (NR6). | Built |
 | N2. Source library | Every held document becomes a source of its level with its kind (framework, syllabus, assessment framework, assessment guidelines, sample items, prototype, teacher's guide, guideline). The Advanced Secondary Curriculum 2025 becomes a draft version of its level with its subject constructs and papers (Table 1). P4 Mathematics joins the Primary sources. The Curriculum page lists what is held and what is awaited. | Built |
 | N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | In progress: Biology, Chemistry, Physics, General Science, History and Political Education, ICT, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic, Physical Education and Agriculture built, all twelve, with the topics a school chooses held as NR10 sets out; N4 next |
-| N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | In progress: N4a the score grid built; N4b Project Work standards next, then N4c Maple's own items (section 10) |
+| N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | In progress: N4a the score grid and N4b Project Work standards built; N4c Maple's own items next (section 10) |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Planned |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
@@ -386,10 +386,10 @@ to the Project-Based Learning standards, and N4c brings Maple's own Lower Second
   samples rather than copy them.
 - **The Guidelines on Project-Based Learning (2024)** set seven standards (pp. 7–9): a driving question, sustained
   inquiry, authenticity, the learner's voice and choice, reflection, critique and revision, and a public product.
-  They give an eight-week timeline from launching the question to presenting and reflecting (pp. 12–14), ask for a
-  portfolio documenting each stage (p. 15), and assess process and product together with a rubric of research,
-  planning and critical thinking, the written report, the product and the presentation, each at four levels
-  (pp. 19–20).
+  They give an eight-week timeline of seven stages, weeks 3 and 4 being one, from launching the question to presenting
+  and reflecting (pp. 12–14), ask for a portfolio documenting each stage (p. 15), and assess process and product
+  together with a rubric of five criteria, research and information gathering, planning and critical thinking, the
+  written plan or report, the product and the presentation, each at four levels (pp. 19–20).
 
 This confirms the Lower Secondary scale (section 3): the documents score an item; they set no other level for a
 learner. Maple keeps its three formative levels for each learning outcome, which are what competency evidence
@@ -414,13 +414,18 @@ material), the steps, the output, the minutes and the outcomes assessed. N4a add
 
 ### N4b: Project Work standards
 
-- **The driving question.** A project brief gains its driving question, shown first to learners and teams.
-- **The standards panel.** The project builder shows the seven standards and which the brief meets: a driving
-  question; sustained inquiry (at least three milestones before the product); authenticity (a real situation);
-  voice and choice (a proposal the team writes); reflection (a reflection question); critique and revision (work
-  may be returned); a public product (a milestone that presents the work). It advises and never blocks.
-- **Starting points.** The builder can start the milestones from the guidelines' eight stages and the rubric from
-  their five criteria, both in Maple's words and edited freely.
+- **The driving question.** A project brief gains its driving question (migration 00078, up to 300 characters),
+  written on the builder's problem card and shown first on the learner's project page. It is optional: a project
+  without one still publishes.
+- **The standards panel.** The project builder's Project Work standards card shows the seven standards, how many the
+  brief meets, and for each either what meets it or what to add: a driving question; sustained inquiry (at least
+  three milestones before the final report); authenticity (the problem statement, a real situation); voice and choice
+  (a proposal the team writes); reflection (a reflection question); critique and revision (always met, as the teacher
+  reviews every milestone and may return it for more work); a public product (a milestone asking for presentation
+  notes). It advises and never blocks.
+- **Starting points.** While a brief has no milestones the card offers milestones from the timeline's seven stages,
+  and while the rubric is blank it offers the five criteria, each worded at Maple's three formative levels and linked
+  to no outcome until the teacher links one. Both are in Maple's words and edited freely.
 
 ### N4c: Maple's own items
 
@@ -435,3 +440,4 @@ material), the steps, the output, the minutes and the outcomes assessed. N4a add
 - Assessing work with a grid needs relevance, accuracy and coherence from 0 to 3 and excellence 0 or 1; work without
   a grid takes no scores.
 - The total is the sum, out of 10, and is shown beside Maple's levels, never in place of them.
+- A driving question longer than 300 characters is refused; none at all is allowed, and the standards panel says so.

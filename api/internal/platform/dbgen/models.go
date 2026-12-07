@@ -1647,6 +1647,7 @@ type ProjectBrief struct {
 	Safety           string
 	ReflectionPrompt string
 	ProposalRequired bool
+	DrivingQuestion  string
 }
 
 type ProjectJournalEntry struct {

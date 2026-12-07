@@ -32,7 +32,7 @@ func writeBrief(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInpu
 	p := in.Project
 	if err := q.UpsertProjectBrief(ctx, dbgen.UpsertProjectBriefParams{ActivityID: id, ProjectType: p.Type, Grouping: p.Grouping,
 		GroupSize: pgInt2(p.GroupSize), Objectives: p.Objectives, Weeks: pgInt2(p.Weeks), Safety: p.Safety,
-		ReflectionPrompt: p.ReflectionPrompt, ProposalRequired: p.NeedsProposal()}); err != nil {
+		ReflectionPrompt: p.ReflectionPrompt, ProposalRequired: p.NeedsProposal(), DrivingQuestion: p.DrivingQuestion}); err != nil {
 		return fmt.Errorf("project brief: %w", err)
 	}
 	if err := q.ClearProjectMilestones(ctx, id); err != nil {
