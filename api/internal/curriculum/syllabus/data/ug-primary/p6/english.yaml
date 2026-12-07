@@ -56,6 +56,20 @@ topics:
       issues: [life-skills, health]
       objective: Uses accurate language to teach younger learners how to use the road safely.
       teacher_notes: Groups may share one poster, but each learner writes their own rules and instructions.
+      grid:
+        relevance:
+          three: "The campaign is simple enough for P2 learners and would help them cross the road safely."
+          two: "The campaign is useful but too hard for P2 in places."
+          one: "The campaign is not about the road outside the school."
+        accuracy:
+          three: "The rules use must, should not and mustn't … unless correctly, and the instructions use first, next and then rightly."
+          two: "Mostly right; one structure is wrong."
+          one: "The structures are mostly wrong."
+        coherence:
+          three: "The dangers, rules, steps and poster follow each other, and the presentation is clear."
+          two: "Mostly clear; the steps are out of order."
+          one: "The campaign is hard to follow."
+        excellence: "Includes an action or song the P2 learners can practise."
       criteria:
         - name: Gives safety rules
           outcome: p6-eng-01-c
@@ -128,6 +142,20 @@ topics:
       issues: [citizenship]
       objective: Argues and reports on a motion clearly and respectfully.
       teacher_notes: Observe each learner while they speak and keep a short record.
+      grid:
+        relevance:
+          three: "The report tells the school council clearly what both sides said."
+          two: "The report gives one side well and the other thinly."
+          one: "No report the council can use."
+        accuracy:
+          three: "The points fit the motion, and the speakers' points are reported correctly in indirect speech."
+          two: "Mostly right; some tenses in indirect speech are wrong."
+          one: "The indirect speech is mostly wrong."
+        coherence:
+          three: "The report has a heading, an introduction, both sides and the result, in order."
+          two: "Mostly clear; a part is missing."
+          one: "The report is hard to follow."
+        excellence: "Ends with a fair recommendation drawn from the debate."
       criteria:
         - name: Prepares points
           outcome: p6-eng-02-c
@@ -201,6 +229,20 @@ topics:
       issues: [life-skills]
       objective: Describes family relationships in a family tree and a letter.
       teacher_notes: Let learners choose a made-up family. Handle questions on abuse with care and privately, as some learners may be affected.
+      grid:
+        relevance:
+          three: "The letter gives the pen pal a clear picture of family life in Uganda."
+          two: "The letter describes the family but says little about family life."
+          one: "The letter is not about a family."
+        accuracy:
+          three: "The family tree and relationship words are correct, the structures are used rightly and the letter's layout is right."
+          two: "Mostly right; one relationship word or structure is wrong."
+          one: "The words or layout are mostly wrong."
+        coherence:
+          three: "The letter moves from greeting to family to opinion to closing, in paragraphs."
+          two: "Mostly clear; the paragraphs run together."
+          one: "The letter is hard to follow."
+        excellence: "Asks the pen pal a question about family life in their country."
       criteria:
         - name: Uses family vocabulary
           outcome: p6-eng-03-a
@@ -277,6 +319,20 @@ topics:
       issues: [socio-economic]
       objective: Describes an occupation's tools and processes and writes to market its products.
       teacher_notes: Groups present together, but each learner writes their own steps and advertisement or rules.
+      grid:
+        relevance:
+          three: "The stall's information would help visitors understand the occupation."
+          two: "The information helps but leaves out the steps or the advertisement."
+          one: "The information is not about the occupation."
+        accuracy:
+          three: "The tools and uses are right, the passive voice is used correctly and the advertisement or rules follow their form."
+          two: "Mostly right; some passive sentences are wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The tools, steps and advertisement are set out clearly, and the stall is presented in order."
+          two: "Mostly clear; the steps are out of order."
+          one: "The work is hard to follow."
+        excellence: "Says what a learner would need to do to join the occupation."
       criteria:
         - name: Describes tools
           outcome: p6-eng-04-a
@@ -348,6 +404,20 @@ topics:
       skills: [communication, creativity]
       issues: [socio-economic]
       objective: Uses polite language and writes menus and advertisements for a service.
+      grid:
+        relevance:
+          three: "The menu, advertisement and dialogue would help the canteen serve customers well on sports day."
+          two: "They help but one is weak."
+          one: "The work would not help the canteen."
+        accuracy:
+          three: "The menu shows local foods with prices, and the dialogue and rules use polite forms correctly."
+          two: "Mostly right; a price or polite form is missing."
+          one: "The menu or language is mostly wrong."
+        coherence:
+          three: "The menu is set out by meal, the dialogue is set out with speakers' names, and the acting is clear."
+          two: "Mostly clear; the layout slips."
+          one: "The work is hard to follow."
+        excellence: "Adds a healthy choice to the menu and says why."
       criteria:
         - name: Uses hotel vocabulary
           outcome: p6-eng-05-a
@@ -420,6 +490,20 @@ topics:
       skills: [communication, critical-thinking]
       issues: [life-skills]
       objective: Uses a dictionary and thesaurus to make a word bank for younger learners.
+      grid:
+        relevance:
+          three: "The word bank would help P5 learners understand their reader."
+          two: "The word bank helps but some words are not from the reader."
+          one: "No word bank P5 could use."
+        accuracy:
+          three: "The words are in alphabetical order, and each meaning, pronunciation, similar word, opposite and sentence is right."
+          two: "Mostly right; one meaning or opposite is wrong."
+          one: "Most entries are wrong."
+        coherence:
+          three: "Each entry is set out the same way and the note to P5 is clear."
+          two: "Mostly clear; entries are set out differently."
+          one: "The word bank is hard to use."
+        excellence: "Adds a picture beside a word that is hard to explain."
       criteria:
         - name: Orders the words
           outcome: p6-eng-06-a
@@ -449,6 +533,7 @@ topics:
 projects:
   - code: p6-eng-project-1
     title: A class magazine on occupations in our community
+    driving_question: "What do the workers in our community do, and how can a magazine help others learn from them?"
     type: research
     problem: Many learners know little about the work people do in their community. Produce a class magazine that describes local occupations and their products.
     background: Magazines inform readers through interviews, articles and advertisements written in clear English.
@@ -500,6 +585,7 @@ projects:
 
   - code: p6-eng-project-2
     title: A road safety and debate week
+    driving_question: "How can we make the journey to school safer for every learner?"
     type: community
     problem: Road accidents involving learners worry parents. Organise a week of activities that raise awareness of road safety, ending with a debate for the school.
     background: Campaigns change behaviour when the messages are clear and people discuss them.
@@ -522,7 +608,7 @@ projects:
       - {title: "Survey", description: "Ask learners how they travel to school and what dangers they meet.", evidence: research_notes}
       - {title: "Posters", description: "Make posters with clear safety rules.", evidence: design_description}
       - {title: "Debate", description: "Prepare points and hold the debate.", evidence: observation_records}
-      - {title: "Report", description: "Write a report to the head teacher.", evidence: progress_report}
+      - {title: "Report and present", description: "Write a report to the head teacher and present its findings at assembly.", evidence: presentation_notes}
     criteria:
       - name: Explains dangers
         outcome: p6-eng-01-d
