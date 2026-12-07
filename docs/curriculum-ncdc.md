@@ -95,7 +95,7 @@ Primary follows Lower Secondary at primary level.
 | NR5 | Advanced Secondary, 2013 and 2011–2012 syllabuses | Superseded by the 2025 curriculum. | Reference only, never imported. |
 | NR6 | Nursery and P1–P3 | Maple no longer teaches them. Existing classes and records made on them remain. | Levels kept but not offered (N1). Nothing new is made on them. |
 | NR7 | Advanced Secondary assessment guidelines (2026) | Five of them print the ISBN of a 2023 Accelerated Education Programme syllabus (Chemistry, CRE, Food and Nutrition, Literature), or one that differs only in its prefix (Clothing and Textile). | Each is kept as its own document with the ISBN as printed and a note. The ISBN is not used to identify a document. |
-| NR8 | Lower Secondary syllabuses, learning outcomes | A few outcomes print no kind, an unclosed one or a kind the syllabus does not define for outcomes: Biology 1.3.2 g and 10.2 e print none, 1.5 c prints "(a)", 4.1 b prints "(s", 5.1 e prints "(u, v/a)" and 11.2 d prints "(u, a)". | Maple tags an outcome with no usable kind by its verb, reads an unclosed kind as printed and reads a (attitudes, which the syllabus groups with values as v/a) as v. Each file's header names the outcomes it tags. |
+| NR8 | Lower Secondary syllabuses, learning outcomes | A few outcomes print no kind, an unclosed or broken one, or a kind the syllabus does not define for outcomes: Biology 1.3.2 g and 10.2 e print none, 1.5 c prints "(a)", 4.1 b prints "(s", 5.1 e prints "(u, v/a)" and 11.2 d prints "(u, a)"; Chemistry 16 e prints none, 12 b prints "(u, g s)" and 12 c prints "(u, v/a)". Chemistry 1.2 also skips the letter d, and its 2.1 e repeats 2.1 b word for word. | Maple tags an outcome with no usable kind by its verb, reads an unclosed or broken kind as printed and reads a (attitudes, which the syllabus groups with values as v/a) as v. It keeps the printed letters where one is skipped and keeps a repeated outcome once. Each file's header names what it changes. |
 
 ## 5. Phases
 
@@ -105,7 +105,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 |---|---|---|
 | N1. Classes P4 to S6 | Nursery and P1–P3 leave the programme, the set-up, the classes a school can open, the public curriculum and the library's level buttons. Their rows stay, so earlier records keep their class (NR6). | Built |
 | N2. Source library | Every held document becomes a source of its level with its kind (framework, syllabus, assessment framework, assessment guidelines, sample items, prototype, teacher's guide, guideline). The Advanced Secondary Curriculum 2025 becomes a draft version of its level with its subject constructs and papers (Table 1). P4 Mathematics joins the Primary sources. The Curriculum page lists what is held and what is awaited. | Built |
-| N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | In progress: Biology built; Chemistry next |
+| N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | In progress: Biology and Chemistry built; Physics next |
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Planned |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Planned |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned |
@@ -240,7 +240,7 @@ The first screen is the architecture. Each part is a piece Maple already has:
 
 ## 9. N3: what this change builds
 
-N3 imports the Lower Secondary syllabuses one subject at a time, sciences first. Biology is the first.
+N3 imports the Lower Secondary syllabuses one subject at a time, sciences first: Biology, then Chemistry.
 
 - **Biology S1–S4** (`api/internal/curriculum/syllabus/data/ug-lower-secondary/s1…s4/biology.yaml`), imported with
   `curriculum-import -set ug-lower-secondary` onto the official Framework 2019 version of Lower Secondary:
@@ -256,13 +256,18 @@ N3 imports the Lower Secondary syllabuses one subject at a time, sciences first.
 - **The pages** are the existing ones: Curriculum review's Coverage view shows S1–S4 with their Biology topics,
   outcomes and Activities of Integration, and a learner's subject library and topic workspace list the topics
   before the catalogue's.
+- **Chemistry S1–S4** (`…/s1…s4/chemistry.yaml`), imported the same way and traced to `ncdc-lsc-chemistry-2019`:
+  - 26 topics (9, 5, 6 and 6) with their themes, terms, periods (108, 108, 144 and 128 a year) and printed pages;
+  - 112 learning outcomes with their kinds, tagged by Maple where the syllabus prints none or a broken one (NR8);
+  - an Activity of Integration for every topic that assesses every one of its outcomes, and two Project Work tasks a
+    class, all Maple's own. The Chemistry syllabus prints no sample Activities of Integration either.
 
 ### Checks
 
-- Every Biology topic is on the official Lower Secondary version, traced to the Biology syllabus with its pages, and
-  every outcome has at least one kind.
+- Every Biology and Chemistry topic is on the official Lower Secondary version, traced to its own syllabus with its
+  pages, and every outcome has at least one kind.
 - Each class keeps the syllabus's term plan: the topics in each term and the year's periods.
 - Every Activity of Integration and project is published, Maple's, and assesses outcomes from the held syllabus.
-- An Activity of Integration may assess some of a topic's outcomes, not all of them. The Coverage view shows the
-  rest as gaps: lymph (S2), secondary growth, puberty coping and ageing (S3), and gametes, baby care, birth control,
+- An Activity of Integration may assess some of a topic's outcomes, not all of them. Chemistry has no such gap. The
+  Coverage view shows Biology's as gaps: lymph (S2), secondary growth, puberty coping and ageing (S3), and gametes, baby care, birth control,
   reproductive issues and living with HIV (S4).

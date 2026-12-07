@@ -1,0 +1,468 @@
+# S2 Chemistry: the NCDC Lower Secondary Curriculum Chemistry Syllabus (2019), Senior Two (pp. 25–30), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Chemistry
+source: ncdc-lsc-chemistry-2019
+
+topics:
+  - code: s2-che-01
+    name: Acids and Alkalis
+    term: 1
+    periods: 12
+    strand: Acids and Alkalis
+    pages: "25"
+    competency: The learner appreciates the properties and importance of acids, alkalis or bases and salts in everyday life.
+    outcomes:
+      - {code: s2-che-01-a, kinds: [k], text: "Recognise that locally available materials and substances are either acidic or alkaline."}
+      - {code: s2-che-01-b, kinds: [u], text: "Understand the concept of pH as a measure of the strength of acids and alkalis."}
+      - {code: s2-che-01-c, kinds: [u, s], text: "Understand the reaction between acids and alkalis."}
+    activities:
+      - Share what you know of familiar acids and alkalis, such as the sour taste of lemon juice and the slippery feel of soap.
+      - Make an indicator from red cabbage or other red plants and watch its colour change with lemon juice.
+      - Test household solutions such as vinegar, diluted bleach, soap, tea and cola with litmus and universal indicator.
+      - Read the pH of each solution from a colour chart and compare results across groups.
+      - Discuss neutralisation in everyday life, such as antacids for indigestion and treating stings.
+    assessment:
+      - Check the recorded indicator results and pH values.
+      - Ask learners to explain what a pH of 2, 7 or 12 tells them.
+      - Ask learners why an antacid relieves indigestion.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: The household acid test
+      situation: A health assistant at a village clinic sees people with indigestion and with bee stings, and wants a simple chart showing which household substances are acids and which are alkalis, and what can be used safely to neutralise them.
+      support: Samples of lemon juice, vinegar, baking soda solution, diluted soap, tea, wood ash in water and tap water, with red cabbage extract and a pH colour chart.
+      tasks:
+        - Test each sample with the plant indicator and the pH chart and record whether it is acidic, alkaline or neutral.
+        - Arrange the samples in order of pH and explain what the numbers tell you about strength.
+        - Explain what happens when an acid and an alkali react, using indigestion and an antacid as your example.
+        - Suggest a safe household substance to ease an acid sting and explain why.
+      output: A pH chart for the clinic with notes on neutralising.
+      materials: The samples, plant indicator, pH chart, test tubes and droppers.
+      minutes: 60
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-che-01-a, s2-che-01-b, s2-che-01-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health]
+      objective: Tests local substances for acidity and explains neutralisation.
+      teacher_notes: Learners must not taste any sample; diluted solutions only.
+      criteria:
+        - name: Identifies acids and alkalis in local substances
+          outcome: s2-che-01-a
+          evidence: The test results
+          further_practice: Substances are not identified.
+          developing: Some substances are identified correctly.
+          demonstrating: All substances are identified from the indicator colours.
+        - name: Uses pH to compare strength
+          outcome: s2-che-01-b
+          evidence: The ordered chart
+          further_practice: pH values are not used.
+          developing: Samples are ordered with errors or no explanation.
+          demonstrating: Samples are correctly ordered and the meaning of pH is explained.
+        - name: Explains neutralisation
+          outcome: s2-che-01-c
+          evidence: The indigestion and sting explanations
+          further_practice: Neutralisation is not explained.
+          developing: The reaction is named without how it helps.
+          demonstrating: The acid and base reacting to give a neutral product is explained in both cases.
+
+  - code: s2-che-02
+    name: Salts
+    term: 1
+    periods: 12
+    strand: Acids and Alkalis
+    pages: "26"
+    competency: The learner appreciates that acids and alkalis form salts.
+    outcomes:
+      - {code: s2-che-02-a, kinds: [k, u, s], text: "Be familiar with, and be able to carry out, neutralisation reactions to prepare salts."}
+      - {code: s2-che-02-b, kinds: [k, s], text: "Know and appreciate the uses of common salts in everyday life."}
+    activities:
+      - React vinegar with baking soda in a bottle with a balloon over its mouth and observe the gas produced.
+      - Research the reaction of hydrochloric acid with sodium hydroxide and write its word equation.
+      - Prepare magnesium sulphate from dilute sulphuric acid and magnesium oxide, then filter and crystallise it.
+      - Research the uses of common salts and suggest the formulae of sodium chloride, calcium carbonate and potassium nitrate.
+      - Investigate and tabulate the solubility of salts such as sodium nitrate, barium sulphate and copper sulphate.
+    assessment:
+      - Check flow charts and word equations for the salt preparation.
+      - Check the solubility tables.
+      - Ask learners to name a salt and its everyday use.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Making Epsom salts for a farm shop
+      situation: A farm supplies shop sells magnesium sulphate (Epsom salts) to farmers for their crops and animals, and wants to know how it is made and what other salts it could stock.
+      support: Dilute sulphuric acid, magnesium oxide powder and a list of salts including sodium chloride, calcium carbonate, potassium nitrate and copper sulphate.
+      tasks:
+        - Prepare a small sample of magnesium sulphate crystals by neutralisation and record each step.
+        - Write the word equation for the reaction you carried out.
+        - For four salts on the list, say how each is used at home, on the farm or in industry.
+      output: A flow chart of the preparation, the crystals, and a product sheet for the shop.
+      materials: Acid, magnesium oxide, beaker, stirring rod, filter funnel and paper, evaporating basin and Bunsen burner.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-che-02-a, s2-che-02-b]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Prepares a salt by neutralisation and explains the uses of salts.
+      teacher_notes: Warm the acid gently, add the oxide in excess and filter off what does not dissolve.
+      criteria:
+        - name: Prepares a salt by neutralisation
+          outcome: s2-che-02-a
+          evidence: The crystals, flow chart and word equation
+          further_practice: No salt is prepared.
+          developing: A salt is prepared but steps or the equation are incomplete.
+          demonstrating: Crystals are prepared and every step and the word equation are correct.
+        - name: Explains uses of salts
+          outcome: s2-che-02-b
+          evidence: The product sheet
+          further_practice: No uses are given.
+          developing: Uses are given for one or two salts.
+          demonstrating: Correct uses are given for four salts.
+
+  - code: s2-che-03
+    name: The Periodic Table
+    term: 1
+    periods: 12
+    strand: The Periodic Table
+    pages: "27"
+    competency: The learner investigates the diversity of the elements in the Periodic Table.
+    outcomes:
+      - {code: s2-che-03-a, kinds: [k, u, s], text: "Understand that elements can be grouped into metals and non-metals and relate the physical properties of metals and non-metals to their uses."}
+      - {code: s2-che-03-b, kinds: [k], text: "Know that the Periodic Table is a classification of elements according to their atomic or proton number."}
+      - {code: s2-che-03-c, kinds: [u, s], text: "Relate the arrangement of electrons in the first 20 elements to their positions in the Periodic Table."}
+      - {code: s2-che-03-d, kinds: [u], text: "Understand the relationship between the position of elements in groups and the charge on the ions that they form."}
+    activities:
+      - Discuss how to tell a metal from a non-metal and sort elements such as iron, sulphur, copper, oxygen and sodium.
+      - Research each element's symbol and physical properties and record them in a chart.
+      - Study the Periodic Table, the work of Mendeleev, and the meaning of atomic number and mass number.
+      - Use a card activity to give the symbol, proton number and electron arrangement of the most abundant elements in the Earth's crust.
+    assessment:
+      - Check the metals and non-metals charts.
+      - Ask learners to draw the electron arrangement of an element and place it in the table.
+      - Ask learners to predict the charge on the ion of a group 1 or group 7 element.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Elements in the ground beneath Uganda
+      situation: A mining company plans to open a site in Uganda and wants learners to prepare a display for its visitors on the elements found in the Earth's crust and how they are arranged in the Periodic Table.
+      support: A list of the ten most abundant elements in the Earth's crust and a blank outline of the first four periods of the Periodic Table.
+      tasks:
+        - Sort the listed elements into metals and non-metals and relate one property of each to a use.
+        - Explain how the Periodic Table orders elements and place the listed elements on the outline.
+        - Draw the electron arrangements of four of the elements and show how they fit each element's group and period.
+        - Predict the charge on the ions formed by sodium, magnesium, aluminium and oxygen and explain the link to their groups.
+      output: A labelled Periodic Table display with notes.
+      materials: The list, the outline, a Periodic Table and coloured pencils.
+      minutes: 60
+      evidence: [written_report, data_calculations]
+      outcomes: [s2-che-03-a, s2-che-03-b, s2-che-03-c, s2-che-03-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Classifies elements and relates electron arrangement to position and ion charge.
+      teacher_notes: Use the 2,8,8 arrangement for the first 20 elements.
+      criteria:
+        - name: Classifies metals and non-metals by properties
+          outcome: s2-che-03-a
+          evidence: The sorting and uses
+          further_practice: Elements are not sorted.
+          developing: Elements are sorted without linking properties to uses.
+          demonstrating: Elements are sorted and properties are linked to uses.
+        - name: Explains the order of the Periodic Table
+          outcome: s2-che-03-b
+          evidence: The display
+          further_practice: The order is not explained.
+          developing: Elements are placed without explaining the order.
+          demonstrating: Elements are placed by proton number and the order is explained.
+        - name: Relates electron arrangement to position
+          outcome: s2-che-03-c
+          evidence: The electron diagrams
+          further_practice: Arrangements are wrong.
+          developing: Arrangements are right but not linked to group and period.
+          demonstrating: Arrangements are right and explain each element's group and period.
+        - name: Predicts ion charges from groups
+          outcome: s2-che-03-d
+          evidence: The predicted charges
+          further_practice: Charges are not predicted.
+          developing: Some charges are right without the reason.
+          demonstrating: All charges are right and linked to electrons lost or gained.
+
+  - code: s2-che-04
+    name: Carbon in the Environment
+    term: 2
+    periods: 36
+    strand: Carbon in the Environment
+    pages: "28–29"
+    competency: The learner investigates the diversity of carbon compounds in the environment.
+    outcomes:
+      - {code: s2-che-04-a, kinds: [k, u], text: "Understand how and why carbon compounds are used as fuels."}
+      - {code: s2-che-04-b, kinds: [k, u], text: "Know and appreciate the difference between renewable and non-renewable fuels and understand that non-renewable fuels are not sustainable."}
+      - {code: s2-che-04-c, kinds: [k, u], text: "Know and appreciate the impact of burning carbon-based fuels on the environment."}
+      - {code: s2-che-04-d, kinds: [u, s], text: "Understand the processes of making charcoal, but recognise that the use of charcoal as a fuel is cheap, efficient and sustainable only if it is made from wood that can be regrown easily."}
+      - {code: s2-che-04-e, kinds: [k, u], text: "Know and appreciate the physical properties and uses of carbon dioxide."}
+      - {code: s2-che-04-f, kinds: [u], text: "Understand how the increase in carbon dioxide in the air can cause the atmosphere and the oceans to get warmer."}
+      - {code: s2-che-04-g, kinds: [u], text: "Understand what greenhouse gases are, where they come from, and how they are affecting climate."}
+      - {code: s2-che-04-h, kinds: [u, s], text: "Understand the origin of hard water in limestone areas and investigate how it can be softened."}
+    activities:
+      - Discuss the uses of charcoal, paraffin, petrol, firewood and diesel in Uganda and write word equations for burning them.
+      - Discuss renewable and non-renewable fuels and use data to estimate how long fossil fuel reserves will last.
+      - Make posters on why air pollution is a global problem that needs countries to work together.
+      - Research making charcoal from waste organic material and energy-saving stoves.
+      - Make carbon dioxide from limestone and dilute acid, collect it and test its properties.
+      - Research how more carbon dioxide warms the atmosphere and oceans, and what greenhouse gases are.
+      - Research how rain becomes hard in limestone areas and how washing soda softens it.
+      - Model the structures of diamond and graphite and relate them to their uses.
+    assessment:
+      - Check word equations for burning fuels.
+      - Check sustainability reports and pollution posters.
+      - Watch the carbon dioxide preparation and check its tests.
+      - Ask learners to explain why soap does not lather in hard water.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: Fuel and water in a limestone town
+      situation: A town near limestone hills uses firewood and charcoal for cooking, has a cement factory that releases carbon dioxide, and complains that soap does not lather in borehole water. The town council asks your class for advice on fuel, the climate and the water.
+      support: A table of fuel use in the town, data on world fossil fuel reserves, and a sample of hard water.
+      tasks:
+        - Explain why charcoal, firewood and paraffin are used as fuels and write a word equation for burning charcoal.
+        - Sort the town's fuels into renewable and non-renewable and use the data to say how long fossil fuels may last.
+        - Explain how burning these fuels harms the environment.
+        - Describe how charcoal is made and when it is a sustainable fuel.
+        - Describe the properties and uses of carbon dioxide and how more of it warms the air and the oceans.
+        - Name the greenhouse gases the town produces and their sources, and say how they affect the climate.
+        - Explain why the borehole water is hard and show how washing soda softens it.
+      output: An advice report for the council with your test result.
+      materials: The data sheets, hard water, washing soda, soap solution, test tubes and droppers.
+      minutes: 80
+      evidence: [data_calculations, observations, written_report, recommended_solution]
+      outcomes: [s2-che-04-a, s2-che-04-b, s2-che-04-c, s2-che-04-d, s2-che-04-e, s2-che-04-f, s2-che-04-g, s2-che-04-h]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [environment, socio-economic]
+      objective: Advises on fuels, carbon dioxide, climate and hard water.
+      teacher_notes: Hard water can be made by dissolving a little calcium sulphate or bubbling carbon dioxide through limewater.
+      criteria:
+        - name: Explains carbon compounds as fuels
+          outcome: s2-che-04-a
+          evidence: The fuel explanation and equation
+          further_practice: Fuels are not explained.
+          developing: Uses are given but the word equation is wrong.
+          demonstrating: Uses are explained and the word equation is correct.
+        - name: Distinguishes renewable and non-renewable fuels
+          outcome: s2-che-04-b
+          evidence: The sorting and estimate
+          further_practice: Fuels are not sorted.
+          developing: Fuels are sorted without using the data.
+          demonstrating: Fuels are sorted and the data are used to explain sustainability.
+        - name: Explains the impact of burning fuels
+          outcome: s2-che-04-c
+          evidence: The impact explanation
+          further_practice: No impact is given.
+          developing: One impact is given.
+          demonstrating: Several impacts are explained with their causes.
+        - name: Explains charcoal making and sustainability
+          outcome: s2-che-04-d
+          evidence: The charcoal description
+          further_practice: Charcoal making is not described.
+          developing: Charcoal making is described without sustainability.
+          demonstrating: Burning in limited air is described and regrowing wood is linked to sustainability.
+        - name: Describes carbon dioxide
+          outcome: s2-che-04-e
+          evidence: The properties and uses
+          further_practice: Properties are not given.
+          developing: Some properties or uses are given.
+          demonstrating: Properties and uses are given and linked.
+        - name: Explains warming by carbon dioxide
+          outcome: s2-che-04-f
+          evidence: The warming explanation
+          further_practice: Warming is not explained.
+          developing: Warming is stated without how it happens.
+          demonstrating: Carbon dioxide trapping heat in the air and oceans is explained.
+        - name: Explains greenhouse gases and climate
+          outcome: s2-che-04-g
+          evidence: The gases and sources
+          further_practice: Greenhouse gases are not named.
+          developing: Gases are named without sources or effects.
+          demonstrating: Gases, sources and effects on climate are explained.
+        - name: Explains and softens hard water
+          outcome: s2-che-04-h
+          evidence: The test and explanation
+          further_practice: Hardness is not explained.
+          developing: Hardness is explained or softened, not both.
+          demonstrating: The limestone origin is explained and softening is shown with soap lather.
+
+  - code: s2-che-05
+    name: The Reactivity Series
+    term: 3
+    periods: 36
+    strand: Order of Reactivity of Metals
+    pages: "30"
+    competency: The learner evaluates data on reactivity in order to arrange metallic elements according to their reactivity.
+    outcomes:
+      - {code: s2-che-05-a, kinds: [k, u, s], text: "Appreciate that metals vary in their chemical reactivity and can be arranged in a reactivity series."}
+      - {code: s2-che-05-b, kinds: [u, s], text: "Understand that alloys are mixtures of a metal with other metals or non-metals and compare the properties of common metals with their alloys."}
+    activities:
+      - Design and carry out an investigation of calcium, copper, iron, magnesium and zinc in cold water and dilute hydrochloric acid.
+      - Research how reactivity depends on electronic structure and draw the structures of these metals.
+      - Extract copper from copper oxide with a charcoal block and blowpipe and write the word equation.
+      - Examine objects made of alloys and explain how their composition and properties suit their uses.
+    assessment:
+      - Check whether the investigation is fair and the results are accurately recorded.
+      - Ask learners to explain reactivity from electronic structure.
+      - Check alloy posters.
+    skills: [critical-thinking, mathematics-ict]
+    values: [integrity]
+    issues: [socio-economic]
+    integration:
+      title: Choosing metals for a jua kali workshop
+      situation: A jua kali metal workshop makes water tanks, cooking pots, door locks and gates, and some products corrode quickly. The owner asks your class which metals and alloys to use and why.
+      support: Small pieces of magnesium, zinc, iron and copper, dilute hydrochloric acid, and samples or pictures of steel, brass, solder and aluminium alloy.
+      tasks:
+        - Test the metals with dilute acid and arrange them in order of reactivity, using a fair test.
+        - Use the order to explain which metal would corrode fastest in a water tank.
+        - Compare the properties of iron with steel and of copper with brass, and explain why alloys are often used.
+        - Recommend a metal or alloy for each product.
+      output: A reactivity table and recommendations for the owner.
+      materials: Metal pieces, dilute acid, test tubes, alloy samples or pictures.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-che-05-a, s2-che-05-b]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses reactivity and alloy properties to choose metals.
+      teacher_notes: Use small pieces and dilute acid; calcium is best demonstrated by the teacher.
+      criteria:
+        - name: Arranges metals by reactivity
+          outcome: s2-che-05-a
+          evidence: The test and table
+          further_practice: Metals are not ordered.
+          developing: Metals are ordered with errors or an unfair test.
+          demonstrating: A fair test gives the correct order and it is used to explain corrosion.
+        - name: Compares metals with their alloys
+          outcome: s2-che-05-b
+          evidence: The comparison and recommendations
+          further_practice: Alloys are not explained.
+          developing: Alloys are named as mixtures without comparing properties.
+          demonstrating: Properties are compared and the recommendations follow from them.
+
+projects:
+  - code: s2-che-project-1
+    title: Making fuel briquettes from waste
+    type: entrepreneurship
+    problem: Families spend much of their income on charcoal and trees are being cut down to make it. Make fuel briquettes from waste and plan how to sell them.
+    background: Briquettes made from charcoal dust, sawdust or dried peelings burn like charcoal and use waste instead of trees.
+    delivers: Sample briquettes, a burning test, a simple business plan and a reflection.
+    materials: Charcoal dust or sawdust, dry peelings, a binder such as cassava flour or clay, water, a mould and a stopwatch.
+    weeks: 5
+    objectives:
+      - Research how briquettes are made and why they save trees.
+      - Make briquettes with different mixtures.
+      - Test how long each burns and how much smoke it gives.
+      - Cost the briquettes and plan how to sell them.
+    safety: Burn samples outdoors under supervision with water nearby.
+    reflection: What did testing teach you about which mixture to sell?
+    topics: [s2-che-04]
+    outcomes: [s2-che-04-a, s2-che-04-b, s2-che-04-c, s2-che-04-d]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [environment, socio-economic]
+    objective: Makes and tests a sustainable fuel and plans to sell it.
+    teacher_notes: Assess each learner's records and part of the plan.
+    milestones:
+      - {title: "Research", description: "Find out how briquettes are made.", evidence: research_notes}
+      - {title: "Make", description: "Make briquettes with two or three mixtures.", evidence: design_description}
+      - {title: "Test", description: "Time the burning and record the smoke.", evidence: data_calculations}
+      - {title: "Plan", description: "Present the costed business plan.", evidence: presentation_notes}
+    criteria:
+      - name: Explains why carbon compounds are fuels
+        outcome: s2-che-04-a
+        evidence: The research notes
+        further_practice: Fuels are not explained.
+        developing: Burning is described without the products.
+        demonstrating: Burning to carbon dioxide and water with heat released is explained.
+      - name: Argues for renewable fuel
+        outcome: s2-che-04-b
+        evidence: The business plan
+        further_practice: Renewability is not mentioned.
+        developing: Briquettes are called renewable without the reason.
+        demonstrating: The plan explains why briquettes are more sustainable than charcoal from trees.
+      - name: Judges the environmental impact
+        outcome: s2-che-04-c
+        evidence: The smoke results
+        further_practice: Impact is not considered.
+        developing: Smoke is recorded without its effects.
+        demonstrating: Smoke and gases are compared and their effects are explained.
+      - name: Relates briquettes to charcoal making
+        outcome: s2-che-04-d
+        evidence: The burning test
+        further_practice: Charcoal is not discussed.
+        developing: Briquettes are compared with charcoal without data.
+        demonstrating: Burning times are compared with charcoal and sustainability is explained.
+      - name: Reflects on the testing
+        evidence: The reflection
+        further_practice: Describes the briquettes only.
+        developing: Names the best mixture without evidence.
+        demonstrating: Uses the test results to justify the mixture to sell.
+
+  - code: s2-che-project-2
+    title: Is our soil too acidic?
+    type: agricultural
+    problem: Some farmers near the school report poor harvests and wonder whether their soil is too acidic. Test soil samples and advise them.
+    background: Most crops grow best near pH 6 to 7; lime or wood ash, which are bases, can neutralise acidic soil.
+    delivers: A soil pH map, a neutralisation test, advice for farmers and a reflection.
+    materials: Soil samples, distilled water, universal indicator or pH paper, wood ash or agricultural lime, containers.
+    weeks: 4
+    objectives:
+      - Collect soil samples from different gardens.
+      - Measure the pH of each sample.
+      - Test how much wood ash or lime neutralises an acidic sample.
+      - Advise farmers on treating their soil.
+    safety: Wash hands after handling soil and lime; ask permission before taking samples.
+    reflection: How confident are you in your advice, and what would make it more reliable?
+    topics: [s2-che-01, s2-che-02]
+    outcomes: [s2-che-01-a, s2-che-01-b, s2-che-01-c, s2-che-02-b]
+    skills: [critical-thinking, mathematics-ict, communication]
+    issues: [environment, socio-economic]
+    objective: Tests soil acidity and advises on neutralising it.
+    teacher_notes: Shake each soil sample with distilled water, let it settle and test the clear liquid.
+    milestones:
+      - {title: "Sample", description: "Collect and label soil from each garden.", evidence: observation_records}
+      - {title: "Measure", description: "Record the pH of each sample.", evidence: data_calculations}
+      - {title: "Neutralise", description: "Test wood ash or lime on the most acidic sample.", evidence: progress_report}
+      - {title: "Advise", description: "Present advice to the farmers.", evidence: presentation_notes}
+    criteria:
+      - name: Identifies acidic and alkaline soils
+        outcome: s2-che-01-a
+        evidence: The soil results
+        further_practice: Soils are not identified.
+        developing: Some soils are identified.
+        demonstrating: Every soil is identified as acidic, neutral or alkaline.
+      - name: Uses pH to compare soils
+        outcome: s2-che-01-b
+        evidence: The pH map
+        further_practice: pH is not measured.
+        developing: pH is measured without comparing soils.
+        demonstrating: Soils are compared by pH and linked to crop growth.
+      - name: Neutralises acidic soil
+        outcome: s2-che-01-c
+        evidence: The neutralisation test
+        further_practice: No neutralisation is tried.
+        developing: Neutralisation is tried without measuring the change.
+        demonstrating: The pH change is measured and explained as neutralisation.
+      - name: Explains the use of salts and bases in farming
+        outcome: s2-che-02-b
+        evidence: The advice
+        further_practice: No farming use is given.
+        developing: A treatment is named without explanation.
+        demonstrating: The treatment and the salts formed are explained for the farmer.
+      - name: Reflects on the advice
+        evidence: The reflection
+        further_practice: Restates the advice.
+        developing: Names a weakness without a fix.
+        demonstrating: Explains how more samples or repeats would make the advice reliable.

@@ -1,0 +1,589 @@
+# S3 Chemistry: the NCDC Lower Secondary Curriculum Chemistry Syllabus (2019), Senior Three (pp. 31–37), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Topic 12's outcome b prints "(u, g s)", read as u and gs, and its outcome c
+# prints "(u, v/a)", read as u and v (NR8). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Chemistry
+source: ncdc-lsc-chemistry-2019
+
+topics:
+  - code: s3-che-01
+    name: Carbon in Life
+    term: 1
+    periods: 30
+    strand: Carbon in Life
+    pages: "31–32"
+    competency: The learner appreciates the diversity of organic carbon compounds including the alkanes, alkenes, alcohols and fatty acids.
+    outcomes:
+      - {code: s3-che-01-a, kinds: [u, s], text: "Recognise that there is a diversity of carbon compounds in living things and materials derived from living things, and that these may be classified into groups."}
+      - {code: s3-che-01-b, kinds: [k, u], text: "Understand that crude oil is a mixture of different alkanes which can be separated by fractional distillation, and that these products are used in fuels and to make other useful products."}
+      - {code: s3-che-01-c, kinds: [k, u], text: "Know and appreciate that natural gas deposits are found worldwide, that their main constituent is methane and that gas deposits are a useful source of fuels and chemical feedstock."}
+      - {code: s3-che-01-d, kinds: [u, s], text: "Appreciate that biogas is a carbon-based fuel useful for cooking and lighting."}
+      - {code: s3-che-01-e, kinds: [u, s], text: "Know some common synthetic and natural polymers and how their properties relate to their uses."}
+      - {code: s3-che-01-f, kinds: [u, s], text: "Understand and appreciate that alcohols form a group of compounds of which ethanol is a typical member and has many uses."}
+      - {code: s3-che-01-g, kinds: [u, s], text: "Understand how ethanol is made naturally by fermentation of sugars and other organic substances, and be aware of the dangers of abuse of ethanol."}
+      - {code: s3-che-01-h, kinds: [u, s], text: "Know the process of making soapy detergents from natural fats and oils and appreciate that soaps are effective in removing oily stains."}
+      - {code: s3-che-01-i, kinds: [k, u, s], text: "Know that soapless detergents are made from crude oil and that they are better cleaning agents in hard water than soapy detergents but have a more harmful effect on the environment."}
+      - {code: s3-che-01-j, kinds: [k, u], text: "Understand how organic compounds can be grouped into homologous series, each of which has similarities in structure and properties."}
+    activities:
+      - Research the uses of organic compounds from living things, such as ethanol, sucrose and ethanoic acid.
+      - Classify compounds such as ethanol, butane, ethene and methanoic acid as alkanes, alkenes, alcohols or carboxylic acids.
+      - Explain on a poster how crude oil is separated into fractions and list them in order.
+      - Research how methane is used to make other compounds and polymers, and how biogas is made and why it is renewable.
+      - Show how ethanol is made from glucose by fermentation and debate the dangers of alcohol abuse.
+      - Make soap from coconut oil and sodium hydroxide, and compare soapy and soapless detergents in soft and hard water.
+      - Research the structural formulae and functional groups of the homologous series.
+    assessment:
+      - Check classification of compounds into homologous series.
+      - Check crude oil and fermentation posters.
+      - Watch the soap making and check the detergent comparison results.
+      - Ask learners why soapless detergents can harm lakes and rivers.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility]
+    issues: [health, environment, socio-economic]
+    integration:
+      title: Carbon products for a growing town
+      situation: Hoima is growing as Uganda's oil region develops. The district wants a display for a careers fair that shows the carbon products the town uses, from fuels and plastics to biogas, alcohol and soap, and their benefits and dangers.
+      support: Pictures of crude oil fractions, a gas cylinder, a biogas digester, plastics, a brewing pot, soap and a detergent, and a sample of hard water.
+      tasks:
+        - Group the carbon compounds in the pictures into alkanes, alkenes, alcohols and carboxylic acids, and show the structure of one member of each series.
+        - Explain how crude oil is separated into fractions and the use of each fraction.
+        - Explain why natural gas is valuable as a fuel and to make other chemicals.
+        - Explain how a biogas digester produces fuel for cooking and lighting.
+        - Choose two polymers and relate their properties to their uses.
+        - Describe the uses of ethanol, how it is made by fermentation and the dangers of its abuse.
+        - Describe how soap is made from oil and why it removes oily stains.
+        - Compare a soap and a soapless detergent in the hard water and explain the environmental cost of the detergent.
+      output: A display panel with notes and your detergent test result.
+      materials: The pictures, soap, detergent, hard water, test tubes, poster paper and markers.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s3-che-01-a, s3-che-01-b, s3-che-01-c, s3-che-01-d, s3-che-01-e, s3-che-01-f, s3-che-01-g, s3-che-01-h, s3-che-01-i, s3-che-01-j]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [health, environment, socio-economic]
+      objective: Explains the sources, uses and effects of common carbon compounds.
+      teacher_notes: The task can be split across two lessons; groups may share the display but each learner writes their own notes.
+      criteria:
+        - name: Classifies carbon compounds
+          outcome: s3-che-01-a
+          evidence: The grouping
+          further_practice: Compounds are not grouped.
+          developing: Some compounds are grouped correctly.
+          demonstrating: All compounds are grouped with reasons.
+        - name: Explains crude oil fractions
+          outcome: s3-che-01-b
+          evidence: The fractions explanation
+          further_practice: Fractional distillation is not explained.
+          developing: Fractions are named without how they separate.
+          demonstrating: Separation by boiling point and the uses of fractions are explained.
+        - name: Explains the value of natural gas
+          outcome: s3-che-01-c
+          evidence: The natural gas notes
+          further_practice: Natural gas is not described.
+          developing: Methane is named without its uses.
+          demonstrating: Methane is named and its use as fuel and feedstock is explained.
+        - name: Explains biogas
+          outcome: s3-che-01-d
+          evidence: The biogas notes
+          further_practice: Biogas is not explained.
+          developing: Biogas is named as a fuel without how it is made.
+          demonstrating: How the digester makes biogas and its uses are explained.
+        - name: Relates polymer properties to uses
+          outcome: s3-che-01-e
+          evidence: The polymer examples
+          further_practice: No polymer is given.
+          developing: Polymers are named without linking properties to uses.
+          demonstrating: Two polymers' properties are linked to their uses.
+        - name: Explains the uses of ethanol
+          outcome: s3-che-01-f
+          evidence: The ethanol notes
+          further_practice: Uses are not given.
+          developing: One use is given.
+          demonstrating: Several uses are given and ethanol is placed in the alcohols.
+        - name: Explains fermentation and alcohol abuse
+          outcome: s3-che-01-g
+          evidence: The fermentation notes
+          further_practice: Fermentation is not explained.
+          developing: Fermentation or its dangers are explained, not both.
+          demonstrating: Fermentation conditions and the dangers of abuse are explained.
+        - name: Explains soap making and cleaning
+          outcome: s3-che-01-h
+          evidence: The soap notes
+          further_practice: Soap making is not described.
+          developing: Soap making is described without how soap cleans.
+          demonstrating: Soap making from oil and alkali and its action on oily stains are explained.
+        - name: Compares soap and soapless detergent
+          outcome: s3-che-01-i
+          evidence: The hard water test
+          further_practice: No comparison is made.
+          developing: Lather is compared without the environmental cost.
+          demonstrating: Lather in hard water and the environmental cost are both explained.
+        - name: Uses homologous series
+          outcome: s3-che-01-j
+          evidence: The structures shown
+          further_practice: Series are not described.
+          developing: Members are named without their shared structure.
+          demonstrating: Each series' shared structure and properties are shown.
+
+  - code: s3-che-02
+    name: Structures and Bonds
+    term: 1
+    periods: 18
+    strand: Structures and Bonds
+    pages: "33"
+    competency: The learner appreciates how atoms are composed of fundamental particles, and how molecules and compounds are composed of atoms.
+    outcomes:
+      - {code: s3-che-02-a, kinds: [u], text: "Understand that atoms are the building blocks from which all matter is made."}
+      - {code: s3-che-02-b, kinds: [u], text: "Understand the terms element, atom, molecule and compound, and appreciate how they are related."}
+      - {code: s3-che-02-c, kinds: [u], text: "Understand how atoms of different elements differ in their subatomic structure."}
+      - {code: s3-che-02-d, kinds: [k, u], text: "Appreciate that atoms are made up of subatomic particles and know the properties of these particles."}
+      - {code: s3-che-02-e, kinds: [u, s], text: "Understand the terms relative atomic mass, proton number, nucleon number and isotopes."}
+      - {code: s3-che-02-f, kinds: [u, s], text: "Understand and appreciate that the atoms of elements join together to form compounds."}
+      - {code: s3-che-02-g, kinds: [u], text: "Understand the processes involved in the formation of ionic, covalent and metallic bonds."}
+      - {code: s3-che-02-h, kinds: [u, s], text: "Recognise the difference in the physical properties of ionic and covalent compounds and relate them to their bonding."}
+    activities:
+      - Revisit names and symbols of common elements and research the terms element, atom, molecule and compound.
+      - Sort substances such as water, iron, carbon dioxide, sodium chloride and oxygen into elements and compounds.
+      - Make models of simple atoms showing protons, neutrons and electrons with their charges and masses.
+      - Write the standard notation of an atom and relate proton number to the Periodic Table for elements 1 to 20.
+      - Research isotopes and compare the composition of isotopes of the same element.
+      - Explain ionic, covalent and metallic bonding on a poster and relate them to properties.
+    assessment:
+      - Check atom models and standard notation.
+      - Ask learners to explain how isotopes of an element differ.
+      - Check bonding posters and comparisons of ionic and covalent compounds.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [mixed-abilities]
+    integration:
+      title: Explaining salt and sugar
+      situation: A younger learner notices that salt and sugar look alike but salt conducts electricity when dissolved and sugar does not, and that salt melts only at a very high temperature. Your class is asked to explain this using what atoms are made of.
+      support: Samples of salt and sugar, a simple conductivity tester and data on the melting points of sodium chloride, sugar, chlorine and sodium.
+      tasks:
+        - Explain that salt and sugar are made of atoms, and use the words element, atom, molecule and compound to describe them.
+        - Draw the atoms of sodium, chlorine and carbon, showing the subatomic particles and how the atoms differ.
+        - Give the properties of protons, neutrons and electrons and write the standard notation for sodium-23 and chlorine-35.
+        - Explain what isotopes are using chlorine-35 and chlorine-37, and what relative atomic mass means.
+        - Show how sodium and chlorine atoms join to form sodium chloride, and how atoms in sugar are held together.
+        - Explain ionic, covalent and metallic bonds and use them to explain the conductivity and melting point data.
+      output: Labelled diagrams and a short explanation for the younger learner.
+      materials: Salt, sugar, water, conductivity tester, the data sheet, paper and pencils.
+      minutes: 80
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-che-02-a, s3-che-02-b, s3-che-02-c, s3-che-02-d, s3-che-02-e, s3-che-02-f, s3-che-02-g, s3-che-02-h]
+      skills: [critical-thinking, creativity]
+      issues: [mixed-abilities]
+      objective: Uses atomic structure and bonding to explain the properties of substances.
+      teacher_notes: Learners may use bead or bottle-top models in place of drawings.
+      criteria:
+        - name: Explains atoms as building blocks
+          outcome: s3-che-02-a
+          evidence: The explanation
+          further_practice: Atoms are not mentioned.
+          developing: Atoms are mentioned without linking them to the substances.
+          demonstrating: Both substances are explained as made of atoms.
+        - name: Uses element, atom, molecule and compound
+          outcome: s3-che-02-b
+          evidence: The descriptions
+          further_practice: The terms are misused.
+          developing: Some terms are used correctly.
+          demonstrating: All four terms are used correctly and related.
+        - name: Shows how atoms differ
+          outcome: s3-che-02-c
+          evidence: The atom drawings
+          further_practice: Atoms are drawn the same.
+          developing: Atoms differ with errors in particle numbers.
+          demonstrating: Each atom's particles are correct and the differences are explained.
+        - name: Describes subatomic particles
+          outcome: s3-che-02-d
+          evidence: The particle properties
+          further_practice: Properties are not given.
+          developing: Charge or mass is given, not both.
+          demonstrating: Charge, mass and position of each particle are given.
+        - name: Uses nucleon number, proton number and isotopes
+          outcome: s3-che-02-e
+          evidence: The notation and isotope explanation
+          further_practice: Notation is wrong.
+          developing: Notation is right but isotopes are not explained.
+          demonstrating: Notation, isotopes and relative atomic mass are explained correctly.
+        - name: Shows atoms joining to form compounds
+          outcome: s3-che-02-f
+          evidence: The joining diagrams
+          further_practice: Joining is not shown.
+          developing: Joining is shown for one substance.
+          demonstrating: Joining is shown for both substances.
+        - name: Explains the types of bond
+          outcome: s3-che-02-g
+          evidence: The bond explanations
+          further_practice: Bonds are not explained.
+          developing: One or two bond types are explained.
+          demonstrating: Ionic, covalent and metallic bonds are explained correctly.
+        - name: Relates properties to bonding
+          outcome: s3-che-02-h
+          evidence: The conductivity and melting point explanation
+          further_practice: Properties are not linked to bonding.
+          developing: One property is linked to bonding.
+          demonstrating: Conductivity and melting point are both explained by the bonding.
+
+  - code: s3-che-03
+    name: Formulae, Stoichiometry and Mole Concept
+    term: 2
+    periods: 30
+    strand: Using Equations in Chemistry
+    pages: "34–35"
+    competency: The learner uses formulae and equations to determine quantities of matter.
+    outcomes:
+      - {code: s3-che-03-a, kinds: [k, u], text: "Understand the concepts of relative atomic mass and relative molecular mass."}
+      - {code: s3-che-03-b, kinds: [k, u], text: "Analyse the relationship between the number of moles and the number of particles."}
+      - {code: s3-che-03-c, kinds: [k, u], text: "Analyse the relationship between the number of moles of a substance and its mass."}
+      - {code: s3-che-03-d, kinds: [k, u], text: "Analyse the relationship between the number of moles of a gas and its volume."}
+      - {code: s3-che-03-e, kinds: [u], text: "Synthesise chemical formulae."}
+      - {code: s3-che-03-f, kinds: [k, u], text: "Interpret chemical equations."}
+      - {code: s3-che-03-g, kinds: [u], text: "Practise scientific attitudes and values in investigating matter."}
+    activities:
+      - Interpret relative atomic and molecular masses on the carbon-12 scale.
+      - Research the mole and the Avogadro constant, using a simulation where available.
+      - Relate molar volume of a gas to the Avogadro constant and calculate gas volumes at STP and room conditions.
+      - Build a mind-map linking particles, moles, mass and gas volume, and solve problems with it.
+      - Find the empirical formula of copper(II) oxide or magnesium oxide and compare it with the molecular formula.
+      - Construct formulae from ions, name compounds using IUPAC names and write balanced equations.
+      - Present the scientific attitudes and values scientists show in this work.
+    assessment:
+      - Check mole calculations and mind-maps.
+      - Check empirical formula results and balanced equations.
+      - Listen to presentations on scientific attitudes.
+    skills: [mathematics-ict, critical-thinking]
+    values: [honesty, integrity]
+    issues: [life-skills]
+    integration:
+      title: How much lime does the factory need?
+      situation: A small factory makes calcium chloride for drying grain by reacting limestone with hydrochloric acid. The manager wants to know how much limestone to buy, how much product to expect and how much carbon dioxide will escape.
+      support: The reaction of calcium carbonate with hydrochloric acid, relative atomic masses, the Avogadro constant and the molar gas volume.
+      tasks:
+        - Work out the relative molecular masses of calcium carbonate, calcium chloride and carbon dioxide.
+        - Write the formula of calcium chloride from its ions and a balanced equation for the reaction, and explain what the equation tells you.
+        - Calculate the moles and mass of calcium chloride made from 50 kg of limestone.
+        - Calculate the number of molecules and the volume at room conditions of carbon dioxide released.
+        - Explain how you checked your working honestly and why the factory's records must be accurate.
+      output: A worked calculation sheet for the manager.
+      materials: The data sheet and a calculator.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-che-03-a, s3-che-03-b, s3-che-03-c, s3-che-03-d, s3-che-03-e, s3-che-03-f, s3-che-03-g]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills]
+      objective: Uses formulae, equations and the mole to calculate quantities.
+      teacher_notes: Use 24 dm³ per mole at room conditions and 22.4 dm³ at STP; accept either if stated.
+      criteria:
+        - name: Calculates relative masses
+          outcome: s3-che-03-a
+          evidence: The relative masses
+          further_practice: Masses are not calculated.
+          developing: Some masses are correct.
+          demonstrating: All three masses are correct.
+        - name: Relates moles to particles
+          outcome: s3-che-03-b
+          evidence: The number of molecules
+          further_practice: The Avogadro constant is not used.
+          developing: The method is right with an arithmetic error.
+          demonstrating: The number of molecules is correct.
+        - name: Relates moles to mass
+          outcome: s3-che-03-c
+          evidence: The mass of product
+          further_practice: Moles are not used.
+          developing: The method is right with an error.
+          demonstrating: The mass of calcium chloride is correct.
+        - name: Relates moles to gas volume
+          outcome: s3-che-03-d
+          evidence: The volume of carbon dioxide
+          further_practice: Molar volume is not used.
+          developing: The method is right with an error.
+          demonstrating: The volume is correct with the conditions stated.
+        - name: Writes formulae
+          outcome: s3-che-03-e
+          evidence: The formula of calcium chloride
+          further_practice: The formula is wrong.
+          developing: The formula is right without showing the ions.
+          demonstrating: The formula is built correctly from the ions.
+        - name: Interprets the equation
+          outcome: s3-che-03-f
+          evidence: The balanced equation
+          further_practice: The equation is not balanced.
+          developing: The equation is balanced but not interpreted.
+          demonstrating: The equation is balanced and its mole ratios are explained.
+        - name: Shows scientific attitudes
+          outcome: s3-che-03-g
+          evidence: The checking note
+          further_practice: No checking is described.
+          developing: Checking is described without its importance.
+          demonstrating: Honest checking and accurate records are explained.
+
+  - code: s3-che-04
+    name: Properties and Structures of Substances
+    term: 2
+    periods: 18
+    strand: Structures of Substances
+    pages: "36"
+    competency: The learner appreciates that in a chemical reaction, starting materials or reactants interact to form products.
+    outcomes:
+      - {code: s3-che-04-a, kinds: [u], text: "Understand the atomic, molecular and ionic structures of different materials or substances."}
+      - {code: s3-che-04-b, kinds: [u, gs], text: "Understand that the different physical properties of materials, such as density, appearance, hardness and melting point, depend on their atomic, molecular and ionic structures."}
+      - {code: s3-che-04-c, kinds: [u, v], text: "Understand and appreciate how the properties of common materials relate to their uses."}
+    activities:
+      - Research the physical properties of giant molecular, giant ionic and giant metallic structures and present the differences.
+      - Write equations for common covalent reactions showing bonds broken and formed.
+      - Carry out simple stoichiometric calculations using the mole concept.
+    assessment:
+      - Check posters comparing giant structures.
+      - Check balanced equations and calculations.
+      - Ask learners why diamond is hard and copper conducts.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: The right material for the job
+      situation: A hardware shop owner wants a guide for customers explaining why some materials suit some jobs, such as copper for wiring, graphite for pencils and lubricants, diamond for cutting, sand for glass and salt for preserving fish.
+      support: Samples or pictures of copper wire, a pencil, a diamond-tipped cutter, sand, glass and salt, and a table of their melting points and densities.
+      tasks:
+        - Describe the structure of each material as giant metallic, giant covalent, giant ionic or simple molecular.
+        - Use the structures to explain the differences in hardness, melting point, density and appearance in the table.
+        - Explain why each material suits its use and why using the right material matters to the customer.
+      output: A customer guide with diagrams.
+      materials: The samples or pictures, the data table, paper and pencils.
+      minutes: 60
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s3-che-04-a, s3-che-04-b, s3-che-04-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Relates the structure of materials to their properties and uses.
+      teacher_notes: Diamond and graphite are both giant covalent; the difference is in how the layers are bonded.
+      criteria:
+        - name: Describes the structures
+          outcome: s3-che-04-a
+          evidence: The structure descriptions
+          further_practice: Structures are not described.
+          developing: Some structures are described correctly.
+          demonstrating: Every structure is described correctly with a diagram.
+        - name: Explains properties from structure
+          outcome: s3-che-04-b
+          evidence: The property explanations
+          further_practice: Properties are not linked to structure.
+          developing: Some properties are linked to structure.
+          demonstrating: All four properties are explained by structure.
+        - name: Relates properties to uses
+          outcome: s3-che-04-c
+          evidence: The guide
+          further_practice: Uses are not explained.
+          developing: Uses are given without the properties behind them.
+          demonstrating: Each use is explained by the material's properties.
+
+  - code: s3-che-05
+    name: Fossil Fuels
+    term: 3
+    periods: 20
+    strand: Fuels and Energy
+    pages: "37"
+    competency: The learner understands the origins of fossil fuels and appreciates their importance as an energy resource.
+    outcomes:
+      - {code: s3-che-05-a, kinds: [u, s], text: "Understand the types and origins of fossil fuels and why they can be used as sources of energy and useful materials."}
+    activities:
+      - Research common fossil fuels and explain why they all contain carbon.
+      - Draw how gas, oil and coal were formed.
+      - Explain how fossil fuels are used for energy and materials, and why they are non-renewable.
+    assessment:
+      - Check reports and formation diagrams.
+      - Ask learners why fossil fuels are unsustainable.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: Should Uganda depend on its oil?
+      situation: Uganda has found oil in the Albertine region. A community radio station wants learners to explain to listeners where oil comes from, what it is used for and whether the country should depend on it.
+      support: A diagram of rock layers in the Albertine Graben and a list of products made from crude oil.
+      tasks:
+        - Explain how oil, gas and coal were formed and why they all contain carbon.
+        - Explain how fossil fuels give energy and what useful materials are made from them.
+        - Explain why fossil fuels are non-renewable and what that means for Uganda's future.
+      output: A script for a three-minute radio talk.
+      materials: The diagram, the product list, paper and pens.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-che-05-a]
+      skills: [critical-thinking, communication]
+      issues: [environment, socio-economic]
+      objective: Explains the origin, uses and limits of fossil fuels.
+      teacher_notes: Accept balanced views on the oil industry backed by the chemistry.
+      criteria:
+        - name: Explains the origin and use of fossil fuels
+          outcome: s3-che-05-a
+          evidence: The radio script
+          further_practice: Origin and uses are not explained.
+          developing: Origin or uses are explained, not both.
+          demonstrating: Formation, carbon content, uses and why they are non-renewable are explained.
+
+  - code: s3-che-06
+    name: Chemical Reactions
+    term: 3
+    periods: 28
+    strand: Reactants and Products
+    pages: "37"
+    competency: The learner understands the effects of external conditions on the rate of reaction and how this can be explained in terms of a kinetic particle model.
+    outcomes:
+      - {code: s3-che-06-a, kinds: [u], text: "Understand and appreciate that chemical reactions take place at different rates."}
+      - {code: s3-che-06-b, kinds: [u, s], text: "Understand the effect of various factors on the rate of chemical reactions and recognise that many reactions are reversible."}
+      - {code: s3-che-06-c, kinds: [u], text: "Understand the importance of reversible reactions in industrial processes."}
+    activities:
+      - Investigate how temperature, concentration and particle size affect the rate of a reaction.
+      - Identify which reactions are reversible.
+      - Research reversible reactions in the manufacture of sulphuric acid and explain them with a flow chart.
+    assessment:
+      - Check investigation reports and graphs of rate.
+      - Ask learners to explain a rate change with the particle model.
+      - Check flow charts of the sulphuric acid process.
+    skills: [critical-thinking, mathematics-ict]
+    values: [integrity]
+    issues: [socio-economic]
+    integration:
+      title: Faster cleaning, longer-lasting food
+      situation: A school kitchen descales its kettles with vinegar, which takes too long, and wants food to keep longer before it spoils. The cook asks your class how to control how fast reactions happen.
+      support: Marble chips or eggshell as kettle scale, vinegar or dilute acid at two strengths, warm and cold water, and a stopwatch.
+      tasks:
+        - Show that the scale reacts with acid and food spoils at different rates.
+        - Investigate how temperature, acid strength and particle size change the rate of removing scale, and explain the results with particles.
+        - Explain what a reversible reaction is and give one example.
+        - Explain why industries such as sulphuric acid manufacture choose conditions carefully for reversible reactions.
+      output: A results table, graphs and advice for the cook.
+      materials: The scale, acid, beakers, stopwatch, thermometer and balance.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-che-06-a, s3-che-06-b, s3-che-06-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Controls and explains the rate of reactions.
+      teacher_notes: Use the time for a fixed mass of chips to dissolve, or the mass lost in a set time.
+      criteria:
+        - name: Recognises different rates
+          outcome: s3-che-06-a
+          evidence: The examples
+          further_practice: Rates are not compared.
+          developing: Different rates are described without examples.
+          demonstrating: Fast and slow reactions are compared with examples.
+        - name: Explains factors that affect rate
+          outcome: s3-che-06-b
+          evidence: The results and explanations
+          further_practice: Factors are not tested.
+          developing: Factors are tested without explaining with particles.
+          demonstrating: Each factor is tested fairly and explained by particle collisions, with a reversible reaction given.
+        - name: Explains reversible reactions in industry
+          outcome: s3-che-06-c
+          evidence: The industry explanation
+          further_practice: Industry is not discussed.
+          developing: The process is named without its conditions.
+          demonstrating: The choice of conditions for the reversible step is explained.
+
+projects:
+  - code: s3-che-project-1
+    title: Making and selling liquid soap
+    type: entrepreneurship
+    problem: Families and schools buy expensive liquid soap. Make a good liquid soap from local oils, test it and plan a small business.
+    background: Soap is made by reacting fats or oils with an alkali; how well it cleans depends on the oil and on whether the water is hard.
+    delivers: A soap sample, cleaning tests, a costed business plan and a reflection.
+    materials: Vegetable oil, potassium hydroxide or sodium hydroxide, water, containers, measuring equipment and fabric with food stains.
+    weeks: 6
+    objectives:
+      - Research how soap is made and why it cleans.
+      - Make soap with measured quantities.
+      - Test it against a shop detergent in soft and hard water.
+      - Cost the product and plan how to sell it.
+    safety: Alkali is corrosive; wear gloves and eye protection and work under supervision.
+    reflection: What did your tests show about your soap, and how would you improve it?
+    topics: [s3-che-01, s3-che-03]
+    outcomes: [s3-che-01-h, s3-che-01-i, s3-che-03-c]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [socio-economic, environment]
+    objective: Makes soap, tests it and plans a business.
+    teacher_notes: The teacher prepares the alkali solution; assess each learner's records and costing.
+    milestones:
+      - {title: "Research", description: "Find out how soap is made.", evidence: research_notes}
+      - {title: "Make", description: "Make soap with measured quantities.", evidence: observation_records}
+      - {title: "Test", description: "Compare the soap with a detergent.", evidence: data_calculations}
+      - {title: "Plan", description: "Present the business plan.", evidence: presentation_notes}
+    criteria:
+      - name: Makes soap and explains its cleaning
+        outcome: s3-che-01-h
+        evidence: The soap and records
+        further_practice: No soap is made.
+        developing: Soap is made without explaining how it cleans.
+        demonstrating: Soap is made and its action on oily stains is explained.
+      - name: Compares soap with a soapless detergent
+        outcome: s3-che-01-i
+        evidence: The test results
+        further_practice: No comparison is made.
+        developing: Results are recorded without explanation.
+        demonstrating: Results in hard and soft water are explained with the environmental cost.
+      - name: Calculates quantities
+        outcome: s3-che-03-c
+        evidence: The costing
+        further_practice: Quantities are not calculated.
+        developing: Quantities are calculated with errors.
+        demonstrating: Masses of oil and alkali and the cost per bottle are calculated correctly.
+      - name: Reflects on the product
+        evidence: The reflection
+        further_practice: Describes the soap only.
+        developing: Names an improvement without evidence.
+        demonstrating: Uses test results to justify an improvement.
+
+  - code: s3-che-project-2
+    title: Biogas from school waste
+    type: technology_design
+    problem: The school kitchen uses a lot of firewood while food and animal waste is thrown away. Design and test a small biogas digester.
+    background: Bacteria break down organic waste without air to give methane, and the rate depends on temperature and how finely the waste is chopped.
+    delivers: A working model digester, gas production records, a design report and a reflection.
+    materials: Plastic containers, tubing, balloons, cow dung, kitchen waste, water and a thermometer.
+    weeks: 6
+    objectives:
+      - Research how biogas is produced.
+      - Design and build a model digester.
+      - Test how temperature or chopping the waste affects gas production.
+      - Recommend whether the school should build a full digester.
+    safety: Methane is flammable; do not light the gas without the teacher, and wash hands after handling waste.
+    reflection: What would you change in your digester design, and why?
+    topics: [s3-che-01, s3-che-05, s3-che-06]
+    outcomes: [s3-che-01-d, s3-che-05-a, s3-che-06-b]
+    skills: [creativity, critical-thinking, cooperation]
+    issues: [environment, health]
+    objective: Designs and tests a biogas digester.
+    teacher_notes: Gas production can be measured by how far a balloon inflates each day.
+    milestones:
+      - {title: "Research", description: "Find out how digesters work.", evidence: research_notes}
+      - {title: "Design", description: "Draw and build the model.", evidence: design_description}
+      - {title: "Test", description: "Record gas production under two conditions.", evidence: data_calculations}
+      - {title: "Recommend", description: "Present the recommendation.", evidence: presentation_notes}
+    criteria:
+      - name: Explains biogas as a fuel
+        outcome: s3-che-01-d
+        evidence: The design report
+        further_practice: Biogas is not explained.
+        developing: Biogas is named without how it forms.
+        demonstrating: Production and use of biogas are explained.
+      - name: Compares biogas with fossil fuels
+        outcome: s3-che-05-a
+        evidence: The recommendation
+        further_practice: No comparison is made.
+        developing: Fossil fuels are named without comparison.
+        demonstrating: Biogas is compared with fossil fuels on origin and sustainability.
+      - name: Explains the effect of conditions on rate
+        outcome: s3-che-06-b
+        evidence: The gas records
+        further_practice: Conditions are not tested.
+        developing: Results are recorded without explanation.
+        demonstrating: Results are explained by the effect of temperature or particle size on rate.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes the model only.
+        developing: Names a change without the reason.
+        demonstrating: Explains a sensible change from the results.

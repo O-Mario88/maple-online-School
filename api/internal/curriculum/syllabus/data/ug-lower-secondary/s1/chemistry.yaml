@@ -1,0 +1,728 @@
+# S1 Chemistry: the NCDC Lower Secondary Curriculum Chemistry Syllabus (2019), Senior One (pp. 15–24), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Topic 1.2 prints outcomes a, b, c, e and f (there is no d), and Maple keeps the
+# printed letters; topic 2.1 prints outcome e as a word-for-word repeat of b, and Maple keeps it once (NR8). Pages are
+# printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Chemistry
+source: ncdc-lsc-chemistry-2019
+
+topics:
+  - code: s1-che-01
+    name: Chemistry and Society
+    term: 1
+    periods: 6
+    strand: Introduction to chemistry and experimental techniques
+    pages: "15"
+    competency: The learner assesses the application of chemistry in our everyday life and its contribution to our economy.
+    outcomes:
+      - {code: s1-che-01-a, kinds: [k, u], text: "Know appropriate activities to explain the discrete nature of chemistry."}
+      - {code: s1-che-01-b, kinds: [k, u], text: "Understand why chemistry is studied and how it overlaps with other subjects such as biology, physics, mathematics and geology."}
+      - {code: s1-che-01-c, kinds: [u], text: "Understand the importance of chemistry and relate knowledge of chemistry to relevant careers."}
+      - {code: s1-che-01-d, kinds: [k], text: "Know the contribution of chemistry to the Ugandan economy."}
+    activities:
+      - In groups, share what you already know about chemicals in medicines, cosmetics, plastics, food, soap and water treatment, and in local indigenous practice.
+      - Brainstorm why chemistry is studied and the careers that use it, and present them in a table.
+      - Research how chemistry contributes to Uganda's medicines, industries, transport and agriculture.
+      - Visit a local industry, research its products and report on what chemistry does there.
+    assessment:
+      - Listen to group discussions of chemicals in everyday life.
+      - Check the careers tables and the visit reports.
+      - Ask learners to link a product they use to the chemistry behind it.
+    skills: [communication, critical-thinking]
+    values: [patriotism]
+    issues: [socio-economic]
+    integration:
+      title: Why should we study chemistry?
+      situation: A parent at a school meeting says chemistry is only for people who want to work in laboratories. The head teacher has asked your class to prepare a short talk showing where chemistry is used in Uganda.
+      support: A list of ten products used at home and at school, such as soap, sugar, cement, paint, medicine and treated water.
+      tasks:
+        - Explain what chemistry studies and how it links to biology, physics, mathematics and geology.
+        - Choose four products from the list and say what chemistry does in making or using each.
+        - Name three careers that need chemistry and what each person does.
+        - Explain how one Ugandan industry that uses chemistry helps the country's economy.
+      output: Notes for a five-minute talk to parents.
+      materials: The product list, paper and pens.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-che-01-a, s1-che-01-b, s1-che-01-c, s1-che-01-d]
+      skills: [communication, critical-thinking]
+      issues: [socio-economic]
+      objective: Explains what chemistry is, how it is used and why it matters to Uganda.
+      teacher_notes: Accept local industries learners know, such as sugar, cement, beverages, soap or pharmaceuticals.
+      criteria:
+        - name: Explains what chemistry studies
+          outcome: s1-che-01-a
+          evidence: The talk notes
+          further_practice: Chemistry is not explained.
+          developing: Chemistry is described in general terms only.
+          demonstrating: Chemistry is clearly explained as the study of substances and how they change, with examples.
+        - name: Links chemistry to other subjects
+          outcome: s1-che-01-b
+          evidence: The links given
+          further_practice: No link is given.
+          developing: One or two links are named without explanation.
+          demonstrating: Links to several subjects are explained with an example of each.
+        - name: Relates chemistry to careers
+          outcome: s1-che-01-c
+          evidence: The three careers
+          further_practice: No career is given.
+          developing: Careers are named without saying how they use chemistry.
+          demonstrating: Three careers are explained with how each uses chemistry.
+        - name: Explains chemistry's place in the economy
+          outcome: s1-che-01-d
+          evidence: The industry example
+          further_practice: No contribution is given.
+          developing: An industry is named without its contribution.
+          demonstrating: The industry's products, jobs or earnings are explained.
+
+  - code: s1-che-02
+    name: Experimental Chemistry
+    term: 1
+    periods: 12
+    strand: Introduction to chemistry and experimental techniques
+    pages: "16"
+    competency: The learner uses laboratory equipment safely to purify substances and to measure time, temperature, mass and volume.
+    outcomes:
+      - {code: s1-che-02-a, kinds: [k], text: "Know the laboratory rules, how to carry out a risk assessment and what to do in case of an accident."}
+      - {code: s1-che-02-b, kinds: [s, k], text: "Know and be able to use laboratory equipment such as burettes, pipettes, measuring cylinders, thermometers, the Bunsen burner and the balance to measure time, temperature, mass and volume."}
+      - {code: s1-che-02-c, kinds: [u], text: "Understand the scientific method and risk assessment."}
+      - {code: s1-che-02-e, kinds: [s, k], text: "Purify a mixture given information about the substances involved."}
+      - {code: s1-che-02-f, kinds: [k, s], text: "Identify substances and assess their purity from melting point and boiling point information."}
+    activities:
+      - In groups, give the reason for each laboratory rule, and watch a demonstration of dealing with a fire.
+      - Mix and separate sand and water with measuring cylinders, a thermometer, a Bunsen burner and a balance, following the scientific method.
+      - Purify mixtures by physical separation, dissolving and filtering, crystallisation, distillation and fractional distillation.
+      - Run paper chromatography of inks and dyes and interpret the chromatograms.
+      - Measure melting and boiling points and compare them with those of pure substances.
+    assessment:
+      - Watch learners use apparatus and guide safe technique.
+      - Check investigation write-ups for each step of the scientific method.
+      - Ask learners to judge a sample's purity from its melting point.
+    skills: [critical-thinking, mathematics-ict]
+    values: [integrity]
+    issues: [health]
+    integration:
+      title: Is our salt pure?
+      situation: A small trader buys rock salt at the market and wants to sell clean table salt. Some customers complain of grit. The trader asks your class how to clean the salt safely and how to tell whether it is pure.
+      support: A sample of rock salt, the melting point of pure sodium chloride (801 °C) and a list of laboratory rules.
+      tasks:
+        - List the safety rules you will follow and what you would do if a beaker cracked over the flame.
+        - Plan and carry out the purification, measuring the mass of salt and volume of water you use.
+        - Explain how a melting point or a boiling point could show whether a substance is pure.
+        - Write the steps you followed as a scientific method, with your prediction and result.
+      output: A short method sheet for the trader and the mass of clean salt recovered.
+      materials: Rock salt, water, beakers, filter paper, funnel, evaporating basin, Bunsen burner, balance and measuring cylinder.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-che-02-a, s1-che-02-b, s1-che-02-c, s1-che-02-e, s1-che-02-f]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health]
+      objective: Purifies a mixture safely and judges purity.
+      teacher_notes: Supervise heating closely; evaporate to near dryness and let the last water evaporate on a warm surface.
+      criteria:
+        - name: Works safely
+          outcome: s1-che-02-a
+          evidence: The safety list and practice
+          further_practice: Safety rules are not followed.
+          developing: Some rules are followed; the accident response is unclear.
+          demonstrating: All rules are followed and the accident response is correct.
+        - name: Uses apparatus to measure
+          outcome: s1-che-02-b
+          evidence: The recorded masses and volumes
+          further_practice: Measurements are not taken.
+          developing: Measurements are taken with errors in reading or units.
+          demonstrating: Mass and volume are measured and recorded correctly with units.
+        - name: Follows the scientific method
+          outcome: s1-che-02-c
+          evidence: The method sheet
+          further_practice: Steps are not given in order.
+          developing: Some steps are given; the prediction or result is missing.
+          demonstrating: Prediction, method, result and conclusion are all given.
+        - name: Purifies the salt
+          outcome: s1-che-02-e
+          evidence: The clean salt
+          further_practice: The salt is not separated.
+          developing: The salt is separated but still gritty or wet.
+          demonstrating: Clean, dry salt crystals are recovered.
+        - name: Judges purity from melting or boiling point
+          outcome: s1-che-02-f
+          evidence: The explanation
+          further_practice: Purity is not linked to melting or boiling point.
+          developing: The link is stated without explaining impurities.
+          demonstrating: It is explained that a pure substance has a sharp, fixed point and impurities change it.
+
+  - code: s1-che-03
+    name: States and Changes of States of Matter
+    term: 1
+    periods: 9
+    strand: Particle nature of matter
+    pages: "17"
+    competency: The learner uses the kinetic theory to explain the properties of solids, liquids and gases and the changes between them.
+    outcomes:
+      - {code: s1-che-03-a, kinds: [u], text: "Understand that matter occupies space, has mass and exists as solids, liquids, gases and plasma."}
+      - {code: s1-che-03-b, kinds: [u, s], text: "Understand that solids, liquids and gases have different properties, including shape and the ability to pour and be compressed."}
+      - {code: s1-che-03-c, kinds: [k, u], text: "Know that the kinetic theory explains the arrangement of particles, the forces between them, their movement and the properties of solids, liquids and gases."}
+      - {code: s1-che-03-d, kinds: [u, s], text: "Understand that a change of state involves heat gain or heat loss."}
+      - {code: s1-che-03-e, kinds: [k, u, s], text: "Know and understand the cooling effect of evaporation and how the body keeps a constant temperature."}
+    activities:
+      - Compare samples of solids, liquids and gases for shape, pouring and compressing.
+      - Model the arrangement and movement of particles in each state.
+      - Observe diffusion of ammonia and hydrogen chloride and of potassium permanganate in water, and Brownian motion.
+      - Heat ice to steam and record temperatures to show heat gained during changes of state.
+      - Feel the cooling effect of evaporation and relate it to sweating.
+    assessment:
+      - Check particle diagrams for each state.
+      - Ask learners to explain diffusion results using moving particles.
+      - Check heating curves and their explanations.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: Keeping drinking water cool
+      situation: In a village with no fridge, a family keeps drinking water in an unglazed clay pot, and it stays cooler than water in a plastic jerrycan. A neighbour thinks the clay is magic and asks your class to explain.
+      support: A clay pot and a plastic container of water, a thermometer, and a picture of a person sweating after running.
+      tasks:
+        - Show that the water, the pot and the air around them are all matter, and say what state each is in.
+        - Compare the properties of the solid pot, the liquid water and the air.
+        - Draw particle diagrams of water as a liquid and as a vapour and explain the difference.
+        - Explain where the water seeping through the pot goes and why it takes heat with it.
+        - Use the same idea to explain how sweating keeps the body at a constant temperature.
+      output: An illustrated explanation for the neighbour.
+      materials: Clay pot, plastic container, water, thermometer, paper and pencils.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [s1-che-03-a, s1-che-03-b, s1-che-03-c, s1-che-03-d, s1-che-03-e]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Uses the particle model to explain changes of state and evaporative cooling.
+      teacher_notes: If there is no clay pot, wrap a container in a wet cloth and compare it with a dry one.
+      criteria:
+        - name: Recognises matter and its states
+          outcome: s1-che-03-a
+          evidence: The states named
+          further_practice: States are not named.
+          developing: Some states are named correctly.
+          demonstrating: Every item is shown to be matter and its state is named.
+        - name: Compares properties of the states
+          outcome: s1-che-03-b
+          evidence: The comparison
+          further_practice: No comparison is made.
+          developing: One property is compared.
+          demonstrating: Shape, pouring and compressing are compared.
+        - name: Uses the kinetic theory
+          outcome: s1-che-03-c
+          evidence: The particle diagrams
+          further_practice: Diagrams do not show particles.
+          developing: Particles are drawn without explaining their movement or forces.
+          demonstrating: Arrangement, forces and movement are shown and explained.
+        - name: Links change of state to heat
+          outcome: s1-che-03-d
+          evidence: The explanation of seeping water
+          further_practice: Heat is not mentioned.
+          developing: Evaporation is named without heat gain.
+          demonstrating: Evaporation is explained as taking in heat from the pot and water.
+        - name: Explains cooling by evaporation in the body
+          outcome: s1-che-03-e
+          evidence: The sweating explanation
+          further_practice: Sweating is not linked to cooling.
+          developing: Sweating is said to cool without the reason.
+          demonstrating: Evaporating sweat is explained as taking heat from the skin to keep body temperature constant.
+
+  - code: s1-che-04
+    name: Using Materials
+    term: 1
+    periods: 9
+    strand: Particle nature of matter
+    pages: "18"
+    competency: The learner relates the properties and structure of natural and synthetic materials to their uses and disposes of them responsibly.
+    outcomes:
+      - {code: s1-che-04-a, kinds: [s, k], text: "Know the difference between natural and synthetic materials and how this affects their use."}
+      - {code: s1-che-04-b, kinds: [k, u], text: "Know and understand that the physical properties of polymers determine their uses, for example in building, fabrics and utensils."}
+      - {code: s1-che-04-c, kinds: [k, u], text: "Know and understand that the molecular structures of materials are related to their use."}
+      - {code: s1-che-04-d, kinds: [k, u], text: "Know and understand that polymers are long-chain molecules made by natural and synthetic processes."}
+      - {code: s1-che-04-f, kinds: [k], text: "Know that common materials can pollute the environment and which of them can be recycled."}
+    activities:
+      - In groups, classify samples such as wood, cotton, silk, nylon, polythene, rubber and glass as natural or synthetic.
+      - Research the molecular structure of polymers and relate it to their uses.
+      - Investigate the strength of cement strips with different sand proportions and the insulation of roofing materials.
+      - Research safe disposal of materials and which ones can be recycled.
+    assessment:
+      - Check classification tables of materials.
+      - Check reports relating structure to use.
+      - Ask learners which school waste can be recycled and why.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: Choosing materials for a school canteen
+      situation: The school is building a small canteen and must choose materials for the roof, the tables, the serving bowls and the staff aprons. The bursar also wants to know what to do with the waste afterwards.
+      support: Samples or pictures of iron sheets, grass thatch, wood, plastic, aluminium, clay, cotton and nylon.
+      tasks:
+        - Sort the samples into natural and synthetic materials and say how this affects their use.
+        - Choose a material for each item and explain your choice from its properties.
+        - Explain what a polymer is, how one is made, and why its long-chain structure suits one of your choices.
+        - Say which waste from the building and the canteen can be recycled and how the rest should be disposed of.
+      output: A material choice table and a waste plan for the bursar.
+      materials: The samples or pictures, paper and pens.
+      minutes: 60
+      evidence: [observations, recommended_solution]
+      outcomes: [s1-che-04-a, s1-che-04-b, s1-che-04-c, s1-che-04-d, s1-che-04-f]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Chooses materials from their properties and plans responsible disposal.
+      teacher_notes: Accept any reasoned choice; the reasons matter more than the material chosen.
+      criteria:
+        - name: Distinguishes natural and synthetic materials
+          outcome: s1-che-04-a
+          evidence: The sorting
+          further_practice: Materials are not sorted.
+          developing: Some materials are sorted correctly.
+          demonstrating: All are sorted and the effect on use is explained.
+        - name: Uses properties to choose polymers
+          outcome: s1-che-04-b
+          evidence: The choice table
+          further_practice: Choices have no reasons.
+          developing: Some choices are linked to properties.
+          demonstrating: Every choice is explained by the material's properties.
+        - name: Relates structure to use
+          outcome: s1-che-04-c
+          evidence: The structure explanation
+          further_practice: Structure is not mentioned.
+          developing: Structure is mentioned without linking it to use.
+          demonstrating: The structure is clearly linked to the use chosen.
+        - name: Explains polymers
+          outcome: s1-che-04-d
+          evidence: The polymer explanation
+          further_practice: Polymers are not explained.
+          developing: Polymers are described as long chains without how they are made.
+          demonstrating: Polymers are explained as long chains made naturally or synthetically, with examples.
+        - name: Plans recycling and disposal
+          outcome: s1-che-04-f
+          evidence: The waste plan
+          further_practice: No plan is given.
+          developing: Some recyclable waste is named.
+          demonstrating: Recyclable waste is identified and safe disposal is planned for the rest.
+
+  - code: s1-che-05
+    name: Temporary and Permanent Changes
+    term: 2
+    periods: 16
+    strand: Temporary and permanent changes to materials
+    pages: "19"
+    competency: The learner distinguishes temporary changes from permanent changes by investigating what happens to substances when they are heated, burnt or mixed.
+    outcomes:
+      - {code: s1-che-05-a, kinds: [u, s], text: "Understand that some substances change permanently when heated or burnt, while others change temporarily."}
+      - {code: s1-che-05-b, kinds: [u], text: "Recognise temporary (reversible) and permanent (irreversible) changes."}
+    activities:
+      - Recall which materials from the previous topic changed permanently when heated.
+      - Investigate and tabulate changes such as boiling and condensing water, heating candle wax, subliming iodine, melting ice, boiling an egg, dissolving salt and rusting a nail.
+      - Discuss which changes can be reversed and how.
+    assessment:
+      - Check the tables of changes for correct classification.
+      - Ask learners how they would reverse each temporary change.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: What happens in the kitchen?
+      situation: While cooking, a family melts margarine, boils eggs, roasts groundnuts, dissolves sugar in tea and leaves a wet iron pan overnight. A younger sibling asks which of these can be undone.
+      support: A list of the kitchen changes and pictures of each.
+      tasks:
+        - Plan how you would test two of the changes safely in the laboratory and record what you see.
+        - Sort all the kitchen changes into temporary and permanent changes.
+        - For each temporary change, explain how it could be reversed.
+        - Explain why heating or burning causes some of the permanent changes.
+      output: A table of the changes with explanations for the sibling.
+      materials: Candle wax, salt, water, a test tube, a Bunsen burner and the pictures.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [s1-che-05-a, s1-che-05-b]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Classifies everyday changes as temporary or permanent and explains them.
+      teacher_notes: Rusting is a permanent change even though it happens slowly without heating.
+      criteria:
+        - name: Explains changes on heating or burning
+          outcome: s1-che-05-a
+          evidence: The tests and explanation
+          further_practice: Heating is not linked to the changes.
+          developing: Some changes on heating are explained.
+          demonstrating: Changes on heating are explained as either new substances forming or a state changing.
+        - name: Classifies temporary and permanent changes
+          outcome: s1-che-05-b
+          evidence: The table
+          further_practice: Changes are not classified.
+          developing: Some changes are classified correctly.
+          demonstrating: All changes are classified with how each temporary change is reversed.
+
+  - code: s1-che-06
+    name: Mixtures, Elements and Compounds
+    term: 2
+    periods: 20
+    strand: Temporary and permanent changes to materials
+    pages: "20"
+    competency: The learner classifies substances as elements, compounds or mixtures and uses their properties to separate mixtures.
+    outcomes:
+      - {code: s1-che-06-a, kinds: [k, s], text: "Know the criteria for deciding whether a substance is pure."}
+      - {code: s1-che-06-b, kinds: [u], text: "Understand that substances can be elements, mixtures or compounds."}
+      - {code: s1-che-06-c, kinds: [u, s], text: "Identify mixtures and devise ways to separate them."}
+      - {code: s1-che-06-d, kinds: [k], text: "Know that some liquids mix while others form two layers."}
+    activities:
+      - Compare how quickly ice from distilled water and ice from tap water melts.
+      - Research and classify substances such as carbon dioxide, sugar, air, chlorine, gold and salt as elements, compounds or mixtures.
+      - Dissolve sugar in water and discuss whether dissolving is the same as disappearing.
+      - Plan and carry out the separation of rock salt and recover the salt by crystallisation.
+      - Mix palm oil and water and discuss miscible and immiscible liquids and how to separate them.
+    assessment:
+      - Check classification lists of elements, compounds and mixtures.
+      - Watch the rock salt separation and check the recovered salt.
+      - Ask learners how to separate oil from water.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Cleaning up after the cooking competition
+      situation: After a school cooking competition, the kitchen helper is left with a bucket of water with cooking oil floating on it, a bag of sugar mixed with sand, and a jar of iron nails mixed with sawdust. The helper wants to recover what can be reused.
+      support: Small samples of each mixture and a list of substances used in the kitchen, including water, salt, sugar, oxygen, iron and carbon dioxide.
+      tasks:
+        - Sort the listed substances into elements, compounds and mixtures and give the reason for each.
+        - Identify the parts of each mixture and plan a way to separate them.
+        - Separate one of the mixtures and show the recovered parts.
+        - Explain why the oil and water form two layers and how you would separate them.
+        - Say how you would check that the recovered sugar is pure.
+      output: A separation plan and the recovered substance.
+      materials: The mixtures, magnet, water, beakers, filter paper, funnel, separating funnel and evaporating basin.
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [s1-che-06-a, s1-che-06-b, s1-che-06-c, s1-che-06-d]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Classifies substances and separates mixtures by their properties.
+      teacher_notes: Use small quantities; the oil and water can be separated with a separating funnel or by careful pouring.
+      criteria:
+        - name: States how purity is judged
+          outcome: s1-che-06-a
+          evidence: The purity check
+          further_practice: No check is given.
+          developing: A check is given without the reason.
+          demonstrating: A check such as a sharp melting point is explained with its reason.
+        - name: Classifies elements, compounds and mixtures
+          outcome: s1-che-06-b
+          evidence: The sorting
+          further_practice: Substances are not sorted.
+          developing: Some substances are sorted correctly.
+          demonstrating: All are sorted with correct reasons.
+        - name: Separates a mixture
+          outcome: s1-che-06-c
+          evidence: The plan and recovered parts
+          further_practice: The mixture is not separated.
+          developing: The mixture is partly separated.
+          demonstrating: The parts are separated cleanly by a method suited to their properties.
+        - name: Explains immiscible liquids
+          outcome: s1-che-06-d
+          evidence: The oil and water explanation
+          further_practice: Layers are not explained.
+          developing: Layers are described without separating them.
+          demonstrating: The liquids are explained as immiscible and a separation method is given.
+
+  - code: s1-che-07
+    name: Air
+    term: 3
+    periods: 10
+    strand: Air and environment
+    pages: "21–22"
+    competency: The learner appreciates that air is a mixture of gases in which oxygen is the active constituent, and can describe processes that may affect air quality.
+    outcomes:
+      - {code: s1-che-07-a, kinds: [k, u], text: "Understand that air is a mixture of different gases that can be separated and used."}
+      - {code: s1-che-07-b, kinds: [u], text: "Understand how air pollution can affect the atmosphere."}
+      - {code: s1-che-07-c, kinds: [k, u], text: "Understand and appreciate that processes such as burning and rusting or corrosion use oxygen from the air to form oxides."}
+    activities:
+      - Research the composition of air and read the percentage of each gas from a pie chart.
+      - Discuss how oxygen and nitrogen are separated from liquid air by fractional distillation.
+      - Research the causes and consequences of air pollution and report on them.
+      - Investigate the conditions for rusting with nails in dry air, moist air, tap water and boiled water.
+      - Write word equations for metals and non-metals burning or corroding to form oxides.
+    assessment:
+      - Check pie charts and explanations of the separation of air.
+      - Check the rusting investigation plans and conclusions.
+      - Ask learners to write a word equation for a burning element.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: Rusty roofs and smoky kitchens
+      situation: In a trading centre, iron roofs near a busy road rust quickly, and many homes cook with firewood indoors. The local council asks your class to explain what is happening to the air and the roofs.
+      support: A pie chart of the composition of clean air and pictures of a rusty roof and a smoky kitchen.
+      tasks:
+        - Use the pie chart to describe the gases in air and say how oxygen is obtained from air for hospitals.
+        - Explain how smoke and vehicle fumes change the air and harm people and the atmosphere.
+        - Explain why the roofs rust, naming the substances needed, and write a word equation for it.
+        - Write a word equation for burning charcoal and say which gas from the air it uses.
+      output: A short report with advice for the council.
+      materials: The pie chart, pictures, paper and pens.
+      minutes: 60
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s1-che-07-a, s1-che-07-b, s1-che-07-c]
+      skills: [critical-thinking, communication]
+      issues: [environment, health]
+      objective: Explains the composition of air, pollution and reactions with oxygen.
+      teacher_notes: Accept carbon burning to carbon dioxide and iron with oxygen and water forming rust (hydrated iron oxide).
+      criteria:
+        - name: Describes air as a mixture that can be separated
+          outcome: s1-che-07-a
+          evidence: The description of air
+          further_practice: The gases are not named.
+          developing: The gases are named without their proportions or separation.
+          demonstrating: The gases, their proportions and their separation from liquid air are described.
+        - name: Explains air pollution
+          outcome: s1-che-07-b
+          evidence: The pollution explanation
+          further_practice: Pollution is not explained.
+          developing: Pollutants are named without their effects.
+          demonstrating: Pollutants, their sources and their effects are explained.
+        - name: Explains burning and rusting with oxygen
+          outcome: s1-che-07-c
+          evidence: The word equations
+          further_practice: Oxygen is not linked to the changes.
+          developing: Oxygen is named but the word equations are incomplete.
+          demonstrating: Both word equations are correct and the conditions for rusting are given.
+
+  - code: s1-che-08
+    name: Water
+    term: 3
+    periods: 14
+    strand: Air and environment
+    pages: "23"
+    competency: The learner investigates evaporation and condensation as natural processes essential for replenishing supplies of fresh water in the water cycle.
+    outcomes:
+      - {code: s1-che-08-a, kinds: [u, s], text: "Understand the occurrence of water as a natural resource, its physical and chemical properties and its importance in everyday life."}
+      - {code: s1-che-08-b, kinds: [u, v], text: "Appreciate how water is recycled by natural processes."}
+      - {code: s1-che-08-c, kinds: [u, k], text: "Understand the process of water and sewage treatment."}
+    activities:
+      - Brainstorm evaporation and condensation and draw a chart of the water cycle.
+      - Use the water cycle chart to find where water is polluted and how to prevent it.
+      - Visit a water or sewage treatment plant and report how effluent becomes usable water.
+    assessment:
+      - Check water cycle charts.
+      - Check visit reports on the stages of treatment.
+      - Ask learners where pollution enters the water cycle.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: Safe water for a new settlement
+      situation: A new settlement near a swamp draws water from a stream, and some families have fallen sick. The settlement leader asks your class to explain where the water comes from and how it can be made safe.
+      support: A sketch map of the settlement showing the stream, the swamp, latrines and gardens.
+      tasks:
+        - Describe where the stream's water comes from and its properties that make it useful.
+        - Draw the water cycle for the area and show how water is naturally recycled.
+        - Mark on the map where the water may be polluted and explain why.
+        - Describe the stages a treatment plant uses to make water and sewage safe, and a simple treatment a family can use at home.
+      output: An annotated map and advice for the settlement leader.
+      materials: The sketch map, paper and coloured pencils.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-che-08-a, s1-che-08-b, s1-che-08-c]
+      skills: [communication, critical-thinking]
+      issues: [environment, health]
+      objective: Explains the water cycle, pollution and water treatment.
+      teacher_notes: Home treatment can include boiling, settling and filtering, or chlorine tablets.
+      criteria:
+        - name: Describes water as a resource
+          outcome: s1-che-08-a
+          evidence: The description
+          further_practice: Water's sources and properties are not given.
+          developing: Sources or properties are given, not both.
+          demonstrating: Sources, properties and everyday importance are described.
+        - name: Shows natural recycling of water
+          outcome: s1-che-08-b
+          evidence: The water cycle drawing
+          further_practice: The cycle is not drawn.
+          developing: The cycle is drawn with missing stages.
+          demonstrating: Evaporation, condensation, precipitation and collection are shown and explained.
+        - name: Explains water and sewage treatment
+          outcome: s1-che-08-c
+          evidence: The treatment stages
+          further_practice: Treatment is not described.
+          developing: Some stages are described.
+          demonstrating: The stages are described in order with a home method.
+
+  - code: s1-che-09
+    name: Rocks and Minerals
+    term: 3
+    periods: 12
+    strand: Earth and Space
+    pages: "24"
+    competency: The learner appreciates that rocks are composed of different minerals and these determine the properties of the rocks.
+    outcomes:
+      - {code: s1-che-09-a, kinds: [k, u, s], text: "Understand how igneous, sedimentary and metamorphic rocks are formed, that they are made up of minerals, and that some minerals are useful."}
+      - {code: s1-che-09-b, kinds: [s], text: "Identify the physical properties of rocks and distinguish between the different types."}
+      - {code: s1-che-09-c, kinds: [u, s], text: "Understand the process of weathering and how weathered rock particles form the basis of soil."}
+    activities:
+      - Examine igneous, sedimentary and metamorphic rocks and record colour, pattern, texture and particle size.
+      - Research the minerals in granite, sandstone and slate and their uses.
+      - Discuss how rain, ice and rivers break down rocks and carry minerals into soil.
+    assessment:
+      - Check the rock characteristics charts.
+      - Ask learners to identify an unknown rock from its properties.
+      - Check reports on weathering and soil formation.
+    skills: [critical-thinking, communication]
+    values: [patriotism]
+    issues: [environment]
+    integration:
+      title: Rocks on the school compound
+      situation: A builder wants stone for a new classroom, and a farmer near the school asks why the soil on the hillside differs from the soil in the valley. Your class has been asked to study the rocks around the school.
+      support: Samples of three local rocks, such as granite, sandstone and marble or slate, and a hand lens.
+      tasks:
+        - Describe the colour, texture and particle size of each sample and say whether it is igneous, sedimentary or metamorphic.
+        - Explain how each type of rock forms and name minerals found in it.
+        - Recommend which rock suits building and which minerals in rocks are useful to people.
+        - Explain how rain, heat and running water break rocks down into soil.
+      output: A rock identification chart and advice for the builder and the farmer.
+      materials: Rock samples, hand lens, dilute acid for testing limestone or marble, paper and pencils.
+      minutes: 60
+      evidence: [observations, recommended_solution]
+      outcomes: [s1-che-09-a, s1-che-09-b, s1-che-09-c]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Identifies rocks by their properties and explains rock formation and weathering.
+      teacher_notes: Use rocks found locally; photographs will do where samples are not available.
+      criteria:
+        - name: Explains rock formation and minerals
+          outcome: s1-che-09-a
+          evidence: The formation explanations
+          further_practice: Formation is not explained.
+          developing: One type of rock's formation is explained.
+          demonstrating: All three types are explained with their minerals and a useful mineral.
+        - name: Identifies rocks by their properties
+          outcome: s1-che-09-b
+          evidence: The identification chart
+          further_practice: Rocks are not identified.
+          developing: Some rocks are identified from their properties.
+          demonstrating: All rocks are identified with properties recorded.
+        - name: Explains weathering and soil
+          outcome: s1-che-09-c
+          evidence: The explanation for the farmer
+          further_practice: Weathering is not explained.
+          developing: Weathering is named without how soil forms.
+          demonstrating: Weathering agents and how particles build up soil are explained.
+
+projects:
+  - code: s1-che-project-1
+    title: Clean drinking water for our school
+    type: scientific_investigation
+    problem: Water from the school's tank or a nearby source is sometimes cloudy. Design and test a simple way of making it clean and recommend it to the school.
+    background: Settling, filtering and boiling remove different impurities; the choice depends on what is in the water.
+    delivers: A tested water filter, a results table, a recommendation to the school and a reflection.
+    materials: Plastic bottles, sand, gravel, charcoal, cloth, containers and a source of cloudy water.
+    weeks: 4
+    objectives:
+      - Identify the impurities in a sample of water.
+      - Design and build a filter from local materials.
+      - Test the filter and compare it with settling and boiling.
+      - Recommend a safe method for the school.
+    safety: Do not drink the filtered water until it has been boiled; take care with sharp bottle edges.
+    reflection: What would you change in your filter, and why?
+    topics: [s1-che-02, s1-che-06, s1-che-08]
+    outcomes: [s1-che-02-e, s1-che-06-c, s1-che-08-a, s1-che-08-c]
+    skills: [critical-thinking, creativity, cooperation]
+    issues: [health, environment]
+    objective: Designs and tests a way of purifying water.
+    teacher_notes: Assess each learner's own records and part of the recommendation.
+    milestones:
+      - {title: "Investigate", description: "Describe the water and its likely impurities.", evidence: observation_records}
+      - {title: "Design", description: "Draw and build the filter.", evidence: design_description}
+      - {title: "Test", description: "Compare the filter with settling and boiling.", evidence: data_calculations}
+      - {title: "Recommend", description: "Present the recommendation to the school.", evidence: presentation_notes}
+    criteria:
+      - name: Purifies water using its properties
+        outcome: s1-che-02-e
+        evidence: The filter and results
+        further_practice: The filter does not change the water.
+        developing: The filter removes some impurities.
+        demonstrating: The filter clearly removes suspended impurities and the reasons are explained.
+      - name: Separates the mixture by a suitable method
+        outcome: s1-che-06-c
+        evidence: The comparison of methods
+        further_practice: Methods are not compared.
+        developing: Methods are compared without reasons.
+        demonstrating: Each method is matched to the impurities it removes.
+      - name: Describes water as a resource
+        outcome: s1-che-08-a
+        evidence: The investigation notes
+        further_practice: The source is not described.
+        developing: The source is described without its properties.
+        demonstrating: The source, properties and uses of the water are described.
+      - name: Relates the work to water treatment
+        outcome: s1-che-08-c
+        evidence: The recommendation
+        further_practice: Treatment is not discussed.
+        developing: The filter is described without linking it to treatment stages.
+        demonstrating: The filter is linked to the stages of water treatment and boiling is recommended.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes the filter only.
+        developing: Names a change without the reason.
+        demonstrating: Explains a sensible change and why it would help.
+
+  - code: s1-che-project-2
+    title: Reducing plastic and metal waste at school
+    type: environmental
+    problem: Polythene bags, bottles and rusting tins litter the school compound. Survey the waste and set up a plan to reduce, reuse and recycle it.
+    background: Synthetic polymers do not rot and burning them pollutes the air, while metals rust and many materials can be recycled.
+    delivers: A waste survey, a sorting system, a campaign poster and a reflection.
+    materials: Gloves, sacks, labels, a balance and poster paper.
+    weeks: 5
+    objectives:
+      - Survey and weigh the kinds of waste the school produces.
+      - Classify the waste as natural or synthetic and recyclable or not.
+      - Explain the harm burning plastic does to the air.
+      - Set up a sorting system and campaign.
+    safety: Wear gloves, do not handle broken glass or sharp tins by hand, and do not burn any waste.
+    reflection: Which part of the campaign changed people's habits, and how do you know?
+    topics: [s1-che-04, s1-che-07]
+    outcomes: [s1-che-04-a, s1-che-04-f, s1-che-07-b, s1-che-07-c]
+    skills: [cooperation, communication, mathematics-ict]
+    issues: [environment]
+    objective: Surveys waste materials and plans how to reduce and recycle them.
+    teacher_notes: Groups may share the survey; assess each learner's own analysis and part of the campaign.
+    milestones:
+      - {title: "Survey", description: "Collect, sort and weigh one day's waste.", evidence: observation_records}
+      - {title: "Analyse", description: "Classify the waste and calculate the share of each kind.", evidence: data_calculations}
+      - {title: "Plan", description: "Design the sorting system.", evidence: design_description}
+      - {title: "Campaign", description: "Present the campaign to the school.", evidence: presentation_notes}
+    criteria:
+      - name: Classifies natural and synthetic waste
+        outcome: s1-che-04-a
+        evidence: The survey
+        further_practice: Waste is not classified.
+        developing: Some waste is classified correctly.
+        demonstrating: All waste is classified and its effect on disposal is explained.
+      - name: Plans recycling
+        outcome: s1-che-04-f
+        evidence: The sorting system
+        further_practice: No recyclable waste is identified.
+        developing: Some recyclable waste is identified.
+        demonstrating: Recyclable waste is identified and a working system is set up.
+      - name: Explains air pollution from burning waste
+        outcome: s1-che-07-b
+        evidence: The campaign poster
+        further_practice: Burning is not discussed.
+        developing: Burning is said to be harmful without the reason.
+        demonstrating: The gases and particles from burning plastic and their effects are explained.
+      - name: Explains rusting of metal waste
+        outcome: s1-che-07-c
+        evidence: The analysis
+        further_practice: Rusting is not mentioned.
+        developing: Rusting is named without its cause.
+        demonstrating: Rusting is explained as iron reacting with oxygen and water.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes the campaign only.
+        developing: Says it worked without evidence.
+        demonstrating: Uses evidence to judge what changed habits.

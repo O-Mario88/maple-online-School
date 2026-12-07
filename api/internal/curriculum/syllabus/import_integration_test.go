@@ -102,10 +102,25 @@ func TestImportPlacesAndKeepsTheP7MathsSyllabus(t *testing.T) {
 	assertStored(t, ctx, tx, topics, outcomes, len(f.Projects))
 }
 
-// The Lower Secondary Biology syllabus is imported onto the official Framework 2019 version, not Maple's adaptation:
-// every topic is traced to the NCDC Biology syllabus and its pages, every outcome keeps its kinds, and each topic's
-// Activity of Integration and the Project Work are Maple's own activities on outcomes from a held syllabus.
-func TestImportPlacesLowerSecondaryBiologyOnTheOfficialFramework(t *testing.T) {
+// Each Lower Secondary syllabus is imported onto the official Framework 2019 version, not Maple's adaptation: every
+// topic is traced to its NCDC syllabus and pages, every outcome keeps its kinds, and each topic's Activity of
+// Integration and the Project Work are Maple's own activities on outcomes from a held syllabus.
+func TestImportPlacesLowerSecondarySyllabusesOnTheOfficialFramework(t *testing.T) {
+	for _, c := range []struct {
+		subject, file, code, source string
+		topics                      int
+	}{
+		{"Biology", "biology", "bio", "ncdc-lsc-biology-2019", 32},
+		{"Chemistry", "chemistry", "che", "ncdc-lsc-chemistry-2019", 26},
+	} {
+		t.Run(c.subject, func(t *testing.T) {
+			assertOfficialImport(t, c.file, c.code, c.source, c.topics)
+		})
+	}
+}
+
+func assertOfficialImport(t *testing.T, file, code, source string, wantTopics int) {
+	t.Helper()
 	w := testkit.New(t)
 	ctx := context.Background()
 	tx, err := w.Pool.Begin(ctx)
@@ -116,7 +131,7 @@ func TestImportPlacesLowerSecondaryBiologyOnTheOfficialFramework(t *testing.T) {
 
 	topics, outcomes, projects := 0, 0, 0
 	for _, class := range []string{"s1", "s2", "s3", "s4"} {
-		name := "data/ug-lower-secondary/" + class + "/biology.yaml"
+		name := "data/ug-lower-secondary/" + class + "/" + file + ".yaml"
 		f, err := Load(name)
 		if err != nil {
 			t.Fatal(err)
@@ -129,35 +144,37 @@ func TestImportPlacesLowerSecondaryBiologyOnTheOfficialFramework(t *testing.T) {
 		projects += len(f.Projects)
 	}
 
+	topicCodes := "^s[1-4]-" + code + "-"
 	var official, traced, gotOutcomes, untagged, aoi, proj int
 	err = tx.QueryRow(ctx, `
 		SELECT
 		  (SELECT count(*) FROM curriculum_topic t
 		    JOIN curriculum_curriculumversion v ON v.id = t.version_id
 		    JOIN curriculum_educationlevel l ON l.id = v.education_level_id
-		    WHERE t.code ~ '^s[1-4]-bio-' AND v.basis = 'official' AND l.name = 'Lower Secondary'),
+		    WHERE t.code ~ $1 AND v.basis = 'official' AND l.name = 'Lower Secondary'),
 		  (SELECT count(*) FROM curriculum_topic t JOIN curriculum_source_documents d ON d.id = t.source_document_id
-		    WHERE t.code ~ '^s[1-4]-bio-' AND d.code = 'ncdc-lsc-biology-2019' AND d.status = 'verified' AND t.source_pages <> ''),
+		    WHERE t.code ~ $1 AND d.code = $2 AND d.status = 'verified' AND t.source_pages <> ''),
 		  (SELECT count(*) FROM curriculum_topiccompetency c JOIN curriculum_topic t ON t.id = c.topic_id
-		    WHERE t.code ~ '^s[1-4]-bio-'),
+		    WHERE t.code ~ $1),
 		  (SELECT count(*) FROM curriculum_topiccompetency c JOIN curriculum_topic t ON t.id = c.topic_id
-		    WHERE t.code ~ '^s[1-4]-bio-' AND cardinality(c.kinds) = 0),
-		  (SELECT count(*) FROM learning_activities WHERE syllabus_code ~ '^s[1-4]-bio-.*-aoi$'
+		    WHERE t.code ~ $1 AND cardinality(c.kinds) = 0),
+		  (SELECT count(*) FROM learning_activities WHERE syllabus_code ~ ($1 || '.*-aoi$')
 		    AND kind = 'integration' AND origin = 'maple' AND status = 'published'),
-		  (SELECT count(*) FROM learning_activities WHERE syllabus_code ~ '^s[1-4]-bio-project-'
-		    AND kind = 'project' AND origin = 'maple' AND status = 'published')`).
+		  (SELECT count(*) FROM learning_activities WHERE syllabus_code ~ ($1 || 'project-')
+		    AND kind = 'project' AND origin = 'maple' AND status = 'published')`, topicCodes, source).
 		Scan(&official, &traced, &gotOutcomes, &untagged, &aoi, &proj)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if topics != 32 || official != topics || traced != topics {
-		t.Fatalf("%d topics in the files, %d on the official framework, %d traced to the Biology syllabus; want 32 of each", topics, official, traced)
+	if topics != wantTopics || official != topics || traced != topics {
+		t.Fatalf("%d topics in the files, %d on the official framework, %d traced to %s; want %d of each",
+			topics, official, traced, source, wantTopics)
 	}
 	if gotOutcomes != outcomes || untagged != 0 || aoi != topics || proj != projects || projects < 4 {
 		t.Fatalf("stored %d outcomes (%d untagged), %d Activities of Integration, %d projects; want %d, 0, %d, %d (at least 4)",
 			gotOutcomes, untagged, aoi, proj, outcomes, topics, projects)
 	}
-	rows, err := tx.Query(ctx, `SELECT id FROM learning_activities WHERE syllabus_code ~ '^s[1-4]-bio-'`)
+	rows, err := tx.Query(ctx, `SELECT id FROM learning_activities WHERE syllabus_code ~ $1`, topicCodes)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +185,7 @@ func TestImportPlacesLowerSecondaryBiologyOnTheOfficialFramework(t *testing.T) {
 	q := dbgen.New(tx)
 	for _, id := range ids {
 		if a, err := q.ActivityByID(ctx, id); err != nil || !a.OutcomesVerified {
-			t.Errorf("activity %d assesses outcomes from the held Biology syllabus: verified %v, %v", id, a.OutcomesVerified, err)
+			t.Errorf("activity %d assesses outcomes from the held syllabus: verified %v, %v", id, a.OutcomesVerified, err)
 		}
 	}
 }

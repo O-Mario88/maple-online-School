@@ -1,0 +1,554 @@
+# S4 Chemistry: the NCDC Lower Secondary Curriculum Chemistry Syllabus (2019), Senior Four (pp. 38–43), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Topic 16's outcome e prints no kind, and Maple tags it k by its verb (NR8).
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Chemistry
+source: ncdc-lsc-chemistry-2019
+
+topics:
+  - code: s4-che-01
+    name: Oxidation and Reduction Reactions
+    term: 1
+    periods: 18
+    strand: REDOX Reactions
+    pages: "38"
+    competency: The learner understands oxidation and reduction in terms of gain or loss of oxygen and in terms of electron transfer, and appreciates that the two processes always occur together.
+    outcomes:
+      - {code: s4-che-01-a, kinds: [u, s], text: "Understand the processes of oxidation and reduction and their importance in the chemical industry."}
+      - {code: s4-che-01-b, kinds: [u], text: "Explain redox reactions in terms of electron transfer."}
+      - {code: s4-che-01-c, kinds: [u, s], text: "Understand the changes that take place during the electrolysis of some compounds."}
+    activities:
+      - Explain oxidation and reduction as loss or gain of oxygen, hydrogen and electrons and as change in oxidation number, and calculate oxidation numbers.
+      - Chart the ores found in Uganda and how metal extraction, which uses reduction, contributes to the economy.
+      - Investigate redox reactions and write ionic equations showing electron transfer.
+      - Explain electrolytes and moving ions, then electrolyse copper(II) sulphate solution and dilute sulphuric acid with carbon electrodes.
+      - Write half equations for the discharge of ions at each electrode.
+    assessment:
+      - Check oxidation number calculations and ionic equations.
+      - Watch the electrolysis and check the half equations.
+      - Ask learners why oxidation and reduction always happen together.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Copper from Kilembe
+      situation: Uganda once mined copper at Kilembe, and there are plans to reopen the mine. A mining officer visiting the school asks your class to explain how copper is obtained from its ore and purified, and why the chemistry matters to the country.
+      support: Information on copper ores, the reaction of copper oxide with carbon, and apparatus to electrolyse copper(II) sulphate solution.
+      tasks:
+        - Explain which substance is oxidised and which is reduced when copper oxide is heated with carbon, and why the process matters to industry.
+        - Write ionic or half equations to show the electron transfer in a redox reaction of copper.
+        - Electrolyse copper(II) sulphate solution, describe what happens at each electrode and write the half equations.
+        - Explain how electrolysis can be used to purify copper.
+      output: A short illustrated briefing for the mining officer with your electrolysis results.
+      materials: Copper(II) sulphate solution, carbon electrodes, a battery or power pack, wires and a beaker.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s4-che-01-a, s4-che-01-b, s4-che-01-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Explains redox and electrolysis in the extraction and purification of a metal.
+      teacher_notes: Use low voltage; copper deposits on the cathode and oxygen bubbles at a carbon anode.
+      criteria:
+        - name: Explains oxidation and reduction in industry
+          outcome: s4-che-01-a
+          evidence: The extraction explanation
+          further_practice: Oxidation and reduction are not identified.
+          developing: One process is identified correctly.
+          demonstrating: Both are identified and their importance to industry is explained.
+        - name: Explains redox by electron transfer
+          outcome: s4-che-01-b
+          evidence: The equations
+          further_practice: Electrons are not shown.
+          developing: Electron transfer is shown with errors.
+          demonstrating: Electron transfer is shown correctly in the equations.
+        - name: Explains changes during electrolysis
+          outcome: s4-che-01-c
+          evidence: The electrolysis results and half equations
+          further_practice: Changes are not described.
+          developing: Changes are described without half equations.
+          demonstrating: Changes at both electrodes are described with correct half equations and the purification use.
+
+  - code: s4-che-02
+    name: Industrial Processes
+    term: 1
+    periods: 30
+    strand: REDOX Reactions
+    pages: "39"
+    competency: The learner appreciates the principles behind some industrial processes and the importance of the products formed.
+    outcomes:
+      - {code: s4-che-02-a, kinds: [k, u], text: "Know about some of the main industries that produce useful chemicals, such as the oil industry for organic chemicals, the production of metals, the acid industry, the alkali industry, the fertiliser industry and the cement industry."}
+      - {code: s4-che-02-b, kinds: [k, u], text: "Understand the processes for obtaining useful chemicals from rocks."}
+      - {code: s4-che-02-c, kinds: [k, u], text: "Understand the processes involved in extracting and purifying metals, with particular reference to processes used in Uganda."}
+      - {code: s4-che-02-d, kinds: [k, u], text: "Understand the importance of nitrates as fertilisers in food production and know how they are produced from the nitrogen in the air."}
+      - {code: s4-che-02-e, kinds: [k], text: "Outline four industrial processes that make use of natural resources obtained in Uganda."}
+      - {code: s4-che-02-f, kinds: [u, s], text: "Recognise the importance of industrial processes in using natural resources to make useful chemicals, and appreciate that industrial processes have social benefits and cause problems of pollution and environmental destruction."}
+      - {code: s4-che-02-g, kinds: [u], text: "Describe some of the dangers to the community arising from these industrial processes and the steps that may be taken to minimise these dangers."}
+      - {code: s4-che-02-h, kinds: [u], text: "Understand the process in the manufacture of lime and cement."}
+      - {code: s4-che-02-i, kinds: [u], text: "Understand the production of alkali and chlorine by the electrolysis of salt solution."}
+      - {code: s4-che-02-j, kinds: [u], text: "Evaluate uses of synthetic polymers."}
+    activities:
+      - List common products and the Ugandan chemical industries involved in making them.
+      - Research the extraction and purification of iron, copper and aluminium and present them as flow charts.
+      - Show in a flow chart how nitrogen from the air becomes nitrate fertiliser.
+      - Chart four industrial processes using Ugandan resources, such as lime and cement and chlorine, with their benefits, dangers and safeguards.
+      - Present natural and synthetic polymers, their disposal and the effects of non-biodegradable plastics.
+    assessment:
+      - Check extraction and fertiliser flow charts.
+      - Check the industrial process charts for benefits, dangers and safeguards.
+      - Ask learners to weigh the benefits and harms of a local industry.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, patriotism]
+    issues: [environment, socio-economic, health]
+    integration:
+      title: Should the district welcome a new factory?
+      situation: An investor plans to build a cement and lime works near Tororo, with a small chlor-alkali and fertiliser plant beside it, and a plastics factory in town. The district council wants an independent briefing on the chemistry, the benefits and the risks before it decides.
+      support: A fact sheet on local limestone, salt and phosphate deposits, and on the proposed plants and their products.
+      tasks:
+        - Name the main chemical industries and the useful products each makes, and say which use Ugandan resources.
+        - Outline four industrial processes that could use the district's natural resources.
+        - Explain how limestone is made into lime and cement, and how useful chemicals are obtained from rocks.
+        - Explain how a metal is extracted from its ore and purified, using an example from Uganda.
+        - Explain how nitrogen from the air becomes nitrate fertiliser and why it matters to food production.
+        - Explain how sodium hydroxide and chlorine are made by electrolysis of salt solution.
+        - Weigh the uses of synthetic polymers against their effects on the environment.
+        - Weigh the social benefits against pollution and environmental damage, and describe the dangers to the community and how to minimise them.
+      output: A briefing paper for the council with a recommendation.
+      materials: The fact sheet, paper and pens.
+      minutes: 120
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-che-02-a, s4-che-02-b, s4-che-02-c, s4-che-02-d, s4-che-02-e, s4-che-02-f, s4-che-02-g, s4-che-02-h, s4-che-02-i, s4-che-02-j]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [environment, socio-economic, health]
+      objective: Explains industrial processes and weighs their benefits and dangers.
+      teacher_notes: The task can run over two lessons; accept either recommendation if it is supported by the chemistry.
+      criteria:
+        - name: Identifies chemical industries and products
+          outcome: s4-che-02-a
+          evidence: The industries named
+          further_practice: Industries are not named.
+          developing: Some industries are named without products.
+          demonstrating: The main industries and their products are named correctly.
+        - name: Explains chemicals from rocks
+          outcome: s4-che-02-b
+          evidence: The rock processes
+          further_practice: No process is given.
+          developing: A process is named without steps.
+          demonstrating: The steps for obtaining a chemical from rock are explained.
+        - name: Explains extraction and purification of metals
+          outcome: s4-che-02-c
+          evidence: The metal example
+          further_practice: Extraction is not explained.
+          developing: Extraction or purification is explained, not both.
+          demonstrating: Both are explained with a Ugandan example.
+        - name: Explains nitrate fertilisers
+          outcome: s4-che-02-d
+          evidence: The fertiliser explanation
+          further_practice: Fertiliser production is not explained.
+          developing: Its importance or production is given, not both.
+          demonstrating: Importance and production from air nitrogen are both explained.
+        - name: Outlines four processes using local resources
+          outcome: s4-che-02-e
+          evidence: The four processes
+          further_practice: No process is outlined.
+          developing: One to three processes are outlined.
+          demonstrating: Four processes are outlined with their resources.
+        - name: Weighs benefits and pollution
+          outcome: s4-che-02-f
+          evidence: The recommendation
+          further_practice: Benefits or harms are missing.
+          developing: Benefits and harms are listed without weighing them.
+          demonstrating: Benefits and harms are weighed to support the recommendation.
+        - name: Describes dangers and safeguards
+          outcome: s4-che-02-g
+          evidence: The dangers section
+          further_practice: Dangers are not described.
+          developing: Dangers are described without safeguards.
+          demonstrating: Dangers and steps to minimise them are described.
+        - name: Explains lime and cement manufacture
+          outcome: s4-che-02-h
+          evidence: The lime and cement explanation
+          further_practice: The process is not explained.
+          developing: Some steps are explained.
+          demonstrating: Heating limestone and making cement are explained in order.
+        - name: Explains the chlor-alkali process
+          outcome: s4-che-02-i
+          evidence: The electrolysis explanation
+          further_practice: The process is not explained.
+          developing: Products are named without the process.
+          demonstrating: The electrolysis of brine and its products are explained.
+        - name: Evaluates synthetic polymers
+          outcome: s4-che-02-j
+          evidence: The polymer section
+          further_practice: Polymers are not discussed.
+          developing: Uses or effects are given, not both.
+          demonstrating: Uses are weighed against environmental effects.
+
+  - code: s4-che-03
+    name: Trends in the Periodic Table
+    term: 2
+    periods: 20
+    strand: Periodicity
+    pages: "40"
+    competency: The learner appreciates the diversity of properties of elements and how these properties change across the periods and groups of the Periodic Table.
+    outcomes:
+      - {code: s4-che-03-a, kinds: [k], text: "Know the trends in physical properties of the elements across the periods in the Periodic Table."}
+      - {code: s4-che-03-b, kinds: [u, s], text: "Know the trends in typical physical and chemical properties of simple compounds of the elements of the third period."}
+      - {code: s4-che-03-c, kinds: [u, s], text: "Predict physical and chemical properties of different elements in Group 1."}
+    activities:
+      - Identify patterns in proton number, electron arrangement and properties across groups and periods.
+      - Report on the positions of metals, non-metals and semi-metals and trends in melting point, boiling point and density.
+      - Compare the elements from sodium to argon and their reactions with water, oxygen and chlorine.
+      - Compare lithium, sodium and potassium and relate their properties to their electron arrangement.
+    assessment:
+      - Check graphs of trends across period 3.
+      - Ask learners to predict the properties of rubidium.
+      - Listen to group conclusions about trends.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Predicting the unknown
+      situation: A science magazine for schools wants a page showing how chemists predict the properties of elements they have not handled. Your class is asked to use period 3 and Group 1 to show how.
+      support: Data on the melting points, boiling points and densities of the period 3 elements and their oxides and chlorides, and data on lithium, sodium and potassium.
+      tasks:
+        - Plot and describe the trends in physical properties across period 3.
+        - Describe how the properties of the oxides and chlorides change from sodium to chlorine.
+        - Use the Group 1 data to predict the hardness, melting point and reaction with water of rubidium, and explain your prediction with electron arrangement.
+      output: A magazine page with graphs and predictions.
+      materials: The data sheet, graph paper and a calculator.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s4-che-03-a, s4-che-03-b, s4-che-03-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Uses trends in the Periodic Table to describe and predict properties.
+      teacher_notes: Watch for learners treating trends as straight lines; period 3 melting points peak at silicon.
+      criteria:
+        - name: Describes trends across a period
+          outcome: s4-che-03-a
+          evidence: The graphs and descriptions
+          further_practice: Trends are not described.
+          developing: Graphs are drawn without describing the trends.
+          demonstrating: Graphs are accurate and the trends are described correctly.
+        - name: Describes trends in period 3 compounds
+          outcome: s4-che-03-b
+          evidence: The oxides and chlorides description
+          further_practice: Compounds are not described.
+          developing: Some changes are described.
+          demonstrating: The change from ionic to covalent and basic to acidic is described.
+        - name: Predicts Group 1 properties
+          outcome: s4-che-03-c
+          evidence: The rubidium prediction
+          further_practice: No prediction is made.
+          developing: A prediction is made without explanation.
+          demonstrating: The prediction follows the trend and is explained by electron arrangement.
+
+  - code: s4-che-04
+    name: Energy Changes during Chemical Reactions
+    term: 2
+    periods: 28
+    strand: Thermochemistry
+    pages: "41"
+    competency: The learner appreciates that in any chemical reaction, energy, usually in the form of heat, is lost or gained.
+    outcomes:
+      - {code: s4-che-04-a, kinds: [k, u], text: "Recognise and appreciate the difference between endothermic and exothermic reactions and understand that substances store chemical energy in their bonds."}
+      - {code: s4-che-04-b, kinds: [u, s], text: "Understand and appreciate the importance of exothermic and endothermic reactions in our everyday lives."}
+      - {code: s4-che-04-c, kinds: [u, s], text: "Recognise that the burning of fuels is an exothermic process producing useful energy."}
+      - {code: s4-che-04-d, kinds: [u, s], text: "Understand the concept of heat of reaction and interpret energy profiles of chemical reactions."}
+    activities:
+      - Report on everyday reactions such as fermentation, respiration, cooking and burning that absorb or release energy.
+      - Dissolve sodium hydroxide, sodium hydrogen carbonate and ammonium nitrate in water and record the temperature changes.
+      - Chart the energy flow in an ecosystem through photosynthesis and respiration.
+      - Compare the heat given out when different fuels such as groundnuts, oil, paper and wood burn.
+      - Present energy profile diagrams for exothermic and endothermic reactions.
+    assessment:
+      - Check temperature records and their classification.
+      - Check fuel comparison investigations.
+      - Ask learners to draw and explain an energy profile.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Hot packs and cold packs for the sports team
+      situation: The school sports team wants cold packs for injuries and a way to keep tea hot on away trips, and the coach asks why cooking stoves use so much fuel. Your class is asked to design the packs and explain the energy changes.
+      support: Ammonium nitrate, sodium hydroxide and calcium chloride, water, thermometers and data on the heat given out by burning charcoal, paraffin and gas.
+      tasks:
+        - Dissolve each substance in water, record the temperature change and classify it as exothermic or endothermic.
+        - Explain the temperature changes in terms of energy stored in bonds.
+        - Choose a substance for the cold pack and one for the hot pack, and give two other everyday uses of exothermic and endothermic reactions.
+        - Use the fuel data to explain how burning fuels gives useful energy and which fuel gives the most heat per kilogram.
+        - Draw energy profile diagrams for the cold pack reaction and for burning a fuel, and explain heat of reaction.
+      output: A pack design and an explanation for the coach.
+      materials: The chemicals, water, beakers, thermometers and the fuel data.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s4-che-04-a, s4-che-04-b, s4-che-04-c, s4-che-04-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment]
+      objective: Measures and explains energy changes and applies them to everyday needs.
+      teacher_notes: Sodium hydroxide is corrosive; use small amounts and eye protection.
+      criteria:
+        - name: Classifies reactions and explains bond energy
+          outcome: s4-che-04-a
+          evidence: The results and explanation
+          further_practice: Reactions are not classified.
+          developing: Reactions are classified without the bond energy explanation.
+          demonstrating: Reactions are classified and explained by energy in bonds.
+        - name: Applies energy changes to everyday life
+          outcome: s4-che-04-b
+          evidence: The pack choices and uses
+          further_practice: No application is given.
+          developing: The packs are chosen without other uses.
+          demonstrating: The packs are chosen correctly and other uses are explained.
+        - name: Explains energy from burning fuels
+          outcome: s4-che-04-c
+          evidence: The fuel comparison
+          further_practice: Burning is not explained.
+          developing: The fuel is chosen without explaining the energy change.
+          demonstrating: Burning is explained as exothermic and the data are used correctly.
+        - name: Interprets energy profiles
+          outcome: s4-che-04-d
+          evidence: The energy profile diagrams
+          further_practice: Profiles are not drawn.
+          developing: Profiles are drawn with errors.
+          demonstrating: Both profiles are correct and heat of reaction is explained.
+
+  - code: s4-che-05
+    name: Chemicals for Consumers
+    term: 3
+    periods: 20
+    strand: Consumable Chemicals
+    pages: "42–43"
+    competency: The learner appreciates that the products used in everyday life exist as chemicals and some of them can be prepared at home or in the laboratory.
+    outcomes:
+      - {code: s4-che-05-a, kinds: [u, s], text: "Analyse properties of soap and detergent and compare and contrast the effectiveness of their cleansing action."}
+      - {code: s4-che-05-b, kinds: [k, u, s], text: "Evaluate the use of food additives."}
+      - {code: s4-che-05-c, kinds: [k, u], text: "Understand the importance of chemicals in medicine."}
+      - {code: s4-che-05-d, kinds: [u], text: "Appreciate the importance of the chemical industry and its contribution to our lives."}
+    activities:
+      - Present the history and chemistry of soap and detergents and the additives in detergents.
+      - Investigate the cleansing action of soap and detergent.
+      - Report on food additives such as preservatives, flavourings, stabilisers and dyes, and on banned substances.
+      - Read food labels and discuss the reasons for additives and their effects on health.
+      - Present the types of medicines, from traditional remedies to analgesics and antibiotics, their side effects and correct use.
+      - Present chemicals that have changed human life, and the traits of good scientists.
+    assessment:
+      - Check investigation reports on cleansing action.
+      - Check food label reports.
+      - Listen to presentations on medicines and their correct use.
+    skills: [critical-thinking, communication]
+    values: [integrity, social-responsibility]
+    issues: [health]
+    integration:
+      title: A consumer guide for families
+      situation: A consumer protection group wants a simple guide for families on the chemicals they buy every day, covering washing products, packaged foods and medicines, and on whether these chemicals do more good than harm.
+      support: A bar of soap, a washing powder, three packaged food labels, and packets or leaflets for paracetamol and an antibiotic.
+      tasks:
+        - Compare how well the soap and washing powder remove a stain in tap water and explain the difference.
+        - Identify the additives on the food labels, their functions and any health concerns, and judge whether they are needed.
+        - Explain what the two medicines do, their side effects, and why they must be used correctly.
+        - Explain how the chemical industry improves daily life and where it can cause harm.
+      output: A two-page consumer guide.
+      materials: The products and labels, stained cloth, water, basins and paper.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-che-05-a, s4-che-05-b, s4-che-05-c, s4-che-05-d]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Evaluates everyday chemical products for families.
+      teacher_notes: Learners must not take any medicine; use packets and leaflets only.
+      criteria:
+        - name: Compares soap and detergent
+          outcome: s4-che-05-a
+          evidence: The stain test
+          further_practice: No comparison is made.
+          developing: Results are recorded without explanation.
+          demonstrating: Results are explained by the chemistry of each product.
+        - name: Evaluates food additives
+          outcome: s4-che-05-b
+          evidence: The label analysis
+          further_practice: Additives are not identified.
+          developing: Additives are identified without judging their use.
+          demonstrating: Additives, functions and concerns are given with a reasoned judgement.
+        - name: Explains medicines
+          outcome: s4-che-05-c
+          evidence: The medicines section
+          further_practice: Medicines are not explained.
+          developing: Uses are given without side effects or correct use.
+          demonstrating: Uses, side effects and correct use are explained.
+        - name: Explains the chemical industry's contribution
+          outcome: s4-che-05-d
+          evidence: The guide's conclusion
+          further_practice: The industry is not discussed.
+          developing: Benefits or harms are given, not both.
+          demonstrating: Benefits and harms are both explained.
+
+  - code: s4-che-06
+    name: Nuclear Processes
+    term: 3
+    periods: 12
+    strand: Consumable Chemicals
+    pages: "43"
+    competency: The learner understands atomic structure and the nuclear processes by which energy is released.
+    outcomes:
+      - {code: s4-che-06-a, kinds: [k, u], text: "Understand atomic structure, the processes of nuclear fission and fusion, the use we can make of them, and the dangers associated with them."}
+      - {code: s4-che-06-b, kinds: [u, s], text: "Understand the spontaneous and random nature of nuclear decay and interpret decay data in terms of half-life."}
+      - {code: s4-che-06-c, kinds: [u], text: "Understand and appreciate that there are significant social, political and environmental dimensions associated with the use of nuclear power."}
+    activities:
+      - Research the structure of the atom, nuclides and their atomic and mass numbers.
+      - Explain nuclear fission and fusion.
+      - Describe the types and properties of radiation and write balanced nuclear equations.
+      - Draw and interpret decay graphs and work out half-lives.
+      - Research the uses and dangers of radioactivity and the safety precautions.
+    assessment:
+      - Check balanced nuclear equations.
+      - Check half-life graphs and calculations.
+      - Listen to explanations of the uses and dangers of radioactivity.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: Should Uganda build a nuclear power station?
+      situation: Uganda plans to generate electricity from nuclear power. A youth parliament is debating the plan and wants learners to explain the science so that the debate is well informed.
+      support: Data on the decay of a radioactive isotope, information on uranium deposits in Uganda, and notes on medical uses of radiation at a cancer institute.
+      tasks:
+        - Explain the structure of the uranium atom and how fission releases energy, and how fusion differs.
+        - Plot the decay data, find the half-life and explain why decay is random.
+        - Give the uses of nuclear energy and radiation and the dangers they bring.
+        - Set out the social, political and environmental questions the country must answer before building the station.
+      output: A briefing for the youth parliament with your decay graph.
+      materials: The data sheet, graph paper and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-che-06-a, s4-che-06-b, s4-che-06-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health, environment]
+      objective: Explains nuclear processes and weighs the use of nuclear power.
+      teacher_notes: Accept either side of the debate if the science is accurate.
+      criteria:
+        - name: Explains fission, fusion and their uses and dangers
+          outcome: s4-che-06-a
+          evidence: The explanation
+          further_practice: Fission and fusion are not explained.
+          developing: One process is explained without uses or dangers.
+          demonstrating: Both processes, their uses and dangers are explained.
+        - name: Interprets decay and half-life
+          outcome: s4-che-06-b
+          evidence: The decay graph
+          further_practice: No half-life is found.
+          developing: The graph is drawn with an incorrect half-life.
+          demonstrating: The half-life is correct and the random nature of decay is explained.
+        - name: Weighs the wider questions
+          outcome: s4-che-06-c
+          evidence: The briefing
+          further_practice: Wider questions are not raised.
+          developing: One kind of question is raised.
+          demonstrating: Social, political and environmental questions are all set out.
+
+projects:
+  - code: s4-che-project-1
+    title: Industry and resources in our district
+    type: research
+    problem: People in the district do not know which natural resources could support local industry or what risks it would bring. Research and report to the community.
+    background: Uganda has limestone, salt, phosphate, copper and oil, and each can support industry with benefits and dangers.
+    delivers: A resource map, an industry profile, a community presentation and a reflection.
+    materials: Maps, notebooks, interview questions and a camera or phone where available.
+    weeks: 6
+    objectives:
+      - Map natural resources in or near the district.
+      - Profile an industry that uses one of them, including its chemistry.
+      - Interview workers or residents about its benefits and dangers.
+      - Present findings and safety advice to the community.
+    safety: Visit industries only with permission and supervision, and follow site safety rules.
+    reflection: How did talking to people change your view of the industry?
+    topics: [s4-che-02]
+    outcomes: [s4-che-02-e, s4-che-02-f, s4-che-02-g]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [environment, socio-economic, health]
+    objective: Researches local resources and industry and advises the community.
+    teacher_notes: Interviews need consent; assess each learner's own profile and part of the presentation.
+    milestones:
+      - {title: "Map", description: "Map the district's natural resources.", evidence: research_notes}
+      - {title: "Profile", description: "Describe the industry and its chemistry.", evidence: research_notes}
+      - {title: "Interview", description: "Record benefits and dangers from interviews.", evidence: observation_records}
+      - {title: "Present", description: "Present findings to the community.", evidence: presentation_notes}
+    criteria:
+      - name: Outlines processes using local resources
+        outcome: s4-che-02-e
+        evidence: The resource map and profile
+        further_practice: No process is outlined.
+        developing: A process is named without its resource.
+        demonstrating: Processes are outlined with the resources they use.
+      - name: Weighs benefits and pollution
+        outcome: s4-che-02-f
+        evidence: The industry profile
+        further_practice: Benefits or harms are missing.
+        developing: Both are listed without weighing them.
+        demonstrating: Benefits and harms are weighed using interview evidence.
+      - name: Advises on dangers and safeguards
+        outcome: s4-che-02-g
+        evidence: The presentation
+        further_practice: Dangers are not described.
+        developing: Dangers are described without safeguards.
+        demonstrating: Dangers and practical safeguards are explained to the community.
+      - name: Reflects on the research
+        evidence: The reflection
+        further_practice: Describes the research only.
+        developing: Says views changed without saying how.
+        demonstrating: Explains how the evidence changed their view.
+
+  - code: s4-che-project-2
+    title: Which cooking fuel gives the most heat for the money?
+    type: scientific_investigation
+    problem: Families choose between firewood, charcoal, paraffin and gas without knowing which gives the most heat for its cost. Investigate and advise them.
+    background: Burning fuels is exothermic; the heat released per gram and the price decide which fuel is best value.
+    delivers: An investigation plan, heat measurements, a cost comparison, advice for families and a reflection.
+    materials: Small samples of fuels, a tin can calorimeter, a thermometer, a balance, water and local fuel prices.
+    weeks: 4
+    objectives:
+      - Plan a fair test of the heat given by different fuels.
+      - Measure the temperature rise of water heated by each fuel.
+      - Calculate the heat per gram and per shilling.
+      - Advise families on the best value fuel.
+    safety: Burn fuels outdoors under supervision with water and sand nearby; the teacher handles paraffin and gas.
+    reflection: Where was heat lost in your test, and how would you reduce it?
+    topics: [s4-che-04]
+    outcomes: [s4-che-04-b, s4-che-04-c, s4-che-04-d]
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    issues: [environment, socio-economic]
+    objective: Measures and compares the heat from fuels and their value.
+    teacher_notes: Use heat = mass of water × 4.2 × temperature rise; small samples are enough.
+    milestones:
+      - {title: "Plan", description: "Plan a fair test.", evidence: design_description}
+      - {title: "Measure", description: "Record mass burnt and temperature rise.", evidence: observation_records}
+      - {title: "Calculate", description: "Work out heat per gram and per shilling.", evidence: data_calculations}
+      - {title: "Advise", description: "Present the advice.", evidence: presentation_notes}
+    criteria:
+      - name: Applies energy changes to family needs
+        outcome: s4-che-04-b
+        evidence: The advice
+        further_practice: No advice is given.
+        developing: Advice is given without using the results.
+        demonstrating: Advice follows from the heat and cost results.
+      - name: Measures energy from burning fuels
+        outcome: s4-che-04-c
+        evidence: The measurements
+        further_practice: Measurements are not taken.
+        developing: Measurements are taken without a fair test.
+        demonstrating: A fair test gives reliable measurements for each fuel.
+      - name: Calculates and explains heat of reaction
+        outcome: s4-che-04-d
+        evidence: The calculations
+        further_practice: Heat is not calculated.
+        developing: Heat is calculated with errors.
+        demonstrating: Heat per gram is calculated correctly and related to an energy profile.
+      - name: Reflects on the investigation
+        evidence: The reflection
+        further_practice: Describes the test only.
+        developing: Names a heat loss without a fix.
+        demonstrating: Explains heat losses and how to reduce them.

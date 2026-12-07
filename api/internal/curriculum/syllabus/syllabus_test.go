@@ -25,31 +25,35 @@ func TestShippedSyllabusesAreValid(t *testing.T) {
 	}
 }
 
-// The Lower Secondary Biology files keep the NCDC syllabus's plan (docs/curriculum-ncdc.md, N3): each class has the
-// syllabus's topics in its terms, with the periods its programme planner totals (pp. 12–13), each topic under its
-// theme and traced to its printed pages in the official syllabus.
-func TestLowerSecondaryBiologyKeepsTheSyllabusPlan(t *testing.T) {
+// The Lower Secondary files keep each NCDC syllabus's plan (docs/curriculum-ncdc.md, N3): each class has the
+// syllabus's topics in its terms, with the periods its programme planner totals, each topic under its theme and traced
+// to its printed pages in the official syllabus.
+func TestLowerSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 	cases := []struct {
-		class           string
-		topics, periods int
-		terms           []int
+		file, subject, source string
+		topics, periods       int
+		terms                 []int
 	}{
-		{"s1", 7, 108, []int{1, 1, 1, 2, 2, 3, 3}},
-		{"s2", 7, 108, []int{1, 1, 2, 2, 2, 3, 3}},
-		{"s3", 9, 144, []int{1, 1, 1, 2, 2, 2, 3, 3, 3}},
-		{"s4", 9, 134, []int{1, 1, 1, 2, 2, 2, 2, 3, 3}},
+		{"s1/biology", "Biology", "ncdc-lsc-biology-2019", 7, 108, []int{1, 1, 1, 2, 2, 3, 3}},
+		{"s2/biology", "Biology", "ncdc-lsc-biology-2019", 7, 108, []int{1, 1, 2, 2, 2, 3, 3}},
+		{"s3/biology", "Biology", "ncdc-lsc-biology-2019", 9, 144, []int{1, 1, 1, 2, 2, 2, 3, 3, 3}},
+		{"s4/biology", "Biology", "ncdc-lsc-biology-2019", 9, 134, []int{1, 1, 1, 2, 2, 2, 2, 3, 3}},
+		{"s1/chemistry", "Chemistry", "ncdc-lsc-chemistry-2019", 9, 108, []int{1, 1, 1, 1, 2, 2, 3, 3, 3}},
+		{"s2/chemistry", "Chemistry", "ncdc-lsc-chemistry-2019", 5, 108, []int{1, 1, 1, 2, 3}},
+		{"s3/chemistry", "Chemistry", "ncdc-lsc-chemistry-2019", 6, 144, []int{1, 1, 2, 2, 3, 3}},
+		{"s4/chemistry", "Chemistry", "ncdc-lsc-chemistry-2019", 6, 128, []int{1, 1, 2, 2, 3, 3}},
 	}
 	for _, c := range cases {
-		t.Run(c.class, func(t *testing.T) {
-			f, err := Load("data/ug-lower-secondary/" + c.class + "/biology.yaml")
+		t.Run(c.file, func(t *testing.T) {
+			f, err := Load("data/ug-lower-secondary/" + c.file + ".yaml")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if f.Level != "Lower Secondary" || f.Version != "Framework 2019" || f.Subject != "Biology" || f.Source != "ncdc-lsc-biology-2019" {
+			if f.Level != "Lower Secondary" || f.Version != "Framework 2019" || f.Subject != c.subject || f.Source != c.source {
 				t.Fatalf("file is for %s %s %s from %s", f.Level, f.Version, f.Subject, f.Source)
 			}
-			if !strings.EqualFold(f.Class, c.class) {
-				t.Fatalf("class %q in %s", f.Class, c.class)
+			if class, _, _ := strings.Cut(c.file, "/"); !strings.EqualFold(f.Class, class) {
+				t.Fatalf("class %q in %s", f.Class, c.file)
 			}
 			periods := 0
 			var terms []int
@@ -59,8 +63,8 @@ func TestLowerSecondaryBiologyKeepsTheSyllabusPlan(t *testing.T) {
 				if topic.Strand == "" {
 					t.Errorf("%s has no theme", topic.Code)
 				}
-				if f.SourceOf(topic) != "ncdc-lsc-biology-2019" {
-					t.Errorf("%s comes from %s, not the Biology syllabus", topic.Code, f.SourceOf(topic))
+				if f.SourceOf(topic) != c.source {
+					t.Errorf("%s comes from %s, not the %s syllabus", topic.Code, f.SourceOf(topic), c.subject)
 				}
 			}
 			if len(f.Topics) != c.topics || periods != c.periods || !slices.Equal(terms, c.terms) {
