@@ -81,6 +81,8 @@ func TestLearnersAndParentsNeverSeeTeachersGuides(t *testing.T) {
 	s.w.LinkParent(parent, s.student, "approved")
 	guide := idOf(s.add(t, s.admin, mapleBook("Cells guide", "teacher_guide", allGuideParts)))
 	book := idOf(s.add(t, s.admin, mapleBook("Cells", "textbook", allChapterParts)))
+	s.publish(t, guide) // Maple's books are reviewed in four stages (N6c); this test is about who sees them after
+	s.publish(t, book)
 
 	for name, user := range map[string]int64{"teacher": s.teacher, "head": s.head, "admin": s.admin} {
 		if code, _ := s.w.Call(user, http.MethodGet, itemsURL+guide+"/", nil); code != http.StatusOK {

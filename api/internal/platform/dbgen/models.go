@@ -1139,6 +1139,12 @@ type LessonsLessonrecording struct {
 	LessonID  int64
 }
 
+type LibraryBookStage struct {
+	ItemID pgtype.UUID
+	Stage  string
+	Since  pgtype.Timestamptz
+}
+
 type LibraryBookmark struct {
 	ItemID    pgtype.UUID
 	UserID    int64
@@ -1188,14 +1194,17 @@ type LibraryItemPlacement struct {
 }
 
 type LibraryItemReview struct {
-	ID         int64
-	ItemID     pgtype.UUID
-	ReviewerID pgtype.Int8
-	ReviewedAs string
-	Decision   string
-	Checks     []string
-	Note       string
-	ReviewedAt pgtype.Timestamptz
+	ID              int64
+	ItemID          pgtype.UUID
+	ReviewerID      pgtype.Int8
+	ReviewedAs      string
+	Decision        string
+	Checks          []string
+	Note            string
+	ReviewedAt      pgtype.Timestamptz
+	Stage           pgtype.Text
+	ScoreConformity pgtype.Int2
+	ScoreContent    pgtype.Int2
 }
 
 type LibraryNote struct {

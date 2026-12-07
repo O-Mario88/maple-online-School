@@ -47,14 +47,16 @@ ORDER BY o.item_id, tc.id;
 
 -- name: LatestItemReviews :many
 SELECT DISTINCT ON (r.item_id) r.item_id, r.reviewed_as, r.decision, r.checks, r.note, r.reviewed_at,
+       r.stage, r.score_conformity, r.score_content,
        COALESCE(NULLIF(u.full_name, ''), u.email, '')::text AS reviewer_name
 FROM library_item_reviews r LEFT JOIN accounts_user u ON u.id = r.reviewer_id
 WHERE r.item_id = ANY(sqlc.arg(ids)::uuid[])
 ORDER BY r.item_id, r.id DESC;
 
 -- name: AddItemReview :one
-INSERT INTO library_item_reviews (item_id, reviewer_id, reviewed_as, decision, checks, note)
-VALUES (sqlc.arg(item_id), sqlc.arg(reviewer_id), sqlc.arg(reviewed_as), sqlc.arg(decision), sqlc.arg(checks)::text[], sqlc.arg(note))
+INSERT INTO library_item_reviews (item_id, reviewer_id, reviewed_as, decision, checks, note, stage, score_conformity, score_content)
+VALUES (sqlc.arg(item_id), sqlc.arg(reviewer_id), sqlc.arg(reviewed_as), sqlc.arg(decision), sqlc.arg(checks)::text[], sqlc.arg(note),
+        sqlc.narg(stage), sqlc.narg(score_conformity), sqlc.narg(score_content))
 RETURNING id;
 
 -- name: ApproveItemPlacement :exec

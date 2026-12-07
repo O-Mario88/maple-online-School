@@ -136,15 +136,15 @@ func (s *PostgresStore) Decide(ctx context.Context, by int64, before Item, d Dra
 		if err := logChange(ctx, q, itemID, by, "reviewed", &old, d, dec.Note); err != nil {
 			return err
 		}
-		review, err := q.AddItemReview(ctx, dbgen.AddItemReviewParams{
-			ItemID: itemID, ReviewerID: pgtype.Int8{Int64: by, Valid: true}, ReviewedAs: as, Decision: dec.recorded(),
-			Checks: checklistOrder(dec.Checks), Note: dec.Note,
-		})
+		review, err := q.AddItemReview(ctx, dec.reviewParams(itemID, by, as))
 		if err != nil {
 			return fmt.Errorf("add review: %w", err)
 		}
 		if dec.recorded() != decisionApproved {
 			return nil
+		}
+		if dec.step.next != "" {
+			return saveStage(ctx, q, itemID, dec.step.next) // a book is approved only at its final stage
 		}
 		if err := q.ApproveItemPlacement(ctx, dbgen.ApproveItemPlacementParams{ReviewID: pgtype.Int8{Int64: review, Valid: true}, ItemID: itemID}); err != nil {
 			return fmt.Errorf("approve placement: %w", err)
@@ -195,7 +195,8 @@ func (s *PostgresStore) ReviewQueue(ctx context.Context, v Viewer) (ReviewQueue,
 		return q, fmt.Errorf("queued items: %w", err)
 	}
 	slices.SortFunc(items, func(a, b Item) int { return slices.Index(order, a.ID) - slices.Index(order, b.ID) })
-	q.Items = items
+	// A book waits for someone other than the reviewer who passed its last stage (N6c).
+	q.Items = slices.DeleteFunc(items, func(i Item) bool { return i.refusesReviewer(v) != "" })
 	return q, nil
 }
 
@@ -272,6 +273,9 @@ func (s *PostgresStore) enrich(ctx context.Context, v Viewer, items []Item) ([]I
 	if err := s.withParts(ctx, out, ids); err != nil {
 		return nil, err
 	}
+	if err := s.withStages(ctx, v, out, ids); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -294,7 +298,8 @@ func withReview(v Viewer, item Item, placements []dbgen.ItemPlacementsRow, outco
 	}
 	for _, r := range reviews {
 		if uuidString(r.ItemID) == item.ID {
-			item.Review = &Review{ReviewedAs: r.ReviewedAs, Decision: r.Decision, Checks: r.Checks, Note: r.Note, ReviewerName: r.ReviewerName, ReviewedAt: r.ReviewedAt.Time}
+			item.Review = &Review{ReviewedAs: r.ReviewedAs, Decision: r.Decision, Checks: r.Checks, Note: r.Note, ReviewerName: r.ReviewerName,
+				ReviewedAt: r.ReviewedAt.Time, Stage: optStage(r.Stage), Score: scoreOf(r.ScoreConformity, r.ScoreContent)}
 		}
 	}
 	return item

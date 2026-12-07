@@ -60,6 +60,10 @@ type Review struct {
 	Note         string    `json:"note"`
 	ReviewerName string    `json:"reviewer_name"`
 	ReviewedAt   time.Time `json:"reviewed_at"`
+	// Stage is the stage of a Maple book the review decided (N6c); nil for 6c's one review.
+	Stage *string `json:"stage"`
+	// Score is a chapter's score at quality assurance, nil otherwise.
+	Score *Score `json:"score"`
 }
 
 // ReviewSchool is a school whose library the viewer reviews.
@@ -81,14 +85,19 @@ type ReviewQueue struct {
 
 // Decision is a reviewer's answer on an item.
 type Decision struct {
-	Decision string   `json:"decision"`
-	Checks   []string `json:"checks"`
-	Note     string   `json:"note"`
+	Decision string      `json:"decision"`
+	Checks   []string    `json:"checks"`
+	Note     string      `json:"note"`
+	Score    *ScoreInput `json:"score"`
+	step     reviewStep
 }
 
 // check validates a decision, returning a message for a 400. Approving needs every check; asking for changes needs
 // a note saying what to change.
 func (d Decision) check() string {
+	if d.Score != nil {
+		return "Only quality assurance scores a chapter."
+	}
 	for _, c := range d.Checks {
 		if !slices.Contains(reviewChecks, c) {
 			return "Unknown check " + strconv.Quote(c) + "."
@@ -193,8 +202,17 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Note = strings.TrimSpace(in.Note)
-	if msg := in.check(); msg != "" {
+	msg := in.check()
+	if item.ReviewStage != nil {
+		in.step.stage = *item.ReviewStage
+		msg = in.checkStage(in.step.stage)
+	}
+	if msg != "" {
 		badRequest(w, msg)
+		return
+	}
+	if refusal := item.refusesReviewer(v); refusal != "" {
+		forbidden(w, refusal)
 		return
 	}
 	d := draftOf(item)
@@ -203,8 +221,14 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.Decision == "approve" {
+		in.step.next = stageAfter(in.step.stage)
+	}
+	switch {
+	case in.Decision == "approve" && in.step.next != "":
+		d.RejectionReason = "" // a book passes to its next stage and waits there
+	case in.Decision == "approve":
 		d.Status, d.Moderation, d.RejectionReason = Published, "approved", ""
-	} else {
+	default:
 		d.Status, d.Moderation, d.RejectionReason = Rejected, "rejected", in.Note
 	}
 	if writeFailed(w, h.store.Decide(r.Context(), v.UserID, item, d, as, in), "review item") {

@@ -9578,7 +9578,7 @@ components:
         email: { type: string }
     LibraryItem:
       type: object
-      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover, supplementary_topic, curriculum_version, outcomes, review_status, approved, review, parts, companion_book]
+      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover, supplementary_topic, curriculum_version, outcomes, review_status, approved, review, parts, companion_book, review_stage, stage_reviews]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -9624,6 +9624,26 @@ components:
           description: "The parts a Maple learner's book or teacher's guide chapter's author confirmed it holds; empty for every other item"
           items: { $ref: "#/components/schemas/LibraryBookPart" }
         companion_book: { type: [string, "null"], format: uuid, description: "The Maple learner's book a teacher's guide goes with" }
+        review_stage:
+          description: "The stage a Maple learner's book or teacher's guide waits at or last passed; null for every other item"
+          oneOf:
+            - { $ref: "#/components/schemas/LibraryReviewStage" }
+            - { type: "null" }
+        stage_reviews:
+          type: array
+          description: "A Maple book's decision at each stage, oldest first; only for its author, its school's leaders and administrators"
+          items: { $ref: "#/components/schemas/LibraryReview" }
+    LibraryReviewStage:
+      type: string
+      description: "Maple's books are reviewed in four stages after NCDC's Material Development Process, each decided by someone other than the author and the reviewer who passed the stage before"
+      enum: [subject_review, quality_assurance, design_layout, final_approval]
+    LibraryScore:
+      type: object
+      required: [conformity, content, total]
+      properties:
+        conformity: { type: integer, minimum: 0, maximum: 40 }
+        content: { type: integer, minimum: 0, maximum: 60, description: "Content and presentation" }
+        total: { type: integer, minimum: 0, maximum: 100 }
     LibraryBookPart:
       type: string
       description: "A learner's book chapter holds key_words to summary and may confirm the whole book's front_matter, glossary, index and references; a teacher's guide chapter holds background to answers"
@@ -9636,7 +9656,7 @@ components:
         description: { type: string }
     LibraryReview:
       type: object
-      required: [reviewed_as, decision, checks, note, reviewer_name, reviewed_at]
+      required: [reviewed_as, decision, checks, note, reviewer_name, reviewed_at, stage, score]
       properties:
         reviewed_as: { type: string, enum: [school, maple] }
         decision: { type: string, enum: [approved, changes_requested] }
@@ -9644,6 +9664,16 @@ components:
         note: { type: string }
         reviewer_name: { type: string }
         reviewed_at: { type: string, format: date-time }
+        stage:
+          description: "The stage of a Maple book the review decided; null for the one review of every other item"
+          oneOf:
+            - { $ref: "#/components/schemas/LibraryReviewStage" }
+            - { type: "null" }
+        score:
+          description: "The chapter's score at quality assurance; null otherwise"
+          oneOf:
+            - { $ref: "#/components/schemas/LibraryScore" }
+            - { type: "null" }
     LibraryReviewDecision:
       type: object
       required: [decision]
@@ -9651,9 +9681,16 @@ components:
         decision: { type: string, enum: [approve, request_changes] }
         checks:
           type: array
-          description: "Approving needs every one: classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age"
-          items: { type: string, enum: [classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age] }
+          description: "Approving needs every one: classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age. A Maple book confirms its stage's checks instead, and final approval these."
+          items: { type: string, enum: [classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age, outcomes_present, planner_order, time_fits, syllabus_order, skills_values, facts, language, instructions, assessment_levels, self_marked, problem_solving, revision_integration, pictures, page_balance, sensitivity, readability] }
         note: { type: string, maxLength: 2000, description: "Required when requesting changes; the author reads it" }
+        score:
+          type: object
+          description: "Quality assurance scores a Maple book's chapter before passing it; no other stage or review sends one"
+          required: [conformity, content]
+          properties:
+            conformity: { type: integer, minimum: 0, maximum: 40 }
+            content: { type: integer, minimum: 0, maximum: 60 }
     LibraryReviewSchool:
       type: object
       required: [id, name, required, set_by_name, set_at]

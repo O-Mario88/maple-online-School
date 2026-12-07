@@ -149,6 +149,9 @@ func (s *PostgresStore) Create(ctx context.Context, by int64, d Draft) (pgtype.U
 		if err := saveParts(ctx, q, newID, by, d); err != nil {
 			return err
 		}
+		if err := saveStage(ctx, q, newID, stageOnSave(nil, d)); err != nil {
+			return err
+		}
 		return logChange(ctx, q, newID, by, "created", nil, d, "")
 	})
 	return newID, err
@@ -169,6 +172,9 @@ func (s *PostgresStore) Update(ctx context.Context, by int64, before Item, d Dra
 			return err
 		}
 		if err := saveParts(ctx, q, itemID, by, d); err != nil {
+			return err
+		}
+		if err := saveStage(ctx, q, itemID, stageOnSave(&before, d)); err != nil {
 			return err
 		}
 		old := draftOf(before)
@@ -292,7 +298,7 @@ func toItem(r dbgen.GetLibraryItemRow) Item {
 		Topic: optID(r.TopicID), UploadedBy: r.UploadedByID, UploaderName: r.UploaderName,
 		Cover:       cover(r.Thumbnail),
 		SubjectName: r.SubjectName, TopicName: r.TopicName, ClassLevelName: r.ClassLevelName,
-		Parts: []string{},
+		Parts: []string{}, StageReviews: []Review{},
 	}
 }
 

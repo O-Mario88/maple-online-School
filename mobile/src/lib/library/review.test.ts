@@ -1,7 +1,12 @@
 import type { LibraryItem } from './library';
 import {
   REVIEW_CHECKS,
+  STAGE_CHECKS,
+  STAGES,
+  approveLabel,
+  checksFor,
   currentReview,
+  decidedMessage,
   decisionProblem,
   emptyPlacement,
   mySubmissions,
@@ -13,6 +18,8 @@ import {
   reviewLine,
   saveAction,
   savedMessage,
+  scoreInput,
+  stageStep,
   waitsForReview,
 } from './review';
 
@@ -52,6 +59,8 @@ const item = (over: Partial<LibraryItem> = {}): LibraryItem => ({
   review: null,
   parts: [],
   companion_book: null,
+  review_stage: null,
+  stage_reviews: [],
   ...over,
 });
 
@@ -137,7 +146,7 @@ describe('decisionProblem', () => {
 });
 
 describe('reviewLine', () => {
-  const review = { reviewed_as: 'school' as const, decision: 'changes_requested' as const, checks: [], note: 'Add page numbers.', reviewer_name: 'Dr. James Mukasa', reviewed_at: '2026-12-06T09:00:00Z' };
+  const review = { reviewed_as: 'school' as const, decision: 'changes_requested' as const, checks: [], note: 'Add page numbers.', reviewer_name: 'Dr. James Mukasa', reviewed_at: '2026-12-06T09:00:00Z', stage: null, score: null };
   it('says who decided, for whom and when', () => {
     expect(reviewLine(review)).toBe('Changes requested by Dr. James Mukasa for the school on Dec 6, 2026.');
     expect(reviewLine({ ...review, decision: 'approved', reviewed_as: 'maple' })).toBe('Approved by Dr. James Mukasa for Maple on Dec 6, 2026.');
@@ -145,7 +154,7 @@ describe('reviewLine', () => {
 });
 
 describe('currentReview', () => {
-  const asked = { reviewed_as: 'school' as const, decision: 'changes_requested' as const, checks: [], note: 'Add page numbers.', reviewer_name: 'Dr. James Mukasa', reviewed_at: '2026-12-06T09:00:00Z' };
+  const asked = { reviewed_as: 'school' as const, decision: 'changes_requested' as const, checks: [], note: 'Add page numbers.', reviewer_name: 'Dr. James Mukasa', reviewed_at: '2026-12-06T09:00:00Z', stage: null, score: null };
   it('shows the request for changes until the author resubmits', () => {
     expect(currentReview(item({ review_status: 'changes_requested', review: asked }))).toBe(asked);
     expect(currentReview(item({ review_status: 'submitted', review: asked }))).toBeNull();
@@ -156,12 +165,23 @@ describe('currentReview', () => {
     expect(currentReview(item({ review_status: 'submitted', review: approved }))).toBeNull();
     expect(currentReview(item({ review_status: 'published', review: null }))).toBeNull();
   });
+  it('shows a Maple book’s last passed stage while it waits at the next', () => {
+    const passed = { ...asked, decision: 'approved' as const, note: 'Outcomes all present.', stage: 'subject_review' as const };
+    const waiting = item({ review_status: 'submitted', review_stage: 'quality_assurance', review: passed, stage_reviews: [passed] });
+    expect(currentReview(waiting)).toBe(passed);
+    expect(currentReview(item({ review_status: 'submitted', review_stage: 'subject_review', stage_reviews: [] }))).toBeNull();
+    expect(currentReview(item({ review_status: 'submitted', review_stage: 'subject_review', review: passed, stage_reviews: [passed] }))).toBeNull();
+  });
 });
 
 describe('waitsForReview', () => {
   it('holds a Maple-wide item for Maple, unless an administrator adds it', () => {
     expect(waitsForReview({ scope: 'global' }, false, [])).toBe(true);
     expect(waitsForReview({ scope: 'global' }, true, [])).toBe(false);
+  });
+  it('holds every Maple book for its four stages, even an administrator’s', () => {
+    expect(waitsForReview({ scope: 'global' }, true, [], true)).toBe(true);
+    expect(saveAction({ scope: 'global' }, { editing: false, admin: true, reviewed: [], book: true })).toBe('Submit for Review');
   });
   it('holds a school item only where that school reviews what the author adds', () => {
     expect(waitsForReview({ scope: 'institution', school: 1 }, false, [1])).toBe(true);
@@ -200,5 +220,64 @@ describe('mySubmissions', () => {
       item({ id: 'c', review_status: 'changes_requested' }),
     ];
     expect(mySubmissions(items, 7).map((i) => i.id)).toEqual(['c', 's', 'a']);
+  });
+});
+
+describe('a Maple book’s four stages', () => {
+  const book = (over: Partial<LibraryItem> = {}) =>
+    item({ content_type: 'textbook', visibility_scope: 'global', publication_status: 'under_review', review_status: 'submitted', review_stage: 'quality_assurance', ...over });
+  const quality = STAGE_CHECKS.quality_assurance.map((c) => c.key);
+
+  it('runs subject review, quality assurance, design and layout, then final approval', () => {
+    expect(STAGES.map((s) => s.label)).toEqual(['Subject Review', 'Quality Assurance', 'Design and Layout', 'Final Approval']);
+    expect(stageStep(book())).toEqual({ number: 2, of: 4, label: 'Quality Assurance' });
+    expect(stageStep(item())).toBeNull();
+  });
+
+  it('confirms the stage’s own checks, and 6c’s at final approval or for any other item', () => {
+    expect(checksFor(book())).toBe(STAGE_CHECKS.quality_assurance);
+    expect(checksFor(book({ review_stage: 'final_approval' }))).toBe(REVIEW_CHECKS);
+    expect(checksFor(item())).toBe(REVIEW_CHECKS);
+  });
+
+  it('passes quality assurance only with every check and a score out of 100', () => {
+    expect(decisionProblem('approve', quality.slice(1), '', 'quality_assurance', { conformity: '35', content: '50' })).toBe(
+      'Confirm all 7 checks of quality assurance before passing it.',
+    );
+    expect(decisionProblem('approve', quality, '', 'quality_assurance', { conformity: '', content: '' })).toBe('Score the chapter out of 100 before passing quality assurance.');
+    expect(decisionProblem('approve', quality, '', 'quality_assurance', { conformity: '41', content: '50' })).toBe('Score conformity out of 40 and content and presentation out of 60.');
+    expect(decisionProblem('approve', quality, '', 'quality_assurance', { conformity: '35', content: '50' })).toBeNull();
+    expect(decisionProblem('request_changes', [], 'Fix exercise 3.', 'quality_assurance', { conformity: '', content: '' })).toBeNull();
+  });
+
+  it('sends a score only from quality assurance, and only a whole one', () => {
+    expect(scoreInput('quality_assurance', { conformity: '35', content: '50' })).toEqual({ score: { conformity: 35, content: 50 } });
+    expect(scoreInput('quality_assurance', { conformity: '', content: '' })).toEqual({});
+    expect(scoreInput('design_layout', { conformity: '35', content: '50' })).toEqual({});
+  });
+
+  it('names the button and the outcome for the stage', () => {
+    expect(approveLabel('subject_review')).toBe('Pass Subject Review');
+    expect(approveLabel('final_approval')).toBe('Approve and Publish');
+    expect(approveLabel(null)).toBe('Approve and Publish');
+    expect(decidedMessage(book(), 'approve')).toBe('Passed “Cell structure notes” to design and layout.');
+    expect(decidedMessage(book({ review_stage: 'final_approval' }), 'approve')).toBe('Approved “Cell structure notes”. Learners now see it.');
+    expect(decidedMessage(book(), 'request_changes')).toBe('Returned “Cell structure notes” to its author at quality assurance.');
+    expect(decidedMessage(item(), 'request_changes')).toBe('Asked for changes to “Cell structure notes”. Its author reads your note.');
+  });
+
+  it('shows the author where the book stands', () => {
+    expect(reviewBadge(book())).toEqual({ label: 'In Quality Assurance', tone: 'warning' });
+    expect(reviewBadge(book({ review_status: 'changes_requested', publication_status: 'rejected' }))).toEqual({ label: 'Returned at Quality Assurance', tone: 'danger' });
+    expect(savedMessage(book({ review_stage: 'subject_review' }))).toBe('“Cell structure notes” waits at subject review. Learners see it once it passes all four stages.');
+  });
+
+  it('says what each stage decided, with the score', () => {
+    const scored = {
+      reviewed_as: 'maple' as const, decision: 'approved' as const, checks: [], note: '', reviewer_name: 'Grace A.',
+      reviewed_at: '2026-12-06T09:00:00Z', stage: 'quality_assurance' as const, score: { conformity: 35, content: 50, total: 85 },
+    };
+    expect(reviewLine(scored)).toBe('Passed quality assurance by Grace A. on Dec 6, 2026, scored 85 out of 100.');
+    expect(reviewLine({ ...scored, decision: 'changes_requested', stage: 'design_layout', score: null })).toBe('Changes requested at design and layout by Grace A. on Dec 6, 2026.');
   });
 });

@@ -30,6 +30,8 @@ const base: LibraryItem = {
   review: null,
   parts: [],
   companion_book: null,
+  review_stage: null,
+  stage_reviews: [],
 };
 
 describe('itemHref', () => {

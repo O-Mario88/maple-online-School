@@ -19427,6 +19427,21 @@ export interface components {
              * @description The Maple learner's book a teacher's guide goes with
              */
             companion_book: string | null;
+            /** @description The stage a Maple learner's book or teacher's guide waits at or last passed; null for every other item */
+            review_stage: components["schemas"]["LibraryReviewStage"] | null;
+            /** @description A Maple book's decision at each stage, oldest first; only for its author, its school's leaders and administrators */
+            stage_reviews: components["schemas"]["LibraryReview"][];
+        };
+        /**
+         * @description Maple's books are reviewed in four stages after NCDC's Material Development Process, each decided by someone other than the author and the reviewer who passed the stage before
+         * @enum {string}
+         */
+        LibraryReviewStage: "subject_review" | "quality_assurance" | "design_layout" | "final_approval";
+        LibraryScore: {
+            conformity: number;
+            /** @description Content and presentation */
+            content: number;
+            total: number;
         };
         /**
          * @description A learner's book chapter holds key_words to summary and may confirm the whole book's front_matter, glossary, index and references; a teacher's guide chapter holds background to answers
@@ -19448,14 +19463,23 @@ export interface components {
             reviewer_name: string;
             /** Format: date-time */
             reviewed_at: string;
+            /** @description The stage of a Maple book the review decided; null for the one review of every other item */
+            stage: components["schemas"]["LibraryReviewStage"] | null;
+            /** @description The chapter's score at quality assurance; null otherwise */
+            score: components["schemas"]["LibraryScore"] | null;
         };
         LibraryReviewDecision: {
             /** @enum {string} */
             decision: "approve" | "request_changes";
-            /** @description Approving needs every one: classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age */
-            checks?: ("classification" | "class_subject" | "topic_outcomes" | "correctness" | "competency_approach" | "assessment" | "copyright" | "accessibility" | "age")[];
+            /** @description Approving needs every one: classification, class_subject, topic_outcomes, correctness, competency_approach, assessment, copyright, accessibility, age. A Maple book confirms its stage's checks instead, and final approval these. */
+            checks?: ("classification" | "class_subject" | "topic_outcomes" | "correctness" | "competency_approach" | "assessment" | "copyright" | "accessibility" | "age" | "outcomes_present" | "planner_order" | "time_fits" | "syllabus_order" | "skills_values" | "facts" | "language" | "instructions" | "assessment_levels" | "self_marked" | "problem_solving" | "revision_integration" | "pictures" | "page_balance" | "sensitivity" | "readability")[];
             /** @description Required when requesting changes; the author reads it */
             note?: string;
+            /** @description Quality assurance scores a Maple book's chapter before passing it; no other stage or review sends one */
+            score?: {
+                conformity: number;
+                content: number;
+            };
         };
         LibraryReviewSchool: {
             /** Format: int64 */

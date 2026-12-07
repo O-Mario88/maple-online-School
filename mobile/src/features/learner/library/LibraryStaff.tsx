@@ -102,7 +102,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
     setCompanion(null);
   };
 
-  const action = saveAction(where, { editing: editing !== null, admin, reviewed });
+  const action = saveAction(where, { editing: editing !== null, admin, reviewed, book: confirming });
   return (
     <FormCard title={editing ? `Revise “${editing.title}”` : task ? `Add for “${taskTitle(task)}”` : 'Add to the Library'}>
       {task ? <Text style={styles.muted}>For {task.class.name} {task.subject.name}, placed as Maple asked and seen by every Maple learner once it passes academic review. Saving sends it for the request.</Text> : null}
@@ -127,7 +127,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
           <Choice key={c.id} label={`${c.name} library${waitsForReview({ scope: 'institution', school: c.id }, admin, reviewed) ? ' (after review)' : ''}`} on={where.scope === 'institution' && where.school === c.id} onPress={() => setWhere({ scope: 'institution', school: c.id })} />
         ))}
         <Choice label="Only me (draft)" on={where.scope === 'private'} onPress={() => setWhere({ scope: 'private' })} />
-        <Choice label={admin ? 'All Maple learners' : 'All Maple learners (after review)'} on={where.scope === 'global'} onPress={() => setWhere({ scope: 'global' })} />
+        <Choice label={admin && !needsParts('global', type) ? 'All Maple learners' : 'All Maple learners (after review)'} on={where.scope === 'global'} onPress={() => setWhere({ scope: 'global' })} />
       </Choices>
       )}
       {placing ? <PlacementFields placement={placement} onChange={setPlacement} outcomes={outcomes.outcomes} outcomesLoading={outcomes.loading} /> : null}

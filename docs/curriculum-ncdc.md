@@ -118,7 +118,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | Built: all twelve, Biology, Chemistry, Physics, General Science, History and Political Education, ICT, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic, Physical Education and Agriculture, with the topics a school chooses held as NR10 sets out |
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Built: N4a the score grid, N4b Project Work standards and N4c Maple's own items; all 368 Lower Secondary Activities of Integration carry a grid and all 96 projects a driving question and a presenting milestone (section 10) |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Built: planned in section 11; N5a built, all ten syllabuses imported (Biology, Chemistry, Agriculture, Food and Nutrition, Clothing and Textiles, Economics, CRE, Entrepreneurship Education, Geography and General Paper); N5b built, constructs stored, topics linked and both shown on the Curriculum page, the topic page, schemes of work and Coverage; N5c built, an S5–S6 Activity of Integration scored on bases of assessment for the construct it assesses in the builder, Marking and the learner's page; N5d built, each construct's level, weight and descriptor and the A–E subject grade on the learner's Progress page, the report card and the class's marks; N5e built, Maple's own 119 items on bases of assessment, one for every topic of all ten subjects; Entrepreneurship Education's, Geography's and General Paper's count towards no construct until their guidelines are held |
-| N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned in section 12: N6a the book plan, N6b chapter structure, N6c the staged review and N6d books in use; N6a built, a class's books and chapters under Curriculum review's Development with chapter tasks for either book; N6b built, a Maple book chapter submitted with its parts confirmed and teacher's guides kept from learners and parents; N6c next |
+| N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned in section 12: N6a the book plan, N6b chapter structure, N6c the staged review and N6d books in use; N6a built, a class's books and chapters under Curriculum review's Development with chapter tasks for either book; N6b built, a Maple book chapter submitted with its parts confirmed and teacher's guides kept from learners and parents; N6c built, a Maple book reviewed in four stages, each decided by someone other than its author and the stage before, with quality assurance's score out of 100; N6d next |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
 | N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned |
 
@@ -799,6 +799,29 @@ library.
 5. **Migration:** a review's stage and score; earlier 6c reviews read as final approval.
 6. **Checks:** a book cannot skip a stage; nobody decides two stages of one book; editing an approved book takes the
    label away and sends it back to subject review; a returned book restarts at the stage that returned it.
+
+- **Decided while building:** point 1 asks both that nobody decides two stages of one book (four reviewers besides
+  the author) and that a book needs at least two. Maple is built to the second: a stage is decided by anyone but
+  the author and the reviewer who passed the stage just before it, so two reviewers can alternate through the four
+  stages, and the reviewer who returned a book may decide it again once it is resubmitted. Reviewers are Maple's
+  platform admins, who review everything for all of Maple; a school's academic reviewers keep 6c's one review of
+  their school's library.
+- **Built:** migration 00085 keeps each Maple book's current stage (`library_book_stages`) and gives a review its
+  `stage` and quality assurance's `score_conformity` (0–40) and `score_content` (0–60), set together and only at
+  quality assurance; earlier 6c reviews of Maple books read as final approval, a published book stands at final
+  approval and one waiting at subject review. A `textbook` or `teacher_guide` for all of Maple, an administrator's
+  included, is submitted at subject review, and every edit starts it there again; a book returned to its author
+  restarts at the stage that returned it. Deciding a stage needs that stage's own checks, in Maple's words from
+  point 2 (6c's checks at final approval), and quality assurance needs the score; passing a stage moves the book
+  to the next and keeps it from learners, and only final approval publishes it and gives it *Academically
+  approved*, so a chapter reads Approved in the book plan (N6a) only then. The author and the reviewer who passed
+  the stage before are refused (403) and the book leaves their review queue. The item carries `review_stage` and
+  every stage's decision (`stage_reviews`) for its author and reviewers. *Academic Review* shows a book's step out
+  of four in the queue and, in the review, the four stages with those passed ticked, the earlier decisions with
+  their notes and scores, that stage's checklist, the score sheet with its total at quality assurance, and *Pass
+  Subject Review* to *Approve and Publish*; the library's cards and *Your Submissions* read *In Quality Assurance*
+  or *Returned at Quality Assurance*, with the stage the book last passed, and an administrator's Maple book is
+  added *after review*.
 
 ### N6d: books in use
 

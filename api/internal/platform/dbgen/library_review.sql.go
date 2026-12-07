@@ -27,18 +27,22 @@ func (q *Queries) AddItemOutcomes(ctx context.Context, arg AddItemOutcomesParams
 }
 
 const addItemReview = `-- name: AddItemReview :one
-INSERT INTO library_item_reviews (item_id, reviewer_id, reviewed_as, decision, checks, note)
-VALUES ($1, $2, $3, $4, $5::text[], $6)
+INSERT INTO library_item_reviews (item_id, reviewer_id, reviewed_as, decision, checks, note, stage, score_conformity, score_content)
+VALUES ($1, $2, $3, $4, $5::text[], $6,
+        $7, $8, $9)
 RETURNING id
 `
 
 type AddItemReviewParams struct {
-	ItemID     pgtype.UUID
-	ReviewerID pgtype.Int8
-	ReviewedAs string
-	Decision   string
-	Checks     []string
-	Note       string
+	ItemID          pgtype.UUID
+	ReviewerID      pgtype.Int8
+	ReviewedAs      string
+	Decision        string
+	Checks          []string
+	Note            string
+	Stage           pgtype.Text
+	ScoreConformity pgtype.Int2
+	ScoreContent    pgtype.Int2
 }
 
 func (q *Queries) AddItemReview(ctx context.Context, arg AddItemReviewParams) (int64, error) {
@@ -49,6 +53,9 @@ func (q *Queries) AddItemReview(ctx context.Context, arg AddItemReviewParams) (i
 		arg.Decision,
 		arg.Checks,
 		arg.Note,
+		arg.Stage,
+		arg.ScoreConformity,
+		arg.ScoreContent,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -197,6 +204,7 @@ func (q *Queries) ItemPlacements(ctx context.Context, ids []pgtype.UUID) ([]Item
 
 const latestItemReviews = `-- name: LatestItemReviews :many
 SELECT DISTINCT ON (r.item_id) r.item_id, r.reviewed_as, r.decision, r.checks, r.note, r.reviewed_at,
+       r.stage, r.score_conformity, r.score_content,
        COALESCE(NULLIF(u.full_name, ''), u.email, '')::text AS reviewer_name
 FROM library_item_reviews r LEFT JOIN accounts_user u ON u.id = r.reviewer_id
 WHERE r.item_id = ANY($1::uuid[])
@@ -204,13 +212,16 @@ ORDER BY r.item_id, r.id DESC
 `
 
 type LatestItemReviewsRow struct {
-	ItemID       pgtype.UUID
-	ReviewedAs   string
-	Decision     string
-	Checks       []string
-	Note         string
-	ReviewedAt   pgtype.Timestamptz
-	ReviewerName string
+	ItemID          pgtype.UUID
+	ReviewedAs      string
+	Decision        string
+	Checks          []string
+	Note            string
+	ReviewedAt      pgtype.Timestamptz
+	Stage           pgtype.Text
+	ScoreConformity pgtype.Int2
+	ScoreContent    pgtype.Int2
+	ReviewerName    string
 }
 
 func (q *Queries) LatestItemReviews(ctx context.Context, ids []pgtype.UUID) ([]LatestItemReviewsRow, error) {
@@ -229,6 +240,9 @@ func (q *Queries) LatestItemReviews(ctx context.Context, ids []pgtype.UUID) ([]L
 			&i.Checks,
 			&i.Note,
 			&i.ReviewedAt,
+			&i.Stage,
+			&i.ScoreConformity,
+			&i.ScoreContent,
 			&i.ReviewerName,
 		); err != nil {
 			return nil, err

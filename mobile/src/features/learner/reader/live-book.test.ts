@@ -36,6 +36,8 @@ const item = (id: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
   review: null,
   parts: [],
   companion_book: null,
+  review_stage: null,
+  stage_reviews: [],
   ...over,
 });
 

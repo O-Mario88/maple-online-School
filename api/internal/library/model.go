@@ -102,6 +102,11 @@ type Item struct {
 	Parts []string `json:"parts"`
 	// CompanionBook is the Maple learner's book a teacher's guide goes with, or nil.
 	CompanionBook *string `json:"companion_book"`
+	// ReviewStage is the stage a Maple book waits at or last passed (N6c); nil for every other item.
+	ReviewStage *string `json:"review_stage"`
+	// StageReviews are a Maple book's staged decisions, oldest first, for those its review is for.
+	StageReviews []Review `json:"stage_reviews"`
+	stageHistory []stagedReview
 	// hasFile: Maple holds a file for the item; the handler signs FileURL for it.
 	hasFile bool
 }
@@ -349,8 +354,8 @@ func (d Draft) settle(v Viewer, schoolReviews bool) Draft {
 	}
 	d.Status, d.Moderation, d.RejectionReason = Published, "", ""
 	switch {
-	case d.Scope == Global && v.isAdmin():
-		d.Moderation = "approved"
+	case d.Scope == Global && v.isAdmin() && !d.needsParts():
+		d.Moderation = "approved" // an administrator's own Maple book is reviewed in stages by others (N6c)
 	case d.Scope == Global, d.Scope == Institution && schoolReviews && !v.reviewsFor(*d.OwnerInstitution):
 		d.Status, d.Moderation = UnderReview, "pending"
 	}
