@@ -1,0 +1,725 @@
+# S2 Art and Design: the NCDC Lower Secondary Curriculum Art and Design Syllabus (2019), Senior Two (pp. 27–35),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps
+# the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed
+# pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each
+# Activity of Integration and project is Maple's. The syllabus numbers its topics by class (2.1 to 2.9); Maple numbers
+# them 01 to 09. As NR8 records: The Graphic Art Language d leaves its kinds unclosed, read as k, u, v; Introduction to
+# Painting a prints no kind and is tagged u by its verb; and Ancient Roman Art d prints no kind and is tagged v by its
+# verb. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Art and Design
+source: ncdc-lsc-art-design-2019
+
+topics:
+  - code: s2-art-01
+    name: Exploring the Material Environment
+    term: 1
+    periods: 8
+    strand: Art Theory
+    pages: "27"
+    competency: The learner applies the elements and principles of art in drawing and painting tasks.
+    outcomes:
+      - {code: s2-art-01-a, kinds: [k, s, u], text: "Experiment with the elements and principles of texture, tone and value to create works of art using appropriate technology and conventions."}
+      - {code: s2-art-01-b, kinds: [s, k, u], text: "Use elements and principles to analyse artworks."}
+    activities:
+      - Identify and discuss texture, tone and value in presented works.
+      - Make a nine-value scale in pencil and in paint.
+      - Draw and paint still life shapes in monochrome and in complementary colours.
+      - Complete observational drawings that each focus on one principle.
+      - Analyse and write about master artists' use of texture, tone and value.
+    assessment:
+      - Observe contributions to discussion.
+      - Examine the drawings for understanding of texture, tone and value.
+    skills: [creativity, critical-thinking]
+    values: [creativity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: Still life for the art room wall
+      situation: The art room wants a set of still life studies of everyday objects to show younger learners how tone and texture make objects look real.
+      support: A still life of local objects such as a gourd, a basket and a cup, and a print of a master artist's still life.
+      tasks:
+        - Make a nine-value scale to plan the tones.
+        - Draw the still life, showing texture, tone and value.
+        - Analyse how the master artist uses the same elements and compare it with the drawing.
+      output: A tonal still life drawing and a short written analysis.
+      materials: Pencils of different grades, paper, paints and the objects.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s2-art-01-a, s2-art-01-b]
+      skills: [creativity, critical-thinking]
+      issues: [life-skills]
+      objective: Uses and analyses texture, tone and value.
+      teacher_notes: Light the still life from one side so the tones are clear.
+      criteria:
+        - name: Experiments with texture, tone and value
+          outcome: s2-art-01-a
+          evidence: The drawing
+          further_practice: Flat, no tonal range.
+          developing: Some tone and texture.
+          demonstrating: Full tonal range and convincing texture.
+        - name: Analyses artworks
+          outcome: s2-art-01-b
+          evidence: The written analysis
+          further_practice: Not analysed.
+          developing: Described.
+          demonstrating: Use and effect analysed and compared.
+
+  - code: s2-art-02
+    name: The Graphic Art Language
+    term: 1
+    periods: 8
+    strand: Graphic Design
+    pages: "28"
+    competency: The learner applies basic graphic design knowledge and skills to create graphical images that communicate ideas.
+    outcomes:
+      - {code: s2-art-02-a, kinds: [k, u], text: "Understand graphic art as a means of communication."}
+      - {code: s2-art-02-b, kinds: [k, s], text: "Use elements of design to create graphical images."}
+      - {code: s2-art-02-c, kinds: [k, s], text: "Experiment with a variety of materials and tools to create graphical work."}
+      - {code: s2-art-02-d, kinds: [k, u, v], text: "Evaluate the use of elements and principles in graphic design."}
+    activities:
+      - Discuss the concepts and vocabulary of graphic design and how words and images work together.
+      - Find and analyse hand-drawn lettering on posters and signs.
+      - Illustrate one object in several techniques.
+      - Design a poster that combines hand lettering and illustration.
+    assessment:
+      - Observe presentations for evaluation of the work discussed.
+      - Examine the illustrations and poster for planning, technique and quality.
+    skills: [creativity, communication, critical-thinking]
+    values: [creativity]
+    issues: [health, life-skills]
+    integration:
+      title: A hand-washing poster
+      situation: The school nurse wants a poster for the toilets that reminds everyone to wash their hands, readable at a glance.
+      support: The nurse's key message and examples of public health posters.
+      tasks:
+        - Explain how a poster communicates through words, images and space.
+        - Illustrate the message in two different techniques and choose the stronger.
+        - Design the poster with hand lettering and the chosen illustration.
+        - Evaluate the finished poster's use of the elements and principles of design.
+      output: A poster and a short evaluation.
+      materials: Card, pencils, pens and ink, watercolours and markers.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s2-art-02-a, s2-art-02-b, s2-art-02-c, s2-art-02-d]
+      skills: [communication, creativity]
+      issues: [health]
+      objective: Designs a poster that communicates clearly.
+      teacher_notes: Display the best posters where they are needed.
+      criteria:
+        - name: Explains graphic communication
+          outcome: s2-art-02-a
+          evidence: The evaluation
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly explained.
+        - name: Creates graphical images
+          outcome: s2-art-02-b
+          evidence: The poster
+          further_practice: Image unclear.
+          developing: Clear image.
+          demonstrating: Clear, well designed image.
+        - name: Experiments with materials
+          outcome: s2-art-02-c
+          evidence: The trials
+          further_practice: One technique.
+          developing: Two techniques tried.
+          demonstrating: Techniques compared and the better chosen.
+        - name: Evaluates the design
+          outcome: s2-art-02-d
+          evidence: The evaluation
+          further_practice: Not evaluated.
+          developing: Some points.
+          demonstrating: Balanced evaluation with improvements.
+
+  - code: s2-art-03
+    name: "Multimedia: Mosaic Art"
+    term: 1
+    periods: 8
+    strand: Decorative Arts
+    pages: "29"
+    competency: The learner explores and experiments with natural and man-made materials to create mosaic art.
+    outcomes:
+      - {code: s2-art-03-a, kinds: [k, u], text: "Understand the techniques and processes of producing mosaic art."}
+      - {code: s2-art-03-b, kinds: [k, s, u], text: "Experiment with and explore a variety of materials, tools, techniques and processes to produce mosaic art."}
+    activities:
+      - Research the origins and techniques of mosaic, using Early Christian and Byzantine examples.
+      - Explore ways of making visual interest, such as colour gradation and irregular shapes.
+      - Design and make a mosaic from materials in the environment.
+      - Practise neat cutting, pasting and finishing.
+    assessment:
+      - Assess technical skill, working process and expression of ideas.
+      - Examine the products for composition, workmanship and finish.
+    skills: [creativity, cooperation]
+    values: [creativity, hard-work]
+    issues: [environment]
+    integration:
+      title: A mosaic for the school entrance
+      situation: The school wants a mosaic of its badge at the entrance, made cheaply from materials that would otherwise be thrown away.
+      support: The school badge, broken tiles, seeds, eggshells and coloured paper.
+      tasks:
+        - Explain how mosaics are made, using Byzantine examples.
+        - Design the badge as a mosaic and plan the colours.
+        - Make a section of the mosaic with neat joints and finish.
+      output: A mosaic panel with its design.
+      materials: The waste materials, glue, board and grout or filler.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s2-art-03-a, s2-art-03-b]
+      skills: [creativity, cooperation]
+      issues: [environment]
+      objective: Designs and makes a mosaic from local materials.
+      teacher_notes: Supervise the handling of broken tiles.
+      criteria:
+        - name: Explains mosaic techniques
+          outcome: s2-art-03-a
+          evidence: The design notes
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly explained with examples.
+        - name: Makes the mosaic
+          outcome: s2-art-03-b
+          evidence: The panel
+          further_practice: Untidy, design unclear.
+          developing: Design clear, finish uneven.
+          demonstrating: Clear design, neat joints and good finish.
+
+  - code: s2-art-04
+    name: Introduction to Printmaking
+    term: 2
+    periods: 10
+    strand: Textile Decoration and Printmaking
+    pages: "30"
+    competency: The learner applies the theory and skill of printing to produce an artwork.
+    outcomes:
+      - {code: s2-art-04-a, kinds: [k, u, s], text: "Understand the concept, process and technique of printmaking."}
+      - {code: s2-art-04-b, kinds: [k, s, u], text: "Use the materials and tools required to make a print."}
+    activities:
+      - Discuss printmaking, its history and its uses in the community.
+      - Print with found objects such as leaves, bottle tops and bark.
+      - Sketch simple images and print them with potato or yam blocks.
+      - Follow the stages of the printing process.
+    assessment:
+      - Observe contributions to discussion.
+      - Observe the printing practice.
+    skills: [creativity, cooperation]
+    values: [creativity, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Greeting cards for a fundraiser
+      situation: The school club is raising money by selling printed greeting cards and needs a design that can be printed many times.
+      support: Card, potatoes or yams, leaves and other found objects, and paints or inks.
+      tasks:
+        - Explain the stages of making a block print.
+        - Sketch a simple design and cut it into a block.
+        - Print a set of matching cards with clean, even prints.
+      output: A set of printed cards with the block.
+      materials: Card, blocks, cutting tools, inks and rollers or brushes.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s2-art-04-a, s2-art-04-b]
+      skills: [creativity]
+      issues: [socio-economic]
+      objective: Prints a repeatable design.
+      teacher_notes: Supervise cutting.
+      criteria:
+        - name: Explains printmaking
+          outcome: s2-art-04-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Some stages.
+          demonstrating: All stages in order.
+        - name: Makes the prints
+          outcome: s2-art-04-b
+          evidence: The cards
+          further_practice: Smudged or uneven.
+          developing: Mostly clean.
+          demonstrating: Clean, even and matching.
+
+  - code: s2-art-05
+    name: Sculpture in the Round
+    term: 2
+    periods: 8
+    strand: Three-Dimensional Arts
+    pages: "31"
+    competency: The learner explores and experiments with clay to produce sculpture.
+    outcomes:
+      - {code: s2-art-05-a, kinds: [k, u, v], text: "Explore traditional and contemporary approaches to forming a sculpture."}
+      - {code: s2-art-05-b, kinds: [k, u, s], text: "Use the basic elements and principles of art to create sculpture."}
+      - {code: s2-art-05-c, kinds: [k, u], text: "Use the basic elements to analyse sculpture."}
+    activities:
+      - Research traditional and contemporary sculpture.
+      - Discuss East African and other sculptors' work.
+      - Discuss forming techniques such as additive, subtractive, manipulation and assemblage.
+      - Prepare clay, sketch ideas and make simple sculptures.
+    assessment:
+      - Observe discussion for the ability to analyse sculpture.
+      - Assess the working process and the finished sculpture.
+    skills: [creativity, critical-thinking]
+    values: [creativity, patriotism]
+    issues: [citizenship]
+    integration:
+      title: A sculpture of everyday life
+      situation: A community centre wants small clay sculptures that show people at work in the village, for a display about local life.
+      support: Pictures of sculptures by East African and other sculptors, and prepared clay.
+      tasks:
+        - Compare a traditional and a contemporary approach to sculpture.
+        - Sketch a figure at work from several sides.
+        - Model the sculpture in the round, using form, balance and texture.
+        - Analyse the finished sculpture's use of the elements.
+      output: A clay sculpture with sketches and an analysis.
+      materials: Clay, modelling tools, boards and water.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s2-art-05-a, s2-art-05-b, s2-art-05-c]
+      skills: [creativity, critical-thinking]
+      issues: [citizenship]
+      objective: Models and analyses a sculpture in the round.
+      teacher_notes: Keep work damp between lessons.
+      criteria:
+        - name: Explores approaches
+          outcome: s2-art-05-a
+          evidence: The comparison
+          further_practice: Not compared.
+          developing: Described.
+          demonstrating: Compared and valued.
+        - name: Creates the sculpture
+          outcome: s2-art-05-b
+          evidence: The sculpture
+          further_practice: Works from one side only.
+          developing: In the round, uneven.
+          demonstrating: Balanced, in the round and well finished.
+        - name: Analyses sculpture
+          outcome: s2-art-05-c
+          evidence: The analysis
+          further_practice: Not analysed.
+          developing: Some elements.
+          demonstrating: Elements and effect explained.
+
+  - code: s2-art-06
+    name: Production and Presentation of Art
+    term: 2
+    periods: 6
+    strand: Art in the Economy
+    pages: "32"
+    competency: The learner understands some of the ways in which artworks can be presented.
+    outcomes:
+      - {code: s2-art-06-a, kinds: [k, u], text: "Understand the process of preparing artworks for the public."}
+      - {code: s2-art-06-b, kinds: [k, u], text: "Know a variety of opportunities in the community related to the visual arts."}
+      - {code: s2-art-06-c, kinds: [k, u, v], text: "Understand some legal and ethical issues associated with the production of visual arts."}
+    activities:
+      - Discuss where and how art is marketed and sold locally.
+      - Meet a local artist, or visit a studio, to learn about costing and pricing.
+      - Write up the visit.
+      - Discuss plagiarism, copyright and misuse of social media.
+      - Prepare works for an exhibition.
+    assessment:
+      - Observe discussion for understanding.
+      - Examine the write-up for understanding of costing and pricing.
+      - Assess the presentation of works.
+    skills: [communication, mathematics-ict]
+    values: [integrity, honesty]
+    issues: [socio-economic, citizenship]
+    integration:
+      title: Selling at the craft market
+      situation: A young artist has asked the class to help prepare their paintings for a weekend craft market and to make sure they are sold fairly and legally.
+      support: The artist's materials costs, a list of local places that sell art, and an example of a copied design.
+      tasks:
+        - Mount, label and price three artworks for display.
+        - List places and opportunities in the community where the artist could sell or show work.
+        - Explain the copyright and plagiarism issues in the copied design and what the artist should do.
+      output: Mounted, labelled and priced works with a short advice note.
+      materials: Card for mounting, labels and the cost list.
+      minutes: 80
+      evidence: [observations, written_report, data_calculations]
+      outcomes: [s2-art-06-a, s2-art-06-b, s2-art-06-c]
+      skills: [communication, mathematics-ict]
+      issues: [socio-economic, citizenship]
+      objective: Prepares and prices art for the public responsibly.
+      teacher_notes: Learners' own works may stand in for the artist's.
+      criteria:
+        - name: Prepares works for the public
+          outcome: s2-art-06-a
+          evidence: The display
+          further_practice: Unmounted or unlabelled.
+          developing: Mounted or labelled.
+          demonstrating: Mounted, labelled and priced with costs shown.
+        - name: Knows opportunities
+          outcome: s2-art-06-b
+          evidence: The advice note
+          further_practice: None named.
+          developing: One or two.
+          demonstrating: Several, with reasons.
+        - name: Explains legal and ethical issues
+          outcome: s2-art-06-c
+          evidence: The advice note
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Explained with sound advice.
+
+  - code: s2-art-07
+    name: Introduction to Painting
+    term: 3
+    periods: 8
+    strand: Drawing and Painting
+    pages: "33"
+    competency: The learner understands how to use colour to express artistic ideas.
+    outcomes:
+      - {code: s2-art-07-a, kinds: [u], text: "Understand the theory of colour."}
+      - {code: s2-art-07-b, kinds: [k, u, s], text: "Understand and follow the process of painting."}
+      - {code: s2-art-07-c, kinds: [k, s, u], text: "Experiment with materials and tools suitable for painting."}
+    activities:
+      - Discuss master painters' style, technique and materials.
+      - Make a colour wheel of primary, secondary and tertiary colours, shades and tints.
+      - Sketch a composition on a theme.
+      - Paint a landscape in warm and cool colours and objects that show tone and form.
+    assessment:
+      - Observe colour mixing.
+      - Assess the colour wheel and paintings.
+    skills: [creativity]
+    values: [creativity, hard-work]
+    issues: [environment]
+    integration:
+      title: A painting for the dining hall
+      situation: The dining hall needs a painting of the local landscape to brighten its wall, with warm colours for the land and cool colours for the sky and water.
+      support: A view of the landscape or photographs of it.
+      tasks:
+        - Make a colour wheel and explain how the colours chosen work together.
+        - Sketch the composition and plan the painting.
+        - Paint the landscape using warm and cool colours and mixed tones.
+      output: A colour wheel and a landscape painting.
+      materials: Paints, brushes, palettes, paper or board.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s2-art-07-a, s2-art-07-b, s2-art-07-c]
+      skills: [creativity]
+      issues: [environment]
+      objective: Paints a composition using colour theory.
+      teacher_notes: Primary colours plus white are enough.
+      criteria:
+        - name: Understands colour theory
+          outcome: s2-art-07-a
+          evidence: The colour wheel
+          further_practice: Incomplete.
+          developing: Mostly correct.
+          demonstrating: Correct and explained.
+        - name: Follows the painting process
+          outcome: s2-art-07-b
+          evidence: The sketch and painting
+          further_practice: No planning.
+          developing: Some planning.
+          demonstrating: Planned from sketch to finish.
+        - name: Uses painting materials
+          outcome: s2-art-07-c
+          evidence: The painting
+          further_practice: Muddy colour.
+          developing: Some control.
+          demonstrating: Clean mixing and confident handling.
+
+  - code: s2-art-08
+    name: Ancient Greek Art
+    term: 3
+    periods: 8
+    strand: Art Theory
+    pages: "34"
+    competency: The learner understands ancient Greek art.
+    outcomes:
+      - {code: s2-art-08-a, kinds: [k, u], text: "Examine the social, technological and cultural development of ancient Greece."}
+      - {code: s2-art-08-b, kinds: [k, u], text: "Investigate art forms from ancient Greece and identify their social and cultural value."}
+    activities:
+      - Investigate ancient Greek culture.
+      - Collect images of Greek painting and pottery and place them on a timeline.
+      - Draw the Doric, Ionic and Corinthian capitals and find such columns in Uganda.
+      - Discuss Greek theatres and modern stadiums, and the periods of Greek sculpture.
+      - Copy a Greek vase painting.
+    assessment:
+      - Examine the research for quality and accuracy.
+      - Observe discussion for understanding of Greek art.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: Greek columns in our town
+      situation: A tour guide in town says some buildings use Greek columns and asks the class to make a short illustrated guide that explains them.
+      support: Pictures of Greek temples, vases and sculptures, and photographs of local buildings with columns.
+      tasks:
+        - Explain how Greek society and technology shaped its art and buildings.
+        - Draw the three orders of capitals and identify them on the local buildings.
+        - Explain what one Greek art form tells us about Greek values.
+      output: An illustrated guide page.
+      materials: The pictures, paper and drawing materials.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s2-art-08-a, s2-art-08-b]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains Greek art and its influence.
+      teacher_notes: A walk to see local columns may replace the photographs.
+      criteria:
+        - name: Explains Greece's development
+          outcome: s2-art-08-a
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Social, technological and cultural links explained.
+        - name: Investigates Greek art forms
+          outcome: s2-art-08-b
+          evidence: The drawings and notes
+          further_practice: Inaccurate.
+          developing: Orders drawn.
+          demonstrating: Orders identified and value explained.
+
+  - code: s2-art-09
+    name: Ancient Roman Art
+    term: 3
+    periods: 8
+    strand: Art Theory
+    pages: "35"
+    competency: The learner understands the development of ancient Roman art in its social and cultural context.
+    outcomes:
+      - {code: s2-art-09-a, kinds: [k], text: "Understand the ancient civilisation of Rome."}
+      - {code: s2-art-09-b, kinds: [k, u], text: "Examine the social, technological and cultural development of ancient Rome."}
+      - {code: s2-art-09-c, kinds: [u, v], text: "Examine art forms from ancient Rome and their social and cultural value."}
+      - {code: s2-art-09-d, kinds: [v], text: "Appreciate the contribution of ancient Roman art to today's art world."}
+    activities:
+      - Research and analyse Roman art forms.
+      - Discuss Roman fresco painting and sculpture.
+      - Discuss Roman architecture, its materials, arches, vaults, bridges and aqueducts.
+      - Sketch Roman architectural forms seen in Ugandan churches.
+    assessment:
+      - Examine the research and observe discussion.
+      - Question learners on their research.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: Rome in a Ugandan church
+      situation: The parish wants a leaflet for visitors that explains the Roman features in its church building.
+      support: Photographs of a local church, and pictures of Roman buildings, frescoes and sculptures.
+      tasks:
+        - Describe the Roman civilisation and how its society and technology shaped its building.
+        - Sketch the arches, vaults or columns of the church and match them to Roman examples.
+        - Explain the purpose and value of one Roman art form.
+        - Explain how Roman art still influences art and building today.
+      output: A visitors' leaflet with sketches.
+      materials: The photographs, paper and drawing materials.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s2-art-09-a, s2-art-09-b, s2-art-09-c, s2-art-09-d]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains Roman art and its legacy.
+      teacher_notes: Any local building with arches will do.
+      criteria:
+        - name: Describes Roman civilisation
+          outcome: s2-art-09-a
+          evidence: The leaflet
+          further_practice: Inaccurate.
+          developing: Some facts.
+          demonstrating: Accurate summary.
+        - name: Explains Rome's development
+          outcome: s2-art-09-b
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clear links to building.
+        - name: Explains Roman art's value
+          outcome: s2-art-09-c
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: General.
+          demonstrating: Specific to the art form.
+        - name: Values Rome's legacy
+          outcome: s2-art-09-d
+          evidence: The sketches and notes
+          further_practice: No link.
+          developing: One link.
+          demonstrating: Several links explained.
+
+projects:
+  - code: s2-art-project-1
+    title: An art market day
+    type: entrepreneurship
+    problem: Learners make good art but have no way to show or sell it. Plan and run an art market day where the class sells prints, mosaics, sculptures and paintings it has made, priced and presented properly.
+    background: Artists earn a living by making, presenting and pricing work fairly and legally.
+    delivers: The works for sale, a price list, a sales record and a reflection.
+    materials: Art materials, card for mounting and labels, a cash book.
+    weeks: 6
+    objectives:
+      - Plan the products and the market day.
+      - Make the works.
+      - Cost, price, mount and label them.
+      - Hold the market and record sales.
+    safety: Handle money openly with a teacher present and store tools safely.
+    reflection: What sold best and why, and what would you change next time?
+    topics: [s2-art-03, s2-art-04, s2-art-05, s2-art-06, s2-art-07]
+    outcomes: [s2-art-03-b, s2-art-04-a, s2-art-04-b, s2-art-05-b, s2-art-06-a, s2-art-06-b, s2-art-06-c, s2-art-07-b, s2-art-07-c]
+    skills: [creativity, cooperation, mathematics-ict, communication]
+    issues: [socio-economic]
+    objective: Makes, presents and sells artworks.
+    teacher_notes: Profits can go to the art room or a class cause.
+    milestones:
+      - {title: "Plan", description: "Agree products and the market plan.", evidence: research_notes}
+      - {title: "Making", description: "Make the works and record progress.", evidence: progress_report}
+      - {title: "Pricing", description: "Cost and price each work.", evidence: data_calculations}
+      - {title: "Market day", description: "Hold the market and record sales.", evidence: presentation_notes}
+    criteria:
+      - name: Makes a mosaic
+        outcome: s2-art-03-b
+        evidence: The mosaic
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well made.
+      - name: Explains printmaking
+        outcome: s2-art-04-a
+        evidence: The progress report
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Makes prints
+        outcome: s2-art-04-b
+        evidence: The prints
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Clean and even.
+      - name: Makes a sculpture
+        outcome: s2-art-05-b
+        evidence: The sculpture
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well formed.
+      - name: Presents the works
+        outcome: s2-art-06-a
+        evidence: The display
+        further_practice: Untidy.
+        developing: Acceptable.
+        demonstrating: Professional.
+      - name: Finds opportunities
+        outcome: s2-art-06-b
+        evidence: The research notes
+        further_practice: None.
+        developing: Some.
+        demonstrating: Several, well chosen.
+      - name: Acts legally and ethically
+        outcome: s2-art-06-c
+        evidence: The works
+        further_practice: Copied work.
+        developing: Mostly original.
+        demonstrating: Original and credited.
+      - name: Follows the painting process
+        outcome: s2-art-07-b
+        evidence: The progress report
+        further_practice: No plan.
+        developing: Some planning.
+        demonstrating: Planned throughout.
+      - name: Paints well
+        outcome: s2-art-07-c
+        evidence: The paintings
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Confident.
+      - name: Reflects on the market
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with evidence from sales.
+
+  - code: s2-art-project-2
+    title: Ancient art in modern Uganda
+    type: research
+    problem: Many buildings and objects around us borrow from ancient Greek and Roman art without people knowing. Survey the area, find these borrowings, and present them in an illustrated exhibition with a graphic poster.
+    background: Ancient art still shapes architecture, sculpture and design today.
+    delivers: A survey record, illustrated panels, a poster and a reflection.
+    materials: Sketchbooks, cameras where available, card and drawing materials.
+    weeks: 5
+    objectives:
+      - Survey local buildings and objects.
+      - Research their Greek and Roman sources.
+      - Make illustrated panels and a poster.
+      - Present the exhibition.
+    safety: Survey in groups with permission and stay on public paths.
+    reflection: Which borrowing surprised you most, and why did builders choose it?
+    topics: [s2-art-01, s2-art-02, s2-art-05, s2-art-08, s2-art-09]
+    outcomes: [s2-art-01-a, s2-art-01-b, s2-art-02-a, s2-art-02-b, s2-art-02-d, s2-art-05-a, s2-art-05-c, s2-art-08-a, s2-art-08-b, s2-art-09-c, s2-art-09-d]
+    skills: [communication, critical-thinking, creativity]
+    issues: [citizenship]
+    objective: Traces ancient art in today's environment.
+    teacher_notes: Use the same survey route for every group if time is short.
+    milestones:
+      - {title: "Survey", description: "Record buildings and objects.", evidence: observation_records}
+      - {title: "Research", description: "Trace their ancient sources.", evidence: research_notes}
+      - {title: "Making", description: "Make the panels and poster.", evidence: progress_report}
+      - {title: "Exhibition", description: "Present the work.", evidence: presentation_notes}
+    criteria:
+      - name: Draws with tone and texture
+        outcome: s2-art-01-a
+        evidence: The panels
+        further_practice: Flat.
+        developing: Some tone.
+        demonstrating: Convincing.
+      - name: Analyses the works
+        outcome: s2-art-01-b
+        evidence: The panels
+        further_practice: Not analysed.
+        developing: Described.
+        demonstrating: Analysed.
+      - name: Communicates graphically
+        outcome: s2-art-02-a
+        evidence: The poster
+        further_practice: Unclear.
+        developing: Clear.
+        demonstrating: Clear and striking.
+      - name: Creates graphical images
+        outcome: s2-art-02-b
+        evidence: The poster
+        further_practice: Weak.
+        developing: Acceptable.
+        demonstrating: Strong.
+      - name: Evaluates the poster
+        outcome: s2-art-02-d
+        evidence: The presentation notes
+        further_practice: Not evaluated.
+        developing: Partly.
+        demonstrating: Balanced.
+      - name: Compares sculpture approaches
+        outcome: s2-art-05-a
+        evidence: The panels
+        further_practice: Not compared.
+        developing: Described.
+        demonstrating: Compared.
+      - name: Analyses sculpture
+        outcome: s2-art-05-c
+        evidence: The panels
+        further_practice: Not analysed.
+        developing: Some.
+        demonstrating: Analysed.
+      - name: Explains Greece's development
+        outcome: s2-art-08-a
+        evidence: The research notes
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Identifies Greek forms
+        outcome: s2-art-08-b
+        evidence: The survey record
+        further_practice: Wrong.
+        developing: Some correct.
+        demonstrating: All correct.
+      - name: Explains Roman art's value
+        outcome: s2-art-09-c
+        evidence: The panels
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Specific.
+      - name: Values the legacy
+        outcome: s2-art-09-d
+        evidence: The presentation notes
+        further_practice: No link.
+        developing: One link.
+        demonstrating: Several links.
+      - name: Reflects on the survey
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the survey.

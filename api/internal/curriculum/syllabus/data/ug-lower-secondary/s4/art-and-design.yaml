@@ -1,0 +1,859 @@
+# S4 Art and Design: the NCDC Lower Secondary Curriculum Art and Design Syllabus (2019), Senior Four (pp. 48–59),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps
+# the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed
+# pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each
+# Activity of Integration and project is Maple's. The syllabus numbers its topics by class (4.1 to 4.12); Maple numbers
+# them 01 to 12. Every heading agrees with the programme planner. As NR8 records, Making and Presenting a Portfolio
+# letters its outcomes c and d, kept as printed. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Art and Design
+source: ncdc-lsc-art-design-2019
+
+topics:
+  - code: s4-art-01
+    name: The Human Figure
+    term: 1
+    periods: 14
+    strand: Drawing and Painting
+    pages: "48"
+    competency: The learner makes drawings from observing the human body.
+    outcomes:
+      - {code: s4-art-01-a, kinds: [k, s], text: "Use the elements and principles of design to create drawings of the human figure."}
+      - {code: s4-art-01-b, kinds: [s], text: "Experiment with different methods and media to study and represent human anatomy."}
+    activities:
+      - Draw from a model, measuring proportions with a drawing tool.
+      - Sketch seated, standing and reclining poses in line, and quick one-minute poses.
+      - Add tone with a range of media, and use a grid for portraits.
+      - Make a large expressive drawing or painting in the most successful medium.
+    assessment:
+      - Observe drawing from the model.
+      - Examine the final work for self-expression and understanding of anatomy.
+    skills: [creativity, communication]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Portraits of community workers
+      situation: The school is honouring the people who keep it running, such as cooks, cleaners and guards, with a display of portraits.
+      support: Willing staff or classmates as models and a grid for portraits.
+      tasks:
+        - Make quick pose sketches and a measured line drawing of the model at work.
+        - Develop the drawing in tone, using two media, to show form and character.
+        - Make a final expressive portrait that conveys the person's role and dignity.
+      output: Pose sketches and a finished portrait.
+      materials: Paper, pencils, charcoal, pastels or paints.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s4-art-01-a, s4-art-01-b]
+      skills: [creativity, communication]
+      issues: [life-skills]
+      objective: Draws expressive figures from observation.
+      teacher_notes: Ask each model's permission to display the work.
+      criteria:
+        - name: Uses elements and principles
+          outcome: s4-art-01-a
+          evidence: The portrait
+          further_practice: Out of proportion, flat.
+          developing: In proportion, some tone.
+          demonstrating: Proportion, tone and expression convincing.
+        - name: Experiments with media
+          outcome: s4-art-01-b
+          evidence: The sketches
+          further_practice: One medium.
+          developing: Two media tried.
+          demonstrating: Media compared and used to effect.
+
+  - code: s4-art-02
+    name: Textile Printing
+    term: 1
+    periods: 16
+    strand: Textile Decoration and Printmaking
+    pages: "49"
+    competency: The learner designs surface decorations suitable for fabrics.
+    outcomes:
+      - {code: s4-art-02-a, kinds: [u, k], text: "Understand the use of the cultural and material environment in fabric decoration."}
+      - {code: s4-art-02-b, kinds: [s, k, u], text: "Experiment with materials, tools, techniques and processes to produce fabric decorations."}
+      - {code: s4-art-02-c, kinds: [s, k, u], text: "Use creativity and originality in creating fabric surface designs."}
+    activities:
+      - Research resist and screen printing methods, materials and tools.
+      - Sketch from natural, material and cultural sources.
+      - Develop a motif through simplification, balance and pattern flow.
+      - Prepare the fabric, screen print with good registration and finish it.
+    assessment:
+      - Observe motif development and discuss the design process.
+      - Assess balance, use of materials, pattern flow and finish.
+    skills: [creativity, critical-thinking]
+    values: [creativity, patriotism]
+    issues: [socio-economic]
+    integration:
+      title: Fabric for school uniforms day
+      situation: The school wants a printed fabric for its culture day outfits, with a repeat pattern drawn from the region's crafts and plants.
+      support: Plain fabric, a screen, inks and pictures of regional crafts.
+      tasks:
+        - Explain how the cultural and material environment inspires fabric design.
+        - Develop an original motif and plan the repeat.
+        - Screen print a length of fabric with good registration and finish it.
+      output: A printed length of fabric with its design sheet.
+      materials: Fabric, screen, squeegee, inks, stencil film or paper.
+      minutes: 240
+      evidence: [observations, written_report]
+      outcomes: [s4-art-02-a, s4-art-02-b, s4-art-02-c]
+      skills: [creativity]
+      issues: [socio-economic]
+      objective: Designs and prints an original fabric.
+      teacher_notes: Paper stencils work where screen film is not available.
+      criteria:
+        - name: Uses the environment
+          outcome: s4-art-02-a
+          evidence: The design sheet
+          further_practice: No source.
+          developing: Source shown.
+          demonstrating: Source developed and explained.
+        - name: Prints the fabric
+          outcome: s4-art-02-b
+          evidence: The fabric
+          further_practice: Poor registration.
+          developing: Mostly even.
+          demonstrating: Even, well registered and finished.
+        - name: Shows originality
+          outcome: s4-art-02-c
+          evidence: The motif
+          further_practice: Copied.
+          developing: Adapted.
+          demonstrating: Original and well balanced.
+
+  - code: s4-art-03
+    name: Illustrations
+    term: 1
+    periods: 12
+    strand: Graphic Design
+    pages: "50"
+    competency: The learner creates illustrations that interpret a given subject.
+    outcomes:
+      - {code: s4-art-03-a, kinds: [k, u], text: "Understand illustration as a graphic language."}
+      - {code: s4-art-03-b, kinds: [s], text: "Experiment with various media to produce illustrations."}
+    activities:
+      - Build the vocabulary of illustration from a range of sources.
+      - Interpret illustrations in books, magazines and newspapers.
+      - Plan images to a brief and stylise realistic images.
+      - Explore painting, printmaking and mixed media for illustration.
+    assessment:
+      - Assess understanding of the text being illustrated.
+      - Assess the research, process and finished illustration.
+    skills: [creativity, communication]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: Illustrating a folk tale
+      situation: A local publisher is printing a Ugandan folk tale for children and needs illustrations for three key moments.
+      support: The text of a folk tale and examples of children's book illustration.
+      tasks:
+        - Explain how illustration supports the text, using the examples.
+        - Choose three moments and sketch them in a consistent style.
+        - Finish the illustrations in two different media and choose the better.
+      output: Three illustrations with sketches.
+      materials: Paper, paints, inks, pens and printing materials.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s4-art-03-a, s4-art-03-b]
+      skills: [creativity, communication]
+      issues: [life-skills]
+      objective: Interprets a text through illustration.
+      teacher_notes: Any short local story will do.
+      criteria:
+        - name: Understands illustration
+          outcome: s4-art-03-a
+          evidence: The notes and choices
+          further_practice: Images do not match the text.
+          developing: Match the text.
+          demonstrating: Interpret and add to the text.
+        - name: Uses media
+          outcome: s4-art-03-b
+          evidence: The illustrations
+          further_practice: One weak medium.
+          developing: Two media tried.
+          demonstrating: Consistent, expressive style.
+
+  - code: s4-art-04
+    name: Art from the 19th Century to the Present in East Africa
+    term: 1
+    periods: 10
+    strand: Art Theory
+    pages: "51"
+    competency: The learner understands the development of art in East Africa.
+    outcomes:
+      - {code: s4-art-04-a, kinds: [k, u], text: "Understand the 19th and 20th century art movements and styles in East Africa."}
+      - {code: s4-art-04-b, kinds: [u], text: "Explore and interpret historical and contemporary artworks, describing their purpose, style, materials and meanings."}
+      - {code: s4-art-04-c, kinds: [k, u], text: "Examine contemporary East African art in its social and cultural context."}
+    activities:
+      - Research historical and contemporary East African artworks.
+      - Discuss their trends, purposes and meanings.
+      - Discuss modern and postmodern East African artists in their context.
+      - Write a comparison of a 19th-century and a contemporary work.
+    assessment:
+      - Check research notes for accuracy.
+      - Examine the written comparison.
+    skills: [critical-thinking, communication]
+    values: [patriotism, respect]
+    issues: [citizenship]
+    integration:
+      title: Then and now in East African art
+      situation: A national gallery wants a two-panel display for school visitors that compares an older East African artwork with a contemporary one.
+      support: Pictures and notes on 19th-century objects and on works by contemporary Ugandan artists.
+      tasks:
+        - Describe the main movements and styles of East African art since the 19th century.
+        - Interpret the purpose, style, materials and meaning of one older and one contemporary work.
+        - Explain how the contemporary work reflects today's society.
+      output: A two-panel display with a written comparison.
+      materials: The pictures, card and pens.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-art-04-a, s4-art-04-b, s4-art-04-c]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Compares East African art across time.
+      teacher_notes: A visit to a gallery may replace the pictures.
+      criteria:
+        - name: Describes movements and styles
+          outcome: s4-art-04-a
+          evidence: The display
+          further_practice: Inaccurate.
+          developing: Some.
+          demonstrating: Accurate overview.
+        - name: Interprets the works
+          outcome: s4-art-04-b
+          evidence: The comparison
+          further_practice: Described only.
+          developing: Partly interpreted.
+          demonstrating: Purpose, style, materials and meaning interpreted.
+        - name: Explains the context
+          outcome: s4-art-04-c
+          evidence: The comparison
+          further_practice: Not explained.
+          developing: General.
+          demonstrating: Specific to the work.
+
+  - code: s4-art-05
+    name: Batik Making
+    term: 2
+    periods: 14
+    strand: Textile Decoration and Printmaking
+    pages: "52"
+    competency: The learner applies the creative process to make batik.
+    outcomes:
+      - {code: s4-art-05-a, kinds: [k, s], text: "Explore and experiment with a variety of media and materials to produce batik."}
+      - {code: s4-art-05-b, kinds: [s], text: "Apply the elements and principles of design to create batik."}
+      - {code: s4-art-05-c, kinds: [k, s, u], text: "Apply safety measures and environmentally responsible practices when making batik."}
+    activities:
+      - Research the history of batik and Ugandan batik artists.
+      - Plan a batik on a chosen theme.
+      - Try batik tools and processes on samples, working safely.
+      - Finish by crackling, removing wax and ironing, and write up the process.
+    assessment:
+      - Observe safe practice.
+      - Question learners on the process.
+      - Assess skill, process and the finished batik.
+    skills: [creativity, critical-thinking]
+    values: [creativity, social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: A batik wall hanging
+      situation: A health centre wants a batik wall hanging for its waiting room on the theme of healthy families, made without harming the environment.
+      support: Cotton, wax, dyes, tjanting or brushes, and examples of Ugandan batik.
+      tasks:
+        - Test wax and dye on sample pieces.
+        - Plan and make the hanging, using colour, line and balance.
+        - Write and follow rules for safe wax heating and for disposing of dye.
+      output: A batik hanging with samples and a process note.
+      materials: Cotton, wax, heater, tjanting or brushes, dyes, gloves and newspaper.
+      minutes: 240
+      evidence: [observations, written_report]
+      outcomes: [s4-art-05-a, s4-art-05-b, s4-art-05-c]
+      skills: [creativity]
+      issues: [health, environment]
+      objective: Makes batik safely and responsibly.
+      teacher_notes: Supervise hot wax at all times.
+      criteria:
+        - name: Experiments with media
+          outcome: s4-art-05-a
+          evidence: The samples
+          further_practice: None.
+          developing: Some.
+          demonstrating: Several effects tested.
+        - name: Designs the batik
+          outcome: s4-art-05-b
+          evidence: The hanging
+          further_practice: Weak design.
+          developing: Clear.
+          demonstrating: Balanced and expressive.
+        - name: Works safely and responsibly
+          outcome: s4-art-05-c
+          evidence: The process note and observation
+          further_practice: Unsafe.
+          developing: Mostly safe.
+          demonstrating: Safe and responsible throughout.
+
+  - code: s4-art-06
+    name: Figurative Painting
+    term: 2
+    periods: 12
+    strand: Drawing and Painting
+    pages: "53"
+    competency: The learner expresses themselves through figurative painting.
+    outcomes:
+      - {code: s4-art-06-a, kinds: [s, k, u], text: "Use the elements and principles of art to produce paintings."}
+      - {code: s4-art-06-b, kinds: [k, u], text: "Evaluate the effectiveness of the elements and principles of art in artworks."}
+    activities:
+      - Discuss figurative paintings by master and Ugandan artists.
+      - Sketch on a given theme.
+      - Prepare materials for dry and wet painting methods.
+      - Paint an original figurative composition with focus, perspective and feeling.
+    assessment:
+      - Observe contributions to discussion.
+      - Assess subject, style, colour and finish.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: A market day painting
+      situation: A hotel wants a large painting of a busy market for its lobby that captures the people and the mood.
+      support: Sketches or photographs of a market and prints of figurative paintings.
+      tasks:
+        - Plan a figurative composition with a clear centre of focus.
+        - Paint it, using colour and perspective to create drama and feeling.
+        - Evaluate how well your painting and one master work use the elements and principles.
+      output: A painting and a short evaluation.
+      materials: Board or canvas, paints and brushes.
+      minutes: 240
+      evidence: [observations, written_report]
+      outcomes: [s4-art-06-a, s4-art-06-b]
+      skills: [creativity, critical-thinking]
+      issues: [life-skills]
+      objective: Paints and evaluates a figurative composition.
+      teacher_notes: Large paper may replace canvas.
+      criteria:
+        - name: Paints the composition
+          outcome: s4-art-06-a
+          evidence: The painting
+          further_practice: No focus.
+          developing: Some focus.
+          demonstrating: Clear focus, depth and feeling.
+        - name: Evaluates artworks
+          outcome: s4-art-06-b
+          evidence: The evaluation
+          further_practice: Not evaluated.
+          developing: Described.
+          demonstrating: Effectiveness judged with reasons.
+
+  - code: s4-art-07
+    name: Publication Designing
+    term: 2
+    periods: 12
+    strand: Graphic Design
+    pages: "54"
+    competency: The learner makes publication designs.
+    outcomes:
+      - {code: s4-art-07-a, kinds: [k, u], text: "Use a variety of strategies to generate ideas and plan publication designs."}
+      - {code: s4-art-07-b, kinds: [k, s], text: "Explore media, technologies, tools and techniques, and apply the elements and principles of design, to create publication designs."}
+    activities:
+      - Research publication design concepts and techniques.
+      - Study layouts, fonts and illustrations in publications.
+      - Plan a book cover, title page, flier or magazine page to a brief.
+      - Design it with care for measurement, colour and lettering, then display and discuss it.
+    assessment:
+      - Observe group contributions.
+      - Assess skill, process and the balance of text and image in the final design.
+    skills: [creativity, communication, mathematics-ict]
+    values: [creativity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: A school magazine cover
+      situation: The school magazine needs a cover and a contents page for its end-of-year issue.
+      support: Past magazines, the issue's theme and photographs or drawings from the year.
+      tasks:
+        - Generate three ideas for the cover and choose one with reasons.
+        - Design the cover and contents page to size, with lettering and illustration.
+        - Present the design and explain the layout choices.
+      output: A cover and contents page.
+      materials: Paper, rulers, markers, and a computer where available.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s4-art-07-a, s4-art-07-b]
+      skills: [creativity, mathematics-ict]
+      issues: [life-skills]
+      objective: Designs a publication to a brief.
+      teacher_notes: The chosen design can be printed.
+      criteria:
+        - name: Generates and plans ideas
+          outcome: s4-art-07-a
+          evidence: The idea sheets
+          further_practice: One idea.
+          developing: Ideas without reasons.
+          demonstrating: Ideas compared and chosen with reasons.
+        - name: Designs the publication
+          outcome: s4-art-07-b
+          evidence: The cover and contents
+          further_practice: Unbalanced.
+          developing: Clear.
+          demonstrating: Balanced, accurate and attractive.
+
+  - code: s4-art-08
+    name: Contemporary Art in Uganda
+    term: 2
+    periods: 8
+    strand: Art Theory
+    pages: "55"
+    competency: The learner understands contemporary Ugandan art in its social and cultural context.
+    outcomes:
+      - {code: s4-art-08-a, kinds: [k], text: "Examine the elements and principles of design in Ugandan contemporary art and describe their effects."}
+      - {code: s4-art-08-b, kinds: [k, u], text: "Use a variety of strategies to interpret and evaluate Ugandan contemporary artworks."}
+      - {code: s4-art-08-c, kinds: [u], text: "Evaluate the contribution of contemporary art and artists to Uganda's national development."}
+    activities:
+      - Research how art developed in Uganda, including Makerere's art school.
+      - Identify prominent painters, sculptors and ceramicists.
+      - Analyse art's contribution to the economy, values and identity.
+      - Identify careers in the visual arts and write a short essay on art and national development.
+    assessment:
+      - Observe teamwork and use of technical language.
+      - Assess the essay for understanding of art's national significance.
+    skills: [critical-thinking, communication, cooperation]
+    values: [patriotism, national-unity]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Art that builds the nation
+      situation: A radio station is running a programme on Ugandan artists and wants a short script on one artist and why their work matters to the country.
+      support: Notes and pictures on contemporary Ugandan artists.
+      tasks:
+        - Describe the elements and principles in two works by the artist and their effect.
+        - Interpret and evaluate the works.
+        - Explain how the artist and art like theirs contribute to Uganda's development and careers.
+      output: A short radio script.
+      materials: The notes and pictures, paper and pens.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-art-08-a, s4-art-08-b, s4-art-08-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship, socio-economic]
+      objective: Evaluates Ugandan contemporary art and its contribution.
+      teacher_notes: Learners may record the script.
+      criteria:
+        - name: Describes elements and effects
+          outcome: s4-art-08-a
+          evidence: The script
+          further_practice: Not described.
+          developing: Some.
+          demonstrating: Accurate with effects.
+        - name: Interprets and evaluates
+          outcome: s4-art-08-b
+          evidence: The script
+          further_practice: Described only.
+          developing: Interpreted.
+          demonstrating: Interpreted and evaluated.
+        - name: Explains the contribution
+          outcome: s4-art-08-c
+          evidence: The script
+          further_practice: Not explained.
+          developing: General.
+          demonstrating: Specific contributions and careers.
+
+  - code: s4-art-09
+    name: Appliqué and Patchwork
+    term: 3
+    periods: 14
+    strand: Textile Decoration and Printmaking
+    pages: "56"
+    competency: The learner decorates fabric using waste fabrics.
+    outcomes:
+      - {code: s4-art-09-a, kinds: [k, s, u], text: "Explore the concepts of appliqué and patchwork in art."}
+      - {code: s4-art-09-b, kinds: [k, s], text: "Use appropriate practices to make appliqué and patchwork."}
+    activities:
+      - Research appliqué and patchwork methods.
+      - Collect fabric scraps from tailors and homes.
+      - Practise running, back, blanket and hemming stitches.
+      - Sketch, cut, arrange and stitch an appliqué and a patchwork, then finish them.
+    assessment:
+      - Observe planning and collection of materials.
+      - Assess pattern, stitching and neatness.
+    skills: [creativity, cooperation]
+    values: [creativity, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: A patchwork bag from tailor's scraps
+      situation: A tailor throws away bags of offcuts each week and wants to know if they can be turned into products to sell.
+      support: Fabric offcuts, needles and thread.
+      tasks:
+        - Explain the difference between appliqué and patchwork and plan a bag using both.
+        - Cut, arrange and stitch the patchwork panel.
+        - Add an appliqué motif and finish the bag neatly.
+      output: A finished bag with its plan.
+      materials: Offcuts, needles, thread, scissors and pins.
+      minutes: 240
+      evidence: [observations, written_report]
+      outcomes: [s4-art-09-a, s4-art-09-b]
+      skills: [creativity]
+      issues: [environment, socio-economic]
+      objective: Makes a product from waste fabric.
+      teacher_notes: Hand stitching is enough.
+      criteria:
+        - name: Explores the techniques
+          outcome: s4-art-09-a
+          evidence: The plan
+          further_practice: Confused.
+          developing: One technique planned.
+          demonstrating: Both planned and explained.
+        - name: Makes the bag
+          outcome: s4-art-09-b
+          evidence: The bag
+          further_practice: Loose stitching.
+          developing: Sound.
+          demonstrating: Neat, strong and attractive.
+
+  - code: s4-art-10
+    name: Understanding Composition
+    term: 3
+    periods: 12
+    strand: Drawing and Painting
+    pages: "57"
+    competency: The learner arranges, draws or paints the objects of a picture in a pleasing composition.
+    outcomes:
+      - {code: s4-art-10-a, kinds: [k, u], text: "Understand the construction guidelines for arranging objects in a composition."}
+      - {code: s4-art-10-b, kinds: [s, u], text: "Experiment with different materials to make picture compositions."}
+    activities:
+      - Discuss portrait and landscape formats.
+      - Make still life studies in both formats, using shape, movement, space and balance.
+      - Practise pyramid, circular, angular, triangular and cross constructions.
+      - Use a favourite medium to develop mastery.
+    assessment:
+      - Observe contributions to discussion.
+      - Assess how pleasing the compositions are.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: A calendar of compositions
+      situation: A printing shop wants pictures for a school calendar and has asked for a set that each shows a different composition.
+      support: Still life objects and examples of each construction.
+      tasks:
+        - Explain three construction guidelines with diagrams.
+        - Make three pictures, each using a different construction and format.
+        - Use a different medium for at least one.
+      output: Three pictures with diagrams.
+      materials: Paper, pencils, paints and pastels.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s4-art-10-a, s4-art-10-b]
+      skills: [creativity]
+      issues: [life-skills]
+      objective: Composes pictures deliberately.
+      teacher_notes: Rearrange the still life for each picture.
+      criteria:
+        - name: Understands construction
+          outcome: s4-art-10-a
+          evidence: The diagrams
+          further_practice: Not explained.
+          developing: One or two.
+          demonstrating: Three explained.
+        - name: Makes the compositions
+          outcome: s4-art-10-b
+          evidence: The pictures
+          further_practice: Unplanned.
+          developing: Some planned.
+          demonstrating: All pleasing and varied.
+
+  - code: s4-art-11
+    name: Tie and Dye
+    term: 3
+    periods: 14
+    strand: Textile Decoration and Printmaking
+    pages: "58"
+    competency: The learner decorates fabrics using tie and dye.
+    outcomes:
+      - {code: s4-art-11-a, kinds: [k, u], text: "Understand the process of tie and dye."}
+      - {code: s4-art-11-b, kinds: [s, k, u], text: "Experiment with tie and dye materials, tools and techniques."}
+    activities:
+      - Research the origin and purpose of bound resist dyeing.
+      - Plan the design and prepare the cloth.
+      - Practise folding, gathering and stitching, tying, dipping and untying.
+      - Finish by drying and ironing.
+    assessment:
+      - Observe research and planning.
+      - Assess skill and the registration of the dyes.
+    skills: [creativity]
+    values: [creativity, hard-work]
+    issues: [socio-economic, health]
+    integration:
+      title: T-shirts for a club
+      situation: The school drama club wants matching tie and dye T-shirts in its colours for a festival.
+      support: Plain cotton T-shirts or cloth, dyes, string and rubber bands.
+      tasks:
+        - Explain the tie and dye process and plan the pattern.
+        - Tie by folding, gathering or stitching and dye in the club's colours.
+        - Untie, dry and iron, and compare the results with the plan.
+      output: A dyed T-shirt or cloth with its plan.
+      materials: Cloth, dyes, salt or fixer, string, gloves and basins.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s4-art-11-a, s4-art-11-b]
+      skills: [creativity]
+      issues: [socio-economic, health]
+      objective: Decorates fabric by tie and dye.
+      teacher_notes: Use gloves and dispose of dye safely.
+      criteria:
+        - name: Understands the process
+          outcome: s4-art-11-a
+          evidence: The plan
+          further_practice: Steps missing.
+          developing: Most steps.
+          demonstrating: All steps explained.
+        - name: Dyes the fabric
+          outcome: s4-art-11-b
+          evidence: The T-shirt
+          further_practice: Patchy.
+          developing: Pattern visible.
+          demonstrating: Clear, planned pattern.
+
+  - code: s4-art-12
+    name: Making and Presenting a Portfolio
+    term: 3
+    periods: 6
+    strand: Art in the Economy
+    pages: "59"
+    competency: The learner presents artworks in a portfolio for public viewing.
+    outcomes:
+      - {code: s4-art-12-c, kinds: [k, u], text: "Understand the purpose of a portfolio in the creative process."}
+      - {code: s4-art-12-d, kinds: [s, u], text: "Create, prepare and present work in a portfolio."}
+    activities:
+      - Discuss types of portfolio and their purposes.
+      - Select research, studies, sketches and final works for the portfolio.
+      - Review the work and improve or replace weak pieces.
+      - Present the portfolio at the annual exhibition with a cover, contents, labels and a statement.
+    assessment:
+      - Observe the preparation of the portfolio.
+      - Assess the quality of presentation.
+    skills: [communication, creativity]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: A portfolio for an art school
+      situation: An art school is accepting applications and asks each applicant for a portfolio of their best work with a short statement.
+      support: The learner's work from S1 to S4.
+      tasks:
+        - Explain what an art school looks for in a portfolio.
+        - Select, improve and mount the best pieces, photographing large or three-dimensional work.
+        - Write a statement and present the portfolio with a cover and contents.
+      output: A finished portfolio.
+      materials: The learner's work, folders, card, labels and a camera where available.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-art-12-c, s4-art-12-d]
+      skills: [communication]
+      issues: [life-skills]
+      objective: Presents a professional portfolio.
+      teacher_notes: This prepares learners for the S4 project and further study.
+      criteria:
+        - name: Understands the portfolio's purpose
+          outcome: s4-art-12-c
+          evidence: The statement
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clear and specific.
+        - name: Presents the portfolio
+          outcome: s4-art-12-d
+          evidence: The portfolio
+          further_practice: Unselected, untidy.
+          developing: Selected and tidy.
+          demonstrating: Well selected, improved and professionally presented.
+
+projects:
+  - code: s4-art-project-1
+    title: A textile enterprise
+    type: entrepreneurship
+    problem: Imported fabrics are expensive and local textile skills are fading. Set up a class textile enterprise that designs, makes and sells a range of printed, batik, tie and dye and patchwork products.
+    background: Textile decoration can create jobs and keep local design alive.
+    delivers: A product range, costing and price list, a sales record and a reflection.
+    materials: Fabrics, offcuts, dyes, wax, inks, screens, thread and display materials.
+    weeks: 8
+    objectives:
+      - Research the market and plan the range.
+      - Design and make the products.
+      - Cost and price them.
+      - Sell them and review the results.
+    safety: Follow the safety rules for wax, dyes and inks and dispose of waste responsibly.
+    reflection: Which product would you keep making, and why?
+    topics: [s4-art-02, s4-art-05, s4-art-09, s4-art-11]
+    outcomes: [s4-art-02-a, s4-art-02-b, s4-art-02-c, s4-art-05-a, s4-art-05-b, s4-art-05-c, s4-art-09-a, s4-art-09-b, s4-art-11-a, s4-art-11-b]
+    skills: [creativity, cooperation, mathematics-ict]
+    issues: [socio-economic, environment, health]
+    objective: Designs, makes and sells textile products.
+    teacher_notes: Groups may each take one technique.
+    milestones:
+      - {title: "Market research", description: "Find out what buyers want.", evidence: research_notes}
+      - {title: "Design", description: "Design the product range.", evidence: design_description}
+      - {title: "Production", description: "Make, cost and price the products.", evidence: data_calculations}
+      - {title: "Sales", description: "Sell and review.", evidence: presentation_notes}
+    criteria:
+      - name: Draws on the environment
+        outcome: s4-art-02-a
+        evidence: The design description
+        further_practice: No source.
+        developing: Source shown.
+        demonstrating: Well developed.
+      - name: Prints fabric
+        outcome: s4-art-02-b
+        evidence: The printed products
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Professional.
+      - name: Designs originally
+        outcome: s4-art-02-c
+        evidence: The product range
+        further_practice: Copied.
+        developing: Adapted.
+        demonstrating: Original.
+      - name: Explores batik media
+        outcome: s4-art-05-a
+        evidence: The samples
+        further_practice: None.
+        developing: Some.
+        demonstrating: Varied.
+      - name: Designs batik
+        outcome: s4-art-05-b
+        evidence: The batik products
+        further_practice: Weak.
+        developing: Clear.
+        demonstrating: Strong.
+      - name: Works safely and responsibly
+        outcome: s4-art-05-c
+        evidence: The progress record
+        further_practice: Unsafe.
+        developing: Mostly safe.
+        demonstrating: Safe throughout.
+      - name: Explains appliqué and patchwork
+        outcome: s4-art-09-a
+        evidence: The design description
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Makes patchwork products
+        outcome: s4-art-09-b
+        evidence: The patchwork products
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Neat.
+      - name: Explains tie and dye
+        outcome: s4-art-11-a
+        evidence: The design description
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Makes tie and dye products
+        outcome: s4-art-11-b
+        evidence: The dyed products
+        further_practice: Patchy.
+        developing: Acceptable.
+        demonstrating: Clear patterns.
+      - name: Reflects on the enterprise
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with evidence from sales.
+
+  - code: s4-art-project-2
+    title: The S4 exhibition and portfolio
+    type: creative_arts
+    problem: At the end of Lower Secondary each learner needs to show what they can do. Curate an exhibition of the class's figure work, paintings, illustrations and publications, with a catalogue on Ugandan art today, and present personal portfolios.
+    background: Exhibitions and portfolios open doors to further study and careers in art.
+    delivers: An exhibition, a catalogue, personal portfolios and a reflection.
+    materials: Artworks, mounting materials, display boards, paper for the catalogue and folders.
+    weeks: 6
+    objectives:
+      - Plan the exhibition and catalogue.
+      - Complete and mount the works.
+      - Write and design the catalogue.
+      - Open the exhibition and present portfolios.
+    safety: Mount displays securely and keep walkways clear.
+    reflection: What does your portfolio say about you as an artist, and what will you develop next?
+    topics: [s4-art-01, s4-art-03, s4-art-04, s4-art-06, s4-art-07, s4-art-08, s4-art-10, s4-art-12]
+    outcomes: [s4-art-01-a, s4-art-03-b, s4-art-04-b, s4-art-04-c, s4-art-06-a, s4-art-07-a, s4-art-07-b, s4-art-08-b, s4-art-08-c, s4-art-10-b, s4-art-12-d]
+    skills: [creativity, communication, cooperation]
+    issues: [life-skills, citizenship]
+    objective: Curates and presents a body of work.
+    teacher_notes: Invite parents, local artists and art schools.
+    milestones:
+      - {title: "Plan", description: "Plan the exhibition and catalogue.", evidence: research_notes}
+      - {title: "Works", description: "Complete and mount the works.", evidence: progress_report}
+      - {title: "Catalogue", description: "Write and design the catalogue.", evidence: design_description}
+      - {title: "Opening", description: "Open the exhibition and present portfolios.", evidence: presentation_notes}
+    criteria:
+      - name: Draws the figure
+        outcome: s4-art-01-a
+        evidence: The figure work
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Convincing.
+      - name: Illustrates
+        outcome: s4-art-03-b
+        evidence: The catalogue
+        further_practice: Weak.
+        developing: Acceptable.
+        demonstrating: Expressive.
+      - name: Interprets East African art
+        outcome: s4-art-04-b
+        evidence: The catalogue
+        further_practice: Described only.
+        developing: Partly.
+        demonstrating: Interpreted.
+      - name: Explains its context
+        outcome: s4-art-04-c
+        evidence: The catalogue
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Specific.
+      - name: Paints
+        outcome: s4-art-06-a
+        evidence: The paintings
+        further_practice: Weak.
+        developing: Acceptable.
+        demonstrating: Strong.
+      - name: Plans the catalogue
+        outcome: s4-art-07-a
+        evidence: The design description
+        further_practice: No plan.
+        developing: Some.
+        demonstrating: Well planned.
+      - name: Designs the catalogue
+        outcome: s4-art-07-b
+        evidence: The catalogue
+        further_practice: Untidy.
+        developing: Clear.
+        demonstrating: Professional.
+      - name: Evaluates Ugandan art
+        outcome: s4-art-08-b
+        evidence: The catalogue
+        further_practice: Not evaluated.
+        developing: Partly.
+        demonstrating: Evaluated.
+      - name: Explains art's contribution
+        outcome: s4-art-08-c
+        evidence: The catalogue
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Specific.
+      - name: Composes well
+        outcome: s4-art-10-b
+        evidence: The works
+        further_practice: Unplanned.
+        developing: Some.
+        demonstrating: Pleasing.
+      - name: Presents the portfolio
+        outcome: s4-art-12-d
+        evidence: The portfolio
+        further_practice: Untidy.
+        developing: Tidy.
+        demonstrating: Professional.
+      - name: Reflects on the body of work
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples and next steps.

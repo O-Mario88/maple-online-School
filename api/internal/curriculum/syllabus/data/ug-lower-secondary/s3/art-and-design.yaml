@@ -1,0 +1,861 @@
+# S3 Art and Design: the NCDC Lower Secondary Curriculum Art and Design Syllabus (2019), Senior Three (pp. 36–47),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the
+# syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages;
+# the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity
+# of Integration and project is Maple's. The syllabus numbers its topics by class (3.1 to 3.12); Maple numbers them 01
+# to 12. As NR9 records, five headings give other periods than the programme planner and Maple keeps the planner's:
+# Pottery (12, planner 14, where the planner names it Pottery (slabbing), the name Maple keeps), Techniques in Fabric
+# Decoration (12, planner 14), Study of the Human Figure (10, planner 12), Drawing from Landscape (12, planner 14, where
+# the planner names it Perspective) and Carving (14, planner 12). As NR8 records: Study of the Human Figure letters its
+# outcomes d and e, kept as printed; and Relief Sculpture a and Drawing from Landscape a print no kind and are tagged u
+# by their verbs. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Art and Design
+source: ncdc-lsc-art-design-2019
+
+topics:
+  - code: s3-art-01
+    name: Exploring the Cultural Environment
+    term: 1
+    periods: 10
+    strand: Art Theory
+    pages: "36"
+    competency: The learner uses the cultural environment to create artworks that communicate messages and ideas.
+    outcomes:
+      - {code: s3-art-01-a, kinds: [s, u], text: "Use the elements and principles of art to create artworks."}
+      - {code: s3-art-01-b, kinds: [k, s, u], text: "Explore imaginative ways to develop compositions in response to the cultural environment."}
+      - {code: s3-art-01-c, kinds: [k, u], text: "Appreciate the cultural environment in the making of works."}
+    activities:
+      - Discuss form, value, colour, balance and movement in famous artists' paintings.
+      - Draw or paint from still life, studying form, value, colour and balance.
+      - Experiment with watercolour, powder colour, acrylics, crayons and coloured pencils.
+      - Make a large final work that is a personal response to the cultural environment, and present it.
+    assessment:
+      - Observe discussion for understanding.
+      - Assess the working process, experimentation and finished work.
+    skills: [creativity, communication]
+    values: [patriotism, respect, creativity]
+    issues: [citizenship]
+    integration:
+      title: Our culture on canvas
+      situation: The district culture day wants artworks by young people that show a ceremony, dance or tradition from their community.
+      support: Photographs or memories of a local ceremony, and prints of paintings by famous artists.
+      tasks:
+        - Choose a ceremony or tradition and sketch ideas for it.
+        - Try out two media and choose one.
+        - Make a composition that uses form, colour, balance and movement to express the occasion.
+        - Write a short statement on what the work says about the culture.
+      output: A finished artwork with sketches and a statement.
+      materials: Paper or board, paints, crayons and coloured pencils.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-art-01-a, s3-art-01-b, s3-art-01-c]
+      skills: [creativity, communication]
+      issues: [citizenship]
+      objective: Expresses the cultural environment in an artwork.
+      teacher_notes: Value personal expression over technical polish.
+      criteria:
+        - name: Uses elements and principles
+          outcome: s3-art-01-a
+          evidence: The artwork
+          further_practice: Little control.
+          developing: Some used well.
+          demonstrating: Used deliberately for effect.
+        - name: Develops the composition imaginatively
+          outcome: s3-art-01-b
+          evidence: The sketches and artwork
+          further_practice: Copied.
+          developing: Some development.
+          demonstrating: Original and well developed.
+        - name: Values the cultural environment
+          outcome: s3-art-01-c
+          evidence: The statement
+          further_practice: Not addressed.
+          developing: General.
+          demonstrating: Specific and thoughtful.
+
+  - code: s3-art-02
+    name: Brand Identity Symbols
+    term: 1
+    periods: 12
+    strand: Graphic Design
+    pages: "37"
+    competency: The learner creates and develops identification symbols on a given theme.
+    outcomes:
+      - {code: s3-art-02-a, kinds: [k, u], text: "Examine the concepts, practices, process and vocabulary of producing identification symbols."}
+      - {code: s3-art-02-b, kinds: [k, s, u], text: "Apply the key elements and principles of design when creating identification symbols."}
+      - {code: s3-art-02-c, kinds: [k, u], text: "Use graphic skills to analyse the use of principles in designing identification symbols."}
+    activities:
+      - Collect and analyse logos, badges, emblems and trade marks.
+      - Design a symbol on a theme, in monochrome and in limited colour.
+      - Experiment with colours and fonts and produce a final design.
+      - Review the design process from sketch to transfer.
+    assessment:
+      - Analyse the design process followed.
+      - Assess the use of design elements, colour and neatness.
+    skills: [creativity, critical-thinking]
+    values: [creativity, integrity]
+    issues: [socio-economic]
+    integration:
+      title: A logo for a youth savings group
+      situation: A new youth savings group needs a logo for its passbooks and banner that shows trust and growth.
+      support: The group's name and values, and examples of local and international logos.
+      tasks:
+        - Explain what makes a strong identification symbol, using examples.
+        - Sketch ideas and develop one in monochrome and in two colours.
+        - Analyse how the final logo uses simplicity, balance and contrast.
+      output: A final logo with its development sheet.
+      materials: Paper, pencils, markers and a computer where available.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-art-02-a, s3-art-02-b, s3-art-02-c]
+      skills: [creativity, critical-thinking]
+      issues: [socio-economic]
+      objective: Designs and analyses a brand symbol.
+      teacher_notes: Discourage copying existing logos.
+      criteria:
+        - name: Explains symbol design
+          outcome: s3-art-02-a
+          evidence: The development sheet
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clear with vocabulary.
+        - name: Creates the symbol
+          outcome: s3-art-02-b
+          evidence: The logo
+          further_practice: Cluttered.
+          developing: Clear.
+          demonstrating: Simple, memorable and neat.
+        - name: Analyses the design
+          outcome: s3-art-02-c
+          evidence: The development sheet
+          further_practice: Not analysed.
+          developing: Described.
+          demonstrating: Principles analysed.
+
+  - code: s3-art-03
+    name: Poster Designing
+    term: 1
+    periods: 12
+    strand: Graphic Design
+    pages: "38"
+    competency: The learner applies graphic design knowledge and skills to create posters.
+    outcomes:
+      - {code: s3-art-03-a, kinds: [k, u], text: "Examine the concepts, practices, process and vocabulary of the principles of graphic design in poster making."}
+      - {code: s3-art-03-b, kinds: [k, s, u], text: "Use a combination of key elements and principles when making posters."}
+    activities:
+      - Study posters for layout, fonts, images and clarity.
+      - Discuss how images and symbols replace words, such as road and washroom signs.
+      - List the key qualities of effective posters.
+      - Design a poster for a real product, service or event, by hand or on computer, and critique it.
+    assessment:
+      - Observe discussion for understanding of design elements.
+      - Assess the working process and finished poster.
+    skills: [creativity, communication, mathematics-ict]
+    values: [creativity]
+    issues: [health, citizenship]
+    integration:
+      title: Sports day poster
+      situation: The school sports day needs a poster for the town notice boards that gives the date, place and events in a few seconds' reading.
+      support: The event details and posters for other events.
+      tasks:
+        - Explain what makes posters effective, using the examples.
+        - Design the poster with strong imagery, clear text and limited colours.
+        - Critique a classmate's poster and improve your own from feedback.
+      output: A finished poster.
+      materials: Card, paints or markers, and a computer where available.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-art-03-a, s3-art-03-b]
+      skills: [creativity, communication]
+      issues: [citizenship]
+      objective: Designs an effective poster.
+      teacher_notes: Check readability from across the room.
+      criteria:
+        - name: Explains poster design
+          outcome: s3-art-03-a
+          evidence: The critique
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clear with vocabulary.
+        - name: Designs the poster
+          outcome: s3-art-03-b
+          evidence: The poster
+          further_practice: Message unclear.
+          developing: Clear message.
+          demonstrating: Clear, striking and well balanced.
+
+  - code: s3-art-04
+    name: Pottery (Slabbing)
+    term: 1
+    periods: 14
+    strand: Three-Dimensional Arts
+    pages: "39"
+    competency: The learner uses clay to form ceramic artworks.
+    outcomes:
+      - {code: s3-art-04-a, kinds: [k, u], text: "Understand and follow the process of creating ceramic products."}
+      - {code: s3-art-04-b, kinds: [k, s, u], text: "Apply the theory and skill of producing ceramic products."}
+      - {code: s3-art-04-c, kinds: [u, s], text: "Use a variety of ideas and techniques to develop the skill of forming pottery further."}
+    activities:
+      - Research the slab method, its possibilities and limits.
+      - Sketch slab pots.
+      - Roll slabs, make slip and join slabs into a pot, strengthening joints with coils.
+      - Decorate by incising or adding patterns.
+    assessment:
+      - Examine research on materials.
+      - Assess forming, process and the finished pot for weight, balance, size and surface.
+    skills: [creativity, critical-thinking]
+    values: [creativity, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: A slab planter for the school garden
+      situation: The school garden club wants square clay planters for herbs, strong enough to stand outside.
+      support: Prepared clay, slip, and pictures of slab-built planters.
+      tasks:
+        - Explain the steps of slab building and why joints need slip and coils.
+        - Sketch the planter with its measurements and decoration.
+        - Build the planter from slabs and decorate it by incising or adding.
+      output: A slab planter with its sketch.
+      materials: Clay, rolling pins, guides, knives, slip and boards.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-art-04-a, s3-art-04-b, s3-art-04-c]
+      skills: [creativity]
+      issues: [environment]
+      objective: Builds a functional pot by slabbing.
+      teacher_notes: Dry slowly under plastic to prevent cracks.
+      criteria:
+        - name: Follows the ceramic process
+          outcome: s3-art-04-a
+          evidence: The notes and planter
+          further_practice: Steps skipped.
+          developing: Most steps.
+          demonstrating: All steps followed and explained.
+        - name: Builds the planter
+          outcome: s3-art-04-b
+          evidence: The planter
+          further_practice: Joints split.
+          developing: Sound but uneven.
+          demonstrating: Sound, square and balanced.
+        - name: Develops technique
+          outcome: s3-art-04-c
+          evidence: The decoration
+          further_practice: None.
+          developing: Simple.
+          demonstrating: Inventive and well finished.
+
+  - code: s3-art-05
+    name: Techniques in Fabric Decoration
+    term: 2
+    periods: 14
+    strand: Textile Decoration and Printmaking
+    pages: "40"
+    competency: The learner applies ideas, knowledge and skills of fabric decoration to create art.
+    outcomes:
+      - {code: s3-art-05-a, kinds: [k, u], text: "Investigate traditional and contemporary fabric decoration and adapt it to create fabric art."}
+      - {code: s3-art-05-b, kinds: [s, k, u], text: "Experiment with materials, tools, techniques and processes to produce fabric designs."}
+      - {code: s3-art-05-c, kinds: [k, u, s], text: "Apply health and safety practices in using materials, tools and technologies to make fabric designs."}
+    activities:
+      - Investigate tie-dye, printing and batik in the area and in Uganda.
+      - Develop motifs from nature in a sketchbook.
+      - Choose a technique, prepare the cloth and transfer the design.
+      - Finish the work and practise safe studio behaviour.
+    assessment:
+      - Examine research and design planning.
+      - Discuss design choices with each learner.
+      - Critique the product and observe safe working.
+    skills: [creativity, critical-thinking]
+    values: [creativity, social-responsibility]
+    issues: [health, socio-economic]
+    integration:
+      title: Cushion covers for a hotel
+      situation: A small hotel wants cushion covers decorated with motifs from local plants and animals, made safely and to a standard it can sell.
+      support: Plain cotton, dyes or printing inks, and examples of local fabric designs.
+      tasks:
+        - Compare a traditional and a contemporary fabric decoration and choose what to adapt.
+        - Develop a motif from nature and decorate a cover with a chosen technique.
+        - Set out the safety rules for the dyes and tools used and follow them.
+      output: A decorated cushion cover with a design sheet and safety list.
+      materials: Cotton, dyes or inks, string, wax or blocks, gloves and aprons.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s3-art-05-a, s3-art-05-b, s3-art-05-c]
+      skills: [creativity]
+      issues: [health, socio-economic]
+      objective: Decorates fabric to a saleable standard, safely.
+      teacher_notes: Use cold-water dyes where hot wax is unsafe.
+      criteria:
+        - name: Adapts traditions
+          outcome: s3-art-05-a
+          evidence: The design sheet
+          further_practice: Not investigated.
+          developing: Described.
+          demonstrating: Compared and adapted.
+        - name: Produces the fabric design
+          outcome: s3-art-05-b
+          evidence: The cover
+          further_practice: Poor result.
+          developing: Acceptable.
+          demonstrating: Clean, even and well finished.
+        - name: Works safely
+          outcome: s3-art-05-c
+          evidence: The safety list and observation
+          further_practice: Unsafe.
+          developing: Mostly safe.
+          demonstrating: Safe throughout.
+
+  - code: s3-art-06
+    name: Study of the Human Figure
+    term: 2
+    periods: 12
+    strand: Drawing and Painting
+    pages: "41"
+    competency: The learner presents drawings of the human figure.
+    outcomes:
+      - {code: s3-art-06-d, kinds: [k, u], text: "Understand the form of the human body in different postures."}
+      - {code: s3-art-06-e, kinds: [s, k, u], text: "Experiment with materials, tools, techniques and processes to produce drawings of the human figure."}
+    activities:
+      - Study the proportions of the figure in head lengths.
+      - Draw parts of the body, noting differences of age and gender.
+      - Sketch poses in line and study tone and drapery.
+      - Try pencils, coloured pencils, charcoal and pens.
+    assessment:
+      - Observe planning and drawing from observation.
+      - Assess posture, proportion, tone and use of tools.
+    skills: [creativity]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Figures for a story book
+      situation: A teacher writing a story book for the lower classes needs drawings of children walking, sitting and playing.
+      support: Classmates who pose, and a proportion chart.
+      tasks:
+        - Explain the proportions of a standing figure and how they change in other poses.
+        - Draw three poses in line, then develop one in tone with clothing.
+        - Try at least two drawing media and choose the better for the book.
+      output: Three figure drawings, one in full tone.
+      materials: Pencils, charcoal, pens and paper.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-art-06-d, s3-art-06-e]
+      skills: [creativity]
+      issues: [life-skills]
+      objective: Draws the human figure in proportion.
+      teacher_notes: Keep poses short and models clothed.
+      criteria:
+        - name: Understands body form
+          outcome: s3-art-06-d
+          evidence: The drawings
+          further_practice: Out of proportion.
+          developing: Mostly in proportion.
+          demonstrating: Proportion and posture convincing.
+        - name: Uses drawing media
+          outcome: s3-art-06-e
+          evidence: The toned drawing
+          further_practice: Little control.
+          developing: Some tone.
+          demonstrating: Tone and drapery well handled.
+
+  - code: s3-art-07
+    name: Product and Packaging Design
+    term: 2
+    periods: 12
+    strand: Graphic Design
+    pages: "42"
+    competency: The learner creates product and packaging designs.
+    outcomes:
+      - {code: s3-art-07-a, kinds: [k, s, u], text: "Understand the concepts and techniques of product and packaging design."}
+      - {code: s3-art-07-b, kinds: [k, u, s], text: "Apply the elements and principles of design to create labels and packaging."}
+    activities:
+      - Research and discuss product labels and their layout.
+      - Identify the requirements for labels and packaging.
+      - Sketch and develop ideas to a brief.
+      - Make a prototype.
+    assessment:
+      - Examine research for the product.
+      - Assess skills and the step-by-step production of the design.
+    skills: [creativity, critical-thinking, mathematics-ict]
+    values: [creativity, honesty]
+    issues: [socio-economic, health]
+    integration:
+      title: Packaging for local honey
+      situation: A beekeepers' group sells honey in plain jars and wants a label and box that make it stand out in shops and give buyers the facts they need.
+      support: A jar, the group's details, and labels from shop products.
+      tasks:
+        - List what a food label must show and what makes packaging attractive.
+        - Design the label and a box net to fit the jar.
+        - Make the prototype and test it on the jar.
+      output: A labelled jar in its box with design sketches.
+      materials: Card, paper, glue, rulers, markers and a jar.
+      minutes: 160
+      evidence: [observations, written_report, data_calculations]
+      outcomes: [s3-art-07-a, s3-art-07-b]
+      skills: [creativity, mathematics-ict]
+      issues: [socio-economic, health]
+      objective: Designs and makes product packaging to a brief.
+      teacher_notes: Any local product may replace honey.
+      criteria:
+        - name: Understands packaging design
+          outcome: s3-art-07-a
+          evidence: The list and sketches
+          further_practice: Requirements missed.
+          developing: Some requirements.
+          demonstrating: All requirements met.
+        - name: Makes the label and box
+          outcome: s3-art-07-b
+          evidence: The prototype
+          further_practice: Does not fit.
+          developing: Fits, plain design.
+          demonstrating: Fits well and is attractive.
+
+  - code: s3-art-08
+    name: Relief Sculpture
+    term: 2
+    periods: 16
+    strand: Three-Dimensional Arts
+    pages: "43"
+    competency: The learner uses clay to form relief sculpture.
+    outcomes:
+      - {code: s3-art-08-a, kinds: [u], text: "Explore the concept, classification and practices of relief sculpture."}
+      - {code: s3-art-08-b, kinds: [k, u, s], text: "Use clay to produce relief sculpture."}
+    activities:
+      - Research sunken relief in Egypt, high relief in Greece and low relief in Rome.
+      - Prepare clay slabs and sketch a subject.
+      - Make reliefs in sunken, low and high relief, using size and depth.
+      - Keep work covered to prevent warping and cracking.
+    assessment:
+      - Check the research for accuracy.
+      - Observe clay preparation, neatness and storage.
+      - Assess originality and use of size and depth.
+    skills: [creativity, critical-thinking]
+    values: [creativity, hard-work]
+    issues: [citizenship]
+    integration:
+      title: A relief panel of school history
+      situation: The school is celebrating an anniversary and wants a clay relief panel showing moments from its history.
+      support: Pictures of Egyptian, Greek and Roman reliefs, and stories of the school's history.
+      tasks:
+        - Explain the three kinds of relief and where each was used.
+        - Sketch a scene from the school's history.
+        - Model the scene as a relief, using depth to separate near and far.
+      output: A clay relief panel with its sketch.
+      materials: Clay, rolling pins, modelling tools and plastic sheeting.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s3-art-08-a, s3-art-08-b]
+      skills: [creativity]
+      issues: [citizenship]
+      objective: Models a relief panel.
+      teacher_notes: Panels can join into one large relief.
+      criteria:
+        - name: Explains relief sculpture
+          outcome: s3-art-08-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: One kind.
+          demonstrating: All three with examples.
+        - name: Models the relief
+          outcome: s3-art-08-b
+          evidence: The panel
+          further_practice: Flat or cracked.
+          developing: Some depth.
+          demonstrating: Clear depth and original composition.
+
+  - code: s3-art-09
+    name: Drawing from Landscape
+    term: 3
+    periods: 14
+    strand: Drawing and Painting
+    pages: "44"
+    competency: The learner draws and paints using the rules of perspective.
+    outcomes:
+      - {code: s3-art-09-a, kinds: [u], text: "Understand the illusion of perspective in drawing and painting."}
+      - {code: s3-art-09-b, kinds: [k, u, s], text: "Experiment with materials, processes, tools and techniques to create the illusion of depth in an artwork."}
+    activities:
+      - Discuss what perspective is, its types and purpose.
+      - Practise one- and two-point perspective with eye level and vanishing points.
+      - Draw buildings and scenery that recede to the horizon.
+      - Paint a landscape that shows aerial perspective.
+    assessment:
+      - Observe participation in discussion.
+      - Assess the use of perspective.
+    skills: [creativity, mathematics-ict]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: A view of our street
+      situation: The town council wants drawings of a main street for a display on how the town could grow.
+      support: A view of a street or road with buildings, or photographs of one.
+      tasks:
+        - Explain linear and aerial perspective using the view.
+        - Draw the street in one- or two-point perspective.
+        - Paint the distant landscape using aerial perspective.
+      output: A perspective drawing and a painted landscape.
+      materials: Paper, rulers, pencils and paints.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-art-09-a, s3-art-09-b]
+      skills: [creativity, mathematics-ict]
+      issues: [environment]
+      objective: Creates depth using perspective.
+      teacher_notes: Mark the eye level before learners begin.
+      criteria:
+        - name: Understands perspective
+          outcome: s3-art-09-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: One kind.
+          demonstrating: Both kinds explained.
+        - name: Creates depth
+          outcome: s3-art-09-b
+          evidence: The drawing and painting
+          further_practice: Lines do not meet.
+          developing: Mostly correct.
+          demonstrating: Convincing depth in both.
+
+  - code: s3-art-10
+    name: Carving
+    term: 3
+    periods: 12
+    strand: Three-Dimensional Arts
+    pages: "45"
+    competency: The learner applies knowledge and skills to create a sculpture by carving.
+    outcomes:
+      - {code: s3-art-10-a, kinds: [k, u], text: "Understand carving as a subtractive technique in sculpture."}
+      - {code: s3-art-10-b, kinds: [s, u], text: "Experiment with materials, processes, tools and techniques to create sculpture."}
+    activities:
+      - Research carvings from different cultures, periods and materials.
+      - Discuss how carving differs from modelling.
+      - Sketch and transfer a design, then carve it with varied textures.
+      - Use tools safely and write up the process.
+    assessment:
+      - Examine research and question learners on the process.
+      - Assess skill, process and the finished carving.
+    skills: [creativity, critical-thinking]
+    values: [hard-work, creativity]
+    issues: [health, socio-economic]
+    integration:
+      title: A carved name plaque
+      situation: Teachers want carved name plaques for their office doors, cut from soft wood or soapstone.
+      support: Soft wood, soapstone or plaster blocks and carving tools.
+      tasks:
+        - Explain how carving removes material and how it differs from modelling.
+        - Transfer a lettered design onto the block.
+        - Carve the plaque safely, using varied textures.
+      output: A carved plaque and a short process note.
+      materials: Blocks, gouges, chisels, mallets, sandpaper and gloves.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-art-10-a, s3-art-10-b]
+      skills: [creativity]
+      issues: [health]
+      objective: Carves a relief safely.
+      teacher_notes: Demonstrate safe cutting away from the body.
+      criteria:
+        - name: Explains carving
+          outcome: s3-art-10-a
+          evidence: The process note
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clear contrast with modelling.
+        - name: Carves the plaque
+          outcome: s3-art-10-b
+          evidence: The plaque
+          further_practice: Rough, illegible.
+          developing: Legible.
+          demonstrating: Clean, legible and textured.
+
+  - code: s3-art-11
+    name: Renaissance Art
+    term: 3
+    periods: 6
+    strand: Art Theory
+    pages: "46"
+    competency: The learner critically examines, interprets and evaluates Renaissance art.
+    outcomes:
+      - {code: s3-art-11-a, kinds: [k, u], text: "Examine Renaissance art in its social and cultural context."}
+      - {code: s3-art-11-b, kinds: [u, k], text: "Explore the concepts and language of Renaissance art while investigating its style."}
+      - {code: s3-art-11-c, kinds: [k, u], text: "Evaluate the characteristics of the works of prominent Renaissance artists."}
+    activities:
+      - Identify the key dates and places of the Renaissance.
+      - Discuss Leonardo, Michelangelo, Raphael and Titian.
+      - Analyse developments in painting, sculpture and architecture, and the influence of science.
+      - Paint a landscape using chiaroscuro and sfumato.
+    assessment:
+      - Check notes for accuracy.
+      - Observe discussion for understanding and vocabulary.
+    skills: [critical-thinking, communication, creativity]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: A Renaissance gallery talk
+      situation: The art club is giving a short gallery talk to parents about the Renaissance and wants examples learners have made themselves.
+      support: Prints of works by Leonardo, Michelangelo and Raphael.
+      tasks:
+        - Explain how Renaissance society and science shaped its art.
+        - Make a small study using chiaroscuro or sfumato.
+        - Evaluate one master's work and present it in a short talk.
+      output: A study and talk notes.
+      materials: The prints, paper, pencils and paints.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-art-11-a, s3-art-11-b, s3-art-11-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains and evaluates Renaissance art.
+      teacher_notes: Keep talks to two minutes each.
+      criteria:
+        - name: Explains the context
+          outcome: s3-art-11-a
+          evidence: The talk notes
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Social and scientific links explained.
+        - name: Uses Renaissance language and style
+          outcome: s3-art-11-b
+          evidence: The study
+          further_practice: Not attempted.
+          developing: Some shading.
+          demonstrating: Technique named and used well.
+        - name: Evaluates a master's work
+          outcome: s3-art-11-c
+          evidence: The talk
+          further_practice: Described only.
+          developing: Some evaluation.
+          demonstrating: Characteristics evaluated with reasons.
+
+  - code: s3-art-12
+    name: West and Central African Art
+    term: 3
+    periods: 10
+    strand: Art Theory
+    pages: "47"
+    competency: The learner appreciates the art of West and Central Africa.
+    outcomes:
+      - {code: s3-art-12-a, kinds: [k], text: "Examine the elements and principles of design in West and Central African art."}
+      - {code: s3-art-12-b, kinds: [k, u], text: "Interpret a variety of historical and contemporary artworks of West and Central Africa."}
+      - {code: s3-art-12-c, kinds: [u], text: "Analyse ways in which artworks reflect the society in which they were made."}
+    activities:
+      - Research the elements, subjects, purposes and meanings of West and Central African art.
+      - Analyse historical and contemporary works and their cultural influences.
+      - Compare them with art studied earlier.
+      - Write an analysis of sculpture or pottery from one region.
+    assessment:
+      - Observe teamwork in group activities.
+      - Check notes for accuracy and examples.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, patriotism]
+    issues: [citizenship]
+    integration:
+      title: Masks and meaning
+      situation: A museum in Kampala is planning an exhibition of West and Central African masks and wants short labels written for young visitors.
+      support: Pictures of masks and figures from Nigeria, Mali, Ghana and the Congo, with notes on their use.
+      tasks:
+        - Identify the elements and principles of design in two masks.
+        - Interpret what each mask was made for and what it means.
+        - Explain what the masks tell us about the societies that made them.
+      output: Two museum labels with sketches.
+      materials: The pictures, card and pens.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-art-12-a, s3-art-12-b, s3-art-12-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Interprets African art in its society.
+      teacher_notes: Encourage respectful language about sacred objects.
+      criteria:
+        - name: Identifies elements and principles
+          outcome: s3-art-12-a
+          evidence: The sketches
+          further_practice: Not identified.
+          developing: Some.
+          demonstrating: Accurately identified.
+        - name: Interprets the works
+          outcome: s3-art-12-b
+          evidence: The labels
+          further_practice: Inaccurate.
+          developing: Purpose given.
+          demonstrating: Purpose and meaning interpreted.
+        - name: Links art and society
+          outcome: s3-art-12-c
+          evidence: The labels
+          further_practice: No link.
+          developing: General.
+          demonstrating: Specific links explained.
+
+projects:
+  - code: s3-art-project-1
+    title: A brand for a local business
+    type: entrepreneurship
+    problem: Many small local businesses have no logo, packaging or posters and lose customers to bigger brands. Work with a local business to design its brand identity, packaging and a launch poster.
+    background: A clear brand, honest packaging and good posters help small businesses grow.
+    delivers: A logo, a packaging prototype, a poster, a client feedback record and a reflection.
+    materials: Paper, card, markers, a computer where available, and the business's product.
+    weeks: 6
+    objectives:
+      - Interview the business owner and write a brief.
+      - Design the logo.
+      - Design and make the packaging.
+      - Design the poster and present the brand to the owner.
+    safety: Visit businesses in groups with permission.
+    reflection: How did the owner's feedback change your designs?
+    topics: [s3-art-02, s3-art-03, s3-art-07]
+    outcomes: [s3-art-02-a, s3-art-02-b, s3-art-02-c, s3-art-03-a, s3-art-03-b, s3-art-07-a, s3-art-07-b]
+    skills: [creativity, communication, mathematics-ict]
+    issues: [socio-economic]
+    objective: Designs a brand identity for a real client.
+    teacher_notes: Choose businesses willing to give feedback.
+    milestones:
+      - {title: "Brief", description: "Interview the owner and write the brief.", evidence: research_notes}
+      - {title: "Logo", description: "Develop the logo.", evidence: design_description}
+      - {title: "Packaging and poster", description: "Make the prototype and poster.", evidence: progress_report}
+      - {title: "Presentation", description: "Present the brand to the owner.", evidence: presentation_notes}
+    criteria:
+      - name: Explains brand symbols
+        outcome: s3-art-02-a
+        evidence: The research notes
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Designs the logo
+        outcome: s3-art-02-b
+        evidence: The logo
+        further_practice: Weak.
+        developing: Acceptable.
+        demonstrating: Strong.
+      - name: Analyses the logo
+        outcome: s3-art-02-c
+        evidence: The design description
+        further_practice: Not analysed.
+        developing: Described.
+        demonstrating: Analysed.
+      - name: Explains poster design
+        outcome: s3-art-03-a
+        evidence: The presentation notes
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Designs the poster
+        outcome: s3-art-03-b
+        evidence: The poster
+        further_practice: Weak.
+        developing: Acceptable.
+        demonstrating: Strong.
+      - name: Meets the packaging brief
+        outcome: s3-art-07-a
+        evidence: The prototype
+        further_practice: Brief missed.
+        developing: Partly.
+        demonstrating: Brief met.
+      - name: Makes the packaging
+        outcome: s3-art-07-b
+        evidence: The prototype
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Professional.
+      - name: Reflects on client feedback
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains changes with reasons.
+
+  - code: s3-art-project-2
+    title: Art of our people
+    type: creative_arts
+    problem: Young people know more about art from abroad than about their own. Create an exhibition that sets the class's own works about the local culture beside studies of African and Renaissance art, showing what each says about its society.
+    background: Art from every society reflects its beliefs, technology and way of life.
+    delivers: A set of artworks, comparative panels, an exhibition and a reflection.
+    materials: Paints, clay, fabric, drawing materials, card and display boards.
+    weeks: 6
+    objectives:
+      - Research local, African and Renaissance art.
+      - Make works in two-dimensional and three-dimensional media.
+      - Write comparative panels.
+      - Hold the exhibition.
+    safety: Use tools and dyes safely and mount the display securely.
+    reflection: What did comparing the three traditions teach you about your own work?
+    topics: [s3-art-01, s3-art-04, s3-art-05, s3-art-06, s3-art-08, s3-art-09, s3-art-10, s3-art-11, s3-art-12]
+    outcomes: [s3-art-01-b, s3-art-01-c, s3-art-04-b, s3-art-05-b, s3-art-06-e, s3-art-08-b, s3-art-09-b, s3-art-10-b, s3-art-11-a, s3-art-12-b, s3-art-12-c]
+    skills: [creativity, critical-thinking, communication]
+    issues: [citizenship]
+    objective: Makes and compares art across cultures.
+    teacher_notes: Each learner contributes at least one work and one panel.
+    milestones:
+      - {title: "Research", description: "Research the three traditions.", evidence: research_notes}
+      - {title: "Design", description: "Plan the works.", evidence: design_description}
+      - {title: "Making", description: "Make the works and panels.", evidence: progress_report}
+      - {title: "Exhibition", description: "Hold the exhibition.", evidence: presentation_notes}
+    criteria:
+      - name: Develops a cultural composition
+        outcome: s3-art-01-b
+        evidence: The artworks
+        further_practice: Copied.
+        developing: Some development.
+        demonstrating: Original.
+      - name: Values the local culture
+        outcome: s3-art-01-c
+        evidence: The panels
+        further_practice: Not addressed.
+        developing: General.
+        demonstrating: Thoughtful.
+      - name: Makes pottery
+        outcome: s3-art-04-b
+        evidence: The pottery
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well made.
+      - name: Decorates fabric
+        outcome: s3-art-05-b
+        evidence: The fabric
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well finished.
+      - name: Draws the figure
+        outcome: s3-art-06-e
+        evidence: The drawings
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Convincing.
+      - name: Models relief
+        outcome: s3-art-08-b
+        evidence: The relief
+        further_practice: Flat.
+        developing: Some depth.
+        demonstrating: Clear depth.
+      - name: Creates depth in pictures
+        outcome: s3-art-09-b
+        evidence: The paintings
+        further_practice: No depth.
+        developing: Some.
+        demonstrating: Convincing.
+      - name: Carves
+        outcome: s3-art-10-b
+        evidence: The carving
+        further_practice: Rough.
+        developing: Acceptable.
+        demonstrating: Clean.
+      - name: Explains Renaissance context
+        outcome: s3-art-11-a
+        evidence: The panels
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Interprets African art
+        outcome: s3-art-12-b
+        evidence: The panels
+        further_practice: Inaccurate.
+        developing: Partly.
+        demonstrating: Well interpreted.
+      - name: Links art and society
+        outcome: s3-art-12-c
+        evidence: The panels
+        further_practice: No link.
+        developing: General.
+        demonstrating: Specific comparisons.
+      - name: Reflects on the comparison
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

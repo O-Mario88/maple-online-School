@@ -1,0 +1,821 @@
+# S1 Art and Design: the NCDC Lower Secondary Curriculum Art and Design Syllabus (2019), Senior One (pp. 16–26),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps
+# the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed
+# pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each
+# Activity of Integration and project is Maple's. The syllabus numbers its topics by class (1.1 to 1.11); Maple numbers
+# them 01 to 11. As NR8 records: Exploring Space, Line and Shape is headed Drawing and Painting where the planner says
+# Art Theory, and the planner's theme is kept; Multimedia: Collage a prints no kind and is tagged u by its verb; both
+# Basketry topics print "a" beside other kinds, read as v; Basketry II letters its outcomes d to f, kept as printed; and
+# Ancient Egyptian Art prints c without a kind and a stray "(k, u,)" after d, read as c's. As NR9 records, the planner's
+# topics add up to 76 periods though it prints a total of 72; Maple keeps each topic's. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Art and Design
+source: ncdc-lsc-art-design-2019
+
+topics:
+  - code: s1-art-01
+    name: Appreciation of Art and Design
+    term: 1
+    periods: 4
+    strand: Art Theory
+    pages: "16"
+    competency: The learner appreciates the value of art and design.
+    outcomes:
+      - {code: s1-art-01-a, kinds: [k, u], text: "Understand the concept of art and design."}
+      - {code: s1-art-01-b, kinds: [s, k, u], text: "Understand the ways in which the natural environment influences art and the community."}
+      - {code: s1-art-01-c, kinds: [k, u, v], text: "Appreciate that the arts in the natural environment preserve cultural heritage."}
+    activities:
+      - Discuss why we study art and how art and design enrich life.
+      - Explore the school compound or neighbourhood, recording points of interest in sketches or photographs.
+      - Develop the sketches into drawings that communicate ideas about the environment.
+      - Research and discuss how the natural environment shapes art and culture.
+    assessment:
+      - Listen to individual contributions in discussion.
+      - Evaluate the sketches and drawings.
+    skills: [communication, critical-thinking, creativity]
+    values: [respect, patriotism]
+    issues: [environment, citizenship]
+    integration:
+      title: A visitors' guide to the school
+      situation: The school is preparing a guide for visitors that shows its surroundings and the crafts made by the community nearby.
+      support: Access to the school compound and photographs of local crafts such as baskets, mats and pots.
+      tasks:
+        - Explain what art and design are, using examples from the compound and the crafts.
+        - Sketch three places or objects in the compound that show how nature influences design.
+        - Explain how one local craft keeps the community's heritage alive.
+      output: A page for the guide with sketches and short notes.
+      materials: Sketchbook, pencils and the photographs.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-art-01-a, s1-art-01-b, s1-art-01-c]
+      skills: [communication, creativity]
+      issues: [environment, citizenship]
+      objective: Explains and records the value of art in the environment.
+      teacher_notes: Accept photographs where learners cannot sketch on site.
+      criteria:
+        - name: Explains art and design
+          outcome: s1-art-01-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clear with examples.
+        - name: Links nature and art
+          outcome: s1-art-01-b
+          evidence: The sketches
+          further_practice: No link.
+          developing: One link.
+          demonstrating: Clear links in all three.
+        - name: Values cultural heritage
+          outcome: s1-art-01-c
+          evidence: The notes
+          further_practice: Not addressed.
+          developing: General.
+          demonstrating: Specific to the craft.
+
+  - code: s1-art-02
+    name: Exploring Space, Line and Shape
+    term: 1
+    periods: 4
+    strand: Art Theory
+    pages: "17"
+    competency: The learner applies the elements of space, line and shape to create artworks.
+    outcomes:
+      - {code: s1-art-02-a, kinds: [k, s, u], text: "Use the basic elements of space, line and shape to create and present artworks."}
+      - {code: s1-art-02-b, kinds: [k, u], text: "Use the basic elements to study artworks."}
+    activities:
+      - Identify line, shape and space in a range of artworks.
+      - Make a drawing from nature that uses the three elements.
+      - Compare two contrasting artists' use of the elements and write about it.
+    assessment:
+      - Examine learners' responses to artworks.
+      - Evaluate the drawings and written responses.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: Lines in the market
+      situation: A local artist is planning an exhibition about the market and wants line drawings that show its busy spaces and shapes.
+      support: A visit to or photographs of the market, and prints of two artworks with strong use of line.
+      tasks:
+        - Make a drawing of a market scene that uses line, shape and space deliberately.
+        - Describe how the two artworks use line, shape and space.
+        - Present the drawing and explain the choices made.
+      output: A drawing and a short written study.
+      materials: Drawing paper, pencils, pens and charcoal.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-art-02-a, s1-art-02-b]
+      skills: [creativity, critical-thinking]
+      issues: [socio-economic]
+      objective: Uses and analyses the basic elements of art.
+      teacher_notes: Focus on the elements rather than drawing skill.
+      criteria:
+        - name: Creates with the elements
+          outcome: s1-art-02-a
+          evidence: The drawing
+          further_practice: Elements not used.
+          developing: Some used.
+          demonstrating: All used deliberately and explained.
+        - name: Studies artworks
+          outcome: s1-art-02-b
+          evidence: The written study
+          further_practice: Not identified.
+          developing: Described only.
+          demonstrating: Use and effect explained.
+
+  - code: s1-art-03
+    name: Exploring the Natural Environment
+    term: 1
+    periods: 4
+    strand: Drawing and Painting
+    pages: "18"
+    competency: The learner makes creative use of the natural environment to make drawings.
+    outcomes:
+      - {code: s1-art-03-a, kinds: [k, u], text: "Investigate creative use of natural resources."}
+      - {code: s1-art-03-b, kinds: [k, u], text: "Understand how the production and presentation of artworks can affect the environment, and apply environmentally responsible practices."}
+    activities:
+      - Visit the surroundings and discuss how nature influences art making.
+      - Find and prepare drawing materials and tools from the local environment.
+      - Sketch natural objects with different tools and techniques.
+      - Write about how making art can harm the environment and how to avoid it.
+    assessment:
+      - Observe the use of local materials.
+      - Evaluate the sketches and write-ups.
+    skills: [creativity, critical-thinking]
+    values: [creativity, social-responsibility]
+    issues: [environment]
+    integration:
+      title: Drawing with what nature gives
+      situation: The art room has run out of pencils and ink, and the term's drawing project must go on.
+      support: Access to the school compound with charcoal, plant dyes, sticks and leaves.
+      tasks:
+        - Collect and prepare drawing materials and tools from nature, without harming plants.
+        - Make a drawing of a natural object with the materials.
+        - Explain how to make and dispose of the materials responsibly.
+      output: A drawing and a short note on the materials.
+      materials: Charcoal, plant dyes, sticks, leaves and paper.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-art-03-a, s1-art-03-b]
+      skills: [creativity]
+      issues: [environment]
+      objective: Uses natural resources creatively and responsibly.
+      teacher_notes: Check that no protected plants are used.
+      criteria:
+        - name: Uses natural resources creatively
+          outcome: s1-art-03-a
+          evidence: The drawing
+          further_practice: Little use.
+          developing: Some materials used.
+          demonstrating: Inventive use of several materials.
+        - name: Works responsibly
+          outcome: s1-art-03-b
+          evidence: The note
+          further_practice: Not considered.
+          developing: Some practices.
+          demonstrating: Responsible collection and disposal.
+
+  - code: s1-art-04
+    name: Introduction to Graphic Design
+    term: 1
+    periods: 8
+    strand: Graphic Design
+    pages: "19"
+    competency: The learner understands the vocabulary of the principles, practices and techniques of graphic design.
+    outcomes:
+      - {code: s1-art-04-a, kinds: [k, u], text: "Understand the processes and techniques used in graphic design."}
+      - {code: s1-art-04-b, kinds: [s, u], text: "Explore the relationship between literary and visual creativity."}
+      - {code: s1-art-04-c, kinds: [k, s, u], text: "Explore the basics of lettering design."}
+    activities:
+      - Research graphic design and its uses in posters, magazines, newspapers and symbols.
+      - Identify lettering styles and construct upper and lower case letters.
+      - Experiment with tools and materials to produce original lettering for a theme.
+    assessment:
+      - Ask learners about their choice of fonts for a message.
+      - Evaluate the lettering.
+    skills: [creativity, communication]
+    values: [creativity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: A name board for the canteen
+      situation: The school canteen wants a new name board with lettering that suits its food and is easy to read from a distance.
+      support: The canteen's name and examples of shop signs from town.
+      tasks:
+        - Explain the steps a graphic designer would follow for the board.
+        - Choose words and a lettering style that suit the canteen's message.
+        - Construct the lettering neatly at board scale on paper.
+      output: A lettering design for the board with notes.
+      materials: Paper, rulers, pencils, markers and paint.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-art-04-a, s1-art-04-b, s1-art-04-c]
+      skills: [creativity, communication]
+      issues: [life-skills]
+      objective: Designs lettering to carry a message.
+      teacher_notes: Encourage original lettering rather than copying.
+      criteria:
+        - name: Explains the design process
+          outcome: s1-art-04-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Some steps.
+          demonstrating: Clear steps.
+        - name: Links words and image
+          outcome: s1-art-04-b
+          evidence: The design
+          further_practice: No link.
+          developing: Some link.
+          demonstrating: Style matches the message.
+        - name: Constructs lettering
+          outcome: s1-art-04-c
+          evidence: The design
+          further_practice: Uneven.
+          developing: Mostly neat.
+          demonstrating: Neat, consistent and legible.
+
+  - code: s1-art-05
+    name: "Multimedia: Collage"
+    term: 1
+    periods: 8
+    strand: Decorative Arts
+    pages: "20"
+    competency: The learner develops and presents artistic ideas through collage.
+    outcomes:
+      - {code: s1-art-05-a, kinds: [u], text: "Examine the concepts and art vocabulary used in mixed media artworks."}
+      - {code: s1-art-05-b, kinds: [k, u], text: "Explore the techniques of collage through the development of a given theme."}
+    activities:
+      - Research collage and collect natural and man-made materials for it.
+      - Sketch a composition on a given theme.
+      - Make a collage picture from local materials.
+    assessment:
+      - Observe the collection and use of materials.
+      - Evaluate the collages.
+    skills: [creativity, cooperation]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: Waste into art
+      situation: The environment club wants a collage for its notice board that turns school waste into a message about keeping the compound clean.
+      support: Clean waste paper, bottle tops, fabric scraps, seeds and leaves.
+      tasks:
+        - Explain what collage and mixed media are, using the right vocabulary.
+        - Sketch a composition on the club's theme.
+        - Make the collage from the waste materials.
+      output: A collage and a short artist's statement.
+      materials: The waste materials, glue, card and scissors.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s1-art-05-a, s1-art-05-b]
+      skills: [creativity]
+      issues: [environment]
+      objective: Uses collage to communicate a theme.
+      teacher_notes: Use only clean, safe waste.
+      criteria:
+        - name: Uses mixed media vocabulary
+          outcome: s1-art-05-a
+          evidence: The statement
+          further_practice: Not used.
+          developing: Some terms.
+          demonstrating: Terms used correctly.
+        - name: Develops the theme in collage
+          outcome: s1-art-05-b
+          evidence: The collage
+          further_practice: Theme unclear.
+          developing: Theme shown simply.
+          demonstrating: Theme developed with varied techniques.
+
+  - code: s1-art-06
+    name: Introduction to Fabric Decoration and Printmaking
+    term: 2
+    periods: 10
+    strand: Textile Decoration and Printmaking
+    pages: "21"
+    competency: The learner creates images and patterns for printmaking and fabric decoration.
+    outcomes:
+      - {code: s1-art-06-a, kinds: [k, u], text: "Understand the concept of printmaking and fabric decoration."}
+      - {code: s1-art-06-b, kinds: [k, s, u], text: "Explore various techniques of printmaking and fabric decoration, integrating traditional and contemporary techniques."}
+      - {code: s1-art-06-c, kinds: [k, u], text: "Document the processes of fabric and printmaking development."}
+    activities:
+      - Collect examples of fabric designs and research printmaking techniques.
+      - Practise the printing process from sketch to trial prints.
+      - Experiment with inks and fabrics to make a finished design.
+      - Document the process from drawing to final piece.
+    assessment:
+      - Critique the process from sketches to the finished product.
+      - Evaluate the documentation.
+    skills: [creativity, communication]
+    values: [creativity, hard-work]
+    issues: [life-skills, socio-economic]
+    integration:
+      title: A printed table cloth
+      situation: A guest house wants printed table cloths with a pattern inspired by local plants.
+      support: Plain fabric, examples of local and modern fabric designs, and printing materials.
+      tasks:
+        - Explain what printmaking and fabric decoration are.
+        - Design a repeat pattern and print it on a fabric sample using one traditional and one modern technique.
+        - Record each step of the process with sketches and notes.
+      output: A printed sample with a process record.
+      materials: Fabric, cut potatoes or lino, fabric inks, rollers and paper.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s1-art-06-a, s1-art-06-b, s1-art-06-c]
+      skills: [creativity, communication]
+      issues: [socio-economic]
+      objective: Designs and prints a fabric pattern.
+      teacher_notes: Supervise cutting tools.
+      criteria:
+        - name: Explains the concepts
+          outcome: s1-art-06-a
+          evidence: The record
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly explained.
+        - name: Explores techniques
+          outcome: s1-art-06-b
+          evidence: The sample
+          further_practice: One poor print.
+          developing: One technique used well.
+          demonstrating: Both techniques used well.
+        - name: Documents the process
+          outcome: s1-art-06-c
+          evidence: The record
+          further_practice: Incomplete.
+          developing: Some steps.
+          demonstrating: Every step recorded.
+
+  - code: s1-art-07
+    name: Introduction to Pottery
+    term: 2
+    periods: 8
+    strand: Three-Dimensional Arts
+    pages: "22"
+    competency: The learner creatively uses clay to make pottery products.
+    outcomes:
+      - {code: s1-art-07-a, kinds: [k, u], text: "Investigate creative use of natural resources."}
+      - {code: s1-art-07-b, kinds: [s, k], text: "Use theory and skill to make pottery."}
+    activities:
+      - Research pottery products, how they are formed and what they are for.
+      - Discuss clay and prepare it for pottery.
+      - Sketch ideas and make a pot by pinch and coil methods.
+    assessment:
+      - Observe clay preparation and forming.
+      - Evaluate the sketches and pots.
+    skills: [creativity, critical-thinking]
+    values: [creativity, hard-work]
+    issues: [socio-economic, environment]
+    integration:
+      title: A water pot for the classroom
+      situation: The classroom needs a clay pot to keep drinking water cool.
+      support: Local clay, pictures of traditional water pots and a description of how they keep water cool.
+      tasks:
+        - Explain how potters use local clay creatively and why clay keeps water cool.
+        - Prepare the clay and sketch the pot's design.
+        - Form the pot by coiling and finish it by pinching and smoothing.
+      output: A pot with its design sketch.
+      materials: Clay, water, boards and simple modelling tools.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s1-art-07-a, s1-art-07-b]
+      skills: [creativity]
+      issues: [socio-economic, health]
+      objective: Uses clay to make a functional pot.
+      teacher_notes: Pots may be small; firing is not required.
+      criteria:
+        - name: Uses natural resources creatively
+          outcome: s1-art-07-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly explained.
+        - name: Makes pottery
+          outcome: s1-art-07-b
+          evidence: The pot
+          further_practice: Collapses or cracks.
+          developing: Uneven.
+          demonstrating: Even, well joined and smooth.
+
+  - code: s1-art-08
+    name: "Crafts from the Natural Environment: Basketry I"
+    term: 2
+    periods: 6
+    strand: Integrated Crafts Projects
+    pages: "23"
+    competency: The learner makes functional crafts within the socio-economic and African cultural context.
+    outcomes:
+      - {code: s1-art-08-a, kinds: [k, s, u], text: "Use the natural environment selectively to make basketry as a utilitarian African artwork."}
+      - {code: s1-art-08-b, kinds: [u, k], text: "Understand the ways in which the natural environment influences the arts and the community."}
+      - {code: s1-art-08-c, kinds: [k, u, v], text: "Demonstrate an understanding of how the production and presentation of artworks can affect the environment, and apply environmentally responsible practices."}
+    activities:
+      - Research traditional and contemporary African basketry.
+      - Discuss why useful items are decorated and how nature shapes their design.
+      - Collect and prepare materials and make a small decorative coil basket.
+      - Explore how such baskets are sold.
+    assessment:
+      - Examine the research for accuracy.
+      - Evaluate the baskets.
+    skills: [creativity, cooperation]
+    values: [patriotism, creativity, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Baskets for the craft shop
+      situation: A craft shop wants small coil baskets with traditional patterns for tourists, made from materials harvested without damaging the wetland.
+      support: Pictures of traditional baskets and samples of grasses, raffia and banana fibre.
+      tasks:
+        - Explain how the local environment shapes the materials and patterns of baskets.
+        - Plan how to collect materials responsibly.
+        - Make a small coil basket with a traditional pattern.
+      output: A coil basket and short notes.
+      materials: Grasses, raffia, banana fibre, needles and dyes.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s1-art-08-a, s1-art-08-b, s1-art-08-c]
+      skills: [creativity]
+      issues: [environment, socio-economic]
+      objective: Makes a functional, decorative basket responsibly.
+      teacher_notes: The basket may be finished over several lessons.
+      criteria:
+        - name: Makes a basket
+          outcome: s1-art-08-a
+          evidence: The basket
+          further_practice: Loose or unfinished.
+          developing: Uneven.
+          demonstrating: Firm, even and decorated.
+        - name: Links nature and the craft
+          outcome: s1-art-08-b
+          evidence: The notes
+          further_practice: No link.
+          developing: General.
+          demonstrating: Specific links explained.
+        - name: Works responsibly
+          outcome: s1-art-08-c
+          evidence: The notes
+          further_practice: Not considered.
+          developing: Some practices.
+          demonstrating: Responsible plan followed.
+
+  - code: s1-art-09
+    name: "Crafts from the Natural Environment: Basketry II"
+    term: 3
+    periods: 8
+    strand: Integrated Crafts Projects
+    pages: "24"
+    competency: The learner makes functional crafts within the socio-economic and African cultural context.
+    outcomes:
+      - {code: s1-art-09-d, kinds: [k, s, u], text: "Use the natural environment selectively to make basketry as a utilitarian African artwork."}
+      - {code: s1-art-09-e, kinds: [u, k], text: "Understand the ways in which the natural environment influences the arts and the community."}
+      - {code: s1-art-09-f, kinds: [k, u, v], text: "Demonstrate an understanding of how the production and presentation of artworks can affect the environment, and apply environmentally responsible practices."}
+    activities:
+      - Build on Basketry I to make other kinds of basket, such as wicker work.
+      - Collect and prepare natural and synthetic materials for the work.
+      - Design and make a small decorative basket on traditional African elements.
+      - Explore how such baskets are marketed and priced.
+    assessment:
+      - Examine the research for accuracy.
+      - Evaluate the baskets.
+    skills: [creativity, cooperation, mathematics-ict]
+    values: [patriotism, creativity, hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: A wicker basket to sell
+      situation: A women's group wants to add wicker baskets to its stall and asks the class to make a sample and price it.
+      support: Willow, papyrus or reed stems, plastic strips and the stall's price list.
+      tasks:
+        - Choose natural or synthetic materials and explain how the choice affects the environment.
+        - Explain how the local environment shapes the basket's design.
+        - Make a small wicker basket with a traditional decoration and set a price for it.
+      output: A wicker basket with a price and notes.
+      materials: The stems and strips, knives, water for soaking and dyes.
+      minutes: 160
+      evidence: [observations, written_report, data_calculations]
+      outcomes: [s1-art-09-d, s1-art-09-e, s1-art-09-f]
+      skills: [creativity, mathematics-ict]
+      issues: [environment, socio-economic]
+      objective: Makes and prices a basket for sale.
+      teacher_notes: Soak stems before weaving.
+      criteria:
+        - name: Makes a basket
+          outcome: s1-art-09-d
+          evidence: The basket
+          further_practice: Unfinished.
+          developing: Uneven.
+          demonstrating: Firm and well decorated.
+        - name: Links nature and the craft
+          outcome: s1-art-09-e
+          evidence: The notes
+          further_practice: No link.
+          developing: General.
+          demonstrating: Specific links.
+        - name: Chooses materials responsibly
+          outcome: s1-art-09-f
+          evidence: The notes
+          further_practice: Not considered.
+          developing: Partly.
+          demonstrating: Well reasoned.
+
+  - code: s1-art-10
+    name: "Ancient Art: Prehistoric Rock Art of Europe and Uganda"
+    term: 3
+    periods: 8
+    strand: Art Theory
+    pages: "25"
+    competency: The learner appreciates the historical art periods and movements and the development of aesthetic concepts from the ancient world.
+    outcomes:
+      - {code: s1-art-10-a, kinds: [k, u], text: "Appreciate the development of art and the styles of art used in the prehistoric era."}
+      - {code: s1-art-10-b, kinds: [k, u], text: "Identify prehistoric art, examining it in the context of geographic regions and historic periods."}
+    activities:
+      - Research Palaeolithic and Neolithic rock art and make a timeline.
+      - Recreate images found in the research and sketch artefacts and cave art.
+      - Compare the rock art of Europe with that found in Uganda, such as at Nyero.
+      - Write about how rock art styles developed.
+    assessment:
+      - Examine the timelines for accuracy.
+      - Evaluate the written assignment.
+    skills: [critical-thinking, communication]
+    values: [patriotism, respect]
+    issues: [citizenship]
+    integration:
+      title: A display for the museum corner
+      situation: The school's history club is setting up a museum corner and needs a display comparing the Nyero rock paintings with the caves of Europe.
+      support: Pictures and short descriptions of Nyero and of Lascaux or Altamira.
+      tasks:
+        - Place the rock art on a timeline and describe its styles.
+        - Copy one image from each site using earth colours.
+        - Compare the two sites by region, period, subject and style.
+      output: A display panel with copies, a timeline and a comparison.
+      materials: The pictures, earth colours, card and pens.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s1-art-10-a, s1-art-10-b]
+      skills: [critical-thinking, communication]
+      issues: [citizenship]
+      objective: Explains and compares prehistoric art.
+      teacher_notes: A visit to a rock art site may replace the pictures.
+      criteria:
+        - name: Explains the development of styles
+          outcome: s1-art-10-a
+          evidence: The timeline
+          further_practice: Inaccurate.
+          developing: Some styles.
+          demonstrating: Development explained.
+        - name: Identifies and compares
+          outcome: s1-art-10-b
+          evidence: The comparison
+          further_practice: Not compared.
+          developing: Some points.
+          demonstrating: Region, period and style compared.
+
+  - code: s1-art-11
+    name: Ancient Egyptian Art
+    term: 3
+    periods: 8
+    strand: Art Theory
+    pages: "26"
+    competency: The learner examines the social, technological and cultural development of ancient Egypt.
+    outcomes:
+      - {code: s1-art-11-a, kinds: [k, u], text: "Examine aspects of ancient Egyptian art."}
+      - {code: s1-art-11-b, kinds: [k, u], text: "Evaluate the elements and principles in the artwork of ancient Egypt."}
+      - {code: s1-art-11-c, kinds: [k, u], text: "Examine art forms from ancient Egypt and identify their social and cultural value."}
+      - {code: s1-art-11-d, kinds: [k, u], text: "Examine the social, technological and cultural development of ancient Egypt."}
+    activities:
+      - Research and take notes on Egyptian architecture, sculpture and painting.
+      - Discuss Egyptian civilisation and its social, technological and cultural development.
+      - Copy wall paintings from different dynasties and compare their styles.
+      - Draw the pyramids and the features of Egyptian painting.
+    assessment:
+      - Examine the copies and drawings for understanding of style.
+      - Evaluate the notes and discussions.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: Egypt in the classroom
+      situation: A primary school nearby has asked the class for a wall chart that explains ancient Egyptian art to its pupils.
+      support: Pictures of Egyptian paintings, sculptures and pyramids, and short notes on the dynasties.
+      tasks:
+        - Describe the main features of Egyptian painting, sculpture and architecture.
+        - Copy a wall painting and point out its use of the elements and principles of art.
+        - Explain what the art tells us about Egyptian beliefs and society.
+        - Explain how Egyptian technology made the pyramids possible.
+      output: A wall chart with a copied painting and notes.
+      materials: The pictures, card, paints and markers.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s1-art-11-a, s1-art-11-b, s1-art-11-c, s1-art-11-d]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains ancient Egyptian art in its context.
+      teacher_notes: Keep the language simple for the primary pupils.
+      criteria:
+        - name: Describes Egyptian art
+          outcome: s1-art-11-a
+          evidence: The chart
+          further_practice: Inaccurate.
+          developing: Some features.
+          demonstrating: Main features described.
+        - name: Evaluates elements and principles
+          outcome: s1-art-11-b
+          evidence: The copied painting
+          further_practice: Not identified.
+          developing: Some identified.
+          demonstrating: Use and effect explained.
+        - name: Explains social and cultural value
+          outcome: s1-art-11-c
+          evidence: The chart
+          further_practice: Not explained.
+          developing: General.
+          demonstrating: Specific to the art.
+        - name: Explains Egypt's development
+          outcome: s1-art-11-d
+          evidence: The chart
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Social, technological and cultural development explained.
+
+projects:
+  - code: s1-art-project-1
+    title: A craft exhibition from local materials
+    type: creative_arts
+    problem: Local craftspeople lack a place to show their work, and young people know little about the crafts. Hold a school exhibition of baskets, pots, collages and printed fabrics made from local materials, with labels that explain them.
+    background: Crafts from the natural environment carry culture, earn income and can be made responsibly.
+    delivers: Exhibited works, labels, a visitors' record and a reflection.
+    materials: Clay, fibres, fabric, inks, collected materials, card and display boards.
+    weeks: 6
+    objectives:
+      - Plan the exhibition and its theme.
+      - Make the works from local materials.
+      - Write labels about materials, methods and meaning.
+      - Hold the exhibition and record visitors' views.
+    safety: Collect materials without damaging plants or wetlands and use tools under supervision.
+    reflection: What did visitors learn about the crafts, and what did you learn from them?
+    topics: [s1-art-01, s1-art-05, s1-art-06, s1-art-07, s1-art-08, s1-art-09]
+    outcomes: [s1-art-01-c, s1-art-05-b, s1-art-06-b, s1-art-06-c, s1-art-07-b, s1-art-08-a, s1-art-08-c, s1-art-09-d, s1-art-09-e]
+    skills: [creativity, communication, cooperation]
+    issues: [environment, socio-economic, citizenship]
+    objective: Makes and exhibits crafts that celebrate local materials and culture.
+    teacher_notes: Invite local craftspeople to show alongside the learners.
+    milestones:
+      - {title: "Plan", description: "Agree the theme and works.", evidence: research_notes}
+      - {title: "Design", description: "Sketch and plan each work.", evidence: design_description}
+      - {title: "Making", description: "Make the works and record progress.", evidence: progress_report}
+      - {title: "Exhibition", description: "Hold the exhibition and record views.", evidence: presentation_notes}
+    criteria:
+      - name: Shows cultural heritage
+        outcome: s1-art-01-c
+        evidence: The labels
+        further_practice: Not shown.
+        developing: General.
+        demonstrating: Specific and clear.
+      - name: Develops collage
+        outcome: s1-art-05-b
+        evidence: The collage
+        further_practice: Weak.
+        developing: Acceptable.
+        demonstrating: Theme well developed.
+      - name: Decorates fabric
+        outcome: s1-art-06-b
+        evidence: The fabric
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well printed.
+      - name: Documents the process
+        outcome: s1-art-06-c
+        evidence: The progress report
+        further_practice: Missing.
+        developing: Partial.
+        demonstrating: Complete.
+      - name: Makes pottery
+        outcome: s1-art-07-b
+        evidence: The pot
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well formed.
+      - name: Makes a coil basket
+        outcome: s1-art-08-a
+        evidence: The basket
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well made.
+      - name: Works responsibly
+        outcome: s1-art-08-c
+        evidence: The progress report
+        further_practice: Not considered.
+        developing: Partly.
+        demonstrating: Responsible throughout.
+      - name: Makes another basket type
+        outcome: s1-art-09-d
+        evidence: The basket
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Well made.
+      - name: Explains nature's influence
+        outcome: s1-art-09-e
+        evidence: The labels
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Specific.
+      - name: Reflects on the exhibition
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s1-art-project-2
+    title: An illustrated art history timeline
+    type: creative_arts
+    problem: Learners find art history hard to picture. Make an illustrated timeline for the art room, from rock art to ancient Egypt, with lettered titles and drawings that use the elements of art.
+    background: Drawing, lettering and research together make history visible and memorable.
+    delivers: A wall timeline, a research file and a reflection.
+    materials: Long paper or card, drawing materials, paints and markers.
+    weeks: 5
+    objectives:
+      - Research the periods and their art.
+      - Plan the timeline layout.
+      - Draw and letter the timeline.
+      - Present it to another class.
+    safety: Use ladders and pins carefully when mounting the timeline.
+    reflection: Which period's art did you find most interesting, and why?
+    topics: [s1-art-01, s1-art-02, s1-art-03, s1-art-04, s1-art-10, s1-art-11]
+    outcomes: [s1-art-01-a, s1-art-01-b, s1-art-02-a, s1-art-02-b, s1-art-03-a, s1-art-04-c, s1-art-10-a, s1-art-10-b, s1-art-11-a, s1-art-11-c, s1-art-11-d]
+    skills: [communication, creativity, critical-thinking]
+    issues: [citizenship]
+    objective: Presents art history visually and accurately.
+    teacher_notes: Groups may take one period each.
+    milestones:
+      - {title: "Research", description: "Research the periods and their art.", evidence: research_notes}
+      - {title: "Layout", description: "Plan the timeline and lettering.", evidence: design_description}
+      - {title: "Making", description: "Draw and letter the timeline.", evidence: progress_report}
+      - {title: "Presentation", description: "Present to another class.", evidence: presentation_notes}
+    criteria:
+      - name: Explains art and design
+        outcome: s1-art-01-a
+        evidence: The research notes
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Links environment and art
+        outcome: s1-art-01-b
+        evidence: The timeline
+        further_practice: No link.
+        developing: Some.
+        demonstrating: Clear links.
+      - name: Uses the elements
+        outcome: s1-art-02-a
+        evidence: The timeline
+        further_practice: Not used.
+        developing: Some.
+        demonstrating: Used well.
+      - name: Studies artworks
+        outcome: s1-art-02-b
+        evidence: The research notes
+        further_practice: Not analysed.
+        developing: Described.
+        demonstrating: Analysed.
+      - name: Uses natural materials
+        outcome: s1-art-03-a
+        evidence: The timeline
+        further_practice: None.
+        developing: Some.
+        demonstrating: Creative use.
+      - name: Letters the titles
+        outcome: s1-art-04-c
+        evidence: The timeline
+        further_practice: Uneven.
+        developing: Mostly neat.
+        demonstrating: Neat and consistent.
+      - name: Explains prehistoric styles
+        outcome: s1-art-10-a
+        evidence: The timeline
+        further_practice: Inaccurate.
+        developing: Partly.
+        demonstrating: Accurate.
+      - name: Places prehistoric art
+        outcome: s1-art-10-b
+        evidence: The timeline
+        further_practice: Misplaced.
+        developing: Partly.
+        demonstrating: Correct region and period.
+      - name: Describes Egyptian art
+        outcome: s1-art-11-a
+        evidence: The timeline
+        further_practice: Inaccurate.
+        developing: Partly.
+        demonstrating: Accurate.
+      - name: Explains Egyptian art's value
+        outcome: s1-art-11-c
+        evidence: The presentation notes
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Specific.
+      - name: Explains Egypt's development
+        outcome: s1-art-11-d
+        evidence: The research notes
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Reflects on the timeline
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
