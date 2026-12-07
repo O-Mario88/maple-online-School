@@ -1,0 +1,141 @@
+# S6 Agriculture: the NCDC Advanced Secondary Curriculum Agriculture Syllabus (2025), Senior Six (planner p. 9,
+# detailed syllabus pp. 23–34), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11,
+# N5a). Topics keep the syllabus's numbers, which restart at 1 for S6, and the planner's terms, periods and subtopics.
+# Crop Production and Husbandry runs from Term 1 (3.1, 40 periods) into Term 2 (3.2, 50) and is placed in Term 1, where
+# it begins (NR9). The syllabus lists each topic's outcomes for the whole topic: Maple places each under the planner
+# subtopic it is about. Outcomes keep their kinds and the topic's first printed page; Land Policy and Soil Systems print
+# them as "(k, u, s, v, a gs)", read as k, u, s, v and gs (NR8), and Crop and Crop Product Marketing's third outcome
+# carries a stray "c)" that Maple drops. Each topic also names its assessment construct (Crop Production; Value
+# Addition for the Market), which N5b stores. The planner gives the year 225 periods (90, 81 and 54); Maple keeps it
+# (NR9). The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
+# syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Agriculture
+source: ncdc-asc-agriculture-2025
+
+topics:
+  - code: s6-agr-01
+    name: Land Policy
+    term: 1
+    periods: 18
+    pages: "23–25"
+    competency: The learner demonstrates an understanding of land rights, land tenure and land reform to ensure sustainable crop production.
+    subtopics:
+      - {code: s6-agr-01-tenure, name: Land Tenure System}
+      - {code: s6-agr-01-reforms, name: Land Reforms in Uganda}
+    outcomes:
+      - {code: s6-agr-01-a, kinds: [k, u, s, v, gs], subtopic: s6-agr-01-tenure, pages: "23", text: "Apply knowledge of land tenure systems to promote sustainable agricultural production within the community."}
+      - {code: s6-agr-01-b, kinds: [k, u, s, v, gs], subtopic: s6-agr-01-reforms, pages: "23", text: "Demonstrate the impact of land reforms for sustainable crop production within the community."}
+    activities:
+      - Role-play a real land tenure problem, such as a boundary dispute or a community's struggle to get land to farm.
+      - Research Uganda's land reforms and write to the local authorities arguing for reforms that support sustainable crop production.
+    assessment:
+      - Record learners' collaboration, respect and reasoning in the role play.
+      - Debrief the role play with questions on what the dispute was about and how it could be settled fairly.
+      - Check the letter for its argument, evidence and proper form.
+    skills: [critical-thinking, cooperation, communication]
+    values: [justice, respect, social-harmony]
+    issues: [citizenship, socio-economic]
+
+  - code: s6-agr-02
+    name: Soil Systems
+    term: 1
+    periods: 32
+    pages: "26–28"
+    competency: The learner demonstrates understanding of soil systems for crop productivity.
+    subtopics:
+      - {code: s6-agr-02-properties, name: Soil Properties}
+      - {code: s6-agr-02-fertilisers, name: Fertilizers}
+    outcomes:
+      - {code: s6-agr-02-a, kinds: [k, u, s, v, gs], subtopic: s6-agr-02-properties, pages: "26", text: "Demonstrate understanding of soil analysis and soil properties for crop production in their community."}
+      - {code: s6-agr-02-b, kinds: [k, u, s, v, gs], subtopic: s6-agr-02-properties, pages: "26", text: "Evaluate the suitability of different soil types for growing the selected crops for a soil profile."}
+      - {code: s6-agr-02-c, kinds: [k, u, s, v, gs], subtopic: s6-agr-02-properties, pages: "26", text: "Apply strategies for sustainable soil management within their community and school for crop production."}
+      - {code: s6-agr-02-d, kinds: [k, u, s, v, gs], subtopic: s6-agr-02-fertilisers, pages: "26", text: "Demonstrate the ability to prepare liquid and solid organic fertilisers using locally available materials for use in the selected crops to be grown."}
+    activities:
+      - Collect soil from the community and prepare and analyse samples for texture, water holding, pH, nutrients and organic matter.
+      - Make an edible soil profile from local materials and explain each horizon on a poster.
+      - Investigate different soil types, report their properties and design soil management strategies for the school and community.
+      - Prepare liquid and solid organic fertilisers from local materials for the class's crop.
+    assessment:
+      - Watch learners follow the soil analysis steps and prepare fertilisers, from first attempts to confident routine.
+      - Ask learners why soil properties matter and how they help farmers decide.
+      - Check posters, reports and management plans for accuracy and coherence.
+    skills: [critical-thinking, cooperation, creativity, communication, mathematics]
+    values: [hard-work, respect]
+    issues: [environment]
+
+  - code: s6-agr-03
+    name: Crop Production and Husbandry
+    term: 1
+    periods: 90
+    pages: "29–30"
+    competency: The learner applies evidence-based husbandry practices to ensure optimal quality production.
+    subtopics:
+      - {code: s6-agr-03-establishing, name: Establishing a Crop Enterprise}
+      - {code: s6-agr-03-managing, name: Managing a Crop Enterprise}
+    outcomes:
+      - {code: s6-agr-03-a, kinds: [k, u, s, v, gs], subtopic: s6-agr-03-establishing, pages: "29", text: "Establish a crop enterprise to demonstrate optimal production practices within the community."}
+      - {code: s6-agr-03-b, kinds: [k, u, s, v, gs], subtopic: s6-agr-03-managing, pages: "29", text: "Manage the selected crop to demonstrate optimal production practices within the community."}
+      - {code: s6-agr-03-c, kinds: [k, u, s, v, gs], subtopic: s6-agr-03-managing, pages: "29", text: "Apply basic occupational health, safety and environmental protection practices in production of a selected crop."}
+    activities:
+      - Draw up a business model canvas for a crop enterprise and write a proposal asking for land to grow it.
+      - Set up a community and an individual crop enterprise, preparing a nursery or seedbed and choosing and preparing planting materials.
+      - Plant, sow or transplant the crop and carry out its husbandry safely through the season.
+    assessment:
+      - Watch learners prepare seedbeds and tend the crop, from first attempts to confident routine.
+      - Ask learners to justify their choice of crop, site and practices.
+      - Check the business model canvas and land proposal for accuracy and coherence.
+    skills: [critical-thinking, cooperation, creativity, communication, mathematics]
+    values: [hard-work, social-responsibility]
+    issues: [environment, health, socio-economic]
+
+  - code: s6-agr-04
+    name: Crop Harvesting and Handling
+    term: 2
+    periods: 31
+    pages: "31–32"
+    competency: The learner harvests optimal quality crop products for the market.
+    subtopics:
+      - {code: s6-agr-04-pre-harvest, name: Pre-harvest Practices}
+      - {code: s6-agr-04-harvesting, name: Harvesting of the Crop}
+    outcomes:
+      - {code: s6-agr-04-a, kinds: [k, u, s, v, gs], subtopic: s6-agr-04-pre-harvest, pages: "31", text: "Demonstrate understanding of various harvesting techniques for the selected crop for the market."}
+      - {code: s6-agr-04-b, kinds: [k, u, s, v, gs], subtopic: s6-agr-04-harvesting, pages: "31", text: "Harvest the crop adhering to the local and international regulations for crop harvesting and product safety."}
+    activities:
+      - Watch crops being harvested on a farm or in a video and write about how each method affects quality and yield.
+      - Analyse a case weighing harvesting methods by cost, labour, efficiency and market outcome.
+      - Harvest the class's crop following food safety and hygiene rules.
+      - Run a project on applying a modern harvesting technique to the crop.
+    assessment:
+      - Watch learners harvest the crop against food safety and hygiene steps and a practical skills checklist.
+      - Ask learners why they would choose one harvesting method over another.
+      - Check reports and project work against a checklist and scoring rubric.
+    skills: [critical-thinking, cooperation, communication]
+    values: [hard-work, integrity]
+    issues: [health, socio-economic]
+
+  - code: s6-agr-05
+    name: Crop and Crop Product Marketing
+    term: 3
+    periods: 54
+    pages: "33–34"
+    competency: The learner markets crop and crop products for profit.
+    subtopics:
+      - {code: s6-agr-05-cobweb, name: Cobweb Theorem Application in Crop and Crop Products Marketing}
+      - {code: s6-agr-05-organisation, name: Marketing Organisation of Crop and Crop Products}
+    outcomes:
+      - {code: s6-agr-05-a, kinds: [k, u, s, v, gs], subtopic: s6-agr-05-organisation, pages: "33", text: "Perform the required marketing functions on crop and crop products, adhering to the local and international regulations."}
+      - {code: s6-agr-05-b, kinds: [k, u, s, v, gs], subtopic: s6-agr-05-organisation, pages: "33", text: "Manage cash flows from crop enterprise for sustainability."}
+      - {code: s6-agr-05-c, kinds: [k, u, s, v, gs], subtopic: s6-agr-05-cobweb, pages: "33", text: "Apply the cobweb theorem to predict market fluctuations and how to stabilise prices for farmers of crops in their community."}
+    activities:
+      - Survey consumers' preferences and the rules for selling the class's crop or crop product and present them in a report or leaflet.
+      - Analyse cases of crop enterprises' finances to find what made them succeed.
+      - Use the cobweb theorem on a case to predict price swings and suggest how to steady farmers' prices.
+    assessment:
+      - Ask learners what the survey and the cases showed and how they would steady prices.
+      - Check survey reports, cash flow analyses and cobweb predictions for accuracy and coherence.
+    skills: [critical-thinking, cooperation, communication, mathematics, ict]
+    values: [hard-work, integrity]
+    issues: [socio-economic]

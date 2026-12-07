@@ -1,0 +1,166 @@
+# S5 Agriculture: the NCDC Advanced Secondary Curriculum Agriculture Syllabus (2025), Senior Five (planner pp. 8–9,
+# detailed syllabus pp. 10–22), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11,
+# N5a). Topics keep the detailed syllabus's numbers, 1 to 6, which S6 restarts; the planner prints Term 2 and 3's topics
+# as 1 to 5 though their subtopics are numbered 2.1 to 6.2. Each topic keeps the planner's term, periods and subtopics,
+# and the planner gives Establishing a Farm Animal Enterprise and Animal Husbandry its 50 periods together. The
+# syllabus lists each topic's outcomes for the whole topic: Maple places each under the planner subtopic it is about.
+# Outcomes keep their kinds (v/a read as v, NR8) and the topic's first printed page. Each topic also names its
+# assessment construct (Animal Production; Value Addition for the Market), which N5b stores. The planner gives the year
+# 225 periods (63, 90 and 72), fewer than nine a week (p. 7) would fill; Maple keeps the planner's (NR9). The suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no
+# Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Agriculture
+source: ncdc-asc-agriculture-2025
+
+topics:
+  - code: s5-agr-01
+    name: Agricultural Biology in Crops and Animals
+    term: 1
+    periods: 63
+    pages: "10–11"
+    competency: The learner demonstrates understanding of cellular Biology principles to illustrate their role in supporting agricultural production.
+    subtopics:
+      - {code: s5-agr-01-cells, name: Cells and Cell Physiology}
+      - {code: s5-agr-01-biochemicals, name: Biochemical Compounds in Cells}
+      - {code: s5-agr-01-genetics, name: Transmission Genetics and Genetic Engineering}
+    outcomes:
+      - {code: s5-agr-01-a, kinds: [k, u, s, v, gs], subtopic: s5-agr-01-cells, pages: "10", text: "Explore the role of plant cells and animal cells in agriculture production."}
+      - {code: s5-agr-01-b, kinds: [k, u, s, v, gs], subtopic: s5-agr-01-genetics, pages: "10", text: "Apply the knowledge of genetics and genes to address challenges in crop and animal production."}
+    activities:
+      - Examine and draw cells from different parts of crops and animals under the microscope, and extract DNA from fruit such as bananas.
+      - Investigate enzymes at work, such as catalase on hydrogen peroxide, amylase on starch and papain or bromelain on gelatin.
+      - Demonstrate diffusion, osmosis and active transport and test what changes their rates.
+      - Predict genetic crosses by Mendel's laws on a poster, and run a project on using genetics to improve the yield and health of local crops and animals.
+    assessment:
+      - Watch how learners handle the microscope, draw cells and follow the steps of a scientific investigation.
+      - Ask learners why alcohol brings DNA out of solution and how the iodine test shows amylase at work.
+      - Check posters and project work against a checklist and a 1 to 4 scoring grid for teamwork, communication and use of concepts.
+    skills: [critical-thinking, cooperation, communication, mathematics, ict]
+    values: [hard-work]
+    issues: [socio-economic]
+
+  - code: s5-agr-02
+    name: Anatomy, Morphology and Physiology
+    term: 2
+    periods: 40
+    pages: "12–13"
+    competency: The learner demonstrates the relationship between anatomy and physiology of animals for increased production.
+    subtopics:
+      - {code: s5-agr-02-animal, name: "Animal Anatomy, Morphology and Physiology"}
+    outcomes:
+      - {code: s5-agr-02-a, kinds: [k, u, s, v, gs], subtopic: s5-agr-02-animal, pages: "12", text: "Examine the shape, form and appearance of an animal to determine the quality of the animal."}
+      - {code: s5-agr-02-b, kinds: [k, u, s, v, gs], subtopic: s5-agr-02-animal, pages: "12", text: "Analyse the relationship between different animal body systems for increased production."}
+      - {code: s5-agr-02-c, kinds: [k, u, s, v, gs], subtopic: s5-agr-02-animal, pages: "12", text: "Apply the knowledge of morphology to select an animal to rear."}
+    activities:
+      - Choose an animal that fits the group's goals and resources and record its shape, form and appearance.
+      - Visit a livestock farmer, judge individual animals by their features and write a field visit report with recommendations.
+      - Dissect an animal safely to see how its digestive and reproductive systems work together for growth, health and productivity.
+      - Write a newspaper article guiding farmers on choosing an animal to rear.
+    assessment:
+      - Watch the criteria learners use to choose an animal and how they follow the dissection safety steps.
+      - Ask learners how the body systems they saw work together.
+      - Check field reports, charts and articles for accurate subject knowledge, structure and clear communication.
+    skills: [critical-thinking, cooperation, communication, ict]
+    values: [respect, hard-work]
+    issues: [health]
+
+  - code: s5-agr-03
+    name: Livestock Management and Rearing Practices
+    term: 2
+    periods: 50
+    pages: "14–15"
+    competency: The learner applies evidence-based livestock management and rearing practices to ensure optimal quality production.
+    subtopics:
+      - {code: s5-agr-03-enterprise, name: Establishing a Farm Animal Enterprise}
+      - {code: s5-agr-03-husbandry, name: Animal Husbandry and Management Practices}
+    outcomes:
+      - {code: s5-agr-03-a, kinds: [k, u, s, v, gs], subtopic: s5-agr-03-enterprise, pages: "14", text: "Establish a farm animal enterprise for a selected animal to rear."}
+      - {code: s5-agr-03-b, kinds: [k, u, s, v, gs], subtopic: s5-agr-03-husbandry, pages: "14", text: "Perform relevant animal husbandry practices for a selected animal for optimal production."}
+      - {code: s5-agr-03-c, kinds: [k, u, s, v, gs], subtopic: s5-agr-03-husbandry, pages: "14", text: "Apply basic occupational health, safety and environmental protection practices in production of a selected animal."}
+    activities:
+      - Draw up a business model canvas for rearing the animal the class has chosen, a ruminant, non-ruminant or fish, as resources allow.
+      - Build or renovate housing for the animal.
+      - Analyse feed samples for their nutrients and formulate a ration.
+      - Carry out the animal's daily management and health care safely and with care for the environment.
+    assessment:
+      - Watch learners' practical skill as they build structures and care for the animal, from first attempts to confident routine.
+      - Ask learners to explain each step of the feed analysis and their choices in the business model.
+      - Check the business model canvas and feed records for accuracy and coherence.
+    skills: [critical-thinking, cooperation, creativity, mathematics, ict]
+    values: [hard-work, social-responsibility]
+    issues: [health, environment, socio-economic]
+
+  - code: s5-agr-04
+    name: Harvesting Farm Animals and Animal Products
+    term: 3
+    periods: 27
+    pages: "16–17"
+    competency: The learner harvests optimal quality farm animals and animal products for the market.
+    subtopics:
+      - {code: s5-agr-04-preparation, name: Preparation for Harvesting}
+      - {code: s5-agr-04-harvesting, name: Harvesting of Animals and Animal Products}
+    outcomes:
+      - {code: s5-agr-04-a, kinds: [k, u, s, v, gs], subtopic: s5-agr-04-preparation, pages: "16", text: "Demonstrate understanding of various harvesting techniques for the selected animal and animal product for the market."}
+      - {code: s5-agr-04-b, kinds: [k, u, s, v, gs], subtopic: s5-agr-04-harvesting, pages: "16", text: "Harvest farm animals and animal products in compliance with local and international regulations to ensure product safety and animal welfare."}
+    activities:
+      - Watch animals and their products being harvested on a farm or in a video and report on it.
+      - Make a leaflet on the local and international rules for harvesting animals and for product safety.
+      - Analyse a case on animal welfare and product safety and set out improvements on a poster.
+      - Harvest the class's animal and its products for the market, handling the animal with respect and care.
+    assessment:
+      - Watch learners' harvesting procedure and handling of the animal against a checklist and a 1 to 4 scale.
+      - Ask open questions about the case study, such as what matters most and how they would overcome its problems.
+      - Check reports, leaflets and posters for accuracy and coherence.
+    skills: [critical-thinking, cooperation, communication]
+    values: [respect, integrity, social-responsibility]
+    issues: [health]
+
+  - code: s5-agr-05
+    name: Value Addition to Farm Animal and Animal Products
+    term: 3
+    periods: 23
+    pages: "18–20"
+    competency: The learner adds value to the farm animal and to animal products for the market.
+    subtopics:
+      - {code: s5-agr-05-value, name: Value Addition to Farm Animal Products}
+    outcomes:
+      - {code: s5-agr-05-a, kinds: [k, u, s, v, gs], subtopic: s5-agr-05-value, pages: "18", text: "Demonstrate knowledge and practical skills in adding value to farm animal and animal products for market readiness."}
+      - {code: s5-agr-05-b, kinds: [k, u, s, v, gs], subtopic: s5-agr-05-value, pages: "18", text: "Design effective packaging, branding, labelling, and advertising material to be used on farm animal and animal products ensuring compliance with local and international regulations."}
+    activities:
+      - Visit a farm to see how animals and their products are handled after harvest and report on it.
+      - Role-play entrepreneurs who draw up a budget, savings plan and investment plan for marketing an animal product.
+      - Turn a product from the class's enterprise into a value-added one, following food safety and good manufacturing practice.
+      - Design packaging, a brand, labels and advertising for the product that meet local and international rules.
+    assessment:
+      - Watch learners as they process the product, checking hygiene, safety and teamwork at each step.
+      - Ask learners about their financial goals, how they set their budget and what could upset their plans.
+      - Check financial plans, designs and the product on display against a scoring rubric.
+    skills: [critical-thinking, cooperation, creativity, communication, mathematics, ict]
+    values: [hard-work, integrity]
+    issues: [health, socio-economic]
+
+  - code: s5-agr-06
+    name: Animal Product Marketing
+    term: 3
+    periods: 22
+    pages: "21–22"
+    competency: The learner markets the farm animal and animal products for profit.
+    subtopics:
+      - {code: s5-agr-06-marketing, name: Marketing Animal Products}
+      - {code: s5-agr-06-finance, name: Financial Management}
+    outcomes:
+      - {code: s5-agr-06-a, kinds: [k, u, s, v, gs], subtopic: s5-agr-06-marketing, pages: "21", text: "Analyse market trends and opportunities to determine the most profitable market channels for farm animal and animal products."}
+      - {code: s5-agr-06-b, kinds: [k, u, s, v, gs], subtopic: s5-agr-06-marketing, pages: "21", text: "Execute a marketing strategy that effectively promotes farm animals and animal products to target markets."}
+    activities:
+      - Survey the local market for trends and opportunities for animals and animal products and report the findings with charts and tables.
+      - Plan and run a marketing campaign for the class's animal products in the community as a project.
+    assessment:
+      - Ask learners which trends and channels they found, which were most profitable and how they responded to change.
+      - Check the survey report for its sampling, analysis, charts and recommendations.
+      - Record project work on an observation checklist and a 1 to 4 scoring grid.
+    skills: [critical-thinking, cooperation, communication, mathematics, ict]
+    values: [hard-work, integrity]
+    issues: [socio-economic]
