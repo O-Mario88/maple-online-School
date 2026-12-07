@@ -1,0 +1,158 @@
+# S5 Clothing and Textiles: the NCDC Advanced Secondary Curriculum Clothing and Textiles Syllabus (2025), Senior Five
+# (planner p. 9, detailed syllabus pp. 11–30), imported as the official syllabus of Curriculum 2025
+# (docs/curriculum-ncdc.md section 11, N5a); Maple's subject is named Clothing and Textile. Topics keep the planner's
+# numbers, which run on through S6, its terms, periods and subtopics; each outcome keeps its kinds and printed page and
+# sits under the planner subtopic it is about. Fabric Construction and Decoration runs from Term 1 (design, construction
+# and decoration) into Term 2 (finishes and fabric care) and is placed in Term 1, where it begins (NR9); the detailed
+# syllabus prints it whole under Term 1. The year is 288 periods, 72 in Term 1 and 108 in Terms 2 and 3, as the planner
+# gives them. The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
+# syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Clothing and Textile
+source: ncdc-asc-clothing-textile-2025
+
+topics:
+  - code: s5-cat-01
+    name: Fibre to Yarn
+    term: 1
+    periods: 22
+    pages: "11–12"
+    competency: The learner processes raw fibres into yarns to influence the quality and characteristics of the final textile products.
+    subtopics:
+      - {code: s5-cat-01-fibres, name: Identification and Classification of Fibres}
+      - {code: s5-cat-01-yarns, name: Types of Yarns and Their Suitability}
+    outcomes:
+      - {code: s5-cat-01-a, kinds: [u, s, gs], subtopic: s5-cat-01-fibres, pages: "11", text: "Analyse the polymerisation, classification and properties of natural and synthetic fibres for effective use and care."}
+      - {code: s5-cat-01-b, kinds: [u, s, gs], subtopic: s5-cat-01-yarns, pages: "12", text: "Select yarn based on fibre source and yarn structure, considering its suitability for the production of fabrics and textile articles."}
+    activities:
+      - Classify fibres by source and character into a fibre chart, and examine their polymers and how they are arranged.
+      - Run physical, chemical, burning and microscope tests on collected fibres and write a report comparing their properties and uses.
+      - Tell apart staple, filament and fancy yarns and the ways of spinning, twisting and plying them, then make a yarn board showing what each yarn can become.
+    assessment:
+      - Watch learners carry out fibre tests, looking for careful observation and safe handling.
+      - Ask learners why a fibre's structure suits it to a given use.
+      - Check fibre charts, reports and yarn boards for correct classification and sound reasoning.
+    skills: [critical-thinking, cooperation, ict]
+    values: [hard-work]
+    issues: [environment]
+
+  - code: s5-cat-02
+    name: Fabric Construction and Decoration
+    term: 1
+    periods: 74
+    pages: "13–18"
+    competency: The learner applies fabric formation and decoration techniques to create textiles that impact the quality and performance of final products.
+    subtopics:
+      - {code: s5-cat-02-design, name: Elements and Principles of Design}
+      - {code: s5-cat-02-construction, name: Methods of Fabric Construction}
+      - {code: s5-cat-02-decoration, name: Methods of Fabric Decoration}
+      - {code: s5-cat-02-finishes, name: Fabric Finishes}
+      - {code: s5-cat-02-care, name: Care of Fabrics and Laundry Processes}
+    outcomes:
+      - {code: s5-cat-02-a, kinds: [u, s, v, gs], subtopic: s5-cat-02-design, pages: "13", text: "Investigate the elements and principles of design for creation of aesthetic design."}
+      - {code: s5-cat-02-b, kinds: [u, s, gs], subtopic: s5-cat-02-construction, pages: "14", text: "Analyse techniques used in fabric construction for their specific application in textile production."}
+      - {code: s5-cat-02-c, kinds: [s, v, gs], subtopic: s5-cat-02-construction, pages: "14", text: "Construct fabrics using various techniques to enhance their functionality and application."}
+      - {code: s5-cat-02-d, kinds: [u, s, v, gs], subtopic: s5-cat-02-decoration, pages: "15", text: "Create various aesthetic designs on fabrics using different decoration techniques to enhance appearance and function."}
+      - {code: s5-cat-02-e, kinds: [u, s, v, gs], subtopic: s5-cat-02-finishes, pages: "16", text: "Explore fabric finishes applied to various fabrics to enhance their functionality, use, and care."}
+      - {code: s5-cat-02-f, kinds: [u, s, v, gs], subtopic: s5-cat-02-care, pages: "17", text: "Demonstrate skills of fabric care to ensure the durability of various fabrics."}
+    activities:
+      - Illustrate the elements and principles of design, including a colour wheel and warm and cool colour schemes, for a gallery walk.
+      - Compare weaving, knitting, crocheting and braiding, then make sample pieces and a finished item such as a scarf, bag or mat from local fibres or yarn, collected into a fabric album.
+      - Decorate fabric with batik, tie and dye and other colour methods, and practise appliqué, quilting, beadwork, embroidery and other techniques on samples kept in a file.
+      - Classify fabric finishes and try a basic one such as starching, then read care labels and wash, dry and press different fabrics correctly.
+    assessment:
+      - Watch learners construct and decorate fabric, looking for even tension, correct technique, tidy work areas and safe use of dyes.
+      - Ask learners why a technique, finish or care method suits a given fabric.
+      - Judge samples, albums and decorated fabric for accuracy, neatness, creativity and the balance of colour.
+    skills: [creativity, critical-thinking, cooperation, communication]
+    values: [hard-work, creativity]
+    issues: [environment, life-skills]
+
+  - code: s5-cat-03
+    name: Basic Sewing Processes
+    term: 2
+    periods: 84
+    pages: "19–23"
+    competency: The learner demonstrates foundational sewing skills to construct and finish textile products with precision, ensuring high quality, durability, and proper functionality.
+    subtopics:
+      - {code: s5-cat-03-tools, name: Tools and Equipment Used in Garment Construction}
+      - {code: s5-cat-03-stitches, name: Construction of Different Stitches}
+      - {code: s5-cat-03-seams, name: Seams}
+      - {code: s5-cat-03-fullness, name: Disposal of Fullness}
+      - {code: s5-cat-03-openings, name: Openings and Fastenings}
+      - {code: s5-cat-03-pockets, name: "Pockets, Sleeves and Collars"}
+      - {code: s5-cat-03-edges, name: Edge Finishes}
+      - {code: s5-cat-03-aesthetic, name: Aesthetic Designs for Garments and Household Furnishings}
+    outcomes:
+      - {code: s5-cat-03-a, kinds: [u, s, v, gs], subtopic: s5-cat-03-tools, pages: "19", text: "Operate tools and equipment used in garment and soft furnishings construction."}
+      - {code: s5-cat-03-b, kinds: [u, s, v, gs], subtopic: s5-cat-03-stitches, pages: "21", text: "Construct basic sewing processes for the production of quality textile articles."}
+      - {code: s5-cat-03-c, kinds: [u, s, v, gs], subtopic: s5-cat-03-aesthetic, pages: "22", text: "Make quality aesthetic designs suitable for garments and household articles."}
+    activities:
+      - Classify sewing tools and equipment by use, write a guide to them, and practise straight, zigzag and curved lines on the sewing machine.
+      - Find and fix common machine faults such as breaking needles, puckered stitches and wrong tension.
+      - Map the sewing processes, from stitches and seams to fullness, openings, pockets, sleeves, collars and edge finishes, then make samples of each.
+      - Study aesthetic designs on garments and household articles and make samples of them.
+    assessment:
+      - Watch learners use the machine, looking for correct posture, light, protective wear and safe handling.
+      - Ask learners how they would correct a given machine fault and why a process suits a fabric or style.
+      - Judge sample portfolios for stitch formation, length, tension and neatness.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work, integrity]
+    issues: [life-skills, socio-economic]
+
+  - code: s5-cat-04
+    name: Pattern Making and Style Interpretation
+    term: 3
+    periods: 34
+    pages: "24–27"
+    competency: The learner creates patterns and interprets styles to design and produce garments that ensure accurate fit, functionality, and aesthetic appeal.
+    subtopics:
+      - {code: s5-cat-04-styles, name: Style Interpretation and Body Measurements}
+      - {code: s5-cat-04-patterns, name: Commercial and Drafted Paper Patterns}
+      - {code: s5-cat-04-drafting, name: Pattern Drafting and Adaptation}
+    outcomes:
+      - {code: s5-cat-04-a, kinds: [u, s, v, gs], subtopic: s5-cat-04-styles, pages: "24", text: "Design styles for different occasions, figure types and ages."}
+      - {code: s5-cat-04-b, kinds: [u, s, v, gs], subtopic: s5-cat-04-styles, pages: "24", text: "Accurately take body measurements to make a metric table for use in garment construction."}
+      - {code: s5-cat-04-c, kinds: [u, s, v, gs], subtopic: s5-cat-04-patterns, pages: "25", text: "Interpret the different types of patterns and their symbols for use in garment construction."}
+      - {code: s5-cat-04-d, kinds: [u, s, v, gs], subtopic: s5-cat-04-drafting, pages: "26", text: "Draft paper patterns for use in garment construction and for commercial purposes."}
+      - {code: s5-cat-04-e, kinds: [u, s, v, gs], subtopic: s5-cat-04-drafting, pages: "26", text: "Adapt basic blocks to various style features to enhance the construction of standard fashions."}
+    activities:
+      - Sketch styles for different occasions, figure types and ages from magazines and online sources.
+      - Take and record body measurements in pairs to build a metric size table.
+      - Study commercial and drafted patterns and chart their symbols, preparing at home and practising in class.
+      - Draft basic blocks to measurement, then take a second set of measurements and adapt the blocks to chosen style features.
+    assessment:
+      - Watch learners measure, looking for accurate readings and respectful handling of a partner.
+      - Ask learners what a pattern symbol means and how an adaptation changes the garment.
+      - Check size tables and drafted patterns for accurate calculation and fit.
+    skills: [creativity, mathematics, cooperation, critical-thinking]
+    values: [respect, hard-work]
+    issues: [mixed-abilities, life-skills]
+
+  - code: s5-cat-05
+    name: Garment Construction (Part I)
+    term: 3
+    periods: 74
+    pages: "28–30"
+    competency: The learner applies sewing skills and techniques to produce well-crafted children's clothing for proper fitting, durability, and style.
+    subtopics:
+      - {code: s5-cat-05-childrens-wear, name: Children's Wear}
+      - {code: s5-cat-05-finishing, name: Garment Finishing and Fitting}
+    outcomes:
+      - {code: s5-cat-05-a, kinds: [u, s, v, gs], subtopic: s5-cat-05-childrens-wear, pages: "28", text: "Construct children's garments to ensure durability and meet consumer needs."}
+      - {code: s5-cat-05-b, kinds: [u, s, v, gs], subtopic: s5-cat-05-finishing, pages: "29", text: "Examine faults in the children's garments for quality assurance."}
+      - {code: s5-cat-05-c, kinds: [u, s, v, gs], subtopic: s5-cat-05-finishing, pages: "30", text: "Display the constructed children's garments to ensure proper fitting and style."}
+    activities:
+      - Study the sewing processes used in children's garments from samples, magazines and online tutorials.
+      - Adapt earlier drafted patterns to chosen styles and make a range of children's garments with aesthetic finishes.
+      - Check each other's garments as they are made, record the faults found and how to correct them, and put them right.
+      - Organise an exhibition of the finished garments showing their fit and style.
+    assessment:
+      - Watch learners construct garments, looking for suitable seams, careful work and faults put right.
+      - Ask learners what caused a fault and how they corrected it.
+      - Judge finished garments for workmanship, suitability of processes, fit and function.
+    skills: [creativity, critical-thinking, cooperation, communication]
+    values: [hard-work, integrity]
+    issues: [socio-economic, life-skills]

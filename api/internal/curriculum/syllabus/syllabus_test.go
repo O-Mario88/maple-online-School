@@ -134,6 +134,8 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 		{"s6/agriculture", "Agriculture", "ncdc-asc-agriculture-2025", []string{"01", "02", "03", "04", "05"}, 225, []int{1, 1, 1, 2, 3}},
 		{"s5/food-and-nutrition", "Food and Nutrition", "ncdc-asc-food-nutrition-2025", []string{"01", "02", "03", "04", "05", "06", "07", "08"}, 288, []int{1, 1, 2, 2, 3, 3, 3, 3}},
 		{"s6/food-and-nutrition", "Food and Nutrition", "ncdc-asc-food-nutrition-2025", []string{"09", "10", "11", "12", "13", "14", "15", "16"}, 288, []int{1, 1, 1, 2, 2, 2, 2, 3}},
+		{"s5/clothing-and-textiles", "Clothing and Textile", "ncdc-asc-clothing-textile-2025", []string{"01", "02", "03", "04", "05"}, 288, []int{1, 1, 2, 3, 3}},
+		{"s6/clothing-and-textiles", "Clothing and Textile", "ncdc-asc-clothing-textile-2025", []string{"06", "07", "08", "09"}, 288, []int{1, 2, 2, 3}},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {

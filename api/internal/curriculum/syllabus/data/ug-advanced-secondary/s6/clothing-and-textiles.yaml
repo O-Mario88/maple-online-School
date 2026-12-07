@@ -1,0 +1,117 @@
+# S6 Clothing and Textiles: the NCDC Advanced Secondary Curriculum Clothing and Textiles Syllabus (2025), Senior Six
+# (planner pp. 9–10, detailed syllabus pp. 31–44), imported as the official syllabus of Curriculum 2025
+# (docs/curriculum-ncdc.md section 11, N5a); Maple's subject is named Clothing and Textile. Topics keep the planner's
+# numbers, run on from S5, its terms, periods and subtopics; each outcome keeps its kinds (Marketing Quality Textile
+# Products a prints "(u, k, s, gs)") and printed page and sits under the planner subtopic it is about. The year is 288
+# periods, 108 in Terms 1 and 2 and 72 in Term 3 before the examinations. The suggested activities and assessment
+# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple
+# writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Clothing and Textile
+source: ncdc-asc-clothing-textile-2025
+
+topics:
+  - code: s6-cat-06
+    name: Garment Construction (Part II)
+    term: 1
+    periods: 108
+    pages: "31–33"
+    competency: The learner applies sewing skills and techniques to produce well-crafted adult clothing for a proper fit, durability, and style.
+    subtopics:
+      - {code: s6-cat-06-adults-wear, name: "Adults' Wear: Women's and Men's Garments"}
+      - {code: s6-cat-06-alterations, name: "Alterations, Neatening and Modelling"}
+    outcomes:
+      - {code: s6-cat-06-a, kinds: [u, s, v, gs], subtopic: s6-cat-06-adults-wear, pages: "31", text: "Construct adult garments to ensure durability and meet consumer needs."}
+      - {code: s6-cat-06-b, kinds: [u, s, v, gs], subtopic: s6-cat-06-alterations, pages: "32", text: "Examine faults in constructed adult garments for quality assurance."}
+      - {code: s6-cat-06-c, kinds: [u, s, v, gs], subtopic: s6-cat-06-alterations, pages: "33", text: "Display the constructed adult garments to ensure proper fitting and style."}
+    activities:
+      - Study the sewing processes used in women's and men's garments from samples, magazines and online tutorials, and share ideas on them in pairs.
+      - Keep a garment design plan book, worked on outside class, with detailed plans for the garments to be made.
+      - Make adult garments, critiquing each other's work step by step and correcting faults as they arise.
+      - Organise an exhibition and modelling of the finished garments to show their fit and style.
+    assessment:
+      - Watch learners construct garments, looking for careful work, problem solving and faults put right.
+      - Ask learners how their plan book guided their choices and what caused a fault.
+      - Judge finished garments for workmanship, fit, style and finish.
+    skills: [creativity, critical-thinking, cooperation, communication]
+    values: [hard-work, integrity]
+    issues: [socio-economic, life-skills]
+
+  - code: s6-cat-07
+    name: Soft Furnishings
+    term: 2
+    periods: 52
+    pages: "34–35"
+    competency: The learner applies basic sewing skills and techniques to create functional and visually appealing interior apparel for home décor and self-reliance.
+    subtopics:
+      - {code: s6-cat-07-construction, name: Construction Techniques of Soft Furnishings}
+      - {code: s6-cat-07-interiors, name: Designing Interior Spaces}
+    outcomes:
+      - {code: s6-cat-07-a, kinds: [u, s, v, gs], subtopic: s6-cat-07-construction, pages: "34", text: "Create soft furnishings that meet client needs."}
+      - {code: s6-cat-07-b, kinds: [u, s, v, gs], subtopic: s6-cat-07-interiors, pages: "35", text: "Decorate interior spaces to enhance their appearance and feel."}
+    activities:
+      - Study the kinds of soft furnishings and how they are made from samples, magazines and online tutorials, and write up the findings.
+      - Make soft furnishings to a client's needs using the construction techniques learnt.
+      - Use the furnishings made to decorate a sitting room, dining room or bedroom, choosing a colour scheme and arrangement.
+    assessment:
+      - Watch learners construct furnishings, looking for accurate measuring and neat work.
+      - Ask learners how their choices meet the client's needs and suit the room.
+      - Judge the furnishings and the decorated space for function, finish and harmony of colour.
+    skills: [creativity, cooperation, communication]
+    values: [hard-work, creativity]
+    issues: [socio-economic, life-skills]
+
+  - code: s6-cat-08
+    name: Development of Textile, Clothing and Fashion Industry
+    term: 2
+    periods: 56
+    pages: "36–40"
+    competency: The learner explores the evolution of textiles and creates a mini-museum featuring traditional and contemporary textile pieces to foster heritage preservation, originality, and cultural diversity.
+    subtopics:
+      - {code: s6-cat-08-trends, name: Fashion Industry Trends and Fashion Cycles}
+      - {code: s6-cat-08-history, name: History of Textiles and Clothing Worldwide and in Uganda}
+      - {code: s6-cat-08-cultures, name: Evolution of Textiles from Different Cultures}
+    outcomes:
+      - {code: s6-cat-08-a, kinds: [u, s, v, gs], subtopic: s6-cat-08-trends, pages: "36", text: "Analyse the fashion industry trends to develop innovative sustainable fashion solutions."}
+      - {code: s6-cat-08-b, kinds: [u, s, v, gs], subtopic: s6-cat-08-history, pages: "37", text: "Examine the historical development of textiles across different civilizations."}
+      - {code: s6-cat-08-c, kinds: [u, s, v, gs], subtopic: s6-cat-08-cultures, pages: "39", text: "Assemble various pre-existing, current fibres, and textile articles for a mini-museum exhibition."}
+    activities:
+      - Collect fashion samples from magazines, newspapers and online into a fashion album, and critique each other's albums for trends and fashion cycles.
+      - Share what folktales, cultural activities and traditional attire tell about textiles in learners' own cultures, and write a joint report.
+      - Study the textiles of a chosen civilisation as a case study and present it, with a fabric swatch book.
+      - Build a mini-museum of fibres, traditional and modern textiles and articles, label each piece's history and lead a gallery walk by the end of Term 2.
+    assessment:
+      - Watch learners share their cultures and set up the museum, looking for respect for diversity, teamwork and time kept.
+      - Ask learners about each exhibit's history and its place in Uganda's textile heritage.
+      - Judge albums, reports, swatch books and the museum for accuracy, organisation and presentation.
+    skills: [diversity, communication, cooperation, creativity]
+    values: [respect, patriotism, national-unity]
+    issues: [citizenship, environment]
+
+  - code: s6-cat-09
+    name: Marketing Quality Textile Products
+    term: 3
+    periods: 72
+    pages: "41–44"
+    competency: The learner creates and applies marketing strategies that showcase textile quality, meet customer needs and promote sustainability.
+    subtopics:
+      - {code: s6-cat-09-quality, name: Quality Control}
+      - {code: s6-cat-09-costing, name: Product Costing and Pricing}
+      - {code: s6-cat-09-marketing, name: Product Marketing and Selling}
+    outcomes:
+      - {code: s6-cat-09-a, kinds: [k, u, s, gs], subtopic: s6-cat-09-quality, pages: "41", text: "Evaluate the quality control standards for textile products to ensure customer satisfaction and enhance brand reputation."}
+      - {code: s6-cat-09-b, kinds: [s, v, gs], subtopic: s6-cat-09-costing, pages: "42", text: "Cost products for profitability and consumer satisfaction."}
+      - {code: s6-cat-09-c, kinds: [s, v, gs], subtopic: s6-cat-09-marketing, pages: "43", text: "Sell high quality textile and clothing products to maximize market turnover."}
+    activities:
+      - Role-play quality inspectors and makers checking mock textile products for seams, stitching, thread tension, neatening and fit, and write a report with feedback.
+      - Study the parts of costing and pricing, make checklists for a gallery walk, and cost and price a product of choice.
+      - Analyse how products are marketed and sold, then exhibit and sell learners' own textile and clothing products.
+    assessment:
+      - Watch learners inspect, price and sell, looking for fair judgement, honesty and clear communication with buyers.
+      - Ask learners how they set a price and how quality affects a brand.
+      - Check inspection reports and costing for accuracy against the agreed standards.
+    skills: [critical-thinking, communication, mathematics, cooperation]
+    values: [honesty, integrity, hard-work]
+    issues: [socio-economic, life-skills]
