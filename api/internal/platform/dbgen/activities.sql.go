@@ -207,6 +207,30 @@ func (q *Queries) ActivityElementsOf(ctx context.Context, activityID int64) ([]A
 	return items, nil
 }
 
+const activityIDsOnTopic = `-- name: ActivityIDsOnTopic :many
+SELECT activity_id FROM learning_activity_topics WHERE topic_id = $1
+`
+
+func (q *Queries) ActivityIDsOnTopic(ctx context.Context, topicID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, activityIDsOnTopic, topicID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var activity_id int64
+		if err := rows.Scan(&activity_id); err != nil {
+			return nil, err
+		}
+		items = append(items, activity_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const activityTermFits = `-- name: ActivityTermFits :one
 SELECT EXISTS (SELECT 1 FROM scheduling_academicterm WHERE id = $1 AND institution_id = $2)::bool
 `

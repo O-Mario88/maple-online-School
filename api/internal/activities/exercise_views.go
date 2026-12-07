@@ -77,6 +77,7 @@ type Exercise struct {
 type LearnerQuestion struct {
 	ID          int64    `json:"id"`
 	Type        string   `json:"type"`
+	Style       string   `json:"style"`
 	Prompt      string   `json:"prompt"`
 	Stimulus    string   `json:"stimulus"`
 	Options     []string `json:"options"`
@@ -152,7 +153,7 @@ func int8Ptr(v pgtype.Int8) *int64 {
 }
 
 func questionFrom(row dbgen.ExerciseQuestion) (ExerciseQuestion, error) {
-	q := ExerciseQuestion{ID: row.ID, QuestionInput: QuestionInput{Type: row.Type, Prompt: row.Prompt, Stimulus: row.Stimulus,
+	q := ExerciseQuestion{ID: row.ID, QuestionInput: QuestionInput{Type: row.Type, Style: row.Style, Prompt: row.Prompt, Stimulus: row.Stimulus,
 		Options: row.Options, Accepted: row.Accepted, Tolerance: row.Tolerance, Unit: row.Unit, ModelAnswer: row.ModelAnswer,
 		Explanation: row.Explanation, Marks: int(row.Marks), Pairs: []Pair{}}}
 	if row.Answer.Valid {
@@ -187,7 +188,7 @@ func loadQuestions(ctx context.Context, q *dbgen.Queries, id int64) ([]ExerciseQ
 
 // learnerQuestion is q as the learner sees it; reveal adds what was expected and why.
 func learnerQuestion(q ExerciseQuestion, reveal bool) LearnerQuestion {
-	out := LearnerQuestion{ID: q.ID, Type: q.Type, Prompt: q.Prompt, Stimulus: q.Stimulus, Options: q.Options, Unit: q.Unit, Marks: q.Marks,
+	out := LearnerQuestion{ID: q.ID, Type: q.Type, Style: q.Style, Prompt: q.Prompt, Stimulus: q.Stimulus, Options: q.Options, Unit: q.Unit, Marks: q.Marks,
 		Lefts: make([]string, len(q.Pairs)), Rights: Rights(q.Pairs)}
 	for i, p := range q.Pairs {
 		out.Lefts[i] = p.Left

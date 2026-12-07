@@ -212,3 +212,51 @@ func TestATopicFromAHeldSyllabusSaysWhereItSits(t *testing.T) {
 		t.Errorf("a topic no held syllabus gives has no syllabus: %v %v", other["verified"], other["syllabus"])
 	}
 }
+
+// TestATopicWorkspaceListsTheTopicsOwnActivitiesProjectsAndPracticals: the learning journey's later steps open the
+// Activities of Integration, projects and practicals written on the topic, never another topic's.
+func TestATopicWorkspaceListsTheTopicsOwnActivitiesProjectsAndPracticals(t *testing.T) {
+	aw := newActivityWorld(t)
+	post := func(body map[string]any) int64 {
+		code, created := aw.staff(aw.teacher2, http.MethodPost, "", body)
+		if code != http.StatusCreated {
+			t.Fatalf("POST activity = %d %v", code, created)
+		}
+		return num(created["id"])
+	}
+	water := post(aw.water(true))
+	garden := post(aw.garden("individual", true))
+	boiling := post(aw.boiling(true))
+	elsewhere := aw.water(true)
+	elsewhere["title"], elsewhere["topic_ids"], elsewhere["competency_ids"] = "Rounding a shop's prices", []int64{aw.topics[1]}, []int64{aw.outcomes[1]}
+	rubric, _ := elsewhere["rubric"].(map[string]any)
+	criteria, _ := rubric["criteria"].([]any)
+	first, _ := criteria[0].(map[string]any)
+	first["competency_id"] = aw.outcomes[1]
+	post(elsewhere)
+	post(aw.water(false)) // a draft is never shown to a learner
+
+	code, body := aw.get(aw.learner, fmt.Sprintf("class-%d/topics/%d/", aw.class, aw.topics[0]))
+	if code != http.StatusOK {
+		t.Fatalf("GET topic = %d %v", code, body)
+	}
+	ids := func(key string) []int64 {
+		var out []int64
+		for _, a := range list(body[key]) {
+			out = append(out, num(a["id"]))
+		}
+		return out
+	}
+	if got := ids("activities"); len(got) != 1 || got[0] != water {
+		t.Errorf("the topic's published Activity of Integration only: %v", body["activities"])
+	}
+	if got := ids("projects"); len(got) != 1 || got[0] != garden {
+		t.Errorf("the topic's project: %v", body["projects"])
+	}
+	if got := ids("practicals"); len(got) != 1 || got[0] != boiling {
+		t.Errorf("the topic's practical: %v", body["practicals"])
+	}
+	if a := list(body["activities"]); len(a) == 1 && a[0]["attempt_status"] != "" {
+		t.Errorf("not started yet: %v", a[0])
+	}
+}

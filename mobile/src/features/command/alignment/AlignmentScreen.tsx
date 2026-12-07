@@ -30,11 +30,15 @@ export function AlignmentScreen() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<ResourceRef | null>(null);
   const [view, setView] = useState<ReviewView>('resources');
+  const [coverageClass, setCoverageClass] = useState<number | null>(null);
   const list = useAlignmentLevel(level, status, page);
   const { wide } = useShell();
 
   const pick = (next: { level?: number; status?: AlignmentStatus | null }) => {
-    if (next.level !== undefined) setChosen(next.level);
+    if (next.level !== undefined) {
+      setChosen(next.level);
+      setCoverageClass(null);
+    }
     if (next.status !== undefined) setStatus(next.status);
     setPage(1);
   };
@@ -70,7 +74,20 @@ export function AlignmentScreen() {
           onChange={setView}
         />
       ) : null}
-      {view === 'coverage' && level !== null ? <CoverageView key={level} programme={programme.data} level={level} /> : null}
+      {view === 'coverage' && level !== null ? (
+        <CoverageView
+          key={level}
+          programme={programme.data}
+          level={level}
+          initialClass={coverageClass}
+          onLevelClass={(next, classId) => {
+            if (!levels.some((l) => l.id === next)) return;
+            setChosen(next);
+            setCoverageClass(classId);
+          }}
+          onDevelop={() => setView('development')}
+        />
+      ) : null}
       {view === 'development' && level !== null ? <DevelopmentView key={level} programme={programme.data} level={level} /> : null}
       {view === 'resources' && list.isError ? <Banner tone="danger" title="Could not load the review" body={list.error.message} /> : null}
       {view !== 'resources' ? null : list.data ? (

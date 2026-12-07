@@ -3,6 +3,7 @@
  * is described by its learning outcomes, never by how many resources it has.
  */
 import type { BadgeTone } from '@/components/ui';
+import type { IconName } from '@/lib/icons';
 import type { components } from '@/lib/api/schema';
 
 import type { Programme } from './programme';
@@ -16,6 +17,9 @@ export type OutcomeCoverage = components['schemas']['OutcomeCoverage'];
 export type CoverageKind = components['schemas']['CoverageKind'];
 export type CoverageStatus = components['schemas']['CoverageStatus'];
 export type CoverageExemptionInput = components['schemas']['CoverageExemptionInput'];
+export type CoverageCentre = components['schemas']['CoverageCentre'];
+export type ClassCoverageTotal = components['schemas']['ClassCoverageTotal'];
+export type CoverageGap = components['schemas']['CoverageGap'];
 
 export const COVERAGE_KINDS: readonly CoverageKind[] = [
   'books',
@@ -149,4 +153,63 @@ export function levelClasses(programme: Programme | undefined, level: number): {
   if (!programme) return [];
   const found = programme.tracks.flatMap((t) => t.levels).find((l) => l.id === level);
   return found ? found.classes.map((c) => ({ id: c.id, name: c.name })) : [];
+}
+
+/** The share of outcomes covered, between 0 and 1; null when there are no outcomes to cover. */
+export function coveredShare(t: { outcomes: number; outcomes_covered: number }): number | null {
+  return t.outcomes > 0 ? t.outcomes_covered / t.outcomes : null;
+}
+
+/** A class's line in the Coverage Centre: its outcomes covered, or why it has no figure yet. */
+export function classCoverageLine(t: ClassCoverageTotal): string {
+  if (!t.has_curriculum) return 'No approved curriculum yet';
+  if (t.outcomes === 0) return `${plural(t.topics, 'topic')} · no learning outcomes recorded yet`;
+  return `${t.outcomes_covered} of ${t.outcomes} outcomes covered · ${plural(t.topics, 'topic')}`;
+}
+
+export interface DevelopmentPriority {
+  key: string;
+  label: string;
+  icon: IconName;
+  kinds: readonly CoverageKind[];
+  /** Topics missing a resource of the priority's kinds, summed over its kinds. */
+  missing: number;
+  /** Each kind's own gap, so a topic is never counted twice in words. */
+  parts: { kind: CoverageKind; missing: number }[];
+}
+
+/** What a topic is without, for a priority's line. */
+const WITHOUT: Readonly<Partial<Record<CoverageKind, string>>> = {
+  notes: 'notes',
+  videos: 'recorded lessons',
+  exercises: 'exercises',
+  paper_questions: 'past-paper questions',
+  integration: 'an Activity of Integration',
+  practicals: 'practicals',
+  projects: 'project work',
+};
+
+const PRIORITIES: readonly Omit<DevelopmentPriority, 'missing' | 'parts'>[] = [
+  { key: 'notes', label: 'Class notes', icon: 'notes', kinds: ['notes'] },
+  { key: 'videos', label: 'Video lessons', icon: 'video', kinds: ['videos'] },
+  { key: 'practice', label: 'Practice exercises', icon: 'edit', kinds: ['exercises', 'paper_questions'] },
+  { key: 'integration', label: 'Activities of Integration', icon: 'layers', kinds: ['integration'] },
+  { key: 'practical', label: 'Practical and project resources', icon: 'flask', kinds: ['practicals', 'projects'] },
+];
+
+/** The academic content development priorities: the gaps grouped as the Coverage Centre shows them, most missing first. */
+export function developmentPriorities(gaps: readonly CoverageGap[]): DevelopmentPriority[] {
+  return PRIORITIES.map((p) => {
+    const parts = p.kinds.map((kind) => ({ kind, missing: gaps.find((g) => g.kind === kind)?.missing ?? 0 }));
+    return { ...p, parts, missing: parts.reduce((n, g) => n + g.missing, 0) };
+  }).sort((a, b) => b.missing - a.missing);
+}
+
+/** A priority's line: how many topics are without each of its kinds. */
+export function priorityLine(p: DevelopmentPriority): string {
+  if (p.missing === 0) return 'Every topic has some';
+  return p.parts
+    .filter((g) => g.missing > 0)
+    .map((g) => `${plural(g.missing, 'topic')} without ${WITHOUT[g.kind] ?? KIND_LABELS[g.kind].toLowerCase()}`)
+    .join(' · ');
 }

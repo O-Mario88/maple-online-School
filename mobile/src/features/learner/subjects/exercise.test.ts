@@ -1,7 +1,7 @@
 import { answerOf, exerciseBadge, exerciseLine, expectedAnswer, followUps, givenAnswer, missingLine, parseExercise, toAnswers, type ExerciseSummary, type LearnerExerciseQuestion } from './exercise';
 
 const question = (over: Partial<LearnerExerciseQuestion>): LearnerExerciseQuestion => ({
-  id: 1, type: 'multiple_choice', prompt: '?', stimulus: '', options: [], lefts: [], rights: [], unit: '', marks: 1, ...over,
+  id: 1, type: 'multiple_choice', style: 'foundation', prompt: '?', stimulus: '', options: [], lefts: [], rights: [], unit: '', marks: 1, ...over,
 });
 
 const choice = question({ id: 1, options: ['1/2', '2/3'], answer: 1 });

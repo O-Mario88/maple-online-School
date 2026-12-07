@@ -1,5 +1,9 @@
 import {
   cellDetail,
+  classCoverageLine,
+  coveredShare,
+  developmentPriorities,
+  priorityLine,
   COVERAGE_KINDS,
   coverageTone,
   exemptionProblem,
@@ -11,7 +15,9 @@ import {
   subjectBadge,
   subjectLine,
   topicLine,
+  type ClassCoverageTotal,
   type CoverageCell,
+  type CoverageGap,
   type OutcomeCoverage,
   type SubjectCoverageSummary,
 } from './coverage';
@@ -101,5 +107,61 @@ describe('curriculum coverage', () => {
     ]);
     expect(levelClasses(programme, 7)).toEqual([]);
     expect(levelClasses(undefined, 2)).toEqual([]);
+  });
+});
+
+describe('the Coverage Centre', () => {
+  const total = (over: Partial<ClassCoverageTotal> = {}): ClassCoverageTotal => ({
+    id: 7,
+    name: 'Primary 4',
+    level_id: 2,
+    has_curriculum: true,
+    curriculum: 'Maple Primary CBC',
+    topics: 10,
+    outcomes: 40,
+    outcomes_covered: 10,
+    ...over,
+  });
+
+  it('gives a share of outcomes covered, or nothing when there are no outcomes', () => {
+    expect(coveredShare({ outcomes: 40, outcomes_covered: 10 })).toBe(0.25);
+    expect(coveredShare({ outcomes: 0, outcomes_covered: 0 })).toBeNull();
+  });
+
+  it('describes a class by its outcomes, or says why it has no figure', () => {
+    expect(classCoverageLine(total())).toBe('10 of 40 outcomes covered · 10 topics');
+    expect(classCoverageLine(total({ outcomes: 0, topics: 3 }))).toBe('3 topics · no learning outcomes recorded yet');
+    expect(classCoverageLine(total({ has_curriculum: false, topics: 0, outcomes: 0 }))).toBe('No approved curriculum yet');
+  });
+
+  it('groups the gaps into the five development priorities, most topics missing first', () => {
+    const gaps: CoverageGap[] = [
+      { kind: 'books', missing: 50 },
+      { kind: 'notes', missing: 4 },
+      { kind: 'videos', missing: 12 },
+      { kind: 'exercises', missing: 3 },
+      { kind: 'paper_questions', missing: 5 },
+      { kind: 'integration', missing: 0 },
+      { kind: 'projects', missing: 2 },
+      { kind: 'practicals', missing: 6 },
+      { kind: 'assessments', missing: 9 },
+    ];
+    expect(developmentPriorities(gaps).map((p) => [p.label, p.missing])).toEqual([
+      ['Video lessons', 12],
+      ['Practice exercises', 8],
+      ['Practical and project resources', 8],
+      ['Class notes', 4],
+      ['Activities of Integration', 0],
+    ]);
+  });
+
+  it('names each kind’s gap in a priority, so topics are never counted twice', () => {
+    const practice = developmentPriorities([
+      { kind: 'exercises', missing: 3 },
+      { kind: 'paper_questions', missing: 1 },
+    ]).find((p) => p.key === 'practice')!;
+    expect(priorityLine(practice)).toBe('3 topics without exercises · 1 topic without past-paper questions');
+    const notes = developmentPriorities([{ kind: 'notes', missing: 0 }]).find((p) => p.key === 'notes')!;
+    expect(priorityLine(notes)).toBe('Every topic has some');
   });
 });

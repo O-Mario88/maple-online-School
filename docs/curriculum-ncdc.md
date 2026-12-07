@@ -134,3 +134,69 @@ Each phase ships on its own, in order. When one is built, the next starts.
 - A set-up on P3 or a Nursery class is refused, and nothing is saved.
 - A school cannot open a Baby Class, P1 or P3 class, and can open P4 and S6 classes.
 - The library offers Primary 4 to Senior 6.
+
+## 7. The integration specification and its screens
+
+On 2026-12-07 Edwin sent a specification for the whole Uganda curriculum integration from P4 to S6, with four
+screens, and asked for them to be built into the existing pages rather than as new ones. The specification restates
+the rules above (one curriculum engine, traceable sources, official kept apart from Maple's own, primary as Maple's
+CBC adaptation, no invented figures). Its parts map onto the phases already planned.
+
+### How everything works together
+
+The first screen is the architecture. Each part is a piece Maple already has:
+
+| Part | Where it lives |
+|---|---|
+| Curriculum frameworks, syllabuses, textbook prototypes, assessment frameworks | The source library (N2), with the syllabus import (N3, N5) |
+| Academic verification and quality assurance: source references, academic approval, versions | Curriculum review (CBC phase 3), the library review (6c), curriculum versions with their status |
+| The curriculum engine: classes, subjects, topics, competencies, learning outcomes | The `curriculum_*` tables, imported through `cmd/curriculum-import` |
+| Teacher workspace: schemes of work, lesson planning, content, assessment preparation, interventions | Schemes of work and lesson plans (6d), the content development queue (7b), the activity, project, practical and exercise builders (5a–5d), mastery and gaps (5d) |
+| Learner workspace: Subject Library, books and notes, videos and exercises, projects and integration, assessment and feedback | The Subject Library's tabs and the topic workspace with its learning journey (below) |
+| Assessment and learner evidence | Activities of Integration, Project Work and practicals with their rubrics, and exercise tries (5a–5d) |
+| Learning gap analysis | The coverage matrix (7a), the Coverage Centre (below) and the exercise gaps teachers see (5d) |
+| Improved learning outcomes | Learner progress and portfolio (7c): four measures kept apart, never added together |
+
+### What this change builds
+
+- **Coverage Centre.** It sits at the head of Curriculum review's Coverage view (`GET /api/v1/curriculum/coverage/`)
+  and shows every class Maple teaches, Primary 4 to Senior 6:
+  - its classes, topics, outcomes, and the share of outcomes taught, practised or assessed by a counted resource;
+  - a bar for each class; a class without an approved curriculum says so rather than showing 0%;
+  - the content development priorities, with real gap counts: class notes, video lessons, practice exercises (with
+    past-paper questions), Activities of Integration, and practical and project resources.
+
+  The totals are summed from each class's own coverage matrix, so the two never disagree. A class bar opens that
+  class's subjects. A priority opens the content development queue.
+- **The topic learning journey.** It is added to the topic workspace:
+  - **Hero:** the class and subject, the topic's competency, and the share of the topic's planned learning
+    activities handed in (7c's learning activities measure). The bar is hidden when nothing is planned.
+  - **What you will learn:** the topic's outcomes.
+  - **Seven steps:** Read, Watch, Practise, Explore (Activities of Integration), Start (practicals and projects),
+    Assess (outcomes assessed and the topic's past paper questions) and Review (feedback and outcomes to practise
+    further). Each counts what is really on the topic and what the learner has done, and opens the first thing
+    still to do. A step with nothing on the topic yet says so and opens nothing.
+
+  The topic page now lists the topic's own Activities of Integration, projects and practicals.
+- **Foundation and applied questions.**
+  - Migration 00074 gives every exercise question a style:
+    - foundation (knowledge and skills, such as calculating 3/4 + 1/8);
+    - applied: Maple's competency-based question, set in a real-life situation (a farmer selling part of a maize
+      harvest) in which the learner calculates, interprets and applies.
+  - An applied question must give its situation.
+  - The question editor shows the exercise's balance and suggests the missing kind, without blocking.
+  - Learners see an applied question's situation first, labelled as a real-life situation.
+  - Questions written before this are foundation questions.
+
+### The specification's other parts
+
+| Theme | Phase |
+|---|---|
+| Sources, versions, official versus Maple's | N2, with rules 1–3 |
+| Lower Secondary syllabuses and their topics, competencies and outcomes | N3 |
+| Lower Secondary assessment: Activity of Integration items, Project Work | N4 |
+| Advanced Secondary curriculum, constructs, bases of assessment, performance levels, grades | N5 |
+| Learner books and teacher's guides built from the prototypes | N6 |
+| Primary topics with Maple's CBC enhancements; competency-based primary assessment | The primary plan, N7 and the applied questions above |
+| Co-curricular time, guidance and counselling | N8 |
+| AI support | Only for teachers, school staff, counsellors and parents, reviewed before publishing. Learners never use AI. |

@@ -10,7 +10,23 @@ import { Body, Button, Chip, Field, IconButton, Type } from '@/components/ui';
 import { Maple, Radii } from '@/constants/maple';
 import { Spacing } from '@/constants/theme';
 
-import { emptyQuestion, isAutoMarked, MAX_ACCEPTED, MAX_OPTIONS, MAX_PAIRS, MAX_QUESTIONS, QUESTION_LABELS, QUESTION_TYPES, retyped, type PairForm, type QuestionForm } from './exercise-form';
+import {
+  emptyQuestion,
+  isAutoMarked,
+  MAX_ACCEPTED,
+  MAX_OPTIONS,
+  MAX_PAIRS,
+  MAX_QUESTIONS,
+  QUESTION_LABELS,
+  QUESTION_TYPES,
+  questionBalance,
+  retyped,
+  STYLE_HINTS,
+  STYLE_LABELS,
+  STYLES,
+  type PairForm,
+  type QuestionForm,
+} from './exercise-form';
 import { Pick, TextList } from './FormParts';
 
 const LETTERS = 'ABCDEF';
@@ -27,9 +43,16 @@ export function QuestionList({ questions, onChange }: QuestionListProps) {
     [next[i], next[i + by]] = [next[i + by], next[i]];
     onChange(next);
   };
+  const balance = questionBalance(questions);
   return (
     <View style={styles.list}>
       {questions.length === 0 ? <Body muted>Add the questions learners answer. Publishing needs at least one.</Body> : null}
+      {balance ? (
+        <View style={styles.balance}>
+          <Type role="label">{`Balance: ${balance.line}`}</Type>
+          <Type role="meta">{balance.advice ?? 'Learners practise the skill and use it in real-life situations.'}</Type>
+        </View>
+      ) : null}
       {questions.map((q, i) => (
         <QuestionCard
           key={i}
@@ -66,7 +89,7 @@ function QuestionCard({ n, q, onChange, onUp, onDown, onRemove }: QuestionCardPr
       <View style={styles.head}>
         <View style={styles.grow}>
           <Type role="cardTitle">{`Question ${n}`}</Type>
-          <Type role="meta">{isAutoMarked(q.type) ? `${QUESTION_LABELS[q.type]} · Maple marks it` : `${QUESTION_LABELS[q.type]} · learners check it against your model answer`}</Type>
+          <Type role="meta">{`${STYLE_LABELS[q.style]} · ${isAutoMarked(q.type) ? `${QUESTION_LABELS[q.type]} · Maple marks it` : `${QUESTION_LABELS[q.type]} · learners check it against your model answer`}`}</Type>
         </View>
         {onUp ? <IconButton icon="chevronUp" label={`Move question ${n} up`} onPress={onUp} /> : null}
         {onDown ? <IconButton icon="chevronDown" label={`Move question ${n} down`} onPress={onDown} /> : null}
@@ -77,10 +100,22 @@ function QuestionCard({ n, q, onChange, onUp, onDown, onRemove }: QuestionCardPr
           <Chip key={t} label={QUESTION_LABELS[t]} selected={q.type === t} onPress={() => (t === q.type ? undefined : onChange(retyped(q, t)))} />
         ))}
       </Pick>
+      <Pick title="Style">
+        {STYLES.map((style) => (
+          <Chip key={style} label={STYLE_LABELS[style]} selected={q.style === style} onPress={() => set({ style })} />
+        ))}
+      </Pick>
+      <Type role="meta">{STYLE_HINTS[q.style]}</Type>
       <Field label="Question" value={q.prompt} onChangeText={(prompt) => set({ prompt })} multiline maxLength={2000} />
       <Field
-        label={q.type === 'data_interpretation' ? 'The data learners interpret' : 'Data or passage'}
-        hint={q.type === 'data_interpretation' ? 'A table, readings or a short passage, typed out.' : 'Optional: what the question works from.'}
+        label={q.style === 'applied' ? 'The real-life situation' : q.type === 'data_interpretation' ? 'The data learners interpret' : 'Data or passage'}
+        hint={
+          q.style === 'applied'
+            ? 'A situation from learners’ lives, such as a farmer selling part of a harvest, with the figures they need.'
+            : q.type === 'data_interpretation'
+              ? 'A table, readings or a short passage, typed out.'
+              : 'Optional: what the question works from.'
+        }
         value={q.stimulus}
         onChangeText={(stimulus) => set({ stimulus })}
         multiline
@@ -187,6 +222,7 @@ function Pairs({ pairs, onChange }: { pairs: readonly PairForm[]; onChange: (pai
 }
 
 const styles = StyleSheet.create({
+  balance: { gap: Spacing.half, padding: Spacing.two, borderRadius: Radii.card, backgroundColor: Maple.blueSoft },
   list: { gap: Spacing.four },
   question: { gap: Spacing.three, padding: Spacing.three, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

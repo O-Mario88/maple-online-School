@@ -1,4 +1,4 @@
-import { emptyExerciseForm, emptyQuestion, exerciseFromSaved, exerciseProblems, exerciseUsage, isAutoMarked, toExerciseInput, type ExerciseForm, type ExerciseRow, type StaffExercise } from './exercise-form';
+import { emptyExerciseForm, emptyQuestion, exerciseFromSaved, exerciseProblems, exerciseUsage, isAutoMarked, questionBalance, retyped, toExerciseInput, type ExerciseForm, type ExerciseRow, type StaffExercise } from './exercise-form';
 
 const fractions = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   ...emptyExerciseForm(),
@@ -68,6 +68,39 @@ describe('an exercise in Create Assignment', () => {
     const f = exerciseFromSaved(saved);
     expect(f).toMatchObject({ title: 'Fractions', instructions: 'Go', classLevel: 6, topic: 61, outcome: 41, difficulty: 'advanced' });
     expect(f.questions[0]).toMatchObject({ type: 'calculation', number: '2.5', tolerance: '0.1', unit: 'm', explanation: 'e', marks: '3' });
+  });
+});
+
+describe('foundation and applied questions', () => {
+  const maize = { ...emptyQuestion('calculation'), style: 'applied' as const, prompt: 'How much maize is kept?', stimulus: ' A farmer sold 3/4 of 100 kg. ', number: '25' };
+
+  it('starts a question as a foundation question and keeps its style when its type changes', () => {
+    expect(emptyQuestion('calculation').style).toBe('foundation');
+    expect(retyped(maize, 'short_answer').style).toBe('applied');
+  });
+
+  it('sends the style with the situation, and an applied question needs its situation', () => {
+    const body = toExerciseInput(fractions({ questions: [maize] }), true, null);
+    expect(body.questions[0]).toMatchObject({ style: 'applied', stimulus: 'A farmer sold 3/4 of 100 kg.' });
+    expect(exerciseProblems(fractions({ questions: [{ ...maize, stimulus: ' ' }] }), true)).toEqual([
+      'Question 1: describe the real-life situation an applied question works from.',
+    ]);
+  });
+
+  it('shows the balance and suggests the missing kind without blocking', () => {
+    const foundation = fractions().questions;
+    expect(questionBalance(foundation)).toEqual({
+      line: '4 foundation · 0 applied',
+      advice: 'Add an applied question so learners use the topic in a real-life situation.',
+    });
+    expect(questionBalance([maize])).toEqual({ line: '0 foundation · 1 applied', advice: 'Add a foundation question so learners practise the skill on its own first.' });
+    expect(questionBalance([...foundation, maize])).toEqual({ line: '4 foundation · 1 applied', advice: null });
+    expect(questionBalance([])).toBeNull();
+  });
+
+  it('reads the style back from a saved exercise', () => {
+    const saved = { questions: [{ type: 'calculation', style: 'applied', prompt: 'p', stimulus: 's', options: [], answer: null, pairs: [], accepted: [], number: 25, tolerance: 0, unit: '', model_answer: '', explanation: '', marks: 1 }] } as unknown as StaffExercise;
+    expect(exerciseFromSaved(saved).questions[0].style).toBe('applied');
   });
 });
 

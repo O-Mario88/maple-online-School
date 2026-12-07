@@ -7023,6 +7023,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/coverage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Coverage Centre, every class Maple teaches (platform admins)
+         * @description Primary 4 to Senior 6, each class's topics and learning outcomes on its curriculum and how many Maple teaches, practises or assesses with a counted resource, summed; and for each kind of resource, how many topics still miss it (docs/curriculum-ncdc.md). Built from the same matrix as a class's coverage; outcomes are counted, never resources, and a kind marked not applicable is never missing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Maple's coverage across its classes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoverageCentre"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/coverage/classes/{class}/": {
         parameters: {
             query?: never;
@@ -15247,6 +15288,11 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /**
+                 * @description The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none.
+                 * @example Physical Education
+                 */
+                strand: string;
             }[];
             lessons: {
                 /** Format: int64 */
@@ -15514,14 +15560,20 @@ export interface components {
         ExerciseQuestionType: "multiple_choice" | "short_answer" | "calculation" | "matching" | "structured" | "written_explanation" | "problem_solving" | "data_interpretation" | "practical_observation";
         /** @enum {string} */
         ExerciseDifficulty: "foundation" | "standard" | "advanced";
+        /**
+         * @description Foundation questions practise knowledge and skills; applied ones are Maple's competency-based questions, set in the real-life situation in stimulus.
+         * @enum {string}
+         */
+        ExerciseQuestionStyle: "foundation" | "applied";
         ExercisePair: {
             left: string;
             right: string;
         };
         ExerciseQuestionInput: {
             type: components["schemas"]["ExerciseQuestionType"];
+            style?: components["schemas"]["ExerciseQuestionStyle"];
             prompt: string;
-            /** @description The data */
+            /** @description The data, table, passage or real-life situation the question works from */
             stimulus?: string;
             options?: string[];
             /** @description The right option of a multiple choice question */
@@ -15546,6 +15598,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             type: components["schemas"]["ExerciseQuestionType"];
+            style: components["schemas"]["ExerciseQuestionStyle"];
             prompt: string;
             stimulus: string;
             options: string[];
@@ -15687,6 +15740,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             type: components["schemas"]["ExerciseQuestionType"];
+            style: components["schemas"]["ExerciseQuestionStyle"];
             prompt: string;
             stimulus: string;
             options: string[];
@@ -15911,11 +15965,6 @@ export interface components {
             title: string;
             framing: string;
             /** @enum {string} */
-                /**
-                 * @description The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none.
-                 * @example Physical Education
-                 */
-                strand: string;
             origin: "maple" | "school";
             /** @enum {string} */
             status: "published" | "archived";
@@ -16080,6 +16129,12 @@ export interface components {
         LearnerTopicPage: {
             /** @description The topic's exercises the learner may practise, easiest first */
             exercises: components["schemas"]["ExerciseSummary"][];
+            /** @description The subject's Activities of Integration written on the topic, as the subject's page lists them */
+            activities: components["schemas"]["LearnerActivitySummary"][];
+            /** @description The subject's projects written on the topic */
+            projects: components["schemas"]["LearnerProjectSummary"][];
+            /** @description The subject's practical activities written on the topic */
+            practicals: components["schemas"]["LearnerActivitySummary"][];
             subject: components["schemas"]["LearnerSubject"];
             topic: {
                 /** Format: int64 */
@@ -16105,6 +16160,11 @@ export interface components {
                 competency: string;
                 term: number | null;
                 periods: number | null;
+                /**
+                 * @description The part of the subject the topic belongs to, or empty when the subject has none.
+                 * @example Islamic Religious Education
+                 */
+                strand: string;
                 /** @example Primary Seven Curriculum, Set One */
                 source: string;
                 /** @example 149–151 */
@@ -16769,11 +16829,6 @@ export interface components {
             };
             /** @description The organisations Maple works with, as Maple stores them; none until Maple stores some */
             partners: {
-                /**
-                 * @description The part of the subject the topic belongs to, or empty when the subject has none.
-                 * @example Islamic Religious Education
-                 */
-                strand: string;
                 title: string;
                 items: {
                     name: string;
@@ -17770,6 +17825,32 @@ export interface components {
             /** Format: int64 */
             id: number;
             short_name: string;
+        };
+        CoverageCentre: {
+            classes: components["schemas"]["ClassCoverageTotal"][];
+            topics: number;
+            outcomes: number;
+            /** @description Outcomes taught, practised or assessed by at least one counted resource */
+            outcomes_covered: number;
+            gaps: components["schemas"]["CoverageGap"][];
+        };
+        ClassCoverageTotal: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: int64 */
+            level_id: number;
+            /** @description False when the class's level has no approved curriculum to cover */
+            has_curriculum: boolean;
+            curriculum: string;
+            topics: number;
+            outcomes: number;
+            outcomes_covered: number;
+        };
+        CoverageGap: {
+            kind: components["schemas"]["CoverageKind"];
+            /** @description Topics with no resource of the kind, counted or waiting */
+            missing: number;
         };
         ClassCoverage: {
             class: components["schemas"]["CoverageRef"];

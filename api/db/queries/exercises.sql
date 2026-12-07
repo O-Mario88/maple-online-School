@@ -33,10 +33,10 @@ DELETE FROM exercise_questions WHERE exercise_id = $1;
 
 -- name: InsertExerciseQuestion :exec
 INSERT INTO exercise_questions (exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance,
-    unit, model_answer, explanation, marks)
+    unit, model_answer, explanation, marks, style)
 VALUES (sqlc.arg(exercise_id), sqlc.arg(position), sqlc.arg(type), sqlc.arg(prompt), sqlc.arg(stimulus), sqlc.arg(options),
     sqlc.narg(answer), sqlc.arg(pairs), sqlc.arg(accepted), sqlc.narg(number), sqlc.arg(tolerance), sqlc.arg(unit),
-    sqlc.arg(model_answer), sqlc.arg(explanation), sqlc.arg(marks));
+    sqlc.arg(model_answer), sqlc.arg(explanation), sqlc.arg(marks), sqlc.arg(style));
 
 -- name: ExerciseByID :one
 SELECT e.id, e.title, e.instructions, e.class_level_id, cl.name::text AS class_name, e.subject_id, s.name::text AS subject_name,

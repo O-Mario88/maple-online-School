@@ -80,7 +80,7 @@ func writeQuestions(ctx context.Context, q *dbgen.Queries, id int64, qs []Questi
 		if err != nil {
 			return fmt.Errorf("pairs: %w", err)
 		}
-		row := dbgen.InsertExerciseQuestionParams{ExerciseID: id, Position: int16(i + 1), Type: in.Type, Prompt: in.Prompt, Stimulus: in.Stimulus,
+		row := dbgen.InsertExerciseQuestionParams{ExerciseID: id, Position: int16(i + 1), Type: in.Type, Style: in.Style, Prompt: in.Prompt, Stimulus: in.Stimulus,
 			Options: in.Options, Pairs: pairs, Accepted: in.Accepted, Tolerance: in.Tolerance, Unit: in.Unit, ModelAnswer: in.ModelAnswer,
 			Explanation: in.Explanation, Marks: int16(in.Marks)}
 		if in.Answer != nil {

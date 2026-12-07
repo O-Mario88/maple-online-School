@@ -34,6 +34,7 @@ func newCoverageHandler(pool *pgxpool.Pool) *CoverageHandler {
 func (h *CoverageHandler) mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(requireCoverageAdmin)
+		r.Get("/api/v1/curriculum/coverage/", h.centre)
 		r.Get("/api/v1/curriculum/coverage/classes/{class}/", h.class)
 		r.Get("/api/v1/curriculum/coverage/classes/{class}/subjects/{subject}/", h.subject)
 		r.Post("/api/v1/curriculum/coverage/exemptions/", h.exempt)

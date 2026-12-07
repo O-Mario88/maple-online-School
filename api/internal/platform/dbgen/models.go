@@ -608,6 +608,7 @@ type ExerciseQuestion struct {
 	ModelAnswer string
 	Explanation string
 	Marks       int16
+	Style       string
 }
 
 type FamilyLinkDecision struct {

@@ -98,6 +98,11 @@ type TopicPage struct {
 	Questions []Question      `json:"questions"`
 	// Exercises are the topic's exercises the learner may practise (phase 5d).
 	Exercises []activities.ExerciseSummary `json:"exercises"`
+	// Activities, Projects and Practicals are those the learner may see that are written on the topic (5a–5c): the
+	// learning journey's apply, investigate and assess steps open them.
+	Activities []activities.Summary        `json:"activities"`
+	Projects   []activities.ProjectSummary `json:"projects"`
+	Practicals []activities.Summary        `json:"practicals"`
 }
 
 func (h *Handler) topic(w http.ResponseWriter, r *http.Request) {
@@ -130,7 +135,8 @@ func (h *Handler) topic(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.Viewer, s Subject, t Topic) (TopicPage, error) {
-	p := TopicPage{Subject: s, Topic: t, Outcomes: []Outcome{}, Lessons: []Lesson{}, Exercises: []activities.ExerciseSummary{}}
+	p := TopicPage{Subject: s, Topic: t, Outcomes: []Outcome{}, Lessons: []Lesson{}, Exercises: []activities.ExerciseSummary{},
+		Activities: []activities.Summary{}, Projects: []activities.ProjectSummary{}, Practicals: []activities.Summary{}}
 	syllabus, err := h.topicSyllabus(ctx, t.ID)
 	if err != nil {
 		return p, err
@@ -163,8 +169,53 @@ func (h *Handler) topicPage(ctx context.Context, user identity.User, v library.V
 		if p.Exercises, err = h.activities.ExercisesOnTopic(ctx, place, t.ID); err != nil {
 			return p, fmt.Errorf("exercises: %w", err)
 		}
+		if err = h.topicActivities(ctx, place, t.ID, &p); err != nil {
+			return p, err
+		}
 	}
 	return p, nil
+}
+
+// topicActivities fills in the subject's Activities of Integration, projects and practicals that are written on the
+// topic, as the learner sees them on the subject's page.
+func (h *Handler) topicActivities(ctx context.Context, place activities.Place, topic int64, p *TopicPage) error {
+	ids, err := h.q.ActivityIDsOnTopic(ctx, topic)
+	if err != nil {
+		return fmt.Errorf("topic activities: %w", err)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	onTopic := func(id int64) bool { return slices.Contains(ids, id) }
+	all, err := h.activities.ForSubject(ctx, place)
+	if err != nil {
+		return fmt.Errorf("activities: %w", err)
+	}
+	p.Activities = filterSummaries(all, onTopic)
+	if all, err = h.activities.PracticalsFor(ctx, place); err != nil {
+		return fmt.Errorf("practicals: %w", err)
+	}
+	p.Practicals = filterSummaries(all, onTopic)
+	projects, err := h.activities.ProjectsFor(ctx, place)
+	if err != nil {
+		return fmt.Errorf("projects: %w", err)
+	}
+	for _, pr := range projects {
+		if onTopic(pr.ID) {
+			p.Projects = append(p.Projects, pr)
+		}
+	}
+	return nil
+}
+
+func filterSummaries(all []activities.Summary, keep func(int64) bool) []activities.Summary {
+	out := []activities.Summary{}
+	for _, a := range all {
+		if keep(a.ID) {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // topicSyllabus is where the topic sits in a syllabus Maple holds, nil when none gives it.

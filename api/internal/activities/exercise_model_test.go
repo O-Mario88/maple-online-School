@@ -140,3 +140,25 @@ func TestExerciseStatusSaysHowSecureTheOutcomeIs(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckQuestionKeepsFoundationAndAppliedQuestions: both styles are kept side by side; an applied question is the
+// competency-based kind and works from a real-life situation, so it needs one.
+func TestCheckQuestionKeepsFoundationAndAppliedQuestions(t *testing.T) {
+	calc := func(style, situation string) QuestionInput {
+		return QuestionInput{Type: "calculation", Style: style, Prompt: "How much maize is left?", Stimulus: situation, Number: ptr(25.0)}
+	}
+	q, err := checkQuestion(calc("", ""))
+	if err != nil || q.Style != StyleFoundation {
+		t.Fatalf("a question without a style is a foundation question: %+v %v", q, err)
+	}
+	q, err = checkQuestion(calc(StyleApplied, " A farmer harvested 100 kg of maize and sold 3/4 of it. "))
+	if err != nil || q.Style != StyleApplied || q.Stimulus != "A farmer harvested 100 kg of maize and sold 3/4 of it." {
+		t.Fatalf("an applied question keeps its situation: %+v %v", q, err)
+	}
+	if _, err := checkQuestion(calc(StyleApplied, "")); err == nil || !strings.Contains(err.Error(), "real-life situation") {
+		t.Errorf("an applied question needs its situation: %v", err)
+	}
+	if _, err := checkQuestion(calc("tricky", "")); err == nil {
+		t.Error("an unknown style is refused")
+	}
+}

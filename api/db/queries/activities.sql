@@ -132,6 +132,9 @@ WHERE a.id = $1;
 SELECT t.id, t.name::text AS name FROM learning_activity_topics lt JOIN curriculum_topic t ON t.id = lt.topic_id
 WHERE lt.activity_id = $1 ORDER BY t."order", t.id;
 
+-- name: ActivityIDsOnTopic :many
+SELECT activity_id FROM learning_activity_topics WHERE topic_id = $1;
+
 -- name: ActivityCompetenciesOf :many
 SELECT tc.id, tc.description::text AS description, tc.topic_id FROM learning_activity_competencies lc
 JOIN curriculum_topiccompetency tc ON tc.id = lc.competency_id WHERE lc.activity_id = $1 ORDER BY tc.topic_id, tc.id;

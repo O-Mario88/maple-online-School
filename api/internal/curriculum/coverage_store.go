@@ -77,11 +77,7 @@ func (d *coverageData) matrix(subject int64) []TopicCoverage {
 			topics = append(topics, t)
 		}
 	}
-	exemptions := make([]coverageExemption, 0, len(d.exemptions))
-	for _, e := range d.exemptions {
-		exemptions = append(exemptions, coverageExemption{ID: e.ID, SubjectID: e.SubjectID, TopicID: int8Ptr(e.TopicID), Kind: e.Kind, Reason: e.Reason})
-	}
-	return buildTopics(topics, d.outcomes, d.signals, exemptions, d.evidence)
+	return buildTopics(topics, d.outcomes, d.signals, d.exemptionList(), d.evidence)
 }
 
 func int8Ptr(v pgtype.Int8) *int64 {

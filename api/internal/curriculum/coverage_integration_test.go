@@ -462,3 +462,75 @@ func TestAKindThatDoesNotApplyIsNeverMissing(t *testing.T) {
 		t.Errorf("an exemption already undone: %d", code)
 	}
 }
+
+// coverageCentre reads the Coverage Centre: every class Maple teaches, P4 to S6, summed.
+func coverageCentre(t *testing.T, f *coverageFixture) (map[string]any, map[string]map[string]any, map[string]float64) {
+	t.Helper()
+	code, b := f.w.Call(f.admin, http.MethodGet, "/api/v1/curriculum/coverage/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("the coverage centre: %d %v", code, b)
+	}
+	classes := map[string]map[string]any{}
+	var names []string
+	for _, c := range b["classes"].([]any) {
+		m := c.(map[string]any)
+		classes[m["name"].(string)] = m
+		names = append(names, m["name"].(string))
+	}
+	if want := []string{"P4", "P5", "P6", "P7", "S1", "S2", "S3", "S4", "S5", "S6"}; fmt.Sprint(names) != fmt.Sprint(want) {
+		t.Fatalf("the centre lists the ten classes Maple teaches in order: %v", names)
+	}
+	gaps := map[string]float64{}
+	for _, g := range b["gaps"].([]any) {
+		m := g.(map[string]any)
+		gaps[m["kind"].(string)] = m["missing"].(float64)
+	}
+	return b, classes, gaps
+}
+
+// The Coverage Centre (docs/curriculum-ncdc.md) sums each class's coverage by learning outcomes, never resources, and
+// counts the topics still missing each kind of resource, so the academic team sees where content is needed.
+func TestTheCoverageCentreSumsEveryClassMapleTeaches(t *testing.T) {
+	f := newCoverageFixture(t)
+	teacher := f.w.Person("teacher", "", 0)
+	if code, _ := f.w.Call(teacher, http.MethodGet, "/api/v1/curriculum/coverage/", nil); code != http.StatusForbidden {
+		t.Errorf("only platform admins read the centre: %d", code)
+	}
+
+	before, classes, gaps := coverageCentre(t, f)
+	s1 := classes["S1"]
+	if s1["has_curriculum"] != true || s1["topics"].(float64) < 3 || s1["outcomes"].(float64) < 3 {
+		t.Errorf("S1 has its curriculum, the fixture's topics and outcomes: %v", s1)
+	}
+	var topics, outcomes float64
+	for _, c := range classes {
+		topics += c["topics"].(float64)
+		outcomes += c["outcomes"].(float64)
+	}
+	if before["topics"] != topics || before["outcomes"] != outcomes {
+		t.Errorf("the totals are the classes' sums: %v topics, %v outcomes; classes sum to %v and %v", before["topics"], before["outcomes"], topics, outcomes)
+	}
+	if gaps["books"] < 3 {
+		t.Errorf("the three fixture topics have no books yet: %v", gaps)
+	}
+
+	// An aligned book on one outcome of Cells covers that outcome and fills that topic's book gap.
+	book := f.item("Centre Book", "textbook", "global", "published", 0)
+	f.align(book, "aligned", f.cells, f.a1)
+	after, classesAfter, gapsAfter := coverageCentre(t, f)
+	if got := classesAfter["S1"]["outcomes_covered"].(float64) - s1["outcomes_covered"].(float64); got != 1 {
+		t.Errorf("one more S1 outcome is covered, got %v more", got)
+	}
+	if after["outcomes_covered"].(float64)-before["outcomes_covered"].(float64) != 1 {
+		t.Errorf("the total follows: %v then %v", before["outcomes_covered"], after["outcomes_covered"])
+	}
+	if gaps["books"]-gapsAfter["books"] != 1 {
+		t.Errorf("Cells no longer misses books: %v then %v", gaps["books"], gapsAfter["books"])
+	}
+	// More resources on a covered outcome add nothing.
+	again := f.item("Centre Book 2", "textbook", "global", "published", 0)
+	f.align(again, "aligned", f.cells, f.a1)
+	if _, c, _ := coverageCentre(t, f); c["S1"]["outcomes_covered"] != classesAfter["S1"]["outcomes_covered"] {
+		t.Errorf("a second book on the same outcome adds no coverage: %v", c["S1"])
+	}
+}

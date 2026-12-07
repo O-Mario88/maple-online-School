@@ -13,6 +13,7 @@ export type StaffExercise = components['schemas']['Exercise'];
 export type ExerciseRow = components['schemas']['ExerciseRow'];
 export type QuestionType = components['schemas']['ExerciseQuestionType'];
 export type Difficulty = components['schemas']['ExerciseDifficulty'];
+export type QuestionStyle = components['schemas']['ExerciseQuestionStyle'];
 type QuestionInput = components['schemas']['ExerciseQuestionInput'];
 
 export const MAX_QUESTIONS = 20;
@@ -38,6 +39,14 @@ export const QUESTION_LABELS: Readonly<Record<QuestionType, string>> = {
 };
 export const QUESTION_TYPES = Object.keys(QUESTION_LABELS) as QuestionType[];
 
+/** Both kinds are kept side by side: a foundation question practises the skill; an applied one is Maple's competency-based kind. */
+export const STYLE_LABELS: Readonly<Record<QuestionStyle, string>> = { foundation: 'Foundation', applied: 'Applied' };
+export const STYLES = Object.keys(STYLE_LABELS) as QuestionStyle[];
+export const STYLE_HINTS: Readonly<Record<QuestionStyle, string>> = {
+  foundation: 'Knowledge and skills, such as a calculation on its own.',
+  applied: 'Maple’s competency-based question: a real-life situation in which learners calculate, interpret and apply.',
+};
+
 const AUTO_MARKED: readonly QuestionType[] = ['multiple_choice', 'short_answer', 'calculation', 'matching'];
 /** Whether Maple marks the question; a written one is compared with its model answer by the learner. */
 export const isAutoMarked = (type: QuestionType): boolean => AUTO_MARKED.includes(type);
@@ -49,8 +58,9 @@ export interface PairForm {
 
 export interface QuestionForm {
   type: QuestionType;
+  style: QuestionStyle;
   prompt: string;
-  /** The data, table or passage the question works from. */
+  /** The data, table, passage or real-life situation the question works from. */
   stimulus: string;
   options: string[];
   /** The right option, counted from 0. */
@@ -79,6 +89,7 @@ export interface ExerciseForm {
 export function emptyQuestion(type: QuestionType): QuestionForm {
   return {
     type,
+    style: 'foundation',
     prompt: '',
     stimulus: '',
     options: type === 'multiple_choice' ? ['', ''] : [],
@@ -96,7 +107,7 @@ export function emptyQuestion(type: QuestionType): QuestionForm {
 
 /** A question changed to another type keeps its wording, marks and explanation. */
 export function retyped(q: QuestionForm, type: QuestionType): QuestionForm {
-  return { ...emptyQuestion(type), prompt: q.prompt, stimulus: q.stimulus, marks: q.marks, explanation: q.explanation, modelAnswer: isAutoMarked(type) ? '' : q.modelAnswer };
+  return { ...emptyQuestion(type), style: q.style, prompt: q.prompt, stimulus: q.stimulus, marks: q.marks, explanation: q.explanation, modelAnswer: isAutoMarked(type) ? '' : q.modelAnswer };
 }
 
 export function emptyExerciseForm(): ExerciseForm {
@@ -116,6 +127,7 @@ export function exerciseFromSaved(e: StaffExercise): ExerciseForm {
     difficulty: e.difficulty,
     questions: e.questions.map((q) => ({
       ...emptyQuestion(q.type),
+      style: q.style,
       prompt: q.prompt,
       stimulus: q.stimulus,
       ...(q.type === 'multiple_choice' ? { options: [...q.options], answer: q.answer ?? null } : {}),
@@ -147,6 +159,7 @@ function questionProblem(q: QuestionForm): string | null {
   const marks = wholeNumber(q.marks, 1, MAX_MARKS);
   if (!q.prompt.trim()) return 'write the question, in up to 2000 characters.';
   if (Number.isNaN(marks)) return `give it between 1 and ${MAX_MARKS} marks.`;
+  if (q.style === 'applied' && !q.stimulus.trim()) return 'describe the real-life situation an applied question works from.';
   switch (q.type) {
     case 'multiple_choice': {
       const options = filled(q.options);
@@ -202,6 +215,7 @@ function toQuestionInput(q: QuestionForm): QuestionInput {
   const answer = q.type === 'multiple_choice' && q.answer !== null ? options.slice(0, q.answer).filter(Boolean).length : null;
   return {
     type: q.type,
+    style: q.style,
     prompt: q.prompt.trim(),
     stimulus: q.stimulus.trim(),
     options: options.filter(Boolean),
@@ -243,4 +257,18 @@ export function exerciseUsage(row: ExerciseRow): string {
   else parts.push(`Average ${row.average}%`);
   if (row.gaps > 0) parts.push(`${row.gaps} with a gap`);
   return parts.join(' · ');
+}
+
+/** How many foundation and applied questions the exercise has, and the kind to add when one is missing; null with none. */
+export function questionBalance(questions: readonly Pick<QuestionForm, 'style'>[]): { line: string; advice: string | null } | null {
+  if (questions.length === 0) return null;
+  const applied = questions.filter((q) => q.style === 'applied').length;
+  const foundation = questions.length - applied;
+  const advice =
+    applied === 0
+      ? 'Add an applied question so learners use the topic in a real-life situation.'
+      : foundation === 0
+        ? 'Add a foundation question so learners practise the skill on its own first.'
+        : null;
+  return { line: `${foundation} foundation · ${applied} applied`, advice };
 }

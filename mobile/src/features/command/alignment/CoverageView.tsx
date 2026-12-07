@@ -11,17 +11,24 @@ import { Spacing } from '@/constants/theme';
 import { levelClasses, subjectBadge, subjectLine } from '@/lib/curriculum/coverage';
 import type { Programme } from '@/lib/curriculum/programme';
 
+import { CoverageCentre } from './CoverageCentre';
 import { useClassCoverage } from './coverage-api';
 import { CoverageMatrix } from './CoverageMatrix';
 
 interface CoverageViewProps {
   programme: Programme | undefined;
   level: number;
+  /** A class first shown, as when the Coverage Centre opens a class of another level. */
+  initialClass?: number | null;
+  /** Shows another level's class, from the Coverage Centre. */
+  onLevelClass: (level: number, classId: number) => void;
+  /** Opens the content development queue. */
+  onDevelop: () => void;
 }
 
-export function CoverageView({ programme, level }: CoverageViewProps) {
+export function CoverageView({ programme, level, initialClass = null, onLevelClass, onDevelop }: CoverageViewProps) {
   const classes = levelClasses(programme, level);
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<number | null>(initialClass);
   const classId = chosen !== null && classes.some((c) => c.id === chosen) ? chosen : (classes[0]?.id ?? null);
   const [subject, setSubject] = useState<number | null>(null);
   const coverage = useClassCoverage(classId);
@@ -35,6 +42,7 @@ export function CoverageView({ programme, level }: CoverageViewProps) {
   const data = coverage.data?.class.id === classId ? coverage.data : undefined;
   return (
     <View style={styles.stack}>
+      <CoverageCentre onClass={(c) => (c.level_id === level ? setChosen(c.id) : onLevelClass(c.level_id, c.id))} onDevelop={onDevelop} />
       <ChipRow>
         {classes.map((c) => (
           <Chip key={c.id} label={c.name} selected={c.id === classId} onPress={() => setChosen(c.id)} />

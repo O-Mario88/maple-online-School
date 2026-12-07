@@ -212,3 +212,33 @@ func TestATeacherSeesWhichLearnersHaveAGapOnTheOutcome(t *testing.T) {
 		t.Errorf("the teacher's view of gaps = %v", rows)
 	}
 }
+
+// TestAnExerciseBalancesFoundationAndAppliedQuestions: a teacher sets a foundation question beside Maple's
+// competency-based kind, which works from a real-life situation; the learner sees which is which, with the situation.
+func TestAnExerciseBalancesFoundationAndAppliedQuestions(t *testing.T) {
+	aw := newActivityWorld(t)
+	in := aw.fractions(true)
+	in["questions"] = []any{
+		map[string]any{"type": "calculation", "style": "foundation", "prompt": "Calculate 3/4 + 1/8.", "number": 0.875, "tolerance": 0.001},
+		map[string]any{"type": "calculation", "style": "applied", "prompt": "How many kilograms of maize does the farmer keep?",
+			"stimulus": "A farmer harvested 100 kg of maize and sold 3/4 of it at the market.", "number": 25, "unit": "kg"},
+	}
+	code, body := aw.staff(aw.teacher2, http.MethodPost, "exercises/", in)
+	if code != http.StatusCreated {
+		t.Fatalf("create = %d %v", code, body)
+	}
+	if qs := list(body["questions"]); qs[0]["style"] != "foundation" || qs[1]["style"] != "applied" {
+		t.Errorf("the teacher's styles are kept: %v", qs)
+	}
+	_, view := aw.learnerCall(http.MethodGet, fmt.Sprintf("exercises/%d/", num(body["id"])), nil)
+	qs := list(view["exercise"].(map[string]any)["questions"])
+	if qs[1]["style"] != "applied" || qs[1]["stimulus"] != "A farmer harvested 100 kg of maize and sold 3/4 of it at the market." {
+		t.Errorf("the learner sees the applied question with its situation: %v", qs[1])
+	}
+
+	in = aw.fractions(true)
+	in["questions"] = []any{map[string]any{"type": "calculation", "style": "applied", "prompt": "How much is left?", "number": 25}}
+	if code, body := aw.staff(aw.teacher2, http.MethodPost, "exercises/", in); code != http.StatusBadRequest {
+		t.Errorf("an applied question without its situation = %d %v", code, body)
+	}
+}

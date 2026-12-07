@@ -7,7 +7,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import type { ClassCoverage, CoverageExemptionInput, SubjectCoverage } from '@/lib/curriculum/coverage';
+import type { ClassCoverage, CoverageCentre, CoverageExemptionInput, SubjectCoverage } from '@/lib/curriculum/coverage';
 
 type ApiError = components['schemas']['Error'] | undefined;
 
@@ -15,6 +15,18 @@ export const COVERAGE_KEY = ['curriculum', 'coverage'] as const;
 
 function fail(error: ApiError, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
+}
+
+/** The Coverage Centre: every class Maple teaches, its topics and outcomes covered, and the gaps by kind. */
+export function useCoverageCentre() {
+  return useQuery({
+    queryKey: [...COVERAGE_KEY, 'centre'],
+    queryFn: async (): Promise<CoverageCentre> => {
+      const { data, error } = await api.GET('/api/v1/curriculum/coverage/');
+      if (error || !data) fail(error, 'Could not load the Coverage Centre.');
+      return data;
+    },
+  });
 }
 
 /** A class's subjects and how much of each Maple covers. */
@@ -51,7 +63,10 @@ export function useExemptions(classId: number, subjectId: number) {
   const client = useQueryClient();
   const settle = (matrix: SubjectCoverage) => {
     client.setQueryData([...COVERAGE_KEY, 'subject', classId, subjectId], matrix);
-    return client.invalidateQueries({ queryKey: [...COVERAGE_KEY, 'class', classId] });
+    return Promise.all([
+      client.invalidateQueries({ queryKey: [...COVERAGE_KEY, 'class', classId] }),
+      client.invalidateQueries({ queryKey: [...COVERAGE_KEY, 'centre'] }),
+    ]);
   };
   const exempt = useMutation({
     mutationFn: async (body: CoverageExemptionInput): Promise<SubjectCoverage> => {

@@ -2457,6 +2457,20 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: Not the plan's author }
         "404": { description: No such lesson plan the user may read }
+  /api/v1/curriculum/coverage/:
+    get:
+      summary: The Coverage Centre, every class Maple teaches (platform admins)
+      description: >-
+        Primary 4 to Senior 6, each class's topics and learning outcomes on its curriculum and how many Maple teaches,
+        practises or assesses with a counted resource, summed; and for each kind of resource, how many topics still
+        miss it (docs/curriculum-ncdc.md). Built from the same matrix as a class's coverage; outcomes are counted, never
+        resources, and a kind marked not applicable is never missing.
+      responses:
+        "200":
+          description: Maple's coverage across its classes
+          content: { application/json: { schema: { $ref: "#/components/schemas/CoverageCentre" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/curriculum/coverage/classes/{class}/:
     get:
       summary: A class's curriculum coverage, subject by subject (platform admins)
@@ -5503,10 +5517,11 @@ components:
           type: array
           items:
             type: object
-            required: [id, name]
+            required: [id, name, strand]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
+              strand: { type: string, example: Physical Education, description: "The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none." }
         lessons:
           type: array
           items:
@@ -5647,7 +5662,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, strand]
+            required: [id, name]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
@@ -5760,9 +5775,12 @@ components:
     ExerciseQuestionType:
       type: string
       description: How a question is answered. Maple marks the first four; the others are compared with the model answer. Diagram interpretation waits for uploads.
-              strand: { type: string, example: Physical Education, description: "The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none." }
       enum: [multiple_choice, short_answer, calculation, matching, structured, written_explanation, problem_solving, data_interpretation, practical_observation]
     ExerciseDifficulty: { type: string, enum: [foundation, standard, advanced] }
+    ExerciseQuestionStyle:
+      type: string
+      enum: [foundation, applied]
+      description: "Foundation questions practise knowledge and skills; applied ones are Maple's competency-based questions, set in the real-life situation in stimulus."
     ExercisePair:
       type: object
       required: [left, right]
@@ -5774,8 +5792,9 @@ components:
       required: [type, prompt]
       properties:
         type: { $ref: "#/components/schemas/ExerciseQuestionType" }
+        style: { $ref: "#/components/schemas/ExerciseQuestionStyle" }
         prompt: { type: string, maxLength: 2000 }
-        stimulus: { type: string, maxLength: 4000, description: The data, table or passage the question works from }
+        stimulus: { type: string, maxLength: 4000, description: "The data, table, passage or real-life situation the question works from" }
         options: { type: array, maxItems: 6, items: { type: string, maxLength: 200 } }
         answer: { type: integer, nullable: true, description: The right option of a multiple choice question, from 0 }
         pairs: { type: array, maxItems: 8, items: { $ref: "#/components/schemas/ExercisePair" } }
@@ -5789,10 +5808,11 @@ components:
     ExerciseQuestion:
       type: object
       description: A question with its answer key, as its writers see it
-      required: [id, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks]
+      required: [id, type, style, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks]
       properties:
         id: { type: integer, format: int64 }
         type: { $ref: "#/components/schemas/ExerciseQuestionType" }
+        style: { $ref: "#/components/schemas/ExerciseQuestionStyle" }
         prompt: { type: string }
         stimulus: { type: string }
         options: { type: array, items: { type: string } }
@@ -5894,10 +5914,11 @@ components:
         max: { type: integer }
     LearnerExerciseQuestion:
       type: object
-      required: [id, type, prompt, stimulus, options, lefts, rights, unit, marks]
+      required: [id, type, style, prompt, stimulus, options, lefts, rights, unit, marks]
       properties:
         id: { type: integer, format: int64 }
         type: { $ref: "#/components/schemas/ExerciseQuestionType" }
+        style: { $ref: "#/components/schemas/ExerciseQuestionStyle" }
         prompt: { type: string }
         stimulus: { type: string }
         options: { type: array, items: { type: string } }
@@ -6311,12 +6332,24 @@ components:
               group: { type: integer, format: int64, nullable: true }
     LearnerTopicPage:
       type: object
-      required: [subject, topic, outcomes, verified, syllabus, lessons, resources, questions, exercises]
+      required: [subject, topic, outcomes, verified, syllabus, lessons, resources, questions, exercises, activities, projects, practicals]
       properties:
         exercises:
           type: array
           description: The topic's exercises the learner may practise, easiest first
           items: { $ref: "#/components/schemas/ExerciseSummary" }
+        activities:
+          type: array
+          description: "The subject's Activities of Integration written on the topic, as the subject's page lists them"
+          items: { $ref: "#/components/schemas/LearnerActivitySummary" }
+        projects:
+          type: array
+          description: The subject's projects written on the topic
+          items: { $ref: "#/components/schemas/LearnerProjectSummary" }
+        practicals:
+          type: array
+          description: The subject's practical activities written on the topic
+          items: { $ref: "#/components/schemas/LearnerActivitySummary" }
         subject: { $ref: "#/components/schemas/LearnerSubject" }
         topic:
           type: object
@@ -6345,6 +6378,7 @@ components:
             competency: { type: string, description: "What the learner can do with the topic, or empty when the syllabus gives none." }
             term: { type: integer, nullable: true, minimum: 1, maximum: 3 }
             periods: { type: integer, nullable: true }
+            strand: { type: string, example: Islamic Religious Education, description: "The part of the subject the topic belongs to, or empty when the subject has none." }
             source: { type: string, example: "Primary Seven Curriculum, Set One" }
             pages: { type: string, example: "149–151" }
         lessons:
@@ -6598,7 +6632,6 @@ components:
             journey: { type: object, additionalProperties: { type: string } }
             heroes: { type: object, additionalProperties: { type: string } }
             art: { type: object, additionalProperties: { type: string } }
-            strand: { type: string, example: Islamic Religious Education, description: "The part of the subject the topic belongs to, or empty when the subject has none." }
             interests: { type: object, additionalProperties: { type: string } }
         tiles:
           type: array
@@ -8041,6 +8074,33 @@ components:
       properties:
         id: { type: integer, format: int64 }
         short_name: { type: string }
+    CoverageCentre:
+      type: object
+      required: [classes, topics, outcomes, outcomes_covered, gaps]
+      properties:
+        classes: { type: array, items: { $ref: "#/components/schemas/ClassCoverageTotal" } }
+        topics: { type: integer }
+        outcomes: { type: integer }
+        outcomes_covered: { type: integer, description: "Outcomes taught, practised or assessed by at least one counted resource" }
+        gaps: { type: array, items: { $ref: "#/components/schemas/CoverageGap" } }
+    ClassCoverageTotal:
+      type: object
+      required: [id, name, level_id, has_curriculum, curriculum, topics, outcomes, outcomes_covered]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        level_id: { type: integer, format: int64 }
+        has_curriculum: { type: boolean, description: "False when the class's level has no approved curriculum to cover" }
+        curriculum: { type: string }
+        topics: { type: integer }
+        outcomes: { type: integer }
+        outcomes_covered: { type: integer }
+    CoverageGap:
+      type: object
+      required: [kind, missing]
+      properties:
+        kind: { $ref: "#/components/schemas/CoverageKind" }
+        missing: { type: integer, description: "Topics with no resource of the kind, counted or waiting" }
     ClassCoverage:
       type: object
       required: [class, curriculum, kinds, subjects]

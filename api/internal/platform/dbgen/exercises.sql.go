@@ -120,7 +120,7 @@ func (q *Queries) ExerciseByID(ctx context.Context, id int64) (ExerciseByIDRow, 
 }
 
 const exerciseQuestions = `-- name: ExerciseQuestions :many
-SELECT id, exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks FROM exercise_questions WHERE exercise_id = $1 ORDER BY position
+SELECT id, exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks, style FROM exercise_questions WHERE exercise_id = $1 ORDER BY position
 `
 
 func (q *Queries) ExerciseQuestions(ctx context.Context, exerciseID int64) ([]ExerciseQuestion, error) {
@@ -149,6 +149,7 @@ func (q *Queries) ExerciseQuestions(ctx context.Context, exerciseID int64) ([]Ex
 			&i.ModelAnswer,
 			&i.Explanation,
 			&i.Marks,
+			&i.Style,
 		); err != nil {
 			return nil, err
 		}
@@ -240,10 +241,10 @@ func (q *Queries) InsertExerciseAttempt(ctx context.Context, arg InsertExerciseA
 
 const insertExerciseQuestion = `-- name: InsertExerciseQuestion :exec
 INSERT INTO exercise_questions (exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance,
-    unit, model_answer, explanation, marks)
+    unit, model_answer, explanation, marks, style)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12,
-    $13, $14, $15)
+    $13, $14, $15, $16)
 `
 
 type InsertExerciseQuestionParams struct {
@@ -262,6 +263,7 @@ type InsertExerciseQuestionParams struct {
 	ModelAnswer string
 	Explanation string
 	Marks       int16
+	Style       string
 }
 
 func (q *Queries) InsertExerciseQuestion(ctx context.Context, arg InsertExerciseQuestionParams) error {
@@ -281,6 +283,7 @@ func (q *Queries) InsertExerciseQuestion(ctx context.Context, arg InsertExercise
 		arg.ModelAnswer,
 		arg.Explanation,
 		arg.Marks,
+		arg.Style,
 	)
 	return err
 }

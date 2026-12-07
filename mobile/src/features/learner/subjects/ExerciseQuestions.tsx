@@ -21,20 +21,28 @@ const WRITTEN_HINTS: Readonly<Partial<Record<LearnerExerciseQuestion['type'], st
   practical_observation: 'Say what you would observe, and why.',
 };
 
-/** The question's number, marks, wording and the data it works from. */
+/**
+ * The question's number, marks, wording and the data it works from. An applied question, Maple's competency-based
+ * kind, sets out its real-life situation first, and the question follows from it.
+ */
 function Prompt({ n, q }: { n: number; q: LearnerExerciseQuestion }) {
+  const applied = q.style === 'applied';
+  const situation = q.stimulus ? (
+    <View style={st.band}>
+      {applied ? <Type role="label">The situation</Type> : null}
+      <Type role="bodySecondary">{q.stimulus}</Type>
+    </View>
+  ) : null;
   return (
     <>
       <View style={st.badges}>
         <Type role="label" style={st.name}>{`Question ${n}`}</Type>
+        {applied ? <Badge label="Real-life situation" tone="accent" /> : null}
         <Badge label={q.marks === 1 ? '1 mark' : `${q.marks} marks`} />
       </View>
+      {applied ? situation : null}
       <Type role="body">{q.prompt}</Type>
-      {q.stimulus ? (
-        <View style={st.band}>
-          <Type role="bodySecondary">{q.stimulus}</Type>
-        </View>
-      ) : null}
+      {applied ? null : situation}
     </>
   );
 }

@@ -51,7 +51,9 @@ type Pair struct {
 
 // QuestionInput is a question as a teacher writes it.
 type QuestionInput struct {
-	Type        string   `json:"type"`
+	Type string `json:"type"`
+	// Style is StyleFoundation or StyleApplied; an applied question works from the real-life situation in Stimulus.
+	Style       string   `json:"style"`
 	Prompt      string   `json:"prompt"`
 	Stimulus    string   `json:"stimulus"`
 	Options     []string `json:"options"`
@@ -141,8 +143,18 @@ func CheckExercise(in ExerciseInput) (ExerciseInput, error) {
 	return in, nil
 }
 
+// The two styles of question, kept side by side: foundation questions practise knowledge and skills; applied ones are
+// Maple's competency-based questions, set in a real-life situation the learner calculates, interprets and applies in.
+const (
+	StyleFoundation = "foundation"
+	StyleApplied    = "applied"
+)
+
 // checkQuestion cleans one question and keeps only what its type uses.
 func checkQuestion(q QuestionInput) (QuestionInput, error) {
+	if q.Style == "" {
+		q.Style = StyleFoundation
+	}
 	q.Prompt, q.Stimulus, q.Unit = strings.TrimSpace(q.Prompt), strings.TrimSpace(q.Stimulus), strings.TrimSpace(q.Unit)
 	q.ModelAnswer, q.Explanation = strings.TrimSpace(q.ModelAnswer), strings.TrimSpace(q.Explanation)
 	if q.Marks == 0 {
@@ -153,14 +165,18 @@ func checkQuestion(q QuestionInput) (QuestionInput, error) {
 		return q, bad("choose one of the question types.")
 	case q.Prompt == "" || tooLong(q.Prompt, 2000):
 		return q, bad("write the question, in up to 2000 characters.")
+	case q.Style != StyleFoundation && q.Style != StyleApplied:
+		return q, bad("choose a foundation or an applied question.")
 	case tooLong(q.Stimulus, 4000):
 		return q, bad("keep the data or passage to 4000 characters.")
+	case q.Style == StyleApplied && q.Stimulus == "":
+		return q, bad("describe the real-life situation an applied question works from.")
 	case q.Marks < 1 || q.Marks > maxQuestionMarks:
 		return q, bad("give it between 1 and %d marks.", maxQuestionMarks)
 	case tooLong(q.ModelAnswer, 2000) || tooLong(q.Explanation, 2000):
 		return q, bad("keep the model answer and the explanation to 2000 characters each.")
 	}
-	kept := QuestionInput{Type: q.Type, Prompt: q.Prompt, Stimulus: q.Stimulus, ModelAnswer: q.ModelAnswer, Explanation: q.Explanation,
+	kept := QuestionInput{Type: q.Type, Style: q.Style, Prompt: q.Prompt, Stimulus: q.Stimulus, ModelAnswer: q.ModelAnswer, Explanation: q.Explanation,
 		Marks: q.Marks, Options: []string{}, Pairs: []Pair{}, Accepted: []string{}}
 	switch q.Type {
 	case "multiple_choice":
