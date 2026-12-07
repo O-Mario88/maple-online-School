@@ -52,6 +52,20 @@ topics:
       issues: [socio-economic]
       objective: Explains vegetative propagation and its commercial uses.
       teacher_notes: Point out the risk of spreading disease, such as cassava mosaic, through cuttings.
+      grid:
+        relevance:
+          three: "Answers the farmers' question and guides the youth group on all three plants."
+          two: "Covers the plants but the farmers' question is thin."
+          one: "Describes propagation without the business."
+        accuracy:
+          three: "Asexual reproduction, each method, and the advantages and risks are correct."
+          two: "Mostly correct; one method is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The guide reads clearly from method to advantages to business advice."
+          two: "Mostly ordered, with gaps."
+          one: "Points do not connect."
+        excellence: "Adds how the group could keep planting material free of disease."
       criteria:
         - name: Explains asexual reproduction
           outcome: s4-bio-01-a
@@ -116,6 +130,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Explains plant reproduction and advises on fruit setting.
       teacher_notes: The key idea is that spraying killed the insect pollinators that passion fruit needs; maize is wind-pollinated.
+      grid:
+        relevance:
+          three: "Explains why the passion fruit fails while the maize does not, and advises the farmer."
+          two: "Explains pollination but not the difference with maize."
+          one: "Describes flowers without the farmer's case."
+        accuracy:
+          three: "Flower parts, pollination, fertilisation, fruit formation and dispersal are correct."
+          two: "Mostly correct; the maize contrast or one part is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The report follows from the flower to the spraying to the advice."
+          two: "Mostly ordered; the advice is not linked to the cause."
+          one: "Ideas are not linked."
+        excellence: "Suggests how the farmer could protect the pollinators and still control pests."
       criteria:
         - name: Labels flower parts and functions
           outcome: s4-bio-02-a
@@ -208,6 +236,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains human reproduction and sexual health accurately and respectfully.
       teacher_notes: Follow the school's sexuality education guidance, let learners work in groups they are comfortable in, and never ask about learners' own experiences.
+      grid:
+        relevance:
+          three: "Every card the health corner asked for is made for young people."
+          two: "Most cards are made; one topic is thin."
+          one: "General facts without the health corner's purpose."
+        accuracy:
+          three: "The reproductive systems, menstrual cycle, development, risks and STIs are correct."
+          two: "Mostly correct; one event or infection is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The cards are accurate, respectful and easy for a young person to read."
+          two: "Mostly clear; some cards are crowded."
+          one: "Cards are not organised."
+        excellence: "Points young people to where they can get help in confidence."
       criteria:
         - name: Explains the reproductive systems
           outcome: s4-bio-03-a
@@ -300,6 +342,20 @@ topics:
       issues: [health, life-skills]
       objective: Uses genetic diagrams to explain inheritance in families.
       teacher_notes: Use the cases to challenge the belief that mothers decide a child's sex.
+      grid:
+        relevance:
+          three: "Answers the couple and the grandmother with clear explanations for the health worker."
+          two: "Answers one question well and the other briefly."
+          one: "Describes inheritance without the family's questions."
+        accuracy:
+          three: "Meiosis and every genetic diagram are correct, and the son's colour blindness is rightly explained."
+          two: "Mostly correct; one diagram has an error."
+          one: "Diagrams are mostly wrong."
+        coherence:
+          three: "Each explanation leads clearly from the diagram to the answer."
+          two: "Mostly clear; a diagram is not explained."
+          one: "Diagrams and words are not linked."
+        excellence: "Explains it in words a worried family would understand without blaming anyone."
       criteria:
         - name: Explains meiosis
           outcome: s4-bio-04-a
@@ -366,6 +422,20 @@ topics:
       issues: [mixed-abilities, socio-economic]
       objective: Explains variation and selection in farming and health.
       teacher_notes: Model respectful, person-first language about genetic conditions.
+      grid:
+        relevance:
+          three: "Advises the cooperative and gives the community group a respectful fact card."
+          two: "Covers one request well and the other briefly."
+          one: "Describes variation without either group."
+        accuracy:
+          three: "Causes of variation, mutations, the three conditions and both kinds of selection are correct."
+          two: "Mostly correct; one condition or kind of selection is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The advice and card each follow clearly from the explanation."
+          two: "Mostly clear, with gaps."
+          one: "Points do not connect."
+        excellence: "Shows how the cooperative could record its herd to measure progress."
       criteria:
         - name: Explains variation and mutation
           outcome: s4-bio-05-a
@@ -428,6 +498,20 @@ topics:
       issues: [environment]
       objective: Describes an ecosystem and its parts.
       teacher_notes: Supervise learners closely near water.
+      grid:
+        relevance:
+          three: "The notice describes this wetland and compares it with another ecosystem."
+          two: "Describes the wetland but the comparison is thin."
+          one: "Describes ecology in general."
+        accuracy:
+          three: "Ecological terms, the living and non-living parts and the comparison are correct."
+          two: "Mostly correct; one term is misused."
+          one: "Several terms are wrong."
+        coherence:
+          three: "The notice is clear and ordered for people reading the board."
+          two: "Mostly clear; parts are crowded."
+          one: "Points are not arranged as a notice."
+        excellence: "Adds what visitors can do to protect the wetland."
       criteria:
         - name: Explains ecology
           outcome: s4-bio-06-a
@@ -481,6 +565,20 @@ topics:
       issues: [environment]
       objective: Uses feeding relationships and the carbon cycle to explain deforestation.
       teacher_notes: Pyramids of biomass and energy are not required.
+      grid:
+        relevance:
+          three: "The poster shows residents how clearing the forest affects animals and the air."
+          two: "Shows the food web but the effect of clearing is thin."
+          one: "Food chains without the forest's clearing."
+        accuracy:
+          three: "Food chains, the web, the pyramid and the carbon cycle are correct."
+          two: "Mostly correct; the pyramid or a prediction is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The poster leads clearly from the web to what happens when trees are cut."
+          two: "Mostly clear; parts are not linked."
+          one: "The poster has no clear order."
+        excellence: "Suggests an alternative to charcoal that residents could use."
       criteria:
         - name: Expresses feeding relationships
           outcome: s4-bio-07-a
@@ -538,6 +636,20 @@ topics:
       issues: [health, environment]
       objective: Explains associations between organisms and the spread of parasitic diseases.
       teacher_notes: Detailed life cycles of parasites are not required.
+      grid:
+        relevance:
+          three: "Explains the spread of all four diseases and how to break it, for the health team."
+          two: "Explains most diseases; the recommendations are thin."
+          one: "Describes associations without the village."
+        accuracy:
+          three: "The graph, the kinds of association, the parasites and vectors and the adaptations are correct."
+          two: "Mostly correct; the graph or one vector is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The graph and report lead clearly to the recommendations."
+          two: "Mostly clear; the graph is not used."
+          one: "Parts do not connect."
+        excellence: "Gives a step the village could take that breaks more than one disease."
       criteria:
         - name: Describes competition
           outcome: s4-bio-08-a
@@ -612,6 +724,20 @@ topics:
       issues: [environment, citizenship]
       objective: Plans to protect a natural resource from pollution sustainably.
       teacher_notes: Accept any well-reasoned plan that involves the people who use the river.
+      grid:
+        relevance:
+          three: "Gives the council a plan for this river that fits the Sustainable Development Goals."
+          two: "Gives a plan but not for every source of pollution."
+          one: "Describes pollution in general."
+        accuracy:
+          three: "Sustainability, the resources, the sources and effects of pollution and the controls are correct."
+          two: "Mostly correct; one source or effect is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The plan moves clearly from the problem to the actions."
+          two: "Mostly ordered; actions are not tied to sources."
+          one: "Points do not form a plan."
+        excellence: "Shows how the plan's success could be measured, such as by the fishers' catch."
       criteria:
         - name: Explains sustainability
           outcome: s4-bio-09-a
@@ -641,6 +767,7 @@ topics:
 projects:
   - code: s4-bio-project-1
     title: A school recycling and waste plan
+    driving_question: "How can our school reduce, re-use and recycle its waste?"
     type: environmental
     problem: The school produces a lot of plastic, paper and food waste that is burnt or dumped. Design and test a plan that reduces, re-uses and recycles it.
     background: Waste that is burnt or dumped pollutes air, land and water; sorting, composting and recycling protect the environment.
@@ -665,6 +792,7 @@ projects:
       - {title: "Research", description: "Find out how each kind of waste can be managed.", evidence: research_notes}
       - {title: "Design", description: "Design the plan.", evidence: design_description}
       - {title: "Trial", description: "Try one part and report the result.", evidence: progress_report}
+      - {title: "Present", description: "Present the plan and the trial's results to the school and answer questions.", evidence: presentation_notes}
     criteria:
       - name: Explains sustainability
         outcome: s4-bio-09-a
@@ -698,6 +826,7 @@ projects:
 
   - code: s4-bio-project-2
     title: Improving a crop by selection
+    driving_question: "Can choosing seed from our best bean plants give a better crop?"
     type: agricultural
     problem: A local bean variety yields poorly but tastes good. Select seeds from the best plants and test whether the next generation does better.
     background: Characteristics are inherited, and choosing the best parents over generations can improve a crop.

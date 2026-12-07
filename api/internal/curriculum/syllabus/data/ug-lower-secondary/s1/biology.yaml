@@ -52,6 +52,20 @@ topics:
       issues: [environment]
       objective: Explains what makes a thing living and how biology is used.
       teacher_notes: Accept any sensible uses of biology from local life, such as farming, health and food.
+      grid:
+        relevance:
+          three: "Answers the pupil on all four objects, what biology studies and two local uses."
+          two: "Answers most of the pupil's questions; one object or use is missing."
+          one: "Says something about living things but not the pupil's four objects."
+        accuracy:
+          three: "Every decision rests on correct life processes, and the snail and seed comparison is right."
+          two: "Most decisions are right; a life process is misnamed or the comparison is thin."
+          one: "Decisions are mostly wrong or given without life processes."
+        coherence:
+          three: "Written for a primary pupil, object by object, with drawings that match the words."
+          two: "Mostly clear for the pupil; some parts are out of order or too technical."
+          one: "Ideas are listed with little link between them."
+        excellence: "Shows a quick test the pupil could do to tell a living thing from a non-living one."
       criteria:
         - name: Explains what biology is
           outcome: s1-bio-01-a
@@ -113,6 +127,20 @@ topics:
       issues: [health]
       objective: Relates cell structure to function and organisation.
       teacher_notes: If no microscope is available, use clear photographs and focus on reading them.
+      grid:
+        relevance:
+          three: "Both cells from the slides, the three special cells and a runner's organisation are covered."
+          two: "Most of the task is covered; one cell or the running example is missing."
+          one: "Cells are described in general, not those on the slides."
+        accuracy:
+          three: "Parts, functions and the link between each cell's shape and its job are all correct."
+          two: "Most parts and functions are right, with one or two errors."
+          one: "Many parts are wrong or unlabelled."
+        coherence:
+          three: "Drawings and explanation move clearly from cell to tissue to organ to system."
+          two: "The explanation is mostly ordered, with gaps between levels."
+          one: "Drawings and words do not connect."
+        excellence: "Relates a cell's structure to a disease or a job in the body beyond those asked."
       criteria:
         - name: Recognises the cell as the unit of life
           outcome: s1-bio-02-a
@@ -177,6 +205,20 @@ topics:
       issues: [environment]
       objective: Classifies organisms and explains binomial names.
       teacher_notes: Accept any sound grouping criteria in the first task.
+      grid:
+        relevance:
+          three: "Groups all ten animals, places the lion and answers the guide's naming problem."
+          two: "Covers most parts; the guide's question about names is only partly answered."
+          one: "Describes animals without grouping them or helping the guide."
+        accuracy:
+          three: "Groups rest on observable features, the seven levels are in order and the Latin names are correctly written."
+          two: "Most groups and levels are right; one level or name is wrong."
+          one: "Groups and levels are largely wrong."
+        coherence:
+          three: "The one-page guide is easy for the tour guide to follow from start to end."
+          two: "The guide is usable but jumps between ideas."
+          one: "Notes are scattered with no clear order."
+        excellence: "Adds a naming tip or a feature visitors can check quickly in the park."
       criteria:
         - name: Classifies at different levels
           outcome: s1-bio-03-a
@@ -239,6 +281,20 @@ topics:
       issues: [environment]
       objective: Classifies local organisms into kingdoms and explains the value of microorganisms.
       teacher_notes: Learners handle specimens gently and wash their hands. Replace specimens with pictures where needed.
+      grid:
+        relevance:
+          three: "The key, all twelve labels, the display card and the frog and bird comparison are made for the nature corner."
+          two: "Most exhibits are covered; the display card or comparison is thin."
+          one: "Some exhibits are labelled but the key and display are missing."
+        accuracy:
+          three: "Kingdoms, groups and characteristics are right, and the microorganism process and its conditions are correct."
+          two: "Most kingdoms and groups are right; conditions or comparison points have errors."
+          one: "Many exhibits are in the wrong kingdom."
+        coherence:
+          three: "The key works step by step and the labels and card read clearly for visitors."
+          two: "The key mostly works; some labels or the card are hard to follow."
+          one: "The key does not lead to an answer."
+        excellence: "Suggests an exhibit or a safe live demonstration that would show a kingdom better."
       criteria:
         - name: Characterises Monera, Protoctista and Fungi
           outcome: s1-bio-04-a
@@ -334,6 +390,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains virus diseases and how to prevent them.
       teacher_notes: Handle HIV sensitively; avoid stigma and never ask learners about anyone's status.
+      grid:
+        relevance:
+          three: "Answers the health team on viruses, HIV, hepatitis and the cassava, and corrects a real rumour."
+          two: "Covers most of the request; the farmer's advice or the rumour is missing."
+          one: "Talks about illness generally without the village's questions."
+        accuracy:
+          three: "How viruses compare with living things, how each disease spreads and is prevented, and the cassava problem are correct."
+          two: "Mostly correct; one route of spread or prevention is wrong."
+          one: "Several facts about spread or prevention are wrong."
+        coherence:
+          three: "The message is short, respectful and in a sensible order for a village meeting."
+          two: "The message is mostly clear but long or out of order."
+          one: "Points are listed without a message."
+        excellence: "Shows a way to check that the meeting understood, or to reach people who were absent."
       criteria:
         - name: Compares viruses with living organisms
           outcome: s1-bio-05-a
@@ -390,6 +460,20 @@ topics:
       issues: [health, environment]
       objective: Identifies insects and advises on their control.
       teacher_notes: Use dead or pictured insects only; do not let learners handle live bees.
+      grid:
+        relevance:
+          three: "All six insects, the key, their effects on the school and control for each harmful one are covered."
+          two: "Most of the cook's questions are answered; one insect or control is missing."
+          one: "Insects are described without advice for the school."
+        accuracy:
+          three: "Features are correct, the key separates the insects and each control targets the right stage safely."
+          two: "Most features and controls are right; a stage or control is wrong."
+          one: "Features or controls are mostly wrong or unsafe."
+        coherence:
+          three: "The key and report lead the cook from naming each insect to what to do."
+          two: "The report is clear in parts but the key and advice are not linked."
+          one: "Notes do not form a report."
+        excellence: "Gives a low-cost control that keeps the bees safe while dealing with the pests."
       criteria:
         - name: Identifies external features
           outcome: s1-bio-06-a
@@ -457,6 +541,20 @@ topics:
       issues: [environment]
       objective: Relates the structure of flowering plants to their functions.
       teacher_notes: The four leaves should include simple, compound, monocot and dicot leaves.
+      grid:
+        relevance:
+          three: "Covers maize and beans, how each part suits its job, and a key for the four leaves."
+          two: "Covers most parts; the leaf key or one plant is thin."
+          one: "Describes plants in general, not the garden's."
+        accuracy:
+          three: "Parts, functions and leaf classes are correct, and the maize and bean differences are right."
+          two: "Most parts and functions are right; some differences are wrong."
+          one: "Many parts are wrongly labelled."
+        coherence:
+          three: "The guide is easy for younger learners to follow, with drawings and words together."
+          two: "Mostly clear; drawings and text sometimes disagree."
+          one: "Drawings and notes are not organised."
+        excellence: "Adds a hands-on activity younger learners could do in the garden."
       criteria:
         - name: Labels external parts
           outcome: s1-bio-07-a
@@ -480,6 +578,7 @@ topics:
 projects:
   - code: s1-bio-project-1
     title: A guide to the living things around our school
+    driving_question: "How can we help visitors identify and value the living things around our school?"
     type: research
     problem: Visitors and new learners do not know the plants and animals that live around the school. Produce a field guide that helps them identify and value them.
     background: Classifying living things by observable features lets anyone identify them and see how they depend on each other.
@@ -543,6 +642,7 @@ projects:
 
   - code: s1-bio-project-2
     title: Making yoghurt safely
+    driving_question: "What conditions make good yoghurt every time?"
     type: scientific_investigation
     problem: A family wants to make yoghurt to sell but some batches go bad. Find the conditions that give good yoghurt and advise them.
     background: Bacteria turn milk into yoghurt only at the right warmth and in clean conditions; other microorganisms spoil it.
@@ -566,7 +666,7 @@ projects:
       - {title: "Plan", description: "Plan a fair test.", evidence: design_description}
       - {title: "Test", description: "Carry out the test and record results.", evidence: observation_records}
       - {title: "Analyse", description: "Present results and explain them.", evidence: data_calculations}
-      - {title: "Advise", description: "Recommend a method to the family.", evidence: progress_report}
+      - {title: "Advise", description: "Present your recommended method to the family and answer their questions.", evidence: presentation_notes}
     criteria:
       - name: Names the microorganisms at work
         outcome: s1-bio-04-b

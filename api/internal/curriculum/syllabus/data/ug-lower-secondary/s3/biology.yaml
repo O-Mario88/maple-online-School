@@ -56,6 +56,20 @@ topics:
       issues: [health, environment]
       objective: Explains gas exchange and how smoke harms the lungs.
       teacher_notes: Keep the focus on health effects and avoid blaming individuals.
+      grid:
+        relevance:
+          three: "Explains to the council how the burning, kiln and shisha harm lungs and recommends action."
+          two: "Explains the harm but the recommendation is weak."
+          one: "Describes breathing without the trading centre."
+        accuracy:
+          three: "Lungs, alveoli, ventilation, the air table and the diseases are correct."
+          two: "Mostly correct; one part of gas exchange is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The presentation leads the council from how lungs work to the harm to the action."
+          two: "Mostly ordered with gaps."
+          one: "Points are not linked."
+        excellence: "Suggests what the council could offer people instead of open burning."
       criteria:
         - name: Explains the need for a gas exchange system
           outcome: s3-bio-01-a
@@ -144,6 +158,20 @@ topics:
       issues: [health, socio-economic]
       objective: Explains aerobic and anaerobic respiration in everyday life.
       teacher_notes: The yeast results should show more gas where sugar is present.
+      grid:
+        relevance:
+          three: "Explains both the juice and the athlete's legs for the officer, with the comparison table."
+          two: "Explains one case well and the other briefly."
+          one: "Describes respiration without the two cases."
+        accuracy:
+          three: "Aerobic and anaerobic respiration, the yeast results, muscle fatigue and the plant-animal link are correct."
+          two: "Mostly correct; one equation or product is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The report and table follow clearly from cause to explanation."
+          two: "Mostly clear; the table and text disagree in places."
+          one: "Notes and table do not connect."
+        excellence: "Shows how the group could turn the change in the juice into a safe product or prevent it cheaply."
       criteria:
         - name: Explains the importance of respiration
           outcome: s3-bio-02-a
@@ -241,6 +269,20 @@ topics:
       issues: [health, environment]
       objective: Explains excretion and urine tests and advises on safe disposal.
       teacher_notes: Use prepared results; learners do not test real urine for this task.
+      grid:
+        relevance:
+          three: "The chart answers the visitor's questions, explains the three urine results and advises the school."
+          two: "Most parts are covered; the school's advice is thin."
+          one: "Describes excretion without the clinic's questions."
+        accuracy:
+          three: "Wastes, organs, breathing control, the results and kidney failure are correct."
+          two: "Mostly correct; a result is misread."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The chart is easy for a visitor to follow from wastes to results to advice."
+          two: "Mostly clear but crowded or out of order."
+          one: "Information is not arranged as a chart."
+        excellence: "Suggests how the school could keep its latrines and urinals clean at low cost."
       criteria:
         - name: Explains the need for excretion
           outcome: s3-bio-03-a
@@ -322,6 +364,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains hormonal disorders and how diet helps manage them.
       teacher_notes: Remind learners that medical treatment comes from health workers; their plan supports it.
+      grid:
+        relevance:
+          three: "Explains both conditions for the family and plans meals for the grandmother."
+          two: "Explains the conditions but the meal plan is general."
+          one: "Describes hormones without the family's case."
+        accuracy:
+          three: "Hormones and enzymes, the glands, causes, symptoms and suitable foods are correct."
+          two: "Mostly correct; one gland or food is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The explanation is clear and kind, and the meal plan follows from it."
+          two: "Mostly clear; the plan does not follow from all the advice."
+          one: "Points are not organised."
+        excellence: "Uses foods the family can find and afford locally."
       criteria:
         - name: Distinguishes hormones from enzymes
           outcome: s3-bio-04-a
@@ -395,6 +451,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains nervous control and the effects of drug abuse.
       teacher_notes: Discuss drug abuse without naming or shaming anyone known to learners.
+      grid:
+        relevance:
+          three: "Explains the rider's slow reaction and the effect of the drugs, and recommends community action."
+          two: "Explains reactions but the drugs or the recommendation is thin."
+          one: "Describes nerves without the accident."
+        accuracy:
+          three: "Nerve pathways, brain parts, the reflex arc, and the effects of alcohol and khat are correct."
+          two: "Mostly correct; one reflex component or effect is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The report and poster move clearly from how reactions work to how drugs slow them."
+          two: "Mostly ordered; the poster and report do not match."
+          one: "Ideas are not linked."
+        excellence: "Proposes a practical step riders' associations could take."
       criteria:
         - name: Explains the nervous system
           outcome: s3-bio-05-a
@@ -478,6 +548,20 @@ topics:
       issues: [health, mixed-abilities]
       objective: Explains the eye and ear and how sight problems are corrected.
       teacher_notes: Encourage respectful language about disability and difference.
+      grid:
+        relevance:
+          three: "Decides which learners have which sight problem and advises the teacher on all of them."
+          two: "Advises on sight but hearing or one learner is missing."
+          one: "Describes the eye and ear without these learners."
+        accuracy:
+          three: "Image formation, hearing, short and long sight and their correction are correct."
+          two: "Mostly correct; one correction is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "Diagrams and the note lead clearly to the teacher's actions."
+          two: "Mostly clear; diagrams and advice are not linked."
+          one: "Points are not organised."
+        excellence: "Suggests a simple way the class could check who needs an eye test."
       criteria:
         - name: Explains the eye and ear
           outcome: s3-bio-06-a
@@ -534,6 +618,20 @@ topics:
       issues: [health]
       objective: Explains movement and advises on preventing cramps.
       teacher_notes: Functions of the skeleton are limited to protection, muscle attachment, making blood cells and support.
+      grid:
+        relevance:
+          three: "Explains movement, the injury risk and cramps for the team, with prevention they can use."
+          two: "Covers movement but the cramps or prevention are thin."
+          one: "Describes the skeleton without the team."
+        accuracy:
+          three: "Bones, joints, antagonistic muscles and the causes of cramps are correct."
+          two: "Mostly correct; a bone or muscle pair is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The talk and leaflet follow from how the body moves to how to protect it."
+          two: "Mostly ordered; the leaflet repeats or skips."
+          one: "Points do not connect."
+        excellence: "Adds a warm-up or recovery routine suited to the team."
       criteria:
         - name: Explains the skeleton's functions
           outcome: s3-bio-07-a
@@ -607,6 +705,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Explains germination and growth and advises a farmer.
       teacher_notes: Soak the seeds overnight; supervise cutting.
+      grid:
+        relevance:
+          three: "Explains why these seeds failed and advises the farmer when and how to plant."
+          two: "Explains germination but the advice is general."
+          one: "Describes seeds without the farmer's case."
+        accuracy:
+          three: "Seed structure, the conditions for germination, emergence, the graph and cell division are correct."
+          two: "Mostly correct; the graph or one condition is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "Drawings, graph and advice are linked in a clear order."
+          two: "Mostly clear; the graph is not used in the advice."
+          one: "Parts are separate."
+        excellence: "Shows how the farmer could test seed before planting."
       criteria:
         - name: Distinguishes growth from development
           outcome: s3-bio-08-a
@@ -694,6 +806,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains development in insects and people accurately and respectfully.
       teacher_notes: Let learners work in groups they are comfortable in, and invite the counsellor where possible.
+      grid:
+        relevance:
+          three: "The guide covers cell specialisation, metamorphosis, human stages and puberty for new learners."
+          two: "Covers most parts; the myths or one stage is missing."
+          one: "General facts without the counsellor's purpose."
+        accuracy:
+          three: "Specialisation, both kinds of metamorphosis, human stages and puberty are correct, and the myths are rightly corrected."
+          two: "Mostly correct; one stage or change is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The guide is respectful and easy for a new learner to follow."
+          two: "Mostly clear, with some awkward parts."
+          one: "Points are not organised as a guide."
+        excellence: "Points new learners to who they can talk to at school."
       criteria:
         - name: Explains cell differentiation
           outcome: s3-bio-09-a
@@ -735,6 +861,7 @@ topics:
 projects:
   - code: s3-bio-project-1
     title: Tracking bean growth under different conditions
+    driving_question: "Does soaking beans or planting them deeper give a better crop?"
     type: scientific_investigation
     problem: Farmers in the area disagree about whether soaking beans before planting or planting deeper gives better crops. Investigate one practice and advise them.
     background: Germination needs water, oxygen and warmth, and growth can be measured over time to compare treatments fairly.
@@ -792,6 +919,7 @@ projects:
 
   - code: s3-bio-project-2
     title: A drug-free school campaign
+    driving_question: "How can we help learners at our school say no to alcohol, khat and shisha?"
     type: community
     problem: Teachers are worried about learners using alcohol, khat and shisha. Plan and run a campaign that helps learners understand the harm and say no.
     background: Drugs interfere with the nervous system and harm health, families and incomes.

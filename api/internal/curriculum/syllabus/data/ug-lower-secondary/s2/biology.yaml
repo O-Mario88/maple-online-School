@@ -56,6 +56,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Uses soil properties to advise on a garden.
       teacher_notes: Give the masses for the calculation if there is no oven to dry the soil.
+      grid:
+        relevance:
+          three: "Compares the plots and the loam using the tests, and recommends a plot and an improvement to the group."
+          two: "Compares the soils but the recommendation is vague."
+          one: "Describes soils without the group's choice."
+        accuracy:
+          three: "Soil types, constituents, water-holding results and the percentage calculation are correct."
+          two: "Most are correct; the calculation or one property has an error."
+          one: "Several soil facts or the calculation are wrong."
+        coherence:
+          three: "The report leads clearly from tests to comparison to recommendation."
+          two: "The report is mostly ordered; the recommendation does not follow from all the results."
+          one: "Results are listed without a conclusion."
+        excellence: "Costs the improvement or suggests a crop suited to each plot."
       criteria:
         - name: Identifies soil types
           outcome: s2-bio-01-a
@@ -132,6 +146,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Explains soil erosion and fertility and advises on conservation.
       teacher_notes: Accept terracing, contour ploughing, mulching, cover crops and agroforestry as suitable methods.
+      grid:
+        relevance:
+          three: "Explains this farm's gullies and yellowing and gives hillside methods the farmer can follow."
+          two: "Explains the damage but the advice is general."
+          one: "Talks about erosion without this farm."
+        accuracy:
+          three: "Fertile soil, the causes of erosion, the yellowing and the nitrogen cycle are explained correctly."
+          two: "Mostly correct; the nitrogen cycle or a cause has gaps."
+          one: "Several causes or the cycle are wrong."
+        coherence:
+          three: "The sheet moves from what went wrong to what to do, with drawings that help."
+          two: "Mostly clear; the advice is not linked to each cause."
+          one: "Points do not connect into advice."
+        excellence: "Shows how to check after the next rains whether the methods worked."
       criteria:
         - name: Knows the features of fertile soil
           outcome: s2-bio-02-a
@@ -212,6 +240,20 @@ topics:
       issues: [health, life-skills]
       objective: Uses food tests and BMI to plan a balanced diet.
       teacher_notes: Use given heights and weights, not those of learners in the class, and discuss body size sensitively.
+      grid:
+        relevance:
+          three: "Uses the food tests, the BMIs and the current menu to propose meals for these learners."
+          two: "Covers most parts; the menu is not tied to the problems found."
+          one: "Lists nutrients without the school's meals."
+        accuracy:
+          three: "Food test results, nutrient roles, BMI calculations and deficiency diseases are correct."
+          two: "Mostly correct; a calculation or deficiency is wrong."
+          one: "Several results or calculations are wrong."
+        coherence:
+          three: "The explanation for assembly runs clearly from the problem to the proposed menu."
+          two: "Mostly ordered but some parts do not lead to the menu."
+          one: "Results and menu are not connected."
+        excellence: "Keeps the menu within what the school can afford or grow."
       criteria:
         - name: Explains nutrition
           outcome: s2-bio-03-a
@@ -299,6 +341,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Explains photosynthesis and the factors that affect its rate.
       teacher_notes: The notes should show higher temperature and steadier light in the greenhouse.
+      grid:
+        relevance:
+          three: "Answers the farmer's question about the greenhouse with advice on spending the money."
+          two: "Explains photosynthesis but the advice is weak."
+          one: "Describes plants without the farmer's choice."
+        accuracy:
+          three: "Plant and human feeding, photosynthesis, its equation, the factors and the leaf's adaptations are correct."
+          two: "Mostly correct; the equation or a factor is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report links the factors to the greenhouse and the experiment to the advice."
+          two: "Mostly linked, with gaps."
+          one: "Ideas are separate notes."
+        excellence: "Proposes a cheaper way to give the open-field tomatoes the greenhouse's advantage."
       criteria:
         - name: Distinguishes types of nutrition
           outcome: s2-bio-04-a
@@ -372,6 +428,20 @@ topics:
       issues: [health]
       objective: Explains teeth, enzymes and digestion for a health day.
       teacher_notes: The results should show enzyme activity rising to an optimum near body temperature and then falling.
+      grid:
+        relevance:
+          three: "Both displays and the tooth-care guide speak to the decay and indigestion the visitors raised."
+          two: "The displays are done but the guide or a link to the learners' problems is missing."
+          one: "Facts about teeth or food without the health day's purpose."
+        accuracy:
+          three: "Teeth, diet, the enzyme results and the journey of the meal are correct."
+          two: "Mostly correct; the pH prediction or one digestion stage is wrong."
+          one: "Several stages or teeth are wrong."
+        coherence:
+          three: "Each display tells a clear story, and the guide is easy to follow."
+          two: "Displays are clear in parts."
+          one: "Information is not organised for display."
+        excellence: "Adds a simple test or habit learners could use the same day."
       criteria:
         - name: Explains the role of enzymes
           outcome: s2-bio-05-a
@@ -461,6 +531,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Explains movement of water in plants and advises on transplanting.
       teacher_notes: Set up the potato experiment the day before so that changes in mass can be measured.
+      grid:
+        relevance:
+          three: "Explains why these seedlings wilt and recommends when and how to transplant."
+          two: "Explains wilting but the recommendation is thin."
+          one: "Describes transport in plants without the nursery."
+        accuracy:
+          three: "Diffusion, osmosis, active transport, root uptake and the effect of wind, temperature and light are correct."
+          two: "Mostly correct; one process is confused."
+          one: "Several processes are wrong."
+        coherence:
+          three: "The report moves from the results to the causes to the advice."
+          two: "Mostly ordered with some leaps."
+          one: "Results and advice do not connect."
+        excellence: "Suggests a way to shade or harden seedlings that the owner can afford."
       criteria:
         - name: Explains movement into and out of cells
           outcome: s2-bio-06-a
@@ -545,6 +629,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains blood, circulation and transfusion for a donation drive.
       teacher_notes: Handle HIV respectfully and without stigma; never ask about anyone's status.
+      grid:
+        relevance:
+          three: "The stand answers the fears and the belief about blood groups, and gives heart-health advice."
+          two: "Covers most parts; fears or matching are only partly addressed."
+          one: "Facts about blood without the drive's purpose."
+        accuracy:
+          three: "Transport, the heart, blood components, immunity, HIV and the matching chart are correct."
+          two: "Mostly correct; a matching or component is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "Posters and explanations are ordered for a visitor walking past the stand."
+          two: "Mostly clear; some posters repeat or jump."
+          one: "Information is not arranged for visitors."
+        excellence: "Answers a question a nervous donor is likely to ask."
       criteria:
         - name: Applies the surface area to volume ratio
           outcome: s2-bio-07-a
@@ -604,6 +702,7 @@ topics:
 projects:
   - code: s2-bio-project-1
     title: Making and testing compost for the school garden
+    driving_question: "Can compost made from school waste make our garden grow better?"
     type: agricultural
     problem: The school garden's soil is losing fertility and the school cannot afford much fertiliser. Make compost from school waste and test whether it improves crop growth.
     background: Decomposers break down plant and kitchen waste into humus and nutrients that keep soil fertile.
@@ -661,6 +760,7 @@ projects:
 
   - code: s2-bio-project-2
     title: A healthy heart campaign
+    driving_question: "How can families in our community eat well and stay active to protect their hearts?"
     type: community
     problem: Health workers report rising high blood pressure in the community, partly from diet and inactivity. Plan and run a campaign that helps families eat well and stay active.
     background: A balanced diet, enough exercise and avoiding too much salt, fat and sugar protect the heart and blood vessels.
