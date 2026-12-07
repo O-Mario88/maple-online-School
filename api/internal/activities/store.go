@@ -157,8 +157,12 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	}
 	school := pgtype.Int8{Int64: who.school, Valid: who.origin == "school"}
 	rubricOrigin := map[string]string{"maple": "maple_formative", "school": "school_formative"}[who.origin]
+	grid, err := gridJSON(in.Rubric.ScoreGrid)
+	if err != nil {
+		return 0, fmt.Errorf("score grid: %w", err)
+	}
 	rubric, err := q.CreateRubric(ctx, dbgen.CreateRubricParams{Title: in.Rubric.Title, Objective: in.Rubric.Objective,
-		Origin: rubricOrigin, InstitutionID: school, CreatedBy: author})
+		Origin: rubricOrigin, InstitutionID: school, CreatedBy: author, ScoreGrid: grid})
 	if err != nil {
 		return 0, fmt.Errorf("create rubric: %w", err)
 	}
@@ -218,7 +222,12 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err != nil {
 		return err
 	}
-	if err := q.UpdateRubric(ctx, dbgen.UpdateRubricParams{ID: cur.RubricID, Title: in.Rubric.Title, Objective: in.Rubric.Objective}); err != nil {
+	grid, err := gridJSON(in.Rubric.ScoreGrid)
+	if err != nil {
+		return fmt.Errorf("score grid: %w", err)
+	}
+	if err := q.UpdateRubric(ctx, dbgen.UpdateRubricParams{ID: cur.RubricID, Title: in.Rubric.Title, Objective: in.Rubric.Objective,
+		ScoreGrid: grid}); err != nil {
 		return fmt.Errorf("update rubric: %w", err)
 	}
 	if err := q.DeleteRubricCriteria(ctx, cur.RubricID); err != nil {
@@ -428,7 +437,8 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if project && in.Outcome != "assessed" {
 			return bad("Return a project's final report to its team from the team's page.")
 		}
-		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision)
+		grid := work.Activity.Rubric.ScoreGrid != nil
+		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, grid)
 		if err != nil {
 			return err
 		}
@@ -436,7 +446,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err := verify(ctx, q, work, in, assessor); err != nil {
 			return err
 		}
-		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: in.Outcome, Feedback: in.Feedback})
+		scores := scoreColumns(in.Scores)
+		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: in.Outcome, Feedback: in.Feedback,
+			ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3]})
 		if err != nil {
 			return fmt.Errorf("add assessment: %w", err)
 		}

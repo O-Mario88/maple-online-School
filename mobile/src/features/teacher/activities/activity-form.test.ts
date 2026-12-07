@@ -1,3 +1,5 @@
+import { mapleGrid } from '@/lib/curriculum/score-grid';
+
 import { emptyPractical } from './practical-form';
 import { emptyProject } from './project-form';
 import { addCriterion, emptyForm, formFromActivity, formProblems, type ActivityForm, toActivityInput } from './activity-form';
@@ -54,6 +56,7 @@ describe('the Activity of Integration form', () => {
         title: '',
         objective: '',
         criteria: [{ name: 'Compares fractions', competency_id: 5, evidence: 'The table', descriptors: { further_practice: 'With help', developing: 'Mostly', demonstrating: 'Fully' }, max_marks: 10 }],
+        score_grid: null,
       },
       publish: true,
     });
@@ -126,6 +129,7 @@ describe('the Activity of Integration form', () => {
         origin: 'school_formative',
         moderation_status: 'not_moderated',
         criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null }],
+        score_grid: mapleGrid(),
       },
     });
     expect(form).toEqual({
@@ -151,6 +155,20 @@ describe('the Activity of Integration form', () => {
       rubricTitle: 'R',
       objective: 'O',
       criteria: [{ name: 'C', outcome: 5, evidence: 'L', furtherPractice: 'a', developing: 'b', demonstrating: 'c', maxMarks: '' }],
+      scoreGrid: mapleGrid(),
     });
+  });
+
+  it('scores an Activity of Integration on NCDC’s grid only when the teacher turns it on, and sends it whole', () => {
+    expect(emptyForm().scoreGrid).toBeNull();
+    const grid = { ...mapleGrid(), excellence: ' Checks the plan against next month. ' };
+    expect(toActivityInput(filled({ scoreGrid: grid }), true, null).rubric?.score_grid).toEqual({ ...mapleGrid(), excellence: 'Checks the plan against next month.' });
+    expect(formProblems(filled({ scoreGrid: { ...grid, coherence: { ...grid.coherence, one: '' } } }), false)).toEqual(['Say what scores 1 for coherence.']);
+  });
+
+  it('never sends a grid for a project or practical', () => {
+    const project = filled({ kind: 'project', scoreGrid: mapleGrid() });
+    expect(toActivityInput(project, false, null).rubric?.score_grid).toBeNull();
+    expect(formProblems({ ...project, scoreGrid: { ...mapleGrid(), excellence: '' } }, false)).not.toContain('Say what earns the excellence point.');
   });
 });

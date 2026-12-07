@@ -62,6 +62,7 @@ const activity: Activity = {
     objective: 'Uses fractions to make and explain a fair decision.',
     origin: 'maple_formative',
     moderation_status: 'not_moderated',
+    score_grid: null,
     criteria: [
       {
         id: 11,
@@ -117,6 +118,7 @@ function assess(work: Attempt): Attempt {
       feedback: 'A fair plan, clearly worked out. Next time, show how you checked that everyone gets 15 litres.',
       assessed_at: now(),
       assessor_name: 'Ms. Sarah N.',
+      scores: null,
       criteria: [
         { criterion_id: 11, level: 'demonstrating', marks: 9, comment: 'Every share is right.' },
         { criterion_id: 12, level: 'developing', marks: 3, comment: 'Say why your plan is fair to the largest family.' },

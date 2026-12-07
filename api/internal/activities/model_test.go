@@ -158,7 +158,7 @@ func TestCheckAssessmentNeedsALevelForEveryCriterion(t *testing.T) {
 	good := AssessmentInput{Outcome: "assessed", Feedback: " Well measured. ", Criteria: []CriterionResult{
 		{CriterionID: 1, Level: "demonstrating", Marks: ptr(int16(4))}, {CriterionID: 2, Level: "developing", Comment: " Compare costs "},
 	}}
-	got, err := CheckAssessment(good, rubric, true)
+	got, err := CheckAssessment(good, rubric, true, false)
 	if err != nil {
 		t.Fatalf("refused: %v", err)
 	}
@@ -178,13 +178,13 @@ func TestCheckAssessmentNeedsALevelForEveryCriterion(t *testing.T) {
 		a := good
 		a.Criteria = append([]CriterionResult(nil), good.Criteria...)
 		change(&a)
-		if _, err := CheckAssessment(a, rubric, true); err == nil {
+		if _, err := CheckAssessment(a, rubric, true, false); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
 	returned := good
 	returned.Outcome = "returned"
-	if _, err := CheckAssessment(returned, rubric, false); err == nil {
+	if _, err := CheckAssessment(returned, rubric, false, false); err == nil {
 		t.Error("returned work the activity does not let learners resubmit")
 	}
 }

@@ -6,6 +6,7 @@
  * The API checks it all again against the curriculum.
  */
 import type { components } from '@/lib/api/schema';
+import { gridProblems, trimGrid, type ScoreGrid } from '@/lib/curriculum/score-grid';
 
 import { emptyPractical, missingFromPractical, PRACTICAL_EVIDENCE, practicalFromBrief, practicalProblems, toPracticalInput, type PracticalPart } from './practical-form';
 import { briefProblems, emptyProject, missingFromBrief, projectFromBrief, toProjectInput, wholeNumber, type ProjectPart } from './project-form';
@@ -61,6 +62,8 @@ export interface ActivityForm {
   rubricTitle: string;
   objective: string;
   criteria: CriterionForm[];
+  /** NCDC's score grid, which only an Activity of Integration carries; null scores by Maple's levels alone. */
+  scoreGrid: ScoreGrid | null;
 }
 
 export const emptyCriterion = (): CriterionForm => ({ name: '', outcome: null, evidence: '', furtherPractice: '', developing: '', demonstrating: '', maxMarks: '' });
@@ -89,6 +92,7 @@ export function emptyForm(kind: ActivityKind = 'integration'): ActivityForm {
     rubricTitle: '',
     objective: '',
     criteria: [emptyCriterion()],
+    scoreGrid: null,
   };
 }
 
@@ -119,6 +123,7 @@ export function formProblems(f: ActivityForm, publish: boolean): string[] {
     if (Number.isNaN(wholeNumber(c.maxMarks, 1, MAX_MARKS))) out.push(`Criterion ${n}’s marks are a whole number from 1 to ${MAX_MARKS}.`);
     if (c.outcome !== null && !f.outcomes.includes(c.outcome)) out.push(`Criterion ${n} assesses an outcome the activity doesn’t list.`);
   });
+  if (f.kind === 'integration' && f.scoreGrid) out.push(...gridProblems(f.scoreGrid));
   return out;
 }
 
@@ -198,6 +203,7 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
         descriptors: { further_practice: c.furtherPractice.trim(), developing: c.developing.trim(), demonstrating: c.demonstrating.trim() },
         max_marks: wholeNumber(c.maxMarks, 1, MAX_MARKS),
       })),
+      score_grid: f.kind === 'integration' && f.scoreGrid ? trimGrid(f.scoreGrid) : null,
     },
     publish,
   };
@@ -260,5 +266,6 @@ export function formFromActivity(a: Loadable): ActivityForm {
       demonstrating: c.descriptors.demonstrating,
       maxMarks: c.max_marks === null ? '' : String(c.max_marks),
     })),
+    scoreGrid: a.rubric.score_grid ?? null,
   };
 }

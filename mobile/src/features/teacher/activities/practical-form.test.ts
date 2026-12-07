@@ -77,7 +77,7 @@ describe('a practical in Create Assignment', () => {
       topics: [],
       outcomes: [],
       elements: [],
-      rubric: { id: 1, title: '', objective: '', origin: 'school_formative', moderation_status: 'not_moderated', criteria: [] },
+      rubric: { id: 1, title: '', objective: '', origin: 'school_formative', moderation_status: 'not_moderated', criteria: [], score_grid: null },
     });
     expect(form.kind).toBe('practical');
     expect(form.practical).toEqual(brief);

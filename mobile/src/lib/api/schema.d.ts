@@ -15463,6 +15463,8 @@ export interface components {
                 /** @enum {string} */
                 moderation_status: "not_moderated" | "moderated";
                 criteria: components["schemas"]["ActivityCriterion"][];
+                /** @description NCDC's grid an Activity of Integration's output is also scored on, or null. */
+                score_grid: components["schemas"]["ActivityScoreGrid"] | null;
             };
         };
         ActivityInput: {
@@ -15506,6 +15508,8 @@ export interface components {
             rubric?: {
                 title?: string;
                 objective?: string;
+                /** @description Scores an Activity of Integration's output on NCDC's grid as well as by Maple's levels; all ten descriptions are needed, and any other kind is refused. */
+                score_grid?: components["schemas"]["ActivityScoreGrid"] | null;
                 criteria?: {
                     name: string;
                     /** Format: int64 */
@@ -15863,6 +15867,8 @@ export interface components {
                 assessed_at: string;
                 assessor_name: string;
                 criteria: components["schemas"]["ActivityCriterionResult"][];
+                /** @description The output's score on the activity's grid, out of 10, or null. */
+                scores: components["schemas"]["ActivityGridScores"] | null;
             } | null;
         };
         LearnerActivity: {
@@ -15911,6 +15917,27 @@ export interface components {
             criteria: components["schemas"]["ActivityCriterionResult"][];
             /** @description How the teacher saw a practical done, refused for any other kind. A supervised practical needs one, now or before, to be assessed. */
             verification?: components["schemas"]["PracticalVerificationInput"] | null;
+            /** @description The output's score on the activity's grid: needed to mark work on a grid assessed, allowed on returned work, refused for an activity without a grid. */
+            scores?: components["schemas"]["ActivityGridScores"] | null;
+        };
+        /** @description What scores 3, 2 and 1 look like on one part of NCDC's grid, for this task. */
+        ActivityScoreBand: {
+            three: string;
+            two: string;
+            one: string;
+        };
+        /** @description NCDC's grid for an extended item's output, from the 2022 Lower Secondary sample items: relevance, accuracy and coherence 0 to 3 each and excellence 0 or 1 (docs/curriculum-ncdc.md section 10). */
+        ActivityScoreGrid: {
+            relevance: components["schemas"]["ActivityScoreBand"];
+            accuracy: components["schemas"]["ActivityScoreBand"];
+            coherence: components["schemas"]["ActivityScoreBand"];
+            excellence: string;
+        };
+        ActivityGridScores: {
+            relevance: number;
+            accuracy: number;
+            coherence: number;
+            excellence: number;
         };
         /** @enum {string} */
         ProjectType: "research" | "community" | "scientific_investigation" | "entrepreneurship" | "agricultural" | "technology_design" | "creative_arts" | "environmental";

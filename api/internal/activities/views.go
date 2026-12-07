@@ -31,6 +31,8 @@ type Rubric struct {
 	Origin     string      `json:"origin"`
 	Moderation string      `json:"moderation_status"`
 	Criteria   []Criterion `json:"criteria"`
+	// ScoreGrid is NCDC's grid an Activity of Integration's output is also scored on, or null.
+	ScoreGrid *ScoreGrid `json:"score_grid"`
 }
 
 // Named is a topic.
@@ -116,6 +118,8 @@ type Assessment struct {
 	AssessedAt   time.Time         `json:"assessed_at"`
 	AssessorName string            `json:"assessor_name"`
 	Criteria     []CriterionResult `json:"criteria"`
+	// Scores is the output's score on the activity's grid, or null; its total is out of GridTotal.
+	Scores *GridScores `json:"scores"`
 }
 
 // Attempt is a learner's work on an activity and, once assessed, the latest assessment.
@@ -253,6 +257,9 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	if out.Rubric.Criteria, err = loadCriteria(ctx, q, a.RubricID); err != nil {
 		return Activity{}, err
 	}
+	if out.Rubric.ScoreGrid, err = gridOf(a.RubricScoreGrid); err != nil {
+		return Activity{}, err
+	}
 	topics, err := q.ActivityTopicsOf(ctx, id)
 	if err != nil {
 		return Activity{}, fmt.Errorf("activity topics: %w", err)
@@ -351,6 +358,7 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 	for _, r := range rows {
 		results = append(results, CriterionResult{CriterionID: r.CriterionID, Level: r.Level, Marks: int16Ptr(r.Marks), Comment: r.Comment})
 	}
-	out.Assessment = &Assessment{Outcome: x.Outcome, Feedback: x.Feedback, AssessedAt: x.AssessedAt.Time, AssessorName: x.AssessorName, Criteria: results}
+	out.Assessment = &Assessment{Outcome: x.Outcome, Feedback: x.Feedback, AssessedAt: x.AssessedAt.Time, AssessorName: x.AssessorName, Criteria: results,
+		Scores: scoresOf(x.ScoreRelevance, x.ScoreAccuracy, x.ScoreCoherence, x.ScoreExcellence)}
 	return out, nil
 }

@@ -5,6 +5,7 @@
  * (POST /api/v1/activities/attempts/{id}/assessment/), in the same order.
  */
 import type { components } from '@/lib/api/schema';
+import { GRID_PARTS, type GridPartKey, type GridScores } from '@/lib/curriculum/score-grid';
 
 import type { VerificationMethod } from './practical-form';
 
@@ -26,16 +27,37 @@ export interface VerificationDraft {
   note: string;
 }
 
+/** The output's score on NCDC's grid, part by part; null is not scored yet. */
+export type ScoresDraft = Record<GridPartKey, number | null>;
+
 export interface AssessmentDraft {
   feedback: string;
   criteria: Record<number, CriterionMark>;
   verification: VerificationDraft;
+  scores: ScoresDraft;
 }
 
 const blank: CriterionMark = { level: null, marks: '', comment: '' };
 
 export function emptyAssessment(criteria: readonly RubricCriterion[]): AssessmentDraft {
-  return { feedback: '', criteria: Object.fromEntries(criteria.map((c) => [c.id, { ...blank }])), verification: { method: null, alternativeUsed: false, note: '' } };
+  return {
+    feedback: '',
+    criteria: Object.fromEntries(criteria.map((c) => [c.id, { ...blank }])),
+    verification: { method: null, alternativeUsed: false, note: '' },
+    scores: { relevance: null, accuracy: null, coherence: null, excellence: null },
+  };
+}
+
+/** The draft with one part of the grid scored. */
+export function setScore(d: AssessmentDraft, part: GridPartKey, score: number | null): AssessmentDraft {
+  return { ...d, scores: { ...d.scores, [part]: score } };
+}
+
+/** The four scores once every part has one; null until then. */
+function wholeScores(s: ScoresDraft): GridScores | null {
+  const { relevance, accuracy, coherence, excellence } = s;
+  if (relevance === null || accuracy === null || coherence === null || excellence === null) return null;
+  return { relevance, accuracy, coherence, excellence };
 }
 
 /** The draft with one criterion changed; the others are the same objects. */
@@ -53,9 +75,17 @@ function marksOf(raw: string, max: number | null): number | null {
 
 /**
  * What stops the assessment. needsVerification is a supervised practical nobody has verified yet: it is assessed
- * only once the teacher says how they saw it done.
+ * only once the teacher says how they saw it done. grid is an activity scored on NCDC's grid: assessed work needs all
+ * four scores, returned work all or none.
  */
-export function assessmentProblems(d: AssessmentDraft, criteria: readonly RubricCriterion[], outcome: AssessmentOutcome, allowRevision: boolean, needsVerification = false): string[] {
+export function assessmentProblems(
+  d: AssessmentDraft,
+  criteria: readonly RubricCriterion[],
+  outcome: AssessmentOutcome,
+  allowRevision: boolean,
+  needsVerification = false,
+  grid = false,
+): string[] {
   const out: string[] = [];
   if (outcome === 'returned' && !allowRevision) out.push('This activity doesn’t let learners improve and resubmit.');
   else if (outcome === 'returned' && !d.feedback.trim()) out.push('Say what the learner should improve.');
@@ -65,6 +95,11 @@ export function assessmentProblems(d: AssessmentDraft, criteria: readonly Rubric
     if (Number.isNaN(marksOf(mark.marks, c.max_marks))) out.push(`Marks for “${c.name}” run from 0 to ${c.max_marks}.`);
   }
   if (needsVerification && outcome === 'assessed' && !d.verification.method) out.push('Say how you saw the learner carry out the practical. A video alone is not proof.');
+  if (grid && !wholeScores(d.scores)) {
+    const any = GRID_PARTS.some((p) => d.scores[p.key] !== null);
+    if (outcome === 'assessed') out.push('Score relevance, accuracy, coherence and excellence.');
+    else if (any) out.push('Give all four scores, or none.');
+  }
   return out;
 }
 
@@ -79,5 +114,6 @@ export function toAssessmentInput(d: AssessmentDraft, criteria: readonly RubricC
       return { criterion_id: c.id, level: mark.level ?? 'further_practice', marks: marksOf(mark.marks, c.max_marks), comment: mark.comment.trim() };
     }),
     verification: v.method ? { method: v.method, alternative_used: v.alternativeUsed, note: v.note.trim() } : null,
+    scores: wholeScores(d.scores),
   };
 }

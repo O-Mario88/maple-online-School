@@ -18,6 +18,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Badge, Banner, Button, ErrorText, Field, Loading, Tap, Type } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { rubricNote } from '@/lib/curriculum/score-grid';
 import { dayMonthYear, timeOfDay } from '@/lib/format/dates';
 
 import {
@@ -38,6 +39,7 @@ import {
   toAttemptInput,
   verificationLine,
 } from './activity';
+import { GridGuide, GridScoresView } from './ScoreGridParts';
 import { Heading } from './SubjectParts';
 import { useActivityWork, useLearnerActivity } from './subjects-api';
 
@@ -233,7 +235,8 @@ export function Rubric({ activity: a }: { activity: ActivityDetail }) {
           </View>
         </View>
       ))}
-      <Type role="meta">These are Maple’s formative levels, to guide your learning. They are not a national grade.</Type>
+      {a.rubric.score_grid ? <GridGuide grid={a.rubric.score_grid} /> : null}
+      <Type role="meta">{rubricNote(a.rubric.score_grid !== null)}</Type>
     </Block>
   );
 }
@@ -368,6 +371,7 @@ export function Feedback({ activity: a, attempt }: { activity: ActivityDetail; a
           {r.own ? <Type role="meta">{`Your own view: ${r.own}`}</Type> : null}
         </View>
       ))}
+      {assessment.scores ? <GridScoresView scores={assessment.scores} /> : null}
     </Block>
   );
 }

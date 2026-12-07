@@ -89,6 +89,8 @@ type RubricInput struct {
 	Title     string           `json:"title"`
 	Objective string           `json:"objective"`
 	Criteria  []CriterionInput `json:"criteria"`
+	// ScoreGrid scores an Activity of Integration's output on NCDC's grid as well (score_grid.go).
+	ScoreGrid *ScoreGrid `json:"score_grid"`
 }
 
 // ActivityInput is what a teacher or platform admin sends to write an activity. SchoolID chooses the school for a
@@ -149,6 +151,11 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 	rubric, err := checkRubric(in.Rubric, in.Title, in.CompetencyIDs)
 	if err != nil {
 		return in, err
+	}
+	if rubric.ScoreGrid != nil {
+		if rubric.ScoreGrid, err = checkScoreGrid(*rubric.ScoreGrid, kind); err != nil {
+			return in, err
+		}
 	}
 	in.Rubric = rubric
 	if kind == KindProject {
@@ -363,11 +370,13 @@ type AssessmentInput struct {
 	Feedback     string             `json:"feedback"`
 	Criteria     []CriterionResult  `json:"criteria"`
 	Verification *VerificationInput `json:"verification"`
+	// Scores is the output's score on NCDC's grid, for an activity that has one.
+	Scores *GridScores `json:"scores"`
 }
 
-// CheckAssessment needs a level for every criterion of the rubric, marks only where the criterion has them, and
-// words for work returned for improvement, which the activity must allow.
-func CheckAssessment(in AssessmentInput, rubric []RubricCriterion, allowRevision bool) (AssessmentInput, error) {
+// CheckAssessment needs a level for every criterion of the rubric, marks only where the criterion has them, words for
+// work returned for improvement, which the activity must allow, and the grid's scores where the activity has a grid.
+func CheckAssessment(in AssessmentInput, rubric []RubricCriterion, allowRevision, grid bool) (AssessmentInput, error) {
 	in.Feedback = strings.TrimSpace(in.Feedback)
 	switch {
 	case in.Outcome != "assessed" && in.Outcome != "returned":
@@ -380,6 +389,9 @@ func CheckAssessment(in AssessmentInput, rubric []RubricCriterion, allowRevision
 		return in, bad("Keep the feedback under %d characters.", maxFeedback)
 	case len(in.Criteria) != len(rubric):
 		return in, bad("Choose a level for every criterion.")
+	}
+	if err := checkScores(in.Scores, grid, in.Outcome); err != nil {
+		return in, err
 	}
 	byID := make(map[int64]RubricCriterion, len(rubric))
 	for _, c := range rubric {

@@ -5688,7 +5688,7 @@ components:
               name: { type: string }
         rubric:
           type: object
-          required: [id, title, objective, origin, moderation_status, criteria]
+          required: [id, title, objective, origin, moderation_status, criteria, score_grid]
           properties:
             id: { type: integer, format: int64 }
             title: { type: string }
@@ -5696,6 +5696,10 @@ components:
             origin: { type: string, enum: [maple_formative, school_formative, official] }
             moderation_status: { type: string, enum: [not_moderated, moderated] }
             criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterion" } }
+            score_grid:
+              nullable: true
+              description: NCDC's grid an Activity of Integration's output is also scored on, or null.
+              allOf: [{ $ref: "#/components/schemas/ActivityScoreGrid" }]
     ActivityInput:
       type: object
       required: [title, class_level_id, subject_id]
@@ -5733,6 +5737,12 @@ components:
           properties:
             title: { type: string }
             objective: { type: string }
+            score_grid:
+              nullable: true
+              description: >-
+                Scores an Activity of Integration's output on NCDC's grid as well as by Maple's levels; all ten
+                descriptions are needed, and any other kind is refused.
+              allOf: [{ $ref: "#/components/schemas/ActivityScoreGrid" }]
             criteria:
               type: array
               maxItems: 12
@@ -6013,13 +6023,17 @@ components:
         assessment:
           type: object
           nullable: true
-          required: [outcome, feedback, assessed_at, assessor_name, criteria]
+          required: [outcome, feedback, assessed_at, assessor_name, criteria, scores]
           properties:
             outcome: { type: string, enum: [assessed, returned] }
             feedback: { type: string }
             assessed_at: { type: string, format: date-time }
             assessor_name: { type: string }
             criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
+            scores:
+              nullable: true
+              description: The output's score on the activity's grid, out of 10, or null.
+              allOf: [{ $ref: "#/components/schemas/ActivityGridScores" }]
     LearnerActivity:
       type: object
       required: [activity, attempt]
@@ -6079,6 +6093,39 @@ components:
             How the teacher saw a practical done, refused for any other kind. A supervised practical needs one, now or
             before, to be assessed.
           allOf: [{ $ref: "#/components/schemas/PracticalVerificationInput" }]
+        scores:
+          nullable: true
+          description: >-
+            The output's score on the activity's grid: needed to mark work on a grid assessed, allowed on returned
+            work, refused for an activity without a grid.
+          allOf: [{ $ref: "#/components/schemas/ActivityGridScores" }]
+    ActivityScoreBand:
+      type: object
+      description: What scores 3, 2 and 1 look like on one part of NCDC's grid, for this task.
+      required: [three, two, one]
+      properties:
+        three: { type: string, maxLength: 500 }
+        two: { type: string, maxLength: 500 }
+        one: { type: string, maxLength: 500 }
+    ActivityScoreGrid:
+      type: object
+      description: >-
+        NCDC's grid for an extended item's output, from the 2022 Lower Secondary sample items: relevance, accuracy and
+        coherence 0 to 3 each and excellence 0 or 1 (docs/curriculum-ncdc.md section 10).
+      required: [relevance, accuracy, coherence, excellence]
+      properties:
+        relevance: { $ref: "#/components/schemas/ActivityScoreBand" }
+        accuracy: { $ref: "#/components/schemas/ActivityScoreBand" }
+        coherence: { $ref: "#/components/schemas/ActivityScoreBand" }
+        excellence: { type: string, maxLength: 500 }
+    ActivityGridScores:
+      type: object
+      required: [relevance, accuracy, coherence, excellence]
+      properties:
+        relevance: { type: integer, minimum: 0, maximum: 3 }
+        accuracy: { type: integer, minimum: 0, maximum: 3 }
+        coherence: { type: integer, minimum: 0, maximum: 3 }
+        excellence: { type: integer, minimum: 0, maximum: 1 }
     ProjectType:
       type: string
       enum: [research, community, scientific_investigation, entrepreneurship, agricultural, technology_design,

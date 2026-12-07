@@ -123,7 +123,7 @@ describe('the project form', () => {
       topics: [{ id: 61, name: 'Fractions' }],
       outcomes: [{ id: 5, description: 'Compares', topic: 61 }],
       elements: [],
-      rubric: { id: 1, title: '', objective: '', origin: 'school_formative', moderation_status: 'not_moderated', criteria: [] },
+      rubric: { id: 1, title: '', objective: '', origin: 'school_formative', moderation_status: 'not_moderated', criteria: [], score_grid: null },
       kind: 'project',
       practical: null,
       project: {

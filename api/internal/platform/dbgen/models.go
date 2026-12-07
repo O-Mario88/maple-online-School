@@ -107,12 +107,16 @@ type AccountsUser struct {
 }
 
 type ActivityAssessment struct {
-	ID         int64
-	AttemptID  int64
-	AssessorID pgtype.Int8
-	Outcome    string
-	Feedback   string
-	AssessedAt pgtype.Timestamptz
+	ID              int64
+	AttemptID       int64
+	AssessorID      pgtype.Int8
+	Outcome         string
+	Feedback        string
+	AssessedAt      pgtype.Timestamptz
+	ScoreRelevance  pgtype.Int2
+	ScoreAccuracy   pgtype.Int2
+	ScoreCoherence  pgtype.Int2
+	ScoreExcellence pgtype.Int2
 }
 
 type ActivityAssessmentCriterium struct {
@@ -149,6 +153,7 @@ type AssessmentRubric struct {
 	InstitutionID    pgtype.Int8
 	CreatedBy        pgtype.Int8
 	CreatedAt        pgtype.Timestamptz
+	ScoreGrid        []byte
 }
 
 type AssessmentRubricCriterium struct {

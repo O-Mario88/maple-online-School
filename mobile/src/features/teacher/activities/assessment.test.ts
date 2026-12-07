@@ -1,4 +1,4 @@
-import { assessmentProblems, emptyAssessment, setCriterion, toAssessmentInput, type RubricCriterion } from './assessment';
+import { assessmentProblems, emptyAssessment, setCriterion, setScore, toAssessmentInput, type RubricCriterion } from './assessment';
 
 const criteria: RubricCriterion[] = [
   { id: 11, position: 1, name: 'Works out the shares', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 10 },
@@ -11,6 +11,7 @@ describe('assessing an Activity of Integration', () => {
       feedback: '',
       criteria: { 11: { level: null, marks: '', comment: '' }, 12: { level: null, marks: '', comment: '' } },
       verification: { method: null, alternativeUsed: false, note: '' },
+      scores: { relevance: null, accuracy: null, coherence: null, excellence: null },
     });
   });
 
@@ -52,7 +53,21 @@ describe('assessing an Activity of Integration', () => {
         { criterion_id: 12, level: 'developing', marks: null, comment: '' },
       ],
       verification: null,
+      scores: null,
     });
     expect(toAssessmentInput(setCriterion(d, 11, { marks: '' }), criteria, 'assessed').criteria[0].marks).toBeNull();
+  });
+
+  it('needs all four grid scores to mark work on NCDC’s grid assessed, and all or none to return it', () => {
+    const levelled = setCriterion(setCriterion(emptyAssessment(criteria), 11, { level: 'developing' }), 12, { level: 'developing' });
+    expect(assessmentProblems(levelled, criteria, 'assessed', true, false, true)).toEqual(['Score relevance, accuracy, coherence and excellence.']);
+    const some = setScore(levelled, 'relevance', 3);
+    expect(assessmentProblems({ ...some, feedback: 'Redo the table.' }, criteria, 'returned', true, false, true)).toEqual(['Give all four scores, or none.']);
+    expect(assessmentProblems({ ...levelled, feedback: 'Redo the table.' }, criteria, 'returned', true, false, true)).toEqual([]);
+    const scored = setScore(setScore(setScore(some, 'accuracy', 2), 'coherence', 2), 'excellence', 0);
+    expect(assessmentProblems(scored, criteria, 'assessed', true, false, true)).toEqual([]);
+    expect(toAssessmentInput(scored, criteria, 'assessed').scores).toEqual({ relevance: 3, accuracy: 2, coherence: 2, excellence: 0 });
+    expect(some.scores.accuracy).toBeNull();
+    expect(levelled.scores.relevance).toBeNull();
   });
 });

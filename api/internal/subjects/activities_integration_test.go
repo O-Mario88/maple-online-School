@@ -320,3 +320,65 @@ func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T)
 		t.Fatalf("an independent learner's work is waiting for a school: %v", waiting)
 	}
 }
+
+// An Activity of Integration may also be scored on NCDC's grid (docs/curriculum-ncdc.md section 10, N4a): learners
+// read the grid before they start, the teacher gives the four scores with the levels, and the learner sees them back.
+func TestAnActivityOfIntegrationIsScoredOnNCDCsGrid(t *testing.T) {
+	aw := newActivityWorld(t)
+	band := func(part string) map[string]string {
+		return map[string]string{"three": "All of the " + part, "two": "Most of the " + part, "one": "Some of the " + part}
+	}
+	body := aw.water(true)
+	rubric, _ := body["rubric"].(map[string]any)
+	rubric["score_grid"] = map[string]any{"relevance": band("plan answers the task"), "accuracy": band("shares are right"),
+		"coherence": band("report follows on"), "excellence": " Checks the plan against next month's water. "}
+	code, created := aw.staff(aw.teacher2, http.MethodPost, "", body)
+	if code != http.StatusCreated {
+		t.Fatalf("create = %d %v", code, created)
+	}
+	id := num(created["id"])
+	stored, _ := created["rubric"].(map[string]any)
+	grid, _ := stored["score_grid"].(map[string]any)
+	if grid["excellence"] != "Checks the plan against next month's water." {
+		t.Fatalf("the grid = %v", stored)
+	}
+	criteria := list(stored["criteria"])
+
+	path := fmt.Sprintf("activities/%d/", id)
+	_, view := aw.learnerCall(http.MethodGet, path, nil)
+	seen, _ := view["activity"].(map[string]any)
+	if r, _ := seen["rubric"].(map[string]any); r["score_grid"] == nil {
+		t.Fatalf("learners should read the grid before they start: %v", seen["rubric"])
+	}
+	aw.learnerCall(http.MethodPut, path+"attempt/", map[string]any{"response": "Shares by family size.", "evidence": map[string]any{
+		"data_calculations": map[string]string{"text": "600 ÷ 40 = 15 litres each"}, "recommended_solution": map[string]string{"text": "Share by people."}}})
+	if code, body := aw.learnerCall(http.MethodPost, path+"attempt/submit/", nil); code != http.StatusOK {
+		t.Fatalf("submit = %d %v", code, body)
+	}
+	attempt := aw.scalar(`SELECT id FROM activity_attempts WHERE activity_id = $1`, id)
+	assess := func(scores any) (int, map[string]any) {
+		return aw.staff(aw.teacher2, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", attempt), map[string]any{
+			"outcome": "assessed", "scores": scores, "criteria": []map[string]any{
+				{"criterion_id": num(criteria[0]["id"]), "level": "developing"}, {"criterion_id": num(criteria[1]["id"]), "level": "developing"}}})
+	}
+	if code, _ := assess(nil); code != http.StatusBadRequest {
+		t.Errorf("assessing work on a grid without its scores = %d", code)
+	}
+	if code, _ := assess(map[string]int{"relevance": 3, "accuracy": 4, "coherence": 2, "excellence": 1}); code != http.StatusBadRequest {
+		t.Errorf("accuracy 4 of 3 = %d", code)
+	}
+	if code, body := assess(map[string]int{"relevance": 3, "accuracy": 2, "coherence": 2, "excellence": 1}); code != http.StatusCreated {
+		t.Fatalf("assess = %d %v", code, body)
+	}
+	_, view = aw.learnerCall(http.MethodGet, path, nil)
+	work, _ := view["attempt"].(map[string]any)
+	feedback, _ := work["assessment"].(map[string]any)
+	scores, _ := feedback["scores"].(map[string]any)
+	if num(scores["relevance"]) != 3 || num(scores["accuracy"]) != 2 || num(scores["excellence"]) != 1 {
+		t.Fatalf("the learner's scores = %v", feedback)
+	}
+	// The levels stay the competency evidence: the score adds none.
+	if n := aw.scalar(`SELECT count(*) FROM competency_evidence WHERE learner_id = $1`, aw.learner); n != 1 {
+		t.Errorf("competency evidence = %d, want 1", n)
+	}
+}

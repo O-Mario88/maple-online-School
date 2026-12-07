@@ -15,7 +15,8 @@ import { dayMonthYear } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
 import { useActivityWork, useAssessActivityWork, type StaffAttempt } from './activities-api';
-import { assessmentProblems, emptyAssessment, setCriterion, toAssessmentInput, type AssessmentDraft, type AssessmentOutcome, type RubricCriterion } from './assessment';
+import { assessmentProblems, emptyAssessment, setCriterion, setScore, toAssessmentInput, type AssessmentDraft, type AssessmentOutcome, type RubricCriterion } from './assessment';
+import { GridScoring } from './ScoreGridForms';
 import { SUPERVISION_LABELS } from './practical-form';
 import { VerifyPractical } from './VerifyPractical';
 
@@ -37,11 +38,12 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
   };
 
   const practical = a.kind === 'practical' ? a.practical : null;
+  const grid = a.rubric.score_grid;
   const needsVerification = practical?.supervision === 'supervised' && !work.verification;
   const noun = practical ? 'practical' : 'work';
 
   const send = async (outcome: AssessmentOutcome) => {
-    const wrong = assessmentProblems(draft, criteria, outcome, a.allow_revision, needsVerification);
+    const wrong = assessmentProblems(draft, criteria, outcome, a.allow_revision, needsVerification, grid !== null);
     setProblems(wrong);
     if (wrong.length > 0) return;
     try {
@@ -72,6 +74,7 @@ function Assess({ work, waiting, onDone }: { work: StaffAttempt; waiting: number
         {criteria.map((c) => (
           <CriterionAssess key={c.id} c={c} own={work.self_assessment[String(c.id)]} draft={draft} onChange={edit} />
         ))}
+        {grid ? <GridScoring grid={grid} scores={draft.scores} onChange={(part, score) => edit(setScore(draft, part, score))} /> : null}
         {practical ? <VerifyPractical work={work} draft={draft.verification} onChange={(verification) => edit({ ...draft, verification })} /> : null}
         <Field label="Feedback to the learner" hint={a.allow_revision ? 'Needed when you return the work for improvement.' : undefined} value={draft.feedback} onChangeText={(feedback) => edit({ ...draft, feedback })} multiline maxLength={5000} />
         <ErrorText message={problems.length > 0 ? problems.join(' ') : assess.error?.message} />

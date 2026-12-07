@@ -81,7 +81,7 @@ The rules Maple applies to S5–S6, with pages from the framework:
   descriptor per construct alongside the grade.
 
 Lower Secondary keeps its own model (curriculum-cbc.md): an Activity of Integration per topic with Maple's three
-formative levels, and Project Work. The Lower Secondary scale is confirmed against the 2022 sample items in N4.
+formative levels, and Project Work. The Lower Secondary scale is confirmed against the 2022 sample items in N4 (section 10).
 Primary follows Lower Secondary at primary level.
 
 ## 4. Review register
@@ -108,7 +108,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N1. Classes P4 to S6 | Nursery and P1–P3 leave the programme, the set-up, the classes a school can open, the public curriculum and the library's level buttons. Their rows stay, so earlier records keep their class (NR6). | Built |
 | N2. Source library | Every held document becomes a source of its level with its kind (framework, syllabus, assessment framework, assessment guidelines, sample items, prototype, teacher's guide, guideline). The Advanced Secondary Curriculum 2025 becomes a draft version of its level with its subject constructs and papers (Table 1). P4 Mathematics joins the Primary sources. The Curriculum page lists what is held and what is awaited. | Built |
 | N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | In progress: Biology, Chemistry, Physics, General Science, History and Political Education, ICT, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic, Physical Education and Agriculture built, all twelve, with the topics a school chooses held as NR10 sets out; N4 next |
-| N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Planned |
+| N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | In progress: N4a the score grid built; N4b Project Work standards next, then N4c Maple's own items (section 10) |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Planned |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
@@ -367,3 +367,71 @@ N3 imports the Lower Secondary syllabuses one subject at a time, sciences first:
   criteria, so Domestic Animal Rearing's activity assesses its 11 shared outcomes and Perennial Crop Production's
   four of each crop's, and the class projects two of each animal's and each crop's; S3 Cattle Production's last
   three are assessed by the dairy unit project.
+
+## 10. N4: what this change builds
+
+N4 brings the Lower Secondary assessment documents into the builders teachers already use. It comes in three parts,
+each shipped on its own: N4a scores an Activity of Integration as the 2022 sample items do, N4b holds Project Work
+to the Project-Based Learning standards, and N4c brings Maple's own Lower Secondary items up to both.
+
+### What the documents set
+
+- **The 2022 sample items** (S1–S2, eleven subjects; for example Physics pp. 4–5, Geography pp. 11–20). Each paper has
+  short-response items, scored 4 to 1 against what each score needs, and extended items set in a situation. An
+  extended item gives the situation, any support material and the task with the output expected, and lists the
+  learning outcomes it assesses with their kinds. Its output is scored on a grid of four: **relevance, accuracy and
+  coherence, 0 to 3 each, and excellence, 0 or 1**, ten in all, with what each score looks like for that item. The
+  general guidance asks teachers to mark positively, to place a response at the bottom, middle or top of a score by
+  how fully it meets it, and not to penalise a learner twice for one slip in a calculation. Teachers benchmark on the
+  samples rather than copy them.
+- **The Guidelines on Project-Based Learning (2024)** set seven standards (pp. 7–9): a driving question, sustained
+  inquiry, authenticity, the learner's voice and choice, reflection, critique and revision, and a public product.
+  They give an eight-week timeline from launching the question to presenting and reflecting (pp. 12–14), ask for a
+  portfolio documenting each stage (p. 15), and assess process and product together with a rubric of research,
+  planning and critical thinking, the written report, the product and the presentation, each at four levels
+  (pp. 19–20).
+
+This confirms the Lower Secondary scale (section 3): the documents score an item; they set no other level for a
+learner. Maple keeps its three formative levels for each learning outcome, which are what competency evidence
+records, and adds the score where the documents use one. A score is never shown as a UNEB result.
+
+### N4a: the Activity of Integration item format
+
+Maple's activity builder already holds the item's parts: the situation, the information learners need (the support
+material), the steps, the output, the minutes and the outcomes assessed. N4a adds the score:
+
+- **The score grid.** A teacher can score an Activity of Integration's output on NCDC's grid as well as by Maple's
+  levels. The grid belongs to the activity's rubric (migration 00077) and says, in the teacher's words for this task,
+  what scores 3, 2 and 1 for relevance, accuracy and coherence and what earns the excellence point. The builder's
+  rubric card turns it on and starts it from Maple's general wording, which the teacher adapts. Only an Activity of
+  Integration has a grid.
+- **Marking.** When the activity has a grid, Marking asks for the four scores beside each criterion's level, shows
+  the total out of 10 and the guidance in Maple's words (positive marking, the place within a score, one penalty for
+  one slip). An assessed piece of work needs all four; returned work may carry them or not.
+- **The learner.** The activity page shows the grid with the rubric before the learner starts, and the feedback
+  shows the four scores and the total beside the levels. The levels stay the competency evidence; the score does not
+  change it, and the rubric's note says that neither the levels nor the score is a national grade.
+
+### N4b: Project Work standards
+
+- **The driving question.** A project brief gains its driving question, shown first to learners and teams.
+- **The standards panel.** The project builder shows the seven standards and which the brief meets: a driving
+  question; sustained inquiry (at least three milestones before the product); authenticity (a real situation);
+  voice and choice (a proposal the team writes); reflection (a reflection question); critique and revision (work
+  may be returned); a public product (a milestone that presents the work). It advises and never blocks.
+- **Starting points.** The builder can start the milestones from the guidelines' eight stages and the rubric from
+  their five criteria, both in Maple's words and edited freely.
+
+### N4c: Maple's own items
+
+- Each of Maple's Lower Secondary Activities of Integration gains a score grid in its own words, and each project its
+  driving question and a presenting milestone where it lacks one. The syllabus files carry them and the import
+  checks them.
+- Primary's activities and projects are checked against the same format in N7.
+
+### Checks
+
+- An activity with a grid needs all ten descriptions; a project or practical has none.
+- Assessing work with a grid needs relevance, accuracy and coherence from 0 to 3 and excellence 0 or 1; work without
+  a grid takes no scores.
+- The total is the sum, out of 10, and is shown beside Maple's levels, never in place of them.

@@ -18,7 +18,8 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        coalesce(i.name, '')::text AS school_name, a.allow_revision, a.due_at, a.status, a.created_at, a.updated_at, a.published_at,
        coalesce(u.full_name, '')::text AS author_name,
        r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
-       r.moderation_status AS rubric_moderation, learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
+       r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid,
+       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
 FROM learning_activities a
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
@@ -64,6 +65,7 @@ type ActivityByIDRow struct {
 	RubricObjective     string
 	RubricOrigin        string
 	RubricModeration    string
+	RubricScoreGrid     []byte
 	OutcomesVerified    bool
 }
 
@@ -105,6 +107,7 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.RubricObjective,
 		&i.RubricOrigin,
 		&i.RubricModeration,
+		&i.RubricScoreGrid,
 		&i.OutcomesVerified,
 	)
 	return i, err
@@ -320,16 +323,22 @@ func (q *Queries) AddActivityTopics(ctx context.Context, arg AddActivityTopicsPa
 }
 
 const addAssessment = `-- name: AddAssessment :one
-INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback)
-VALUES ($1, $2, $3, $4)
+INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
+                                  score_coherence, score_excellence)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7, $8)
 RETURNING id
 `
 
 type AddAssessmentParams struct {
-	AttemptID  int64
-	AssessorID pgtype.Int8
-	Outcome    string
-	Feedback   string
+	AttemptID       int64
+	AssessorID      pgtype.Int8
+	Outcome         string
+	Feedback        string
+	ScoreRelevance  pgtype.Int2
+	ScoreAccuracy   pgtype.Int2
+	ScoreCoherence  pgtype.Int2
+	ScoreExcellence pgtype.Int2
 }
 
 func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (int64, error) {
@@ -338,6 +347,10 @@ func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (i
 		arg.AssessorID,
 		arg.Outcome,
 		arg.Feedback,
+		arg.ScoreRelevance,
+		arg.ScoreAccuracy,
+		arg.ScoreCoherence,
+		arg.ScoreExcellence,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -669,8 +682,8 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 }
 
 const createRubric = `-- name: CreateRubric :one
-INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by, score_grid)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id
 `
 
@@ -680,6 +693,7 @@ type CreateRubricParams struct {
 	Origin        string
 	InstitutionID pgtype.Int8
 	CreatedBy     pgtype.Int8
+	ScoreGrid     []byte
 }
 
 func (q *Queries) CreateRubric(ctx context.Context, arg CreateRubricParams) (int64, error) {
@@ -689,6 +703,7 @@ func (q *Queries) CreateRubric(ctx context.Context, arg CreateRubricParams) (int
 		arg.Origin,
 		arg.InstitutionID,
 		arg.CreatedBy,
+		arg.ScoreGrid,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -705,17 +720,22 @@ func (q *Queries) DeleteRubricCriteria(ctx context.Context, rubricID int64) erro
 }
 
 const latestAssessment = `-- name: LatestAssessment :one
-SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name
+SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
+       x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1
 `
 
 type LatestAssessmentRow struct {
-	ID           int64
-	Outcome      string
-	Feedback     string
-	AssessedAt   pgtype.Timestamptz
-	AssessorName string
+	ID              int64
+	Outcome         string
+	Feedback        string
+	AssessedAt      pgtype.Timestamptz
+	AssessorName    string
+	ScoreRelevance  pgtype.Int2
+	ScoreAccuracy   pgtype.Int2
+	ScoreCoherence  pgtype.Int2
+	ScoreExcellence pgtype.Int2
 }
 
 func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (LatestAssessmentRow, error) {
@@ -727,6 +747,10 @@ func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (Latest
 		&i.Feedback,
 		&i.AssessedAt,
 		&i.AssessorName,
+		&i.ScoreRelevance,
+		&i.ScoreAccuracy,
+		&i.ScoreCoherence,
+		&i.ScoreExcellence,
 	)
 	return i, err
 }
@@ -1267,17 +1291,24 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 }
 
 const updateRubric = `-- name: UpdateRubric :exec
-UPDATE assessment_rubrics SET title = $1, objective = $2 WHERE id = $3
+UPDATE assessment_rubrics SET title = $1, objective = $2, score_grid = $3
+WHERE id = $4
 `
 
 type UpdateRubricParams struct {
 	Title     string
 	Objective string
+	ScoreGrid []byte
 	ID        int64
 }
 
 func (q *Queries) UpdateRubric(ctx context.Context, arg UpdateRubricParams) error {
-	_, err := q.db.Exec(ctx, updateRubric, arg.Title, arg.Objective, arg.ID)
+	_, err := q.db.Exec(ctx, updateRubric,
+		arg.Title,
+		arg.Objective,
+		arg.ScoreGrid,
+		arg.ID,
+	)
 	return err
 }
 

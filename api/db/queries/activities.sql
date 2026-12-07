@@ -40,12 +40,13 @@ WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND version_id = sqlc.arg(version_id) AN
 SELECT EXISTS (SELECT 1 FROM scheduling_academicterm WHERE id = sqlc.arg(term_id) AND institution_id = sqlc.arg(institution_id))::bool;
 
 -- name: CreateRubric :one
-INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by)
-VALUES (sqlc.arg(title), sqlc.arg(objective), sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(created_by))
+INSERT INTO assessment_rubrics (title, objective, origin, institution_id, created_by, score_grid)
+VALUES (sqlc.arg(title), sqlc.arg(objective), sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(created_by), sqlc.narg(score_grid))
 RETURNING id;
 
 -- name: UpdateRubric :exec
-UPDATE assessment_rubrics SET title = sqlc.arg(title), objective = sqlc.arg(objective) WHERE id = sqlc.arg(id);
+UPDATE assessment_rubrics SET title = sqlc.arg(title), objective = sqlc.arg(objective), score_grid = sqlc.narg(score_grid)
+WHERE id = sqlc.arg(id);
 
 -- name: DeleteRubricCriteria :exec
 DELETE FROM assessment_rubric_criteria WHERE rubric_id = $1;
@@ -118,7 +119,8 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        coalesce(i.name, '')::text AS school_name, a.allow_revision, a.due_at, a.status, a.created_at, a.updated_at, a.published_at,
        coalesce(u.full_name, '')::text AS author_name,
        r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
-       r.moderation_status AS rubric_moderation, learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
+       r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid,
+       learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
 FROM learning_activities a
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
@@ -206,7 +208,8 @@ WHERE id = $1;
 UPDATE activity_attempts SET reflection = sqlc.arg(reflection), saved_at = now() WHERE id = sqlc.arg(id);
 
 -- name: LatestAssessment :one
-SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name
+SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
+       x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1;
 
@@ -246,8 +249,10 @@ WHERE at.id = sqlc.arg(id)
 SELECT status FROM activity_attempts WHERE id = $1 FOR UPDATE;
 
 -- name: AddAssessment :one
-INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback)
-VALUES (sqlc.arg(attempt_id), sqlc.arg(assessor_id), sqlc.arg(outcome), sqlc.arg(feedback))
+INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
+                                  score_coherence, score_excellence)
+VALUES (sqlc.arg(attempt_id), sqlc.arg(assessor_id), sqlc.arg(outcome), sqlc.arg(feedback), sqlc.narg(score_relevance),
+        sqlc.narg(score_accuracy), sqlc.narg(score_coherence), sqlc.narg(score_excellence))
 RETURNING id;
 
 -- name: AddAssessmentCriterion :exec

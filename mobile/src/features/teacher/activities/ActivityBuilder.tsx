@@ -28,6 +28,7 @@ import { ProjectPlanCard, ProjectProblemCard, ProjectWorkingCard } from './Proje
 import { PracticalAimCard, PracticalProcedureCard, PracticalSafetyCard } from './PracticalBriefCards';
 import { ProjectGroupsCard } from './ProjectGroupsCard';
 import { RubricEditor } from './RubricEditor';
+import { ScoreGridEditor } from './ScoreGridForms';
 
 const COUNTRY = 'UG';
 const MAX_STEPS = 12;
@@ -291,6 +292,7 @@ function RubricCard({ form, set }: Omit<PartProps, 'level'>) {
       <Field label="Rubric title" hint="Leave it empty to use the activity’s title." value={form.rubricTitle} onChangeText={(rubricTitle) => set({ rubricTitle })} maxLength={200} />
       <Field label="Assessment objective" value={form.objective} onChangeText={(objective) => set({ objective })} multiline maxLength={1000} />
       <RubricEditor criteria={form.criteria} outcomes={listed} onChange={(criteria) => set({ criteria })} />
+      {form.kind === 'integration' ? <ScoreGridEditor grid={form.scoreGrid} onChange={(scoreGrid) => set({ scoreGrid })} /> : null}
     </Card>
   );
 }
