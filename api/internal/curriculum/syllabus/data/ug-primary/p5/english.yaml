@@ -54,6 +54,20 @@ topics:
       issues: [life-skills]
       objective: Uses the language of vehicle repair to write a safety notice.
       teacher_notes: Display the best notices at the bicycle shed.
+      grid:
+        relevance:
+          three: "The notice would make riders check their brakes and reflectors."
+          two: "The notice informs but would not change what riders do."
+          one: "The notice is not about the bicycle shed."
+        accuracy:
+          three: "The parts are labelled rightly, and must, mustn't, if and in order to are used correctly."
+          two: "Mostly right; one label or structure is wrong."
+          one: "The labels or structures are mostly wrong."
+        coherence:
+          three: "The drawing, rules and paragraph follow each other and are easy to read."
+          two: "Mostly clear; the rules are mixed with the paragraph."
+          one: "The notice is hard to follow."
+        excellence: "Adds a simple daily check a rider can do in a minute."
       criteria:
         - name: Names the parts
           outcome: p5-eng-01-a
@@ -121,6 +135,20 @@ topics:
       issues: [citizenship]
       objective: Reads and writes print media for a real audience.
       teacher_notes: Send the newsletter home if the school can copy it.
+      grid:
+        relevance:
+          three: "The newsletter would tell parents about the term's events."
+          two: "The newsletter informs but leaves out an important event."
+          one: "The newsletter is not for parents."
+        accuracy:
+          three: "The main points are reported rightly, and the story, announcement and advert follow their forms."
+          two: "Mostly right; one form is wrong."
+          one: "The forms are mostly wrong."
+        coherence:
+          three: "The page has a headline, the story, the announcement and the advert in clear sections."
+          two: "Mostly clear; the sections run together."
+          one: "The page is hard to follow."
+        excellence: "Adds a short message from the class to parents."
       criteria:
         - name: Uses print media words
           outcome: p5-eng-02-a
@@ -187,6 +215,20 @@ topics:
       issues: [life-skills]
       objective: Uses the language of travel to plan and describe a journey.
       teacher_notes: A local taxi or boat timetable works as well.
+      grid:
+        relevance:
+          three: "The family would understand how the journey went."
+          two: "The account tells the journey but leaves out key times."
+          one: "The account is not about the journey."
+        accuracy:
+          three: "The times are read rightly from the timetable, and while and adverbs are used correctly."
+          two: "Mostly right; one time or adverb is wrong."
+          one: "The times or language are mostly wrong."
+        coherence:
+          three: "The account follows the journey in order from start to arrival."
+          two: "Mostly clear; the order slips."
+          one: "The account is hard to follow."
+        excellence: "Adds advice for a family member making the same journey."
       criteria:
         - name: Uses travel words
           outcome: p5-eng-03-a
@@ -247,6 +289,20 @@ topics:
       issues: [life-skills]
       objective: Writes and replies to a personal invitation.
       teacher_notes: Send a real invitation if the class agrees on a guest.
+      grid:
+        relevance:
+          three: "The guest would know when and where to come and want to come."
+          two: "The guest would come but some details are missing."
+          one: "The invitation would not bring the guest."
+        accuracy:
+          three: "The letter's layout, the envelope's address and would or could in the reply are correct."
+          two: "Mostly right; one part of the layout is wrong."
+          one: "The layout or language is mostly wrong."
+        coherence:
+          three: "The invitation and reply match in date, time and place."
+          two: "Mostly clear; the reply does not match."
+          one: "The letters are hard to follow."
+        excellence: "Suggests what the guest could tell the class about their work."
       criteria:
         - name: Lays out the letter
           outcome: p5-eng-04-a
@@ -312,6 +368,20 @@ topics:
       issues: [life-skills]
       objective: Chooses and uses the right means to send an important message.
       teacher_notes: Learners without computers write the email on paper.
+      grid:
+        relevance:
+          three: "Grandmother would get the message about the wedding in time."
+          two: "The message would reach her but late or incomplete."
+          one: "The message would not reach her."
+        accuracy:
+          three: "Either ... or, unless and in order to are used correctly, and the call, letter and email follow their forms."
+          two: "Mostly right; one form or structure is wrong."
+          one: "The forms are mostly wrong."
+        coherence:
+          three: "The three messages give the same facts and each suits its reader."
+          two: "Mostly clear; one message leaves out a fact."
+          one: "The messages are hard to follow."
+        excellence: "Chooses the fastest way and explains why."
       criteria:
         - name: Writes about the post
           outcome: p5-eng-05-a
@@ -380,6 +450,20 @@ topics:
       issues: [citizenship]
       objective: Uses the language of culture to welcome visitors.
       teacher_notes: Teach a greeting in each visitor's language if possible.
+      grid:
+        relevance:
+          three: "The board would make the visitors feel welcome."
+          two: "The board is correct but not welcoming."
+          one: "The board is not for the visitors."
+        accuracy:
+          three: "Each nationality and language is right, and the passive voice and if ... would are used correctly."
+          two: "Mostly right; one nationality or sentence is wrong."
+          one: "The facts or language are mostly wrong."
+        coherence:
+          three: "The board is set out by country, neat and easy to read."
+          two: "Mostly clear; it is crowded."
+          one: "The board is hard to read."
+        excellence: "Adds a greeting in each visitor's language."
       criteria:
         - name: Names nationalities and languages
           outcome: p5-eng-06-a
@@ -441,6 +525,20 @@ topics:
       issues: [citizenship]
       objective: Uses the language of security to report an incident.
       teacher_notes: Keep the situation imaginary; do not name real learners.
+      grid:
+        relevance:
+          three: "The statement would help the police find the bicycle, and the report would help keep others safe."
+          two: "The statement or the report is weak."
+          one: "Neither would help."
+        accuracy:
+          three: "The present perfect tense and so ... that are used correctly, and the statement gives true, clear facts."
+          two: "Mostly right; one tense is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The statement follows the order of events and the report gives clear steps."
+          two: "Mostly clear; the order slips."
+          one: "The work is hard to follow."
+        excellence: "Describes the stranger carefully without guessing who it was."
       criteria:
         - name: Uses security words
           outcome: p5-eng-07-a
@@ -501,6 +599,20 @@ topics:
       issues: [socio-economic]
       objective: Uses the language of banking in a real banking task.
       teacher_notes: Use sample forms only; never real account details.
+      grid:
+        relevance:
+          three: "The friend would understand how to save at a bank."
+          two: "The friend would understand part of it."
+          one: "The paragraph would not help the friend."
+        accuracy:
+          three: "The forms are filled in rightly, and neither ... nor and as soon as are used correctly."
+          two: "Mostly right; one field or structure is wrong."
+          one: "The forms or language are mostly wrong."
+        coherence:
+          three: "The conversation, forms and paragraph follow each other in the order of opening an account."
+          two: "Mostly clear; the order slips."
+          one: "The work is hard to follow."
+        excellence: "Explains how saving a little each week adds up."
       criteria:
         - name: Uses banking words
           outcome: p5-eng-08-a
@@ -524,6 +636,7 @@ topics:
 projects:
   - code: p5-eng-project-1
     title: Our community in the news
+    driving_question: "What story from our community should everyone hear, and how can we tell it well?"
     type: research
     problem: Good things happen in the community that nobody writes about. Research a local story and publish it as a news article.
     background: Reporters gather facts by asking questions, then write clear articles for readers.
@@ -575,6 +688,7 @@ projects:
 
   - code: p5-eng-project-2
     title: A guide to communication services
+    driving_question: "How can we help people in our community use the post office, mobile money and email safely?"
     type: community
     problem: Many people in the community do not know how to use the post office, mobile money or email safely. Make a simple guide for them.
     background: A guide explains steps clearly and warns readers about common mistakes.
