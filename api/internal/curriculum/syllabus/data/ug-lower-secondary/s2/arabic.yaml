@@ -65,6 +65,20 @@ topics:
       issues: [life-skills]
       objective: Hosts a visitor and talks about the home in Arabic.
       teacher_notes: Learners swap the roles of host and visitor.
+      grid:
+        relevance:
+          three: "The visit welcomes the guest and shows how the household runs."
+          two: "Welcomes the guest but the home or duties are thin."
+          one: "Describes a home without the visitor."
+        accuracy:
+          three: "Courtesies, directions, family duties, gender, number and possession of objects are correct."
+          two: "Mostly correct; a few errors in gender or possession."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The visit flows from welcome to tour to leave-taking, with the plan labelled."
+          two: "Mostly ordered; labels are missing."
+          one: "The visit is disjointed."
+        excellence: "Explains a Ugandan household custom to the guest in Arabic."
       criteria:
         - name: Is courteous
           outcome: s2-ara-01-a
@@ -179,6 +193,20 @@ topics:
       issues: [life-skills]
       objective: Describes a family in Arabic.
       teacher_notes: Learners may describe an imagined family.
+      grid:
+        relevance:
+          three: "The tree and letter tell the pen friend about the family and Ugandan families."
+          two: "Describes the family but not Ugandan families."
+          one: "Lists relatives without the letter."
+        accuracy:
+          three: "The relations, pronouns and adjectives of nationality, possession and profession are correct."
+          two: "Mostly correct; a few pronoun errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The letter follows letter form and leads to the comparison."
+          two: "Mostly ordered; letter form is missing."
+          one: "The letter is disorganised."
+        excellence: "Asks the pen friend a question that invites a reply about their family."
       criteria:
         - name: Explains relationships
           outcome: s2-ara-02-a
@@ -247,6 +275,20 @@ topics:
       issues: [citizenship, socio-economic]
       objective: Presents the home town in Arabic.
       teacher_notes: Use the nearest town if learners come from many places.
+      grid:
+        relevance:
+          three: "The leaflet would attract Arabic-speaking visitors to the town."
+          two: "Describes the town but does not attract visitors."
+          one: "Writes about a town without the leaflet."
+        accuracy:
+          three: "The activities, times, places, the advert, directions and descriptions of people are correct."
+          two: "Mostly correct; a few errors in directions."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The leaflet is laid out for visitors, from attractions to directions."
+          two: "Mostly clear; text is crowded."
+          one: "The leaflet is disorganised."
+        excellence: "Writes the advert persuasively without exaggerating."
       criteria:
         - name: Describes activities
           outcome: s2-ara-03-a
@@ -314,6 +356,20 @@ topics:
       issues: [citizenship]
       objective: Talks about leisure and celebrations in Arabic.
       teacher_notes: Respect learners of every faith; Idd is studied as a cultural event.
+      grid:
+        relevance:
+          three: "The plan prepares the family for Idd and the wedding in Arabic."
+          two: "Plans one celebration well and the other briefly."
+          one: "Describes free time without the celebrations."
+        accuracy:
+          three: "Free-time activities, greetings, Idd customs and the wedding vocabulary are correct."
+          two: "Mostly correct; a few vocabulary errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The plan sets out each celebration's greetings and roles clearly."
+          two: "Mostly clear; roles are unclear."
+          one: "The plan is disorganised."
+        excellence: "Includes greetings suited to elders as well as friends."
       criteria:
         - name: Talks about leisure
           outcome: s2-ara-04-a
@@ -343,6 +399,7 @@ topics:
 projects:
   - code: s2-ara-project-1
     title: Our town in Arabic
+    driving_question: "What should Arabic-speaking visitors know about our town?"
     type: community
     problem: Arabic-speaking traders and tourists visit the area but find no information in their language. Produce an Arabic guide to the town's activities, attractions, homes and families, and share it with a local hotel or mosque.
     background: Information in a visitor's own language supports tourism and trade.
@@ -412,6 +469,7 @@ projects:
 
   - code: s2-ara-project-2
     title: A family and celebrations album
+    driving_question: "How do the families in our class celebrate, and how can we share it in Arabic?"
     type: research
     problem: Families in the class celebrate in different ways. Make an Arabic album that introduces each learner's family, its roles and its celebrations, and present it at a class celebration.
     background: Sharing family life builds respect between cultures and faiths.

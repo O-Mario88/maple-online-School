@@ -65,6 +65,20 @@ topics:
       issues: [life-skills]
       objective: Welcomes and guides a visitor around the school in Arabic.
       teacher_notes: Learners may take turns as the new student.
+      grid:
+        relevance:
+          three: "The tour welcomes the new student and shows them the school in Arabic."
+          two: "Welcomes the student but the tour or map is thin."
+          one: "Uses Arabic phrases without the welcome."
+        accuracy:
+          three: "Greetings, classroom phrases, times, numbers to 20, the date and the masculine and feminine forms are correct."
+          two: "Mostly correct; a few errors in gender or numbers."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The tour flows naturally from greeting to the map."
+          two: "Mostly ordered; pauses or jumps."
+          one: "The exchange is disjointed."
+        excellence: "Answers the new student's unexpected question in Arabic."
       criteria:
         - name: Uses classroom phrases
           outcome: s1-ara-01-a
@@ -168,6 +182,20 @@ topics:
       issues: [life-skills]
       objective: Communicates with and about classmates in Arabic.
       teacher_notes: Describe only positive features.
+      grid:
+        relevance:
+          three: "The cards and role-play introduce class members to visitors."
+          two: "Introduces one classmate well and the other briefly."
+          one: "Uses Arabic without the identity board."
+        accuracy:
+          three: "The commands, the polite request, the introductions and the adjectives are correct."
+          two: "Mostly correct; a few adjective agreements are wrong."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The cards follow one clear pattern and the role-play flows."
+          two: "Mostly clear; the pattern varies."
+          one: "Cards and role-play are disorganised."
+        excellence: "Adds a detail that makes each classmate's card personal."
       criteria:
         - name: Understands commands
           outcome: s1-ara-02-a
@@ -239,6 +267,20 @@ topics:
       issues: [life-skills]
       objective: Talks and writes about classroom objects and time.
       teacher_notes: Check letter formation in the labels.
+      grid:
+        relevance:
+          three: "The exchange gets the late classmate working and explains why time matters."
+          two: "Covers borrowing or lateness, not both."
+          one: "Labels objects without the situation."
+        accuracy:
+          three: "The labels in script, number forms, the polite request, the time and the apology are correct."
+          two: "Mostly correct; a few script or number errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The exchange flows from arrival to apology to work."
+          two: "Mostly ordered; the sentences stand apart."
+          one: "The exchange is disjointed."
+        excellence: "Apologises and thanks with the courtesy expected in Arabic."
       criteria:
         - name: Names objects
           outcome: s1-ara-03-a
@@ -328,6 +370,20 @@ topics:
       issues: [health]
       objective: Handles a sick bay visit in Arabic.
       teacher_notes: Use only common, mild ailments.
+      grid:
+        relevance:
+          three: "The visit gets the student the right care from the nurse in Arabic."
+          two: "Describes symptoms but the visit is incomplete."
+          one: "Uses medical words without the visit."
+        accuracy:
+          three: "The staff, symptoms, durations, temperature, medicine instructions and directions are correct."
+          two: "Mostly correct; a few errors in time or numbers."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The dialogue moves from arrival to treatment in a natural order."
+          two: "Mostly ordered; parts are repeated."
+          one: "The dialogue is disjointed."
+        excellence: "Checks understanding by repeating the nurse's instructions back."
       criteria:
         - name: Names the staff
           outcome: s1-ara-04-a
@@ -375,6 +431,7 @@ topics:
 projects:
   - code: s1-ara-project-1
     title: An Arabic guide to our school
+    driving_question: "How can an Arabic guide help Arabic-speaking visitors find their way around our school?"
     type: research
     problem: Visitors and new students who speak Arabic find the school hard to get around. Make an illustrated Arabic guide to the school, its classes, timetable and sick bay.
     background: A guide in a visitor's language welcomes them and builds the school's links abroad.
@@ -456,6 +513,7 @@ projects:
 
   - code: s1-ara-project-2
     title: A class calendar of greetings and customs
+    driving_question: "How can a class calendar help us greet each other well in Arabic through the year?"
     type: creative_arts
     problem: The class wants to celebrate its members and the days of the school year in Arabic. Make a class calendar that marks each member's day, the school's events and the right greetings and polite expressions for each occasion.
     background: Using greetings and polite expressions correctly shows respect across cultures.

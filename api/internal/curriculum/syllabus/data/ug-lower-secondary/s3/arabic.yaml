@@ -59,6 +59,20 @@ topics:
       issues: [socio-economic]
       objective: Shops, bargains and keeps accounts in Arabic.
       teacher_notes: Set a budget that forces choices.
+      grid:
+        relevance:
+          three: "The list and purchase get the party's supplies within budget."
+          two: "Buys the goods but over budget or unaccounted."
+          one: "Writes a list without the purchase."
+        accuracy:
+          three: "Quantities, materials, qualities, pronunciation, bargaining and the account are correct."
+          two: "Mostly correct; the account has small errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The purchase flows from list to bargain to receipt."
+          two: "Mostly ordered; bargaining is stilted."
+          one: "The exchange is disjointed."
+        excellence: "Persuades the shopkeeper politely to a better price."
       criteria:
         - name: Names goods and forms
           outcome: s3-ara-01-a
@@ -142,6 +156,20 @@ topics:
       issues: [socio-economic]
       objective: Markets a product persuasively and honestly in Arabic.
       teacher_notes: Discuss honest advertising.
+      grid:
+        relevance:
+          three: "The adverts and pitch could win Arabic-speaking buyers for the workshop."
+          two: "Makes adverts but the pitch is thin."
+          one: "Describes a product without the buyers."
+        accuracy:
+          three: "The product description, honest persuasive words and the radio script are correct."
+          two: "Mostly correct; a few errors in the script."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The print, radio and pitch carry one consistent message."
+          two: "Mostly consistent; messages differ."
+          one: "The adverts are disconnected."
+        excellence: "Keeps every claim true while still persuading."
       criteria:
         - name: Markets the product
           outcome: s3-ara-02-a
@@ -203,6 +231,20 @@ topics:
       issues: [socio-economic]
       objective: Uses restaurant language and documents in Arabic.
       teacher_notes: The class canteen can stand in for a restaurant.
+      grid:
+        relevance:
+          three: "The letter, meal and bill give the visitors a well-hosted dinner."
+          two: "Hosts the meal but the booking or bill is missing."
+          one: "Uses restaurant words without hosting."
+        accuracy:
+          three: "The booking letter, ordering, suggestions, polite offers and refusals, table customs and the bill check are correct."
+          two: "Mostly correct; a few politeness errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The evening flows from booking to bill."
+          two: "Mostly ordered; parts are skipped."
+          one: "The exchange is disjointed."
+        excellence: "Explains a high charge on the bill firmly but politely."
       criteria:
         - name: Orders and comments
           outcome: s3-ara-03-a
@@ -275,6 +317,20 @@ topics:
       issues: [socio-economic, health]
       objective: Buys produce and keeps accounts in Arabic.
       teacher_notes: Real produce makes the role-play livelier.
+      grid:
+        relevance:
+          three: "The purchase gets the kitchen's fresh produce within budget."
+          two: "Buys the produce but over budget or unaccounted."
+          one: "Writes a list without the market."
+        accuracy:
+          three: "Directions, the dual and plural with adjectives, pronunciation, bargaining, payment and the account are correct."
+          two: "Mostly correct; a few errors in the dual or plural."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The trip flows from directions to purchase to account."
+          two: "Mostly ordered; steps are skipped."
+          one: "The exchange is disjointed."
+        excellence: "Chooses produce that is in season for better value."
       criteria:
         - name: Gives directions
           outcome: s3-ara-04-a
@@ -328,6 +384,7 @@ topics:
 projects:
   - code: s3-ara-project-1
     title: An Arabic shop day
+    driving_question: "Can we run a shop and restaurant day entirely in Arabic?"
     type: entrepreneurship
     problem: Learners need real practice in buying and selling in Arabic. Run a class shop and restaurant day where every sale, order and bill is made in Arabic, with goods priced and accounts kept.
     background: Traders who speak their customers' language win more business.
@@ -352,6 +409,7 @@ projects:
       - {title: "Prepare", description: "Write price lists, menus and receipts.", evidence: design_description}
       - {title: "Trade", description: "Run the day in Arabic.", evidence: observation_records}
       - {title: "Accounts", description: "Balance the accounts.", evidence: data_calculations}
+      - {title: "Present", description: "Present the day's sales and accounts to the class in Arabic and answer questions on them.", evidence: presentation_notes}
     criteria:
       - name: Names goods
         outcome: s3-ara-01-a
@@ -409,6 +467,7 @@ projects:
 
   - code: s3-ara-project-2
     title: Advertising a school product
+    driving_question: "How can Arabic advertising help a school club's product reach more people?"
     type: entrepreneurship
     problem: A school club makes a product, such as soap, crafts or juice, but few people know about it. Plan and run an Arabic advertising campaign for it in print, radio and in person.
     background: Good advertising grows small businesses and opens new markets.

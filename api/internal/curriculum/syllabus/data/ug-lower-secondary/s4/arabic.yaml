@@ -70,6 +70,20 @@ topics:
       issues: [environment, health]
       objective: Arranges and advises on safe travel in Arabic.
       teacher_notes: The numbers to 99 are assessed in the first project.
+      grid:
+        relevance:
+          three: "The journey and note get the visitor to town and back safely at a fair price."
+          two: "Covers the journey but the safety advice is thin."
+          one: "Describes transport without the visitor."
+        accuracy:
+          three: "Transport words, verbs of movement, the recommendation, bargaining, pronunciation and road signs are correct."
+          two: "Mostly correct; a few verb errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The note and role-play follow the journey in order."
+          two: "Mostly ordered; advice is scattered."
+          one: "The work is disorganised."
+        excellence: "Gives the visitor advice for travelling at night."
       criteria:
         - name: Names means of transport
           outcome: s4-ara-01-a
@@ -186,6 +200,20 @@ topics:
       issues: [citizenship]
       objective: Plans and manages travel abroad in Arabic.
       teacher_notes: Read the announcement aloud if no recording is available.
+      grid:
+        relevance:
+          three: "The plan and role-play prepare the family for the trip."
+          two: "Plans the trip but the documents or departure are missing."
+          one: "Describes travel without the family's trip."
+        accuracy:
+          three: "Distances, adjectives of size and length, durations, documents and the response to the announcement are correct."
+          two: "Mostly correct; a few number errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The plan runs in the order of the journey."
+          two: "Mostly ordered; parts are out of place."
+          one: "The plan is disorganised."
+        excellence: "Plans for a delay and says what the family would do."
       criteria:
         - name: Tells distances
           outcome: s4-ara-02-a
@@ -259,6 +287,20 @@ topics:
       issues: [life-skills]
       objective: Plans further study and applies in Arabic.
       teacher_notes: The school counsellor may join the lesson.
+      grid:
+        relevance:
+          three: "The letter and form make a strong application for the scholarship."
+          two: "Applies but the plans or requirements are thin."
+          one: "Writes about study without applying."
+        accuracy:
+          three: "The requirements, future time expressions, the role of guidance and the letter and form are correct."
+          two: "Mostly correct; a few tense errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The letter follows formal letter structure and builds the case."
+          two: "Mostly ordered; the case is weak."
+          one: "The letter is disorganised."
+        excellence: "Shows how the scholarship would help their community, not only themselves."
       criteria:
         - name: Explains entry requirements
           outcome: s4-ara-03-a
@@ -324,6 +366,20 @@ topics:
       issues: [citizenship, life-skills]
       objective: Proposes peaceful solutions in Arabic.
       teacher_notes: Encourage respectful disagreement.
+      grid:
+        relevance:
+          three: "The speech advises the council on the strike and the students' challenges."
+          two: "Describes the challenges but the advice is thin."
+          one: "Speaks about university without the council."
+        accuracy:
+          three: "The challenges, the opinion, the alternatives and adverbs of negation are correct."
+          two: "Mostly correct; a few negation errors."
+          one: "Frequent errors in words, grammar or script make the Arabic hard to follow."
+        coherence:
+          three: "The speech moves from problem to opinion to better ways."
+          two: "Mostly ordered; points are repeated."
+          one: "The speech is disjointed."
+        excellence: "Speaks to the female students' concerns with respect."
       criteria:
         - name: Explains the challenges
           outcome: s4-ara-04-a
@@ -347,6 +403,7 @@ topics:
 projects:
   - code: s4-ara-project-1
     title: A transport guide for visitors
+    driving_question: "How can Arabic-speaking visitors travel around our area safely and fairly?"
     type: community
     problem: Arabic-speaking visitors find local transport confusing and unsafe. Survey local routes, fares and road signs and produce an Arabic transport guide with distances, fares and safety advice.
     background: Clear travel information in a visitor's language makes journeys safer and fairer.
@@ -422,6 +479,7 @@ projects:
 
   - code: s4-ara-project-2
     title: Planning life after S4
+    driving_question: "How can learners plan their further education after S4, at home or abroad?"
     type: research
     problem: Many learners leave S4 without a clear plan. Research further education options at home and in Arabic-speaking countries, interview students about their challenges, and present an Arabic guide to planning further study.
     background: Good information and guidance lead to wiser choices and fewer problems in higher education.
