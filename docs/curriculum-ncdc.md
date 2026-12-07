@@ -119,7 +119,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Built: N4a the score grid, N4b Project Work standards and N4c Maple's own items; all 368 Lower Secondary Activities of Integration carry a grid and all 96 projects a driving question and a presenting milestone (section 10) |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Built: planned in section 11; N5a built, all ten syllabuses imported (Biology, Chemistry, Agriculture, Food and Nutrition, Clothing and Textiles, Economics, CRE, Entrepreneurship Education, Geography and General Paper); N5b built, constructs stored, topics linked and both shown on the Curriculum page, the topic page, schemes of work and Coverage; N5c built, an S5–S6 Activity of Integration scored on bases of assessment for the construct it assesses in the builder, Marking and the learner's page; N5d built, each construct's level, weight and descriptor and the A–E subject grade on the learner's Progress page, the report card and the class's marks; N5e built, Maple's own 119 items on bases of assessment, one for every topic of all ten subjects; Entrepreneurship Education's, Geography's and General Paper's count towards no construct until their guidelines are held |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned in section 12: N6a the book plan, N6b chapter structure, N6c the staged review and N6d books in use; N6a built, a class's books and chapters under Curriculum review's Development with chapter tasks for either book; N6b built, a Maple book chapter submitted with its parts confirmed and teacher's guides kept from learners and parents; N6c built, a Maple book reviewed in four stages, each decided by someone other than its author and the stage before, with quality assurance's score out of 100; N6d built, a topic's approved chapter opens from the learner's topic and the subject library, and a scheme of work and lesson plan offer the chapter and its teacher's guide; N6 done |
-| N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned |
+| N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned in section 13: N7a P4 Mathematics in the format from the start, N7b P7 and P6's items and N7c P5 and P4's items brought to N4's format; N7a next |
 | N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned |
 
 ## 6. N1: what this change builds
@@ -852,3 +852,74 @@ library.
 - No prototype, teacher's guide or specification text is stored or shown as a resource; the plan cites pages.
 - A book reads *Academically approved* only after all four stages, decided by people other than its author.
 - No screen shows a teacher's guide to a learner or parent.
+
+## 13. N7: what this change builds
+
+N7 finishes primary on the standard Lower Secondary already meets. Maple's CBC adaptation of P4–P7
+([curriculum-primary.md](curriculum-primary.md)) gave every primary topic an Activity of Integration scored at Maple's
+three levels and every subject two projects, but it was written before N4 set the item format, and P4 Mathematics
+waited for its book. N7 comes in three parts, each shipped on its own: N7a adapts P4 Mathematics in the format from
+the start, N7b brings P7 and P6's items to the format, and N7c does the same for P5 and P4, after which a test holds
+every primary file to it. The P4 Kiswahili manual stays guidance: it is listed in the source library (N2) as a
+reference and Maple offers no Kiswahili at primary, so nothing is adapted from it until Maple does.
+
+### What the documents set
+
+- **The Primary Four Mathematics Syllabus** (NCDC 2010, ISBN 978-9970-117-40-6, 32 pages) has no usable text layer,
+  so it is read with on-device OCR, as the Science book was (PR8). It arranges P4 Mathematics in ten themes, sets,
+  numeracy, geometry, graphs and data, measurement and algebra among them, and twelve topics in three terms with the
+  periods it proposes for each: Term 1 set concepts (8), whole numbers to 100,000 (20), operations on whole numbers
+  (20), patterns and sequences (12); Term 2 fractions (24), two-dimensional geometry (18), three-dimensional geometry
+  (8), data handling (12); Term 3 money (16), time (16), length, mass and capacity (20), equations without letters
+  (8). Each topic gives its sub-topics, what the learner should be able to do, the content and suggested methods, and
+  asks that every learner be assessed before the topic ends.
+- **The item format** is N4's (section 10): an Activity of Integration's output scored for relevance, accuracy and
+  coherence, 0 to 3 each, and excellence, 0 or 1, with what each score looks like for that task; a project led by a
+  driving question and ending in a product the learner presents (PBL standards, pp. 7–9). Edwin asked that primary
+  assess what Lower Secondary assesses at the level for primary (primary plan §1), so primary takes the same grid,
+  worded for a P4–P7 learner.
+
+### What Maple has
+
+- 24 primary syllabus files, P4 English, Integrated Science and Social Studies and all seven P5–P7 subjects, holding
+  318 Activities of Integration (P7 93, P6 92, P5 107, P4 26) and 48 projects, none with a score grid or a driving
+  question. Several projects already end with the learner presenting; the rest end with a report to the teacher.
+- The import already carries a grid and a driving question from any file (N4c) and checks them with the activity
+  rules, so primary needs only Maple's wording; nothing changes on the pages, which show a primary item's grid and
+  driving question as they show a Lower Secondary one's.
+
+### N7a: P4 Mathematics
+
+1. **The source.** A migration adds the book to the primary version's sources (`ncdc-p4-maths-2010`, the code the
+   source library gives it), and the P6 row of the primary plan becomes N7a.
+2. **The subject.** `p4/mathematics.yaml` adapts the twelve topics in their terms with the book's proposed periods,
+   each with its competency, sub-topics, learning outcomes by kind and the pages it comes from, in Maple's words. The
+   themes are not a level Maple keeps; a topic's theme stays in its file's notes.
+3. **The items, in the format from the start.** Each topic's Activity of Integration has Maple's three-level rubric
+   and its score grid, and the subject's two projects have a driving question and a milestone where the learner
+   presents.
+4. **Checks:** the topics, terms and periods match the book; the import writes 12 topics and their items on a
+   scratch database; the format test holds the file.
+
+### N7b: P7 and P6 in the format
+
+- Each Activity of Integration of P7 and P6 (185) gains a score grid in Maple's words for its task, at a primary
+  learner's level: what scores 3, 2 and 1 for relevance, accuracy and coherence, and what earns the excellence point.
+  Each project (28) gains its driving question and, where it ends in a report only, a milestone where the learner
+  presents to the class, the school or the family.
+- Subject by subject, P7 first as the reference class, as N4c went; the format test grows a file at a time.
+
+### N7c: P5 and P4 in the format
+
+- P5 (107 Activities of Integration, 14 projects) and P4's other three subjects (26 and 6) follow as N7b did.
+- The test then reads every primary file, so a subject added later (P4 Religious Education, Local Language and
+  Creative Arts and Physical Education when their books are held) follows the format from the start.
+
+The levels stay the competency evidence at primary as at Lower Secondary; a grid's score is never shown as a PLE
+result.
+
+### Checks
+
+- Every primary Activity of Integration has a grid with all ten descriptions, written for its task.
+- Every primary project has a driving question of at most 300 characters and a milestone where the learner presents.
+- P4 Mathematics matches its book's topics, terms and periods, with no text of the book stored.
