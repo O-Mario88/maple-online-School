@@ -1,0 +1,700 @@
+# S2 Physics: the NCDC Lower Secondary Curriculum Physics Syllabus (2019), Senior Two (pp. 26–35), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods (as its programme planner sets them), theme (as its strand), competency and learning outcomes with their
+# kinds and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own, and each Activity of Integration and project is Maple's. The syllabus prints values and attitudes as
+# "v/a", read as v (NR8). Topic 1 prints its outcomes in two runs, a to d and then a to d again with d twice; Maple
+# letters them on, a to i, in the printed order. Topic 6's heading gives 8 periods; the planner's 10 are kept (NR9).
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Physics
+source: ncdc-lsc-physics-2019
+
+topics:
+  - code: s2-phy-01
+    name: Work, Energy and Power
+    term: 1
+    periods: 20
+    strand: Mechanics and Properties of Matter
+    pages: "26–27"
+    competency: The learner understands and uses the relationship between energy, work done, force and power in the operation of simple machines.
+    outcomes:
+      - {code: s2-phy-01-a, kinds: [k], text: "Know that the sun is our major source of energy, and the different forms of energy."}
+      - {code: s2-phy-01-b, kinds: [k, u], text: "Know that energy can be changed from one form into another and understand the law of conservation of energy."}
+      - {code: s2-phy-01-c, kinds: [u], text: "Understand the positive and negative effects of solar energy."}
+      - {code: s2-phy-01-d, kinds: [u, v], text: "Understand the difference between renewable and non-renewable energy resources with respect to Uganda."}
+      - {code: s2-phy-01-e, kinds: [k, s], text: "Know and use the relationship between work done, force, distance moved and time taken."}
+      - {code: s2-phy-01-f, kinds: [u, s], text: "Understand that an object may have energy due to its motion or its position and change between kinetic and positional potential energy."}
+      - {code: s2-phy-01-g, kinds: [k, u, s, gs], text: "Know the mathematical relationship between positional potential energy and kinetic energy, and use it in calculations."}
+      - {code: s2-phy-01-h, kinds: [u, s], text: "Understand the meaning of machines and explain how simple machines simplify work."}
+      - {code: s2-phy-01-i, kinds: [u, s, gs], text: "Understand the principles behind the operation of simple machines."}
+    activities:
+      - Explain on a poster how the sun is the Earth's major source of energy.
+      - Discuss the energy changes at a waterfall, in a diesel generator and when fruit falls, and explain the conservation of energy.
+      - Report on the positive and negative effects of solar energy and on renewable and non-renewable sources in Uganda.
+      - Calculate work done and power, and potential and kinetic energy of falling objects.
+      - Investigate levers, pulleys, inclined planes and wheels and axles, and their mechanical advantage, velocity ratio and efficiency.
+    assessment:
+      - Check posters of energy changes.
+      - Check calculations of work, power and energy.
+      - Watch investigations of simple machines and check efficiency calculations.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: Lifting water for the school garden
+      situation: The school garden is watered by learners who carry heavy jerrycans up a slope from a borehole. The school has a small solar panel, some poles and rope, and asks your class to explain the energy involved and to choose a machine that makes the work easier.
+      support: Data on the mass of a full jerrycan, the height of the slope, the time taken to carry it, the solar panel's output, and pulleys, a lever and a plank for testing.
+      tasks:
+        - Explain where the energy for the work comes from, tracing it back to the sun, and name the forms of energy involved.
+        - Describe the energy changes when a jerrycan is lifted and when one falls, and show that energy is conserved.
+        - Give the benefits and drawbacks of using the solar panel, and compare renewable and non-renewable ways of pumping water in Uganda.
+        - Calculate the work done and power of a learner carrying one jerrycan up the slope.
+        - Calculate the potential energy of the jerrycan at the top and the speed it would reach if it fell from there.
+        - Test the pulley, lever and plank, explain how each makes the work easier, and calculate the mechanical advantage, velocity ratio and efficiency of the best one.
+      output: A report with calculations and a recommended machine.
+      materials: The data sheet, pulleys, a lever, a plank, a force meter, masses and a metre rule.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-phy-01-a, s2-phy-01-b, s2-phy-01-c, s2-phy-01-d, s2-phy-01-e, s2-phy-01-f, s2-phy-01-g, s2-phy-01-h, s2-phy-01-i]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [environment, socio-economic]
+      objective: Applies energy, work, power and simple machines to a real task.
+      teacher_notes: Use g = 10 N/kg; the task can be split across two lessons.
+      criteria:
+        - name: Traces energy to the sun
+          outcome: s2-phy-01-a
+          evidence: The energy explanation
+          further_practice: The sun is not mentioned.
+          developing: The sun is named without the forms of energy.
+          demonstrating: The energy is traced to the sun and the forms are named.
+        - name: Explains energy changes and conservation
+          outcome: s2-phy-01-b
+          evidence: The energy changes
+          further_practice: Changes are not described.
+          developing: Changes are described without conservation.
+          demonstrating: Changes are described and conservation is shown.
+        - name: Weighs solar energy
+          outcome: s2-phy-01-c
+          evidence: The solar panel section
+          further_practice: Effects are not given.
+          developing: Benefits or drawbacks are given, not both.
+          demonstrating: Benefits and drawbacks are both explained.
+        - name: Compares renewable and non-renewable sources
+          outcome: s2-phy-01-d
+          evidence: The comparison
+          further_practice: Sources are not compared.
+          developing: Sources are named without comparison.
+          demonstrating: Sources are compared with Ugandan examples.
+        - name: Calculates work and power
+          outcome: s2-phy-01-e
+          evidence: The calculations
+          further_practice: No calculation is made.
+          developing: The method is right with an error.
+          demonstrating: Work and power are correct with units.
+        - name: Explains kinetic and potential energy
+          outcome: s2-phy-01-f
+          evidence: The explanation
+          further_practice: The two are confused.
+          developing: One form is explained.
+          demonstrating: Both forms and the change between them are explained.
+        - name: Calculates potential and kinetic energy
+          outcome: s2-phy-01-g
+          evidence: The calculations
+          further_practice: No calculation is made.
+          developing: The method is right with an error.
+          demonstrating: The energy and speed are correct with units.
+        - name: Explains how machines make work easier
+          outcome: s2-phy-01-h
+          evidence: The test results
+          further_practice: Machines are not explained.
+          developing: One machine is explained.
+          demonstrating: Each machine is explained in terms of load and effort.
+        - name: Applies the principles of machines
+          outcome: s2-phy-01-i
+          evidence: The recommended machine
+          further_practice: No values are calculated.
+          developing: Some values are calculated correctly.
+          demonstrating: Mechanical advantage, velocity ratio and efficiency are correct and support the choice.
+
+  - code: s2-phy-02
+    name: Turning Effect of Forces, Centre of Gravity and Stability
+    term: 1
+    periods: 16
+    strand: Mechanics and Properties of Matter
+    pages: "28"
+    competency: The learner investigates the relation between the turning effect of forces and the stability of bodies.
+    outcomes:
+      - {code: s2-phy-02-a, kinds: [u, s, v], text: "Understand the turning effect of forces and its applications."}
+      - {code: s2-phy-02-b, kinds: [u, s, v], text: "Understand and apply the concept of centre of gravity."}
+    activities:
+      - Explain the principle of moments with a see-saw, and balance masses at different distances from a pivot.
+      - Practise moments calculations.
+      - Find the centre of gravity of regular and irregular laminas.
+      - Report on how the centre of gravity affects the stability and design of buses, racing cars and other objects.
+    assessment:
+      - Check moments calculations.
+      - Check centre of gravity investigations.
+      - Ask learners why a loaded bus with luggage on the roof is likely to overturn.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [life-skills, health]
+    integration:
+      title: Safe loading of a boda boda and a taxi
+      situation: The district road safety officer is worried about boda bodas carrying long loads and taxis with heavy luggage on their roofs. Your class is asked to explain balance and stability to the riders and drivers.
+      support: A metre rule, a pivot, masses, card shapes, a plumb line and a model vehicle with a removable roof load.
+      tasks:
+        - Balance the metre rule with masses on both sides, state the principle of moments and use it to calculate an unknown mass.
+        - Explain how a long load on a boda boda can turn it, and how to place the load safely.
+        - Find the centre of gravity of an irregular card shape and explain your method.
+        - Tilt the model vehicle with and without the roof load and explain why it topples more easily when loaded on top.
+      output: A safety leaflet for riders and drivers with your results.
+      materials: The listed apparatus, paper and pencils.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-phy-02-a, s2-phy-02-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills, health]
+      objective: Applies moments and centre of gravity to vehicle safety.
+      teacher_notes: Accept any sensible model vehicle, such as a box on wheels.
+      criteria:
+        - name: Applies the turning effect of forces
+          outcome: s2-phy-02-a
+          evidence: The balance and calculation
+          further_practice: Moments are not used.
+          developing: The principle is stated with an error in calculation.
+          demonstrating: The principle is stated, the calculation is correct and it is applied to the boda boda.
+        - name: Applies centre of gravity to stability
+          outcome: s2-phy-02-b
+          evidence: The card shape and tilting test
+          further_practice: Centre of gravity is not found.
+          developing: It is found without linking it to stability.
+          demonstrating: It is found and used to explain why the loaded vehicle topples.
+
+  - code: s2-phy-03
+    name: Pressure in Solids and Fluids
+    term: 2
+    periods: 16
+    strand: Mechanics and Properties of Matter
+    pages: "29–30"
+    competency: The learner explains pressure in solids and fluids and identifies their applications in everyday life.
+    outcomes:
+      - {code: s2-phy-03-a, kinds: [u, s], text: "Understand that pressure is the result of a force applied over an area."}
+      - {code: s2-phy-03-b, kinds: [u, s], text: "Understand the effect of depth on the pressure in a fluid and the implications of this."}
+      - {code: s2-phy-03-c, kinds: [u, s], text: "Understand the nature of the atmosphere and how atmospheric pressure is measured."}
+      - {code: s2-phy-03-d, kinds: [k, u, v], text: "Know the structure of the atmosphere and the significance of the different layers."}
+      - {code: s2-phy-03-e, kinds: [u], text: "Understand the use of the Bernoulli effect in devices like aerofoils and Bunsen burner jets."}
+      - {code: s2-phy-03-f, kinds: [u], text: "Understand the concept of sinking and flotation in terms of forces acting on a body submerged in a fluid."}
+      - {code: s2-phy-03-g, kinds: [u, s, v], text: "Understand and apply Archimedes' principle in different situations."}
+    activities:
+      - Investigate how the force and the area of blocks affect pressure, and solve pressure problems.
+      - Make holes at different depths in a bottle to show how depth affects pressure, and calculate liquid pressure with p = hρg.
+      - Explain why tractors have wide tyres, why dam walls are thicker at the bottom and similar everyday examples.
+      - Use straws, syringes and siphons to explain atmospheric pressure, barometers and hydraulic machines.
+      - Investigate the Bernoulli effect over an aerofoil and research the layers of the atmosphere.
+      - Investigate upthrust and the weight of fluid displaced, and explain Archimedes' principle and why ships float.
+    assessment:
+      - Check pressure calculations.
+      - Check explanations of everyday pressure examples.
+      - Watch the upthrust investigation and check its conclusions.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work]
+    issues: [environment, life-skills]
+    integration:
+      title: Building a safe water tank and a ferry
+      situation: A community near Lake Kyoga is building a raised water tank and wants to replace an old ferry. The engineers ask your class to explain the pressures involved and why a heavy steel ferry floats.
+      support: A plastic bottle with holes at different depths, blocks, a force meter, a beaker of water, a straw and a syringe, a paper aerofoil, and data on the tank's depth and the ferry's mass and volume.
+      tasks:
+        - Show how the same force gives different pressures on different areas, and explain why the tank's legs stand on wide pads.
+        - Show how pressure changes with depth, calculate the pressure at the bottom of the tank and explain why its base must be strongest.
+        - Explain how atmospheric pressure is measured and how it lets a straw or syringe draw water.
+        - Describe the layers of the atmosphere and why each matters.
+        - Show the Bernoulli effect with the aerofoil and explain one device that uses it.
+        - Explain with forces why some objects sink and others float, then use Archimedes' principle to show whether the ferry floats.
+      output: A briefing for the engineers with calculations.
+      materials: The listed apparatus and data sheet.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-phy-03-a, s2-phy-03-b, s2-phy-03-c, s2-phy-03-d, s2-phy-03-e, s2-phy-03-f, s2-phy-03-g]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [environment, life-skills]
+      objective: Applies pressure, upthrust and Archimedes' principle to a community project.
+      teacher_notes: Use water density 1000 kg/m³ and g = 10 N/kg; the task can be split across two lessons.
+      criteria:
+        - name: Relates pressure to force and area
+          outcome: s2-phy-03-a
+          evidence: The blocks and the tank legs
+          further_practice: Pressure is not linked to area.
+          developing: The link is shown without the tank example.
+          demonstrating: The link is shown and applied to the tank legs.
+        - name: Relates pressure to depth
+          outcome: s2-phy-03-b
+          evidence: The bottle and calculation
+          further_practice: Depth is not linked to pressure.
+          developing: The link is shown with a calculation error.
+          demonstrating: The link is shown and the pressure is calculated correctly.
+        - name: Explains atmospheric pressure
+          outcome: s2-phy-03-c
+          evidence: The straw and syringe explanation
+          further_practice: Atmospheric pressure is not explained.
+          developing: It is explained without how it is measured.
+          demonstrating: It is explained with how it is measured and used.
+        - name: Describes the atmosphere's layers
+          outcome: s2-phy-03-d
+          evidence: The layers description
+          further_practice: Layers are not described.
+          developing: Some layers are described.
+          demonstrating: The layers and their importance are described.
+        - name: Explains the Bernoulli effect
+          outcome: s2-phy-03-e
+          evidence: The aerofoil and device
+          further_practice: The effect is not explained.
+          developing: The effect is shown without a device.
+          demonstrating: The effect is shown and a device is explained.
+        - name: Explains sinking and floating
+          outcome: s2-phy-03-f
+          evidence: The force explanation
+          further_practice: Forces are not used.
+          developing: Upthrust or weight is named, not both.
+          demonstrating: Sinking and floating are explained by comparing upthrust and weight.
+        - name: Applies Archimedes' principle
+          outcome: s2-phy-03-g
+          evidence: The ferry calculation
+          further_practice: The principle is not used.
+          developing: The principle is stated without applying it.
+          demonstrating: The principle is applied correctly to the ferry.
+
+  - code: s2-phy-04
+    name: Mechanical Properties of Materials; Hooke's Law
+    term: 2
+    periods: 12
+    strand: Mechanics and Properties of Matter
+    pages: "31"
+    competency: The learner investigates and understands how the mechanical properties of different materials are related to their applications.
+    outcomes:
+      - {code: s2-phy-04-a, kinds: [u, s, v], text: "Understand how the mechanical properties of common materials can be used in physical structures."}
+      - {code: s2-phy-04-b, kinds: [u], text: "Understand that the tensile strength of materials is determined by the properties of the substances they are composed of."}
+      - {code: s2-phy-04-c, kinds: [u], text: "Understand that heating changes the structure and properties of some materials."}
+    activities:
+      - Explain brittle, ductile, strong, hard, malleable, flexible and elastic, with materials that show each.
+      - Build model bridges from sticks, straws or spaghetti and test them to destruction.
+      - Research how reinforcing concrete changes its properties under tension and compression.
+      - Investigate how load stretches springs and rubber bands, and relate the graph to Hooke's law.
+      - Compare the strength of concrete strips with different proportions of sand and cement.
+    assessment:
+      - Check bridge reports and the properties used.
+      - Check load–extension graphs and the statement of Hooke's law.
+      - Ask learners why steel rods are put in concrete.
+    skills: [creativity, mathematics-ict]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: A footbridge over the stream
+      situation: Learners cross a stream on a log that bends dangerously. The community wants to build a footbridge and asks your class to test materials and recommend what to use.
+      support: Springs or rubber bands, masses, a metre rule, sticks, wire, plastic straws and a candle.
+      tasks:
+        - Test how a spring stretches as load increases, plot a graph and state Hooke's law and where it stops applying.
+        - Compare the strength of sticks, wire and straws, and explain how what they are made of decides their strength.
+        - Warm a plastic straw and a piece of wire and explain how heating changes their properties.
+        - Recommend materials for each part of the footbridge and explain your choice from their properties.
+      output: Test results, a graph and a recommendation for the community.
+      materials: The listed materials and graph paper.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-phy-04-a, s2-phy-04-b, s2-phy-04-c]
+      skills: [creativity, mathematics-ict]
+      issues: [socio-economic]
+      objective: Tests materials and uses their properties to design a structure.
+      teacher_notes: Heat plastic only briefly in a well-ventilated room; do not burn it.
+      criteria:
+        - name: Uses properties in a structure
+          outcome: s2-phy-04-a
+          evidence: The recommendation and graph
+          further_practice: Properties are not used.
+          developing: Some choices use properties, or the graph has errors.
+          demonstrating: Hooke's law is shown and every choice is explained by properties.
+        - name: Explains tensile strength
+          outcome: s2-phy-04-b
+          evidence: The strength comparison
+          further_practice: Strength is not explained.
+          developing: Strength is compared without explaining it.
+          demonstrating: Strength is explained by what each material is made of.
+        - name: Explains the effect of heating
+          outcome: s2-phy-04-c
+          evidence: The heating test
+          further_practice: Changes are not described.
+          developing: Changes are described without explanation.
+          demonstrating: Changes are explained by the change in structure.
+
+  - code: s2-phy-05
+    name: Reflection of Light by Curved Surfaces
+    term: 2
+    periods: 8
+    strand: Light
+    pages: "32"
+    competency: The learner understands how concave and convex mirrors form images and describes the uses of these mirrors in everyday life.
+    outcomes:
+      - {code: s2-phy-05-a, kinds: [u], text: "Understand reflection of light and the formation of images by curved mirrors."}
+      - {code: s2-phy-05-b, kinds: [s], text: "Use ray diagrams to show how images are formed by curved mirrors and the nature of the images."}
+      - {code: s2-phy-05-c, kinds: [s, gs], text: "Determine the focal length of concave mirrors using a variety of methods."}
+    activities:
+      - Place an object at different distances from a curved mirror and record the images.
+      - Use ray diagrams to explain focal length, centre of curvature and magnified images.
+      - Compare images in the two sides of a shiny spoon.
+      - Determine the focal length of a concave mirror.
+      - Explain why curved mirrors are used in telescopes and vehicle headlights.
+    assessment:
+      - Check ray diagrams.
+      - Check focal length results.
+      - Ask learners why a driving mirror is convex.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Mirrors for the school bus and the clinic
+      situation: The school bus driver cannot see children behind the bus, and a dental clinic wants a mirror that makes teeth look bigger. Your class is asked to choose and explain the right mirrors.
+      support: A concave mirror, a convex mirror, a shiny spoon, a candle or torch, a screen and a metre rule.
+      tasks:
+        - Describe the images in each mirror and the spoon at different distances.
+        - Draw ray diagrams showing the image in a convex driving mirror and in a concave dental mirror.
+        - Find the focal length of the concave mirror by two methods and compare the results.
+        - Recommend a mirror for the bus and for the clinic, with reasons.
+      output: Ray diagrams, results and recommendations.
+      materials: The listed apparatus and paper.
+      minutes: 60
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-phy-05-a, s2-phy-05-b, s2-phy-05-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Uses curved mirrors and ray diagrams to solve viewing problems.
+      teacher_notes: Use a distant window for one focal length method and an object and screen for the other.
+      criteria:
+        - name: Explains images in curved mirrors
+          outcome: s2-phy-05-a
+          evidence: The descriptions
+          further_practice: Images are not described.
+          developing: Images are described for one mirror.
+          demonstrating: Images in both mirrors are described and explained.
+        - name: Draws ray diagrams
+          outcome: s2-phy-05-b
+          evidence: The diagrams
+          further_practice: Diagrams are missing or wrong.
+          developing: One diagram is correct.
+          demonstrating: Both diagrams are correct and the image is described.
+        - name: Determines focal length
+          outcome: s2-phy-05-c
+          evidence: The results
+          further_practice: Focal length is not found.
+          developing: One method is used.
+          demonstrating: Two methods give similar values and differences are explained.
+
+  - code: s2-phy-06
+    name: Magnets and Magnetic Fields
+    term: 3
+    periods: 10
+    strand: Magnetism
+    pages: "33"
+    competency: The learner investigates and understands the properties of magnets and explains how the Earth behaves as a magnet.
+    outcomes:
+      - {code: s2-phy-06-a, kinds: [k], text: "Know that a small number of materials are magnetic, but most are not."}
+      - {code: s2-phy-06-b, kinds: [k, s], text: "Know how magnets can be made and destroyed."}
+      - {code: s2-phy-06-c, kinds: [u], text: "Understand the behaviour of magnets and magnetic fields."}
+      - {code: s2-phy-06-d, kinds: [k, s], text: "Know that the Earth is a magnet and how a compass is used to determine direction."}
+    activities:
+      - Classify materials such as copper, nickel, iron, steel, cobalt and aluminium as magnetic or not.
+      - Investigate which poles attract and repel and state the law of magnetism.
+      - Plot magnetic fields around a bar magnet with iron filings.
+      - Compare magnet strengths with chains of pins and suspend a magnetised needle.
+      - Research how the Earth behaves as a magnet and how compasses are used to navigate.
+    assessment:
+      - Check classification tables.
+      - Check drawings of field lines.
+      - Ask learners how to make a magnet and how to destroy one.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Finding the way and sorting scrap
+      situation: A scrap metal dealer wants a quick way to separate iron from other metals, and a scout group lost its compass before a hike. Your class is asked to help both.
+      support: Samples of iron, steel, copper, aluminium, nickel and brass, a bar magnet, iron filings, a needle, thread and a cork.
+      tasks:
+        - Sort the metals into magnetic and non-magnetic.
+        - Make a magnet from the needle, and explain how a magnet can be destroyed.
+        - Plot the field around the bar magnet and explain how poles attract and repel.
+        - Float or hang the magnetised needle as a compass, explain why it points north and use it to find the direction of the school gate.
+      output: A sorting guide for the dealer and a compass with instructions for the scouts.
+      materials: The listed materials, paper and a bowl of water.
+      minutes: 60
+      evidence: [observations, recommended_solution]
+      outcomes: [s2-phy-06-a, s2-phy-06-b, s2-phy-06-c, s2-phy-06-d]
+      skills: [critical-thinking, cooperation]
+      issues: [life-skills]
+      objective: Uses the properties of magnets to sort metals and find direction.
+      teacher_notes: Keep iron filings in a sealed bag or under paper to avoid a mess.
+      criteria:
+        - name: Identifies magnetic materials
+          outcome: s2-phy-06-a
+          evidence: The sorting guide
+          further_practice: Metals are not sorted.
+          developing: Some metals are sorted correctly.
+          demonstrating: All metals are sorted correctly.
+        - name: Makes and destroys magnets
+          outcome: s2-phy-06-b
+          evidence: The magnetised needle and explanation
+          further_practice: No magnet is made.
+          developing: A magnet is made without explaining how to destroy one.
+          demonstrating: A magnet is made and ways to destroy one are explained.
+        - name: Explains magnetic behaviour and fields
+          outcome: s2-phy-06-c
+          evidence: The field plot
+          further_practice: The field is not plotted.
+          developing: The field is plotted without explaining the poles.
+          demonstrating: The field is plotted and attraction and repulsion are explained.
+        - name: Uses the Earth's magnetism
+          outcome: s2-phy-06-d
+          evidence: The compass
+          further_practice: The compass does not work.
+          developing: The compass works without explanation.
+          demonstrating: The compass works and is explained by the Earth's magnetic field.
+
+  - code: s2-phy-07
+    name: Electrostatics
+    term: 3
+    periods: 8
+    strand: Electricity
+    pages: "34"
+    competency: The learner understands electrostatics and uses it to explain lightning and other phenomena.
+    outcomes:
+      - {code: s2-phy-07-a, kinds: [u, s], text: "Understand everyday effects of static electricity and explain them in terms of the build-up and transfer of electrical charge."}
+      - {code: s2-phy-07-b, kinds: [u, s, v], text: "Apply knowledge of electrostatic charge to explain the operation of devices like lightning conductors."}
+    activities:
+      - Explore static electricity with balloons and combs, and explain charging by friction and induction.
+      - Use a gold leaf electroscope to show charging, transfer of charge, and attraction and repulsion.
+      - Research lightning in Uganda, its causes, how lightning conductors work and how to stay safe.
+    assessment:
+      - Check explanations of charging by friction.
+      - Check electroscope posters.
+      - Ask learners what to do in a thunderstorm.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Lightning safety for our school
+      situation: Uganda has many lightning strikes, and a school in the district was recently struck. The head teacher asks your class to explain lightning and to advise on protecting learners.
+      support: Balloons, a plastic comb, bits of paper, a gold leaf electroscope if available, and a picture of a building with a lightning conductor.
+      tasks:
+        - Charge the balloon and comb by rubbing and explain what happens to the charges.
+        - Explain how charge builds up in thunderclouds and is released as lightning.
+        - Explain how a lightning conductor protects a building.
+        - Write safety rules for learners during a thunderstorm and explain each one.
+      output: A lightning safety poster for the school.
+      materials: The listed materials and poster paper.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s2-phy-07-a, s2-phy-07-b]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: Explains static charge and lightning and advises on safety.
+      teacher_notes: Static works best on a dry day.
+      criteria:
+        - name: Explains static charge
+          outcome: s2-phy-07-a
+          evidence: The balloon and comb explanation
+          further_practice: Charge is not explained.
+          developing: Charging is described without electron transfer.
+          demonstrating: Build-up and transfer of charge are explained.
+        - name: Explains lightning protection
+          outcome: s2-phy-07-b
+          evidence: The poster
+          further_practice: Lightning is not explained.
+          developing: Lightning or the conductor is explained, not both.
+          demonstrating: Lightning, the conductor and the safety rules are explained.
+
+  - code: s2-phy-08
+    name: The Solar System
+    term: 3
+    periods: 18
+    strand: Earth and Space Physics
+    pages: "35"
+    competency: The learner understands the relative movement of the earth and moon in relation to the sun and explains the consequences for the Earth.
+    outcomes:
+      - {code: s2-phy-08-a, kinds: [k, u], text: "Know the relative sizes, positions and motions of the earth, sun and moon."}
+      - {code: s2-phy-08-b, kinds: [u, s], text: "Understand how day and night occur and demonstrate the phases of the moon."}
+      - {code: s2-phy-08-c, kinds: [k, u, gs], text: "Understand the roles of the sun, earth and moon in explaining time, seasons, eclipses and ocean tides."}
+      - {code: s2-phy-08-d, kinds: [k], text: "Know the components of the solar system and their positions."}
+      - {code: s2-phy-08-e, kinds: [k], text: "Know the main characteristics of the inner and outer planets in the solar system."}
+      - {code: s2-phy-08-f, kinds: [k, v], text: "Understand the various views about the origin and structure of the universe."}
+    activities:
+      - Explain on a poster how the Earth orbits the sun and the moon orbits the Earth, day and night, the moon's phases and the seasons.
+      - Use a model of the sun, Earth and moon to explain eclipses, and research how the moon causes tides.
+      - Make a scale model of the planets in order from the sun.
+      - Report on the inner and outer planets and why the Earth supports life.
+      - Research the asteroid belt and views about the origin and structure of the universe.
+    assessment:
+      - Check posters and models.
+      - Ask learners to explain the phases of the moon.
+      - Check reports on the planets and the universe.
+    skills: [creativity, mathematics-ict]
+    values: [respect]
+    issues: [environment]
+    integration:
+      title: A solar system walk for the school
+      situation: The school wants a solar system walk along its main path for visitors and younger learners, with signs explaining the sun, Earth, moon and planets.
+      support: Data on the sizes and distances of the sun and planets, a torch, a ball and a smaller ball, and a measuring tape.
+      tasks:
+        - Use the torch and balls to show day and night and the phases of the moon, and describe the relative sizes and motions of the sun, Earth and moon.
+        - Explain how the sun, Earth and moon give us time, seasons, eclipses and tides.
+        - Scale the planets' distances to fit the path and mark where each sign goes.
+        - Write signs for an inner and an outer planet comparing their characteristics.
+        - Write a sign on the different views about how the universe began.
+      output: A plan of the walk with its signs.
+      materials: The data sheet, the listed apparatus, a calculator and card.
+      minutes: 100
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s2-phy-08-a, s2-phy-08-b, s2-phy-08-c, s2-phy-08-d, s2-phy-08-e, s2-phy-08-f]
+      skills: [creativity, mathematics-ict]
+      issues: [environment]
+      objective: Explains the solar system and builds a scale model.
+      teacher_notes: Accept scientific and cultural views of the origin of the universe if presented respectfully.
+      criteria:
+        - name: Describes the sun, Earth and moon
+          outcome: s2-phy-08-a
+          evidence: The demonstration
+          further_practice: Sizes and motions are not described.
+          developing: Sizes or motions are described, not both.
+          demonstrating: Relative sizes, positions and motions are described correctly.
+        - name: Demonstrates day, night and the moon's phases
+          outcome: s2-phy-08-b
+          evidence: The demonstration
+          further_practice: Neither is shown.
+          developing: One is shown correctly.
+          demonstrating: Both are shown and explained.
+        - name: Explains time, seasons, eclipses and tides
+          outcome: s2-phy-08-c
+          evidence: The explanation
+          further_practice: None are explained.
+          developing: Some are explained.
+          demonstrating: All four are explained by the sun, Earth and moon.
+        - name: Places the solar system's parts
+          outcome: s2-phy-08-d
+          evidence: The scale plan
+          further_practice: The planets are out of order.
+          developing: The order is right without scaled distances.
+          demonstrating: The planets are in order at correctly scaled distances.
+        - name: Compares inner and outer planets
+          outcome: s2-phy-08-e
+          evidence: The planet signs
+          further_practice: Characteristics are not given.
+          developing: Characteristics are given without comparison.
+          demonstrating: Inner and outer planets are compared correctly.
+        - name: Describes views of the universe
+          outcome: s2-phy-08-f
+          evidence: The universe sign
+          further_practice: No view is described.
+          developing: One view is described.
+          demonstrating: Several views are described fairly.
+
+projects:
+  - code: s2-phy-project-1
+    title: A pulley to lift water from the well
+    type: technology_design
+    problem: Learners lift heavy buckets from the school well by hand. Design, build and test a simple machine that makes the work easier.
+    background: Pulleys, wheels and axles and levers reduce the effort needed; their efficiency depends on friction and the weight of moving parts.
+    delivers: A working model machine, test results, a design report and a reflection.
+    materials: Cotton reels or tins as pulleys, string, sticks, a force meter, masses and a metre rule.
+    weeks: 5
+    objectives:
+      - Research simple machines used to lift water.
+      - Design and build a model machine.
+      - Measure effort, load and distances to find mechanical advantage, velocity ratio and efficiency.
+      - Improve the design to raise its efficiency.
+    safety: Keep hands clear of moving rope and do not stand under hanging loads.
+    reflection: What limited your machine's efficiency, and how did you improve it?
+    topics: [s2-phy-01, s2-phy-02]
+    outcomes: [s2-phy-01-e, s2-phy-01-h, s2-phy-01-i, s2-phy-02-a]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [health, socio-economic]
+    objective: Designs and tests a simple machine.
+    teacher_notes: Assess each learner's own measurements and calculations.
+    milestones:
+      - {title: "Research", description: "Find out how simple machines lift water.", evidence: research_notes}
+      - {title: "Design", description: "Draw and build the model.", evidence: design_description}
+      - {title: "Test", description: "Measure and calculate its performance.", evidence: data_calculations}
+      - {title: "Present", description: "Present the improved machine.", evidence: presentation_notes}
+    criteria:
+      - name: Calculates work done
+        outcome: s2-phy-01-e
+        evidence: The calculations
+        further_practice: Work is not calculated.
+        developing: Work is calculated with errors.
+        demonstrating: Work input and output are calculated correctly.
+      - name: Explains how the machine helps
+        outcome: s2-phy-01-h
+        evidence: The design report
+        further_practice: The machine is not explained.
+        developing: The machine is described without load and effort.
+        demonstrating: The machine is explained in terms of load and effort.
+      - name: Measures performance
+        outcome: s2-phy-01-i
+        evidence: The test results
+        further_practice: No values are calculated.
+        developing: Some values are correct.
+        demonstrating: Mechanical advantage, velocity ratio and efficiency are correct.
+      - name: Uses turning effect where needed
+        outcome: s2-phy-02-a
+        evidence: The design
+        further_practice: Turning effect is not considered.
+        developing: A handle or lever is used without explanation.
+        demonstrating: The handle or lever is explained by moments.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes the machine only.
+        developing: Names a limit without a fix.
+        demonstrating: Explains the limit and the improvement made.
+
+  - code: s2-phy-project-2
+    title: A lightning safety campaign
+    type: community
+    problem: Lightning kills people and livestock in Uganda every year. Research local risks and run a safety campaign in the school and community.
+    background: Lightning is a discharge of built-up static charge; conductors and safe behaviour reduce the danger.
+    delivers: A risk survey, campaign materials, a community talk and a reflection.
+    materials: Notebooks, interview questions, poster paper and markers.
+    weeks: 4
+    objectives:
+      - Survey where people shelter during storms and past lightning incidents.
+      - Explain how lightning forms and how conductors protect buildings.
+      - Make posters and a short talk with safety rules.
+      - Present the campaign to the school and community.
+    safety: Carry out the survey only in good weather, and get consent before interviews.
+    reflection: How did the community respond, and what would you change?
+    topics: [s2-phy-07]
+    outcomes: [s2-phy-07-a, s2-phy-07-b]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [health, life-skills]
+    objective: Explains lightning and promotes safety in the community.
+    teacher_notes: Assess each learner's own survey records and part of the campaign.
+    milestones:
+      - {title: "Survey", description: "Record shelters and past incidents.", evidence: observation_records}
+      - {title: "Research", description: "Explain lightning and conductors.", evidence: research_notes}
+      - {title: "Prepare", description: "Make posters and the talk.", evidence: design_description}
+      - {title: "Campaign", description: "Present to the community.", evidence: presentation_notes}
+    criteria:
+      - name: Explains the build-up and release of charge
+        outcome: s2-phy-07-a
+        evidence: The research notes
+        further_practice: Charge is not explained.
+        developing: Lightning is described without charge.
+        demonstrating: Build-up and discharge of charge are explained.
+      - name: Explains protection from lightning
+        outcome: s2-phy-07-b
+        evidence: The posters and talk
+        further_practice: Protection is not explained.
+        developing: Rules are given without reasons.
+        demonstrating: Conductors and each safety rule are explained.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes the campaign only.
+        developing: Says how it went without evidence.
+        demonstrating: Uses the community's response to suggest changes.

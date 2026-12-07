@@ -1,0 +1,671 @@
+# S3 Physics: the NCDC Lower Secondary Curriculum Physics Syllabus (2019), Senior Three (pp. 36–44), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods (as its programme planner sets them), theme (as its strand), competency and learning outcomes with their
+# kinds and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own, and each Activity of Integration and project is Maple's. The syllabus prints values and attitudes as
+# "v/a", read as v (NR8). Topic 5 prints a single outcome with no letter, which Maple letters a. Topic 2's heading gives
+# 16 periods; the planner's 18 are kept (NR9). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Physics
+source: ncdc-lsc-physics-2019
+
+topics:
+  - code: s3-phy-01
+    name: Linear and Non-linear Motion
+    term: 1
+    periods: 30
+    strand: Mechanics and Properties of Matter
+    pages: "36–37"
+    competency: The learner devises activities to measure distance and short time intervals, uses the data to calculate the speed and acceleration of a moving object, and explains their implications.
+    outcomes:
+      - {code: s3-phy-01-a, kinds: [u, s], text: "Understand and apply the relationship between speed, distance and time."}
+      - {code: s3-phy-01-b, kinds: [u, s], text: "Understand the terms linear motion, speed, average speed and acceleration, and be able to investigate resistance to motion."}
+      - {code: s3-phy-01-c, kinds: [u, s], text: "Know and use the equations of motion."}
+      - {code: s3-phy-01-d, kinds: [u, s], text: "Understand the acceleration of bodies moving in a circle and the effect of gravity and air resistance on moving bodies."}
+      - {code: s3-phy-01-e, kinds: [u, s], text: "Understand linear momentum and that it is conserved during collisions."}
+      - {code: s3-phy-01-f, kinds: [u, s, v], text: "Understand that momentum is conserved during a collision and the implication of this."}
+      - {code: s3-phy-01-g, kinds: [u, s, v], text: "Understand and apply Newton's laws of motion."}
+      - {code: s3-phy-01-h, kinds: [u], text: "Understand the differences between vector and scalar quantities, and give examples of each."}
+      - {code: s3-phy-01-i, kinds: [u, s], text: "Understand that a number of forces acting on a body can be represented by a single resultant force."}
+    activities:
+      - Measure the speed of someone walking, running, cycling and travelling in a car between two points.
+      - Draw and interpret distance–time and velocity–time graphs and calculate average speed.
+      - Measure acceleration with a ticker timer and solve problems with the equations of motion.
+      - Investigate a body falling through a thick liquid and the effect of streamlining.
+      - Research motion in a circle, momentum and its conservation in collisions, and Newton's laws.
+      - Use pulleys to find the resultant of two forces at right angles, and distinguish vectors from scalars.
+    assessment:
+      - Check speed measurements and motion graphs.
+      - Check problems solved with the equations of motion and p = mv.
+      - Ask learners to explain why seat belts and helmets reduce injury.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: Is the road outside the school safe?
+      situation: Vehicles and boda bodas pass the school gate fast, and there have been near misses. The school's road safety club asks your class to measure the traffic and explain the physics of collisions so it can ask the council for speed humps.
+      support: A measuring tape, stopwatches, a marked 50 m stretch of road seen from a safe place, and data on a boda boda collision with masses and speeds.
+      tasks:
+        - Measure the speed of five vehicles from behind the fence and calculate their average speed.
+        - Use the terms speed, average speed and acceleration to describe how a vehicle slows at a hump, and explain the forces that resist motion.
+        - Use the equations of motion to find how far a vehicle travels while braking from its measured speed.
+        - Explain why a boda boda rider leans when turning a corner and how air resistance and gravity act on a falling helmet.
+        - Calculate the momentum before and after the collision in the data and show that it is conserved.
+        - Explain what conservation of momentum means for passengers without helmets.
+        - Use Newton's laws to explain why seat belts and helmets protect people.
+        - Sort the quantities you used into vectors and scalars.
+        - Find the resultant of two forces acting at right angles on a stopped vehicle.
+      output: A report for the road safety club with your data and calculations.
+      materials: The listed equipment, the data sheet and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-phy-01-a, s3-phy-01-b, s3-phy-01-c, s3-phy-01-d, s3-phy-01-e, s3-phy-01-f, s3-phy-01-g, s3-phy-01-h, s3-phy-01-i]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health, life-skills]
+      objective: Measures motion and applies the laws of motion to road safety.
+      teacher_notes: Learners measure from inside the school fence only; the task can run over two lessons.
+      criteria:
+        - name: Calculates speed
+          outcome: s3-phy-01-a
+          evidence: The measurements
+          further_practice: Speeds are not calculated.
+          developing: Speeds are calculated with errors.
+          demonstrating: Speeds and their average are correct with units.
+        - name: Describes motion and resistance
+          outcome: s3-phy-01-b
+          evidence: The description
+          further_practice: Terms are misused.
+          developing: Terms are used without resistance to motion.
+          demonstrating: Terms are used correctly and resistance is explained.
+        - name: Uses the equations of motion
+          outcome: s3-phy-01-c
+          evidence: The braking distance
+          further_practice: No equation is used.
+          developing: The method is right with an error.
+          demonstrating: The braking distance is correct.
+        - name: Explains circular motion and falling bodies
+          outcome: s3-phy-01-d
+          evidence: The explanation
+          further_practice: Neither is explained.
+          developing: One is explained.
+          demonstrating: Both are explained with the forces involved.
+        - name: Calculates momentum
+          outcome: s3-phy-01-e
+          evidence: The collision calculation
+          further_practice: Momentum is not calculated.
+          developing: Momentum is calculated with an error.
+          demonstrating: Momentum before and after is correct and shown to be conserved.
+        - name: Explains what conservation of momentum means
+          outcome: s3-phy-01-f
+          evidence: The passenger explanation
+          further_practice: Conservation is not applied.
+          developing: Conservation is stated without its effect on passengers.
+          demonstrating: The effect on unprotected passengers is explained.
+        - name: Applies Newton's laws
+          outcome: s3-phy-01-g
+          evidence: The seat belt and helmet explanation
+          further_practice: The laws are not used.
+          developing: One law is applied.
+          demonstrating: The laws are applied correctly to both.
+        - name: Distinguishes vectors and scalars
+          outcome: s3-phy-01-h
+          evidence: The sorting
+          further_practice: Quantities are not sorted.
+          developing: Some quantities are sorted correctly.
+          demonstrating: All quantities are sorted with reasons.
+        - name: Finds a resultant force
+          outcome: s3-phy-01-i
+          evidence: The resultant
+          further_practice: No resultant is found.
+          developing: Size or direction is found, not both.
+          demonstrating: Size and direction are both correct.
+
+  - code: s3-phy-02
+    name: Refraction, Dispersion and Colour
+    term: 1
+    periods: 18
+    strand: Light
+    pages: "38"
+    competency: The learner understands the phenomenon of refraction and its effects.
+    outcomes:
+      - {code: s3-phy-02-a, kinds: [u, s, v], text: "Understand that light may be refracted as it passes from one medium to another and that this has both consequences and uses."}
+      - {code: s3-phy-02-b, kinds: [u, s], text: "Understand the concept of refractive index."}
+      - {code: s3-phy-02-c, kinds: [u], text: "Understand the concept of total internal reflection."}
+      - {code: s3-phy-02-d, kinds: [k, s], text: "Know that white light can be split into coloured light by refraction."}
+      - {code: s3-phy-02-e, kinds: [u, k], text: "Know that white light results from the superimposition of light of all colours of the visible spectrum."}
+      - {code: s3-phy-02-f, kinds: [s, gs], text: "Determine the refractive index of glass."}
+    activities:
+      - Trace rays through glass blocks and explain why a stick looks bent in water.
+      - Determine the refractive index of glass.
+      - Investigate total internal reflection and the critical angle, and use prisms in a periscope.
+      - Split white light with a prism and explain rainbows and colours on oil films.
+      - Use filters to explain why objects look coloured, and research how screens make many colours.
+    assessment:
+      - Check ray diagrams and refractive index results.
+      - Ask learners to explain a rainbow.
+      - Check reports on coloured filters.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Light at the fish pond
+      situation: Children trying to catch fish in the school pond keep missing them, an internet technician says light travels along glass fibres in cables, and a rainbow appeared over the school after rain. The science club asks your class to explain all three.
+      support: A glass block, a prism, a ray box or torch with a slit, pins, a protractor, coloured filters and a basin of water.
+      tasks:
+        - Show and explain why the fish appear closer to the surface than they are and what this means for catching them.
+        - Trace rays through the glass block and calculate its refractive index, and explain what the value means.
+        - Show total internal reflection in the prism and explain how light travels along a glass fibre.
+        - Split white light with the prism and explain how a rainbow forms.
+        - Use the filters to show that white light is made of all the colours and explain why a green leaf looks green.
+      output: A display for the science club with diagrams and your result.
+      materials: The listed apparatus and paper.
+      minutes: 80
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-phy-02-a, s3-phy-02-b, s3-phy-02-c, s3-phy-02-d, s3-phy-02-e, s3-phy-02-f]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Explains refraction, total internal reflection and colour.
+      teacher_notes: Use the pin method if no ray box is available.
+      criteria:
+        - name: Explains refraction and its effects
+          outcome: s3-phy-02-a
+          evidence: The fish explanation
+          further_practice: Refraction is not explained.
+          developing: The effect is described without refraction.
+          demonstrating: Refraction explains the effect and its consequence.
+        - name: Explains refractive index
+          outcome: s3-phy-02-b
+          evidence: The meaning of the value
+          further_practice: The index is not explained.
+          developing: The index is defined without meaning.
+          demonstrating: The index is explained as how much the glass bends light.
+        - name: Explains total internal reflection
+          outcome: s3-phy-02-c
+          evidence: The fibre explanation
+          further_practice: It is not explained.
+          developing: It is shown without the critical angle.
+          demonstrating: It is explained with the critical angle and applied to fibres.
+        - name: Explains dispersion
+          outcome: s3-phy-02-d
+          evidence: The prism and rainbow
+          further_practice: Dispersion is not shown.
+          developing: Dispersion is shown without explanation.
+          demonstrating: Dispersion and the rainbow are explained.
+        - name: Explains white light and colour
+          outcome: s3-phy-02-e
+          evidence: The filter results
+          further_practice: Colours are not explained.
+          developing: White light or colour is explained, not both.
+          demonstrating: White light and the leaf's colour are both explained.
+        - name: Determines refractive index
+          outcome: s3-phy-02-f
+          evidence: The calculation
+          further_practice: No value is found.
+          developing: The value is far from about 1.5.
+          demonstrating: The value is close to 1.5 and the method is shown.
+
+  - code: s3-phy-03
+    name: Lenses and Optical Instruments
+    term: 2
+    periods: 18
+    strand: Light
+    pages: "39"
+    competency: The learner understands that lenses refract light to form images and that these lenses can be applied in different optical instruments.
+    outcomes:
+      - {code: s3-phy-03-a, kinds: [k, u, s], text: "Know the properties of converging and diverging lenses, and how they are used in everyday life."}
+      - {code: s3-phy-03-b, kinds: [k, u, v], text: "Understand how lenses are used in optical systems such as the magnifying glass, correcting sight in the human eye and camera lenses."}
+    activities:
+      - Focus light from a distant object and determine the focal length of a convex lens.
+      - Draw ray diagrams of converging and diverging lenses.
+      - Report on lenses in the magnifying glass, camera, microscope and telescope.
+      - Research the structure of the eye and how lenses correct eye defects.
+    assessment:
+      - Check focal length results and ray diagrams.
+      - Ask learners which lens corrects short sight.
+      - Check reports on optical instruments.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: Helping learners see the board
+      situation: Several learners cannot read the chalkboard from the back, and the school wants to start an eye check day. The school nurse asks your class to explain how lenses help people see and how they are used in instruments.
+      support: A convex lens, a concave lens, a screen, a candle or torch, a metre rule and a diagram of the eye.
+      tasks:
+        - Find the focal length of the convex lens and describe what each lens does to parallel rays.
+        - Draw ray diagrams for the two lenses and explain how each is used in everyday life.
+        - Explain short and long sight with the eye diagram and which lens corrects each.
+        - Explain how a magnifying glass and a camera use lenses.
+      output: A leaflet for the eye check day with diagrams.
+      materials: The listed apparatus and paper.
+      minutes: 60
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-phy-03-a, s3-phy-03-b]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health]
+      objective: Uses the properties of lenses to explain sight correction and instruments.
+      teacher_notes: Use a window as the distant object if there is no torch.
+      criteria:
+        - name: Uses the properties of lenses
+          outcome: s3-phy-03-a
+          evidence: The focal length and ray diagrams
+          further_practice: Lenses are not compared.
+          developing: One lens is described correctly.
+          demonstrating: Both lenses are described with correct diagrams and the focal length is found.
+        - name: Explains lenses in optical systems
+          outcome: s3-phy-03-b
+          evidence: The leaflet
+          further_practice: Uses are not explained.
+          developing: One use is explained.
+          demonstrating: Sight correction, the magnifying glass and the camera are explained.
+
+  - code: s3-phy-04
+    name: General Wave Properties
+    term: 2
+    periods: 16
+    strand: Waves
+    pages: "40"
+    competency: The learner investigates the properties of transverse and longitudinal wave forms and explains how waves transmit energy.
+    outcomes:
+      - {code: s3-phy-04-a, kinds: [k, u], text: "Understand that energy is transferred by waves, and these may be transverse or longitudinal."}
+      - {code: s3-phy-04-b, kinds: [k, s], text: "Know and use the relationship between velocity, frequency and wavelength."}
+      - {code: s3-phy-04-c, kinds: [k, u, v], text: "Understand the propagation, properties and uses of electromagnetic waves, and that white light is a mixture of frequencies but light from a laser is a single frequency."}
+    activities:
+      - Research how waves transfer energy and their amplitude, wavelength, frequency and period.
+      - Classify waves as mechanical or electromagnetic, transverse or longitudinal, and progressive or stationary.
+      - Use a ripple tank to study waves and the equation v = fλ.
+      - Research the electromagnetic spectrum, its uses and the difference between white light and laser light.
+    assessment:
+      - Check wave diagrams with labelled features.
+      - Check calculations with v = fλ.
+      - Ask learners to give a use of each part of the electromagnetic spectrum.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: Waves that carry the news
+      situation: A community radio station wants a display for visitors explaining how waves carry energy, how its radio signal reaches homes and how other waves are used in hospitals and homes.
+      support: A slinky spring, a rope, a rippled basin of water, the station's broadcast frequency and a chart of the electromagnetic spectrum.
+      tasks:
+        - Use the slinky and rope to show transverse and longitudinal waves and how they carry energy.
+        - Calculate the wavelength of the station's signal from its frequency and the speed of light.
+        - Explain how electromagnetic waves travel, their properties and three uses, including a hospital use, and why laser light differs from white light.
+      output: A display for the radio station.
+      materials: The listed apparatus, chart and a calculator.
+      minutes: 60
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-phy-04-a, s3-phy-04-b, s3-phy-04-c]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health]
+      objective: Explains waves and calculates with v = fλ.
+      teacher_notes: Use the speed of light as 3 × 10⁸ m/s.
+      criteria:
+        - name: Explains energy transfer by waves
+          outcome: s3-phy-04-a
+          evidence: The demonstration
+          further_practice: The waves are not distinguished.
+          developing: The two types are shown without energy transfer.
+          demonstrating: Both types are shown and energy transfer is explained.
+        - name: Uses v = fλ
+          outcome: s3-phy-04-b
+          evidence: The calculation
+          further_practice: The equation is not used.
+          developing: The method is right with an error.
+          demonstrating: The wavelength is correct with units.
+        - name: Explains electromagnetic waves
+          outcome: s3-phy-04-c
+          evidence: The explanation
+          further_practice: Electromagnetic waves are not explained.
+          developing: Properties or uses are given, not both.
+          demonstrating: Properties, three uses and laser light are explained.
+
+  - code: s3-phy-05
+    name: Sound Waves
+    term: 2
+    periods: 14
+    strand: Waves
+    pages: "41"
+    competency: The learner describes the nature of sound waves and how they are transmitted by vibrations in a medium.
+    outcomes:
+      - {code: s3-phy-05-a, kinds: [k, s], text: "Understand that sound is an example of a wave form that requires a medium through which to travel, and determine its velocity in air by the echo method."}
+    activities:
+      - Use tuning forks to show that sound comes from vibrations, and how loudness and pitch change.
+      - Explore how sound travels through air, water and solids using the particle theory.
+      - Measure the speed of sound in air over more than 50 metres by the echo method.
+    assessment:
+      - Check investigation reports.
+      - Check the echo method calculation.
+      - Ask learners why sound cannot travel in space.
+    skills: [mathematics-ict, cooperation]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: The echo from the school wall
+      situation: During assemblies, learners hear an echo from the tall school wall. The music teacher wants to know how fast sound travels and how this affects where the school band should stand.
+      support: Two blocks of wood to clap, a stopwatch, a measuring tape, a tuning fork and a basin of water.
+      tasks:
+        - Show with the tuning fork and water that sound comes from vibrations, and explain why sound needs a medium.
+        - Use the echo method to measure the speed of sound in air, repeating and averaging your results.
+        - Advise where the band should stand to avoid a confusing echo.
+      output: Results, a calculation and advice for the music teacher.
+      materials: The listed equipment and a calculator.
+      minutes: 60
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-phy-05-a]
+      skills: [mathematics-ict, cooperation]
+      issues: [health]
+      objective: Measures the speed of sound and explains how sound travels.
+      teacher_notes: Stand at least 50 m from the wall and clap in time with the echo to time many intervals.
+      criteria:
+        - name: Explains and measures sound
+          outcome: s3-phy-05-a
+          evidence: The demonstration and calculation
+          further_practice: Neither the medium nor the speed is found.
+          developing: The medium is explained or the speed is found, not both.
+          demonstrating: The need for a medium is explained and the speed is close to 340 m/s.
+
+  - code: s3-phy-06
+    name: Heat Quantities and Vapours
+    term: 3
+    periods: 20
+    strand: Heat
+    pages: "42"
+    competency: The learner explains heat capacity and latent heat, and knows their common applications.
+    outcomes:
+      - {code: s3-phy-06-a, kinds: [k, u, s], text: "Understand and use the concepts of heat capacity and latent heat."}
+      - {code: s3-phy-06-b, kinds: [k, u], text: "Know and explain the implications of the high values of the specific latent heat and the specific heat capacity of water."}
+      - {code: s3-phy-06-c, kinds: [u, s], text: "Carry out calculations and investigations on specific heat capacity and specific latent heat."}
+      - {code: s3-phy-06-d, kinds: [u, s], text: "Understand the concept of latent heat and change of state, and use them to explain melting and boiling point."}
+      - {code: s3-phy-06-e, kinds: [u], text: "Understand the meaning of saturated and unsaturated vapours and saturated vapour pressure, and how these relate to boiling and evaporation."}
+      - {code: s3-phy-06-f, kinds: [k, u, s, v], text: "Appreciate the cooling effect of evaporation and how this contributes to maintaining constant body temperature."}
+    activities:
+      - Investigate the effect of heat on the temperature of different materials of the same mass.
+      - Explain the high heat capacity and latent heat of water, sea breezes and the oceans' role in climate.
+      - Investigate how stearic acid changes as it cools and draw its cooling curve.
+      - Research the heat needed to turn ice to steam and how refrigerators use latent heat.
+      - Explain saturated vapour, boiling at altitude, pressure cookers and sweating.
+    assessment:
+      - Check heat calculations by the method of mixtures.
+      - Check heating and cooling curves.
+      - Ask learners why water boils below 100 °C on a mountain.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work]
+    issues: [health, environment]
+    integration:
+      title: Cooking on Mount Elgon
+      situation: A school on the slopes of Mount Elgon finds that beans take longer to cook than in the lowlands, and its new pressure cooker uses less fuel. The cooks also want to know why water in a clay pot stays cool. Your class is asked to explain.
+      support: Water, ice, a thermometer, a balance, beakers, a heat source and data on the boiling point of water at different heights and on specific heat capacities.
+      tasks:
+        - Explain the difference between heat capacity and latent heat, using heating water and melting ice.
+        - Explain why water's high specific heat capacity and latent heat matter for cooking and for climate.
+        - Measure and calculate the heat needed to warm a known mass of water by the method of mixtures.
+        - Heat ice until it boils, draw the heating curve and explain the flat parts using latent heat.
+        - Explain why water boils below 100 °C on the mountain and how the pressure cooker helps, using saturated vapour pressure.
+        - Explain why the clay pot stays cool and how sweating keeps body temperature constant.
+      output: An explanation for the cooks with your calculations and curve.
+      materials: The listed apparatus, data sheet and graph paper.
+      minutes: 100
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-phy-06-a, s3-phy-06-b, s3-phy-06-c, s3-phy-06-d, s3-phy-06-e, s3-phy-06-f]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health, environment]
+      objective: Uses heat capacity, latent heat and vapour pressure to explain everyday effects.
+      teacher_notes: Use specific heat capacity of water 4200 J/(kg °C); the method of mixtures is enough.
+      criteria:
+        - name: Distinguishes heat capacity and latent heat
+          outcome: s3-phy-06-a
+          evidence: The explanation
+          further_practice: The terms are confused.
+          developing: One term is explained.
+          demonstrating: Both are explained with examples.
+        - name: Explains water's high values
+          outcome: s3-phy-06-b
+          evidence: The cooking and climate explanation
+          further_practice: The values are not used.
+          developing: One effect is explained.
+          demonstrating: Effects on cooking and climate are explained.
+        - name: Calculates heat
+          outcome: s3-phy-06-c
+          evidence: The calculation
+          further_practice: Heat is not calculated.
+          developing: The method is right with an error.
+          demonstrating: The heat is correct with units.
+        - name: Explains change of state with latent heat
+          outcome: s3-phy-06-d
+          evidence: The heating curve
+          further_practice: No curve is drawn.
+          developing: The curve is drawn without explaining the flat parts.
+          demonstrating: The curve is correct and the flat parts are explained.
+        - name: Explains vapour pressure and boiling
+          outcome: s3-phy-06-e
+          evidence: The mountain and pressure cooker explanation
+          further_practice: Boiling is not explained.
+          developing: The mountain or cooker is explained, not both.
+          demonstrating: Both are explained by saturated vapour pressure.
+        - name: Explains cooling by evaporation
+          outcome: s3-phy-06-f
+          evidence: The clay pot and sweating explanation
+          further_practice: Cooling is not explained.
+          developing: One example is explained.
+          demonstrating: Both are explained by evaporation taking latent heat.
+
+  - code: s3-phy-07
+    name: Stars and Galaxies
+    term: 3
+    periods: 14
+    strand: Earth and Space Physics
+    pages: "43"
+    competency: The learner understands the life cycle of stars and the source of their energy.
+    outcomes:
+      - {code: s3-phy-07-a, kinds: [k, u], text: "Know the source of energy in stars and appreciate the importance of the energy produced by the sun to the people on Earth."}
+      - {code: s3-phy-07-b, kinds: [u], text: "Appreciate that stars vary in colour and brightness."}
+      - {code: s3-phy-07-c, kinds: [k, u], text: "Know that stars have life cycles and that the fate of stars (white dwarfs, neutron stars and black holes) depends on their initial size."}
+    activities:
+      - Explain in a diagram how the sun produces energy and how much reaches the Earth.
+      - Explain why stars in the Milky Way differ in colour and brightness.
+      - Report on the life cycle of stars, supernovae, neutron stars and black holes.
+    assessment:
+      - Check life cycle diagrams.
+      - Ask learners why some stars look red and others blue.
+      - Check reports on the fate of stars.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [environment]
+    integration:
+      title: A night sky evening
+      situation: The school is holding a night sky evening for parents. The organisers ask your class to prepare short talks on where the sun's energy comes from, why stars look different and what happens to stars when they die.
+      support: A star chart, pictures of red and blue stars, the Orion Nebula and a supernova, and data on the energy the sun sends to Earth.
+      tasks:
+        - Explain how the sun produces energy and why it matters to people on Earth.
+        - Explain why stars differ in colour and brightness, using the pictures.
+        - Draw the life cycle of a star like the sun and of a much bigger star, and explain what decides each one's fate.
+      output: Notes and diagrams for three short talks.
+      materials: The listed resources and poster paper.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-phy-07-a, s3-phy-07-b, s3-phy-07-c]
+      skills: [communication, critical-thinking]
+      issues: [environment]
+      objective: Explains the energy, appearance and life cycles of stars.
+      teacher_notes: Fusion of hydrogen into helium is enough detail for the sun's energy.
+      criteria:
+        - name: Explains the sun's energy
+          outcome: s3-phy-07-a
+          evidence: The first talk
+          further_practice: The source is not explained.
+          developing: The source is named without its importance.
+          demonstrating: Fusion and the sun's importance to life are explained.
+        - name: Explains colour and brightness
+          outcome: s3-phy-07-b
+          evidence: The second talk
+          further_practice: Differences are not explained.
+          developing: Colour or brightness is explained, not both.
+          demonstrating: Colour is linked to temperature and brightness to size and distance.
+        - name: Explains the life cycle of stars
+          outcome: s3-phy-07-c
+          evidence: The diagrams
+          further_practice: No life cycle is drawn.
+          developing: One life cycle is drawn.
+          demonstrating: Both life cycles are drawn and fate is linked to initial size.
+
+  - code: s3-phy-08
+    name: Satellites and Communication
+    term: 3
+    periods: 14
+    strand: Earth and Space Physics
+    pages: "44"
+    competency: The learner explains what artificial satellites are and how they are applied in space exploration and other fields.
+    outcomes:
+      - {code: s3-phy-08-a, kinds: [u, s], text: "Understand what artificial satellites are and how we make use of them in research and in everyday life."}
+      - {code: s3-phy-08-b, kinds: [u, v], text: "Appreciate the importance of space exploration."}
+    activities:
+      - Research types of artificial satellite, especially geostationary ones, and how GPS works.
+      - Explain the value of images from space telescopes such as Hubble.
+      - Explain the purpose of the International Space Station.
+    assessment:
+      - Check reports on satellites.
+      - Ask learners how a phone finds its location.
+      - Listen to explanations of why countries explore space.
+    skills: [communication, critical-thinking]
+    values: [patriotism]
+    issues: [socio-economic]
+    integration:
+      title: Uganda in space
+      situation: Uganda launched its first satellite, PearlAfricaSat-1, in 2022. A national newspaper is running a youth page on satellites and asks your class to explain how satellites help Ugandans and why space exploration matters.
+      support: Information on PearlAfricaSat-1, a map showing GPS use, and pictures from a weather satellite and a space telescope.
+      tasks:
+        - Explain what artificial satellites are, how geostationary and other satellites differ, and how GPS, weather forecasts and television use them.
+        - Explain how satellite images can help Ugandan farmers and planners.
+        - Argue why space exploration is important for Uganda and the world.
+      output: An article for the youth page.
+      materials: The listed resources, paper and pens.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-phy-08-a, s3-phy-08-b]
+      skills: [communication, critical-thinking]
+      issues: [socio-economic]
+      objective: Explains satellites and the value of space exploration.
+      teacher_notes: Accept a balanced argument that also weighs the costs of space exploration.
+      criteria:
+        - name: Explains satellites and their uses
+          outcome: s3-phy-08-a
+          evidence: The article
+          further_practice: Satellites are not explained.
+          developing: Satellites are explained without uses.
+          demonstrating: Types and several everyday and research uses are explained.
+        - name: Explains why space exploration matters
+          outcome: s3-phy-08-b
+          evidence: The argument
+          further_practice: No argument is given.
+          developing: A reason is given without support.
+          demonstrating: Reasons are supported with examples.
+
+projects:
+  - code: s3-phy-project-1
+    title: Speed and safety on the road to school
+    type: research
+    problem: Learners walk along a busy road to school. Survey vehicle speeds, explain the dangers with physics and propose safety measures to the council.
+    background: Speed, momentum and braking distance decide how dangerous a collision is.
+    delivers: A speed survey, calculations, a proposal to the council and a reflection.
+    materials: Measuring tape, stopwatches, notebooks and a calculator.
+    weeks: 5
+    objectives:
+      - Measure the speeds of vehicles on a marked stretch of road.
+      - Calculate braking distances and momentum.
+      - Research measures such as humps, crossings and signs.
+      - Present a proposal to the council.
+    safety: Measure only from a safe place behind a barrier, with a teacher present.
+    reflection: How did your data change what you thought about the road?
+    topics: [s3-phy-01]
+    outcomes: [s3-phy-01-a, s3-phy-01-c, s3-phy-01-e, s3-phy-01-g]
+    skills: [mathematics-ict, communication, cooperation]
+    issues: [health, life-skills]
+    objective: Uses motion data to propose road safety measures.
+    teacher_notes: Assess each learner's own data and calculations.
+    milestones:
+      - {title: "Survey", description: "Measure and record vehicle speeds.", evidence: observation_records}
+      - {title: "Calculate", description: "Find braking distances and momentum.", evidence: data_calculations}
+      - {title: "Research", description: "Compare safety measures.", evidence: research_notes}
+      - {title: "Propose", description: "Present the proposal.", evidence: presentation_notes}
+    criteria:
+      - name: Measures speed
+        outcome: s3-phy-01-a
+        evidence: The survey
+        further_practice: Speeds are not measured.
+        developing: Speeds are measured with errors.
+        demonstrating: Speeds are measured accurately and averaged.
+      - name: Calculates braking distances
+        outcome: s3-phy-01-c
+        evidence: The calculations
+        further_practice: No calculation is made.
+        developing: Calculations have errors.
+        demonstrating: Braking distances are calculated correctly.
+      - name: Uses momentum
+        outcome: s3-phy-01-e
+        evidence: The calculations
+        further_practice: Momentum is not used.
+        developing: Momentum is calculated without its meaning.
+        demonstrating: Momentum is calculated and linked to the danger of collisions.
+      - name: Applies Newton's laws to safety
+        outcome: s3-phy-01-g
+        evidence: The proposal
+        further_practice: The laws are not used.
+        developing: A law is named without applying it.
+        demonstrating: The laws justify the proposed measures.
+      - name: Reflects on the data
+        evidence: The reflection
+        further_practice: Describes the work only.
+        developing: Says views changed without evidence.
+        demonstrating: Uses the data to explain how views changed.
+
+  - code: s3-phy-project-2
+    title: Building a simple telescope or microscope
+    type: technology_design
+    problem: The school has no telescope or microscope for learners to use at home. Design and build a simple one from lenses and card tubes.
+    background: Two converging lenses of different focal lengths can magnify distant or small objects.
+    delivers: A working instrument, a ray diagram, a user guide and a reflection.
+    materials: Two convex lenses or magnifying glasses, card tubes, tape and a metre rule.
+    weeks: 4
+    objectives:
+      - Measure the focal lengths of the lenses.
+      - Design the instrument and draw its ray diagram.
+      - Build and test it.
+      - Write a user guide.
+    safety: Never look at the sun through a lens or telescope.
+    reflection: What limited your instrument, and how would you improve it?
+    topics: [s3-phy-02, s3-phy-03]
+    outcomes: [s3-phy-02-a, s3-phy-03-a, s3-phy-03-b]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [life-skills]
+    objective: Designs and builds an optical instrument.
+    teacher_notes: Old spectacle lenses or magnifying glasses work well.
+    milestones:
+      - {title: "Measure", description: "Find the focal lengths.", evidence: data_calculations}
+      - {title: "Design", description: "Draw the instrument and its ray diagram.", evidence: design_description}
+      - {title: "Build", description: "Build and test the instrument.", evidence: progress_report}
+      - {title: "Present", description: "Present the instrument and guide.", evidence: presentation_notes}
+    criteria:
+      - name: Uses refraction in the design
+        outcome: s3-phy-02-a
+        evidence: The design notes
+        further_practice: Refraction is not mentioned.
+        developing: Refraction is named without explaining the lenses.
+        demonstrating: Refraction by each lens is explained.
+      - name: Uses the properties of lenses
+        outcome: s3-phy-03-a
+        evidence: The focal lengths and ray diagram
+        further_practice: Focal lengths are not found.
+        developing: The diagram has errors.
+        demonstrating: Focal lengths are found and the diagram is correct.
+      - name: Builds a working instrument
+        outcome: s3-phy-03-b
+        evidence: The instrument and guide
+        further_practice: The instrument does not work.
+        developing: It works poorly without explanation.
+        demonstrating: It works and how it magnifies is explained.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes the instrument only.
+        developing: Names a limit without a fix.
+        demonstrating: Explains the limit and a sensible improvement.

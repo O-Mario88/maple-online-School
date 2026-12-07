@@ -1,0 +1,722 @@
+# S1 Physics: the NCDC Lower Secondary Curriculum Physics Syllabus (2019), Senior One (pp. 16–25), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods (as its programme planner sets them), theme (as its strand), competency and learning outcomes with their
+# kinds and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own, and each Activity of Integration and project is Maple's. The syllabus prints values and attitudes as
+# "v/a", read as v; outcome 1 a also closes its kinds twice (NR8). The sixth topic, Heat Transfer, is printed as
+# "Topic 4" and is kept in its place. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Physics
+source: ncdc-lsc-physics-2019
+
+topics:
+  - code: s1-phy-01
+    name: Introduction to Physics
+    term: 1
+    periods: 6
+    strand: Introduction
+    pages: "16"
+    competency: The learner understands the importance of physics and safe laboratory practice.
+    outcomes:
+      - {code: s1-phy-01-a, kinds: [u, v], text: "Understand the meaning of physics, its branches and why it is important to study physics."}
+      - {code: s1-phy-01-b, kinds: [u, v], text: "Understand why it is important to follow the laboratory rules and regulations."}
+    activities:
+      - In groups, research the meaning of physics and relate it to the science studied in primary school.
+      - Discuss natural events that physics explains, and the careers that use physics.
+      - Discuss laboratory rules and risk assessment, and make a poster to guide safe practice.
+    assessment:
+      - Listen to group discussions of what physics is.
+      - Check the safety posters.
+      - Ask learners to explain the reason for a laboratory rule.
+    skills: [communication, cooperation]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: Physics around us and keeping safe
+      situation: The school is opening a new physics laboratory, and new S1 learners are nervous about it. The head of science asks your class to make a welcome guide that shows what physics is about and how to stay safe in the laboratory.
+      support: Pictures of a rainbow, a bicycle, a radio, lightning and a solar panel, and a list of laboratory rules.
+      tasks:
+        - Explain what physics studies and name three of its branches, using the pictures as examples.
+        - Explain why studying physics is useful, including two careers that use it.
+        - Choose five laboratory rules and explain why each one keeps people safe.
+      output: A one-page welcome guide for new learners.
+      materials: The pictures, the list of rules, paper and coloured pencils.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-phy-01-a, s1-phy-01-b]
+      skills: [communication, cooperation]
+      issues: [health]
+      objective: Explains what physics is and why safe laboratory practice matters.
+      teacher_notes: Accept branches such as mechanics, heat, light, sound, electricity and magnetism.
+      criteria:
+        - name: Explains physics and its importance
+          outcome: s1-phy-01-a
+          evidence: The guide
+          further_practice: Physics is not explained.
+          developing: Physics is described without its branches or importance.
+          demonstrating: Physics, three branches and its usefulness are explained with examples.
+        - name: Explains laboratory rules
+          outcome: s1-phy-01-b
+          evidence: The five rules
+          further_practice: Rules are listed without reasons.
+          developing: Some rules are explained.
+          demonstrating: Every rule chosen is explained by the harm it prevents.
+
+  - code: s1-phy-02
+    name: Measurements in Physics
+    term: 1
+    periods: 30
+    strand: Mechanics and Properties of Matter
+    pages: "17–18"
+    competency: The learner estimates and measures length, area, volume, mass, density and time and expresses them using appropriate units.
+    outcomes:
+      - {code: s1-phy-02-a, kinds: [u, s, gs], text: "Understand how to estimate and measure physical quantities: length, area, volume, mass and time."}
+      - {code: s1-phy-02-b, kinds: [u, s], text: "Explain how they choose the right measuring instrument and units, and how to use the instruments to ensure accuracy."}
+      - {code: s1-phy-02-c, kinds: [gs, v], text: "Appreciate that the accuracy of measurements may be improved by making several measurements and taking an average value."}
+      - {code: s1-phy-02-d, kinds: [u, s, v], text: "Identify potential sources of error in measurement and devise strategies to minimise them."}
+      - {code: s1-phy-02-e, kinds: [u], text: "Understand the scientific method and explain the steps used in relation to the study of physics."}
+      - {code: s1-phy-02-f, kinds: [k, s], text: "Know that practical investigations involve a fair test, analysis, prediction and justification of results, and observations, and apply learning in practice."}
+      - {code: s1-phy-02-g, kinds: [u, s], text: "Record data in graphs and charts and look for trends."}
+      - {code: s1-phy-02-h, kinds: [u, s], text: "Understand and be able to use scientific notation and significant figures."}
+      - {code: s1-phy-02-i, kinds: [u], text: "Understand density and its application to floating and sinking."}
+      - {code: s1-phy-02-j, kinds: [u, s, gs], text: "Determine densities of substances and relate them to purity."}
+      - {code: s1-phy-02-k, kinds: [u, s], text: "Understand the global nature of ocean currents and how they are driven by changes in water density and temperature."}
+    activities:
+      - Practise using tape measures, rulers, stop clocks, balances, measuring cylinders and displacement cans.
+      - Estimate, then measure, lengths, areas, volumes, masses and times around the school, and compare the two.
+      - Plan and carry out a fair test, such as comparing how fast water and salt solution cool, and graph the results.
+      - Practise scientific notation and rounding to significant figures.
+      - Predict whether solids float or sink, then measure their densities and compare them with known values.
+      - Research how changes in water density drive ocean currents and how climate change may affect them.
+    assessment:
+      - Watch learners use measuring instruments and check their readings.
+      - Check investigation reports for a fair test, a graph and sources of error.
+      - Check calculations of density and numbers in scientific notation.
+    skills: [mathematics-ict, critical-thinking]
+    values: [honesty]
+    issues: [environment]
+    integration:
+      title: Is this honey pure?
+      situation: A beekeepers' group in the district suspects that some honey sold in the market has been mixed with sugar water, which lowers its density. They ask your class to plan and carry out a fair test and explain the results.
+      support: Samples of pure honey and of honey mixed with sugar water, the density of pure honey (about 1.4 g/cm³), and data on ocean water density at different temperatures.
+      tasks:
+        - Estimate, then measure, the mass and volume of each sample, choosing suitable instruments and units.
+        - Explain how you made your measurements accurate, repeating them and averaging, and name the sources of error and how you reduced them.
+        - Describe your fair test as steps of the scientific method, with your prediction.
+        - Calculate each density, write it in scientific notation to three significant figures, and show the results on a bar chart.
+        - Use density to say which sample is pure and whether a drop of each would sink or float in water.
+        - Use the ocean data to explain how density differences make ocean water move.
+      output: A short test report for the beekeepers.
+      materials: Honey samples, measuring cylinder, balance, beakers, water and the data sheet.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-phy-02-a, s1-phy-02-b, s1-phy-02-c, s1-phy-02-d, s1-phy-02-e, s1-phy-02-f, s1-phy-02-g, s1-phy-02-h, s1-phy-02-i, s1-phy-02-j, s1-phy-02-k]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [environment]
+      objective: Measures accurately and uses density to judge purity.
+      teacher_notes: Cooking oil or salt solution can replace honey; the method is the same.
+      criteria:
+        - name: Estimates and measures quantities
+          outcome: s1-phy-02-a
+          evidence: The estimates and measurements
+          further_practice: Quantities are not measured.
+          developing: Measurements are taken without estimates.
+          demonstrating: Estimates and measurements are recorded and compared.
+        - name: Chooses instruments and units
+          outcome: s1-phy-02-b
+          evidence: The method
+          further_practice: Choices are not explained.
+          developing: Instruments are chosen without explaining accuracy.
+          demonstrating: Instruments, units and accurate use are explained.
+        - name: Repeats and averages
+          outcome: s1-phy-02-c
+          evidence: The results table
+          further_practice: Single readings only.
+          developing: Readings are repeated without an average.
+          demonstrating: Readings are repeated and averaged, and the reason is given.
+        - name: Reduces errors
+          outcome: s1-phy-02-d
+          evidence: The error notes
+          further_practice: Errors are not named.
+          developing: Errors are named without ways to reduce them.
+          demonstrating: Errors and practical ways to reduce them are given.
+        - name: Uses the scientific method
+          outcome: s1-phy-02-e
+          evidence: The steps
+          further_practice: Steps are missing.
+          developing: Some steps are given.
+          demonstrating: Every step is given in order and linked to the test.
+        - name: Runs a fair test
+          outcome: s1-phy-02-f
+          evidence: The test
+          further_practice: The test is not fair.
+          developing: Some variables are controlled.
+          demonstrating: Variables are controlled and the prediction is checked against the results.
+        - name: Presents data
+          outcome: s1-phy-02-g
+          evidence: The bar chart
+          further_practice: No chart is drawn.
+          developing: The chart has errors in scale or labels.
+          demonstrating: The chart is accurate and the trend is described.
+        - name: Uses scientific notation and significant figures
+          outcome: s1-phy-02-h
+          evidence: The densities
+          further_practice: Notation is not used.
+          developing: Notation or rounding has errors.
+          demonstrating: All densities are in correct notation to three significant figures.
+        - name: Applies density to floating and sinking
+          outcome: s1-phy-02-i
+          evidence: The prediction
+          further_practice: Floating is not linked to density.
+          developing: The prediction is right without the reason.
+          demonstrating: The prediction is right and explained by density.
+        - name: Relates density to purity
+          outcome: s1-phy-02-j
+          evidence: The judgement
+          further_practice: Purity is not judged.
+          developing: Purity is judged without the density values.
+          demonstrating: Purity is judged correctly from the calculated densities.
+        - name: Explains ocean currents
+          outcome: s1-phy-02-k
+          evidence: The ocean explanation
+          further_practice: Currents are not explained.
+          developing: Currents are linked to temperature or density, not both.
+          demonstrating: Currents are explained by changes in density and temperature.
+
+  - code: s1-phy-03
+    name: States of Matter
+    term: 2
+    periods: 10
+    strand: Mechanics and Properties of Matter
+    pages: "19–20"
+    competency: The learner uses the knowledge of the arrangement and motion of particles to explain the properties of solids, liquids, gases and plasma.
+    outcomes:
+      - {code: s1-phy-03-a, kinds: [u], text: "Understand the meaning of matter."}
+      - {code: s1-phy-03-b, kinds: [k, u], text: "Understand that atoms are the building blocks from which all matter is made, and appreciate that the states of matter have different properties."}
+      - {code: s1-phy-03-c, kinds: [s], text: "Apply the particle theory to explain diffusion and Brownian motion and their applications."}
+      - {code: s1-phy-03-d, kinds: [u], text: "Understand how the particle theory of matter explains the properties of solids, liquids and gases, changes of state, and diffusion."}
+      - {code: s1-phy-03-e, kinds: [u, v], text: "Understand the meaning and importance of plasma in physics."}
+    activities:
+      - Present why matter occupies space and has mass, the particle theory, the states of matter and plasma.
+      - Observe and report on the factors that affect the rate of diffusion in liquids and gases.
+      - Use the particle theory to explain why cooking smells spread through a house and why diffusion is faster in gases.
+      - Investigate the changes of state of water and ice on heating and cooling.
+      - Report on changes of state in everyday life, such as body cooling, rain and cooling drinks with ice.
+    assessment:
+      - Check particle diagrams of the states.
+      - Ask learners to explain diffusion using moving particles.
+      - Check investigation reports on changes of state.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: Why can we smell the cooking?
+      situation: At a school open day, a parent asks why the smell of food cooking in the kitchen reaches the classrooms, why ice melts in a drink and what the glowing gas in a fluorescent tube is. Your class is asked to explain using the particle theory.
+      support: A beaker of water, a crystal of potassium permanganate or a drop of food colour, ice cubes and a picture of a fluorescent tube and lightning.
+      tasks:
+        - Explain what matter is and show that the water, ice and air are all matter made of atoms.
+        - Use the particle theory to compare the properties of the ice, the water and the air.
+        - Add the crystal to the water, observe it and use particles to explain diffusion and why smells spread faster in air.
+        - Explain what happens to the particles when ice melts and water boils.
+        - Explain what plasma is and why it matters, using the tube and lightning.
+      output: An illustrated explanation for the parent.
+      materials: Beaker, water, crystal or food colour, ice, paper and pencils.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [s1-phy-03-a, s1-phy-03-b, s1-phy-03-c, s1-phy-03-d, s1-phy-03-e]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Uses the particle theory to explain the states of matter and diffusion.
+      teacher_notes: Potassium permanganate stains; use a small crystal and handle it with forceps.
+      criteria:
+        - name: Explains matter
+          outcome: s1-phy-03-a
+          evidence: The explanation
+          further_practice: Matter is not explained.
+          developing: Matter is described without mass or space.
+          demonstrating: Matter is explained as anything with mass that occupies space.
+        - name: Relates atoms to the states
+          outcome: s1-phy-03-b
+          evidence: The comparison
+          further_practice: Atoms are not mentioned.
+          developing: States are compared without atoms.
+          demonstrating: Atoms are named as building blocks and the states' properties are compared.
+        - name: Explains diffusion
+          outcome: s1-phy-03-c
+          evidence: The diffusion observation
+          further_practice: Diffusion is not explained.
+          developing: Diffusion is described without particles.
+          demonstrating: Diffusion and its faster rate in air are explained by moving particles.
+        - name: Explains changes of state
+          outcome: s1-phy-03-d
+          evidence: The melting and boiling explanation
+          further_practice: Changes are not explained.
+          developing: One change is explained.
+          demonstrating: Melting and boiling are explained by particle arrangement and movement.
+        - name: Explains plasma
+          outcome: s1-phy-03-e
+          evidence: The plasma explanation
+          further_practice: Plasma is not explained.
+          developing: Plasma is named as a state without examples.
+          demonstrating: Plasma is explained with its examples and importance.
+
+  - code: s1-phy-04
+    name: The Effects of Forces
+    term: 2
+    periods: 16
+    strand: Mechanics and Properties of Matter
+    pages: "20–21"
+    competency: The learner explores the nature and types of force, describes how forces move or change the shape of objects, and understands some common applications of forces.
+    outcomes:
+      - {code: s1-phy-04-a, kinds: [k], text: "Know that a force is a push or a pull and that the unit of force is the newton."}
+      - {code: s1-phy-04-b, kinds: [k, s], text: "Know the effects of balanced and unbalanced forces on objects."}
+      - {code: s1-phy-04-c, kinds: [u], text: "Understand the existence of the force of gravity and distinguish between mass and weight."}
+      - {code: s1-phy-04-d, kinds: [k, u, v], text: "Appreciate that the weight of a body depends on the size of the force of gravity acting upon it."}
+      - {code: s1-phy-04-e, kinds: [u], text: "Understand the concept of friction in everyday life contexts."}
+      - {code: s1-phy-04-f, kinds: [u], text: "Understand the meaning of adhesion and cohesion as forms of molecular forces."}
+      - {code: s1-phy-04-g, kinds: [u, v], text: "Explain surface tension and capillarity in terms of adhesion and cohesion and their application."}
+    activities:
+      - Use springs, rubber bands and force meters to explore pushes and pulls, contact and non-contact forces, and measure forces in newtons.
+      - Use a tug of war to explain balanced and unbalanced forces, and calculate resultant forces.
+      - Explain gravity, why weight is less on the Moon, and the relationship W = mg.
+      - Investigate the factors that affect friction and ways of increasing or reducing it.
+      - Investigate surface tension and capillarity, and give examples of adhesion and cohesion.
+    assessment:
+      - Check force diagrams and resultant force calculations.
+      - Ask learners to explain the difference between mass and weight.
+      - Check friction investigation reports.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Getting the water tank up the hill
+      situation: A village group must move a heavy water tank up a slope to the school. Some want to drag it, others to roll it on logs, and a visitor says it would be easier on the Moon. The group asks your class to explain the forces involved.
+      support: A force meter, a block with a hook, sandpaper, a smooth board, round pencils as rollers, a glass of water and narrow glass tubes.
+      tasks:
+        - Measure the pull needed to move the block on rough and smooth surfaces and on rollers, recording forces in newtons.
+        - Draw the forces on the tank when the group pulls it and it does not move, and when it starts to move, and find the resultant force.
+        - Explain the difference between the tank's mass and its weight, and why it would weigh less on the Moon.
+        - Explain how friction helps and hinders the group, and how to reduce it.
+        - Explain why water rises in the narrow tubes and how water stays in a full glass above the rim, using adhesion and cohesion.
+      output: A force report with diagrams and advice for the group.
+      materials: The listed apparatus, paper and pencils.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-phy-04-a, s1-phy-04-b, s1-phy-04-c, s1-phy-04-d, s1-phy-04-e, s1-phy-04-f, s1-phy-04-g]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Explains forces, weight, friction and molecular forces in a practical problem.
+      teacher_notes: Use g = 10 N/kg on Earth and 1.6 N/kg on the Moon.
+      criteria:
+        - name: Measures forces in newtons
+          outcome: s1-phy-04-a
+          evidence: The readings
+          further_practice: Forces are not measured.
+          developing: Forces are measured without units.
+          demonstrating: Forces are measured and recorded in newtons.
+        - name: Explains balanced and unbalanced forces
+          outcome: s1-phy-04-b
+          evidence: The force diagrams
+          further_practice: Forces are not drawn.
+          developing: Forces are drawn without the resultant.
+          demonstrating: Both cases are drawn and the resultant force is found.
+        - name: Distinguishes mass and weight
+          outcome: s1-phy-04-c
+          evidence: The explanation
+          further_practice: Mass and weight are confused.
+          developing: The difference is stated without units.
+          demonstrating: Mass and weight are distinguished with their units and W = mg.
+        - name: Relates weight to gravity
+          outcome: s1-phy-04-d
+          evidence: The Moon explanation
+          further_practice: Gravity is not mentioned.
+          developing: Weight is said to change without the reason.
+          demonstrating: The change in weight is explained and calculated from gravity.
+        - name: Explains friction
+          outcome: s1-phy-04-e
+          evidence: The friction results
+          further_practice: Friction is not explained.
+          developing: Results are recorded without explanation.
+          demonstrating: The results and ways to reduce friction are explained.
+        - name: Explains adhesion and cohesion
+          outcome: s1-phy-04-f
+          evidence: The explanation
+          further_practice: The terms are not used.
+          developing: One term is explained.
+          demonstrating: Both are explained as molecular forces.
+        - name: Explains surface tension and capillarity
+          outcome: s1-phy-04-g
+          evidence: The tube and glass explanation
+          further_practice: The effects are not explained.
+          developing: One effect is explained.
+          demonstrating: Both effects are explained by adhesion and cohesion.
+
+  - code: s1-phy-05
+    name: Temperature Measurements
+    term: 2
+    periods: 10
+    strand: Heat
+    pages: "22"
+    competency: The learner appreciates that temperature change is a result of heat effects in a body and that daily temperature changes have an effect on our lives.
+    outcomes:
+      - {code: s1-phy-05-a, kinds: [u], text: "Understand the difference between heat and temperature."}
+      - {code: s1-phy-05-b, kinds: [u], text: "Understand how temperature scales are established."}
+      - {code: s1-phy-05-c, kinds: [s, u], text: "Calibrate a thermometer and use it to measure temperature."}
+      - {code: s1-phy-05-d, kinds: [u, s, v], text: "Compare the qualities of thermometric liquids."}
+      - {code: s1-phy-05-e, kinds: [u, v], text: "Describe the causes and effects of the daily variations in atmospheric temperature."}
+    activities:
+      - Discuss the effects of heat on substances and the difference between heat and temperature.
+      - Compare mercury, alcohol and digital thermometers as water is heated and cooled.
+      - Calibrate an experimental thermometer and evaluate its accuracy.
+      - Report on the causes of daily changes in air temperature and their effects on life.
+    assessment:
+      - Check calibration records.
+      - Ask learners to explain why mercury and alcohol are used in thermometers.
+      - Check reports on daily temperature changes.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [environment, health]
+    integration:
+      title: A thermometer for the school weather station
+      situation: The school is setting up a weather station but has no labelled thermometer. The geography teacher asks your class to make and calibrate one, and to explain the day's temperature readings to the school.
+      support: An unmarked thermometer or a bottle with a narrow tube and coloured liquid, ice, boiling water, a labelled thermometer and a table of temperatures taken every two hours over a day.
+      tasks:
+        - Explain the difference between the heat given by the boiling water and its temperature.
+        - Mark the fixed points on your thermometer using ice and steam and divide the scale, explaining how temperature scales are set up.
+        - Use your thermometer to measure the temperature of warm water and compare it with the labelled one.
+        - Compare mercury and alcohol as thermometric liquids and say which suits the weather station.
+        - Use the table to explain why air temperature changes during the day and how this affects people, animals and crops.
+      output: A calibrated thermometer and a short report for the school.
+      materials: The listed apparatus, a marker and a ruler.
+      minutes: 80
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s1-phy-05-a, s1-phy-05-b, s1-phy-05-c, s1-phy-05-d, s1-phy-05-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment, health]
+      objective: Calibrates a thermometer and explains temperature and its daily changes.
+      teacher_notes: The teacher handles the boiling water; mercury thermometers must not be broken.
+      criteria:
+        - name: Distinguishes heat and temperature
+          outcome: s1-phy-05-a
+          evidence: The explanation
+          further_practice: The terms are confused.
+          developing: The difference is stated without an example.
+          demonstrating: The difference is explained with the boiling water example.
+        - name: Explains temperature scales
+          outcome: s1-phy-05-b
+          evidence: The scale
+          further_practice: Fixed points are not used.
+          developing: Fixed points are marked without dividing the scale.
+          demonstrating: Fixed points are marked and the scale is divided and explained.
+        - name: Calibrates and uses a thermometer
+          outcome: s1-phy-05-c
+          evidence: The reading of warm water
+          further_practice: No reading is taken.
+          developing: The reading differs widely from the labelled thermometer.
+          demonstrating: The reading is close to the labelled thermometer and the difference is explained.
+        - name: Compares thermometric liquids
+          outcome: s1-phy-05-d
+          evidence: The comparison
+          further_practice: Liquids are not compared.
+          developing: One property is compared.
+          demonstrating: Several properties are compared and a choice is justified.
+        - name: Explains daily temperature changes
+          outcome: s1-phy-05-e
+          evidence: The report
+          further_practice: Changes are not explained.
+          developing: Causes or effects are given, not both.
+          demonstrating: Causes and effects on life are explained from the data.
+
+  - code: s1-phy-06
+    name: Heat Transfer
+    term: 3
+    periods: 12
+    strand: Heat
+    pages: "23"
+    competency: The learner explains the modes of heat transfer and their applications to daily life.
+    outcomes:
+      - {code: s1-phy-06-a, kinds: [u, s], text: "Understand how heat energy is transferred and the rate at which transfer takes place."}
+      - {code: s1-phy-06-b, kinds: [k, u, v], text: "Understand what is happening at particle level when conduction, convection and radiation take place, and their application."}
+      - {code: s1-phy-06-c, kinds: [u, v], text: "Understand that the greenhouse effect and global warming are aspects related to heat transfer on the earth's surface."}
+    activities:
+      - Investigate conduction in solids and convection in water and air, explaining both with the particle theory.
+      - Relate convection currents in the atmosphere to weather and climate.
+      - Compare how well different materials conduct and how different surfaces radiate and absorb heat.
+      - Explain how a vacuum flask keeps heat transfer to a minimum.
+      - Present the causes and effects of global warming and how the greenhouse effect works.
+    assessment:
+      - Check investigation reports on conduction, convection and radiation.
+      - Ask learners to explain each part of a vacuum flask.
+      - Check presentations on global warming.
+    skills: [critical-thinking, creativity]
+    values: [social-responsibility]
+    issues: [environment]
+    integration:
+      title: Keeping porridge hot
+      situation: Learners who walk far to school want to carry hot porridge that stays warm until lunch. The school also wants to know why classrooms with iron roofs get so hot. Your class is asked to design a container and explain heat transfer.
+      support: Tins, cloth, cotton wool, foil, newspaper, paint, thermometers and a stopwatch.
+      tasks:
+        - Test how fast hot water cools in tins wrapped in different materials and record the results.
+        - Explain conduction, convection and radiation at particle level and which one each material reduces.
+        - Design a container that keeps porridge hot, explaining how it reduces all three.
+        - Explain why iron-roofed classrooms get hot, and how trapped heat on Earth leads to the greenhouse effect and global warming.
+      output: A container design with test results and an explanation.
+      materials: The listed materials and warm water.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-phy-06-a, s1-phy-06-b, s1-phy-06-c]
+      skills: [critical-thinking, creativity]
+      issues: [environment]
+      objective: Designs a container that reduces heat transfer and explains global warming.
+      teacher_notes: Use warm, not boiling, water and the same starting temperature for each tin.
+      criteria:
+        - name: Measures the rate of heat transfer
+          outcome: s1-phy-06-a
+          evidence: The cooling results
+          further_practice: No results are recorded.
+          developing: Results are recorded without comparing rates.
+          demonstrating: Rates are compared fairly and the best insulator is found.
+        - name: Explains the three modes
+          outcome: s1-phy-06-b
+          evidence: The explanation and design
+          further_practice: The modes are not explained.
+          developing: One or two modes are explained.
+          demonstrating: All three are explained at particle level and applied in the design.
+        - name: Explains the greenhouse effect
+          outcome: s1-phy-06-c
+          evidence: The roof and global warming explanation
+          further_practice: The greenhouse effect is not explained.
+          developing: Global warming is named without how heat is trapped.
+          demonstrating: Trapped radiation, the greenhouse effect and global warming are explained.
+
+  - code: s1-phy-07
+    name: Expansion of Solids, Liquids and Gases
+    term: 3
+    periods: 8
+    strand: Heat
+    pages: "24"
+    competency: The learner explains the effect of heat on the expansion of solids, liquids and gases and explores their applications.
+    outcomes:
+      - {code: s1-phy-07-a, kinds: [u, s], text: "Understand that substances expand on heating, and recognise some applications of expansion."}
+      - {code: s1-phy-07-b, kinds: [u, s], text: "Understand the effect and consequences of changes in heat on the volume and density of water."}
+      - {code: s1-phy-07-c, kinds: [u, k, v], text: "Know about the anomalous expansion of water between 0 °C and 4 °C and its implications."}
+    activities:
+      - Compare the expansion of solids and liquids and explain how expansion is used and allowed for.
+      - Explain with the particle theory how heating changes volume and density.
+      - Draw an annotated diagram of why ice forms on the surface of water and why this matters for life.
+    assessment:
+      - Check investigation reports on expansion.
+      - Ask learners why gaps are left in railway lines.
+      - Check annotated diagrams of a frozen lake.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Gaps, sags and floating ice
+      situation: A road engineer visiting the school asks why bridges have gaps, why power lines sag in the afternoon, why a full bottle of water in the freezer cracks, and why fish survive under ice in cold countries.
+      support: A ball and ring, a flask of coloured water with a narrow tube, and a graph of the volume of water from 0 °C to 10 °C.
+      tasks:
+        - Demonstrate that solids and liquids expand on heating and explain the bridge gaps and sagging lines.
+        - Explain how heating and cooling change the volume and density of water.
+        - Use the graph to explain the unusual expansion of water between 0 °C and 4 °C, why the bottle cracks and why ice forms on top so fish survive.
+      output: Annotated diagrams for the engineer.
+      materials: The listed apparatus, a Bunsen burner, paper and pencils.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [s1-phy-07-a, s1-phy-07-b, s1-phy-07-c]
+      skills: [critical-thinking, communication]
+      issues: [environment]
+      objective: Explains expansion and the unusual behaviour of water.
+      teacher_notes: Heat the ball gently and handle it with tongs.
+      criteria:
+        - name: Explains expansion and its applications
+          outcome: s1-phy-07-a
+          evidence: The demonstration and explanations
+          further_practice: Expansion is not explained.
+          developing: Expansion is shown without applications.
+          demonstrating: Expansion is shown and the gaps and sags are explained.
+        - name: Explains changes in volume and density of water
+          outcome: s1-phy-07-b
+          evidence: The explanation
+          further_practice: Volume and density are not linked.
+          developing: Volume changes are given without density.
+          demonstrating: Volume and density changes are both explained.
+        - name: Explains the anomalous expansion of water
+          outcome: s1-phy-07-c
+          evidence: The graph explanation
+          further_practice: The graph is not used.
+          developing: The anomaly is described without its effects.
+          demonstrating: The anomaly, the cracked bottle and survival under ice are explained.
+
+  - code: s1-phy-08
+    name: Nature of Light; Reflection at Plane Surfaces
+    term: 3
+    periods: 16
+    strand: Light
+    pages: "25"
+    competency: The learner investigates how some objects emit light, resulting in light and shade, while other objects such as a mirror simply reflect light, and understands the applications of light, shade and reflection.
+    outcomes:
+      - {code: s1-phy-08-a, kinds: [u, s], text: "Know illuminated objects and light sources in everyday life."}
+      - {code: s1-phy-08-b, kinds: [u], text: "Understand how shadows are formed and that eclipses are natural forms of shadows."}
+      - {code: s1-phy-08-c, kinds: [k, u, s, gs], text: "Understand how the reflection of light from plane surfaces occurs and how we can make use of this."}
+    activities:
+      - Brainstorm natural and artificial light sources and how shadows form, with diagrams.
+      - Explain how sunlight reaches the Earth and how eclipses form.
+      - Make a pinhole camera and use it to explain images and magnification.
+      - Investigate images in plane mirrors and the angles of incidence and reflection with ray diagrams.
+      - Design and make a periscope from card and mirrors.
+    assessment:
+      - Check ray diagrams of shadows, eclipses and reflection.
+      - Check the periscopes and how well they work.
+      - Ask learners to state the laws of reflection.
+    skills: [creativity, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Seeing over the crowd
+      situation: At sports day, learners at the back of the crowd cannot see the races, and a younger class is frightened by talk of an eclipse next month. The sports teacher asks your class to make a viewing device and explain light and shadows.
+      support: Card, two plane mirrors, a torch, a ball and a smaller ball, and a protractor.
+      tasks:
+        - Sort objects around the school into light sources and objects we see by reflected light.
+        - Use the torch and balls to show how shadows form and how a solar eclipse happens.
+        - Measure angles of incidence and reflection at a mirror and state the laws of reflection.
+        - Design and build a periscope, drawing a ray diagram of how it works.
+      output: A working periscope with a ray diagram and a short eclipse explanation.
+      materials: The listed materials, scissors and tape.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-phy-08-a, s1-phy-08-b, s1-phy-08-c]
+      skills: [creativity, critical-thinking]
+      issues: [life-skills]
+      objective: Applies the behaviour of light to shadows, eclipses and a periscope.
+      teacher_notes: Remind learners never to look at the Sun directly, even during an eclipse.
+      criteria:
+        - name: Distinguishes sources and illuminated objects
+          outcome: s1-phy-08-a
+          evidence: The sorting
+          further_practice: Objects are not sorted.
+          developing: Some objects are sorted correctly.
+          demonstrating: All are sorted with reasons.
+        - name: Explains shadows and eclipses
+          outcome: s1-phy-08-b
+          evidence: The model and explanation
+          further_practice: Shadows are not explained.
+          developing: Shadows are explained without the eclipse.
+          demonstrating: Shadows and the eclipse are explained with a diagram.
+        - name: Applies reflection
+          outcome: s1-phy-08-c
+          evidence: The angles, laws and periscope
+          further_practice: Reflection is not measured.
+          developing: Angles are measured or the periscope works, not both.
+          demonstrating: The laws are stated from the measurements and the periscope works with a correct ray diagram.
+
+projects:
+  - code: s1-phy-project-1
+    title: A food flask for learners who walk far
+    type: technology_design
+    problem: Many learners walk a long way and their lunch is cold by midday. Design, build and test a low-cost flask that keeps food warm.
+    background: A good flask reduces conduction, convection and radiation; temperature measurements show how well it works.
+    delivers: A flask prototype, test results, a design report and a reflection.
+    materials: Tins or jars, local insulating materials such as grass, cloth and sawdust, foil, thermometers and a stopwatch.
+    weeks: 5
+    objectives:
+      - Research how a vacuum flask reduces heat transfer.
+      - Design and build a flask from local materials.
+      - Measure how its temperature falls over three hours.
+      - Improve the design from the results.
+    safety: Use warm, not boiling, water for tests and handle tins carefully.
+    reflection: Which change to your design made the biggest difference, and why?
+    topics: [s1-phy-05, s1-phy-06]
+    outcomes: [s1-phy-05-c, s1-phy-06-a, s1-phy-06-b]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [health, socio-economic]
+    objective: Designs and tests a flask that reduces heat transfer.
+    teacher_notes: Groups build one flask; assess each learner's records and design notes.
+    milestones:
+      - {title: "Research", description: "Find out how a vacuum flask works.", evidence: research_notes}
+      - {title: "Design", description: "Draw and build the flask.", evidence: design_description}
+      - {title: "Test", description: "Record the temperature every 30 minutes.", evidence: data_calculations}
+      - {title: "Present", description: "Present the improved flask.", evidence: presentation_notes}
+    criteria:
+      - name: Measures temperature accurately
+        outcome: s1-phy-05-c
+        evidence: The temperature records
+        further_practice: Temperatures are not recorded.
+        developing: Readings are irregular or inaccurate.
+        demonstrating: Regular, accurate readings are recorded.
+      - name: Compares rates of heat loss
+        outcome: s1-phy-06-a
+        evidence: The results
+        further_practice: Rates are not compared.
+        developing: Rates are compared without a graph.
+        demonstrating: Rates are graphed and compared between designs.
+      - name: Explains the design by heat transfer
+        outcome: s1-phy-06-b
+        evidence: The design report
+        further_practice: Heat transfer is not mentioned.
+        developing: One mode is explained.
+        demonstrating: Each feature is explained by the mode of heat transfer it reduces.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes the flask only.
+        developing: Names a change without evidence.
+        demonstrating: Uses the results to explain the most effective change.
+
+  - code: s1-phy-project-2
+    title: Checking the purity of local liquids by density
+    type: scientific_investigation
+    problem: Shoppers worry that milk is watered down and cooking oil is mixed with cheaper oils. Investigate whether density can show if these liquids are pure.
+    background: Each pure liquid has its own density; mixing in water or another liquid changes it.
+    delivers: An investigation plan, density measurements, a buyer's guide and a reflection.
+    materials: Milk, cooking oils, water, a measuring cylinder, a balance and a calculator.
+    weeks: 4
+    objectives:
+      - Plan a fair test of density.
+      - Measure the densities of pure and mixed samples.
+      - Present the results in tables and graphs.
+      - Advise shoppers on what density can show.
+    safety: Do not taste samples; wipe up spills to avoid slipping.
+    reflection: How reliable were your measurements, and what would you change?
+    topics: [s1-phy-02]
+    outcomes: [s1-phy-02-a, s1-phy-02-d, s1-phy-02-g, s1-phy-02-j]
+    skills: [mathematics-ict, critical-thinking, communication]
+    issues: [health, socio-economic]
+    objective: Uses density measurements to judge purity.
+    teacher_notes: Mix known amounts of water into milk so learners can see density change with each mixture.
+    milestones:
+      - {title: "Plan", description: "Plan the fair test.", evidence: design_description}
+      - {title: "Measure", description: "Measure mass and volume of each sample.", evidence: observation_records}
+      - {title: "Analyse", description: "Calculate and graph the densities.", evidence: data_calculations}
+      - {title: "Advise", description: "Present the buyer's guide.", evidence: presentation_notes}
+    criteria:
+      - name: Measures mass and volume
+        outcome: s1-phy-02-a
+        evidence: The measurements
+        further_practice: Measurements are not taken.
+        developing: Measurements are taken with errors.
+        demonstrating: Measurements are accurate with units.
+      - name: Reduces errors
+        outcome: s1-phy-02-d
+        evidence: The plan and results
+        further_practice: Errors are not considered.
+        developing: Errors are named without action.
+        demonstrating: Errors are named and reduced.
+      - name: Graphs the results
+        outcome: s1-phy-02-g
+        evidence: The graph
+        further_practice: No graph is drawn.
+        developing: The graph has errors.
+        demonstrating: The graph is accurate and the trend is described.
+      - name: Relates density to purity
+        outcome: s1-phy-02-j
+        evidence: The buyer's guide
+        further_practice: Purity is not judged.
+        developing: Purity is judged without data.
+        demonstrating: Purity is judged from the measured densities.
+      - name: Reflects on reliability
+        evidence: The reflection
+        further_practice: Describes the work only.
+        developing: Names a weakness without a fix.
+        demonstrating: Explains how to make the measurements more reliable.

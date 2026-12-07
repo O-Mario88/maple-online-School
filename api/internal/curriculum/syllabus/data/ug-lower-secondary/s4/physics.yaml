@@ -1,0 +1,627 @@
+# S4 Physics: the NCDC Lower Secondary Curriculum Physics Syllabus (2019), Senior Four (pp. 45–51), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the syllabus's
+# term, periods (as its programme planner sets them), theme (as its strand), competency and learning outcomes with their
+# kinds and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own, and each Activity of Integration and project is Maple's. The syllabus prints values and attitudes as
+# "v/a", read as v (NR8). Four topic headings give other periods than the planner, whose are kept (NR9): Introduction to
+# Current Electricity 18 (planner 14), Electromagnetic Effects 12 (16), Electric Energy Distribution and Consumption 24
+# (28) and Atomic Models 16 (20); Atomic Models' heading also says Term 1, where the planner puts it in Term 2. Pages
+# are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Physics
+source: ncdc-lsc-physics-2019
+
+topics:
+  - code: s4-phy-01
+    name: Introduction to Current Electricity
+    term: 1
+    periods: 14
+    strand: Electricity
+    pages: "45"
+    competency: The learner appreciates that electric current is the transfer of charge through a conductor, either by electrons or by ions.
+    outcomes:
+      - {code: s4-phy-01-a, kinds: [u], text: "Understand what e.m.f. is."}
+      - {code: s4-phy-01-b, kinds: [u, s], text: "Understand that cells convert chemical energy into electrical energy, producing current and also the force needed to create a flow of current in a circuit."}
+      - {code: s4-phy-01-c, kinds: [u, v], text: "Understand that electric cells are very useful but have their limitations."}
+      - {code: s4-phy-01-d, kinds: [u, s], text: "Understand the nature of electric current, its sources, what makes it flow around circuits and how it is measured."}
+      - {code: s4-phy-01-e, kinds: [k], text: "Know that some materials are electrical conductors and others are insulators."}
+      - {code: s4-phy-01-f, kinds: [k, u, s, v], text: "Recognise, understand and apply knowledge of series and parallel circuits."}
+      - {code: s4-phy-01-g, kinds: [k, u, s], text: "Appreciate that circuits may be represented as circuit diagrams using an agreed set of symbols for components."}
+    activities:
+      - Explain with annotated diagrams how a simple cell produces electricity and drives current round a circuit.
+      - Report on uses of cells and recent advances in cell technology.
+      - Draw circuit symbols and compare series and parallel circuits, and relate voltage to bulb brightness.
+      - Test the conductivity of different materials with a battery and bulb.
+      - Measure current in different parts of series and parallel circuits with an ammeter.
+    assessment:
+      - Check circuit diagrams and conductivity results.
+      - Check current readings in series and parallel circuits.
+      - Ask learners why house lights are wired in parallel.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work]
+    issues: [life-skills, socio-economic]
+    integration:
+      title: Lighting a rural classroom
+      situation: A rural school has no mains supply and wants to light its evening study room with batteries and small bulbs. The head teacher asks your class to plan the circuit and explain how it works.
+      support: Dry cells, bulbs, switches, connecting wires, an ammeter, and samples of copper, iron, plastic, wood and graphite.
+      tasks:
+        - Explain what the e.m.f. of a cell is and how a cell turns chemical energy into electrical energy to drive current.
+        - Explain the limits of dry cells for lighting a room and suggest how to manage them.
+        - Build a circuit, measure the current and explain what makes it flow.
+        - Test the samples and choose materials for wires and switch covers.
+        - Wire three bulbs in series and then in parallel, compare them and recommend one for the room.
+        - Draw the recommended circuit with the agreed symbols.
+      output: A circuit plan with diagram, readings and reasons for the head teacher.
+      materials: The listed equipment.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s4-phy-01-a, s4-phy-01-b, s4-phy-01-c, s4-phy-01-d, s4-phy-01-e, s4-phy-01-f, s4-phy-01-g]
+      skills: [critical-thinking, cooperation]
+      issues: [life-skills, socio-economic]
+      objective: Plans and explains a simple lighting circuit.
+      teacher_notes: Low-voltage cells only; collect used cells for safe disposal.
+      criteria:
+        - name: Explains e.m.f.
+          outcome: s4-phy-01-a
+          evidence: The explanation
+          further_practice: E.m.f. is not explained.
+          developing: E.m.f. is named without meaning.
+          demonstrating: E.m.f. is explained as the energy a cell gives each unit of charge.
+        - name: Explains how a cell drives current
+          outcome: s4-phy-01-b
+          evidence: The explanation
+          further_practice: The cell is not explained.
+          developing: The energy change is given without the driving force.
+          demonstrating: The energy change and the push on charge are both explained.
+        - name: Weighs the limits of cells
+          outcome: s4-phy-01-c
+          evidence: The advice
+          further_practice: No limit is given.
+          developing: A limit is given without management.
+          demonstrating: Limits are given with sensible ways to manage them.
+        - name: Explains and measures current
+          outcome: s4-phy-01-d
+          evidence: The circuit and reading
+          further_practice: Current is not measured.
+          developing: Current is measured without explanation.
+          demonstrating: Current is measured correctly and its flow explained.
+        - name: Sorts conductors and insulators
+          outcome: s4-phy-01-e
+          evidence: The test results
+          further_practice: Materials are not sorted.
+          developing: Some materials are sorted correctly.
+          demonstrating: All materials are sorted and choices are justified.
+        - name: Compares series and parallel circuits
+          outcome: s4-phy-01-f
+          evidence: The comparison and recommendation
+          further_practice: The circuits are not compared.
+          developing: The circuits are compared without a recommendation.
+          demonstrating: The comparison supports a clear recommendation.
+        - name: Draws a circuit diagram
+          outcome: s4-phy-01-g
+          evidence: The diagram
+          further_practice: No diagram is drawn.
+          developing: The diagram has wrong symbols.
+          demonstrating: The diagram uses the agreed symbols correctly.
+
+  - code: s4-phy-02
+    name: Voltage, Resistance and Ohm's Law
+    term: 1
+    periods: 18
+    strand: Electricity
+    pages: "46"
+    competency: The learner understands the concept of electrical resistance and applies Ohm's law.
+    outcomes:
+      - {code: s4-phy-02-a, kinds: [k, u, s], text: "Understand electrical resistance, how it is measured, its relationship to current and voltage, and the factors that affect it."}
+      - {code: s4-phy-02-b, kinds: [k, s], text: "Know the function and use of a diode, transistor, thermistor, LDR, LED and potentiometer."}
+    activities:
+      - Measure current and voltage for bulbs, coils and resistors and apply Ohm's law.
+      - Predict current, voltage or resistance with Ohm's law and check by measurement.
+      - Find the effective resistance of resistors in series and in parallel.
+      - Investigate and report on diodes, transistors, thermistors, LDRs, LEDs and potentiometers.
+    assessment:
+      - Check Ohm's law graphs and calculations.
+      - Compare predictions with measurements.
+      - Ask learners where each component is used.
+    skills: [mathematics-ict, critical-thinking]
+    values: [honesty]
+    issues: [life-skills]
+    integration:
+      title: The phone repair kiosk
+      situation: A young technician at a phone repair kiosk in town keeps burning out LEDs and wants to build a light that turns on at dusk. They ask your class to explain resistance and choose the right components.
+      support: Resistors, a bulb, an LED, a diode, an LDR, a thermistor, a potentiometer, a cell, an ammeter and a voltmeter.
+      tasks:
+        - Measure current and voltage for a resistor, plot the graph, find its resistance and explain how length and thickness affect resistance.
+        - Calculate the resistor needed to protect the LED and check by measurement.
+        - Explain what the diode, transistor, thermistor, LDR, LED and potentiometer each do, and choose components for the dusk light.
+      output: Advice for the technician with a graph, calculations and a circuit.
+      materials: The listed components and graph paper.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s4-phy-02-a, s4-phy-02-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills]
+      objective: Uses Ohm's law and component functions to solve a repair problem.
+      teacher_notes: Give the LED's working voltage and current on the data sheet.
+      criteria:
+        - name: Uses resistance and Ohm's law
+          outcome: s4-phy-02-a
+          evidence: The graph and calculations
+          further_practice: Resistance is not found.
+          developing: Resistance is found with an error or no factors.
+          demonstrating: Resistance and the protective resistor are correct and the factors are explained.
+        - name: Explains and chooses components
+          outcome: s4-phy-02-b
+          evidence: The component notes and circuit
+          further_practice: Components are not explained.
+          developing: Some components are explained.
+          demonstrating: All are explained and the dusk light circuit is sensible.
+
+  - code: s4-phy-03
+    name: Electromagnetic Effects
+    term: 1
+    periods: 16
+    strand: Magnetism
+    pages: "47"
+    competency: The learner knows and understands how magnetic fields interact with electric fields and the applications of this phenomenon.
+    outcomes:
+      - {code: s4-phy-03-a, kinds: [s], text: "Investigate the behaviour of magnets and magnetic fields."}
+      - {code: s4-phy-03-b, kinds: [u, s], text: "Understand that a current-carrying conductor produces a magnetic field that can be detected."}
+      - {code: s4-phy-03-c, kinds: [u, s], text: "Understand the application of electromagnets in devices such as motors, bells and generators."}
+      - {code: s4-phy-03-d, kinds: [u], text: "Understand the difference between a.c. and d.c."}
+      - {code: s4-phy-03-e, kinds: [k], text: "Know how a.c. and d.c. can be interconverted using rectifiers and inverters."}
+      - {code: s4-phy-03-f, kinds: [u, s, v], text: "Understand the action and applications of transformers."}
+    activities:
+      - Revisit magnets and fields, make an electromagnet and relate its strength to the number of turns.
+      - Explain electromagnets in a bell, a d.c. motor, a relay and a generator.
+      - Compare a.c. and d.c., classify appliances and explain how they are interconverted.
+      - Design a simple transformer and explain why transformers are not fully efficient.
+    assessment:
+      - Check electromagnet results.
+      - Check presentations on devices.
+      - Ask learners why a d.c. motor will not run on a.c.
+    skills: [creativity, critical-thinking]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: The scrap yard crane and the solar shop
+      situation: A scrap yard in Kampala uses an electromagnet crane, and a solar shop sells inverters and phone chargers. A youth skills fair asks your class to explain how these machines use magnetism.
+      support: Bar magnets, iron filings, a compass, an iron nail, insulated wire, cells, a small motor, and labels from an inverter and a phone charger.
+      tasks:
+        - Map the field around a bar magnet with filings and a compass.
+        - Show the field around a current-carrying wire and make an electromagnet, testing how its strength changes with turns.
+        - Explain how the crane, an electric bell and a motor use electromagnets.
+        - Explain the difference between a.c. and d.c. using the labels.
+        - Explain how the charger and inverter change one into the other.
+        - Explain how a transformer in the charger changes voltage and why it warms up.
+      output: A stand for the skills fair with your results and explanations.
+      materials: The listed equipment and labels.
+      minutes: 100
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s4-phy-03-a, s4-phy-03-b, s4-phy-03-c, s4-phy-03-d, s4-phy-03-e, s4-phy-03-f]
+      skills: [creativity, critical-thinking]
+      issues: [socio-economic]
+      objective: Explains magnetism and its use in electrical machines.
+      teacher_notes: Disconnect the electromagnet between trials so the cells do not drain.
+      criteria:
+        - name: Investigates magnetic fields
+          outcome: s4-phy-03-a
+          evidence: The field map
+          further_practice: No field is mapped.
+          developing: The field is mapped without direction.
+          demonstrating: The field pattern and direction are correct.
+        - name: Shows the field of a current
+          outcome: s4-phy-03-b
+          evidence: The electromagnet results
+          further_practice: No field is shown.
+          developing: The field is shown without the effect of turns.
+          demonstrating: The field is shown and strength is linked to turns.
+        - name: Explains electromagnetic devices
+          outcome: s4-phy-03-c
+          evidence: The device explanations
+          further_practice: Devices are not explained.
+          developing: One device is explained.
+          demonstrating: All three are explained.
+        - name: Distinguishes a.c. and d.c.
+          outcome: s4-phy-03-d
+          evidence: The explanation
+          further_practice: They are confused.
+          developing: The difference is stated without the labels.
+          demonstrating: The difference is explained using the labels.
+        - name: Explains rectifiers and inverters
+          outcome: s4-phy-03-e
+          evidence: The explanation
+          further_practice: Neither is explained.
+          developing: One is explained.
+          demonstrating: Both are explained.
+        - name: Explains transformers
+          outcome: s4-phy-03-f
+          evidence: The explanation
+          further_practice: The transformer is not explained.
+          developing: The action is explained without losses.
+          demonstrating: Action, use and energy losses are explained.
+
+  - code: s4-phy-04
+    name: Electric Energy Distribution and Consumption
+    term: 2
+    periods: 28
+    strand: Electricity
+    pages: "48"
+    competency: The learner describes how electric energy is distributed and consumed in order to ensure electric power saving and safety.
+    outcomes:
+      - {code: s4-phy-04-a, kinds: [u], text: "Understand the distribution of electricity from the source to consumer units."}
+      - {code: s4-phy-04-b, kinds: [u], text: "Understand the energy transformations in common domestic electrical devices and how energy can be saved."}
+      - {code: s4-phy-04-c, kinds: [u, k, s], text: "Understand how to use mains electricity safely and know the insulation colour codes used in domestic wiring."}
+      - {code: s4-phy-04-d, kinds: [k, u, v], text: "Know the dangers of mains electricity and understand how these may be minimised by safety devices and sensible precautions."}
+      - {code: s4-phy-04-e, kinds: [k, u, s], text: "Know how to read a domestic electricity meter and its significance."}
+      - {code: s4-phy-04-f, kinds: [u, s, v], text: "Appreciate the importance of using energy-saving appliances."}
+    activities:
+      - Explain how electricity is transmitted from the power station, why a.c. is used and the dangers of high-voltage lines.
+      - Sort domestic appliances by the energy changes they make.
+      - Investigate the heating effect in wires of different thickness.
+      - Calculate the daily cost of running appliances and suggest how to save energy.
+      - Wire a three-pin plug and explain the earth pin, fuses, switches and circuit breakers.
+      - Read a domestic electricity meter.
+    assessment:
+      - Check plug wiring and energy cost calculations.
+      - Check meter readings.
+      - Ask learners why the fuse goes on the live wire.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [health, environment, socio-economic]
+    integration:
+      title: Cutting the school's power bill safely
+      situation: The school's electricity bill has risen, and a learner was shocked by a damaged socket last term. The bursar asks your class to explain where the power comes from, how to use it safely and how to save money.
+      support: A three-pin plug, cable, a fuse, a list of the school's appliances with power ratings and hours of use, two meter readings a week apart and the tariff.
+      tasks:
+        - Explain how electricity reaches the school from the power station.
+        - Sort the appliances by energy change and say where energy is wasted.
+        - Wire the plug correctly using the colour codes and explain the safe use of sockets.
+        - Explain how the fuse, earth wire and circuit breaker protect people, and what caused the shock.
+        - Find the energy used from the meter readings and its cost.
+        - Recommend energy-saving appliances and show the money they would save in a year.
+      output: A safety and savings report for the bursar.
+      materials: The listed items, a screwdriver and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s4-phy-04-a, s4-phy-04-b, s4-phy-04-c, s4-phy-04-d, s4-phy-04-e, s4-phy-04-f]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health, environment, socio-economic]
+      objective: Uses electricity safely and economically.
+      teacher_notes: The plug is never connected to the mains; check each plug before it is handed back.
+      criteria:
+        - name: Explains distribution
+          outcome: s4-phy-04-a
+          evidence: The explanation
+          further_practice: Distribution is not explained.
+          developing: Some stages are given.
+          demonstrating: Generation, transmission and distribution are explained.
+        - name: Explains energy changes and waste
+          outcome: s4-phy-04-b
+          evidence: The appliance list
+          further_practice: Appliances are not sorted.
+          developing: Changes are given without waste.
+          demonstrating: Changes and waste are both explained.
+        - name: Wires a plug safely
+          outcome: s4-phy-04-c
+          evidence: The plug
+          further_practice: The plug is wired wrongly.
+          developing: The plug works with a fault such as loose cable.
+          demonstrating: The plug is correct and safe use is explained.
+        - name: Explains safety devices
+          outcome: s4-phy-04-d
+          evidence: The explanation
+          further_practice: Devices are not explained.
+          developing: One device is explained.
+          demonstrating: All three are explained and the shock's cause is found.
+        - name: Reads a meter and finds cost
+          outcome: s4-phy-04-e
+          evidence: The calculation
+          further_practice: The meter is not read.
+          developing: Energy or cost has an error.
+          demonstrating: Energy and cost are correct.
+        - name: Recommends energy saving
+          outcome: s4-phy-04-f
+          evidence: The recommendation
+          further_practice: No recommendation is made.
+          developing: Savings are claimed without figures.
+          demonstrating: Savings are calculated and justified.
+
+  - code: s4-phy-05
+    name: Atomic Models
+    term: 2
+    periods: 20
+    strand: Modern Physics
+    pages: "49"
+    competency: The learner appreciates the different atomic models and how they are used to explain the basic structure of atoms.
+    outcomes:
+      - {code: s4-phy-05-a, kinds: [u], text: "Understand the structure of an atom in terms of a positive nucleus and negative electrons."}
+      - {code: s4-phy-05-b, kinds: [k, u], text: "Understand the terms atomic number, mass number and isotopes, and use them to represent different nuclides."}
+      - {code: s4-phy-05-c, kinds: [u, v], text: "Understand the methods by which electrons are ejected from atoms and how these electrons are useful."}
+    activities:
+      - Represent atoms and nuclides with atomic and mass numbers.
+      - Compare the Dalton and Rutherford models of the atom.
+      - Explain thermionic emission and the photoelectric effect, and how cathode rays differ from X-rays.
+    assessment:
+      - Check nuclide notation.
+      - Check comparisons of atomic models.
+      - Ask learners where the photoelectric effect is used.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: Inside the X-ray room
+      situation: A district hospital is opening an X-ray room, and the solar street lights outside switch on by themselves at dusk. A health club asks your class to explain the atom and the electrons behind both.
+      support: Pictures of the Dalton and Rutherford models, a table of isotopes of hydrogen, carbon and uranium, and a diagram of an X-ray tube.
+      tasks:
+        - Compare the two models and explain the structure of an atom.
+        - Write the isotopes in nuclide notation and explain what makes them isotopes.
+        - Explain how the X-ray tube frees electrons by thermionic emission, how a light sensor uses the photoelectric effect, and how both help people.
+      output: A poster for the health club.
+      materials: The listed resources and poster paper.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-phy-05-a, s4-phy-05-b, s4-phy-05-c]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Explains atomic structure and electron emission.
+      teacher_notes: Accept a qualitative account of both effects.
+      criteria:
+        - name: Explains atomic structure
+          outcome: s4-phy-05-a
+          evidence: The model comparison
+          further_practice: Structure is not explained.
+          developing: The nucleus or electrons are described, not both.
+          demonstrating: The nucleus and electrons are described and the models compared.
+        - name: Represents nuclides
+          outcome: s4-phy-05-b
+          evidence: The notation
+          further_practice: Notation is wrong.
+          developing: Notation is right without explaining isotopes.
+          demonstrating: Notation is right and isotopes are explained.
+        - name: Explains electron emission
+          outcome: s4-phy-05-c
+          evidence: The poster
+          further_practice: Neither method is explained.
+          developing: One method is explained.
+          demonstrating: Both methods and their uses are explained.
+
+  - code: s4-phy-06
+    name: Nuclear Processes
+    term: 3
+    periods: 20
+    strand: Modern Physics
+    pages: "50"
+    competency: The learner understands how nuclear processes occur, their uses, and the dangers associated with them.
+    outcomes:
+      - {code: s4-phy-06-a, kinds: [u], text: "Understand the processes of nuclear fission and fusion and the associated energy changes."}
+      - {code: s4-phy-06-b, kinds: [k, u, s], text: "Understand the spontaneous and random nature of nuclear decay and interpret decay data in terms of half-life."}
+      - {code: s4-phy-06-c, kinds: [k, u], text: "Know the applications of radioactivity and the dangers of exposure to radioactive materials."}
+      - {code: s4-phy-06-d, kinds: [u, v], text: "Understand and appreciate the significant social, political and environmental dimensions of the use of nuclear power."}
+    activities:
+      - Explain fission and fusion, balance nuclear equations and explain how a reactor controls energy release.
+      - Compare the penetrating and ionising powers of radiation and explain background radiation.
+      - Interpret decay data and half-life, and explain why long-lived waste is a problem.
+      - Research medical and industrial uses of radioactivity and the rules for handling it.
+      - Weigh the advantages and disadvantages of nuclear power with reference to world events.
+    assessment:
+      - Check balanced nuclear equations and half-life graphs.
+      - Check presentations on uses and dangers.
+      - Listen to learners' arguments on nuclear power.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [social-responsibility]
+    issues: [health, environment]
+    integration:
+      title: Should Uganda build a nuclear power station?
+      situation: Uganda plans to generate electricity from nuclear power, and the Uganda Cancer Institute already treats patients with radiation. A community radio debate invites your class to explain the science and weigh the choice.
+      support: Decay data for a radioactive sample, information on fission and fusion, and facts on radiotherapy and on world nuclear accidents.
+      tasks:
+        - Explain fission and fusion and where the energy comes from.
+        - Plot the decay data, find the half-life and explain why decay is random.
+        - Explain how radiation treats cancer and the dangers of exposure.
+        - Weigh the social, political and environmental case for and against a power station.
+      output: A briefing for the radio debate.
+      materials: The data, graph paper and information sheets.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s4-phy-06-a, s4-phy-06-b, s4-phy-06-c, s4-phy-06-d]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health, environment]
+      objective: Explains nuclear processes and weighs their use.
+      teacher_notes: Judge the reasoning in the briefing, not the side taken.
+      criteria:
+        - name: Explains fission and fusion
+          outcome: s4-phy-06-a
+          evidence: The explanation
+          further_practice: Neither process is explained.
+          developing: One process is explained.
+          demonstrating: Both are explained with their energy changes.
+        - name: Interprets decay and half-life
+          outcome: s4-phy-06-b
+          evidence: The graph
+          further_practice: No half-life is found.
+          developing: Half-life is found without explaining randomness.
+          demonstrating: Half-life is correct and randomness is explained.
+        - name: Explains uses and dangers
+          outcome: s4-phy-06-c
+          evidence: The radiotherapy explanation
+          further_practice: Neither is explained.
+          developing: Uses or dangers are explained, not both.
+          demonstrating: Uses and dangers are both explained.
+        - name: Weighs nuclear power
+          outcome: s4-phy-06-d
+          evidence: The briefing
+          further_practice: One side is given without reasons.
+          developing: Both sides are given briefly.
+          demonstrating: Social, political and environmental points are weighed with evidence.
+
+  - code: s4-phy-07
+    name: Digital Electronics
+    term: 3
+    periods: 20
+    strand: Modern Physics
+    pages: "51"
+    competency: The learner understands how electronic components combine in digital circuits.
+    outcomes:
+      - {code: s4-phy-07-a, kinds: [u, s], text: "Understand how resistors are used to make potential dividers in control and logic circuits."}
+      - {code: s4-phy-07-b, kinds: [u, s], text: "Understand elementary logic and memory circuits that use devices such as bistable and astable switches, logic gates and resistors as potential dividers."}
+      - {code: s4-phy-07-c, kinds: [k, u, s], text: "Know that logic circuits can store and process binary information, used in a widening range of digital instruments."}
+    activities:
+      - Build potential dividers, measure the potential difference across each part and explain a radio's volume control.
+      - Write truth tables for AND, NAND, OR and NOR gates and use gates in control circuits.
+      - Build a bistable from two NOR gates and explain its use in counting.
+      - Explain how digital instruments store and process binary information.
+    assessment:
+      - Check potential divider readings.
+      - Check truth tables and gate circuits.
+      - Ask learners how a calculator stores a number.
+    skills: [mathematics-ict, critical-thinking, creativity]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: A night alarm for the poultry house
+      situation: A farmer's chickens are stolen at night. They want an alarm that sounds only when it is dark and the door is opened, and that keeps ringing until reset. Your class is asked to design it.
+      support: Resistors, an LDR, a potentiometer, a voltmeter, logic gate chips or cards, a buzzer and a switch.
+      tasks:
+        - Build a potential divider with the LDR and show how its output changes with light.
+        - Choose the gate that sounds the alarm only when it is dark and the door is open, write its truth table and explain how a bistable keeps the alarm ringing.
+        - Explain how the bistable stores one binary digit and how such circuits are used in digital instruments.
+      output: A circuit design with readings and truth tables for the farmer.
+      materials: The listed components.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s4-phy-07-a, s4-phy-07-b, s4-phy-07-c]
+      skills: [mathematics-ict, critical-thinking, creativity]
+      issues: [life-skills]
+      objective: Designs a simple logic control circuit.
+      teacher_notes: Gate cards with truth tables can replace chips where none are available.
+      criteria:
+        - name: Uses a potential divider
+          outcome: s4-phy-07-a
+          evidence: The readings
+          further_practice: No divider is built.
+          developing: Readings are taken without explanation.
+          demonstrating: The divider works and the change with light is explained.
+        - name: Designs the logic circuit
+          outcome: s4-phy-07-b
+          evidence: The truth table and design
+          further_practice: No gate is chosen.
+          developing: A gate is chosen with an incomplete table.
+          demonstrating: The gate, table and bistable latch are correct.
+        - name: Explains binary storage
+          outcome: s4-phy-07-c
+          evidence: The explanation
+          further_practice: Storage is not explained.
+          developing: Binary is named without storage.
+          demonstrating: Storage of a bit and its use in instruments are explained.
+
+projects:
+  - code: s4-phy-project-1
+    title: An energy audit for the school
+    type: research
+    problem: The school wants to cut its electricity costs. Audit the energy every appliance uses and propose savings.
+    background: Energy used depends on power and time; efficient appliances and good habits cut costs.
+    delivers: An audit table, cost calculations, a savings plan and a reflection.
+    materials: Appliance labels, the electricity meter, the tariff, notebooks and a calculator.
+    weeks: 5
+    objectives:
+      - Record the power rating and daily use of each appliance.
+      - Read the meter daily for a week.
+      - Calculate energy use and cost.
+      - Present a savings plan to the bursar.
+    safety: Read labels only on switched-off appliances; never open sockets or the meter.
+    reflection: Which saving would make the biggest difference, and why?
+    topics: [s4-phy-04]
+    outcomes: [s4-phy-04-b, s4-phy-04-e, s4-phy-04-f]
+    skills: [mathematics-ict, communication, cooperation]
+    issues: [environment, socio-economic]
+    objective: Audits energy use and proposes savings.
+    teacher_notes: Arrange meter access with the bursar.
+    milestones:
+      - {title: "Audit", description: "Record appliances and use.", evidence: observation_records}
+      - {title: "Meter", description: "Read the meter daily.", evidence: observation_records}
+      - {title: "Calculate", description: "Find energy and cost.", evidence: data_calculations}
+      - {title: "Present", description: "Present the savings plan.", evidence: presentation_notes}
+    criteria:
+      - name: Identifies energy changes and waste
+        outcome: s4-phy-04-b
+        evidence: The audit
+        further_practice: Appliances are listed only.
+        developing: Waste is noted for some appliances.
+        demonstrating: Changes and waste are noted for all.
+      - name: Uses meter readings
+        outcome: s4-phy-04-e
+        evidence: The calculations
+        further_practice: The meter is not used.
+        developing: Readings are recorded without cost.
+        demonstrating: Energy and cost are calculated correctly.
+      - name: Proposes savings
+        outcome: s4-phy-04-f
+        evidence: The plan
+        further_practice: No savings are proposed.
+        developing: Savings are proposed without figures.
+        demonstrating: Savings are costed and justified.
+      - name: Reflects on the audit
+        evidence: The reflection
+        further_practice: Describes the work only.
+        developing: Names a saving without reasons.
+        demonstrating: Justifies the biggest saving with the data.
+
+  - code: s4-phy-project-2
+    title: A solar phone charging station
+    type: entrepreneurship
+    problem: Many homes near the school have no mains supply, and people pay to charge phones. Design a small solar charging station as a business.
+    background: A solar panel charges a battery, and a regulator and converter supply phones safely.
+    delivers: A circuit design, a working model, a business plan and a reflection.
+    materials: A small solar panel, a rechargeable battery, a diode, resistors, an LED, USB sockets and wire.
+    weeks: 6
+    objectives:
+      - Design the circuit and draw it with the agreed symbols.
+      - Build and test a model.
+      - Work out costs, prices and profit.
+      - Present the plan.
+    safety: Use low-voltage parts only, and never connect to the mains.
+    reflection: What did you learn about turning a physics idea into a business?
+    topics: [s4-phy-01, s4-phy-02, s4-phy-03]
+    outcomes: [s4-phy-01-c, s4-phy-01-g, s4-phy-02-b, s4-phy-03-e]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [socio-economic, environment]
+    objective: Designs a solar charging station as a business.
+    teacher_notes: A ready-made solar charge controller is acceptable if learners explain its parts.
+    milestones:
+      - {title: "Design", description: "Draw the circuit and choose parts.", evidence: design_description}
+      - {title: "Build", description: "Build and test the model.", evidence: progress_report}
+      - {title: "Cost", description: "Work out costs and profit.", evidence: data_calculations}
+      - {title: "Present", description: "Present the plan.", evidence: presentation_notes}
+    criteria:
+      - name: Plans around the battery's limits
+        outcome: s4-phy-01-c
+        evidence: The design notes
+        further_practice: Limits are ignored.
+        developing: A limit is noted without a plan.
+        demonstrating: Battery limits shape the design.
+      - name: Draws the circuit
+        outcome: s4-phy-01-g
+        evidence: The diagram
+        further_practice: No diagram is drawn.
+        developing: Symbols have errors.
+        demonstrating: The diagram is correct.
+      - name: Chooses components
+        outcome: s4-phy-02-b
+        evidence: The model
+        further_practice: Components are not explained.
+        developing: Some choices are explained.
+        demonstrating: The diode, LED and resistors are chosen and explained.
+      - name: Explains d.c. supply and conversion
+        outcome: s4-phy-03-e
+        evidence: The design notes
+        further_practice: Conversion is not considered.
+        developing: Conversion is named without explanation.
+        demonstrating: Why the station stays on d.c., and when an inverter is needed, is explained.
+      - name: Reflects on the business
+        evidence: The reflection
+        further_practice: Describes the work only.
+        developing: Gives a lesson without an example.
+        demonstrating: Gives a lesson with an example from the project.
