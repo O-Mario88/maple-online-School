@@ -56,6 +56,20 @@ topics:
       issues: [health]
       objective: Uses knowledge of the muscular-skeletal system to solve a real posture problem at school.
       teacher_notes: Learners who do not wish to be weighed may estimate. Keep body weights private to the group.
+      grid:
+        relevance:
+          three: "Answers the head teacher: which bags are too heavy, how they harm the body and what learners and parents should do."
+          two: "Answers most of this; the advice or the explanation of harm is thin."
+          one: "Weighs bags but does not advise anyone."
+        accuracy:
+          three: "The one-tenth comparisons are right, and the drawing labels the spine, joints and muscles and explains the strain correctly."
+          two: "Mostly right; one comparison or label is wrong."
+          one: "The comparisons or the science are mostly wrong."
+        coherence:
+          three: "The table, the drawing and the advice follow each other, and each piece of advice rests on what was found."
+          two: "Mostly clear; some advice does not follow from the results."
+          one: "Results and advice are not connected."
+        excellence: "Suggests a simple check, such as weighing bags on a bathroom scale each Monday, that learners could keep doing."
       criteria:
         - name: Collects and interprets data
           outcome: p7-sci-01-f
@@ -124,6 +138,20 @@ topics:
       issues: [life-skills]
       objective: Designs and builds a safe parallel circuit for a real lighting need.
       teacher_notes: Use only dry cells. Check every circuit before it is connected.
+      grid:
+        relevance:
+          three: "Gives the matron a circuit that keeps one bulb on if the other blows, tested, with rules that prevent shocks."
+          two: "Gives a working circuit; the explanation or the rules are incomplete."
+          one: "Draws a circuit that does not meet the need, with no rules."
+        accuracy:
+          three: "The diagram uses correct symbols in a parallel circuit, the short circuit is explained rightly and the rules are safe."
+          two: "Mostly right; a symbol or the short-circuit explanation is wrong."
+          one: "The circuit is in series or the science is mostly wrong."
+        coherence:
+          three: "The diagram, the test and the explanation agree, and the rules are clear commands in order of importance."
+          two: "Mostly clear; the explanation does not match the circuit built."
+          one: "The parts do not connect."
+        excellence: "Adds a switch for each bulb and explains how it saves the battery."
       criteria:
         - name: Designs and builds the circuit
           outcome: p7-sci-02-b
@@ -188,6 +216,20 @@ topics:
       issues: [environment, health]
       objective: Chooses an energy resource for a real need and justifies it by its effects.
       teacher_notes: Accept any recommendation that is well justified.
+      grid:
+        relevance:
+          three: "Gives the head teacher a clear choice of cooking energy that uses less firewood and less smoke, with reasons."
+          two: "Gives a choice; the comparison or the reasons are thin."
+          one: "Lists energy resources but makes no recommendation."
+        accuracy:
+          three: "The resources are sorted rightly, the working of the stove or digester is explained correctly and the comparison is fair."
+          two: "Mostly right; one resource is wrongly sorted or the explanation has an error."
+          one: "The sorting or the science is mostly wrong."
+        coherence:
+          three: "The list, explanation, table and recommendation build on each other in order."
+          two: "Mostly clear; the recommendation is not linked to the comparison."
+          one: "Ideas are listed with no order."
+        excellence: "Shows how many lorries of firewood a year the choice could save."
       criteria:
         - name: Identifies resources
           outcome: p7-sci-03-a
@@ -254,6 +296,20 @@ topics:
       issues: [mixed-abilities]
       objective: Uses simple machines, moments and friction to solve a real lifting and access problem.
       teacher_notes: Let learners test their ideas with a ruler lever before calculating.
+      grid:
+        relevance:
+          three: "Answers the workers and the learner: two machines that lift the flour and a ramp that a wheelchair can climb safely."
+          two: "Answers most of this; the ramp or one machine is missing."
+          one: "Names machines but does not solve the loading or access problem."
+        accuracy:
+          three: "The moments are worked rightly, an effort of 250 newtons at the end of the pole, more than one worker gives, and the ramp is gentle and rough enough not to slip."
+          two: "Mostly right; the moments have a slip or the ramp is too steep."
+          one: "The moments or the machines are mostly wrong."
+        coherence:
+          three: "The drawing labels load, effort and fulcrum or slope and matches the explanation."
+          two: "Mostly clear; the drawing lacks labels."
+          one: "The drawing and explanation do not match."
+        excellence: "Shows how a longer pole would let one worker lift a bag alone."
       criteria:
         - name: Chooses simple machines
           outcome: p7-sci-04-a
@@ -321,6 +377,20 @@ topics:
       issues: [health]
       objective: Uses knowledge of the excretory system to plan for learners' health.
       teacher_notes: Do not single out learners with skin conditions.
+      grid:
+        relevance:
+          three: "Gives the school a sports-day health plan that deals with thirst, dizziness and the spreading rash."
+          two: "Gives a plan; it misses the rash or the water."
+          one: "Describes the body but gives no plan."
+        accuracy:
+          three: "The work of the skin and kidneys is explained correctly, the skin problem is named rightly and the urinary system is labelled correctly."
+          two: "Mostly right; one label or the skin problem is wrong."
+          one: "The science is mostly wrong."
+        coherence:
+          three: "The explanation leads to the plan, and the plan's actions are set out in order."
+          two: "Mostly clear; some actions do not follow from the explanation."
+          one: "The parts do not connect."
+        excellence: "Shows how many water points the field needs for the number of learners."
       criteria:
         - name: Explains the skin and its care
           outcome: p7-sci-05-b
@@ -389,6 +459,20 @@ topics:
       issues: [mixed-abilities, health]
       objective: Uses knowledge of light and the eye to solve a viewing problem.
       teacher_notes: Supervise the use of scissors and mirrors. Never let learners look at the sun.
+      grid:
+        relevance:
+          three: "Gives the sports teacher a cheap working periscope and helps the learner with poor eyesight."
+          two: "Gives the periscope; the eyesight advice is thin."
+          one: "Describes light but solves neither problem."
+        accuracy:
+          three: "The mirrors are at 45 degrees, the ray diagram is right, the image is described correctly and the eye defect and its correction are right."
+          two: "Mostly right; the ray diagram or the correction is wrong."
+          one: "The periscope does not work or the science is mostly wrong."
+        coherence:
+          three: "The periscope, diagram and explanations agree, and the eye-care advice is clear."
+          two: "Mostly clear; the ray diagram does not match the periscope."
+          one: "The parts do not connect."
+        excellence: "Suggests where the scoreboard should stand and how large its letters should be."
       criteria:
         - name: Shows how light travels
           outcome: p7-sci-06-a
@@ -462,6 +546,20 @@ topics:
       issues: [environment]
       objective: Uses interdependence and agroforestry to restore a real environment.
       teacher_notes: Link the plan to the school's actual garden where possible.
+      grid:
+        relevance:
+          three: "Gives the school a plan to bring back the trees and the birds while keeping the garden."
+          two: "Gives a plan; the care plan or the food web is missing."
+          one: "Describes the trees but gives no plan."
+        accuracy:
+          three: "The food web's arrows point the right way, the effects of cutting are right and the trees chosen suit an agroforestry garden."
+          two: "Mostly right; some arrows or effects are wrong."
+          one: "The food web or the science is mostly wrong."
+        coherence:
+          three: "The food web explains the problem, and the layout and care plan follow from it."
+          two: "Mostly clear; the layout does not follow from the explanation."
+          one: "The parts do not connect."
+        excellence: "Plans a nursery so the school can grow its own seedlings next year."
       criteria:
         - name: Shows interdependence
           outcome: p7-sci-07-b
@@ -535,6 +633,20 @@ topics:
       issues: [health]
       objective: Uses health data to plan action against common sicknesses.
       teacher_notes: Never use learners' names or private health details.
+      grid:
+        relevance:
+          three: "Tells the health club which sicknesses keep learners away and gives an activity to reduce them."
+          two: "Tells most of this; the activity is vague."
+          one: "Records data but makes no plan."
+        accuracy:
+          three: "The table and bar graph match the records, the most common sickness is read correctly and the causes and control are right."
+          two: "Mostly right; one bar or cause is wrong."
+          one: "The data or the science is mostly wrong."
+        coherence:
+          three: "The table, graph, explanation and plan follow each other, and the graph has a title and labels."
+          two: "Mostly clear; the graph lacks a title or labels."
+          one: "The parts do not connect."
+        excellence: "Plans how the club will check, after a month, whether the activity worked."
       criteria:
         - name: Explains causes and control
           outcome: p7-sci-08-a
@@ -558,6 +670,7 @@ topics:
 projects:
   - code: p7-sci-project-1
     title: A model energy-saving home
+    driving_question: "How can a home in our village light its rooms and cook its food with less energy and less smoke?"
     type: technology_design
     problem: Many homes in your community use firewood, paraffin and dry cells that cost money and harm the environment. Design and build a model home that uses energy and simple machines wisely.
     background: A model can show how a home might use a solar-lit parallel circuit, a fuel-saving stove, good ventilation and a ramp or pulley to make work easier.
@@ -609,6 +722,7 @@ projects:
 
   - code: p7-sci-project-2
     title: A healthy home and community survey
+    driving_question: "Which habit in our homes makes people sick most often, and how can we help families change it?"
     type: scientific_investigation
     problem: Some homes near your school suffer from sicknesses that could be prevented. Investigate health habits in homes near the school and help the community improve one of them.
     background: A health survey asks the same questions in several homes, records the answers in tables and graphs and uses the results to plan action.
