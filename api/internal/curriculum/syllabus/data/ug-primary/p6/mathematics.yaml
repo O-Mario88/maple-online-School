@@ -56,6 +56,20 @@ topics:
       issues: [life-skills]
       objective: Uses a Venn diagram, complements and probability to answer a question about the class.
       teacher_notes: Let learners talk about the situation in pairs before they work alone.
+      grid:
+        relevance:
+          three: "Tells the teacher who to invite to the new club and how many learners are in each group."
+          two: "Gives the numbers but does not say who to invite."
+          one: "Draws a diagram but does not answer the teacher."
+        accuracy:
+          three: "The Venn diagram shows 14 in Music only, 6 in both, 12 in Wildlife only and 13 in neither; 26 are in only one club and the probability is 6/45 = 2/15."
+          two: "Mostly right; one region or the probability is wrong."
+          one: "Most of the numbers are wrong."
+        coherence:
+          three: "The diagram, the working and the note to the teacher agree with each other."
+          two: "Mostly clear; the note leaves out a number."
+          one: "The work is hard to follow."
+        excellence: "Checks that the four regions add up to 45."
       criteria:
         - name: Shows the sets on a Venn diagram
           outcome: p6-mtc-01-d
@@ -128,6 +142,20 @@ topics:
       issues: [citizenship]
       objective: Reads, writes and explains large numbers and Roman numerals for the community.
       teacher_notes: Use real figures from a newspaper or the census report where possible.
+      grid:
+        relevance:
+          three: "The chart lets people in the village read every population and year."
+          two: "The chart helps but some figures are still hard to read."
+          one: "No chart the village can use."
+        accuracy:
+          three: "Each population is written correctly in words, the place values and expanded form are right and the Roman numerals are changed rightly."
+          two: "Mostly right; one word form or year is wrong."
+          one: "Most of the figures are wrong."
+        coherence:
+          three: "The chart is set out in rows with the figure, the words and the year side by side."
+          two: "Mostly clear; the chart is crowded."
+          one: "The chart is hard to follow."
+        excellence: "Orders the districts from the largest population to the smallest."
       criteria:
         - name: Identifies place values
           outcome: p6-mtc-02-a
@@ -202,6 +230,20 @@ topics:
       issues: [socio-economic]
       objective: Uses the four operations in order to share money fairly.
       teacher_notes: Allow learners to round the money to the nearest shilling and explain the remainder.
+      grid:
+        relevance:
+          three: "Tells the group how much each member gets and whether the sale was worth it."
+          two: "Gives each member's share but no advice."
+          one: "Works out a figure but does not answer the group."
+        accuracy:
+          three: "The beans fetched 11,172,000 shillings, 9,936,000 remained and each member gets 414,000 shillings; the mixed operation gives the same answer."
+          two: "Mostly right; one step is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "Each step is shown in order and labelled with what it finds."
+          two: "Mostly clear; a step is missing."
+          one: "The working is hard to follow."
+        excellence: "Says what the group could do to cut its transport costs."
       criteria:
         - name: Subtracts the costs
           outcome: p6-mtc-03-a
@@ -273,6 +315,20 @@ topics:
       skills: [critical-thinking, creativity]
       issues: [environment]
       objective: Uses square roots, divisibility and patterns to plan a school garden.
+      grid:
+        relevance:
+          three: "The plan shows the teacher how the seedlings and flowers will be laid out."
+          two: "The plan is useful but leaves out the flowers or the rows."
+          one: "No plan the teacher can use."
+        accuracy:
+          three: "The garden has 12 rows of 12; 144 divides by 2 and 3 but not by 5; the pattern goes 3, 7, 11, 15, 19, 23, 27 with the rule add 4."
+          two: "Mostly right; one divisibility test or pattern term is wrong."
+          one: "Most of the answers are wrong."
+        coherence:
+          three: "The plan is drawn neatly and labelled, and matches the working."
+          two: "Mostly clear; labels are missing."
+          one: "The plan is hard to read."
+        excellence: "Writes the pattern's rule for any day, as 4 times the day less 1."
       criteria:
         - name: Finds the square root
           outcome: p6-mtc-04-d
@@ -343,6 +399,20 @@ topics:
       issues: [socio-economic]
       objective: Uses percentages, simple interest and ratio to advise on saving.
       teacher_notes: Talk about honest record-keeping in savings groups before learners start.
+      grid:
+        relevance:
+          three: "Advises the family where to save, with reasons."
+          two: "Says which is better but gives no reasons."
+          one: "Works out interest but gives no advice."
+        accuracy:
+          three: "The savings group pays 40,000 and the bank 32,000, a difference of 8,000; the children get 24,000 and 16,000, which are 3/5 or 60% and 2/5 or 40%."
+          two: "Mostly right; one share or percentage is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "The working is in order and the advice follows from it."
+          two: "Mostly clear; the advice is not linked to the working."
+          one: "The work is hard to follow."
+        excellence: "Mentions one thing besides interest the family should check, such as safety of the money."
       criteria:
         - name: Calculates simple interest
           outcome: p6-mtc-05-e
@@ -414,6 +484,20 @@ topics:
       issues: [health]
       objective: Collects, presents and interprets attendance data to make a suggestion.
       teacher_notes: Use the numbers present only, never learners' names.
+      grid:
+        relevance:
+          three: "The report shows the head teacher whether attendance falls and gives a useful suggestion."
+          two: "The report gives the figures but a weak suggestion."
+          one: "Gives figures but no report."
+        accuracy:
+          three: "The table, graph, mean, median, mode, range and probability are worked out correctly from the register."
+          two: "Mostly right; one measure is wrong."
+          one: "Most of the measures are wrong."
+        coherence:
+          three: "The graph is titled and labelled, and the report follows from it."
+          two: "Mostly clear; the graph lacks labels."
+          one: "The report is hard to follow."
+        excellence: "Points out the day attendance was lowest and suggests why."
       criteria:
         - name: Records the data
           outcome: p6-mtc-06-a
@@ -485,6 +569,20 @@ topics:
       issues: [socio-economic]
       objective: Reads exchange rates and converts money for a trading trip.
       teacher_notes: Use current rates and give a simple table with buying and selling rates.
+      grid:
+        relevance:
+          three: "Helps the trader know how much money she will have in Kenya and back home."
+          two: "Converts one way only."
+          one: "Does not help the trader."
+        accuracy:
+          three: "The Kenya shilling is named, the rate is read rightly and both conversions are worked out correctly."
+          two: "Mostly right; one conversion is wrong."
+          one: "The conversions are mostly wrong."
+        coherence:
+          three: "Each conversion shows the rate used and the working in order."
+          two: "Mostly clear; the rate used is not shown."
+          one: "The working is hard to follow."
+        excellence: "Explains why she gets back less than she started with when she changes money both ways."
       criteria:
         - name: Reads the rate
           outcome: p6-mtc-07-b
@@ -549,6 +647,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [life-skills]
       objective: Uses distance, time and speed and a travel graph to plan a trip.
+      grid:
+        relevance:
+          three: "The timetable tells parents when the bus leaves, stops and arrives."
+          two: "The timetable is useful but leaves out the stop or a time."
+          one: "No timetable parents can use."
+        accuracy:
+          three: "The first part takes 2 hours, the stop ends at 9.30 a.m. and the bus arrives at 10.30 a.m.; by 8.30 a.m. it has gone 90 km."
+          two: "Mostly right; one time is wrong."
+          one: "Most of the times are wrong."
+        coherence:
+          three: "The graph is labelled, shows the stop as a flat line and agrees with the timetable."
+          two: "Mostly clear; the graph lacks labels."
+          one: "The work is hard to follow."
+        excellence: "Works out when the bus would reach home if it left the park at 3.00 p.m."
       criteria:
         - name: Uses the formulae
           outcome: p6-mtc-08-b
@@ -615,6 +727,20 @@ topics:
       issues: [health]
       objective: Measures and calculates volume and capacity to plan water storage.
       teacher_notes: Use a real drum and tank in the school compound where possible.
+      grid:
+        relevance:
+          three: "Tells the teacher clearly whether the tank will hold the class's water."
+          two: "Gives a decision but no reason."
+          one: "Works out figures but makes no decision."
+        accuracy:
+          three: "The class needs 100 litres; the drum's diameter and the tank's volume and capacity are worked out correctly from the measurements."
+          two: "Mostly right; one measurement or conversion is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "The working is in order and the decision follows from it."
+          two: "Mostly clear; the decision is not linked to the working."
+          one: "The work is hard to follow."
+        excellence: "Works out how many days the tank's water would last."
       criteria:
         - name: Finds circumference and diameter
           outcome: p6-mtc-09-a
@@ -681,6 +807,20 @@ topics:
       skills: [creativity, critical-thinking]
       issues: [environment]
       objective: Constructs figures and applies Pythagoras' theorem to plan a garden.
+      grid:
+        relevance:
+          three: "The drawings give the gardener what is needed to build the flower bed, paths and frame."
+          two: "The drawings help but one part is missing."
+          one: "The drawings would not help the gardener."
+        accuracy:
+          three: "The hexagon, parallel and perpendicular paths and the 60° and 90° angles are constructed accurately, and the pole is 5 m."
+          two: "Mostly right; one construction is off."
+          one: "Most constructions are wrong."
+        coherence:
+          three: "Construction lines are left showing and each part is labelled to scale."
+          two: "Mostly clear; labels are missing."
+          one: "The drawing is hard to read."
+        excellence: "Checks the pole's length by measuring the scale drawing."
       criteria:
         - name: Constructs lines
           outcome: p6-mtc-10-a
@@ -743,6 +883,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [socio-economic]
       objective: Uses integers to record and explain a shop's profit and loss.
+      grid:
+        relevance:
+          three: "Tells the shop whether it made a profit and what the numbers mean."
+          two: "Gives the total but does not explain it."
+          one: "Does not answer the shop."
+        accuracy:
+          three: "The days are placed rightly on the number line; the total is +4,000, a profit, and the best and worst days differ by 4,500."
+          two: "Mostly right; one sum is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "The number line, sums and explanation agree with each other."
+          two: "Mostly clear; the explanation is short."
+          one: "The work is hard to follow."
+        excellence: "Suggests why the shop lost money on two days."
       criteria:
         - name: Shows integers on a number line
           outcome: p6-mtc-11-a
@@ -808,6 +962,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [socio-economic]
       objective: Forms and solves an equation to find a missing quantity.
+      grid:
+        relevance:
+          three: "Tells the monitor how many books she bought and shows her how."
+          two: "Gives the number but does not explain it."
+          one: "Does not answer the monitor."
+        accuracy:
+          three: "The expression is 800x + 2,500, the equation 800x + 2,500 = 18,500 and x = 20; the check gives 18,500."
+          two: "Mostly right; one step is wrong."
+          one: "Most of the working is wrong."
+        coherence:
+          three: "The steps are shown in order and explained simply."
+          two: "Mostly clear; a step is skipped."
+          one: "The working is hard to follow."
+        excellence: "Suggests how the monitor can keep receipts safe."
       criteria:
         - name: Writes the expression
           outcome: p6-mtc-12-a
@@ -837,6 +1005,7 @@ topics:
 projects:
   - code: p6-mtc-project-1
     title: Running a class savings club
+    driving_question: "How can a class savings club help every member save and share fairly?"
     type: entrepreneurship
     problem: Many learners spend their pocket money without planning. Set up a class savings club for a term and use mathematics to keep records, share interest and report to members.
     background: Savings groups help families save and borrow. Good records, fair shares and honest reports keep members' trust.
@@ -847,7 +1016,7 @@ projects:
       - Agree the club's rules, including how much members save each week.
       - Record weekly savings in a table and draw a line graph.
       - Work out simple interest and share it in the ratio of members' savings.
-      - Report to members with percentages and recommendations.
+      - Present to members with percentages and recommendations.
     safety: The class teacher keeps the money; learners keep the records only.
     reflection: What did running the savings club teach you about honesty and using mathematics with money?
     topics: [p6-mtc-05, p6-mtc-06]
@@ -860,7 +1029,7 @@ projects:
       - {title: "Set up the club", description: "Agree the rules and set up the record table.", evidence: research_notes}
       - {title: "Record savings", description: "Record savings each week for four weeks.", evidence: observation_records}
       - {title: "Work out the shares", description: "Work out the interest and each member's share.", evidence: data_calculations}
-      - {title: "Report to members", description: "Draw the graph and write the report.", evidence: progress_report}
+      - {title: "Present to members", description: "Draw the graph and present the savings, the interest and each share to the members.", evidence: presentation_notes}
     criteria:
       - name: Records the savings
         outcome: p6-mtc-06-a
@@ -894,6 +1063,7 @@ projects:
 
   - code: p6-mtc-project-2
     title: Designing a rainwater tank for a home
+    driving_question: "How big a tank does a family need to catch enough rainwater from its roof?"
     type: technology_design
     problem: Many homes run short of water in the dry season. Design a rainwater tank and gutter for a home and use mathematics to decide its size.
     background: Builders measure, construct and calculate before they build. A tank must hold enough water for a family between rains.
