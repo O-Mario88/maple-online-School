@@ -56,6 +56,20 @@ topics:
       issues: [life-skills]
       objective: Applies Bible teaching on God's care and forgiveness to a real class problem.
       teacher_notes: Assess the accuracy of the story and the reasoning, not the learner's faith.
+      grid:
+        relevance:
+          three: "Gives the committee advice that is fair to the classmate and to the class, drawn from the Bible story."
+          two: "Gives advice; it is fair to only one side or is not drawn from the story."
+          one: "Retells a story but gives no advice for the class."
+        accuracy:
+          three: "The story is retold correctly and its teaching on forgiveness and responsibility is stated rightly."
+          two: "Mostly right; a detail of the story or its teaching is wrong."
+          one: "The story or its teaching is mostly wrong."
+        coherence:
+          three: "The story, its teaching and the advice follow each other."
+          two: "Mostly clear; the advice is not linked to the story."
+          one: "The parts do not connect."
+        excellence: "Shows how the classmate can win back the class's trust over time."
       criteria:
         - name: Retells a Bible story
           outcome: p7-cre-01-a
@@ -114,6 +128,20 @@ topics:
       issues: [citizenship]
       objective: Compares traditional and Christian beliefs to plan a respectful family ceremony.
       teacher_notes: Accept respectful programmes from any family background.
+      grid:
+        relevance:
+          three: "Gives the family a programme that both groups of relatives could accept."
+          two: "Gives a programme; it favours one group."
+          one: "Describes the two beliefs but plans no ceremony."
+        accuracy:
+          three: "Both ways of honouring the dead are described correctly and the shared beliefs are real."
+          two: "Mostly right; one practice or shared belief is wrong."
+          one: "The practices are mostly wrong."
+        coherence:
+          three: "The programme runs in a clear order and each part shows which belief it respects."
+          two: "Mostly clear; some parts are not explained."
+          one: "The programme is hard to follow."
+        excellence: "Suggests a part of the ceremony where both groups take part together."
       criteria:
         - name: Describes traditional beliefs
           outcome: p7-cre-02-a
@@ -178,6 +206,20 @@ topics:
       issues: [citizenship, environment]
       objective: Plans cooperation between people of different faiths for a community need.
       teacher_notes: Encourage plans that are practical in the learners' own trading centre.
+      grid:
+        relevance:
+          three: "Gives a clean-up plan that the church, the mosque and the traders can all follow."
+          two: "Gives a plan; it leaves out one group or the prayer times."
+          one: "Gives examples but no plan."
+        accuracy:
+          three: "The Bible example is correct and the shared teaching on caring for others is stated rightly."
+          two: "Mostly right; the example or the teaching is unclear."
+          one: "The example or teaching is mostly wrong."
+        coherence:
+          three: "The plan shows who does what and when, and follows from the shared teaching."
+          two: "Mostly clear; some duties or times are missing."
+          one: "The plan is hard to follow."
+        excellence: "Suggests how the groups could keep the trading centre clean after the day."
       criteria:
         - name: Gives examples of cooperation
           outcome: p7-cre-03-a
@@ -240,6 +282,20 @@ topics:
       issues: [mixed-abilities]
       objective: Applies Jesus' teaching on service to a real need at school.
       teacher_notes: Involve the learner and their family in any real plan.
+      grid:
+        relevance:
+          three: "Gives a plan that gets the learner to school safely for the whole term."
+          two: "Gives a plan; it does not last the term or misses the muddy days."
+          one: "Explains the teaching but plans no help."
+        accuracy:
+          three: "The passage is quoted or retold correctly, and the organisation and its work are named rightly."
+          two: "Mostly right; the passage or the organisation is unclear."
+          one: "The passage or organisation is wrong."
+        coherence:
+          three: "The plan names who helps on which days, and follows from Jesus' teaching."
+          two: "Mostly clear; the rota is incomplete."
+          one: "The plan is hard to follow."
+        excellence: "Plans how to ask the school or community to repair the path."
       criteria:
         - name: Explains Jesus' teaching
           outcome: p7-cre-04-a
@@ -304,6 +360,20 @@ topics:
       issues: [life-skills, health]
       objective: Applies Christian teaching on love to protect a friend from harm.
       teacher_notes: Treat any disclosure seriously and follow the school's child protection procedure.
+      grid:
+        relevance:
+          three: "Gives the friend clear advice on saying no and whom to tell."
+          two: "Gives advice; it misses how to say no or whom to tell."
+          one: "Describes love in general but does not help the friend."
+        accuracy:
+          three: "The passage is used correctly, and the qualities and warning signs are true ones."
+          two: "Mostly right; one quality or sign is weak."
+          one: "The teaching or signs are mostly wrong."
+        coherence:
+          three: "The advice moves from the teaching to the signs to the steps, kindly and clearly."
+          two: "Mostly clear; the steps are out of order."
+          one: "The advice is hard to follow."
+        excellence: "Names trusted adults at school and at home, and how to reach them."
       criteria:
         - name: Explains love
           outcome: p7-cre-05-a
@@ -366,6 +436,20 @@ topics:
       issues: [citizenship]
       objective: Applies Christian teaching on freedom to a fair school election.
       teacher_notes: Link the rules to the school's real election.
+      grid:
+        relevance:
+          three: "Gives the head teacher rules that would stop vote-buying and let every learner vote."
+          two: "Gives rules; one of the two problems is not met."
+          one: "Lists rights but gives no rules."
+        accuracy:
+          three: "The passage is used correctly, and the rights and responsibilities are true ones."
+          two: "Mostly right; one right or responsibility is wrong."
+          one: "The teaching or rights are mostly wrong."
+        coherence:
+          three: "Each rule is short and clear, and follows from the rights and responsibilities."
+          two: "Mostly clear; a rule is vague."
+          one: "The rules are hard to follow."
+        excellence: "Says how a learner can report a broken rule safely."
       criteria:
         - name: Explains freedom
           outcome: p7-cre-06-a
@@ -428,6 +512,20 @@ topics:
       issues: [life-skills]
       objective: Applies teaching on gifts and talents to serve the school community.
       teacher_notes: Help learners who say they have no talent to find one.
+      grid:
+        relevance:
+          three: "Gives a plan in which the learner's own talent welcomes parents on the open day."
+          two: "Gives a plan; the talent is not linked to the open day."
+          one: "Names gifts but plans nothing."
+        accuracy:
+          three: "The gifts or fruits of the Holy Spirit are named rightly and the parable's teaching is correct."
+          two: "Mostly right; one gift or the parable's lesson is unclear."
+          one: "The gifts or parable are mostly wrong."
+        coherence:
+          three: "The examples, the parable and the plan follow each other."
+          two: "Mostly clear; the plan is not linked to the parable."
+          one: "The parts do not connect."
+        excellence: "Helps a classmate who says they have no talent find one."
       criteria:
         - name: Names gifts and fruits
           outcome: p7-cre-07-a
@@ -490,6 +588,20 @@ topics:
       issues: [life-skills]
       objective: Uses Christian teaching to support classmates through failure and success.
       teacher_notes: Do not use real learners' results.
+      grid:
+        relevance:
+          three: "The letter and the advice would help both classmates."
+          two: "Helps one classmate well and the other only a little."
+          one: "Retells a story but does not help either classmate."
+        accuracy:
+          three: "The Bible story is retold correctly and its lesson is stated rightly."
+          two: "Mostly right; a detail of the story is wrong."
+          one: "The story is mostly wrong."
+        coherence:
+          three: "The letter is laid out as a letter, kind in tone, and its ways to improve are practical and in order."
+          two: "Mostly clear; the ways to improve are vague."
+          one: "The letter is hard to follow."
+        excellence: "Offers a study plan for the weeks before the final examination."
       criteria:
         - name: Retells a story
           outcome: p7-cre-08-a
@@ -552,6 +664,20 @@ topics:
       issues: [life-skills]
       objective: Plans inclusive fellowship from Christian teaching on prayer.
       teacher_notes: Learners of other faiths may plan without leading prayer.
+      grid:
+        relevance:
+          three: "Gives a 20-minute programme in which every group in the class has a part."
+          two: "Gives a programme; some groups have no part or it runs over time."
+          one: "Explains prayer but plans no assembly."
+        accuracy:
+          three: "The four forms of prayer are explained correctly with fitting examples."
+          two: "Mostly right; one form or example is wrong."
+          one: "The forms of prayer are mostly wrong."
+        coherence:
+          three: "The programme shows each part, its time and who leads it."
+          two: "Mostly clear; times or leaders are missing."
+          one: "The programme is hard to follow."
+        excellence: "Gives a quiet learner a part that suits them."
       criteria:
         - name: Explains prayer
           outcome: p7-cre-09-a
@@ -614,6 +740,20 @@ topics:
       issues: [citizenship]
       objective: Explains the church's worship and sacraments respectfully for new members.
       teacher_notes: Comparisons must be respectful of every church.
+      grid:
+        relevance:
+          three: "Answers the new children's questions about different churches and the sacraments."
+          two: "Answers some of their questions."
+          one: "Describes the early church but does not answer the children."
+        accuracy:
+          three: "Acts 2, baptism, holy communion and the two churches' practice are described correctly."
+          two: "Mostly right; one sacrament or practice is unclear."
+          one: "The descriptions are mostly wrong."
+        coherence:
+          three: "The comparison sets out what is the same and what differs, side by side."
+          two: "Mostly clear; the comparison is muddled."
+          one: "The parts do not connect."
+        excellence: "Explains what the two churches share despite their differences."
       criteria:
         - name: Describes the early church
           outcome: p7-cre-10-a
@@ -676,6 +816,20 @@ topics:
       issues: [life-skills]
       objective: Applies Qur'anic teaching on accountability to honesty at school.
       teacher_notes: Assess understanding, not the learner's faith.
+      grid:
+        relevance:
+          three: "Gives the class ways to promote honesty that would work when the teacher is away."
+          two: "Gives ways; they would not work without the teacher."
+          one: "Explains the verse but suggests nothing for the class."
+        accuracy:
+          three: "The verse's meaning and the teaching on the Day of Judgement are given correctly."
+          two: "Mostly right; the meaning is partly unclear."
+          one: "The meaning is mostly wrong."
+        coherence:
+          three: "The explanation leads clearly to the three ways."
+          two: "Mostly clear; the ways are not linked to the teaching."
+          one: "The parts do not connect."
+        excellence: "Suggests what a learner should do if a friend asks to copy."
       criteria:
         - name: Gives the meaning of a verse
           outcome: p7-ire-01-a
@@ -731,6 +885,20 @@ topics:
       issues: [life-skills]
       objective: Applies teaching on hypocrisy to rebuild trust in a group.
       teacher_notes: Avoid naming real learners.
+      grid:
+        relevance:
+          three: "Gives the group steps to rebuild trust and finish the project."
+          two: "Gives steps; they rebuild trust or finish the project, not both."
+          one: "Lists the signs but does not help the group."
+        accuracy:
+          three: "The three signs are taken rightly from the Hadith and the history of Yathrib is correct."
+          two: "Mostly right; one sign or event is wrong."
+          one: "The signs or history are mostly wrong."
+        coherence:
+          three: "The signs, the history and the steps follow each other."
+          two: "Mostly clear; the steps are not linked to the teaching."
+          one: "The parts do not connect."
+        excellence: "Suggests a fair way for the group to share and check tasks."
       criteria:
         - name: Identifies signs of hypocrisy
           outcome: p7-ire-02-a
@@ -791,6 +959,20 @@ topics:
       issues: [citizenship]
       objective: Describes the rites of Hajj and their lessons in a useful guide.
       teacher_notes: Accept the guide in clear, simple language.
+      grid:
+        relevance:
+          three: "The guide is simple enough for a first-time pilgrim to follow."
+          two: "The guide is useful but leaves out what some rites mean."
+          one: "Lists rites without a guide."
+        accuracy:
+          three: "The rites of Hajj are in the right order and each is described correctly."
+          two: "Mostly right; one rite is out of order or wrong."
+          one: "The rites are mostly wrong or out of order."
+        coherence:
+          three: "The guide is set out step by step with headings."
+          two: "Mostly clear; the steps run together."
+          one: "The guide is hard to follow."
+        excellence: "Adds advice on caring for one's health during Hajj."
       criteria:
         - name: Orders the rites
           outcome: p7-ire-03-a
@@ -847,6 +1029,20 @@ topics:
       issues: [health]
       objective: Applies Islamic teaching on health to help a sick neighbour.
       teacher_notes: Encourage respectful, practical help.
+      grid:
+        relevance:
+          three: "Gives a plan that helps the neighbour seek treatment and keeps the home clean."
+          two: "Gives a plan; it does one of the two."
+          one: "Explains the Hadith but plans no help."
+        accuracy:
+          three: "The Hadith and the Islamic way of visiting the sick are given correctly."
+          two: "Mostly right; one point of etiquette is wrong."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The plan names who does what, and follows from the teaching."
+          two: "Mostly clear; some duties are missing."
+          one: "The plan is hard to follow."
+        excellence: "Suggests how to explain gently to the neighbour that treatment is not against God's will."
       criteria:
         - name: Explains teaching on treatment
           outcome: p7-ire-04-a
@@ -908,6 +1104,20 @@ topics:
       issues: [citizenship]
       objective: Promotes living together across cultures from knowledge of Asian Muslim communities.
       teacher_notes: Keep the language respectful.
+      grid:
+        relevance:
+          three: "Gives the neighbours three ways to welcome the family that would make them feel at home."
+          two: "Gives ways; some would not help the family."
+          one: "Describes the community but suggests no welcome."
+        accuracy:
+          three: "The community's history and its contributions to Uganda are correct."
+          two: "Mostly right; one fact or contribution is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The description, contributions and ways follow each other."
+          two: "Mostly clear; the ways are not linked to the contributions."
+          one: "The parts do not connect."
+        excellence: "Links the welcome to an Islamic teaching on neighbours."
       criteria:
         - name: Describes a community
           outcome: p7-ire-05-a
@@ -969,6 +1179,20 @@ topics:
       issues: [citizenship]
       objective: Applies Qur'anic guidance on Hajj to a real question.
       teacher_notes: Assess understanding, not practice.
+      grid:
+        relevance:
+          three: "Helps the community settle the argument about the pilgrim's Hajj."
+          two: "Helps partly; the answer to the argument is unclear."
+          one: "Gives facts but does not settle the argument."
+        accuracy:
+          three: "The verse's teaching on a pilgrim who is prevented, the forbidden practices and the lesson of Arafat are correct."
+          two: "Mostly right; one forbidden practice is wrong."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The explanation answers the community's question in a clear order."
+          two: "Mostly clear; the answer comes late or is muddled."
+          one: "The parts do not connect."
+        excellence: "Suggests how the community can welcome the pilgrim back kindly."
       criteria:
         - name: Gives the meaning of the verse
           outcome: p7-ire-06-a
@@ -1030,6 +1254,20 @@ topics:
       issues: [citizenship]
       objective: Promotes harmony between faiths from Islamic teaching.
       teacher_notes: Comparisons must be respectful.
+      grid:
+        relevance:
+          three: "Gives an activity that would bring learners of all faiths together at school."
+          two: "Gives an activity; it would include only some learners."
+          one: "Compares the faiths but plans nothing."
+        accuracy:
+          three: "The similarities and differences are true, and Islam's teaching on living with others is stated rightly."
+          two: "Mostly right; one similarity or difference is wrong."
+          one: "The comparison is mostly wrong."
+        coherence:
+          three: "The comparison, the teaching and the activity follow each other."
+          two: "Mostly clear; the activity is not linked to the teaching."
+          one: "The parts do not connect."
+        excellence: "Suggests a rule for respectful talk about religion at school."
       criteria:
         - name: Compares religions
           outcome: p7-ire-07-a
@@ -1091,6 +1329,20 @@ topics:
       issues: [socio-economic]
       objective: Applies teaching on the importance and conditions of Hajj to a family's question.
       teacher_notes: Assess understanding, not the learner's intention to perform Hajj.
+      grid:
+        relevance:
+          three: "Helps the family decide whether Hajj is obligatory for them now."
+          two: "Gives facts; the family's question is only partly answered."
+          one: "Explains Hajj in general, not for the family."
+        accuracy:
+          three: "The Hadith and the conditions that make Hajj obligatory are given correctly."
+          two: "Mostly right; one condition is missing or wrong."
+          one: "The conditions are mostly wrong."
+        coherence:
+          three: "The conditions are applied to the family's situation step by step."
+          two: "Mostly clear; the conditions are listed but not applied."
+          one: "The parts do not connect."
+        excellence: "Suggests how the family could plan its savings over several years."
       criteria:
         - name: Interprets a Hadith
           outcome: p7-ire-08-a
@@ -1152,6 +1404,20 @@ topics:
       issues: [citizenship]
       objective: Compares Hajj and Umra to give correct advice.
       teacher_notes: Accept clear, correct advice in simple language.
+      grid:
+        relevance:
+          three: "Tells the relative clearly what they can perform in March and why."
+          two: "Gives the answer; the reason is weak."
+          one: "Compares the two but does not advise the relative."
+        accuracy:
+          three: "The comparison of Hajj and Umra by time, rites and obligation is correct."
+          two: "Mostly right; one difference is wrong."
+          one: "The comparison is mostly wrong."
+        coherence:
+          three: "The comparison is set out side by side and the advice follows from it."
+          two: "Mostly clear; the advice is not linked to the comparison."
+          one: "The parts do not connect."
+        excellence: "Tells the relative what to prepare before travelling."
       criteria:
         - name: Compares Hajj and Umra
           outcome: p7-ire-09-a
@@ -1207,6 +1473,20 @@ topics:
       issues: [citizenship]
       objective: Explains a Muslim personality's contributions and what learners can learn from them.
       teacher_notes: Accept any well-supported personality.
+      grid:
+        relevance:
+          three: "Gives the school a proposal that explains why the block should carry the name."
+          two: "Gives a proposal; the reasons are thin."
+          one: "Describes a person but writes no proposal."
+        accuracy:
+          three: "The personality's life and contributions are described correctly."
+          two: "Mostly right; one fact is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The proposal moves from the life to the contributions to the qualities learners can follow."
+          two: "Mostly clear; the qualities are not linked to the life."
+          one: "The proposal is hard to follow."
+        excellence: "Suggests how the school could tell new learners about the person."
       criteria:
         - name: Describes a personality
           outcome: p7-ire-10-a
@@ -1268,6 +1548,20 @@ topics:
       issues: [citizenship]
       objective: Applies Qur'anic teaching on women's rights to keep a girl in school.
       teacher_notes: Handle with sensitivity if a learner faces this situation.
+      grid:
+        relevance:
+          three: "The letter could persuade the family to keep the girl in school."
+          two: "The letter makes the case; it may not persuade the family."
+          one: "Explains the teaching but writes no letter to the family."
+        accuracy:
+          three: "The verse and the rights Islam gives to women and girls are stated correctly."
+          two: "Mostly right; one right is unclear."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The letter is respectful, laid out as a letter, and its reasons follow each other."
+          two: "Mostly clear; the tone or layout slips."
+          one: "The letter is hard to follow."
+        excellence: "Suggests how the family could get the help at home in another way."
       criteria:
         - name: Gives the meaning of a verse
           outcome: p7-ire-11-a
@@ -1329,6 +1623,20 @@ topics:
       issues: [citizenship]
       objective: Applies teaching on obedience to safety at school.
       teacher_notes: Discuss obedience to just rules.
+      grid:
+        relevance:
+          three: "Gives the learners three ways to keep the dormitory safe that they could follow."
+          two: "Gives ways; some would not keep the dormitory safe."
+          one: "Explains obedience but suggests nothing."
+        accuracy:
+          three: "The Islamic teaching on obeying parents and leaders is stated correctly."
+          two: "Mostly right; the teaching is partly unclear."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The teaching, the reasons for the rules and the ways follow each other."
+          two: "Mostly clear; the ways are not linked to the reasons."
+          one: "The parts do not connect."
+        excellence: "Suggests how learners can report night movements without fear."
       criteria:
         - name: Explains obedience
           outcome: p7-ire-12-a
@@ -1383,6 +1691,20 @@ topics:
       issues: [citizenship]
       objective: Describes the rites and holy sites of Umra clearly for younger learners.
       teacher_notes: Value clarity for young readers.
+      grid:
+        relevance:
+          three: "The chart is simple enough for young madrasa learners to follow."
+          two: "The chart is useful but too hard for young learners."
+          one: "Lists rites without a chart."
+        accuracy:
+          three: "The rites of Umra are in the right order, and the holy sites are placed and explained correctly."
+          two: "Mostly right; one rite or site is wrong."
+          one: "The rites or sites are mostly wrong."
+        coherence:
+          three: "The chart is set out step by step with a labelled map."
+          two: "Mostly clear; labels are missing."
+          one: "The chart is hard to follow."
+        excellence: "Adds pictures or symbols that a learner who cannot read yet could follow."
       criteria:
         - name: Orders the rites
           outcome: p7-ire-13-a
@@ -1438,6 +1760,20 @@ topics:
       issues: [life-skills, health]
       objective: Applies teaching on marriage to oppose early marriage.
       teacher_notes: Follow child protection procedures if a learner is at risk.
+      grid:
+        relevance:
+          three: "The points would help persuade parents that girls should finish school before marriage."
+          two: "The points make the case; one is weak."
+          one: "Explains marriage but gives no points for the talk."
+        accuracy:
+          three: "The Hadith on consent and readiness, and the rights and responsibilities of husband and wife, are stated correctly."
+          two: "Mostly right; one right or responsibility is wrong."
+          one: "The teaching is mostly wrong."
+        coherence:
+          three: "The teaching leads clearly to the three points."
+          two: "Mostly clear; the points are not linked to the teaching."
+          one: "The parts do not connect."
+        excellence: "Names where a family or girl can get help if a marriage is being forced."
       criteria:
         - name: Explains the Hadith on marriage
           outcome: p7-ire-14-a
@@ -1499,6 +1835,20 @@ topics:
       issues: [socio-economic]
       objective: Uses knowledge of Muslim organisations to plan support for orphans.
       teacher_notes: Do not name real orphans.
+      grid:
+        relevance:
+          three: "Gives a plan by which learners and an organisation can help the orphans stay in school."
+          two: "Gives a plan; it is not linked to an organisation."
+          one: "Names organisations but plans nothing."
+        accuracy:
+          three: "The organisations, their aims, an achievement and a challenge are correct."
+          two: "Mostly right; one aim or fact is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The plan names who does what and follows from what the organisation does."
+          two: "Mostly clear; some duties are missing."
+          one: "The plan is hard to follow."
+        excellence: "Links the plan to an Islamic teaching on caring for orphans."
       criteria:
         - name: Names organisations
           outcome: p7-ire-15-a
@@ -1522,6 +1872,7 @@ topics:
 projects:
   - code: p7-re-project-1
     title: Serving our community in the Spirit (Christian Religious Education)
+    driving_question: "How can we serve a real need in our community as the Bible teaches?"
     type: community
     problem: People in your community who are elderly, sick or living with disabilities often lack help. Plan and carry out a service project that puts Christian teaching on service and love into action.
     background: Jesus taught his followers to serve others. Churches and organisations in Uganda serve people in need.
@@ -1573,6 +1924,7 @@ projects:
 
   - code: p7-re-project-2
     title: Caring for health and the needy in our community (Islamic Religious Education)
+    driving_question: "How can we care for the health and needs of people in our community as the Qur'an and Hadith teach?"
     type: community
     problem: Some families near the mosque or school lack clean surroundings and support when they are sick. Plan and carry out a project that puts Islamic teaching on health and welfare into action.
     background: Islam teaches cleanliness, care for the sick and support for the needy. Muslim organisations in Uganda do welfare work.
