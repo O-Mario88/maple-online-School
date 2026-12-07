@@ -2071,6 +2071,17 @@ type SeedClass struct {
 	Grade pgtype.Int4
 }
 
+type SeedConstruct struct {
+	Subject     pgtype.Text
+	Guideline   pgtype.Text
+	Number      pgtype.Int2
+	Name        pgtype.Text
+	OtherName   pgtype.Text
+	Description pgtype.Text
+	Objective   pgtype.Text
+	Pages       pgtype.Text
+}
+
 type SeedElement struct {
 	Kind       pgtype.Text
 	Code       pgtype.Text
