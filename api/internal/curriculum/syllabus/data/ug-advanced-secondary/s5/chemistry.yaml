@@ -1,11 +1,12 @@
 # S5 Chemistry: the NCDC Advanced Secondary Curriculum Chemistry Syllabus (2025), Senior Five (planner pp. 9–11,
-# detailed syllabus pp. 12–36), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11,
-# N5a). Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics; each outcome keeps
-# its kinds (v/a and a/v read as v, NR8) and printed page. 4.2 b prints its kinds as "(u, s v/a)", read as u, s and v.
-# Organic Chemistry I runs from Term 2 (6.1, 6.2) into Term 3 (6.3, 6.4) and is placed in Term 2, where it begins (NR9).
-# The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus
-# prints no Activities of Integration; Maple writes its own in N5e. The year is 324 periods, nine a week (p. 8), 108 a
-# term. Pages are printed pages.
+# detailed syllabus pp. 12–36), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
+# 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics; each outcome
+# keeps its kinds (v/a and a/v read as v, NR8) and printed page. 4.2 b prints its kinds as "(u, s v/a)", read as u, s
+# and v. Organic Chemistry I runs from Term 2 (6.1, 6.2) into Term 3 (6.3, 6.4) and is placed in Term 2, where it begins
+# (NR9). The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
+# syllabus prints no Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment for one
+# of its constructs, after the Chemistry assessment guideline's sample items. The year is 324 periods, nine a week (p.
+# 8), 108 a term. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S5
@@ -45,6 +46,69 @@ topics:
     skills: [critical-thinking, cooperation, mathematics]
     values: [respect]
     issues: []
+    integration:
+      title: Checking a fertiliser supplier's claims
+      situation: "A farmers' cooperative in Masaka buys ammonium sulphate fertiliser. A new supplier offers a cheaper bag labelled '21% nitrogen' and a calcium carbonate lime for acid soils. The cooperative's chairperson suspects the labels are wrong and asks your class to check them from a sample analysis and to advise how much of each the farmers should buy."
+      support: "Analysis of a 5.00 g fertiliser sample: warmed with excess sodium hydroxide, it gave 1,020 cm³ of ammonia at room temperature and pressure (molar gas volume 24.0 dm³). A 2.00 g sample of the lime reacted with 50.0 cm³ of 1.00 mol dm⁻³ hydrochloric acid; the excess acid needed 14.0 cm³ of 1.00 mol dm⁻³ sodium hydroxide. A farm needs 60 kg of nitrogen for one hectare."
+      tasks:
+        - Write balanced equations for the reaction of ammonium sulphate with sodium hydroxide and of calcium carbonate with hydrochloric acid.
+        - Work out the percentage of nitrogen in the fertiliser sample and compare it with the label and with pure ammonium sulphate.
+        - Work out the percentage purity of the lime from the back titration.
+        - Advise the cooperative whether to buy from the new supplier and how many kilograms of the fertiliser a farm needs for one hectare.
+      output: A short laboratory report and advice for the cooperative.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-che-01-c, s5-che-01-e, s5-che-01-g]
+      skills: [critical-thinking, mathematics]
+      objective: Uses moles, equations and gas volumes to test a product's label and advise buyers.
+      construct: 4
+      teacher_notes: "Ammonia is 0.0425 mol, so nitrogen is 0.595 g, about 11.9% of the sample, against 21.2% for pure ammonium sulphate; the lime is 90% pure. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the analysis must test both labels and give the cooperative a buying decision with quantities."
+          three: "Identifies the checks and the decision with a minor gap."
+          two: "Does the calculations without seeing the decision needed."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Writes correct balanced equations and chooses the right mole and gas-volume steps for each test."
+          three: "Writes the equations and most of the steps correctly."
+          two: "Writes some equations or steps with errors."
+          one: "Gives incorrect or no equations."
+        - name: Connecting ideas
+          four: "Links the moles of gas and of acid used to the mass of nitrogen and of carbonate, and these to the labels."
+          three: "Links most of the quantities correctly."
+          two: "Works the quantities without linking them to the labels."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "All working is correct, with units and suitable significant figures, in a clearly ordered report."
+          three: "Working is mostly correct and clear, with small slips."
+          two: "Working is partly correct or hard to follow."
+          one: "Working is missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives a clear decision on both products and the amount per hectare, justified by the results."
+          three: "Gives a sound decision with partial justification."
+          two: "Gives a decision without using the results."
+          one: "Gives no decision."
+      criteria:
+        - name: Performs mole calculations
+          outcome: s5-che-01-c
+          evidence: The working for nitrogen and purity
+          further_practice: Moles are not worked out.
+          developing: Some mole steps are correct.
+          demonstrating: The moles, masses and percentages are all worked out correctly.
+        - name: Balances the equations
+          outcome: s5-che-01-e
+          evidence: The two equations
+          further_practice: The equations are missing or unbalanced.
+          developing: One equation is balanced.
+          demonstrating: Both equations are balanced with state symbols.
+        - name: Uses concentration and gas volumes
+          outcome: s5-che-01-g
+          evidence: The use of the gas volume and the titration
+          further_practice: Neither is used.
+          developing: One is used correctly.
+          demonstrating: The gas volume and the concentrations are both used correctly.
 
   - code: s5-che-02
     name: Atomic and Electronic Structure
@@ -71,6 +135,70 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics, ict]
     values: [respect, social-responsibility]
     issues: [health, environment]
+    integration:
+      title: Explaining radiotherapy and smoke alarms to a community
+      situation: "The cancer institute in Kampala is installing a new radiotherapy machine, and a hardware shop in Lira sells smoke alarms containing americium-241. Some community members fear that anything radioactive is dangerous. A health officer asks your class to prepare an explanation for a community meeting."
+      support: "Cobalt-60 (used in radiotherapy): beta and gamma emitter, half-life 5.3 years. Americium-241 (in smoke alarms): alpha emitter, half-life 432 years; each alarm holds about 0.3 micrograms. Iodine-131 (used for thyroid treatment): beta emitter, half-life 8 days. A hospital source of cobalt-60 had an activity of 400 units when installed."
+      tasks:
+        - Write the electronic configurations of cobalt and of the Co²⁺ and Co³⁺ ions, and explain how the configuration relates to the atom's place in the Periodic Table.
+        - Write nuclear equations for the alpha decay of americium-241 and the beta decay of cobalt-60, and explain how the three kinds of radiation differ in penetration.
+        - Work out the activity of the cobalt source after 10.6 years and how long iodine-131 takes to fall to one-eighth of its activity.
+        - Advise the meeting on the benefits and risks of each use and the safety measures that keep people safe.
+      output: A short explanation with the working, ready for the community meeting.
+      materials: The data, a Periodic Table and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-che-02-a, s5-che-02-b, s5-che-02-c]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [health, environment]
+      objective: Uses atomic structure and radioactivity to explain real uses of radioisotopes and their safety.
+      construct: 1
+      teacher_notes: "After two half-lives the cobalt source is at 100 units; iodine-131 takes 24 days to fall to one-eighth. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the community needs accurate science that weighs benefits against risks for each use."
+          three: "Identifies the need with a minor gap."
+          two: "Explains radioactivity without the community's question."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives correct configurations, nuclear equations and properties of alpha, beta and gamma radiation."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links the type of radiation and half-life of each isotope to why it suits its use and how risky it is."
+          three: "Links most isotopes to their uses and risks."
+          two: "Lists the isotopes without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Half-life working is correct and the explanation is clear and suited to a community audience."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confusing."
+        - name: Making an informed judgement
+          four: "Gives balanced, practical advice on benefits, risks and safety for each use."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without the science."
+          one: "Gives no advice."
+      criteria:
+        - name: Writes electronic configurations
+          outcome: s5-che-02-a
+          evidence: The configurations of cobalt and its ions
+          further_practice: The configurations are wrong.
+          developing: The atom's configuration is right but the ions are not.
+          demonstrating: The atom and both ions are configured correctly and placed in the d-block.
+        - name: Predicts decay and half-lives
+          outcome: s5-che-02-b
+          evidence: The nuclear equations and half-life working
+          further_practice: Neither is correct.
+          developing: The equations or the half-lives are correct.
+          demonstrating: The equations and half-life working are correct.
+        - name: Evaluates uses of radioactivity
+          outcome: s5-che-02-c
+          evidence: The advice to the meeting
+          further_practice: Uses are not evaluated.
+          developing: Benefits or risks are given, not both.
+          demonstrating: Benefits, risks and safety are weighed for each use.
 
   - code: s5-che-03
     name: Bonding and Structure
@@ -99,6 +227,75 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication]
     values: [respect]
     issues: []
+    integration:
+      title: Choosing materials for a solar cooker
+      situation: "A youth group in Arua is building solar cookers to sell. They must choose a metal for the cooking pot, a salt to store heat, and a coating for the handle. A teacher asks your class to explain how the bonding in each candidate material decides its properties and to recommend the best choices."
+      support: "Candidates. Pot: aluminium (melting point 660 °C, good conductor), iron (1,538 °C, rusts in moist air). Heat-storage salt: sodium chloride (melts at 801 °C), magnesium oxide (2,852 °C), a hydrated salt that melts at 58 °C. Handle coating: a plastic made of long non-polar chains, or wood. Water and ethanol are used to clean the cooker."
+      tasks:
+        - Explain metallic bonding and why aluminium conducts heat well and can be shaped into a pot.
+        - Explain why magnesium oxide melts at a much higher temperature than sodium chloride, using ionic charge and size.
+        - Use VSEPR theory to give the shapes of water and of a carbon atom in the plastic chain, and explain why water is polar and the plastic is not.
+        - Recommend a pot metal, a heat-storage material and a handle coating, with reasons from bonding and structure.
+      output: A short recommendation report for the youth group.
+      materials: The data and a Periodic Table.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-che-03-a, s5-che-03-b, s5-che-03-c, s5-che-03-d]
+      skills: [critical-thinking, creativity, communication]
+      objective: Uses bonding and structure to explain properties and choose materials.
+      construct: 1
+      teacher_notes: "Learners should see that a heat store must melt near cooking temperatures, so a very high melting point is not an advantage here. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that each choice must match the property the cooker needs to the bonding that gives it."
+          three: "Identifies most of the property needs."
+          two: "Describes bonding without the cooker's needs."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains metallic, ionic and covalent bonding, VSEPR shapes and polarity correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links bond type and strength, ion charge and size, and shape and polarity to each material's properties."
+          three: "Links most properties to bonding."
+          two: "Names bonds without linking them to properties."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Uses correct diagrams and a clear, ordered report."
+          three: "Mostly correct diagrams and a clear report."
+          two: "Partly correct or unclear."
+          one: "Missing or confusing."
+        - name: Making an informed judgement
+          four: "Recommends suitable materials for all three parts, each justified by bonding and practical needs."
+          three: "Recommends sound materials with partial reasons."
+          two: "Recommends materials without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Justifies ionic and metallic bonding
+          outcome: s5-che-03-a
+          evidence: The explanation of the pot metal and salts
+          further_practice: The bonds are not explained.
+          developing: The bonds are described without the forces involved.
+          demonstrating: Electron transfer, delocalisation and electrostatic forces are explained.
+        - name: Evaluates properties from bond strength
+          outcome: s5-che-03-b
+          evidence: The melting point comparison
+          further_practice: No comparison is made.
+          developing: The comparison names charge or size, not both.
+          demonstrating: Charge and size are used to explain the difference.
+        - name: Applies VSEPR theory
+          outcome: s5-che-03-c
+          evidence: The shapes of water and the chain carbon
+          further_practice: No shapes are given.
+          developing: One shape is correct.
+          demonstrating: Both shapes and bond angles are correct with their reasons.
+        - name: Analyses polarity
+          outcome: s5-che-03-d
+          evidence: The comparison of water and the plastic
+          further_practice: Polarity is not discussed.
+          developing: Polarity is stated without reasons.
+          demonstrating: Polarity is explained from shape and electronegativity.
 
   - code: s5-che-04
     name: Periodicity I
@@ -129,6 +326,70 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics, ict]
     values: [respect, hard-work]
     issues: [environment]
+    integration:
+      title: Using lime and dolomite from Uganda's quarries
+      situation: "A company quarrying limestone at Tororo and dolomite in Kasese wants to sell more products. It is considering quicklime for water treatment, magnesium hydroxide as an antacid, and a magnesium-based fire-resistant board. The company asks your class to explain how these Group 2 compounds behave and which products to develop."
+      support: "Group 2 data. Decomposition temperature of the carbonate: MgCO₃ 350 °C, CaCO₃ 900 °C, SrCO₃ 1,290 °C. Solubility of the hydroxide in g per 100 g water at 25 °C: Mg(OH)₂ 0.0009, Ca(OH)₂ 0.17, Ba(OH)₂ 3.9. First ionisation energy in kJ mol⁻¹: Mg 738, Ca 590, Sr 550, Ba 503. Period 3 oxides: Na₂O and MgO are basic, Al₂O₃ is amphoteric, SiO₂ and SO₂ are acidic."
+      tasks:
+        - Explain the trends in ionisation energy, carbonate stability and hydroxide solubility down Group 2 from the data.
+        - Explain how the oxides change from basic to acidic across Period 3 and why aluminium oxide behaves as both.
+        - Write equations for making quicklime and slaked lime and for magnesium hydroxide neutralising stomach acid.
+        - Advise the company which products to develop from each mineral and the conditions each process needs.
+      output: A short advisory report for the quarry company.
+      materials: The data and a Periodic Table.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-che-04-b, s5-che-04-d, s5-che-04-e]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [environment]
+      objective: Uses periodic trends in Group 2 and Period 3 to advise on industrial products.
+      construct: 1
+      teacher_notes: "Expect learners to link carbonate stability to the polarising power of smaller cations. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the company needs products matched to how each Group 2 compound behaves."
+          three: "Identifies the need with a minor gap."
+          two: "Describes trends without the company's choice."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the Group 2 and Period 3 trends and writes correct equations."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links ion size and charge to stability and solubility, and these to each product's use."
+          three: "Links most trends to uses."
+          two: "States trends without linking them to uses."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Reads the data accurately and writes a clear, ordered report with correct equations."
+          three: "Mostly accurate and clear."
+          two: "Partly accurate or unclear."
+          one: "Missing or confusing."
+        - name: Making an informed judgement
+          four: "Recommends products and process conditions for each mineral, justified by the trends and their safety."
+          three: "Recommends sound products with partial reasons."
+          two: "Recommends products without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Predicts behaviour from position
+          outcome: s5-che-04-b
+          evidence: The explanation of the Group 2 trends
+          further_practice: The trends are not explained.
+          developing: The trends are stated without reasons.
+          demonstrating: The trends are explained from ion size, charge and ionisation energy.
+        - name: Justifies the Period 3 variation
+          outcome: s5-che-04-d
+          evidence: The explanation of the oxides
+          further_practice: The oxides are not discussed.
+          developing: The change is stated without reasons.
+          demonstrating: The change from basic to acidic and the amphoteric oxide are explained.
+        - name: Relates Group 2 compounds to industry
+          outcome: s5-che-04-e
+          evidence: The equations and advice
+          further_practice: Uses are not given.
+          developing: Uses are given without equations or conditions.
+          demonstrating: Equations, conditions and uses are given for each product.
 
   - code: s5-che-05
     name: Thermochemistry
@@ -160,6 +421,69 @@ topics:
     skills: [critical-thinking, cooperation, mathematics]
     values: [hard-work]
     issues: []
+    integration:
+      title: Which fuel for the school kitchen?
+      situation: "The school kitchen burns firewood, and the board wants to switch to a cleaner fuel. A supplier offers liquefied petroleum gas (mostly butane), and a local enterprise offers bioethanol from sugarcane. The bursar asks your class to compare the energy each fuel gives and to recommend one."
+      support: "Standard enthalpies of formation in kJ mol⁻¹: butane (g) −126, ethanol (l) −278, carbon dioxide (g) −394, water (l) −286. Price: LPG 9,000 shillings per kg; bioethanol 5,000 shillings per litre (density 0.79 g cm⁻³). A class experiment burned 1.00 g of ethanol under 200 g of water and the temperature rose by 22.0 °C (specific heat capacity 4.18 J g⁻¹ K⁻¹)."
+      tasks:
+        - Use Hess's law with the enthalpies of formation to calculate the enthalpy of combustion of butane and of ethanol.
+        - Draw an energy profile for the combustion of ethanol showing the enthalpy change and the activation energy, and explain why a match is needed to light the fuel.
+        - Work out the enthalpy of combustion from the class experiment and explain why it differs from the calculated value.
+        - Compare the energy per kilogram and per shilling of the two fuels and recommend one, considering cost, safety and the environment.
+      output: A short report with the calculations for the bursar.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-che-05-a, s5-che-05-b, s5-che-05-d]
+      skills: [critical-thinking, mathematics]
+      objective: Uses enthalpy changes and Hess's law to compare fuels and advise a school.
+      construct: 3
+      teacher_notes: "Calculated values are about −2,880 kJ mol⁻¹ for butane and −1,368 kJ mol⁻¹ for ethanol; the experiment gives about −846 kJ mol⁻¹ because of heat loss and incomplete combustion. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the bursar needs a fair comparison of energy, cost and safety leading to one choice."
+          three: "Identifies the comparison with a minor gap."
+          two: "Calculates without seeing the choice needed."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Applies Hess's law correctly and explains activation energy and the energy profile."
+          three: "Applies most of these correctly."
+          two: "Applies some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links the calculated and measured values, explains the difference, and relates energy per kilogram to cost."
+          three: "Links most of these."
+          two: "Gives values without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Calculations are correct with signs and units, and the profile and report are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a fuel weighing energy per shilling, safety and the environment, justified by the results."
+          three: "Recommends a fuel with partial justification."
+          two: "Recommends without using the results."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Draws energy profiles
+          outcome: s5-che-05-a
+          evidence: The energy profile
+          further_practice: No profile is drawn.
+          developing: The profile lacks the enthalpy change or labels.
+          demonstrating: The profile shows reactants, products and the enthalpy change correctly.
+        - name: Explains activation energy
+          outcome: s5-che-05-b
+          evidence: The explanation of lighting the fuel
+          further_practice: Activation energy is not mentioned.
+          developing: It is named without its role.
+          demonstrating: Its role and place on the profile are explained.
+        - name: Applies Hess's law
+          outcome: s5-che-05-d
+          evidence: The enthalpy calculations
+          further_practice: Hess's law is not used.
+          developing: One fuel's value is correct.
+          demonstrating: Both values are correct with an energy cycle or sum.
 
   - code: s5-che-06
     name: Organic Chemistry I
@@ -194,6 +518,70 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication]
     values: [respect, social-responsibility]
     issues: [environment, health]
+    integration:
+      title: Cleaning up after a fuel spill
+      situation: "A tanker overturned near a stream in Mukono, spilling petrol that contains alkanes, alkenes and a little benzene. A dry-cleaner nearby also uses a chlorinated solvent. The district environment officer asks your class to explain what these compounds are, how they behave and how the area should be cleaned and kept safe."
+      support: "Compounds found: hexane (C₆H₁₄), hex-1-ene (C₆H₁₂), methylbenzene, benzene, and the solvent tetrachloroethene (Cl₂C=CCl₂). Boiling points: hexane 69 °C, hex-1-ene 63 °C, benzene 80 °C, methylbenzene 111 °C. Water tests near the spill show a layer that turns bromine water colourless."
+      tasks:
+        - Name the compounds by IUPAC rules, give their homologous series and draw a structural formula of each.
+        - Explain the bromine water result with an equation and the mechanism of the reaction.
+        - Compare benzene and methylbenzene in structure and reactivity, and explain the health and environmental risks of benzene and of chlorinated solvents.
+        - Advise the officer on how to clean up the spill and protect people and the stream.
+      output: A short report and safety advice for the environment officer.
+      materials: The data and molecular model kits if available.
+      minutes: 90
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-che-06-b, s5-che-06-d, s5-che-06-h]
+      skills: [critical-thinking, creativity, communication]
+      issues: [environment, health]
+      objective: Uses the structure and reactions of hydrocarbons and their derivatives to advise on a pollution incident.
+      construct: 2
+      teacher_notes: "Expect electrophilic addition of bromine to the alkene. Good advice keeps flames away, contains the spill and avoids washing it into the stream. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the officer needs to know what the compounds are and how they behave so as to clean up safely."
+          three: "Identifies the need with a minor gap."
+          two: "Names compounds without the clean-up question."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Names and draws each compound correctly and gives the correct equation and mechanism."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links structure to reactivity, volatility and toxicity, and these to the risks at the site."
+          three: "Links most of these."
+          two: "States properties without linking them to risks."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Formulae, the mechanism and the report are correct and clearly set out."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confusing."
+        - name: Making an informed judgement
+          four: "Gives safe, practical clean-up and protection steps, each justified by the chemistry."
+          three: "Gives sound steps with partial reasons."
+          two: "Gives steps without the chemistry."
+          one: "Gives no usable advice."
+      criteria:
+        - name: Names organic compounds
+          outcome: s5-che-06-b
+          evidence: The names and structures
+          further_practice: The names are wrong.
+          developing: Some names are correct.
+          demonstrating: All compounds are named and drawn correctly.
+        - name: Predicts reactivity and mechanisms
+          outcome: s5-che-06-d
+          evidence: The bromine water explanation
+          further_practice: No reaction is given.
+          developing: The equation is given without the mechanism.
+          demonstrating: The equation and electrophilic addition mechanism are correct.
+        - name: Analyses the impacts of benzene derivatives
+          outcome: s5-che-06-h
+          evidence: The risks and advice
+          further_practice: Risks are not given.
+          developing: Risks are listed without reasons.
+          demonstrating: The health and environmental risks are explained and used in the advice.
 
   - code: s5-che-07
     name: Equilibria I
@@ -227,3 +615,73 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics, ict]
     values: [respect, social-responsibility]
     issues: [environment, health]
+    integration:
+      title: Safe drinking water from a hard borehole
+      situation: "Residents of a village in Nakasongola say their borehole water tastes bitter, leaves scale in kettles and makes soap hard to lather. A water engineer tested the water and asks your class to explain the chemistry and propose a treatment the village can afford."
+      support: "Borehole water: calcium ions 2.0 × 10⁻³ mol dm⁻³, carbonate ions 1.0 × 10⁻⁴ mol dm⁻³, pH 8.6. Ksp of calcium carbonate at 25 °C: 3.3 × 10⁻⁹ mol² dm⁻⁶. When the water is boiled, carbon dioxide escapes. Options: boiling, adding washing soda (sodium carbonate), or an ion-exchange filter costing 450,000 shillings."
+      tasks:
+        - Use the ionic product and Ksp to decide whether calcium carbonate will precipitate from the water, showing your working.
+        - Explain with the equilibrium CaCO₃(s) + CO₂(aq) + H₂O(l) ⇌ Ca²⁺(aq) + 2HCO₃⁻(aq) why boiling causes scale, using Le Chatelier's principle.
+        - Explain the pH of the water and how a carbonate–hydrogencarbonate buffer keeps it steady.
+        - Compare the three treatments and recommend one for the village.
+      output: A short report with calculations for the water engineer.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-che-07-b, s5-che-07-e, s5-che-07-f, s5-che-07-g]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [health, environment]
+      objective: Uses chemical and solubility equilibria to explain hard water and choose a treatment.
+      construct: 4
+      teacher_notes: "The ionic product is 2.0 × 10⁻⁷, greater than Ksp, so calcium carbonate can precipitate. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the village needs the chemistry of its water explained and an affordable treatment chosen."
+          three: "Identifies the need with a minor gap."
+          two: "Explains hardness without the treatment choice."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses Ksp, Le Chatelier's principle and buffer action correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links the ionic product, the shift on boiling, the pH and each treatment's effect on the equilibria."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Working is correct with units, and the report is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a treatment weighing effect, cost and safety, justified by the chemistry."
+          three: "Recommends a treatment with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Applies Le Chatelier's principle
+          outcome: s5-che-07-b
+          evidence: The explanation of scale on boiling
+          further_practice: The shift is not explained.
+          developing: The shift is stated without reasons.
+          demonstrating: The removal of carbon dioxide and the shift that forms scale are explained.
+        - name: Evaluates buffer action
+          outcome: s5-che-07-e
+          evidence: The explanation of the pH
+          further_practice: Buffering is not mentioned.
+          developing: The buffer is named without how it works.
+          demonstrating: How the buffer resists changes in pH is explained.
+        - name: Calculates with Ksp
+          outcome: s5-che-07-f
+          evidence: The precipitation working
+          further_practice: Ksp is not used.
+          developing: The ionic product is worked out without a conclusion.
+          demonstrating: The ionic product is compared with Ksp and a correct conclusion drawn.
+        - name: Applies solubility equilibria to water treatment
+          outcome: s5-che-07-g
+          evidence: The treatment comparison
+          further_practice: The treatments are not compared.
+          developing: Treatments are compared without the chemistry.
+          demonstrating: Each treatment's chemistry is used to compare and choose.

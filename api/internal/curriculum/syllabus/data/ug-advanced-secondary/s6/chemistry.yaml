@@ -1,10 +1,11 @@
 # S6 Chemistry: the NCDC Advanced Secondary Curriculum Chemistry Syllabus (2025), Senior Six (planner pp. 10–11,
-# detailed syllabus pp. 37–56), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11,
-# N5a). Topics keep the planner's numbers, 8 to 13, its terms, periods and subtopics; each outcome keeps its kinds (v/a
-# read as v, NR8) and printed page. Carboxylic Acids and Derivatives a prints no kind: Maple tags it by its verb,
+# detailed syllabus pp. 37–56), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
+# 11, N5a). Topics keep the planner's numbers, 8 to 13, its terms, periods and subtopics; each outcome keeps its kinds
+# (v/a read as v, NR8) and printed page. Carboxylic Acids and Derivatives a prints no kind: Maple tags it by its verb,
 # "analyse", as u and s (NR8). The d-Block Transition Elements letters its outcomes a, a and b; Maple keeps them in
 # order as its three outcomes. The suggested activities and assessment strategy are Maple's short summaries of the
-# syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own in N5e. The year is 288
+# syllabus's own. The syllabus prints no Activities of Integration: each topic's is Maple's own (N5e), scored on bases
+# of assessment for one of its constructs, after the Chemistry assessment guideline's sample items. The year is 288
 # periods: 108 in each of Terms 1 and 2 and 72 in Term 3, before the examinations. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
@@ -40,6 +41,63 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics, ict]
     values: [hard-work]
     issues: []
+    integration:
+      title: Extracting lemongrass oil and mixing a coolant
+      situation: "A cosmetics start-up in Fort Portal wants to extract lemongrass oil for soap and to sell a coolant for motorcycle engines. It has a steam distillation unit and asks your class to explain the chemistry and to advise on the best conditions."
+      support: "At 98 °C the vapour pressure of water is 94.3 kPa and of citral (the main oil) 0.40 kPa; air pressure in Fort Portal is about 95 kPa. Molar masses: water 18 g mol⁻¹, citral 152 g mol⁻¹. For the coolant: water's freezing point constant is 1.86 K kg mol⁻¹ and its boiling point constant 0.52 K kg mol⁻¹; the start-up plans 200 g of propane-1,2-diol (76 g mol⁻¹) in 1.00 kg of water."
+      tasks:
+        - Explain why lemongrass oil distils below its boiling point in steam distillation, using the behaviour of immiscible liquids.
+        - Work out the mass of citral that distils with every 100 g of water.
+        - Work out the freezing and boiling points of the planned coolant and explain these colligative properties.
+        - Advise the start-up on running the distillation and on whether the coolant suits the local climate.
+      output: A short technical report for the start-up.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-che-08-b, s6-che-08-d]
+      skills: [critical-thinking, mathematics, communication]
+      objective: Uses two-component systems and colligative properties to advise a small business.
+      construct: 4
+      teacher_notes: "The mass ratio of citral to water is (0.40 × 152) ÷ (94.3 × 18), about 3.6 g of citral per 100 g of water. The coolant lowers the freezing point by about 4.9 K and raises the boiling point by about 1.4 K. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the start-up needs workable conditions for both products based on how the mixtures behave."
+          three: "Identifies the need with a minor gap."
+          two: "Explains the mixtures without the start-up's decision."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains immiscible liquid mixtures and colligative properties correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links vapour pressures to the distillation temperature and yield, and molality to the coolant's properties."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Calculations are correct with units and the report is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives practical conditions and a justified view on the coolant for the local climate."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without the chemistry."
+          one: "Gives no usable advice."
+      criteria:
+        - name: Evaluates immiscible liquid systems
+          outcome: s6-che-08-b
+          evidence: The distillation explanation and working
+          further_practice: The system is not explained.
+          developing: The explanation or the working is correct, not both.
+          demonstrating: The explanation and the mass of oil are correct.
+        - name: Analyses colligative properties
+          outcome: s6-che-08-d
+          evidence: The coolant working
+          further_practice: The properties are not worked out.
+          developing: One property is worked out.
+          demonstrating: Both properties are worked out and explained.
 
   - code: s6-che-09
     name: Organic Chemistry II
@@ -71,6 +129,76 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication]
     values: [hard-work, social-responsibility]
     issues: [health, socio-economic]
+    integration:
+      title: A hand sanitiser and a fruit flavour for a small factory
+      situation: "A small factory in Jinja makes hand sanitiser and wants to add a pineapple flavour to a new juice. The manager has heard that sanitiser must contain the right alcohol and that flavours can be made from acids and alcohols, and asks your class to explain the chemistry and advise on both products."
+      support: "Ethanol (boiling point 78 °C) and propan-2-ol (82 °C) are both used in sanitisers; methanol (65 °C) is toxic. Health guidance: sanitiser should be 60–80% alcohol by volume. Pineapple flavour is mainly ethyl butanoate, made from butanoic acid and ethanol with a little concentrated sulphuric acid; the yield at equilibrium is about 67%. A test of the sanitiser with acidified potassium dichromate turned it from orange to green."
+      tasks:
+        - Name and classify the alcohols as primary or secondary and explain the dichromate test result with the oxidation products of each.
+        - Write the equation for making ethyl butanoate, name the reaction and explain the role of sulphuric acid and why the yield is not 100%.
+        - Work out the mass of ethyl butanoate (116 g mol⁻¹) the factory can expect from 88 g of butanoic acid (88 g mol⁻¹) with excess ethanol.
+        - Advise the manager on a safe sanitiser recipe and on making and labelling the flavour.
+      output: A short report and product advice for the manager.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-che-09-a, s6-che-09-b, s6-che-09-e, s6-che-09-f]
+      skills: [critical-thinking, creativity, communication]
+      issues: [health, socio-economic]
+      objective: Uses the chemistry of alcohols, acids and esters to advise on safe products.
+      construct: 2
+      teacher_notes: "Expect about 78 g of ester at a 67% yield. Learners should warn against methanol. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the factory needs safe, correctly made products based on how alcohols, acids and esters behave."
+          three: "Identifies the need with a minor gap."
+          two: "Describes the compounds without the factory's decisions."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Names and classifies the compounds, explains oxidation and esterification, and gives correct equations."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links structure to the dichromate result, the equilibrium to the yield, and toxicity to the recipe."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The yield calculation and equations are correct and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives a safe sanitiser recipe and flavour process with labelling, justified by the chemistry."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without the chemistry."
+          one: "Gives no usable advice."
+      criteria:
+        - name: Analyses alcohols
+          outcome: s6-che-09-a
+          evidence: The names, classes and dichromate explanation
+          further_practice: The alcohols are not classified.
+          developing: The classes are given without the oxidation products.
+          demonstrating: The alcohols are named, classified and their oxidation explained.
+        - name: Evaluates uses of alcohols
+          outcome: s6-che-09-b
+          evidence: The sanitiser advice
+          further_practice: Uses are not discussed.
+          developing: Uses are given without safety.
+          demonstrating: Safe and unsafe alcohols for sanitiser are explained.
+        - name: Analyses esters
+          outcome: s6-che-09-e
+          evidence: The esterification equation and yield
+          further_practice: No equation is given.
+          developing: The equation is correct but the yield is not.
+          demonstrating: The equation, catalyst role and yield are correct.
+        - name: Evaluates uses of esters
+          outcome: s6-che-09-f
+          evidence: The flavour advice
+          further_practice: The use is not discussed.
+          developing: The use is described without labelling or safety.
+          demonstrating: The flavour's making, use and labelling are advised.
 
   - code: s6-che-10
     name: Electrochemistry
@@ -102,6 +230,70 @@ topics:
     skills: [critical-thinking, cooperation, creativity, mathematics]
     values: [hard-work, social-responsibility]
     issues: [environment, socio-economic]
+    integration:
+      title: Plating and protecting metal for a Katwe workshop
+      situation: "A metal workshop in Katwe makes window grills that rust quickly, and it wants to offer zinc-plated parts. It also charges customers' phones from a battery bank. The owner asks your class to explain the chemistry and plan the plating."
+      support: "Standard electrode potentials in volts: Zn²⁺/Zn −0.76, Fe²⁺/Fe −0.44, Cr³⁺/Cr −0.74, Cu²⁺/Cu +0.34, O₂/OH⁻ +0.40. Faraday constant 96,500 C mol⁻¹. The workshop's plating supply gives 2.0 A. Each grill needs 6.5 g of zinc (65 g mol⁻¹). A zinc–copper cell made in class gave 1.05 V."
+      tasks:
+        - Explain rusting as a redox process with half-equations and oxidation numbers.
+        - Use the electrode potentials to explain why zinc protects iron even when the coating is scratched, and why copper plating would not.
+        - Work out the time needed to plate one grill with zinc and the standard e.m.f. of the zinc–copper cell, and explain why the measured value differs.
+        - Recommend a protection method for the grills and the plating conditions, with costs and safety in mind.
+      output: A short technical plan for the workshop owner.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-che-10-a, s6-che-10-e, s6-che-10-f]
+      skills: [critical-thinking, creativity, mathematics]
+      issues: [environment, socio-economic]
+      objective: Uses redox and electrochemistry to protect and plate metal for a business.
+      construct: 3
+      teacher_notes: "Zinc: 0.10 mol needs 19,300 C, about 2 hours 41 minutes at 2.0 A. The standard e.m.f. is 1.10 V. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the workshop needs a protection method and plating plan based on redox chemistry."
+          three: "Identifies the need with a minor gap."
+          two: "Explains rusting without the plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Gives correct half-equations, oxidation numbers and uses of electrode potentials and Faraday's laws."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links electrode potentials to sacrificial protection, cell e.m.f. and the plating quantities."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Calculations are correct with units and the plan is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a protection method and plating conditions, justified by the chemistry, cost and safety."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Analyses redox reactions
+          outcome: s6-che-10-a
+          evidence: The explanation of rusting
+          further_practice: Redox is not identified.
+          developing: Oxidation and reduction are named without half-equations.
+          demonstrating: Half-equations and oxidation numbers are correct.
+        - name: Applies electrode potentials
+          outcome: s6-che-10-e
+          evidence: The protection explanation and e.m.f.
+          further_practice: Potentials are not used.
+          developing: The e.m.f. or the protection is explained.
+          demonstrating: The e.m.f. and the protection are both explained from the potentials.
+        - name: Applies Faraday's laws
+          outcome: s6-che-10-f
+          evidence: The plating time
+          further_practice: No calculation is given.
+          developing: The charge is right but the time is not.
+          demonstrating: The charge and time are correct.
 
   - code: s6-che-11
     name: Periodicity II
@@ -135,6 +327,76 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication, ict]
     values: [respect, social-responsibility]
     issues: [environment, health]
+    integration:
+      title: Chlorine, solder and a catalyst at a water works
+      situation: "A water works in Mbarara disinfects water with chlorine, repairs old pipes with tin–lead solder and buys a manganese(IV) oxide catalyst to remove iron. The plant manager wants to know whether these choices are safe and effective and asks your class to explain the chemistry of the elements involved."
+      support: "Group 17: boiling points F₂ −188 °C, Cl₂ −34 °C, Br₂ 59 °C, I₂ 184 °C; electronegativity F 4.0, Cl 3.0, Br 2.8, I 2.5. Group 14: CO₂ and SiO₂ are acidic, SnO and PbO amphoteric; Pb(II) is more stable than Pb(IV), Sn(IV) more stable than Sn(II). Manganese shows oxidation states from +2 to +7; Mn²⁺ is pale pink and MnO₄⁻ purple. Lead is toxic in drinking water."
+      tasks:
+        - Explain the trends in boiling point and oxidising power down Group 17 and write equations for chlorine reacting with water.
+        - Explain the change in stable oxidation state from tin to lead and why lead solder is a concern for drinking water.
+        - Explain why manganese, as a transition element, shows variable oxidation states, coloured ions and catalytic activity.
+        - Advise the manager on safe disinfection, pipe repair and the catalyst.
+      output: A short report for the plant manager.
+      materials: The data and a Periodic Table.
+      minutes: 90
+      evidence: [written_report, recommended_solution]
+      outcomes: [s6-che-11-b, s6-che-11-d, s6-che-11-e, s6-che-11-g]
+      skills: [critical-thinking, creativity, communication]
+      issues: [environment, health]
+      objective: Uses the chemistry of Groups 14 and 17 and transition elements to advise a water works.
+      construct: 1
+      teacher_notes: "Expect the inert pair effect for lead and partly filled d-orbitals for manganese. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that each of the manager's choices must be judged for safety and effectiveness from the elements' chemistry."
+          three: "Identifies the need with a minor gap."
+          two: "Describes the elements without the manager's choices."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the Group 17 and Group 14 trends and the transition element properties correctly, with equations."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links each trend or property to how the element behaves at the water works."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The equations and report are correct, clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confusing."
+        - name: Making an informed judgement
+          four: "Gives safe, effective advice on each choice, justified by the chemistry and health."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without the chemistry."
+          one: "Gives no usable advice."
+      criteria:
+        - name: Analyses Group 14 oxidation states
+          outcome: s6-che-11-b
+          evidence: The tin and lead explanation
+          further_practice: The oxidation states are not discussed.
+          developing: The states are given without why they change.
+          demonstrating: The change in stable state is explained.
+        - name: Examines Group 17 trends
+          outcome: s6-che-11-d
+          evidence: The trend explanation
+          further_practice: The trends are not explained.
+          developing: The trends are stated without reasons.
+          demonstrating: The trends are explained from size and electronegativity.
+        - name: Evaluates Group 17 in daily life
+          outcome: s6-che-11-e
+          evidence: The disinfection advice
+          further_practice: Disinfection is not discussed.
+          developing: Benefits or risks are given, not both.
+          demonstrating: The benefits and risks of chlorination are weighed.
+        - name: Evaluates transition element properties
+          outcome: s6-che-11-g
+          evidence: The manganese explanation
+          further_practice: The properties are not explained.
+          developing: Some properties are explained.
+          demonstrating: Variable states, colour and catalysis are explained.
 
   - code: s6-che-12
     name: Organic Chemistry III
@@ -163,6 +425,70 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication, ict]
     values: [respect, social-responsibility]
     issues: [environment, health]
+    integration:
+      title: Plastic waste in a Kampala market
+      situation: "Kasubi market produces large amounts of plastic bags, bottles and nylon sacks every week. The market committee wants to reduce the waste and earn money from it, and a recycler offers to buy sorted plastics. The committee asks your class to explain how these plastics are made and how best to deal with them."
+      support: "Plastics found: polyethene bags (from ethene), PET bottles (from benzene-1,4-dicarboxylic acid and ethane-1,2-diol), nylon-6,6 sacks (from hexane-1,6-diamine and hexanedioic acid). Weekly waste: 300 kg of polyethene, 150 kg of PET, 50 kg of nylon. The recycler pays 800 shillings per kg for clean, sorted PET and 500 per kg for polyethene. Burning plastics releases toxic fumes."
+      tasks:
+        - Explain addition and condensation polymerisation using polyethene and PET, with the repeating unit of each.
+        - Explain the role of the amine in making nylon and the basic properties of amines.
+        - Work out the weekly income from selling sorted PET and polyethene.
+        - Propose a plan for the market to reduce, sort and recycle its plastics, explaining why burning and dumping are harmful.
+      output: A plan with the chemistry and the income for the market committee.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-che-12-a, s6-che-12-c, s6-che-12-d]
+      skills: [critical-thinking, creativity, communication]
+      issues: [environment, health]
+      objective: Uses amines and polymerisation to plan the management of plastic waste.
+      construct: 2
+      teacher_notes: "Weekly income is 270,000 shillings if all the PET and polyethene is sold. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the committee needs a plan that reduces waste and earns money, based on how the plastics are made."
+          three: "Identifies the need with a minor gap."
+          two: "Explains polymers without the committee's plan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains both kinds of polymerisation, the repeating units and the chemistry of amines correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links each plastic's structure to its stability, recycling and the harm of burning."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The repeating units and income are correct and the plan is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Proposes a practical plan to reduce, sort and sell plastics, justified by the chemistry and income."
+          three: "Proposes a sound plan with partial reasons."
+          two: "Proposes a plan without reasons."
+          one: "Proposes no plan."
+      criteria:
+        - name: Analyses amines
+          outcome: s6-che-12-a
+          evidence: The explanation of the amine in nylon
+          further_practice: Amines are not discussed.
+          developing: The amine is named without its properties.
+          demonstrating: The amine's structure, basicity and role in nylon are explained.
+        - name: Explains polymerisation
+          outcome: s6-che-12-c
+          evidence: The repeating units
+          further_practice: Polymerisation is not explained.
+          developing: One type is explained.
+          demonstrating: Both types and their repeating units are correct.
+        - name: Evaluates the impact of polymers
+          outcome: s6-che-12-d
+          evidence: The plan
+          further_practice: The impact is not discussed.
+          developing: Harm is described without solutions.
+          demonstrating: The harm is explained and practical solutions proposed.
 
   - code: s6-che-13
     name: Reaction Kinetics
@@ -190,3 +516,67 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics]
     values: [respect, hard-work]
     issues: [socio-economic]
+    integration:
+      title: Setting yoghurt faster and keeping a cleaner strong
+      situation: "A dairy cooperative in Mbarara makes yoghurt and a hydrogen peroxide cleaner for its equipment. The yoghurt sometimes takes too long to set and the cleaner loses its strength in storage. The manager asks your class to find out what controls the rates of these reactions and to advise on production and storage."
+      support: "Decomposition of hydrogen peroxide at 30 °C: with [H₂O₂] at 0.10 mol dm⁻³ the initial rate is 2.0 × 10⁻⁵ mol dm⁻³ s⁻¹; at 0.20 mol dm⁻³ it is 4.0 × 10⁻⁵. Adding a trace of iron(III) ions raises the rate tenfold. Yoghurt setting time: 8 hours at 35 °C, 4 hours at 42 °C; at 50 °C the culture dies. Bottles stored in sunlight lose strength faster than those kept in the dark."
+      tasks:
+        - Deduce the order of the peroxide decomposition with respect to hydrogen peroxide, write the rate equation and calculate the rate constant with its units.
+        - Use collision theory to explain the effects of temperature, concentration and a catalyst on the rates of both processes.
+        - Explain why the yoghurt culture dies at 50 °C while the peroxide reaction keeps speeding up with temperature.
+        - Advise the manager on the setting temperature for yoghurt and on how to store the cleaner.
+      output: A short report with the rate working for the manager.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-che-13-a, s6-che-13-b, s6-che-13-c]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [socio-economic]
+      objective: Uses reaction kinetics to improve production and storage in a small business.
+      construct: 3
+      teacher_notes: "The reaction is first order with k = 2.0 × 10⁻⁴ s⁻¹. Learners should link the culture's death to its enzymes being denatured. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the manager needs production and storage conditions based on what controls each rate."
+          three: "Identifies the need with a minor gap."
+          two: "Works the rate without the manager's decisions."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Deduces the order, rate equation and rate constant correctly and applies collision theory."
+          three: "Gives most of these correctly."
+          two: "Gives some with errors."
+          one: "Gives little or incorrect chemistry."
+        - name: Connecting ideas
+          four: "Links temperature, concentration, catalysts and light to each rate, and enzymes to the culture's limit."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The working is correct with units and the report is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a setting temperature and storage conditions, justified by the kinetics."
+          three: "Recommends with partial reasons."
+          two: "Recommends without reasons."
+          one: "Makes no recommendation."
+      criteria:
+        - name: Deduces rate equations
+          outcome: s6-che-13-a
+          evidence: The order, rate equation and rate constant
+          further_practice: No rate equation is given.
+          developing: The order is right but the constant is not.
+          demonstrating: The order, equation and constant with units are correct.
+        - name: Applies collision theory
+          outcome: s6-che-13-b
+          evidence: The explanation of the factors
+          further_practice: Collision theory is not used.
+          developing: Some factors are explained.
+          demonstrating: Each factor is explained by collision theory.
+        - name: Evaluates rates in industry
+          outcome: s6-che-13-c
+          evidence: The advice to the manager
+          further_practice: No advice is given.
+          developing: Advice is given without the kinetics.
+          demonstrating: The advice uses the kinetics to improve production and storage.

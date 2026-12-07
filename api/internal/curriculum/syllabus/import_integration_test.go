@@ -140,7 +140,7 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 		items                       int // Maple's Activities of Integration (N5e), written one subject at a time
 	}{
 		{"Biology", "biology", "bio", "ncdc-asc-biology-2025", 9, 30, 30, 9},
-		{"Chemistry", "chemistry", "che", "ncdc-asc-chemistry-2025", 13, 71, 71, 0},
+		{"Chemistry", "chemistry", "che", "ncdc-asc-chemistry-2025", 13, 71, 71, 13},
 		{"Agriculture", "agriculture", "agr", "ncdc-asc-agriculture-2025", 11, 28, 28, 0},
 		{"Food and Nutrition", "food-and-nutrition", "fdn", "ncdc-asc-food-nutrition-2025", 16, 59, 59, 0},
 		{"Clothing and Textile", "clothing-and-textiles", "cat", "ncdc-asc-clothing-textile-2025", 9, 30, 30, 0},
