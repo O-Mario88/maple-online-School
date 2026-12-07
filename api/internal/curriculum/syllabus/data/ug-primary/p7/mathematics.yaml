@@ -58,6 +58,20 @@ topics:
       issues: [health]
       objective: Uses a Venn diagram and probability to plan food for a school event.
       teacher_notes: Let learners discuss the situation in pairs before working alone. Accept any clear layout of working.
+      grid:
+        relevance:
+          three: "Gives the cook every number she needs: the lunches, the snacks and the helpers, with the probability and a note."
+          two: "Gives most of the numbers; the probability or the note is missing."
+          one: "Draws a Venn diagram but does not answer the cook."
+        accuracy:
+          three: "The four regions, 53 packed lunches, 7 snacks and the probability of 7/60 are all right."
+          two: "Most are right; one region or the probability is wrong."
+          one: "The regions are mostly wrong, so the lunches and snacks are wrong."
+        coherence:
+          three: "The Venn diagram is labelled, the working follows from it and the note explains the plan plainly."
+          two: "Mostly clear; the note does not follow from the working."
+          one: "Numbers are given without the diagram or a link to the note."
+        excellence: "Checks that the four regions add up to the 60 learners in P7."
       criteria:
         - name: Represents the information
           outcome: p7-mtc-01-d
@@ -128,6 +142,20 @@ topics:
       skills: [communication, mathematics-ict]
       issues: [citizenship]
       objective: Reads, writes and converts large numbers and Roman numerals to explain public information.
+      grid:
+        relevance:
+          three: "Explains all three numbers for parents: the population and budget in words, the year and how long ago, on a display card."
+          two: "Explains most of them; the base five work or the card is missing."
+          one: "Rewrites some numbers but prepares nothing for parents."
+        accuracy:
+          three: "The words, MCMXCVIII as 1998, the years since it and the base five conversion with its check are all right."
+          two: "Most are right; one word or one conversion is wrong."
+          one: "Most of the conversions are wrong."
+        coherence:
+          three: "The working is set out step by step and the card explains a number in words a parent understands."
+          two: "Mostly clear; the card repeats the working without explaining it."
+          one: "Numbers are written down with no explanation."
+        excellence: "Compares the budget with the population, for example as shillings for each person."
       criteria:
         - name: Writes large numbers in words
           outcome: p7-mtc-02-a
@@ -201,6 +229,20 @@ topics:
       skills: [critical-thinking, mathematics-ict]
       issues: [environment]
       objective: Uses square roots and operations to cost fencing for a school garden.
+      grid:
+        relevance:
+          three: "Tells the head teacher the side, the wire, the rolls to buy and their cost, with an estimate and a recommendation."
+          two: "Tells most of this; the estimate or the recommendation is missing."
+          one: "Does calculations but does not say what to buy."
+        accuracy:
+          three: "A side of 36 m from prime factors, 432 m of wire, 9 rolls and 166,500 shillings are right, and the estimate is close."
+          two: "Most are right; the rolls are not rounded up or one step is wrong."
+          one: "The side or the wire is wrong, so the cost is wrong."
+        coherence:
+          three: "Each step follows from the last, and the property used and the check by estimate are shown clearly."
+          two: "Mostly in order; the property or the check is unclear."
+          one: "Calculations are scattered with no order."
+        excellence: "Works out the wire left over after fencing and suggests a use for it."
       criteria:
         - name: Finds the side by prime factorisation
           outcome: p7-mtc-03-e
@@ -268,6 +310,20 @@ topics:
       skills: [creativity, critical-thinking]
       issues: [socio-economic]
       objective: Uses number patterns and divisibility to plan a craft product.
+      grid:
+        relevance:
+          three: "Answers the weavers: the 10th row, the rule, the sharing among 6, 8 and 9 weavers and a new design."
+          two: "Answers most of their questions; the new design or one sharing decision is missing."
+          one: "Continues the pattern a little but does not answer the weavers."
+        accuracy:
+          three: "Names triangle numbers, gives 55 squares for the 10th row and decides by the tests that 120 shares among 6 and 8 weavers but not 9."
+          two: "Mostly right; one row or one divisibility decision is wrong."
+          one: "The pattern or the decisions are mostly wrong."
+        coherence:
+          three: "The pattern, rule, tests and design are set out in order, and the rule is stated plainly."
+          two: "Mostly clear; the rule is hard to follow."
+          one: "Numbers are listed with no rule or order."
+        excellence: "Draws the first rows as triangles of squares to show why they are called triangle numbers."
       criteria:
         - name: Names the numbers
           outcome: p7-mtc-04-b
@@ -337,6 +393,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [socio-economic]
       objective: Uses fractions, decimals and percentages to make a sensible buying decision.
+      grid:
+        relevance:
+          three: "Gives the family a clear choice, with the price at each shop, the free sugar and the price of a kilogram of flour."
+          two: "Gives most of this; the price per kilogram or the choice is missing."
+          one: "Calculates prices but does not help the family choose."
+        accuracy:
+          three: "The discounted price, the sugar as a fraction and a decimal, and both prices per kilogram rounded are right."
+          two: "Mostly right; the discount or one rounding is wrong."
+          one: "Most of the calculations are wrong."
+        coherence:
+          three: "The two offers are worked side by side and the choice follows from them."
+          two: "Mostly clear; the choice is not linked to the working."
+          one: "Figures are given with no comparison."
+        excellence: "Weighs the value of the free sugar against the lower price before choosing."
       criteria:
         - name: Works out the discount
           outcome: p7-mtc-05-e
@@ -403,6 +473,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [socio-economic]
       objective: Uses integers and clock arithmetic to manage money and a rota.
+      grid:
+        relevance:
+          three: "Answers every question: the balance and what it means, the group on day 30, the day 45 days on and advice to the club."
+          two: "Answers most questions; the advice or one day is missing."
+          one: "Works with numbers but does not answer the club or the rota."
+        accuracy:
+          three: "The balance, the group on day 30 and the day 45 days after a Monday are right, worked with integers and clock arithmetic."
+          two: "Mostly right; one clock arithmetic answer is wrong."
+          one: "The signs or the clock arithmetic are mostly wrong."
+        coherence:
+          three: "Each answer shows its working, and the advice follows from the balance."
+          two: "Mostly clear; the advice is not linked to the balance."
+          one: "Answers are given with no working."
+        excellence: "Shows the member's savings and withdrawal as moves on a number line."
       criteria:
         - name: Uses integers
           outcome: p7-mtc-06-a
@@ -476,6 +560,20 @@ topics:
       skills: [critical-thinking, communication, mathematics-ict]
       issues: [health]
       objective: Collects and presents data to solve a school problem.
+      grid:
+        relevance:
+          three: "Gives the head teacher the data, the pie chart, the averages, a travel graph and two ways to reduce late coming."
+          two: "Gives most of this; the travel graph or a recommendation is missing."
+          one: "Collects data but makes no recommendation."
+        accuracy:
+          three: "The pie chart's angles, the mean, median, mode and range, and the travel graph's axes and scale are right for the data."
+          two: "Mostly right; one average or one angle is wrong."
+          one: "The chart or the averages are mostly wrong."
+        coherence:
+          three: "The table, chart, averages and graph lead clearly to the recommendations."
+          two: "Mostly clear; a recommendation does not follow from the results."
+          one: "The results and recommendations do not connect."
+        excellence: "Compares journey times on rainy and dry days to support a recommendation."
       criteria:
         - name: Collects data accurately
           outcome: p7-mtc-07-f
@@ -555,6 +653,20 @@ topics:
       skills: [creativity, critical-thinking, mathematics-ict]
       issues: [environment]
       objective: Uses bearings, scale drawing and constructions to plan part of the school compound.
+      grid:
+        relevance:
+          three: "Gives the committee a full plan: the buildings at their bearings, the hexagonal stand, the row of trees and an explanation."
+          two: "Gives most of the plan; the trees or the explanation is missing."
+          one: "Draws parts of the compound but not a plan the committee can use."
+        accuracy:
+          three: "The bearings and scale distances are right, the hexagon is regular with an angle sum of 720 degrees and the row is parallel to the path."
+          two: "Mostly right; a bearing, a side of the hexagon or the parallel line is off."
+          one: "The bearings, the scale or the construction are mostly wrong."
+        coherence:
+          three: "The plan has a scale, a north line and labels, and the explanation matches it."
+          two: "Mostly clear; the scale or the north line is missing."
+          one: "The drawing is unlabelled and hard to follow."
+        excellence: "Leaves the construction arcs neat and visible so another learner could repeat the hexagon."
       criteria:
         - name: Uses bearings and scale
           outcome: p7-mtc-08-f
@@ -628,6 +740,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [life-skills]
       objective: Uses time conversions and durations to plan a school trip.
+      grid:
+        relevance:
+          three: "Gives the class the departure and arrival times in both forms, the time in Jinja and a timetable for the day."
+          two: "Gives most of this; the timetable or the time in Jinja is missing."
+          one: "Works with times but does not plan the trip."
+        accuracy:
+          three: "06:45, an arrival at 11:20 a.m. or 11:20, 4 hours 10 minutes in Jinja and the timetable's times are right."
+          two: "Mostly right; one conversion or duration is wrong."
+          one: "Most of the times are wrong."
+        coherence:
+          three: "The timetable runs in order with both forms of time used correctly, and the reason for keeping time is clear."
+          two: "Mostly clear; the timetable mixes the two forms."
+          one: "Times are listed with no order."
+        excellence: "Plans the return journey so the class is home before dark, with its times."
       criteria:
         - name: Converts time
           outcome: p7-mtc-09-b
@@ -695,6 +821,20 @@ topics:
       skills: [critical-thinking, mathematics-ict]
       issues: [environment, health]
       objective: Uses area, volume and capacity to plan rainwater harvesting.
+      grid:
+        relevance:
+          three: "Tells the school the roof area, the tank's volume and capacity, the rain that fills it and whether it is big enough."
+          two: "Tells most of this; the rain needed or the recommendation is missing."
+          one: "Calculates some areas but does not advise the school."
+        accuracy:
+          three: "A roof of 96 square metres, a volume of about 6.3 cubic metres or about 6,300 litres and about 65 mm of rain are right."
+          two: "Mostly right; the litres or the rain needed is wrong."
+          one: "The area or the volume is wrong."
+        coherence:
+          three: "Each step is set out with its unit, and the recommendation follows from the numbers."
+          two: "Mostly clear; units are missing in places."
+          one: "Numbers are given with no units or order."
+        excellence: "Estimates how many days of handwashing a full tank gives the class."
       criteria:
         - name: Finds the area
           outcome: p7-mtc-10-c
@@ -766,6 +906,20 @@ topics:
       skills: [critical-thinking, communication]
       issues: [socio-economic]
       objective: Forms and solves equations and inequalities to share money fairly.
+      grid:
+        relevance:
+          three: "Answers each group: what it earned and how many watering cans Group B can buy, with a check."
+          two: "Answers most of this; the solution set or the check is missing."
+          one: "Writes some algebra but does not answer the groups."
+        accuracy:
+          three: "The expressions, an equation giving 20,000, 40,000 and 25,000 shillings, and the solution set for Group B's cans are right."
+          two: "Mostly right; the solution set or one group's earnings is wrong."
+          one: "The equation is wrong, so the earnings are wrong."
+        coherence:
+          three: "The expressions, equation, inequality and check follow in order, with each step explained."
+          two: "Mostly clear; a step is unexplained."
+          one: "Answers are given without the algebra."
+        excellence: "Finds how many cans the three groups could buy if they pooled their money, and whether pooling gives more."
       criteria:
         - name: Forms and solves the equation
           outcome: p7-mtc-11-e
@@ -789,6 +943,7 @@ topics:
 projects:
   - code: p7-mtc-project-1
     title: Running a class tuck shop for a term
+    driving_question: "How can a class tuck shop keep learners in school at break and still make a fair profit?"
     type: entrepreneurship
     problem: Learners often leave school to buy snacks during break. Plan a small class tuck shop and use mathematics to decide what to sell, at what prices, and whether it makes a profit.
     background: A tuck shop buys goods at wholesale prices and sells them at a small profit. Good records show what sells well and whether the shop is worth running.
@@ -813,7 +968,7 @@ projects:
       - {title: "Survey and choose products", description: "Survey at least 20 classmates and choose three snacks to sell.", evidence: research_notes}
       - {title: "Price the goods", description: "Find wholesale prices and set selling prices with a profit percentage.", evidence: data_calculations}
       - {title: "Record sales", description: "Record sales each day for two weeks in a table.", evidence: observation_records}
-      - {title: "Present and report", description: "Present the sales in a pie chart, find the averages and write a report on profit or loss.", evidence: progress_report}
+      - {title: "Present and report", description: "Find the averages and the profit or loss, and present the sales in a pie chart to the class and the head teacher.", evidence: presentation_notes}
     criteria:
       - name: Prices goods with percentages
         outcome: p7-mtc-05-e
@@ -847,6 +1002,7 @@ projects:
 
   - code: p7-mtc-project-2
     title: Designing a model classroom block
+    driving_question: "How much space, roofing and rainwater would a new classroom block give our school?"
     type: technology_design
     problem: Your school plans to build a new classroom block. Design a scale model and use mathematics to estimate the floor space, the roof area and the water its roof could collect.
     background: Builders use scale drawings, angles and measurements to plan buildings before they start, and work out areas and volumes to estimate materials.
