@@ -7,7 +7,8 @@
 # outcomes in several ways (i), a., c) and unnumbered bullets, with repeats), so Maple letters them a, b, c in order.
 # Each outcome keeps its kinds (v/a read as v, NR8) and printed page and sits under the planner subtopic it is about.
 # The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus
-# prints no Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+# prints no Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment for one of its
+# constructs, after the Christian Religious Education assessment guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S5
@@ -47,6 +48,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [respect, integrity]
     issues: [life-skills]
+    integration:
+      title: A wetland, a rice field and Genesis in a Kasese parish
+      situation: "A member of a parish in Kasese has drained part of the wetland beside the church to grow rice and cut the trees along the stream. When neighbours complained that their wells now run low in the dry season, he replied that God told mankind to subdue the earth and have dominion over it. The parish council is divided, and the youth fellowship asks your class to prepare a Bible study that answers him."
+      support: "Texts for the study: Genesis 1:26–31; Genesis 2:4–25; Genesis 3; Genesis 9:8–17; Leviticus 25:1–7; Deuteronomy 20:19–20. The parish's elders say that in the past certain trees and springs were not to be cut or fouled, and that a family which wasted land was warned by the clan."
+      tasks:
+        - Compare the creation accounts in Genesis 1 and 2, and explain what each says about the origin and place of mankind in creation.
+        - Explain what the Pentateuch shows of the nature of man, his dignity, purpose and failings, and how dominion should be understood.
+        - Show how God's covenants with Noah and with Israel bind people to care for the land and their neighbours.
+        - In groups, prepare a Bible study for the fellowship that answers the member and sets out how the parish should use its land, drawing also on the elders' teaching.
+      output: A Bible study outline with notes for its leader.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-cre-01-a, s5-cre-01-b, s5-cre-01-d, s5-cre-01-e]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [life-skills]
+      objective: Applies the Pentateuch's teaching on creation, mankind and covenant to stewardship of the land.
+      construct: 1
+      teacher_notes: "Genesis 1 places mankind, made in God's image, at the height of an ordered creation with dominion; Genesis 2 places Adam in the garden to till and keep it, and shows companionship and dependence on God. Dominion is stewardship under God, not ownership, and the fall in Genesis 3 shows how greed spoils the relationship with God, others and the land. The covenant with Noah is with every living creature, and the law's sabbath year and protection of fruit trees limit how land is used. Good studies weigh the member's case honestly and use the elders' teaching where it agrees with scripture. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the parish needs a biblical answer about how people may use the land God made."
+          three: "Identifies the need with a minor gap."
+          two: "Retells creation without the question."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Draws accurate teaching from the creation accounts, the nature of man and the covenants."
+          three: "Draws most of the teaching accurately."
+          two: "Draws some teaching with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the texts and the elders' teaching to the member's claim and the neighbours' wells."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The study is well ordered, cites texts accurately and is usable by a leader."
+          three: "Mostly ordered and accurate."
+          two: "Partly ordered or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives a fair, scriptural answer to the member and practical guidance for the parish."
+          three: "Gives sound guidance with partial reasons."
+          two: "Gives guidance without reasons."
+          one: "Gives no guidance."
+      criteria:
+        - name: Compares the creation accounts
+          outcome: s5-cre-01-a
+          evidence: The comparison of Genesis 1 and 2
+          further_practice: The accounts are not compared.
+          developing: The accounts are retold without comparing.
+          demonstrating: Their likenesses and differences on mankind are explained.
+        - name: Explains mankind's place in creation
+          outcome: s5-cre-01-b
+          evidence: The explanation of dominion as stewardship
+          further_practice: Mankind's place is not explained.
+          developing: Dominion is explained without stewardship.
+          demonstrating: Dominion is explained as stewardship under God.
+        - name: Analyses the nature of man
+          outcome: s5-cre-01-d
+          evidence: The account of mankind's dignity, purpose and failings
+          further_practice: The nature of man is not analysed.
+          developing: Dignity or failings are given, not both.
+          demonstrating: Dignity, purpose and failings are shown from the texts.
+        - name: Applies covenant and election
+          outcome: s5-cre-01-e
+          evidence: The use of the covenants in the study
+          further_practice: The covenants are not used.
+          developing: They are named without what they require.
+          demonstrating: Their demands are applied to the land and the neighbours.
 
   - code: s5-cre-02
     name: Theocracy in Israel
@@ -73,6 +144,64 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [integrity, justice, social-responsibility]
     issues: [citizenship]
+    integration:
+      title: Rain shrines and a retiring chairman in Ntungamo
+      situation: "After a long drought in a Ntungamo parish, many Christians went secretly to a rain-maker's shrine, and some now attend church on Sunday and the shrine at night. When the rains came, church attendance rose again for a while. At the same time the parish council's chairman is retiring after twenty years and wants to hand over in a way that leaves no doubt about his honesty. The parish priest asks your class to help with both."
+      support: "Texts: Judges 2:11–19; Judges 6:25–32; 1 Samuel 3; 1 Samuel 7:3–17; 1 Samuel 12:1–5. Notes for the task: the Canaanites worshipped Baal and Asherah for rain, harvests and children, at high places, with festivals that drew the Israelites in."
+      tasks:
+        - Explain the Canaanite religion and why it attracted the Israelites, and compare it with the pull of the rain shrine in the parish.
+        - Trace the cycle of sin, oppression, crying out and deliverance in the time of the judges, and say what it teaches about the parish's rise and fall in faith.
+        - Evaluate Samuel's leadership as priest, prophet and judge, and the account he gave of himself when he handed over.
+        - Write the chairman's handover address and a short plan for the priest to help the parish stay faithful in hard seasons.
+      output: The handover address and the plan, each with its scripture.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-cre-02-a, s5-cre-02-c]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [citizenship]
+      objective: Uses the judges and Samuel's leadership to guide faithfulness and accountable leadership.
+      construct: 2
+      teacher_notes: "Canaanite religion promised rain and fertility through rites the people could see; the judges' cycle shows faith returning in crisis and falling away in comfort, which the parish repeats. Gideon pulls down Baal's altar, and Samuel calls Israel to put away foreign gods at Mizpah, serves on a circuit as judge, hears God's call as prophet and offers sacrifice as priest. At his farewell he asks whose ox or ass he has taken and whom he has defrauded, and the people clear him. A good address gives an honest account and invites questions; a good plan addresses fear in drought with teaching, support and practical help. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the parish needs both steady faith in hardship and an accountable handover."
+          three: "Identifies the needs with a minor gap."
+          two: "Addresses one need only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains Canaanite religion, the judges' cycle and Samuel's offices accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the cycle to the parish and Samuel's farewell to the chairman's handover."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The address and plan are clear, fitting and cite scripture accurately."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes a practical plan and an honest handover, justified from scripture and the parish's life."
+          three: "Gives sound proposals with partial reasons."
+          two: "Gives proposals without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Investigates Canaanite religion and the judges
+          outcome: s5-cre-02-a
+          evidence: The explanation and the comparison with the shrine
+          further_practice: Neither is explained.
+          developing: One is explained without the parish.
+          demonstrating: Both are explained and compared with the parish.
+        - name: Evaluates Samuel's leadership
+          outcome: s5-cre-02-c
+          evidence: The evaluation and the handover address
+          further_practice: Samuel's leadership is not evaluated.
+          developing: His roles are listed without lessons.
+          demonstrating: His roles and farewell guide the chairman's address.
 
   - code: s5-cre-03
     name: Monarchism in Israel
@@ -101,6 +230,70 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [integrity, justice, national-unity]
     issues: [citizenship]
+    integration:
+      title: A divided clan association in Busoga
+      situation: "A clan association in Busoga chose a new head after its elder died. Some members wanted a strong, wealthy head like the neighbouring clans have, though the old elder warned against it. The new head raised the yearly levy and told those who complained that he would be harder than his father. Half the members have now formed their own association, and the two meet separately for burials. The clan's church members ask your class what Israel's kings can teach them."
+      support: "Texts: 1 Samuel 8; 1 Kings 12:1–20; 2 Kings 18:1–7; 2 Kings 22:1–23:3."
+      tasks:
+        - Analyse why Israel demanded a human king, Samuel's warning, and how far the clan's choice was like Israel's.
+        - Analyse the division of the kingdom under Rehoboam, the part played by Jeroboam and the advisers, and its consequences.
+        - Evaluate the reforms of Hezekiah and Josiah and what made them work.
+        - In groups, propose steps to reunite the clan association and a short charter for its leaders.
+      output: A paper for the clan with the proposals and the charter.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-cre-03-a, s5-cre-03-c, s5-cre-03-d]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [citizenship]
+      objective: Draws on the monarchy in Israel to guide reconciliation and servant leadership.
+      construct: 2
+      teacher_notes: "Israel wanted a king to be like the nations and to lead in war, rejecting God's rule, and Samuel warned of taxes, forced labour and lost freedom. Rehoboam rejected the elders' advice to serve the people and took the young men's harsh counsel, so the northern tribes followed Jeroboam. Hezekiah and Josiah renewed the covenant, removed idols and led by example, and Josiah read the book of the law to all the people. Good proposals include listening, reducing burdens and a shared covenant. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the clan needs reconciliation and leadership that serves its members."
+          three: "Identifies the need with a minor gap."
+          two: "Retells Israel's history without the clan."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the demand for a king, the division and the reforms accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links each event in Israel to the clan's choice, the levy and the split."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The paper and charter are clear, well ordered and cite scripture accurately."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes practical reconciling steps and a charter justified by the reforms."
+          three: "Gives sound proposals with partial reasons."
+          two: "Gives proposals without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Analyses the demand for kingship
+          outcome: s5-cre-03-a
+          evidence: The analysis of 1 Samuel 8 and the comparison
+          further_practice: The demand is not analysed.
+          developing: Reasons are given without the warning or the clan.
+          demonstrating: Reasons, warning and comparison are given.
+        - name: Analyses the division of the kingdom
+          outcome: s5-cre-03-c
+          evidence: The analysis of 1 Kings 12
+          further_practice: The division is not analysed.
+          developing: Events are retold without causes or consequences.
+          demonstrating: Roles, causes and consequences are analysed.
+        - name: Evaluates the reformist kings
+          outcome: s5-cre-03-d
+          evidence: The evaluation and the charter
+          further_practice: The reforms are not evaluated.
+          developing: Reforms are listed without lessons.
+          demonstrating: The reforms shape the proposals and charter.
 
   - code: s5-cre-04
     name: Prophetism in Israel
@@ -127,6 +320,70 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [justice, integrity, social-responsibility]
     issues: [socio-economic, citizenship]
+    integration:
+      title: False scales in a Mbale market
+      situation: "Traders in a Mbale market have been caught selling beans and maize on scales that weigh short, and some buy farmers' coffee with weights that cheat them. Several farmers are deep in debt to the same traders. Many of these traders are generous givers at their churches, and preachers have said little. A local FM station invites your class to prepare a short programme on what the prophets of Israel would say."
+      support: "Texts: Amos 5:21–24; Amos 8:4–6; Hosea 4:1–3; Micah 2:1–2; Micah 6:8–11; Isaiah 1:10–17; Jeremiah 7:1–11; Jeremiah 31:31–34. Figures for the task: an inspection of 40 scales found 15 weighing short by up to a tenth."
+      tasks:
+        - Analyse the social, political and economic situation in Israel and Judah in the time of the prophets, and how far the market's situation is like it.
+        - Explain the prophets' themes of the broken covenant, the call to repentance, judgement and the day of the Lord, and hope.
+        - Bring together the core messages of Amos, Hosea, Micah, Isaiah and Jeremiah on justice and worship.
+        - Prepare the radio programme's script, with a recorded or planned segment, that speaks to traders, farmers and preachers.
+      output: A radio script of about ten minutes, with its scripture references.
+      materials: Bibles, the texts and a phone or recorder if available.
+      minutes: 90
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-cre-04-a, s5-cre-04-b, s5-cre-04-c]
+      skills: [critical-thinking, communication, ict]
+      issues: [socio-economic, citizenship]
+      objective: Applies the prophets' message to injustice and worship in a community.
+      construct: 2
+      teacher_notes: "The eighth-century prophets spoke to prosperity for a few, cheating in trade, debt and land taken from the poor, corrupt courts and lavish but empty worship. Amos condemns false balances and festivals without justice, Hosea the lack of faithfulness and knowledge of God, Micah greed for fields and what the Lord requires, Isaiah offerings from hands full of blood, and Jeremiah trust in the temple while oppressing the stranger, orphan and widow; Jeremiah also promises a new covenant. A good script names the wrong without slander, calls all three groups to repentance and offers hope. Fifteen of forty is 37.5 per cent of the scales inspected. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the programme must bring the prophets' message to cheating, debt and silent preaching."
+          three: "Identifies the need with a minor gap."
+          two: "Retells the prophets without the market."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the prophets' context, themes and messages accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links each prophet's message to the traders, the farmers and the preachers."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The script is clear, fitting for radio and cites scripture accurately."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Calls for practical repentance and justice and offers hope, justified from the prophets."
+          three: "Gives sound calls with partial reasons."
+          two: "Gives calls without reasons."
+          one: "Gives no call."
+      criteria:
+        - name: Analyses the prophets' context
+          outcome: s5-cre-04-a
+          evidence: The analysis and the comparison with the market
+          further_practice: The context is not analysed.
+          developing: It is described without the comparison.
+          demonstrating: It is analysed and compared with the market.
+        - name: Explains the prophets' themes
+          outcome: s5-cre-04-b
+          evidence: The explanation of the themes
+          further_practice: The themes are not explained.
+          developing: Some themes are named without texts.
+          demonstrating: Each theme is explained from the texts.
+        - name: Synthesises the prophets' messages
+          outcome: s5-cre-04-c
+          evidence: The script's use of the prophets
+          further_practice: The messages are not used.
+          developing: Messages are quoted without bringing them together.
+          demonstrating: The messages are brought together and applied.
 
   - code: s5-cre-05
     name: Wisdom Literature
@@ -152,6 +409,70 @@ topics:
     skills: [critical-thinking, communication, creativity]
     values: [respect, hard-work]
     issues: [health, life-skills]
+    integration:
+      title: Comfort for a young mother on a Lira ward
+      situation: "On a children's ward in Lira, a young mother has just learned that her baby has sickle cell disease. Friends from her prayer group tell her it must be a punishment for some hidden sin, and an aunt says she should stop the hospital's treatment and only pray. She has stopped eating and says God has abandoned her. The ward's chaplain asks your class to help prepare what the chaplaincy team will say and do."
+      support: "Texts: Job 1–2; Job 2:11–13; Job 4:7–9; Job 38:1–7; Job 42:1–10; Psalm 20; Psalm 147:1–11. Notes for the task: sickle cell disease is inherited from both parents; it is not caused by anything the mother did, and regular care at a clinic helps children live well."
+      tasks:
+        - Analyse the themes of suffering, justice and patience in Job and how they answer the friends' claim.
+        - Evaluate the dialogue between Job, his friends and God, and what it teaches about speaking with people who suffer.
+        - Explain how Psalms 20 and 147 express trust, petition and praise, and how they can help her.
+        - Write the chaplaincy team's plan for supporting her, with a short prayer or psalm of your own in her voice, that also encourages her to keep the child in treatment.
+      output: The support plan with the written prayer or psalm.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-cre-05-a, s5-cre-05-b, s5-cre-05-c]
+      skills: [critical-thinking, communication, creativity]
+      issues: [health, life-skills]
+      objective: Uses Job and the Psalms to support a person who suffers with honesty and care.
+      construct: 1
+      teacher_notes: "Job is righteous yet suffers, and God rebukes the friends who insist suffering is always punishment, so the friends' claim fails. The friends did best when they sat silent with him; their speeches wounded. Job's honesty before God is not condemned, and God's answer from the whirlwind restores trust without explaining everything. Psalm 20 is a prayer for help in trouble and Psalm 147 praises God who heals the brokenhearted. A good plan listens first, corrects the false claim gently, supports treatment and nutrition, and involves the family. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the mother needs comfort, a true answer about her suffering and support to keep the child in care."
+          three: "Identifies the need with a minor gap."
+          two: "Retells Job without the mother."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains Job's themes, the dialogue and the psalms accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links Job's friends to her prayer group and the psalms to her despair and the child's care."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The plan is clear and caring and the prayer or psalm is fitting and original."
+          three: "Mostly clear and fitting."
+          two: "Partly clear or unfitting."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives practical, compassionate support justified from scripture and the medical facts."
+          three: "Gives sound support with partial reasons."
+          two: "Gives support without reasons."
+          one: "Gives no support."
+      criteria:
+        - name: Analyses suffering, justice and patience in Job
+          outcome: s5-cre-05-a
+          evidence: The analysis and its answer to the friends' claim
+          further_practice: The themes are not analysed.
+          developing: The themes are named without the claim.
+          demonstrating: The themes answer the claim from the text.
+        - name: Evaluates dialogue in Job
+          outcome: s5-cre-05-b
+          evidence: The lessons for speaking with people who suffer
+          further_practice: The dialogue is not evaluated.
+          developing: The speeches are retold without lessons.
+          demonstrating: Lessons are drawn and used in the plan.
+        - name: Uses the Psalms
+          outcome: s5-cre-05-c
+          evidence: The explanation of the psalms and the written prayer
+          further_practice: The psalms are not used.
+          developing: The psalms are described without her situation.
+          demonstrating: The psalms shape a fitting prayer for her.
 
   - code: s5-cre-06
     name: The Pre-Gospel Period
@@ -178,6 +499,70 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [respect, integrity]
     issues: [life-skills]
+    integration:
+      title: A lost gospel on WhatsApp in Hoima
+      situation: "Young people in Hoima are sharing a message on WhatsApp about a lost gospel that, it says, proves Jesus never died on the cross and was never the Messiah. It claims the New Testament was chosen by politicians centuries later to control people, and urges readers to leave their churches for a new group that meets on Saturdays. Several of your schoolmates have forwarded it. The school's Christian Union asks your class to prepare a reply."
+      support: "Texts: Isaiah 7:14; Isaiah 9:6–7; Isaiah 53; Micah 5:2; Acts 2:14–36; Acts 2:42–47; 1 Corinthians 15:3–8; 2 Peter 1:16–21. Notes for the task: the early church tested writings by whether they came from an apostle or one close to one, agreed with the faith handed down, and were read widely in the churches."
+      tasks:
+        - Show how the Old Testament hope of a Messiah is linked to Jesus in the New Testament.
+        - Explain the message of the first preaching and the features of the early church's worship and life.
+        - Assess how the New Testament canon came together and the tests the church used, and answer the claim about politicians.
+        - Prepare a short digital fact sheet or set of slides the Christian Union can share in reply, respectfully and accurately.
+      output: The fact sheet or slides with notes on each point.
+      materials: Bibles, the texts and a phone or computer if available.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-cre-06-a, s5-cre-06-b, s5-cre-06-c]
+      skills: [critical-thinking, communication, ict]
+      issues: [life-skills]
+      objective: Uses the link between the Testaments, the early church and the canon to answer a false claim.
+      construct: 3
+      teacher_notes: "The prophets foretell a child called Immanuel, a ruler of David's line from Bethlehem and a servant who suffers for others, and the apostles preach Jesus as their fulfilment. Peter's sermon and Paul's summary give the first preaching: Jesus died, was buried, rose and appeared to witnesses. The early church devoted itself to teaching, fellowship, breaking of bread and prayer, and shared its goods. The canon grew over time through use in the churches and the tests of apostolic origin, agreement with the faith and wide acceptance; councils recognised what was already in use. A good reply corrects the claims without mocking anyone. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the claims about the Messiah, the cross and the canon each need an accurate reply."
+          three: "Identifies the claims with a minor gap."
+          two: "Answers one claim only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains messiahship, the early preaching and church, and the canon accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the prophecies, the first preaching and the canon's tests to each claim in the message."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The fact sheet is clear, accurate, respectful and fit to share."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Judges each claim on the evidence and gives a reasoned, respectful reply."
+          three: "Gives a sound reply with partial reasons."
+          two: "Gives a reply without reasons."
+          one: "Gives no reply."
+      criteria:
+        - name: Links the Old and New Testaments
+          outcome: s5-cre-06-a
+          evidence: The messianic prophecies and their fulfilment
+          further_practice: No link is shown.
+          developing: Prophecies are listed without fulfilment.
+          demonstrating: Prophecies and their fulfilment in Jesus are shown.
+        - name: Explains the early church
+          outcome: s5-cre-06-b
+          evidence: The first preaching and the church's features
+          further_practice: The early church is not explained.
+          developing: Features are listed without the preaching.
+          demonstrating: The preaching and the features are explained.
+        - name: Assesses the canon
+          outcome: s5-cre-06-c
+          evidence: The account of the canon and the reply to the claim
+          further_practice: The canon is not assessed.
+          developing: The tests are named without answering the claim.
+          demonstrating: The canon's growth and tests answer the claim.
 
   - code: s5-cre-07
     name: The Gospels
@@ -209,3 +594,67 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [respect, integrity, social-harmony]
     issues: [life-skills]
+    integration:
+      title: Paying for healing at a Jinja crusade
+      situation: "At a crusade in Jinja, a visiting preacher sold bottles of anointed water for 50,000 shillings and promised healing to those who paid. Some sick people have since stopped taking their medicine. Others say they bought nothing because they could not afford it and so believe God will not heal them. The parish youth plan an outreach in the market next month and want to follow the way Jesus worked. They ask your class to prepare them."
+      support: "Texts: Mark 4:1–34; Mark 5:25–34; Mark 6:7–13; Mark 8:11–12; Mark 10:42–45; Mark 14:32–15:39; Mark 16:1–8; John 2:1–11; John 6:35; John 9; John 20:30–31."
+      tasks:
+        - Examine the methods Jesus used to teach about the kingdom of God in Mark and John, such as parables, sayings and signs.
+        - Evaluate the purpose of the miracles in Mark and the signs in John, and compare them with what happened at the crusade.
+        - Analyse the passion, death and resurrection in Mark and what they show about the kind of Messiah Jesus is.
+        - In groups, plan the youth's market outreach, with what they will teach, how, and how they will treat the sick and the poor.
+      output: An outreach plan with the teaching points and their texts.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s5-cre-07-b, s5-cre-07-c, s5-cre-07-e]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [life-skills]
+      objective: Uses Jesus' teaching, miracles and passion to guide faithful outreach.
+      construct: 3
+      teacher_notes: "Jesus taught in parables drawn from daily life and in John through signs and the I am sayings. His miracles in Mark show the kingdom's arrival and compassion and answer faith, he refused to give signs on demand, and he sent the twelve out taking nothing; John's signs lead people to believe and have life. The woman who had spent all she had on physicians was healed freely. The passion shows a Messiah who serves and suffers, not one who profits. A good plan teaches freely, prays with the sick without condemning medicine and cares for the poor. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the outreach must follow Jesus' way and correct the harm the crusade caused."
+          three: "Identifies the need with a minor gap."
+          two: "Retells the Gospels without the crusade."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains Jesus' methods, miracles and signs, and the passion accurately from Mark and John."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the texts to the paid water, the stopped medicine and the poor who felt left out."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The plan is clear, well ordered and cites the Gospels accurately."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Plans a practical, caring outreach justified by Jesus' example."
+          three: "Plans soundly with partial reasons."
+          two: "Plans without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Examines Jesus' teaching methods
+          outcome: s5-cre-07-b
+          evidence: The methods and their use in the plan
+          further_practice: The methods are not examined.
+          developing: Methods are listed without examples.
+          demonstrating: Methods are explained and used in the plan.
+        - name: Evaluates miracles and signs
+          outcome: s5-cre-07-c
+          evidence: The evaluation and comparison with the crusade
+          further_practice: Miracles are not evaluated.
+          developing: Miracles are retold without their purpose.
+          demonstrating: Their purpose is compared with the crusade.
+        - name: Analyses the passion, death and resurrection
+          outcome: s5-cre-07-e
+          evidence: The analysis of Mark's passion
+          further_practice: The passion is not analysed.
+          developing: Events are retold without their meaning.
+          demonstrating: Their meaning for the kind of Messiah is shown.

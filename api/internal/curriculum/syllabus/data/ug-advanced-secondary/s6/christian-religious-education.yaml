@@ -9,8 +9,9 @@
 # Order and International Relations. The syllabus numbers its outcomes in several ways (i), a. and unnumbered bullets),
 # so Maple letters them a, b, c in order. Each outcome keeps its kinds (v/a read as v, NR8; "gas" read as gs) and
 # printed page and sits under the planner subtopic it is about. The suggested activities and assessment strategy are
-# Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own
-# in N5e. Pages are printed pages.
+# Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration: each topic's is
+# Maple's own (N5e), scored on bases of assessment for one of its constructs, after the Christian Religious Education
+# assessment guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -56,6 +57,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [integrity, respect, social-responsibility]
     issues: [life-skills, socio-economic]
+    integration:
+      title: Front seats and lawsuits in a Mbarara congregation
+      situation: "In a growing congregation in Mbarara, ushers keep the front seats for wealthy members and send others to the back. Two members who fell out over a business deal have taken each other to court, and the choir has split after a member's private quarrel was spread on the church's WhatsApp group. Some say charity should begin with those who give most. The church council asks your class to help it restore the congregation."
+      support: "Texts: 1 Corinthians 6:1–8; 1 Corinthians 11:17–22; 1 Corinthians 13; James 2:1–9; James 3:1–12; James 5:1–6."
+      tasks:
+        - Critique the conduct in the congregation in the light of Paul's letter to the Corinthians.
+        - Explain the virtue of charity in 1 Corinthians 13 and what it would change in the congregation.
+        - Analyse James' teaching on the tongue and on wealth and partiality, and apply it to the seats and the WhatsApp group.
+        - In groups, draft a members' covenant the council could adopt, with practical steps to end the lawsuit and heal the choir.
+      output: The members' covenant with the steps and their scripture.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s6-cre-08-b, s6-cre-08-c, s6-cre-08-e, s6-cre-08-f]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [life-skills, socio-economic]
+      objective: Applies the epistles to restore fairness, love and right speech in a church.
+      construct: 3
+      teacher_notes: "Paul rebukes believers who take one another to court before unbelievers and the divisions at the Lord's supper where the rich ate while the poor went hungry. Love is patient and kind, does not insist on its own way and keeps no record of wrongs. James condemns favouring the rich in the assembly, warns that the tongue sets a forest on fire, and warns rich people who withhold wages. A good covenant ends reserved seats, sets a way to settle disputes within the church and governs the WhatsApp group. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that partiality, the lawsuit and harmful speech all need addressing to restore the congregation."
+          three: "Identifies the problems with a minor gap."
+          two: "Addresses one problem only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the teaching of 1 Corinthians and James accurately."
+          three: "Explains most of it accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links each text to the seats, the lawsuit and the WhatsApp quarrel."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The covenant is clear, practical and cites scripture accurately."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes fair, practical steps justified by the epistles."
+          three: "Gives sound steps with partial reasons."
+          two: "Gives steps without reasons."
+          one: "Gives no steps."
+      criteria:
+        - name: Critiques unethical conduct
+          outcome: s6-cre-08-b
+          evidence: The critique from 1 Corinthians
+          further_practice: The conduct is not critiqued.
+          developing: Wrongs are named without texts.
+          demonstrating: Each wrong is critiqued from the letter.
+        - name: Explains charity
+          outcome: s6-cre-08-c
+          evidence: The explanation of 1 Corinthians 13
+          further_practice: Charity is not explained.
+          developing: It is quoted without application.
+          demonstrating: It is explained and applied to the congregation.
+        - name: Analyses the use of the tongue
+          outcome: s6-cre-08-e
+          evidence: The application of James 3 to the WhatsApp group
+          further_practice: The tongue is not discussed.
+          developing: It is discussed without the group.
+          demonstrating: James' teaching shapes rules for the group.
+        - name: Analyses wealth and poverty in James
+          outcome: s6-cre-08-f
+          evidence: The application of James 2 and 5 to the seats
+          further_practice: Wealth is not discussed.
+          developing: Partiality is named without the remedy.
+          demonstrating: James' teaching ends the partiality.
 
   - code: s6-cre-09
     name: Sex and Sexuality
@@ -85,6 +156,76 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [respect, integrity]
     issues: [health, life-skills]
+    integration:
+      title: A campaign for teenagers in a border town
+      situation: "The health centre in a Busia border town reports that pregnancies among girls under 18 have risen sharply. Girls say men with money and boda riders offer them gifts and lifts, and explicit videos circulate on phones in the town's schools. The aunts and uncles who once taught young people about growing up are rarely consulted now. The district's youth office asks your class to design a campaign for the town's secondary schools."
+      support: "Figures for the task: the health centre recorded 30 pregnancies among girls under 18 two years ago and 46 last year. Texts: Genesis 1:27–28; Genesis 2:24–25; Song of Songs 8:6–7; 1 Corinthians 6:18–20; 1 Thessalonians 4:3–8."
+      tasks:
+        - Work out the rise in pregnancies, and analyse the African traditional teaching on sex and sexuality and the roles of aunts, uncles and elders.
+        - Assess the modern understanding of sex and sexuality shaped by media, money and the town's way of life.
+        - Analyse the sexual practices in the situation that harm young people, such as defilement, transactional sex and pornography, and their dangers.
+        - Analyse the biblical teaching on sex as God's gift, and design a respectful campaign for the schools, using posters, radio or phones, with how it will reach girls, boys and parents.
+      output: The campaign plan with its main messages.
+      materials: Bibles, the texts and chart paper or a phone.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-cre-09-a, s6-cre-09-b, s6-cre-09-c, s6-cre-09-d]
+      skills: [critical-thinking, communication, ict]
+      issues: [health, life-skills]
+      objective: Draws on traditional, modern and biblical perspectives to protect young people's sexual health.
+      construct: 4
+      teacher_notes: "The rise is 16, about 53 per cent. Traditional society taught sexuality through aunts, uncles and initiation, guarded virginity and punished abuse, though some customs harmed girls. Modern influences include media, money and less adult guidance, alongside better health knowledge. Defilement is a crime whatever gifts were given, transactional sex exploits girls, and pornography distorts relationships. Scripture presents sex as God's good gift within marriage and the body as a temple. A good campaign protects and does not shame girls, reaches boys and men, and tells young people where to report abuse and get help. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the campaign must protect young people using traditional, modern and biblical insight."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses one perspective only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the three perspectives and the harmful practices accurately and respectfully."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the data and the town's pressures to the perspectives and the campaign's messages."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The plan is clear, respectful and fit for schools, and the figure is correct."
+          three: "Mostly clear and correct."
+          two: "Partly clear or correct."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Designs a campaign that protects without shaming, justified by the perspectives."
+          three: "Designs soundly with partial reasons."
+          two: "Designs without reasons."
+          one: "Gives no design."
+      criteria:
+        - name: Analyses the traditional perspective
+          outcome: s6-cre-09-a
+          evidence: The analysis of traditional teaching and the elders' roles
+          further_practice: It is not analysed.
+          developing: Practices are listed without their purpose.
+          demonstrating: Practices, purposes and limits are analysed.
+        - name: Assesses the modern understanding
+          outcome: s6-cre-09-b
+          evidence: The assessment of media, money and town life
+          further_practice: It is not assessed.
+          developing: Influences are listed without judging them.
+          demonstrating: Influences are weighed, good and harmful.
+        - name: Analyses harmful sexual practices
+          outcome: s6-cre-09-c
+          evidence: The practices and their dangers
+          further_practice: They are not analysed.
+          developing: Practices are named without dangers.
+          demonstrating: Practices and dangers are explained with the law.
+        - name: Analyses the biblical teaching
+          outcome: s6-cre-09-d
+          evidence: The biblical teaching in the campaign
+          further_practice: It is not used.
+          developing: Texts are quoted without explaining.
+          demonstrating: The teaching shapes the campaign's messages.
 
   - code: s6-cre-10
     name: Marriage
@@ -112,6 +253,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [respect, integrity, social-responsibility]
     issues: [life-skills]
+    integration:
+      title: Bride wealth for a young Mbarara couple
+      situation: "A young teacher and a nurse in Mbarara want to marry. At the introduction meeting the bride's family asked for fifteen cows, which the groom cannot afford. Friends advise the couple simply to move in together and marry later, and the groom's relatives say an introduction is marriage enough without a church wedding. The couple met through a dating app and their parents worry they hardly know each other. The couple's pastor asks your class to prepare guidance for them and their families."
+      support: "Figures for the task: a cow costs about 1,800,000 shillings, and the groom can save 300,000 shillings a month. Texts: Genesis 2:18–25; Genesis 24:50–58; Genesis 29:15–20; Mark 10:2–12; 1 Corinthians 7:1–5; Ephesians 5:21–33."
+      tasks:
+        - Analyse traditional African and modern ways of dating and courtship, and their effects on marriage.
+        - Work out how long the groom would need to save for the bride wealth, and evaluate the value of bride wealth today.
+        - Examine traditional and modern understandings of marriage, including cohabiting and the introduction without a wedding.
+        - Analyse the biblical teaching on marriage, and write guidance for the couple and both families.
+      output: Guidance for the couple and their families, with the calculation.
+      materials: Bibles, the texts and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-cre-10-a, s6-cre-10-b, s6-cre-10-c, s6-cre-10-d]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [life-skills]
+      objective: Weighs traditional, modern and biblical views of marriage to guide a couple.
+      construct: 4
+      teacher_notes: "Fifteen cows cost 27,000,000 shillings, ninety months or seven and a half years of saving. Bride wealth once sealed a bond between families and showed the groom's commitment; when it becomes a price it can delay marriage, push couples into cohabiting and make women seem bought. Scripture shows gifts to a bride's family, as with Rebekah, and Jacob's years of work for Rachel, and teaches marriage as one flesh, lifelong and marked by mutual love and submission. Good guidance encourages the families to agree on a fair token, the couple to know each other well, and marriage before living together. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the couple and both families need guidance on courtship, bride wealth and marriage."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses bride wealth only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains traditional, modern and biblical views of courtship and marriage accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the saving time and the families' views to the couple's choices."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculation is correct and the guidance is clear and respectful."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives balanced, practical guidance justified by culture and scripture."
+          three: "Gives sound guidance with partial reasons."
+          two: "Gives guidance without reasons."
+          one: "Gives no guidance."
+      criteria:
+        - name: Analyses dating and courtship
+          outcome: s6-cre-10-a
+          evidence: The comparison of traditional and modern courtship
+          further_practice: Courtship is not analysed.
+          developing: One way is described.
+          demonstrating: Both are compared with their effects on marriage.
+        - name: Evaluates bride wealth
+          outcome: s6-cre-10-b
+          evidence: The saving time and the evaluation
+          further_practice: Bride wealth is not evaluated.
+          developing: The time is worked without the evaluation, or the reverse.
+          demonstrating: The time is correct and its value today weighed.
+        - name: Examines understandings of marriage
+          outcome: s6-cre-10-c
+          evidence: The discussion of cohabiting and the introduction
+          further_practice: They are not examined.
+          developing: Views are stated without weighing.
+          demonstrating: Traditional and modern views are weighed.
+        - name: Analyses the biblical teaching on marriage
+          outcome: s6-cre-10-d
+          evidence: The use of the texts in the guidance
+          further_practice: The texts are not used.
+          developing: Texts are quoted without explaining.
+          demonstrating: The teaching shapes the guidance.
 
   - code: s6-cre-11
     name: Family Life
@@ -141,6 +352,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [respect, social-responsibility, social-harmony]
     issues: [life-skills]
+    integration:
+      title: A parenting week for an Entebbe school
+      situation: "At a school in Entebbe, teachers have noticed pupils who are rarely seen by their parents, who both work long hours and leave the children with house helps and screens. Some parents punish harshly and never talk with their children; others give them whatever they ask. A grandmother living alone in the village has written to the school asking why her grandchildren never visit. The school and the parish plan a parenting week and ask your class to prepare its programme."
+      support: "Texts: Exodus 20:12; Deuteronomy 6:4–9; Ruth 1:15–18; Proverbs 22:6; Ephesians 6:1–4; Colossians 3:18–21; 1 Timothy 5:3–8. Notes for the task: parenting styles are often described as authoritarian, permissive, neglectful and authoritative, the last being warm with clear limits."
+      tasks:
+        - Examine the traditional African approach to family life, including the extended family, roles and care of the elderly, and what is worth keeping.
+        - Analyse modern trends in family life seen in the situation and the challenges they bring.
+        - Evaluate the parenting styles in the situation and suggest practices that build responsible character.
+        - Analyse the biblical teaching on family life, and plan the parenting week's sessions for parents and pupils.
+      output: The programme for the parenting week with the content of each session.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s6-cre-11-a, s6-cre-11-b, s6-cre-11-c, s6-cre-11-d]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [life-skills]
+      objective: Draws on traditional, modern and biblical views to strengthen family life.
+      construct: 4
+      teacher_notes: "Traditional families shared upbringing across the extended family, taught by example and story, and cared for the elderly. Modern trends include nuclear and single-parent homes, both parents working, migration, house helps and screens, with less time together. Harsh and permissive styles both harm children; warm parenting with clear limits works best. Scripture calls children to honour parents, parents to teach diligently and not provoke their children, and families to care for their own, including widows. A good programme gives practical habits such as family meals, screen limits and visits to grandparents. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the week must help parents, pupils and the wider family relate well."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses one group only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains traditional and modern family life, parenting styles and biblical teaching accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links each perspective to the busy parents, the parenting styles and the grandmother's letter."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The programme is clear, well ordered and practical."
+          three: "Mostly clear and practical."
+          two: "Partly clear or practical."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes practical habits justified by tradition and scripture."
+          three: "Proposes soundly with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Examines traditional family life
+          outcome: s6-cre-11-a
+          evidence: The account and what is worth keeping
+          further_practice: It is not examined.
+          developing: It is described without what to keep.
+          demonstrating: Its strengths are drawn into the programme.
+        - name: Analyses modern family trends
+          outcome: s6-cre-11-b
+          evidence: The trends and their challenges
+          further_practice: Trends are not analysed.
+          developing: Trends are listed without remedies.
+          demonstrating: Trends and remedies are given.
+        - name: Evaluates parenting styles
+          outcome: s6-cre-11-c
+          evidence: The evaluation and suggested practices
+          further_practice: Styles are not evaluated.
+          developing: Styles are named without judging them.
+          demonstrating: Styles are judged and good practices suggested.
+        - name: Analyses the biblical teaching on family life
+          outcome: s6-cre-11-d
+          evidence: The use of the texts in the programme
+          further_practice: The texts are not used.
+          developing: Texts are quoted without explaining.
+          demonstrating: The teaching shapes the sessions.
 
   - code: s6-cre-12
     name: Work
@@ -172,6 +453,76 @@ topics:
     skills: [critical-thinking, communication, ict]
     values: [hard-work, integrity, honesty]
     issues: [socio-economic, life-skills]
+    integration:
+      title: A code of conduct for a Kamwenge health centre
+      situation: "Patients at a health centre in Kamwenge complain that staff arrive late, ask for money for services that are free, send patients to buy drugs at a private shop owned by a staff member and talk openly about patients' illnesses in the village. Staff reply that their pay is low and late, they work long shifts and their own families need help. Young people in the area say they would rather wait for an office job than farm. The district health officer asks your class to help draft a code of conduct and a staff talk."
+      support: "Texts: Genesis 2:15; Exodus 20:9–10; Proverbs 6:6–11; Luke 3:12–14; Ephesians 6:5–9; Colossians 3:23–24; 2 Thessalonians 3:10–12; James 5:4."
+      tasks:
+        - Explore the traditional African understanding of work and the ideals it offers to modern attitudes to work.
+        - Examine the difficulties of work in the situation, for staff, patients and young people, and ways to improve work relations.
+        - Evaluate the conduct of the staff against medical ethics, comparing them with the ethics of teaching and law.
+        - Use the biblical teaching on work to draft the code of conduct and prepare a short presentation, with slides if possible, for the staff meeting.
+      output: The code of conduct and the presentation.
+      materials: Bibles, the texts and a computer or chart paper.
+      minutes: 90
+      evidence: [written_report, recommended_solution]
+      outcomes: [s6-cre-12-a, s6-cre-12-b, s6-cre-12-d, s6-cre-12-e]
+      skills: [critical-thinking, communication, ict]
+      issues: [socio-economic, life-skills]
+      objective: Applies traditional, professional and biblical standards of work to a public service.
+      construct: 4
+      teacher_notes: "Traditional societies valued work as a duty to the community, honoured diligence and despised laziness, and shared tasks. Modern difficulties include low and late pay, long shifts, dual jobs and contempt for manual work. Medical ethics require confidentiality, care without discrimination, honesty and avoiding conflicts of interest, as teaching and legal ethics require fairness, diligence and confidentiality. Scripture presents work as God-given, calls workers to work heartily and honestly and employers to pay fair wages on time. A good code is specific and fair to both staff and patients. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the code must set standards for staff while recognising their conditions."
+          three: "Identifies the need with a minor gap."
+          two: "Blames the staff without their conditions."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains traditional ideals, modern difficulties, professional ethics and biblical teaching accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links each standard to a complaint and to the staff's conditions."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The code and presentation are clear, specific and well ordered."
+          three: "Mostly clear and specific."
+          two: "Partly clear or vague."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes fair, enforceable standards justified by ethics and scripture."
+          three: "Proposes soundly with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Explores traditional ideals of work
+          outcome: s6-cre-12-a
+          evidence: The ideals drawn for modern attitudes
+          further_practice: They are not explored.
+          developing: They are described without application.
+          demonstrating: They are applied to staff and young people.
+        - name: Examines work in modern society
+          outcome: s6-cre-12-b
+          evidence: The difficulties and the ways to improve relations
+          further_practice: They are not examined.
+          developing: Difficulties are listed without remedies.
+          demonstrating: Difficulties and remedies are given.
+        - name: Evaluates professional ethics
+          outcome: s6-cre-12-d
+          evidence: The evaluation against medical, teaching and legal ethics
+          further_practice: Ethics are not used.
+          developing: Medical ethics are used without comparison.
+          demonstrating: The conduct is judged and the professions compared.
+        - name: Applies the biblical teaching on work
+          outcome: s6-cre-12-e
+          evidence: The code's use of the texts
+          further_practice: The texts are not used.
+          developing: Texts are quoted without application.
+          demonstrating: The teaching shapes the code.
 
   - code: s6-cre-13
     name: Leisure
@@ -198,6 +549,70 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [respect, integrity]
     issues: [health, life-skills]
+    integration:
+      title: An empty plot and tired traders in Kabale
+      situation: "Market vendors in Kabale work from dawn until late every day of the week and rarely rest or worship with their families. Their teenagers spend evenings in video halls and around pool tables, and some have started drinking. The town council owns an empty plot near the market: a businessman wants to build a night club there, and the parish proposes a community centre for sport, music and storytelling. The council asks your class for advice."
+      support: "Figures for the task: a typical vendor works 15 hours a day, seven days a week. A common standard is a 48-hour working week. Texts: Genesis 2:2–3; Exodus 20:8–11; Ecclesiastes 3:1–4; Mark 2:23–28; Mark 6:30–32; John 2:1–11."
+      tasks:
+        - Examine leisure in traditional African society, such as dances, storytelling, games and festivals, and the beliefs that governed it.
+        - Explore the leisure industry and trends in the town today, and judge which help and which harm young people and families.
+        - Work out the vendors' working week against the standard, and analyse the biblical teaching on rest and leisure.
+        - In groups, advise the council on the plot and suggest how vendors and their families can rest and spend leisure well.
+      output: Advice to the council with the calculation and a leisure plan for families.
+      materials: Bibles, the texts and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-cre-13-a, s6-cre-13-b, s6-cre-13-c]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [health, life-skills]
+      objective: Draws on traditional, modern and biblical views of leisure to guide a community's choices.
+      construct: 4
+      teacher_notes: "The vendors work 105 hours a week, more than twice the 48-hour standard. Traditional leisure was communal, taught skills and values and had times and rules. Today's leisure industry offers sport, tourism and entertainment but also passive screen time, alcohol and exploitation. Scripture shows God resting, the sabbath given for people's good, Jesus taking his disciples to rest and sharing in a wedding feast, and a time for everything. Good advice weighs the jobs and revenue a club brings against the harm, and proposes rest that fits a trader's life. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the council's choice and the families' rest are both questions of good leisure."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses the plot only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains traditional, modern and biblical views of leisure accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the vendors' hours and the teenagers' evenings to the perspectives and the plot."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculation is correct and the advice and plan are clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Advises on the plot and family rest with reasons from the perspectives."
+          three: "Advises soundly with partial reasons."
+          two: "Advises without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Examines traditional leisure
+          outcome: s6-cre-13-a
+          evidence: The account of traditional leisure and its beliefs
+          further_practice: It is not examined.
+          developing: Activities are listed without beliefs.
+          demonstrating: Activities, beliefs and values are explained.
+        - name: Explores the modern leisure industry
+          outcome: s6-cre-13-b
+          evidence: The judgement of the town's leisure trends
+          further_practice: Trends are not explored.
+          developing: Trends are listed without judging them.
+          demonstrating: Trends are judged for young people and families.
+        - name: Analyses the biblical teaching on leisure
+          outcome: s6-cre-13-c
+          evidence: The working week and the biblical teaching on rest
+          further_practice: The teaching is not used.
+          developing: The hours or the teaching are missing.
+          demonstrating: Both are correct and shape the advice.
 
   - code: s6-cre-14
     name: Money and Wealth
@@ -224,6 +639,70 @@ topics:
     skills: [critical-thinking, communication, mathematics]
     values: [honesty, integrity, hard-work]
     issues: [socio-economic]
+    integration:
+      title: A savings group's windfall in Kitgum
+      situation: "A village savings group in Kitgum has 12 million shillings at the end of its cycle. One member urges putting it all into an online scheme that promises 30 per cent a month; another wants a large share pledged to the church's harvest so that God will multiply it; others want to share it out and spend it at once. Elders remind the group that wealth was once counted in cattle, land and children and shared with relatives in need. The group's chairperson asks your class to advise."
+      support: "Figures for the task: the scheme promises 30 per cent a month, compounded; a registered SACCO pays 12 per cent a year. The group has 30 members. Texts: Deuteronomy 8:17–18; Proverbs 13:11; Proverbs 22:7; Mark 10:17–25; Luke 12:13–21; 2 Corinthians 9:6–8; 1 Timothy 6:6–10."
+      tasks:
+        - Analyse the traditional African understanding of acquiring and using wealth, and what it offers the group.
+        - Work out what 1,000,000 shillings would become after six months at the scheme's promised rate and after a year in the SACCO, and assess the legal and illegal sources of money in the situation.
+        - Examine the biblical teaching on money, wealth, giving and stewardship, including the promise that a pledge will be multiplied.
+        - Advise the group on what to do with the 12 million shillings, with reasons.
+      output: Advice to the group with the calculations.
+      materials: Bibles, the texts and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-cre-14-a, s6-cre-14-b, s6-cre-14-c]
+      skills: [critical-thinking, communication, mathematics]
+      issues: [socio-economic]
+      objective: Weighs traditional, modern and biblical views of money to advise a savings group.
+      construct: 4
+      teacher_notes: "At 30 per cent a month, 1,000,000 would become about 4,826,809 shillings in six months, a return no lawful business pays, the sign of a pyramid scheme that pays early members with later members' money; in the SACCO it becomes 1,120,000 in a year. The group's 12 million is 400,000 a member. Traditional wealth was held for the family and shared, valued for relationships and status, sometimes with too little saving. Scripture warns against wealth gained hastily, the love of money and greed, honours generous, cheerful giving without bargaining with God, and calls for stewardship. Good advice protects the money, gives freely as members choose and invests in something productive. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the group must judge the scheme, the pledge and sharing out by sound values and figures."
+          three: "Identifies the choices with a minor gap."
+          two: "Addresses one choice only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains traditional, modern and biblical views of money accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the calculations and the texts to each proposal for the money."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the advice is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Gives sound, honest advice justified by the figures and scripture."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Analyses the traditional view of wealth
+          outcome: s6-cre-14-a
+          evidence: The analysis and what it offers the group
+          further_practice: It is not analysed.
+          developing: It is described without application.
+          demonstrating: Its strengths and limits are applied to the group.
+        - name: Assesses sources of money
+          outcome: s6-cre-14-b
+          evidence: The calculations and the legal and illegal sources
+          further_practice: Sources are not assessed.
+          developing: The figures or the assessment are missing.
+          demonstrating: The figures are correct and the scheme judged.
+        - name: Examines the biblical teaching on money
+          outcome: s6-cre-14-c
+          evidence: The use of the texts in the advice
+          further_practice: The texts are not used.
+          developing: Texts are quoted without application.
+          demonstrating: The teaching shapes the advice.
 
   - code: s6-cre-15
     name: Law, Crime and Punishment
@@ -250,6 +729,70 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [justice, integrity, social-responsibility]
     issues: [citizenship]
+    integration:
+      title: Mob justice at a Wakiso trading centre
+      situation: "At a trading centre in Wakiso, a young man suspected of stealing a phone was beaten by a crowd before police arrived, and later the phone was found in its owner's bag. Thefts have risen as more young people are out of work and some use drugs. Residents say the police are slow and the courts release suspects, so they must protect themselves. The local council chairperson asks your class to help the community respond."
+      support: "Texts: Exodus 20:1–17; Exodus 21:23–25; Leviticus 6:1–5; Deuteronomy 19:15–19; Luke 19:1–10; John 8:1–11; Romans 13:1–4."
+      tasks:
+        - Explain the purpose of law in promoting moral living, in traditional society and in Uganda today, and what scripture adds.
+        - Analyse the causes and effects of crime at the trading centre, including the mob's action.
+        - Evaluate the forms and purposes of punishment, such as retribution, deterrence, reform and restitution, and judge the mob's action and the community's complaint.
+        - In groups, propose a plan the council can lead to reduce crime and stop mob justice.
+      output: A plan for the council with its reasons.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s6-cre-15-a, s6-cre-15-b, s6-cre-15-c]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [citizenship]
+      objective: Uses the purpose of law and just punishment to address crime and mob justice.
+      construct: 5
+      teacher_notes: "Law protects life and property and teaches right conduct; traditional societies kept order through elders, taboos and compensation. Scripture gives commandments, requires two or three witnesses, limits revenge to a just measure, requires restitution with a fifth added and shows Zacchaeus restoring fourfold, while Jesus refuses to condemn without mercy. Here the mob punished without evidence and an innocent man suffered: mob justice is itself a crime. Good plans address unemployment and drugs, work with the police and courts, and teach the community to hand suspects over. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the community needs both less crime and an end to mob justice."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses theft only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains the purpose of law, the causes of crime and the purposes of punishment accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the texts and causes to the beating, the residents' complaint and the plan."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The plan is clear, well ordered and cites scripture accurately."
+          three: "Mostly clear and accurate."
+          two: "Partly clear or inaccurate."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Judges the mob's action and proposes a just, practical plan with reasons."
+          three: "Judges and proposes with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Explains law and morality
+          outcome: s6-cre-15-a
+          evidence: The purpose of law, traditional, modern and biblical
+          further_practice: It is not explained.
+          developing: One view is explained.
+          demonstrating: The views are explained and compared.
+        - name: Analyses crime
+          outcome: s6-cre-15-b
+          evidence: The causes and effects of crime at the centre
+          further_practice: Crime is not analysed.
+          developing: Causes are listed without effects.
+          demonstrating: Causes and effects lead to solutions.
+        - name: Evaluates punishment
+          outcome: s6-cre-15-c
+          evidence: The evaluation and the judgement of the mob
+          further_practice: Punishment is not evaluated.
+          developing: Forms are listed without judging them.
+          demonstrating: Forms and purposes judge the mob and shape the plan.
 
   - code: s6-cre-16
     name: The State and the Citizen
@@ -279,6 +822,76 @@ topics:
     skills: [critical-thinking, communication, diversity]
     values: [patriotism, national-unity, respect]
     issues: [citizenship]
+    integration:
+      title: A unity week at a mixed Kampala school
+      situation: "A secondary school in Kampala has learners from many regions and churches. During the prefects' election, some candidates mocked others' tribes, and a learner who uses crutches was told he could not stand. Two church groups refuse to share the Sunday service hall. When a bishop spoke on the state of the roads near the school, a local politician told him to keep out of politics. The head teacher asks your class to plan a unity week."
+      support: "Texts: Mark 12:13–17; Acts 5:27–29; Acts 10:34–35; Romans 13:1–7; Galatians 3:28; Luke 10:25–37; John 17:20–23; Ephesians 4:1–6. Notes for the task: Uganda's Constitution sets out rights and duties of citizens; the Uganda Joint Christian Council brings several churches together."
+      tasks:
+        - Analyse the duties and rights of the state and of citizens, and how learners can practise them at school and at home.
+        - Evaluate the relationship between the church and the state, and judge the bishop's comment and the politician's reply.
+        - Analyse the prejudice and discrimination in the election and their effects, and what scripture teaches about them.
+        - Explain the value of unity among the churches, and plan the unity week's activities for learners and staff.
+      output: The plan for the unity week with the reasons for each activity.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s6-cre-16-a, s6-cre-16-b, s6-cre-16-c, s6-cre-16-d]
+      skills: [critical-thinking, communication, diversity]
+      issues: [citizenship]
+      objective: Applies teaching on citizenship, church and state, and unity to a diverse school.
+      construct: 5
+      teacher_notes: "Citizens have rights and duties such as obeying just laws, paying taxes, voting and respecting others; the state must protect rights and serve the common good. Jesus' answer about Caesar and Paul's teaching on authorities show respect for the state, while the apostles obey God before people when the two conflict; the church may speak on public welfare without taking party sides. Tribal mockery and excluding a learner with a disability are prejudice and discrimination, against the teaching that all are one in Christ and God shows no partiality. Ecumenism values the unity Jesus prayed for and practical cooperation. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the week must address citizenship, church and state, discrimination and church unity."
+          three: "Identifies the needs with a minor gap."
+          two: "Addresses one problem only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains duties and rights, church and state, prejudice and ecumenism accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links each teaching to the election, the hall, the bishop's comment and the activities."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The plan is clear, inclusive and well ordered."
+          three: "Mostly clear and inclusive."
+          two: "Partly clear or inclusive."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Plans practical activities and judges the dispute, with reasons from scripture and citizenship."
+          three: "Plans and judges with partial reasons."
+          two: "Plans without reasons."
+          one: "Gives no plan."
+      criteria:
+        - name: Analyses duties and rights
+          outcome: s6-cre-16-a
+          evidence: The duties and rights and how learners practise them
+          further_practice: They are not analysed.
+          developing: They are listed without practice.
+          demonstrating: They are explained with practical examples.
+        - name: Evaluates church and state
+          outcome: s6-cre-16-b
+          evidence: The evaluation and the judgement of the dispute
+          further_practice: The relationship is not evaluated.
+          developing: Roles are described without judging the dispute.
+          demonstrating: The dispute is judged from the relationship.
+        - name: Analyses prejudice and discrimination
+          outcome: s6-cre-16-c
+          evidence: The analysis of the election
+          further_practice: Prejudice is not analysed.
+          developing: It is named without effects or teaching.
+          demonstrating: Its effects and the teaching against it are shown.
+        - name: Values Christian unity
+          outcome: s6-cre-16-d
+          evidence: The case for unity and the hall activities
+          further_practice: Unity is not discussed.
+          developing: It is praised without practical steps.
+          demonstrating: Its value is shown with steps for the two groups.
 
   - code: s6-cre-17
     name: International Order
@@ -304,3 +917,61 @@ topics:
     skills: [critical-thinking, communication, diversity]
     values: [social-harmony, respect, justice]
     issues: [citizenship, socio-economic]
+    integration:
+      title: Welcome and peace at a refugee settlement school
+      situation: "A secondary school near a refugee settlement in western Uganda now has refugee learners in every class. Some fled armed conflict in which they lost parents, and several struggle to sleep or concentrate. Host families complain that refugees cut their trees for firewood and crowd the water points, and a fight broke out between learners after a football match. Food rations in the settlement have recently been cut. The school's chaplain asks your class to propose how the school can build peace and welcome."
+      support: "Figures for the task: the settlement holds about 40,000 refugees beside a host community of about 25,000, and the monthly food ration was cut from 12 kg to 7 kg a person. Texts: Leviticus 19:33–34; Deuteronomy 10:17–19; Isaiah 2:4; Micah 4:3–4; Matthew 2:13–15; Matthew 5:9; Matthew 25:35–40; Romans 12:17–21."
+      tasks:
+        - Analyse the causes of armed conflict that drive people from their homes, its effects, and modern ways of keeping peace between nations.
+        - Examine the problems refugees and internally displaced people face, and those of the host community, using the figures.
+        - Draw on the biblical teaching about strangers, peace and enemies to judge how the school and the community should respond.
+        - Propose a plan for peace and welcome at the school and between learners from the settlement and the host community.
+      output: A plan for the chaplain with its reasons.
+      materials: Bibles and the texts.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s6-cre-17-a, s6-cre-17-b]
+      skills: [critical-thinking, communication, diversity]
+      issues: [citizenship, socio-economic]
+      objective: Applies teaching on peace and refugees to build welcome between communities.
+      construct: 5
+      teacher_notes: "Armed conflicts arise from power struggles, ethnic division, competition for resources and poor governance, and bring death, displacement, trauma and poverty; peace is pursued through dialogue, regional bodies, the United Nations and peacekeeping. The ration cut is 5 kg, a fall of about 42 per cent. Refugees face trauma, hunger, lost schooling and suspicion; hosts face pressure on trees, water and services. Scripture commands love for the stranger because Israel was a stranger, shows the holy family fleeing to Egypt, blesses peacemakers and calls believers to overcome evil with good. A good plan includes counselling, mixed teams and clubs, tree planting and shared work at the water points. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the school must care for refugees and hosts and build peace between them."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses one group only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains armed conflict, the refugee problem and biblical teaching on strangers and peace accurately."
+          three: "Explains most of these accurately."
+          two: "Explains some with errors."
+          one: "Gives little or inaccurate teaching."
+        - name: Connecting ideas
+          four: "Links the causes, figures and texts to the learners' trauma, the fight and the host's complaints."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The plan is clear, compassionate and well ordered."
+          three: "Mostly clear and compassionate."
+          two: "Partly clear or fitting."
+          one: "Missing or confused."
+        - name: Making an informed judgement
+          four: "Proposes practical steps for peace and welcome justified by scripture and the facts."
+          three: "Proposes soundly with partial reasons."
+          two: "Proposes without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Analyses armed conflict and peace
+          outcome: s6-cre-17-a
+          evidence: The causes, effects and ways to peace
+          further_practice: Conflict is not analysed.
+          developing: Causes are listed without effects or remedies.
+          demonstrating: Causes, effects and ways to peace are explained.
+        - name: Examines the refugee problem
+          outcome: s6-cre-17-b
+          evidence: The problems of refugees and hosts and the plan
+          further_practice: The problem is not examined.
+          developing: One group's problems are given.
+          demonstrating: Both groups' problems shape the plan.
