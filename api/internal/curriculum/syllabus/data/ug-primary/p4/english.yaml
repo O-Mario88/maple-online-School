@@ -52,6 +52,20 @@ topics:
       issues: [life-skills]
       objective: Describes a person and an object clearly to help find a lost child.
       teacher_notes: Describing people is always done kindly; never use a learner's looks to mock them.
+      grid:
+        relevance:
+          three: "The announcement would help people find the lost child."
+          two: "The announcement helps but leaves out the bag or the clothes."
+          one: "The announcement would not help find the child."
+        accuracy:
+          three: "The present simple tense and the comparing words are used correctly."
+          two: "Mostly right; one verb or comparison is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The four sentences describe the child, then the bag, in a clear order."
+          two: "Mostly clear; the order slips."
+          one: "The announcement is hard to follow."
+        excellence: "Says where the child's family should come."
       criteria:
         - name: Describes the child
           outcome: p4-eng-01-a
@@ -116,6 +130,20 @@ topics:
       issues: [life-skills]
       objective: Gives clear directions to a visitor.
       teacher_notes: Let learners test each other's directions by following them.
+      grid:
+        relevance:
+          three: "The visitor could find the office and the clinic."
+          two: "The visitor could find one of the two."
+          one: "The visitor would not find either."
+        accuracy:
+          three: "The landmarks and direction words such as left, right, near and opposite are used correctly."
+          two: "Mostly right; one direction is wrong."
+          one: "The directions are mostly wrong."
+        coherence:
+          three: "Each set of directions goes step by step from the gate."
+          two: "Mostly clear; a step is missing."
+          one: "The directions are hard to follow."
+        excellence: "Draws a simple map to go with the directions."
       criteria:
         - name: Describes places
           outcome: p4-eng-02-a
@@ -171,6 +199,20 @@ topics:
       issues: [life-skills]
       objective: Uses language of likes and feelings to welcome someone.
       teacher_notes: Never ask a learner to share feelings they would rather keep private.
+      grid:
+        relevance:
+          three: "The note would help the new learner feel welcome."
+          two: "The note is kind but short."
+          one: "The note would not help the new learner."
+        accuracy:
+          three: "The sentences about likes and the questions are formed correctly."
+          two: "Mostly right; one question is wrong."
+          one: "The sentences are mostly wrong."
+        coherence:
+          three: "The sentences, the feelings and the note follow each other."
+          two: "Mostly clear; the note repeats itself."
+          one: "The work is hard to follow."
+        excellence: "Invites the new learner to join a game at break."
       criteria:
         - name: Expresses likes
           outcome: p4-eng-03-a
@@ -232,6 +274,20 @@ topics:
       issues: [life-skills]
       objective: Uses polite language to resolve a quarrel.
       teacher_notes: Use invented names, never classmates'.
+      grid:
+        relevance:
+          three: "The dialogue and story would help the two learners make peace."
+          two: "They help but the ending is not peaceful."
+          one: "They would not help the learners."
+        accuracy:
+          three: "The apology and polite request are formed correctly, and the effects of the behaviour are true."
+          two: "Mostly right; one polite form is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The story has a beginning, middle and good ending."
+          two: "Mostly clear; the ending is rushed."
+          one: "The story is hard to follow."
+        excellence: "Suggests how the two can share the ball next time."
       criteria:
         - name: Uses courteous words
           outcome: p4-eng-04-a
@@ -292,6 +348,20 @@ topics:
       issues: [socio-economic]
       objective: Uses shopping language and units correctly.
       teacher_notes: Keep prices realistic for the area.
+      grid:
+        relevance:
+          three: "The shopping would buy what the family needs within the money."
+          two: "The list is good but goes over the money."
+          one: "The shopping would not suit the meal."
+        accuracy:
+          three: "The units and much, many, some and any are used correctly, and the prices are read rightly."
+          two: "Mostly right; one unit or word is wrong."
+          one: "The language or prices are mostly wrong."
+        coherence:
+          three: "The list, the conversation and what can be afforded agree."
+          two: "Mostly clear; the list and conversation differ."
+          one: "The work is hard to follow."
+        excellence: "Works out the change from the money."
       criteria:
         - name: Uses shopping language
           outcome: p4-eng-05-a
@@ -353,6 +423,20 @@ topics:
       issues: [life-skills]
       objective: Writes an ordered account of past events.
       teacher_notes: Any recent school event will do.
+      grid:
+        relevance:
+          three: "The account would tell newsletter readers what happened on sports day."
+          two: "The account informs but leaves out an important event."
+          one: "The account is not about sports day."
+        accuracy:
+          three: "The past simple and past continuous tenses are used correctly."
+          two: "Mostly right; some tenses are wrong."
+          one: "The tenses are mostly wrong."
+        coherence:
+          three: "The account follows the order of the day."
+          two: "Mostly clear; one event is out of place."
+          one: "The account is hard to follow."
+        excellence: "Gives the account a lively title."
       criteria:
         - name: Uses the past simple
           outcome: p4-eng-06-a
@@ -415,6 +499,20 @@ topics:
       issues: [life-skills]
       objective: Plans and records time in English.
       teacher_notes: Respect home duties; the plan should be realistic.
+      grid:
+        relevance:
+          three: "The plans would let the learner help at home, play and revise."
+          two: "The plans leave out one of the three."
+          one: "The plans would not work."
+        accuracy:
+          three: "Will and going to are used correctly and the diary entries follow their form."
+          two: "Mostly right; one form is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The timetable, plans and diary agree with each other."
+          two: "Mostly clear; the diary does not follow the plan."
+          one: "The work is hard to follow."
+        excellence: "Sets one target to reach by the end of the holidays."
       criteria:
         - name: Expresses the future
           outcome: p4-eng-07-a
@@ -477,6 +575,20 @@ topics:
       issues: [citizenship]
       objective: Uses the language of sport and elections to persuade and report.
       teacher_notes: Campaign messages must be honest and kind.
+      grid:
+        relevance:
+          three: "The campaign, poster and report would help the class run its election."
+          two: "They help but one is weak."
+          one: "They would not help the election."
+        accuracy:
+          three: "Adjectives, who and whom, superlatives and ordinal numbers are used correctly."
+          two: "Mostly right; one form is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The campaign, poster and report each give clear facts in order."
+          two: "Mostly clear; the report leaves out the result."
+          one: "The work is hard to follow."
+        excellence: "Thanks all the candidates in the report."
       criteria:
         - name: Describes sport
           outcome: p4-eng-08-a
@@ -500,6 +612,7 @@ topics:
 projects:
   - code: p4-eng-project-1
     title: Our class storybook about good behaviour
+    driving_question: "What story can teach younger learners how to behave well?"
     type: creative_arts
     problem: Younger classes need simple stories in English about kindness and good behaviour. Write and share a class storybook.
     background: Stories with clear characters and events help children learn language and good behaviour together.
@@ -543,6 +656,7 @@ projects:
 
   - code: p4-eng-project-2
     title: A class market day
+    driving_question: "How can we buy and sell politely and get good value on market day?"
     type: entrepreneurship
     problem: The class wants to practise buying and selling in English and raise a little money for class materials.
     background: A market day needs price lists, polite sellers and buyers, and records of what was sold.
@@ -564,7 +678,7 @@ projects:
     milestones:
       - {title: "Prepare", description: "Make price lists.", evidence: design_description}
       - {title: "Sell", description: "Buy and sell and record sales.", evidence: data_calculations}
-      - {title: "Report", description: "Write a report of the day.", evidence: progress_report}
+      - {title: "Report and present", description: "Write a report of the day and present what sold best to the class.", evidence: presentation_notes}
     criteria:
       - name: Buys and sells politely
         outcome: p4-eng-05-a
