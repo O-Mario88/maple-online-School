@@ -67,6 +67,20 @@ topics:
       issues: [health, environment, socio-economic]
       objective: Explains the sources, uses and effects of common carbon compounds.
       teacher_notes: The task can be split across two lessons; groups may share the display but each learner writes their own notes.
+      grid:
+        relevance:
+          three: "The panel covers all the town's carbon products, their benefits and dangers, with the detergent test."
+          two: "Covers most products; dangers or the test are thin."
+          one: "Describes carbon compounds without the careers fair."
+        accuracy:
+          three: "Series, structures, fractions, biogas, polymers, fermentation, soap and detergents are correct."
+          two: "Mostly correct; one structure or process is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The panel is organised so a visitor can follow each product from source to use."
+          two: "Mostly clear; sections overlap or jump."
+          one: "Information is not arranged as a panel."
+        excellence: "Links one product to a job or business in the oil region."
       criteria:
         - name: Classifies carbon compounds
           outcome: s3-che-01-a
@@ -179,6 +193,20 @@ topics:
       issues: [mixed-abilities]
       objective: Uses atomic structure and bonding to explain the properties of substances.
       teacher_notes: Learners may use bead or bottle-top models in place of drawings.
+      grid:
+        relevance:
+          three: "Explains to the learner why salt and sugar behave differently, using their atoms."
+          two: "Explains atoms well but the link to the two substances is thin."
+          one: "Describes atoms without salt and sugar."
+        accuracy:
+          three: "Atoms, particles, notation, isotopes, relative atomic mass and the three kinds of bond are correct."
+          two: "Mostly correct; the notation or one bond is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "Diagrams and explanation build from atoms to bonds to the data."
+          two: "Mostly ordered; diagrams and words do not match."
+          one: "Ideas are not linked."
+        excellence: "Predicts how another substance would behave from its bonding."
       criteria:
         - name: Explains atoms as building blocks
           outcome: s3-che-02-a
@@ -278,6 +306,20 @@ topics:
       issues: [life-skills]
       objective: Uses formulae, equations and the mole to calculate quantities.
       teacher_notes: Use 24 dm³ per mole at room conditions and 22.4 dm³ at STP; accept either if stated.
+      grid:
+        relevance:
+          three: "Answers the manager on limestone, product and carbon dioxide."
+          two: "Answers two of the manager's three questions."
+          one: "Shows calculations without the factory's question."
+        accuracy:
+          three: "Masses, formula, balanced equation, moles, mass, molecules and gas volume are correct."
+          two: "Mostly correct; one step has an error carried through."
+          one: "Several calculations are wrong."
+        coherence:
+          three: "The sheet shows each step with units so the manager can follow and check it."
+          two: "Mostly clear; steps or units are missing."
+          one: "Working is hard to follow."
+        excellence: "Shows how much limestone to buy for a given order of calcium chloride."
       criteria:
         - name: Calculates relative masses
           outcome: s3-che-03-a
@@ -361,6 +403,20 @@ topics:
       issues: [socio-economic]
       objective: Relates the structure of materials to their properties and uses.
       teacher_notes: Diamond and graphite are both giant covalent; the difference is in how the layers are bonded.
+      grid:
+        relevance:
+          three: "The guide explains every material in the shop's list for customers."
+          two: "Explains most materials; one use is missing."
+          one: "Describes structures without the shop's materials."
+        accuracy:
+          three: "Each structure and its link to hardness, melting point, density and use is correct."
+          two: "Mostly correct; one structure is wrong."
+          one: "Several structures are wrong."
+        coherence:
+          three: "The guide reads clearly for a customer, with diagrams beside each material."
+          two: "Mostly clear; some diagrams lack explanation."
+          one: "Material notes are not organised."
+        excellence: "Warns customers about a material that looks right for a job but is not."
       criteria:
         - name: Describes the structures
           outcome: s3-che-04-a
@@ -417,6 +473,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Explains the origin, uses and limits of fossil fuels.
       teacher_notes: Accept balanced views on the oil industry backed by the chemistry.
+      grid:
+        relevance:
+          three: "The script answers listeners on where oil comes from, its uses and whether to depend on it."
+          two: "Covers most questions; the dependence question is thin."
+          one: "Describes fossil fuels without the radio listeners."
+        accuracy:
+          three: "Formation, carbon content, energy release, products and non-renewability are correct."
+          two: "Mostly correct; one process is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The script flows naturally for three minutes of radio."
+          two: "Mostly clear; it runs long or jumps."
+          one: "Points are listed without a script."
+        excellence: "Gives listeners a balanced view with one benefit and one risk for their own area."
       criteria:
         - name: Explains the origin and use of fossil fuels
           outcome: s3-che-05-a
@@ -465,6 +535,20 @@ topics:
       issues: [socio-economic]
       objective: Controls and explains the rate of reactions.
       teacher_notes: Use the time for a fixed mass of chips to dissolve, or the mass lost in a set time.
+      grid:
+        relevance:
+          three: "Advises the cook on faster descaling and longer-keeping food, with results."
+          two: "Covers descaling well and food briefly."
+          one: "Describes rates without the kitchen."
+        accuracy:
+          three: "The rate investigation, particle explanations, reversible reactions and industrial conditions are correct."
+          two: "Mostly correct; one factor is wrongly explained."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "Table, graphs and advice follow from one another."
+          two: "Mostly clear; graphs are not used in the advice."
+          one: "Parts are separate."
+        excellence: "Suggests a safe, cheap way to keep a food from spoiling using the same ideas."
       criteria:
         - name: Recognises different rates
           outcome: s3-che-06-a
@@ -488,6 +572,7 @@ topics:
 projects:
   - code: s3-che-project-1
     title: Making and selling liquid soap
+    driving_question: "Can we make a good liquid soap from local oils and sell it?"
     type: entrepreneurship
     problem: Families and schools buy expensive liquid soap. Make a good liquid soap from local oils, test it and plan a small business.
     background: Soap is made by reacting fats or oils with an alkali; how well it cleans depends on the oil and on whether the water is hard.
@@ -539,6 +624,7 @@ projects:
 
   - code: s3-che-project-2
     title: Biogas from school waste
+    driving_question: "Can our school's food and animal waste cook its meals?"
     type: technology_design
     problem: The school kitchen uses a lot of firewood while food and animal waste is thrown away. Design and test a small biogas digester.
     background: Bacteria break down organic waste without air to give methane, and the rate depends on temperature and how finely the waste is chopped.

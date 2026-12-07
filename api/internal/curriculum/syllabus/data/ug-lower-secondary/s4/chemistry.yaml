@@ -53,6 +53,20 @@ topics:
       issues: [socio-economic]
       objective: Explains redox and electrolysis in the extraction and purification of a metal.
       teacher_notes: Use low voltage; copper deposits on the cathode and oxygen bubbles at a carbon anode.
+      grid:
+        relevance:
+          three: "Briefs the officer on obtaining and purifying copper and why it matters to Uganda."
+          two: "Covers the chemistry but not why it matters, or the reverse."
+          one: "Describes redox without the mine."
+        accuracy:
+          three: "Oxidation and reduction, the equations, the electrode reactions and purification are correct."
+          two: "Mostly correct; a half equation is wrong."
+          one: "Several equations are wrong."
+        coherence:
+          three: "The briefing moves from the ore to pure copper with clear diagrams."
+          two: "Mostly ordered; results are not explained."
+          one: "Ideas are not linked."
+        excellence: "Raises an environmental question the mine must answer, with a remedy."
       criteria:
         - name: Explains oxidation and reduction in industry
           outcome: s4-che-01-a
@@ -126,6 +140,20 @@ topics:
       issues: [environment, socio-economic, health]
       objective: Explains industrial processes and weighs their benefits and dangers.
       teacher_notes: The task can run over two lessons; accept either recommendation if it is supported by the chemistry.
+      grid:
+        relevance:
+          three: "The paper briefs the council on every plant and makes a recommendation."
+          two: "Covers most plants; the recommendation is weak."
+          one: "Describes industry without the district's decision."
+        accuracy:
+          three: "The industries, processes, extraction, nitrogen fixation, electrolysis and polymer effects are correct."
+          two: "Mostly correct; one process is wrong."
+          one: "Several processes are wrong."
+        coherence:
+          three: "The paper weighs benefits and risks in a clear order leading to its recommendation."
+          two: "Mostly ordered; benefits and risks are not weighed."
+          one: "Points do not form a briefing."
+        excellence: "Proposes conditions the council could set on the investor to reduce harm."
       criteria:
         - name: Identifies chemical industries and products
           outcome: s4-che-02-a
@@ -228,6 +256,20 @@ topics:
       issues: [life-skills]
       objective: Uses trends in the Periodic Table to describe and predict properties.
       teacher_notes: Watch for learners treating trends as straight lines; period 3 melting points peak at silicon.
+      grid:
+        relevance:
+          three: "The page shows how period 3 and Group 1 let chemists predict rubidium."
+          two: "Shows the trends but the prediction is thin."
+          one: "Describes the table without predicting."
+        accuracy:
+          three: "Trends, the oxides and chlorides and the rubidium prediction are correct."
+          two: "Mostly correct; one trend is wrong."
+          one: "Several trends are wrong."
+        coherence:
+          three: "Graphs and words lead clearly to the prediction."
+          two: "Mostly clear; graphs are not used."
+          one: "Parts are not linked."
+        excellence: "Predicts a property of another element and explains how to check it safely."
       criteria:
         - name: Describes trends across a period
           outcome: s4-che-03-a
@@ -292,6 +334,20 @@ topics:
       issues: [environment]
       objective: Measures and explains energy changes and applies them to everyday needs.
       teacher_notes: Sodium hydroxide is corrosive; use small amounts and eye protection.
+      grid:
+        relevance:
+          three: "Designs both packs and explains the energy changes and fuel use to the coach."
+          two: "Designs the packs; the fuel explanation is thin."
+          one: "Describes energy changes without the team."
+        accuracy:
+          three: "Classifications, bond energy, choices, fuel calculation and energy profiles are correct."
+          two: "Mostly correct; a profile or calculation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The design and explanation follow clearly from the results."
+          two: "Mostly clear; results and choices are not linked."
+          one: "Parts are separate."
+        excellence: "Makes the packs safe and reusable, or cheaper, with a reason."
       criteria:
         - name: Classifies reactions and explains bond energy
           outcome: s4-che-04-a
@@ -362,6 +418,20 @@ topics:
       issues: [health]
       objective: Evaluates everyday chemical products for families.
       teacher_notes: Learners must not take any medicine; use packets and leaflets only.
+      grid:
+        relevance:
+          three: "The guide helps families with washing products, food additives and medicines."
+          two: "Covers two of the three areas well."
+          one: "Describes chemicals without the families."
+        accuracy:
+          three: "The stain test, the additives, the medicines and the benefits and harms are correct."
+          two: "Mostly correct; one additive or side effect is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The two pages are clear and easy for a family to use."
+          two: "Mostly clear; parts are crowded."
+          one: "Information is not organised as a guide."
+        excellence: "Gives families a simple rule for reading labels before they buy."
       criteria:
         - name: Compares soap and detergent
           outcome: s4-che-05-a
@@ -430,6 +500,20 @@ topics:
       issues: [health, environment]
       objective: Explains nuclear processes and weighs the use of nuclear power.
       teacher_notes: Accept either side of the debate if the science is accurate.
+      grid:
+        relevance:
+          three: "The briefing gives the youth parliament the science and the questions to debate."
+          two: "Covers the science; the questions are thin."
+          one: "Describes nuclear physics without the debate."
+        accuracy:
+          three: "The atom, fission and fusion, the half-life, randomness, uses and dangers are correct."
+          two: "Mostly correct; the half-life or one danger is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The briefing moves from how it works to what the country must decide."
+          two: "Mostly ordered with gaps."
+          one: "Points are not linked."
+        excellence: "Sets out both sides of the debate fairly with evidence."
       criteria:
         - name: Explains fission, fusion and their uses and dangers
           outcome: s4-che-06-a
@@ -453,6 +537,7 @@ topics:
 projects:
   - code: s4-che-project-1
     title: Industry and resources in our district
+    driving_question: "Which of our district's natural resources could support industry, and at what risk?"
     type: research
     problem: People in the district do not know which natural resources could support local industry or what risks it would bring. Research and report to the community.
     background: Uganda has limestone, salt, phosphate, copper and oil, and each can support industry with benefits and dangers.
@@ -504,6 +589,7 @@ projects:
 
   - code: s4-che-project-2
     title: Which cooking fuel gives the most heat for the money?
+    driving_question: "Which cooking fuel gives a family the most heat for its money?"
     type: scientific_investigation
     problem: Families choose between firewood, charcoal, paraffin and gas without knowing which gives the most heat for its cost. Investigate and advise them.
     background: Burning fuels is exothermic; the heat released per gram and the price decide which fuel is best value.

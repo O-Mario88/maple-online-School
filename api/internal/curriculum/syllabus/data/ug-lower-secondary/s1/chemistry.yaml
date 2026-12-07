@@ -54,6 +54,20 @@ topics:
       issues: [socio-economic]
       objective: Explains what chemistry is, how it is used and why it matters to Uganda.
       teacher_notes: Accept local industries learners know, such as sugar, cement, beverages, soap or pharmaceuticals.
+      grid:
+        relevance:
+          three: "The talk answers the parent with chemistry's links, four products, three careers and a Ugandan industry."
+          two: "Covers most parts; one product, career or the industry is missing."
+          one: "Talks about chemistry in general, not where it is used in Uganda."
+        accuracy:
+          three: "The links to other sciences, what chemistry does for each product and the careers are correct."
+          two: "Mostly correct; one product or career is wrongly described."
+          one: "Several examples are wrong."
+        coherence:
+          three: "The notes fit a five-minute talk and lead from what chemistry is to why it matters."
+          two: "Mostly ordered; the talk runs long or jumps."
+          one: "Points are listed without a talk's order."
+        excellence: "Answers the parent's doubt with an example from their own daily life."
       criteria:
         - name: Explains what chemistry studies
           outcome: s1-che-01-a
@@ -124,6 +138,20 @@ topics:
       issues: [health]
       objective: Purifies a mixture safely and judges purity.
       teacher_notes: Supervise heating closely; evaporate to near dryness and let the last water evaporate on a warm surface.
+      grid:
+        relevance:
+          three: "Gives the trader a safe method, the measurements, a purity check and the clean salt."
+          two: "The method works but the purity check or measurements are missing."
+          one: "Describes laboratory work without the trader's salt."
+        accuracy:
+          three: "Safety rules, the separation steps, measurements and the purity test by melting or boiling point are correct."
+          two: "Mostly correct; a step or the purity test is wrong."
+          one: "Several steps are wrong or unsafe."
+        coherence:
+          three: "The method sheet is in order as a scientific method, from prediction to result."
+          two: "Mostly ordered; the prediction and result are not linked."
+          one: "Steps are out of order."
+        excellence: "Works out how much clean salt the trader gets from each kilogram of rock salt."
       criteria:
         - name: Works safely
           outcome: s1-che-02-a
@@ -201,6 +229,20 @@ topics:
       issues: [health]
       objective: Uses the particle model to explain changes of state and evaporative cooling.
       teacher_notes: If there is no clay pot, wrap a container in a wet cloth and compare it with a dry one.
+      grid:
+        relevance:
+          three: "Explains the clay pot to the neighbour and links it to sweating."
+          two: "Explains the pot but not sweating, or the reverse."
+          one: "Describes states of matter without the pot."
+        accuracy:
+          three: "States, properties, particle diagrams and cooling by evaporation are correct."
+          two: "Mostly correct; the particle diagrams or the heat taken are wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The explanation builds from matter to particles to cooling, with drawings that match."
+          two: "Mostly ordered; drawings and words disagree in places."
+          one: "Ideas are separate notes."
+        excellence: "Suggests a way to keep the pot's water cooler still, with a reason."
       criteria:
         - name: Recognises matter and its states
           outcome: s1-che-03-a
@@ -276,6 +318,20 @@ topics:
       issues: [environment]
       objective: Chooses materials from their properties and plans responsible disposal.
       teacher_notes: Accept any reasoned choice; the reasons matter more than the material chosen.
+      grid:
+        relevance:
+          three: "Chooses a material for every canteen item and gives the bursar a waste plan."
+          two: "Chooses for most items; the waste plan is thin."
+          one: "Describes materials without the canteen."
+        accuracy:
+          three: "Natural and synthetic materials, the properties behind each choice and the polymer explanation are correct."
+          two: "Mostly correct; one choice or the polymer is wrongly explained."
+          one: "Several choices rest on wrong properties."
+        coherence:
+          three: "The table and plan are clear for the bursar to act on."
+          two: "Mostly clear; reasons are missing for some rows."
+          one: "The table and plan are not organised."
+        excellence: "Weighs cost or local supply alongside the properties."
       criteria:
         - name: Distinguishes natural and synthetic materials
           outcome: s1-che-04-a
@@ -346,6 +402,20 @@ topics:
       issues: [life-skills]
       objective: Classifies everyday changes as temporary or permanent and explains them.
       teacher_notes: Rusting is a permanent change even though it happens slowly without heating.
+      grid:
+        relevance:
+          three: "Sorts every kitchen change, says how the temporary ones reverse, and plans the tests."
+          two: "Covers most changes; the tests or reversals are thin."
+          one: "Describes changes without the kitchen's examples."
+        accuracy:
+          three: "Each change is correctly sorted, the reversals work and the effect of heating is rightly explained."
+          two: "Mostly correct; one change is wrongly sorted."
+          one: "Several changes are wrongly sorted."
+        coherence:
+          three: "The table is clear for a younger sibling and the explanations follow from it."
+          two: "Mostly clear; explanations do not match the table."
+          one: "Notes are not arranged as a table."
+        excellence: "Adds another kitchen change and sorts it with a reason."
       criteria:
         - name: Explains changes on heating or burning
           outcome: s1-che-05-a
@@ -404,6 +474,20 @@ topics:
       issues: [environment]
       objective: Classifies substances and separates mixtures by their properties.
       teacher_notes: Use small quantities; the oil and water can be separated with a separating funnel or by careful pouring.
+      grid:
+        relevance:
+          three: "Plans to recover what the helper can reuse from all three mixtures and separates one."
+          two: "Plans for most mixtures; the recovery or purity check is missing."
+          one: "Describes mixtures without the helper's buckets."
+        accuracy:
+          three: "Elements, compounds and mixtures, the separation methods and the purity check are correct."
+          two: "Mostly correct; one method would not work."
+          one: "Several methods are wrong."
+        coherence:
+          three: "The plan sets out each mixture's parts and steps clearly."
+          two: "Mostly clear; steps are out of order for one mixture."
+          one: "Steps are not organised."
+        excellence: "Shows how to recover the most material with the least waste or cost."
       criteria:
         - name: States how purity is judged
           outcome: s1-che-06-a
@@ -472,6 +556,20 @@ topics:
       issues: [environment, health]
       objective: Explains the composition of air, pollution and reactions with oxygen.
       teacher_notes: Accept carbon burning to carbon dioxide and iron with oxygen and water forming rust (hydrated iron oxide).
+      grid:
+        relevance:
+          three: "Explains what is happening to the air and roofs and advises the council."
+          two: "Explains the air or the roofs well and the other briefly."
+          one: "Describes air without the trading centre."
+        accuracy:
+          three: "The gases in air, obtaining oxygen, the effects of smoke and fumes, rusting and both word equations are correct."
+          two: "Mostly correct; an equation or a condition for rusting is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The report moves from the evidence to the cause to the advice."
+          two: "Mostly ordered with gaps."
+          one: "Points are not linked."
+        excellence: "Suggests a low-cost way to protect the roofs or clear smoke from kitchens."
       criteria:
         - name: Describes air as a mixture that can be separated
           outcome: s1-che-07-a
@@ -532,6 +630,20 @@ topics:
       issues: [environment, health]
       objective: Explains the water cycle, pollution and water treatment.
       teacher_notes: Home treatment can include boiling, settling and filtering, or chlorine tablets.
+      grid:
+        relevance:
+          three: "Explains the stream's water and how to make it safe, on the settlement's map."
+          two: "Covers most parts; home treatment or the map is thin."
+          one: "Describes water without the settlement."
+        accuracy:
+          three: "The source, properties, water cycle, pollution points and treatment stages are correct."
+          two: "Mostly correct; one treatment stage is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The annotated map and advice are clear for the leader to use."
+          two: "Mostly clear; map and advice are not linked."
+          one: "The map and notes are not organised."
+        excellence: "Recommends where a protected water point could be placed, with a reason."
       criteria:
         - name: Describes water as a resource
           outcome: s1-che-08-a
@@ -592,6 +704,20 @@ topics:
       issues: [environment]
       objective: Identifies rocks by their properties and explains rock formation and weathering.
       teacher_notes: Use rocks found locally; photographs will do where samples are not available.
+      grid:
+        relevance:
+          three: "Identifies the school's rocks and advises both the builder and the farmer."
+          two: "Identifies the rocks; one piece of advice is missing."
+          one: "Describes rocks in general."
+        accuracy:
+          three: "Rock types, their formation, the minerals and weathering are correct."
+          two: "Mostly correct; one rock is wrongly identified."
+          one: "Several rocks or processes are wrong."
+        coherence:
+          three: "The chart and advice follow clearly from the observations."
+          two: "Mostly clear; the advice does not follow from all observations."
+          one: "Observations and advice are not linked."
+        excellence: "Explains why the hillside and valley soils differ using the rocks found."
       criteria:
         - name: Explains rock formation and minerals
           outcome: s1-che-09-a
@@ -615,6 +741,7 @@ topics:
 projects:
   - code: s1-che-project-1
     title: Clean drinking water for our school
+    driving_question: "How can our school make its drinking water clean and safe?"
     type: scientific_investigation
     problem: Water from the school's tank or a nearby source is sometimes cloudy. Design and test a simple way of making it clean and recommend it to the school.
     background: Settling, filtering and boiling remove different impurities; the choice depends on what is in the water.
@@ -672,6 +799,7 @@ projects:
 
   - code: s1-che-project-2
     title: Reducing plastic and metal waste at school
+    driving_question: "How can we cut the plastic and metal waste on our school compound?"
     type: environmental
     problem: Polythene bags, bottles and rusting tins litter the school compound. Survey the waste and set up a plan to reduce, reuse and recycle it.
     background: Synthetic polymers do not rot and burning them pollutes the air, while metals rust and many materials can be recycled.

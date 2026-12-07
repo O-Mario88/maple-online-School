@@ -52,6 +52,20 @@ topics:
       issues: [health]
       objective: Tests local substances for acidity and explains neutralisation.
       teacher_notes: Learners must not taste any sample; diluted solutions only.
+      grid:
+        relevance:
+          three: "The chart gives the clinic every sample, their order of pH and safe neutralisers."
+          two: "The chart is made but the neutralising notes are thin."
+          one: "Tests are recorded without the clinic's purpose."
+        accuracy:
+          three: "Indicator results, the pH order, neutralisation and the safe remedy are correct."
+          two: "Mostly correct; one sample or the remedy is wrong."
+          one: "Several results are wrong."
+        coherence:
+          three: "The chart is easy for the health assistant to read and use."
+          two: "Mostly clear; the notes are hard to find."
+          one: "Results are not arranged as a chart."
+        excellence: "Warns against an unsafe home remedy and says why."
       criteria:
         - name: Identifies acids and alkalis in local substances
           outcome: s2-che-01-a
@@ -112,6 +126,20 @@ topics:
       issues: [socio-economic]
       objective: Prepares a salt by neutralisation and explains the uses of salts.
       teacher_notes: Warm the acid gently, add the oxide in excess and filter off what does not dissolve.
+      grid:
+        relevance:
+          three: "Prepares the crystals and gives the shop a flow chart and a product sheet."
+          two: "Prepares the crystals; the product sheet is thin."
+          one: "Describes salts without the shop's request."
+        accuracy:
+          three: "The neutralisation steps, the word equation and the uses of the four salts are correct."
+          two: "Mostly correct; the equation or a use is wrong."
+          one: "Several steps or uses are wrong."
+        coherence:
+          three: "The flow chart runs step by step and the product sheet is clear for customers."
+          two: "Mostly clear; a step is missing from the chart."
+          one: "Steps are not in order."
+        excellence: "Explains how the shop could check that a salt it buys is pure."
       criteria:
         - name: Prepares a salt by neutralisation
           outcome: s2-che-02-a
@@ -168,6 +196,20 @@ topics:
       issues: [socio-economic]
       objective: Classifies elements and relates electron arrangement to position and ion charge.
       teacher_notes: Use the 2,8,8 arrangement for the first 20 elements.
+      grid:
+        relevance:
+          three: "The display shows visitors the crust's elements, their properties and their places in the table."
+          two: "Covers most elements; the ions or arrangement is thin."
+          one: "Describes the Periodic Table without the display's elements."
+        accuracy:
+          three: "Metals and non-metals, positions, electron arrangements and ion charges are correct."
+          two: "Mostly correct; one arrangement or charge is wrong."
+          one: "Several positions or arrangements are wrong."
+        coherence:
+          three: "The display explains the pattern from electrons to groups to ions."
+          two: "Mostly clear; notes and the table do not match."
+          one: "Notes are not organised."
+        excellence: "Links an element found in Uganda to how it could be mined or used."
       criteria:
         - name: Classifies metals and non-metals by properties
           outcome: s2-che-03-a
@@ -248,6 +290,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Advises on fuels, carbon dioxide, climate and hard water.
       teacher_notes: Hard water can be made by dissolving a little calcium sulphate or bubbling carbon dioxide through limewater.
+      grid:
+        relevance:
+          three: "Advises the council on fuel, the climate and the hard water, with the test result."
+          two: "Covers two of the three questions well."
+          one: "Describes carbon without the town's questions."
+        accuracy:
+          three: "Fuels, the equation, renewability, charcoal making, carbon dioxide, greenhouse gases and water softening are correct."
+          two: "Mostly correct; one equation or gas is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The report takes the council through each question to its advice."
+          two: "Mostly ordered; advice does not follow from all the evidence."
+          one: "Points do not form a report."
+        excellence: "Sets out a fuel choice that saves money and trees, with figures."
       criteria:
         - name: Explains carbon compounds as fuels
           outcome: s2-che-04-a
@@ -338,6 +394,20 @@ topics:
       issues: [socio-economic]
       objective: Uses reactivity and alloy properties to choose metals.
       teacher_notes: Use small pieces and dilute acid; calcium is best demonstrated by the teacher.
+      grid:
+        relevance:
+          three: "Recommends a metal or alloy for every product, from a fair test."
+          two: "Recommends for most products; the test is not fair."
+          one: "Describes metals without the workshop's products."
+        accuracy:
+          three: "The reactivity order, corrosion in the tank and the alloy comparisons are correct."
+          two: "Mostly correct; the order or one comparison is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The table and recommendations follow clearly from the test."
+          two: "Mostly clear; recommendations are not tied to the order."
+          one: "Results and recommendations are not linked."
+        excellence: "Suggests how the owner could protect iron products from rust cheaply."
       criteria:
         - name: Arranges metals by reactivity
           outcome: s2-che-05-a
@@ -355,6 +425,7 @@ topics:
 projects:
   - code: s2-che-project-1
     title: Making fuel briquettes from waste
+    driving_question: "Can briquettes made from waste replace charcoal for families?"
     type: entrepreneurship
     problem: Families spend much of their income on charcoal and trees are being cut down to make it. Make fuel briquettes from waste and plan how to sell them.
     background: Briquettes made from charcoal dust, sawdust or dried peelings burn like charcoal and use waste instead of trees.
@@ -412,6 +483,7 @@ projects:
 
   - code: s2-che-project-2
     title: Is our soil too acidic?
+    driving_question: "Is acid soil the reason for poor harvests near our school?"
     type: agricultural
     problem: Some farmers near the school report poor harvests and wonder whether their soil is too acidic. Test soil samples and advise them.
     background: Most crops grow best near pH 6 to 7; lime or wood ash, which are bases, can neutralise acidic soil.
