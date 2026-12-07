@@ -1,0 +1,690 @@
+# S3 Nutrition and Food Technology: the NCDC Lower Secondary Curriculum Nutrition and Food Technology Syllabus (2019),
+# Senior Three (pp. 31–35), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md,
+# N3). Nutrition and Food Technology is an elective subject from S1 to S4. Each topic keeps the syllabus's term,
+# periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration
+# and project is Maple's. The syllabus numbers its topics 1 to 26 across the four years; Maple numbers each class's from
+# 01 (S3 holds topics 15 to 21). The planner gives Stocks, Soups, Sauces and Gravy 1 period, a misprint for the 14 its
+# heading gives and its own total of 144 needs (NR9). Sweets and Puddings and Milk and Milk Products print no theme;
+# the planner's are kept. Preparation of Basic Meals is the planner's "Food Preparation: Basic Meals". Pages are
+# printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Nutrition and Food Technology
+source: ncdc-lsc-nft-2019
+
+topics:
+  - code: s3-nft-01
+    name: Stocks, Soups, Sauces and Gravy
+    term: 1
+    periods: 14
+    strand: Meal Management
+    pages: "31"
+    competency: The learner prepares and serves soups, sauces and gravy.
+    outcomes:
+      - {code: s3-nft-01-a, kinds: [k, u], text: "Understand the importance of soups, sauces and gravies in the diet."}
+      - {code: s3-nft-01-b, kinds: [k, u], text: "Understand the rules and procedure to be followed when making soups, sauces and gravies."}
+      - {code: s3-nft-01-c, kinds: [u, s, gs, v], text: "Prepare soups, sauces and gravies."}
+    activities:
+      - Discuss the place of soups, sauces and gravies in the diet and identify their types.
+      - Use illustrations to describe what to consider and the steps to follow when making them.
+      - Follow a demonstration, then make a soup, sauce or gravy and explain the choice.
+      - Create an original recipe for a soup or sauce.
+    assessment:
+      - Talk with learners about the factors in making soups and sauces.
+      - Observe learners as they make them.
+      - Analyse learners' own recipes.
+    skills: [creativity, critical-thinking]
+    values: [hard-work, creativity]
+    issues: [health]
+    integration:
+      title: Soup for the sick bay
+      situation: The school sick bay needs light, nourishing meals for learners recovering from malaria who cannot eat solid food.
+      support: The sick bay's food budget, the ingredients the school kitchen has, and a nurse's note on what the patients need.
+      tasks:
+        - Explain why soups, sauces and gravies are useful in the diet, especially for the sick.
+        - Plan a stock-based soup and a sauce, explaining the rules followed in making each.
+        - Prepare the soup and the sauce and serve them hygienically.
+      output: A soup and a sauce with their recipes and notes.
+      materials: Bones or vegetables for stock, vegetables, flour, fat, seasoning, saucepans and a cooker.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-nft-01-a, s3-nft-01-b, s3-nft-01-c]
+      skills: [creativity, critical-thinking]
+      issues: [health]
+      objective: Prepares nourishing soups and sauces for people who are ill.
+      teacher_notes: Assess the stock as well as the finished dishes.
+      criteria:
+        - name: Explains importance
+          outcome: s3-nft-01-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: General reasons.
+          demonstrating: Reasons linked to the patients.
+        - name: Follows the rules
+          outcome: s3-nft-01-b
+          evidence: The recipes
+          further_practice: Rules ignored.
+          developing: Some rules.
+          demonstrating: Rules explained and followed.
+        - name: Prepares soups and sauces
+          outcome: s3-nft-01-c
+          evidence: Observation and dishes
+          further_practice: Poor result.
+          developing: Acceptable.
+          demonstrating: Good flavour and consistency, served hygienically.
+
+  - code: s3-nft-02
+    name: Sweets and Puddings
+    term: 1
+    periods: 14
+    strand: Meal Management
+    pages: "31"
+    competency: The learner prepares and uses sweet dishes and puddings (desserts) as part of a meal.
+    outcomes:
+      - {code: s3-nft-02-a, kinds: [u], text: "Understand the types and uses of sweet dishes and puddings in the diet."}
+      - {code: s3-nft-02-b, kinds: [u, s, gs, v], text: "Prepare sweet dishes and puddings."}
+      - {code: s3-nft-02-c, kinds: [u, s, v], text: "Present sweet dishes and puddings."}
+    activities:
+      - Discuss the kinds of sweet dishes and puddings and their place, benefits and drawbacks in the diet.
+      - Follow a demonstration of making and presenting them.
+      - Make a sweet dish or pudding and explain the choice.
+    assessment:
+      - Observe measuring and mixing.
+      - Talk with learners about their ingredients and presentation.
+      - Appraise the finished dishes.
+    skills: [creativity, mathematics-ict]
+    values: [creativity, hard-work]
+    issues: [health]
+    integration:
+      title: Desserts for a wedding
+      situation: A family is hosting a wedding introduction and wants two desserts, one suitable for guests with diabetes, made from local fruit and milk.
+      support: The number of guests, a budget and the ingredients in season.
+      tasks:
+        - Explain the types of sweet dishes and puddings and how they fit into a meal.
+        - Choose two desserts, including one with little added sugar, and explain the choices.
+        - Prepare the two desserts following correct procedures.
+        - Present them attractively for serving.
+      output: Two presented desserts with their recipes.
+      materials: Fruit, milk, eggs, flour, sugar, moulds, bowls and a cooker.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-nft-02-a, s3-nft-02-b, s3-nft-02-c]
+      skills: [creativity, mathematics-ict]
+      issues: [health]
+      objective: Prepares and presents desserts for an occasion and for special needs.
+      teacher_notes: Scale the quantities down for the class; assess the plan for the full number.
+      criteria:
+        - name: Explains types and uses
+          outcome: s3-nft-02-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Types only.
+          demonstrating: Types and uses explained.
+        - name: Prepares the desserts
+          outcome: s3-nft-02-b
+          evidence: Observation
+          further_practice: Poor result.
+          developing: One done well.
+          demonstrating: Both well made.
+        - name: Presents the desserts
+          outcome: s3-nft-02-c
+          evidence: The desserts
+          further_practice: Plain.
+          developing: Some care.
+          demonstrating: Attractive and suitable.
+
+  - code: s3-nft-03
+    name: Preparation of Basic Meals
+    term: 1
+    periods: 20
+    strand: Meal Management
+    pages: "32"
+    competency: The learner uses different methods of cooking to prepare a suitable nourishing meal for different people and occasions.
+    outcomes:
+      - {code: s3-nft-03-a, kinds: [u, s], text: "Follow the principles involved in applying the different methods of cooking."}
+      - {code: s3-nft-03-b, kinds: [u, s], text: "Select suitable dishes cooked using each method of cooking."}
+      - {code: s3-nft-03-c, kinds: [u], text: "Understand the uses of cereal-based dishes in the diet."}
+      - {code: s3-nft-03-d, kinds: [u, s], text: "Use available cereals to prepare breakfast dishes."}
+      - {code: s3-nft-03-e, kinds: [u, s, gs, v], text: "Prepare nutritious meals for different categories of people."}
+      - {code: s3-nft-03-f, kinds: [u, s, gs, v], text: "Prepare various traditional dishes of drinks, vegetables, proteins and carbohydrates."}
+      - {code: s3-nft-03-g, kinds: [u, s, gs, v], text: "Present meals attractively."}
+    activities:
+      - Discuss the key points of each cooking method and the dishes suited to it.
+      - Prepare appetisers, protein, carbohydrate and vegetable dishes after a demonstration.
+      - Research the place of cereal-based dishes and prepare breakfast cereals such as millet, maize and oats.
+      - Modify a recipe to make a traditional dish, and cook a family meal and a child's dish.
+      - Present the dishes and explain the choices.
+    assessment:
+      - Observe learners using the cooking methods.
+      - Talk with learners about their choices and presentation.
+      - Appraise the meals.
+    skills: [creativity, cooperation, critical-thinking]
+    values: [hard-work, respect, patriotism]
+    issues: [health]
+    integration:
+      title: A day's meals at the day-care centre
+      situation: A day-care centre near the school serves breakfast and lunch to young children and their minders, but the food is always boiled and the children refuse it.
+      support: The centre's ingredients and equipment, the children's ages and a minder's request for traditional dishes.
+      tasks:
+        - Explain the principles of boiling, steaming, frying, roasting and baking.
+        - Choose a dish for each of three methods and explain why each suits the method.
+        - Explain the value of cereal-based dishes for the children.
+        - Prepare a cereal breakfast dish.
+        - Plan and prepare a nutritious lunch suited to the children and to the minders.
+        - Include a traditional dish and a drink in the lunch.
+        - Present the meals attractively for each group.
+      output: A breakfast and a lunch with a plan explaining the choices.
+      materials: Cereals, vegetables, protein foods, saucepans, a cooker or charcoal stove, and serving dishes.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-nft-03-a, s3-nft-03-b, s3-nft-03-c, s3-nft-03-d, s3-nft-03-e, s3-nft-03-f, s3-nft-03-g]
+      skills: [creativity, cooperation]
+      issues: [health]
+      objective: Cooks varied, nourishing meals for different people.
+      teacher_notes: Groups may share the cooking; each learner writes their own plan.
+      criteria:
+        - name: Applies cooking principles
+          outcome: s3-nft-03-a
+          evidence: Observation
+          further_practice: Methods misused.
+          developing: Some correct.
+          demonstrating: Each method applied correctly.
+        - name: Matches dishes to methods
+          outcome: s3-nft-03-b
+          evidence: The plan
+          further_practice: Poor matches.
+          developing: Some reasons.
+          demonstrating: Good matches with reasons.
+        - name: Explains cereal dishes
+          outcome: s3-nft-03-c
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Value for children explained.
+        - name: Prepares a cereal breakfast
+          outcome: s3-nft-03-d
+          evidence: The dish
+          further_practice: Poor result.
+          developing: Acceptable.
+          demonstrating: Well made and suitable.
+        - name: Meets different needs
+          outcome: s3-nft-03-e
+          evidence: The lunch
+          further_practice: Needs ignored.
+          developing: Some needs met.
+          demonstrating: Suited to both groups.
+        - name: Prepares traditional dishes
+          outcome: s3-nft-03-f
+          evidence: The lunch
+          further_practice: None.
+          developing: Dish or drink only.
+          demonstrating: Dish and drink well made.
+        - name: Presents meals
+          outcome: s3-nft-03-g
+          evidence: The meals
+          further_practice: Plain.
+          developing: Some care.
+          demonstrating: Attractive for each group.
+
+  - code: s3-nft-04
+    name: Meals for Special Occasions
+    term: 2
+    periods: 24
+    strand: Meal Management
+    pages: "33"
+    competency: The learner plans and prepares meals for a special occasion.
+    outcomes:
+      - {code: s3-nft-04-a, kinds: [u, s, gs, v], text: "Plan meals for special occasions."}
+      - {code: s3-nft-04-b, kinds: [u, s, gs, v], text: "Prepare special meals."}
+      - {code: s3-nft-04-c, kinds: [u, s, gs, v], text: "Serve the prepared meals for special occasions."}
+      - {code: s3-nft-04-d, kinds: [u, s, gs, v], text: "Pack meals to be eaten away from home."}
+    activities:
+      - Discuss what to consider when planning meals for buffets, cocktails, barbecues, high tea, packed meals and luncheons.
+      - Follow a demonstration to plan, prepare and serve a special meal.
+      - Choose an occasion and cook a dish for it.
+      - Discuss packing and presenting food to be eaten away from home.
+    assessment:
+      - Talk with learners about planning for an occasion.
+      - Observe measuring, procedure, timing and presentation.
+      - Appraise the dishes.
+    skills: [creativity, cooperation, mathematics-ict]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, socio-economic]
+    integration:
+      title: Prize-giving day
+      situation: The school is hosting a prize-giving day with a high tea for guests and packed lunches for a team travelling to a competition.
+      support: The guest numbers, the budget, the time available and the kitchen equipment.
+      tasks:
+        - Plan the high tea menu, quantities and timing within the budget.
+        - Prepare a selection of the high tea items.
+        - Lay out and serve the items attractively and hygienically.
+        - Plan and pack a lunch that will stay safe and appealing for the team's journey.
+      output: A plan, served high tea items and a packed lunch.
+      materials: Ingredients, baking and serving equipment, napkins, lunch boxes and a calculator.
+      minutes: 200
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-nft-04-a, s3-nft-04-b, s3-nft-04-c, s3-nft-04-d]
+      skills: [creativity, cooperation, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: Plans, prepares and serves food for a special occasion.
+      teacher_notes: Prepare a scaled-down selection; assess the plan for the full number.
+      criteria:
+        - name: Plans the occasion
+          outcome: s3-nft-04-a
+          evidence: The plan
+          further_practice: Incomplete.
+          developing: Menu without costs or timing.
+          demonstrating: Menu, quantities, costs and timing.
+        - name: Prepares the items
+          outcome: s3-nft-04-b
+          evidence: Observation
+          further_practice: Poor result.
+          developing: Some items well made.
+          demonstrating: All items well made.
+        - name: Serves the meal
+          outcome: s3-nft-04-c
+          evidence: Observation
+          further_practice: Untidy or unhygienic.
+          developing: Acceptable.
+          demonstrating: Attractive and hygienic service.
+        - name: Packs a meal
+          outcome: s3-nft-04-d
+          evidence: The packed lunch
+          further_practice: Unsafe or unappealing.
+          developing: Safe but plain.
+          demonstrating: Safe, balanced and appealing.
+
+  - code: s3-nft-05
+    name: Milk and Milk Products
+    term: 2
+    periods: 24
+    strand: Value Addition
+    pages: "33"
+    competency: The learner processes milk and milk-based products using the key principles and practices of milk processing.
+    outcomes:
+      - {code: s3-nft-05-a, kinds: [u], text: "Understand the importance of safe production and processing of milk."}
+      - {code: s3-nft-05-b, kinds: [k, s, v], text: "Select the right equipment for processing milk."}
+      - {code: s3-nft-05-c, kinds: [u, s, v], text: "Follow the procedure when making ice cream, yoghurt and ghee."}
+      - {code: s3-nft-05-d, kinds: [u, s, v], text: "Process milk and milk products."}
+      - {code: s3-nft-05-e, kinds: [u, s, gs, v], text: "Package, market and sell the milk products."}
+    activities:
+      - Discuss how milk is handled safely at home and in production, and choose suitable equipment.
+      - Research and report on making ice cream, yoghurt and cheese.
+      - Make ice cream, yoghurt and ghee.
+      - Package, label, market and sell the products.
+    assessment:
+      - Talk with learners about keeping milk safe.
+      - Observe and talk with learners as they make the products.
+      - Appraise the packaged and labelled products.
+    skills: [creativity, cooperation, mathematics-ict]
+    values: [hard-work, integrity, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: Surplus milk at the dairy farm
+      situation: A small dairy farmer near the school cannot sell all the evening milk, and some customers complained that the milk went sour quickly.
+      support: The farmer's daily milk records, a description of how the milk is handled, and prices of milk, yoghurt and ghee.
+      tasks:
+        - Explain why the milk sours and how safe production and handling would prevent it.
+        - Choose the equipment for making yoghurt and ghee and explain each choice.
+        - Write the procedure for making yoghurt, ghee and ice cream.
+        - Make yoghurt and ghee from a sample of milk.
+        - Pack, label and price the products and suggest where to sell them.
+      output: Yoghurt and ghee samples with procedures and a price list.
+      materials: Fresh milk, a starter culture, saucepans, a thermometer, sterilised containers, labels and a cooker.
+      minutes: 160
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-nft-05-a, s3-nft-05-b, s3-nft-05-c, s3-nft-05-d, s3-nft-05-e]
+      skills: [creativity, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: Processes surplus milk safely into products for sale.
+      teacher_notes: Yoghurt needs overnight incubation; plan the session across two days.
+      criteria:
+        - name: Explains safe milk handling
+          outcome: s3-nft-05-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Some steps.
+          demonstrating: Causes of souring and safe handling.
+        - name: Selects equipment
+          outcome: s3-nft-05-b
+          evidence: The notes
+          further_practice: Unsuitable.
+          developing: Suitable, reasons thin.
+          demonstrating: Suitable with reasons.
+        - name: Follows the procedures
+          outcome: s3-nft-05-c
+          evidence: The procedures
+          further_practice: Steps wrong.
+          developing: Some steps missing.
+          demonstrating: Complete and correct.
+        - name: Processes the milk
+          outcome: s3-nft-05-d
+          evidence: The products
+          further_practice: Failed.
+          developing: One product good.
+          demonstrating: Both good and hygienic.
+        - name: Packs, prices and markets
+          outcome: s3-nft-05-e
+          evidence: The products and price list
+          further_practice: Unlabelled.
+          developing: Label or price incomplete.
+          demonstrating: Complete label, sound price and outlet.
+
+  - code: s3-nft-06
+    name: Yeast Cookery
+    term: 3
+    periods: 18
+    strand: Meal Management
+    pages: "34"
+    competency: The learner understands the principles of yeast cookery and applies them to make bread, buns, doughnuts and a cereal-based fermented drink.
+    outcomes:
+      - {code: s3-nft-06-a, kinds: [u, s], text: "Ensure suitable conditions during the preparation of yeast mixtures."}
+      - {code: s3-nft-06-b, kinds: [u], text: "Understand the procedure followed and the difficulties associated with yeast cookery."}
+      - {code: s3-nft-06-c, kinds: [s, gs, v], text: "Make different products using bread dough."}
+      - {code: s3-nft-06-d, kinds: [s, gs, v], text: "Make a non-alcoholic fermented drink from cereals."}
+    activities:
+      - Learn the ingredients of yeast cookery and the conditions yeast needs to grow.
+      - Research and report on making bread, rolls, buns and doughnuts.
+      - Make, package and present bread products after a demonstration.
+      - Make a fermented cereal drink such as bushera.
+    assessment:
+      - Observe the selection and mixing of ingredients.
+      - Talk with learners about the role of each ingredient.
+      - Appraise the bread products and the drink.
+    skills: [creativity, critical-thinking, cooperation]
+    values: [hard-work, honesty]
+    issues: [socio-economic, health]
+    integration:
+      title: Flat bread at the bakery
+      situation: A new bakery's bread comes out flat and heavy, and its doughnuts are greasy. The owner also wants a cheap non-alcoholic drink to sell with them.
+      support: The bakery's recipe, a description of its method and room, and local prices of millet and sorghum.
+      tasks:
+        - Explain the conditions yeast needs and which ones the bakery is getting wrong.
+        - Explain the correct procedure for bread and doughnuts and the common faults.
+        - Make a batch of bread rolls or buns and doughnuts that rise well.
+        - Make a fermented cereal drink and explain how to keep it non-alcoholic.
+      output: Bread products, a fermented drink and advice for the owner.
+      materials: Flour, yeast, sugar, fat, millet or sorghum flour, bowls, an oven and a cooker.
+      minutes: 200
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s3-nft-06-a, s3-nft-06-b, s3-nft-06-c, s3-nft-06-d]
+      skills: [creativity, critical-thinking]
+      issues: [socio-economic, health]
+      objective: Applies the principles of yeast cookery to solve baking faults.
+      teacher_notes: The drink may be started a day earlier so it can ferment.
+      criteria:
+        - name: Ensures conditions for yeast
+          outcome: s3-nft-06-a
+          evidence: Observation and advice
+          further_practice: Conditions wrong.
+          developing: Some correct.
+          demonstrating: Correct and explained.
+        - name: Explains procedure and faults
+          outcome: s3-nft-06-b
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Procedure or faults only.
+          demonstrating: Both explained.
+        - name: Makes bread products
+          outcome: s3-nft-06-c
+          evidence: The products
+          further_practice: Flat or burnt.
+          developing: Acceptable.
+          demonstrating: Well risen and evenly baked.
+        - name: Makes a fermented drink
+          outcome: s3-nft-06-d
+          evidence: The drink
+          further_practice: Not made or spoiled.
+          developing: Acceptable.
+          demonstrating: Pleasant, hygienic and non-alcoholic.
+
+  - code: s3-nft-07
+    name: Confectioneries and Pastries
+    term: 3
+    periods: 30
+    strand: Meal Management
+    pages: "35"
+    competency: The learner prepares a variety of confectionery and pastry dishes and decorates cakes using appropriate types of icing.
+    outcomes:
+      - {code: s3-nft-07-a, kinds: [u, s], text: "Use several recipes to demonstrate skills in making different confectioneries."}
+      - {code: s3-nft-07-b, kinds: [u], text: "Understand the procedure followed and the faults likely to occur during cake making."}
+      - {code: s3-nft-07-c, kinds: [u, s, v], text: "Decorate cakes for various occasions using butter icing and royal icing."}
+      - {code: s3-nft-07-d, kinds: [u, s, v], text: "Package, market and sell the confectioneries produced."}
+    activities:
+      - Learn the ingredients of cakes, biscuits, cookies and scones and follow demonstrations of each method.
+      - Make and decorate cakes with butter and royal icing.
+      - Discuss the common faults in cake making and decorating.
+      - Make pastries such as chapati and samosas, and package, label and sell the products.
+    assessment:
+      - Observe learners making and presenting confectionery.
+      - Talk with learners about quality, timing and temperature.
+      - Appraise the finished products and analyse the project report.
+    skills: [creativity, mathematics-ict, cooperation]
+    values: [creativity, hard-work, honesty]
+    issues: [socio-economic]
+    integration:
+      title: A birthday cake order
+      situation: A parent has ordered an iced birthday cake and two dozen scones for a party. Last time the class's cake sank in the middle.
+      support: The order, a budget, a cake recipe and a picture of the sunken cake.
+      tasks:
+        - Choose recipes for the cake and the scones and make them.
+        - Explain why the last cake sank and how the procedure prevents it.
+        - Decorate the cake with butter icing and pipe a message in royal icing.
+        - Pack the order, cost it and write an invoice.
+      output: A decorated cake and scones, packed with a costing and invoice.
+      materials: Flour, fat, sugar, eggs, baking powder, icing sugar, piping bags, an oven and boxes.
+      minutes: 200
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-nft-07-a, s3-nft-07-b, s3-nft-07-c, s3-nft-07-d]
+      skills: [creativity, mathematics-ict]
+      issues: [socio-economic]
+      objective: Bakes, decorates and sells confectionery to order.
+      teacher_notes: Royal icing needs time to set; plan the session accordingly.
+      criteria:
+        - name: Makes confectionery
+          outcome: s3-nft-07-a
+          evidence: The cake and scones
+          further_practice: Poor result.
+          developing: One done well.
+          demonstrating: Both well made.
+        - name: Explains faults
+          outcome: s3-nft-07-b
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Fault named only.
+          demonstrating: Cause and prevention explained.
+        - name: Decorates the cake
+          outcome: s3-nft-07-c
+          evidence: The cake
+          further_practice: Untidy.
+          developing: One icing used well.
+          demonstrating: Both icings used neatly.
+        - name: Packs and sells
+          outcome: s3-nft-07-d
+          evidence: The costing and invoice
+          further_practice: Not costed.
+          developing: Costing errors.
+          demonstrating: Accurate costing, neat pack and invoice.
+
+projects:
+  - code: s3-nft-project-1
+    title: The school bakery and dairy
+    type: entrepreneurship
+    problem: Learners buy bread, cakes and drinks from vendors outside the gate with no check on hygiene. Run a school bakery and dairy stall that sells safe bread, confectionery, yoghurt and a fermented drink.
+    background: Yeast cookery, confectionery and milk processing are trades that can earn a living from local ingredients.
+    delivers: Products for sale, a costing and sales record, a hygiene log and a reflection.
+    materials: Flour, yeast, sugar, fat, milk, starter culture, millet, baking and dairy equipment, packaging and a cash book.
+    weeks: 8
+    objectives:
+      - Survey what learners buy and at what price.
+      - Produce bread, confectionery, yoghurt and a fermented drink.
+      - Pack, label, price and sell them.
+      - Keep a hygiene log and accounts.
+    safety: Keep strict hygiene, sterilise containers, refrigerate dairy products and supervise all heating.
+    reflection: What made your products sell, and what would you improve?
+    topics: [s3-nft-05, s3-nft-06, s3-nft-07]
+    outcomes: [s3-nft-05-a, s3-nft-05-d, s3-nft-05-e, s3-nft-06-a, s3-nft-06-c, s3-nft-06-d, s3-nft-07-a, s3-nft-07-c, s3-nft-07-d]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [socio-economic, health]
+    objective: Runs a safe, profitable school bakery and dairy stall.
+    teacher_notes: Agree selling times and prices with the school administration.
+    milestones:
+      - {title: "Market survey", description: "Survey what learners buy and the prices.", evidence: research_notes}
+      - {title: "Product plan", description: "Choose products and write recipes and process steps.", evidence: design_description}
+      - {title: "Production", description: "Produce and cost the products, keeping the hygiene log.", evidence: data_calculations}
+      - {title: "Sales review", description: "Present sales, profit and lessons learnt.", evidence: presentation_notes}
+    criteria:
+      - name: Handles milk safely
+        outcome: s3-nft-05-a
+        evidence: The hygiene log
+        further_practice: Not recorded.
+        developing: Some checks.
+        demonstrating: Safe handling throughout.
+      - name: Processes milk products
+        outcome: s3-nft-05-d
+        evidence: The products
+        further_practice: Poor quality.
+        developing: Acceptable.
+        demonstrating: Good quality.
+      - name: Sells milk products
+        outcome: s3-nft-05-e
+        evidence: The sales record
+        further_practice: Not sold.
+        developing: Some sales.
+        demonstrating: Sold with clear records.
+      - name: Controls yeast conditions
+        outcome: s3-nft-06-a
+        evidence: The progress notes
+        further_practice: Frequent failures.
+        developing: Some failures.
+        demonstrating: Consistent results.
+      - name: Makes bread products
+        outcome: s3-nft-06-c
+        evidence: The products
+        further_practice: Poor quality.
+        developing: Acceptable.
+        demonstrating: Good quality.
+      - name: Makes a fermented drink
+        outcome: s3-nft-06-d
+        evidence: The product
+        further_practice: Spoiled.
+        developing: Acceptable.
+        demonstrating: Good and safe.
+      - name: Makes confectionery
+        outcome: s3-nft-07-a
+        evidence: The products
+        further_practice: Poor quality.
+        developing: Acceptable.
+        demonstrating: Varied and good quality.
+      - name: Decorates cakes
+        outcome: s3-nft-07-c
+        evidence: The products
+        further_practice: Untidy.
+        developing: Acceptable.
+        demonstrating: Neat and attractive.
+      - name: Markets confectionery
+        outcome: s3-nft-07-d
+        evidence: The sales record
+        further_practice: Not sold.
+        developing: Some sales, costing weak.
+        demonstrating: Sold at a profit with records.
+      - name: Reflects on the business
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s3-nft-project-2
+    title: Catering for the candidates' send-off
+    type: community
+    problem: The S4 candidates' send-off party needs catering for learners, teachers and guests within a small budget, with a packed meal for staff on duty. Plan and cater the event.
+    background: Catering for an occasion brings together menu planning, cooking methods, desserts, sauces and service.
+    delivers: A catering plan and budget, the meal served on the day, and a reflection.
+    materials: Ingredients, cooking and serving equipment, table linen, lunch boxes and a calculator.
+    weeks: 5
+    objectives:
+      - Plan the menu, quantities and budget.
+      - Prepare soups or sauces, main dishes and desserts.
+      - Serve the meal and pack meals for staff.
+      - Review guests' feedback.
+    safety: Keep cooked food hot or cold, cover it and serve it within safe times.
+    reflection: What did you learn about planning and teamwork from catering the event?
+    topics: [s3-nft-01, s3-nft-02, s3-nft-03, s3-nft-04]
+    outcomes: [s3-nft-01-c, s3-nft-02-b, s3-nft-02-c, s3-nft-03-e, s3-nft-03-f, s3-nft-03-g, s3-nft-04-a, s3-nft-04-b, s3-nft-04-c, s3-nft-04-d]
+    skills: [cooperation, creativity, mathematics-ict]
+    issues: [health, socio-economic]
+    objective: Caters a school occasion from plan to service.
+    teacher_notes: Assign each learner a role and assess their part.
+    milestones:
+      - {title: "Plan", description: "Agree the menu, numbers and budget.", evidence: data_calculations}
+      - {title: "Trial", description: "Cook trial dishes and record changes.", evidence: observation_records}
+      - {title: "Preparation", description: "Prepare and serve on the day, recording progress.", evidence: progress_report}
+      - {title: "Review", description: "Present the feedback and lessons.", evidence: presentation_notes}
+    criteria:
+      - name: Prepares soups or sauces
+        outcome: s3-nft-01-c
+        evidence: The meal
+        further_practice: Poor result.
+        developing: Acceptable.
+        demonstrating: Good flavour and consistency.
+      - name: Prepares desserts
+        outcome: s3-nft-02-b
+        evidence: The meal
+        further_practice: Poor result.
+        developing: Acceptable.
+        demonstrating: Well made.
+      - name: Presents desserts
+        outcome: s3-nft-02-c
+        evidence: The meal
+        further_practice: Plain.
+        developing: Some care.
+        demonstrating: Attractive.
+      - name: Meets guests' needs
+        outcome: s3-nft-03-e
+        evidence: The plan
+        further_practice: Needs ignored.
+        developing: Some needs met.
+        demonstrating: All groups catered for.
+      - name: Includes traditional dishes
+        outcome: s3-nft-03-f
+        evidence: The menu
+        further_practice: None.
+        developing: One.
+        demonstrating: Well chosen and made.
+      - name: Presents the meal
+        outcome: s3-nft-03-g
+        evidence: The meal
+        further_practice: Untidy.
+        developing: Acceptable.
+        demonstrating: Attractive throughout.
+      - name: Plans the occasion
+        outcome: s3-nft-04-a
+        evidence: The plan
+        further_practice: Incomplete.
+        developing: Gaps in costs or timing.
+        demonstrating: Complete and within budget.
+      - name: Prepares the meal
+        outcome: s3-nft-04-b
+        evidence: The progress report
+        further_practice: Late or poor.
+        developing: Some problems.
+        demonstrating: On time and well made.
+      - name: Serves the meal
+        outcome: s3-nft-04-c
+        evidence: Observation
+        further_practice: Disorganised.
+        developing: Acceptable.
+        demonstrating: Smooth and hygienic.
+      - name: Packs staff meals
+        outcome: s3-nft-04-d
+        evidence: The packed meals
+        further_practice: Unsafe.
+        developing: Safe but plain.
+        demonstrating: Safe and appealing.
+      - name: Reflects on the event
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

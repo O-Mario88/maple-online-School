@@ -58,6 +58,10 @@ func TestLowerSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 		{"s2/information-and-communication-technology", "Information and Communication Technology", "ncdc-lsc-ict-2019", 4, 72, []int{1, 2, 3, 3}},
 		{"s3/information-and-communication-technology", "Information and Communication Technology", "ncdc-lsc-ict-2019", 4, 144, []int{1, 2, 2, 3}},
 		{"s4/information-and-communication-technology", "Information and Communication Technology", "ncdc-lsc-ict-2019", 4, 136, []int{1, 1, 2, 3}},
+		{"s1/nutrition-and-food-technology", "Nutrition and Food Technology", "ncdc-lsc-nft-2019", 7, 72, []int{1, 1, 1, 2, 2, 3, 3}},
+		{"s2/nutrition-and-food-technology", "Nutrition and Food Technology", "ncdc-lsc-nft-2019", 7, 72, []int{1, 1, 1, 2, 2, 3, 3}},
+		{"s3/nutrition-and-food-technology", "Nutrition and Food Technology", "ncdc-lsc-nft-2019", 7, 144, []int{1, 1, 1, 2, 2, 3, 3}},
+		{"s4/nutrition-and-food-technology", "Nutrition and Food Technology", "ncdc-lsc-nft-2019", 5, 128, []int{1, 1, 2, 2, 3}},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {

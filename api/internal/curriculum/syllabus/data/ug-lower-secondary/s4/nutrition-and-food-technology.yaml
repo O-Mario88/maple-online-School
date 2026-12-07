@@ -1,0 +1,550 @@
+# S4 Nutrition and Food Technology: the NCDC Lower Secondary Curriculum Nutrition and Food Technology Syllabus (2019),
+# Senior Four (pp. 36–40), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md,
+# N3). Nutrition and Food Technology is an elective subject from S1 to S4. Each topic keeps the syllabus's term,
+# periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration
+# and project is Maple's. The syllabus numbers its topics 1 to 26 across the four years; Maple numbers each class's from
+# 01 (S4 holds topics 22 to 26). The planner lists Table Setting and Food Service (12 periods) and Consolidation of
+# Skills (20) as two topics, but the syllabus prints one topic of 32 periods holding both; Maple keeps that topic, with
+# the planner's two as its subtopics (NR9). As NR8 records, Nutrition and the Life Cycle's outcome a prints no kind and
+# is tagged u by its verb, and the attitude kind "a" is read as v. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Nutrition and Food Technology
+source: ncdc-lsc-nft-2019
+
+topics:
+  - code: s4-nft-01
+    name: Nutrition and the Life Cycle
+    term: 1
+    periods: 20
+    strand: Dietary Therapy
+    pages: "36"
+    competency: The learner applies their understanding of nutrition to plan meals for individuals with different needs.
+    outcomes:
+      - {code: s4-nft-01-a, kinds: [u], text: "Understand the importance of optimum nutrition at each stage of the life cycle."}
+      - {code: s4-nft-01-b, kinds: [u, s, gs, v], text: "Plan and prepare meals for people in the different phases of the life cycle."}
+      - {code: s4-nft-01-c, kinds: [u, s, v], text: "Apply knowledge of optimum nutrition to support a productive life."}
+      - {code: s4-nft-01-d, kinds: [u, s], text: "Understand the importance of a healthy lifestyle to the community."}
+    activities:
+      - Discuss the nutritional needs of infants, children, adolescents, adults, pregnant and nursing mothers and older people.
+      - Plan and prepare sample meals for people at different stages of life.
+      - Discuss how good nutrition supports a productive life.
+      - Raise community awareness of healthy lifestyles with charts, poems or songs, and report on the visit.
+    assessment:
+      - Observe learners planning and preparing meals.
+      - Analyse the awareness charts and materials.
+      - Read the report of the community visit.
+    skills: [communication, creativity, cooperation]
+    values: [social-responsibility, respect, hard-work]
+    issues: [health, citizenship]
+    integration:
+      title: Three generations under one roof
+      situation: A household has a weaning baby, a teenage athlete, a breastfeeding mother and a grandfather with few teeth. They all eat the same food from one pot.
+      support: The household's usual meals, its food budget and a table of nutrient needs at each stage of life.
+      tasks:
+        - Explain why each member needs different nutrition at their stage of life.
+        - Plan a day's meals that meet each member's needs from mostly the same ingredients.
+        - Prepare one meal adapted for the baby and the grandfather.
+        - Explain how good nutrition will help each member stay productive.
+        - Design a short message for the community on healthy living at every age.
+      output: A day's meal plan, a prepared meal and a community message.
+      materials: The meal list, the budget, the nutrient table, ingredients and a cooker.
+      minutes: 160
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-nft-01-a, s4-nft-01-b, s4-nft-01-c, s4-nft-01-d]
+      skills: [creativity, communication]
+      issues: [health, citizenship]
+      objective: Plans meals for people at every stage of life.
+      teacher_notes: Keep to foods the household can afford.
+      criteria:
+        - name: Explains needs across the life cycle
+          outcome: s4-nft-01-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Some members.
+          demonstrating: Each member's needs explained.
+        - name: Plans and prepares meals
+          outcome: s4-nft-01-b
+          evidence: The plan and meal
+          further_practice: Needs ignored.
+          developing: Some adaptation.
+          demonstrating: Well adapted and well made.
+        - name: Links nutrition to productivity
+          outcome: s4-nft-01-c
+          evidence: The plan
+          further_practice: Not linked.
+          developing: General link.
+          demonstrating: Clear links for each member.
+        - name: Promotes healthy lifestyles
+          outcome: s4-nft-01-d
+          evidence: The message
+          further_practice: No message.
+          developing: Unclear message.
+          demonstrating: Clear, accurate and engaging.
+
+  - code: s4-nft-02
+    name: Management of Nutritional Related Diseases and Disorders
+    term: 1
+    periods: 28
+    strand: Dietary Therapy
+    pages: "37"
+    competency: The learner follows the guidelines for managing some nutritionally related conditions to prepare suitable meals for people with them.
+    outcomes:
+      - {code: s4-nft-02-a, kinds: [u, s], text: "Illustrate different nutritionally related conditions."}
+      - {code: s4-nft-02-b, kinds: [u], text: "Understand the measures taken in the nutritional management of these conditions."}
+      - {code: s4-nft-02-c, kinds: [u, s, v], text: "Manage the nutritionally related conditions."}
+      - {code: s4-nft-02-d, kinds: [u, s, v, gs], text: "Design and prepare meals for persons with a nutritionally related disease."}
+      - {code: s4-nft-02-e, kinds: [s, gs, v], text: "Manage the effects of alcohol and drugs on nutrient intake."}
+    activities:
+      - Describe the signs of conditions such as the forms of protein-energy malnutrition, anaemia, obesity and diabetes, and chart them.
+      - Suggest in groups the dietary guidelines for managing each condition.
+      - Plan and prepare sample meals for some of the conditions after a demonstration.
+      - Listen to a health worker on nutrition-related conditions and write a report.
+      - Discuss the effects of alcohol and drugs on nutrition and how to manage them.
+    assessment:
+      - Talk with learners about each condition's nutritional needs.
+      - Analyse the charts comparing forms of malnutrition.
+      - Appraise the sample meals.
+    skills: [critical-thinking, communication, creativity]
+    values: [respect, social-responsibility, integrity]
+    issues: [health, life-skills]
+    integration:
+      title: The health centre's diet clinic
+      situation: A health centre runs a diet clinic. This week it sees a child with marasmus, a man with type 2 diabetes, a woman with anaemia and a young man whose drinking has left him underweight.
+      support: Short case notes for each patient, a food table and local food prices.
+      tasks:
+        - Draw and label the signs of each patient's condition.
+        - Explain the dietary measures for managing each condition.
+        - Advise each patient on managing their condition through diet and habits.
+        - Design a day's meals for two of the patients and prepare one dish.
+        - Explain how alcohol affects the young man's nutrition and how his diet can help him recover.
+      output: Illustrated case notes with diet advice, two meal plans and a prepared dish.
+      materials: The case notes, food table, price list, ingredients and a cooker.
+      minutes: 160
+      evidence: [written_report, recommended_solution, observations]
+      outcomes: [s4-nft-02-a, s4-nft-02-b, s4-nft-02-c, s4-nft-02-d, s4-nft-02-e]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: Uses diet to help manage nutrition-related conditions.
+      teacher_notes: Remind learners that diet supports, and does not replace, medical treatment.
+      criteria:
+        - name: Illustrates the conditions
+          outcome: s4-nft-02-a
+          evidence: The case notes
+          further_practice: Signs wrong.
+          developing: Some signs.
+          demonstrating: Accurate, labelled signs.
+        - name: Explains dietary measures
+          outcome: s4-nft-02-b
+          evidence: The case notes
+          further_practice: Not explained.
+          developing: Some conditions.
+          demonstrating: Each condition explained.
+        - name: Advises on managing conditions
+          outcome: s4-nft-02-c
+          evidence: The advice
+          further_practice: Unsafe or missing.
+          developing: General advice.
+          demonstrating: Specific and practical.
+        - name: Designs and prepares meals
+          outcome: s4-nft-02-d
+          evidence: The meal plans and dish
+          further_practice: Unsuitable.
+          developing: One suitable plan.
+          demonstrating: Suitable plans and a well-made dish.
+        - name: Manages alcohol and drug effects
+          outcome: s4-nft-02-e
+          evidence: The advice
+          further_practice: Not addressed.
+          developing: Effects only.
+          demonstrating: Effects and diet support explained.
+
+  - code: s4-nft-03
+    name: Processing Meat, Fish and Poultry Products
+    term: 2
+    periods: 30
+    strand: Value Addition
+    pages: "38"
+    competency: The learner processes and preserves meat, fish and poultry products and packages and markets the processed products.
+    outcomes:
+      - {code: s4-nft-03-a, kinds: [u, s, gs, v], text: "Process meat by mincing, smoking, curing and grinding."}
+      - {code: s4-nft-03-b, kinds: [u, s, v, gs], text: "Process poultry products by filleting, mincing and curing."}
+      - {code: s4-nft-03-c, kinds: [u, s, gs, v], text: "Process fish by smoking, salting and filleting."}
+      - {code: s4-nft-03-d, kinds: [u, s, gs, v], text: "Package, market and sell meat, poultry and fish products."}
+      - {code: s4-nft-03-e, kinds: [s, gs, v], text: "Apply recipes to make different food items."}
+      - {code: s4-nft-03-f, kinds: [u, s, gs, v], text: "Package, market and sell a variety of sausages, fish powder and meat powder."}
+    activities:
+      - Follow demonstrations of processing and preserving meat, fish and poultry.
+      - Process and preserve a variety of them using these methods.
+      - Make sausages, silver fish snacks and enriched foods with meat, chicken and fish.
+      - Package, market and sell the products.
+    assessment:
+      - Observe processing and ask why each method is used.
+      - Talk with learners about ingredients, preservatives and sausage casings.
+      - Analyse the market-ready products.
+    skills: [creativity, cooperation, mathematics-ict]
+    values: [hard-work, integrity, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: The fish landing site
+      situation: At a lakeside landing site, much of the catch spoils before it reaches market, and a nearby poultry farmer has spent hens to sell. Both want products that keep and sell well.
+      support: Catch and price records, a description of the site's facilities, and the poultry farmer's numbers.
+      tasks:
+        - Process a sample of meat by mincing and curing, and explain how smoking and grinding work.
+        - Fillet and cure a chicken portion.
+        - Smoke or salt and fillet a fish.
+        - Make sausages or fish powder from the processed products using a recipe.
+        - Package and label the products and plan how to market them.
+        - Cost the products and set prices for the market.
+      output: Processed, labelled products with costings and a marketing plan.
+      materials: Meat, chicken, fish, salt, curing agents, a mincer, a smoker, casings, packaging and labels.
+      minutes: 200
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s4-nft-03-a, s4-nft-03-b, s4-nft-03-c, s4-nft-03-d, s4-nft-03-e, s4-nft-03-f]
+      skills: [creativity, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: Processes meat, poultry and fish into safe, saleable products.
+      teacher_notes: Keep raw products chilled and separate; may run over several sessions.
+      criteria:
+        - name: Processes meat
+          outcome: s4-nft-03-a
+          evidence: Observation
+          further_practice: Unsafe.
+          developing: Some methods correct.
+          demonstrating: Methods correct and hygienic.
+        - name: Processes poultry
+          outcome: s4-nft-03-b
+          evidence: Observation
+          further_practice: Unsafe.
+          developing: Acceptable.
+          demonstrating: Neat and hygienic.
+        - name: Processes fish
+          outcome: s4-nft-03-c
+          evidence: Observation
+          further_practice: Spoiled.
+          developing: Acceptable.
+          demonstrating: Well preserved.
+        - name: Markets the products
+          outcome: s4-nft-03-d
+          evidence: The marketing plan
+          further_practice: No plan.
+          developing: Plan unclear.
+          demonstrating: Clear and realistic.
+        - name: Applies recipes
+          outcome: s4-nft-03-e
+          evidence: The products
+          further_practice: Recipe not followed.
+          developing: Some errors.
+          demonstrating: Recipe followed well.
+        - name: Packs and prices sausages and powders
+          outcome: s4-nft-03-f
+          evidence: The products and costing
+          further_practice: Unlabelled or uncosted.
+          developing: Some errors.
+          demonstrating: Well packed, labelled and priced.
+
+  - code: s4-nft-04
+    name: Importance of Rechauffé and Convenience Foods in the Diet
+    term: 2
+    periods: 18
+    strand: Meal Management
+    pages: "39"
+    competency: The learner uses convenience foods, such as leftovers, to make attractive dishes when preparing meals.
+    outcomes:
+      - {code: s4-nft-04-a, kinds: [u, s, v], text: "Make rechauffé dishes from a variety of ingredients."}
+      - {code: s4-nft-04-b, kinds: [u], text: "Understand the advantages and disadvantages of different sorts of convenience foods."}
+      - {code: s4-nft-04-c, kinds: [s], text: "Use convenience foods to prepare different healthy meals."}
+    activities:
+      - Follow a demonstration and make rechauffé dishes from leftover beans, peas, potatoes, meat, rice or fish.
+      - Discuss the advantages and disadvantages of convenience foods.
+      - Plan and make healthy meals using convenience foods.
+    assessment:
+      - Talk with learners about reheating food safely.
+      - Observe learners making the dishes.
+      - Appraise the finished dishes.
+    skills: [creativity, critical-thinking]
+    values: [hard-work, creativity]
+    issues: [health, socio-economic, environment]
+    integration:
+      title: Monday's leftovers
+      situation: A boarding school throws away much of Sunday's food, and the matron buys tinned and instant foods for quick suppers.
+      support: A list of Sunday's leftovers, the convenience foods in the store and their labels.
+      tasks:
+        - Make two rechauffé dishes from the leftovers and explain how to reheat food safely.
+        - Explain the advantages and disadvantages of the store's convenience foods, using their labels.
+        - Plan and make a healthy supper that uses a convenience food with fresh foods.
+      output: Two rechauffé dishes, a healthy supper and notes for the matron.
+      materials: Leftover foods, convenience foods, fresh vegetables, saucepans and a cooker.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-nft-04-a, s4-nft-04-b, s4-nft-04-c]
+      skills: [creativity, critical-thinking]
+      issues: [health, environment]
+      objective: Reduces food waste and uses convenience foods healthily.
+      teacher_notes: Use leftovers that were cooled and stored safely.
+      criteria:
+        - name: Makes rechauffé dishes
+          outcome: s4-nft-04-a
+          evidence: The dishes
+          further_practice: Unsafe or poor.
+          developing: One dish good.
+          demonstrating: Both attractive and safely reheated.
+        - name: Weighs convenience foods
+          outcome: s4-nft-04-b
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Advantages or disadvantages only.
+          demonstrating: Both, using the labels.
+        - name: Makes a healthy meal
+          outcome: s4-nft-04-c
+          evidence: The supper
+          further_practice: Unbalanced.
+          developing: Partly balanced.
+          demonstrating: Balanced and well made.
+
+  - code: s4-nft-05
+    name: Table Setting and Food Service
+    term: 3
+    periods: 32
+    strand: Meal Management
+    pages: "40"
+    competency: The learner chooses appropriate food covers to set a table and serve diners on different occasions.
+    subtopics:
+      - {code: s4-nft-05-1, name: Table Setting and Food Service}
+      - {code: s4-nft-05-2, name: Consolidation of Skills}
+    outcomes:
+      - {code: s4-nft-05-a, kinds: [k], subtopic: s4-nft-05-1, text: "Know how to set tables for different food covers."}
+      - {code: s4-nft-05-b, kinds: [s, gs, v], subtopic: s4-nft-05-1, text: "Creatively make a centrepiece and food tags."}
+      - {code: s4-nft-05-c, kinds: [u, gs, v], subtopic: s4-nft-05-2, text: "Consolidate skills in meal planning, food processing and making confectionery and pastries."}
+    activities:
+      - Study table settings and cutlery for different courses, meals and occasions, including restaurant examples.
+      - Make table centrepieces and food tags for different occasions.
+      - Plan and prepare a whole meal, lay the table and wait on diners.
+      - Consolidate practical skills in meal planning, food processing and baking cakes, biscuits and pastries.
+    assessment:
+      - Talk with learners about setting tables for different courses.
+      - Observe learners planning, cooking, laying the table and serving.
+      - Appraise the meal and the consolidation products.
+    skills: [creativity, cooperation, communication]
+    values: [respect, hard-work, creativity]
+    issues: [life-skills, socio-economic]
+    integration:
+      title: The open restaurant day
+      situation: The school is opening its food room as a restaurant for one lunchtime to show parents what S4 learners can do, before they sit their final assessment.
+      support: The number of diners, a budget, the room and the school's crockery and cutlery.
+      tasks:
+        - Choose the menu and lay a cover for each course.
+        - Make a centrepiece and food tags for the tables.
+        - Plan and cook the meal, including a processed product and a pastry or cake from earlier topics.
+        - Serve the diners and clear the tables.
+      output: Laid tables, a cooked and served meal, and a short plan.
+      materials: Ingredients, crockery, cutlery, table linen, decorations and a cooker.
+      minutes: 240
+      evidence: [observations, written_report]
+      outcomes: [s4-nft-05-a, s4-nft-05-b, s4-nft-05-c]
+      skills: [creativity, cooperation]
+      issues: [life-skills, socio-economic]
+      objective: Brings together the skills of the course to serve a meal.
+      teacher_notes: Assign each learner a role; observe each one.
+      criteria:
+        - name: Lays covers
+          outcome: s4-nft-05-a
+          evidence: The tables
+          further_practice: Covers wrong.
+          developing: Some correct.
+          demonstrating: Correct for each course.
+        - name: Makes a centrepiece and tags
+          outcome: s4-nft-05-b
+          evidence: The tables
+          further_practice: None.
+          developing: Plain.
+          demonstrating: Creative and suitable.
+        - name: Consolidates skills
+          outcome: s4-nft-05-c
+          evidence: The meal and plan
+          further_practice: Few skills shown.
+          developing: Some skills.
+          demonstrating: Planning, processing and baking shown well.
+
+projects:
+  - code: s4-nft-project-1
+    title: A community nutrition day
+    type: community
+    problem: Health workers report malnutrition in young children and rising diabetes and anaemia in adults near the school. Run a nutrition day that teaches families how to eat well at every age and manage common conditions.
+    background: Families can prevent and manage many conditions through what they eat, if they know how.
+    delivers: Displays, cooking demonstrations, leaflets, a report of the day and a reflection.
+    materials: Charts, leaflets, ingredients, cooking equipment and a venue.
+    weeks: 6
+    objectives:
+      - Find out the main nutrition problems in the community.
+      - Prepare displays and demonstrations for each age and condition.
+      - Hold the nutrition day with health workers.
+      - Report on what families learnt.
+    safety: Work with a health worker, keep personal health details private and make no medical claims.
+    reflection: What did the community learn, and what did you learn from them?
+    topics: [s4-nft-01, s4-nft-02]
+    outcomes: [s4-nft-01-a, s4-nft-01-b, s4-nft-01-c, s4-nft-01-d, s4-nft-02-a, s4-nft-02-b, s4-nft-02-c, s4-nft-02-d, s4-nft-02-e]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [health, citizenship]
+    objective: Teaches a community to use diet for health at every age.
+    teacher_notes: Invite the local health centre to co-host the day.
+    milestones:
+      - {title: "Community survey", description: "Find out the main nutrition problems with health workers.", evidence: research_notes}
+      - {title: "Materials", description: "Design displays, leaflets and demonstrations.", evidence: design_description}
+      - {title: "Nutrition day", description: "Hold the day and record attendance and questions.", evidence: observation_records}
+      - {title: "Report", description: "Present what was achieved and learnt.", evidence: presentation_notes}
+    criteria:
+      - name: Explains life-cycle needs
+        outcome: s4-nft-01-a
+        evidence: The displays
+        further_practice: Inaccurate.
+        developing: Some stages.
+        demonstrating: Each stage explained clearly.
+      - name: Demonstrates life-cycle meals
+        outcome: s4-nft-01-b
+        evidence: The demonstrations
+        further_practice: Not done.
+        developing: Some stages.
+        demonstrating: Well chosen and prepared.
+      - name: Links diet to productivity
+        outcome: s4-nft-01-c
+        evidence: The leaflets
+        further_practice: Not linked.
+        developing: General.
+        demonstrating: Clear and practical.
+      - name: Promotes healthy lifestyles
+        outcome: s4-nft-01-d
+        evidence: The report
+        further_practice: No impact shown.
+        developing: Some messages.
+        demonstrating: Clear messages and response recorded.
+      - name: Illustrates conditions
+        outcome: s4-nft-02-a
+        evidence: The displays
+        further_practice: Inaccurate.
+        developing: Some conditions.
+        demonstrating: Accurate and clear.
+      - name: Explains dietary management
+        outcome: s4-nft-02-b
+        evidence: The leaflets
+        further_practice: Not explained.
+        developing: Some conditions.
+        demonstrating: Each condition explained.
+      - name: Advises on managing conditions
+        outcome: s4-nft-02-c
+        evidence: The report
+        further_practice: Unsafe.
+        developing: General advice.
+        demonstrating: Practical, safe advice.
+      - name: Demonstrates therapeutic meals
+        outcome: s4-nft-02-d
+        evidence: The demonstrations
+        further_practice: Unsuitable.
+        developing: One suitable dish.
+        demonstrating: Suitable and well made.
+      - name: Addresses alcohol and drugs
+        outcome: s4-nft-02-e
+        evidence: The leaflets
+        further_practice: Not addressed.
+        developing: Effects only.
+        demonstrating: Effects and diet support.
+      - name: Reflects on the day
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s4-nft-project-2
+    title: A ready-meal and protein products business
+    type: entrepreneurship
+    problem: Workers in the trading centre near the school buy unhealthy fried snacks because they have no time to cook. Start a business that sells sausages, fish products and healthy ready meals, and serves them well.
+    background: Processing animal products and making convenient, healthy meals add value and meet a real need.
+    delivers: Products and meals for sale, a costing and sales record, and a reflection.
+    materials: Meat, fish, chicken, processing equipment, packaging, serving equipment and a cash book.
+    weeks: 8
+    objectives:
+      - Survey what workers want to buy and at what price.
+      - Process and pack protein products.
+      - Prepare and serve healthy ready meals.
+      - Keep accounts and review the business.
+    safety: Keep raw and cooked foods apart, chill products and observe strict hygiene.
+    reflection: What would you need to make this a lasting business after school?
+    topics: [s4-nft-03, s4-nft-04, s4-nft-05]
+    outcomes: [s4-nft-03-a, s4-nft-03-b, s4-nft-03-c, s4-nft-03-d, s4-nft-03-e, s4-nft-03-f, s4-nft-04-b, s4-nft-04-c, s4-nft-05-a, s4-nft-05-c]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [socio-economic, health]
+    objective: Runs a food business with processed protein products and healthy meals.
+    teacher_notes: Agree selling arrangements with the school and observe local food rules.
+    milestones:
+      - {title: "Market survey", description: "Survey workers' wants and prices.", evidence: research_notes}
+      - {title: "Product plan", description: "Plan products, recipes and processes.", evidence: design_description}
+      - {title: "Production", description: "Process, pack and cost the products.", evidence: data_calculations}
+      - {title: "Business review", description: "Present sales, profit and lessons.", evidence: presentation_notes}
+    criteria:
+      - name: Processes meat
+        outcome: s4-nft-03-a
+        evidence: The products
+        further_practice: Unsafe.
+        developing: Acceptable.
+        demonstrating: Safe and good quality.
+      - name: Processes poultry
+        outcome: s4-nft-03-b
+        evidence: The products
+        further_practice: Unsafe.
+        developing: Acceptable.
+        demonstrating: Safe and good quality.
+      - name: Processes fish
+        outcome: s4-nft-03-c
+        evidence: The products
+        further_practice: Spoiled.
+        developing: Acceptable.
+        demonstrating: Well preserved.
+      - name: Markets protein products
+        outcome: s4-nft-03-d
+        evidence: The sales record
+        further_practice: Not sold.
+        developing: Some sales.
+        demonstrating: Sold with clear records.
+      - name: Applies recipes
+        outcome: s4-nft-03-e
+        evidence: The product plan
+        further_practice: No recipes.
+        developing: Some.
+        demonstrating: Clear recipes followed.
+      - name: Sells sausages and powders
+        outcome: s4-nft-03-f
+        evidence: The sales record
+        further_practice: Not sold.
+        developing: Costing weak.
+        demonstrating: Sold at a profit.
+      - name: Chooses convenience foods
+        outcome: s4-nft-04-b
+        evidence: The product plan
+        further_practice: Not considered.
+        developing: Some reasons.
+        demonstrating: Choices weighed well.
+      - name: Makes healthy ready meals
+        outcome: s4-nft-04-c
+        evidence: The meals
+        further_practice: Unbalanced.
+        developing: Partly balanced.
+        demonstrating: Balanced and appealing.
+      - name: Serves customers
+        outcome: s4-nft-05-a
+        evidence: Observation
+        further_practice: Poor service.
+        developing: Acceptable.
+        demonstrating: Correct covers and good service.
+      - name: Consolidates skills
+        outcome: s4-nft-05-c
+        evidence: The progress records
+        further_practice: Few skills.
+        developing: Some skills.
+        demonstrating: Planning, processing and costing shown well.
+      - name: Reflects on the business
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

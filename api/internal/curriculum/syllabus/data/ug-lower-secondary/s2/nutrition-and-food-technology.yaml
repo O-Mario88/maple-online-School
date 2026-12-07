@@ -1,0 +1,682 @@
+# S2 Nutrition and Food Technology: the NCDC Lower Secondary Curriculum Nutrition and Food Technology Syllabus (2019),
+# Senior Two (pp. 23–30), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md,
+# N3). Nutrition and Food Technology is an elective subject from S1 to S4. Each topic keeps the syllabus's term,
+# periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration
+# and project is Maple's. The syllabus numbers its topics 1 to 26 across the four years; Maple numbers each class's from
+# 01 (S2 holds topics 8 to 14). As NR8 records: Lipids prints outcome b's kinds as "(u.s)", read as u and s; Processing
+# and Preservation of Fruits prints outcome g before f, listed here by letter; and Meal Planning's attitude kind "a" is
+# read as v. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Nutrition and Food Technology
+source: ncdc-lsc-nft-2019
+
+topics:
+  - code: s2-nft-01
+    name: Lipids
+    term: 1
+    periods: 8
+    strand: Nutrients
+    pages: "23"
+    competency: The learner applies the knowledge of lipids in planning healthy diets and manages the effects of their imbalances in the body.
+    outcomes:
+      - {code: s2-nft-01-a, kinds: [k, u], text: "Understand the sources and functions of lipids."}
+      - {code: s2-nft-01-b, kinds: [u, s], text: "Manage the effects of lipid imbalances in the body."}
+      - {code: s2-nft-01-c, kinds: [u, s], text: "Analyse the culinary characteristics of lipids."}
+    activities:
+      - Research the functions of lipids and how they are classified into fats and oils, and present the findings.
+      - Use a group questionnaire to find out how much fat and oil families eat.
+      - Discuss saturated and unsaturated fats, the effects of lipid imbalance and how to manage it.
+      - Investigate melting point, smoke point and flash point and make a chart of them.
+    assessment:
+      - Analyse how well the questionnaire was designed and used.
+      - Observe discussions of lipid imbalance.
+      - Talk with learners about lipids in the diet and analyse their charts.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [hard-work, honesty]
+    issues: [health]
+    integration:
+      title: The roadside chips stall
+      situation: A roadside stall fries chips and chicken in oil it reuses for a week. The owner is overweight and says the oil smokes and the food tastes bitter.
+      support: The owner's description of how the oil is used, a table of melting and smoke points of common fats and oils, and a week's meals of the owner's family.
+      tasks:
+        - Explain what lipids do in the body and name healthier sources the family could use.
+        - Explain the health effects of the family's lipid intake and how to manage them.
+        - Explain why the oil smokes and tastes bitter, using smoke point and flash point.
+        - Advise the owner on choosing, using and storing frying oil safely.
+      output: Advice for the stall owner on oil and diet.
+      materials: The description, the fat table, paper and pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-nft-01-a, s2-nft-01-b, s2-nft-01-c]
+      skills: [critical-thinking, communication]
+      issues: [health, socio-economic]
+      objective: Uses knowledge of lipids to improve a diet and safe frying.
+      teacher_notes: Avoid judging the owner; focus on practical changes.
+      criteria:
+        - name: Explains sources and functions
+          outcome: s2-nft-01-a
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Sources or functions only.
+          demonstrating: Both, with healthier sources.
+        - name: Manages the imbalance
+          outcome: s2-nft-01-b
+          evidence: The advice
+          further_practice: Not addressed.
+          developing: Effects only.
+          demonstrating: Effects and practical changes.
+        - name: Analyses culinary characteristics
+          outcome: s2-nft-01-c
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Partly explained.
+          demonstrating: Smoking and bitterness explained with safe practice.
+
+  - code: s2-nft-02
+    name: Vitamins
+    term: 1
+    periods: 10
+    strand: Nutrients
+    pages: "24"
+    competency: The learner applies knowledge of vitamins as essential nutrients in meal planning and in managing the effects of vitamin imbalance in the body.
+    outcomes:
+      - {code: s2-nft-02-a, kinds: [u], text: "Understand the sources and functions of vitamins."}
+      - {code: s2-nft-02-b, kinds: [k], text: "Manage the effects of vitamin imbalances in the body."}
+      - {code: s2-nft-02-c, kinds: [u], text: "Understand the characteristics of water-soluble and fat-soluble vitamins."}
+      - {code: s2-nft-02-d, kinds: [k, s], text: "Know how to conserve different vitamins during preparation and service."}
+    activities:
+      - Make a table of fat-soluble and water-soluble vitamins, their roles and food sources.
+      - Discuss in groups the effects of too little or too much of each vitamin and how to manage them.
+      - Discuss how processing, storage and cooking affect vitamins and how to conserve them.
+    assessment:
+      - Ask learners to reflect on the functions of vitamins and analyse their meal plans.
+      - Observe learners questioning one another on vitamin deficiencies.
+      - Discuss with learners how to conserve vitamins in preparation.
+    skills: [critical-thinking, communication]
+    values: [hard-work, social-responsibility]
+    issues: [health]
+    integration:
+      title: Night blindness and bleeding gums
+      situation: At a children's home, some children cannot see well at dusk and a cook's gums bleed. Greens are boiled for an hour and fruit is rarely served.
+      support: The home's menu, a description of how food is bought, stored and cooked, and a vitamin and food table.
+      tasks:
+        - Name the vitamins linked to the signs described, their functions and food sources.
+        - Explain which vitamins dissolve in water and which in fat, and why that matters in cooking.
+        - Advise the home on managing the deficiencies through the diet.
+        - Rewrite the cooking and storage steps so they conserve vitamins.
+      output: An improved menu and cooking guide for the home.
+      materials: The menu, the description, the vitamin table, paper and pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-nft-02-a, s2-nft-02-b, s2-nft-02-c, s2-nft-02-d]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Uses knowledge of vitamins to correct deficiencies and conserve nutrients.
+      teacher_notes: Accept affordable local foods that supply the vitamins.
+      criteria:
+        - name: Explains sources and functions
+          outcome: s2-nft-02-a
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Some vitamins.
+          demonstrating: Each vitamin's role and sources.
+        - name: Manages the deficiencies
+          outcome: s2-nft-02-b
+          evidence: The menu
+          further_practice: Not managed.
+          developing: Partly.
+          demonstrating: Deficiencies addressed affordably.
+        - name: Explains solubility
+          outcome: s2-nft-02-c
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Groups named only.
+          demonstrating: Groups and cooking effects explained.
+        - name: Conserves vitamins
+          outcome: s2-nft-02-d
+          evidence: The cooking guide
+          further_practice: Steps unchanged.
+          developing: Some steps improved.
+          demonstrating: Steps conserve vitamins throughout.
+
+  - code: s2-nft-03
+    name: Water
+    term: 1
+    periods: 6
+    strand: Nutrients
+    pages: "25"
+    competency: The learner applies knowledge of water in meal preparation and manages the effects of its imbalance in the body.
+    outcomes:
+      - {code: s2-nft-03-a, kinds: [k, u], text: "Understand the sources and functions of water in the body."}
+      - {code: s2-nft-03-b, kinds: [u], text: "Understand the effects of water deficiency in the body."}
+      - {code: s2-nft-03-c, kinds: [u, s], text: "Manage the effects of water deficiency in the body."}
+      - {code: s2-nft-03-d, kinds: [u, s], text: "Prepare a hot and a cold non-alcoholic drink."}
+    activities:
+      - Recall the sources of water from S1 and discuss how the body uses it.
+      - Discuss how the body loses water, the signs of dehydration and how to avoid and manage it.
+      - Make a poster encouraging people to drink enough fluids.
+      - Prepare a hot and a cold drink, including one suitable for someone who is dehydrated.
+    assessment:
+      - Talk with learners about the importance of enough water.
+      - Observe learners preparing the drinks.
+      - Analyse the posters for understanding.
+    skills: [communication, creativity]
+    values: [social-responsibility, hard-work]
+    issues: [health]
+    integration:
+      title: Sports day in the dry season
+      situation: On last year's sports day, several runners fainted in the heat and one had diarrhoea. The games teacher wants a plan for this year.
+      support: The sports day programme, the weather forecast and the drinks the canteen can buy.
+      tasks:
+        - Explain the sources of water for the body and what water does in it.
+        - Explain the signs and effects of dehydration seen last year.
+        - Plan how to prevent and manage dehydration on the day, including oral rehydration.
+        - Prepare a cold drink for the athletes and a hot drink for the morning assembly, and give their recipes.
+      output: A hydration plan with two drink recipes and samples.
+      materials: Clean water, fruit, sugar, salt, tea leaves or ginger, a kettle, jugs and cups.
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [s2-nft-03-a, s2-nft-03-b, s2-nft-03-c, s2-nft-03-d]
+      skills: [communication, creativity]
+      issues: [health]
+      objective: Plans to prevent and manage dehydration with suitable drinks.
+      teacher_notes: Check the oral rehydration proportions learners use.
+      criteria:
+        - name: Explains sources and functions
+          outcome: s2-nft-03-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Sources or functions only.
+          demonstrating: Both explained.
+        - name: Explains dehydration
+          outcome: s2-nft-03-b
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Some signs.
+          demonstrating: Signs and effects explained.
+        - name: Manages dehydration
+          outcome: s2-nft-03-c
+          evidence: The plan
+          further_practice: No plan.
+          developing: Prevention or treatment only.
+          demonstrating: Prevention and correct treatment.
+        - name: Prepares drinks
+          outcome: s2-nft-03-d
+          evidence: Observation and samples
+          further_practice: Not prepared.
+          developing: One drink or poor hygiene.
+          demonstrating: Both drinks prepared hygienically.
+
+  - code: s2-nft-04
+    name: Processing Foods from Vegetable Seeds
+    term: 2
+    periods: 14
+    strand: Value Addition
+    pages: "26"
+    competency: The learner processes and preserves products from vegetable seeds.
+    outcomes:
+      - {code: s2-nft-04-a, kinds: [u, s, v], text: "Select suitable seeds and the right equipment for processing vegetable seeds."}
+      - {code: s2-nft-04-b, kinds: [u], text: "Understand the processing procedures applied, and the safety measures taken, in processing vegetable seeds."}
+      - {code: s2-nft-04-c, kinds: [s, gs, v], text: "Make food products from vegetable seeds."}
+      - {code: s2-nft-04-d, kinds: [u, s, gs, v], text: "Package, label, market and sell processed vegetable seed products."}
+      - {code: s2-nft-04-e, kinds: [u, s, gs, v], text: "Apply recipes to use the processed products to make dishes."}
+    activities:
+      - Learn the types of vegetable seeds and how they can be processed safely.
+      - Watch a demonstration and then choose seeds and equipment to make a product such as groundnut paste or simsim balls.
+      - Package, label, cost and sell the product.
+      - Use the product in a recipe for a dish.
+    assessment:
+      - Observe and talk with learners as they process the seeds.
+      - Analyse the products for sale.
+      - Appraise the dishes made with the products.
+    skills: [creativity, cooperation, mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [socio-economic, health]
+    integration:
+      title: Groundnut paste for the market
+      situation: A women's group grows groundnuts and simsim but sells them raw at a low price. They want to make a product that earns more.
+      support: Samples of groundnuts and simsim, the group's equipment, raw and processed product prices, and a sample label.
+      tasks:
+        - Select good quality seeds and the equipment needed, and explain the choices.
+        - Write the process steps with the safety and hygiene measures at each one.
+        - Make a sample of groundnut or simsim paste.
+        - Pack and label the sample and work out a selling price.
+        - Use the paste in a recipe for a family dish.
+      output: A packed paste sample with its process sheet, price and recipe.
+      materials: Seeds, a pan, a grinder or mortar, jars, labels and a cooker.
+      minutes: 160
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s2-nft-04-a, s2-nft-04-b, s2-nft-04-c, s2-nft-04-d, s2-nft-04-e]
+      skills: [creativity, mathematics-ict]
+      issues: [socio-economic, health]
+      objective: Adds value to vegetable seeds through processing.
+      teacher_notes: Check for nut allergies before tasting.
+      criteria:
+        - name: Selects seeds and equipment
+          outcome: s2-nft-04-a
+          evidence: The process sheet
+          further_practice: Poor choices.
+          developing: Suitable, reasons thin.
+          demonstrating: Good choices with reasons.
+        - name: Explains procedures and safety
+          outcome: s2-nft-04-b
+          evidence: The process sheet
+          further_practice: Steps missing.
+          developing: Steps without safety.
+          demonstrating: Steps with safety measures.
+        - name: Makes the product
+          outcome: s2-nft-04-c
+          evidence: Observation and sample
+          further_practice: Poor quality.
+          developing: Acceptable.
+          demonstrating: Good, hygienic product.
+        - name: Packs, labels and prices
+          outcome: s2-nft-04-d
+          evidence: The sample and price
+          further_practice: Unlabelled.
+          developing: Label or price incomplete.
+          demonstrating: Complete label and sound price.
+        - name: Uses the product in a dish
+          outcome: s2-nft-04-e
+          evidence: The recipe
+          further_practice: No recipe.
+          developing: Recipe unclear.
+          demonstrating: Clear, suitable recipe.
+
+  - code: s2-nft-05
+    name: Processing and Preservation of Fruits
+    term: 2
+    periods: 10
+    strand: Value Addition
+    pages: "27–29"
+    competency: The learner processes and preserves fruits by drying or using chemicals to ensure a longer shelf life.
+    outcomes:
+      - {code: s2-nft-05-a, kinds: [u, s, v], text: "Prevent food spoilage."}
+      - {code: s2-nft-05-b, kinds: [u, s, v], text: "Prevent food poisoning."}
+      - {code: s2-nft-05-c, kinds: [u], text: "Understand the principles and methods of food preservation."}
+      - {code: s2-nft-05-d, kinds: [u, v], text: "Conserve nutrients during fruit preservation by drying."}
+      - {code: s2-nft-05-e, kinds: [s, v], text: "Preserve fruits by drying."}
+      - {code: s2-nft-05-f, kinds: [u, s, v], text: "Preserve fruit juice and pulp."}
+      - {code: s2-nft-05-g, kinds: [k, s, v], text: "Extract juice and pulp for processing and preservation."}
+      - {code: s2-nft-05-h, kinds: [u, s, v], text: "Process and preserve fruit products."}
+    activities:
+      - Discuss the causes and prevention of food spoilage and food poisoning, and make a poster on safe food storage.
+      - Learn the principles and methods of preservation and write instructions for one method.
+      - Build a simple solar drier, dry fruit while conserving nutrients, and pack and label it.
+      - Discuss approved chemical preservatives and good manufacturing practice.
+      - Extract and preserve juice and pulp, and make jam, marmalade or pickles, then package and sell them.
+    assessment:
+      - Analyse the posters, instructions and flow charts.
+      - Observe learners drying fruit and preserving juice and pulp.
+      - Appraise the finished products and their labels.
+    skills: [creativity, cooperation, critical-thinking]
+    values: [hard-work, integrity, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: Mangoes rotting under the trees
+      situation: In the mango season, much of the fruit at a farm near the school rots under the trees, and a family fell ill after drinking juice kept for three days in an open jug.
+      support: Pictures of the spoilt fruit and the juice jug, a list of preservatives and their permitted uses, and the farm's equipment.
+      tasks:
+        - Explain why the fruit rots and how spoilage could be prevented.
+        - Explain how the juice made the family ill and how to prevent food poisoning.
+        - Explain the principles behind drying, heating, sugar and chemical preservation.
+        - Dry a batch of mango slices in a way that conserves nutrients.
+        - Extract juice and pulp hygienically.
+        - Preserve the juice or pulp by one method and explain the choice of any preservative.
+        - Make a jam or another fruit product from the pulp.
+      output: Dried mango, preserved juice or pulp and a fruit product, with a process record.
+      materials: Mangoes, knives, boards, a drier, a juicer or sieve, sugar, approved preservatives, sterilised bottles and a cooker.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s2-nft-05-a, s2-nft-05-b, s2-nft-05-c, s2-nft-05-d, s2-nft-05-e, s2-nft-05-f, s2-nft-05-g, s2-nft-05-h]
+      skills: [creativity, critical-thinking]
+      issues: [health, socio-economic]
+      objective: Preserves seasonal fruit safely in several forms.
+      teacher_notes: May be done over two or three sessions; sterilise all bottles before use.
+      criteria:
+        - name: Prevents spoilage
+          outcome: s2-nft-05-a
+          evidence: The record
+          further_practice: Not explained.
+          developing: Causes only.
+          demonstrating: Causes and prevention.
+        - name: Prevents food poisoning
+          outcome: s2-nft-05-b
+          evidence: The record
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Cause and prevention explained.
+        - name: Explains preservation principles
+          outcome: s2-nft-05-c
+          evidence: The record
+          further_practice: Not explained.
+          developing: Some methods.
+          demonstrating: Principles behind each method.
+        - name: Conserves nutrients
+          outcome: s2-nft-05-d
+          evidence: Observation
+          further_practice: Not considered.
+          developing: Some care.
+          demonstrating: Steps that conserve vitamins.
+        - name: Dries fruit
+          outcome: s2-nft-05-e
+          evidence: The dried fruit
+          further_practice: Spoiled.
+          developing: Uneven.
+          demonstrating: Evenly dried and hygienic.
+        - name: Preserves juice or pulp
+          outcome: s2-nft-05-f
+          evidence: The bottled product
+          further_practice: Not preserved.
+          developing: Method has faults.
+          demonstrating: Correct method, choice explained.
+        - name: Extracts juice and pulp
+          outcome: s2-nft-05-g
+          evidence: Observation
+          further_practice: Unhygienic.
+          developing: Some waste or faults.
+          demonstrating: Clean and efficient.
+        - name: Makes a fruit product
+          outcome: s2-nft-05-h
+          evidence: The product
+          further_practice: Not set or spoiled.
+          developing: Acceptable.
+          demonstrating: Correct consistency and well presented.
+
+  - code: s2-nft-06
+    name: Common Foods
+    term: 3
+    periods: 8
+    strand: Meal Management
+    pages: "29"
+    competency: The learner uses available foods in the community to prepare a range of dishes suitable for various meals.
+    outcomes:
+      - {code: s2-nft-06-a, kinds: [u], text: "Understand the nutritional value of locally available foods and their uses in cookery."}
+      - {code: s2-nft-06-b, kinds: [u, s, v], text: "Store foods appropriately."}
+    activities:
+      - List the foods available in the community and group them, such as eggs, milk, fruit, vegetables, fish, meat and cereals.
+      - Discuss the nutritive value of the foods and their uses in cookery, and make posters or tables.
+      - Research and report on what to consider when buying, using and storing each food.
+    assessment:
+      - Observe learners categorising foods and ask for their reasons.
+      - Analyse the charts and reports.
+      - Discuss what to look for when buying food at the market.
+    skills: [critical-thinking, communication]
+    values: [hard-work, respect]
+    issues: [health, socio-economic]
+    integration:
+      title: The new boarding store
+      situation: A school has built a new food store. Last term weevils spoiled the beans, the milk went sour and eggs were broken in sacks.
+      support: A list of the foods the school buys, a sketch of the new store and a market price list.
+      tasks:
+        - Group the foods and explain the nutritional value and cookery uses of each group.
+        - Explain how each food should be checked when bought and how it should be stored.
+        - Arrange the foods on a sketch of the new store and write storage rules.
+      output: A store layout with storage rules.
+      materials: The food list, the sketch, the price list, paper and pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-nft-06-a, s2-nft-06-b]
+      skills: [critical-thinking, communication]
+      issues: [health, socio-economic]
+      objective: Uses knowledge of local foods to buy and store them well.
+      teacher_notes: Encourage examples from learners' own homes.
+      criteria:
+        - name: Explains nutritional value and uses
+          outcome: s2-nft-06-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Some groups.
+          demonstrating: Each group's value and uses.
+        - name: Stores foods appropriately
+          outcome: s2-nft-06-b
+          evidence: The layout and rules
+          further_practice: Unsafe storage.
+          developing: Some foods stored well.
+          demonstrating: Each food stored correctly with reasons.
+
+  - code: s2-nft-07
+    name: Meal Planning
+    term: 3
+    periods: 16
+    strand: Meal Management
+    pages: "30"
+    competency: The learner understands how to shop wisely and plan meals suitable for a family and for individuals with specific dietary requirements.
+    outcomes:
+      - {code: s2-nft-07-a, kinds: [u, s, gs, v], text: "Make wise choices when shopping for food."}
+      - {code: s2-nft-07-b, kinds: [u, s], text: "Make a budget when planning for a meal."}
+      - {code: s2-nft-07-c, kinds: [u, s, v, gs], text: "Develop menus of nutritious and attractive meals for different groups."}
+      - {code: s2-nft-07-d, kinds: [u, s, gs, v], text: "Plan breakfast and lunch for a family."}
+    activities:
+      - Research and plan meals for a family with differing needs and make simple budgets.
+      - Make shopping lists from menus and discuss what makes a wise food choice.
+      - Present charts of meal plans and sample menu cards for different groups.
+      - Plan and cook a meal for one of the groups.
+    assessment:
+      - Discuss why foods are grouped together in particular meals.
+      - Analyse the charts and menus.
+      - Appraise the cooked meal.
+    skills: [mathematics-ict, critical-thinking, creativity]
+    values: [hard-work, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: A family's week on a small budget
+      situation: A family of six, including a grandmother with diabetes, a pregnant mother and a toddler, has a fixed amount to spend on food each week.
+      support: The family's weekly food money, a market price list and notes on each member's needs.
+      tasks:
+        - Draw up a shopping list and explain how to choose good value, good quality food.
+        - Make a budget for the week that stays within the money available.
+        - Plan menus that suit each member's needs and look attractive.
+        - Plan, cook and present a breakfast or lunch from the menu.
+      output: A budget, menus and a cooked meal.
+      materials: The price list, a calculator, ingredients and a cooker.
+      minutes: 160
+      evidence: [data_calculations, observations, written_report]
+      outcomes: [s2-nft-07-a, s2-nft-07-b, s2-nft-07-c, s2-nft-07-d]
+      skills: [mathematics-ict, creativity]
+      issues: [health, socio-economic]
+      objective: Plans nutritious family meals within a budget.
+      teacher_notes: The cooked meal may be a group task, with individual budgets.
+      criteria:
+        - name: Shops wisely
+          outcome: s2-nft-07-a
+          evidence: The shopping list
+          further_practice: Poor choices.
+          developing: Some good choices.
+          demonstrating: Good value and quality explained.
+        - name: Budgets the meals
+          outcome: s2-nft-07-b
+          evidence: The budget
+          further_practice: Over budget or wrong.
+          developing: Minor errors.
+          demonstrating: Accurate and within budget.
+        - name: Plans menus for different needs
+          outcome: s2-nft-07-c
+          evidence: The menus
+          further_practice: Needs ignored.
+          developing: Some needs met.
+          demonstrating: All needs met attractively.
+        - name: Plans and cooks a family meal
+          outcome: s2-nft-07-d
+          evidence: The meal
+          further_practice: Not completed.
+          developing: Completed with faults.
+          demonstrating: Nutritious, well cooked and presented.
+
+projects:
+  - code: s2-nft-project-1
+    title: The school juice and paste enterprise
+    type: entrepreneurship
+    problem: Fruit and groundnuts are cheap at harvest and dear later, and the school canteen buys bottled juice from far away. Produce and sell preserved fruit juice, jam and seed paste to the canteen and community.
+    background: Processing fruit and seeds hygienically adds value, reduces waste and creates income.
+    delivers: Labelled products, a costing and sales record, and a reflection.
+    materials: Fruit, groundnuts or simsim, sugar, approved preservatives, sterilised bottles, labels, a cooker and a cash book.
+    weeks: 6
+    objectives:
+      - Survey the demand and prices.
+      - Process the products safely.
+      - Pack, label, price and sell them.
+      - Review the profit and the quality.
+    safety: Sterilise bottles, use only approved preservatives in safe amounts, and supervise all heating.
+    reflection: How did hygiene and costing affect the success of the enterprise?
+    topics: [s2-nft-04, s2-nft-05]
+    outcomes: [s2-nft-04-a, s2-nft-04-c, s2-nft-04-d, s2-nft-05-a, s2-nft-05-b, s2-nft-05-f, s2-nft-05-g, s2-nft-05-h]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [socio-economic, health]
+    objective: Runs a small, safe fruit and seed processing enterprise.
+    teacher_notes: Keep sales within the school's food safety rules.
+    milestones:
+      - {title: "Demand survey", description: "Find out what the canteen and community will buy.", evidence: research_notes}
+      - {title: "Product plan", description: "Write the recipes and process steps.", evidence: design_description}
+      - {title: "Production", description: "Process, pack and cost the products.", evidence: data_calculations}
+      - {title: "Sales review", description: "Sell and present the results.", evidence: presentation_notes}
+    criteria:
+      - name: Selects raw materials and equipment
+        outcome: s2-nft-04-a
+        evidence: The product plan
+        further_practice: Poor choices.
+        developing: Some reasons.
+        demonstrating: Good choices with reasons.
+      - name: Makes the seed product
+        outcome: s2-nft-04-c
+        evidence: The product
+        further_practice: Poor quality.
+        developing: Acceptable.
+        demonstrating: Good quality.
+      - name: Markets and sells
+        outcome: s2-nft-04-d
+        evidence: The sales record
+        further_practice: Not sold.
+        developing: Some sales, weak records.
+        demonstrating: Sold with clear records.
+      - name: Prevents spoilage
+        outcome: s2-nft-05-a
+        evidence: The progress notes
+        further_practice: Products spoiled.
+        developing: Some spoilage.
+        demonstrating: No spoilage, steps explained.
+      - name: Prevents food poisoning
+        outcome: s2-nft-05-b
+        evidence: The product plan
+        further_practice: Hygiene ignored.
+        developing: Some hygiene steps.
+        demonstrating: Hygiene throughout.
+      - name: Preserves juice or pulp
+        outcome: s2-nft-05-f
+        evidence: The product
+        further_practice: Not preserved.
+        developing: Short shelf life.
+        demonstrating: Well preserved.
+      - name: Extracts juice and pulp
+        outcome: s2-nft-05-g
+        evidence: The progress notes
+        further_practice: Wasteful or unhygienic.
+        developing: Acceptable.
+        demonstrating: Efficient and clean.
+      - name: Makes a fruit product
+        outcome: s2-nft-05-h
+        evidence: The product
+        further_practice: Poor quality.
+        developing: Acceptable.
+        demonstrating: Good consistency and finish.
+      - name: Reflects on the enterprise
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s2-nft-project-2
+    title: Healthy eating on a budget
+    type: community
+    problem: Many families near the school eat the same few foods and run short before the end of the month. Help three households plan a month of nutritious, affordable meals from local foods.
+    background: Planning, budgeting and good storage let families eat better with the same money.
+    delivers: Meal plans and budgets for three households, a demonstration meal and a reflection.
+    materials: Market price lists, food tables, a calculator, ingredients and a cooker.
+    weeks: 5
+    objectives:
+      - Find out what each household eats and spends.
+      - Plan balanced meals within their budgets.
+      - Advise on buying and storing food.
+      - Demonstrate a meal to the households.
+    safety: Get the households' consent and keep their details private.
+    reflection: What did you learn about feeding a family well on little money?
+    topics: [s2-nft-01, s2-nft-02, s2-nft-03, s2-nft-06, s2-nft-07]
+    outcomes: [s2-nft-01-a, s2-nft-02-a, s2-nft-02-d, s2-nft-03-d, s2-nft-06-a, s2-nft-06-b, s2-nft-07-a, s2-nft-07-b, s2-nft-07-c, s2-nft-07-d]
+    skills: [communication, mathematics-ict, critical-thinking]
+    issues: [health, socio-economic]
+    objective: Helps households plan nutritious meals within their means.
+    teacher_notes: Households may be learners' own families with their agreement.
+    milestones:
+      - {title: "Household survey", description: "Record what each household eats and spends.", evidence: research_notes}
+      - {title: "Plans and budgets", description: "Draw up meal plans and budgets.", evidence: data_calculations}
+      - {title: "Advice", description: "Give buying and storage advice and record the response.", evidence: progress_report}
+      - {title: "Demonstration", description: "Cook and present a meal to the households.", evidence: presentation_notes}
+    criteria:
+      - name: Uses lipid sources well
+        outcome: s2-nft-01-a
+        evidence: The meal plans
+        further_practice: Not considered.
+        developing: Some sources.
+        demonstrating: Suitable, healthy sources.
+      - name: Uses vitamin sources well
+        outcome: s2-nft-02-a
+        evidence: The meal plans
+        further_practice: Not considered.
+        developing: Some sources.
+        demonstrating: Varied sources across the plan.
+      - name: Conserves vitamins
+        outcome: s2-nft-02-d
+        evidence: The demonstration
+        further_practice: Not considered.
+        developing: Some care.
+        demonstrating: Methods conserve vitamins.
+      - name: Includes healthy drinks
+        outcome: s2-nft-03-d
+        evidence: The meal plans
+        further_practice: None.
+        developing: Some.
+        demonstrating: Suitable hot and cold drinks.
+      - name: Uses local foods
+        outcome: s2-nft-06-a
+        evidence: The meal plans
+        further_practice: Few local foods.
+        developing: Some.
+        demonstrating: Local foods used well.
+      - name: Advises on storage
+        outcome: s2-nft-06-b
+        evidence: The progress report
+        further_practice: No advice.
+        developing: Some foods.
+        demonstrating: Clear advice for each food.
+      - name: Advises on shopping
+        outcome: s2-nft-07-a
+        evidence: The progress report
+        further_practice: No advice.
+        developing: General advice.
+        demonstrating: Specific, sound advice.
+      - name: Budgets the plans
+        outcome: s2-nft-07-b
+        evidence: The budgets
+        further_practice: Inaccurate.
+        developing: Minor errors.
+        demonstrating: Accurate and affordable.
+      - name: Plans for different members
+        outcome: s2-nft-07-c
+        evidence: The meal plans
+        further_practice: Needs ignored.
+        developing: Some needs met.
+        demonstrating: All members' needs met.
+      - name: Demonstrates a family meal
+        outcome: s2-nft-07-d
+        evidence: The demonstration
+        further_practice: Not done.
+        developing: Done with faults.
+        demonstrating: Nutritious and well presented.
+      - name: Reflects on the work
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

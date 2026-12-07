@@ -1,0 +1,734 @@
+# S1 Nutrition and Food Technology: the NCDC Lower Secondary Curriculum Nutrition and Food Technology Syllabus (2019),
+# Senior One (pp. 14–22), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md,
+# N3). Nutrition and Food Technology is an elective subject from S1 to S4. Each topic keeps the syllabus's term,
+# periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of Integration
+# and project is Maple's. The syllabus numbers its topics 1 to 26 across the four years; Maple numbers each class's from
+# 01 (S1 holds topics 1 to 7). As NR8 records: Introduction prints its seventh outcome without a letter (g here);
+# Kitchen Equipment and Planning restarts its lettering for kitchen planning, lettered on as d to f; Safety in the
+# Home's outcome e carries a stray "planning a kitchen (u, s)", which Maple drops; the attitude kind "a" is read as v;
+# and Processing and Preservation of Vegetables is headed Topic 6 under Nutrients, kept as topic 7 under the planner's
+# Value Addition. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Nutrition and Food Technology
+source: ncdc-lsc-nft-2019
+
+topics:
+  - code: s1-nft-01
+    name: Introduction to Nutrition and Food Technology
+    term: 1
+    periods: 8
+    strand: Meal Management
+    pages: "14–15"
+    competency: The learner shows understanding of cultural differences in food, the link between nutrition and health and the need for hygiene in food preparation and storage.
+    outcomes:
+      - {code: s1-nft-01-a, kinds: [k, v], text: "Appreciate the foods of different cultures."}
+      - {code: s1-nft-01-b, kinds: [u], text: "Understand the factors that influence the feeding habits and practices of people."}
+      - {code: s1-nft-01-c, kinds: [k, u], text: "Develop a general understanding of the key terms used in Nutrition and Food Technology and appreciate the importance of healthy living."}
+      - {code: s1-nft-01-d, kinds: [u, s, gs, v], text: "Understand the need for personal hygiene."}
+      - {code: s1-nft-01-e, kinds: [u, s], text: "Use different types of cleaning agents and know how they are applied to different surfaces and areas of food handling."}
+      - {code: s1-nft-01-f, kinds: [u, s], text: "Control household pests."}
+      - {code: s1-nft-01-g, kinds: [u, s, gs, v], text: "Maintain personal, food and kitchen hygiene during meal preparation."}
+      - {code: s1-nft-01-h, kinds: [u, s, v], text: "Dispose of different types of household refuse."}
+      - {code: s1-nft-01-i, kinds: [u, s], text: "Make a compost pit."}
+      - {code: s1-nft-01-j, kinds: [u, v], text: "Observe hygiene when using disposal facilities."}
+    activities:
+      - Taste and compare foods from different cultures and discuss why diets differ around the world.
+      - Plan healthy diets in groups while learning key terms such as nutrition, malnutrition, processing and preservation.
+      - Clean food handling areas after a demonstration, and make a poster of hygienic and unhygienic kitchen practice.
+      - Identify household pests and practise the right steps to control them.
+      - Sort household refuse, build a compost pit and carry out a community cleaning exercise with a short report.
+    assessment:
+      - Listen to discussions of healthy diets and of key terms, and check the meal plans.
+      - Observe cleaning and hygiene routines and analyse the posters and charts.
+      - Read the cleaning exercise report and observe the compost pit and refuse point in use.
+    skills: [communication, cooperation, critical-thinking]
+    values: [respect, social-responsibility, hard-work]
+    issues: [health, environment]
+    integration:
+      title: Upset stomachs at the boarding section
+      situation: Several boarders have had stomach upsets after meals. The kitchen has flies, refuse is piled behind the store and the cooks do not always wash their hands before serving.
+      support: A short note from the school nurse, a sketch of the kitchen and store, and a list of the foods served that week, which include dishes from three different regions.
+      tasks:
+        - Explain what nutrition, malnutrition and a healthy diet mean, and why the menu includes foods from different cultures.
+        - Explain two factors that shape what the boarders like to eat.
+        - List the hygiene faults in the kitchen and explain how each could make food unsafe.
+        - Write a personal hygiene routine for the cooks and a kitchen cleaning schedule naming the cleaning agent for each surface.
+        - Recommend safe ways to control the flies and other pests.
+        - Plan how refuse should be sorted and disposed of, including a compost pit for food waste.
+        - Write rules for using the latrines and rubbish pit hygienically.
+      output: A kitchen hygiene and waste plan for the school, with a cleaning schedule and rules.
+      materials: The nurse's note, the kitchen sketch, the menu, paper and pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-nft-01-a, s1-nft-01-b, s1-nft-01-c, s1-nft-01-d, s1-nft-01-e, s1-nft-01-f, s1-nft-01-g, s1-nft-01-h, s1-nft-01-i, s1-nft-01-j]
+      skills: [critical-thinking, communication]
+      issues: [health, environment]
+      objective: Applies hygiene and waste management to keep food safe.
+      teacher_notes: Do not name real cooks; keep the plan practical for the school's means.
+      criteria:
+        - name: Values food from different cultures
+          outcome: s1-nft-01-a
+          evidence: The plan
+          further_practice: Not mentioned.
+          developing: Names the dishes only.
+          demonstrating: Explains the value of the varied menu.
+        - name: Explains feeding habits
+          outcome: s1-nft-01-b
+          evidence: The plan
+          further_practice: No factors.
+          developing: One factor.
+          demonstrating: Two factors clearly explained.
+        - name: Uses key terms
+          outcome: s1-nft-01-c
+          evidence: The plan
+          further_practice: Terms missing or wrong.
+          developing: Some terms correct.
+          demonstrating: Terms correct and linked to healthy living.
+        - name: Explains personal hygiene
+          outcome: s1-nft-01-d
+          evidence: The cooks' routine
+          further_practice: Not given.
+          developing: Some steps.
+          demonstrating: Complete routine with reasons.
+        - name: Chooses cleaning agents
+          outcome: s1-nft-01-e
+          evidence: The cleaning schedule
+          further_practice: No agents named.
+          developing: Some surfaces matched.
+          demonstrating: Each surface matched to a suitable agent.
+        - name: Controls pests
+          outcome: s1-nft-01-f
+          evidence: The plan
+          further_practice: Not addressed.
+          developing: Unsafe or partial methods.
+          demonstrating: Safe, workable methods.
+        - name: Keeps food hygienic
+          outcome: s1-nft-01-g
+          evidence: The list of faults
+          further_practice: Few faults found.
+          developing: Faults found, effects unclear.
+          demonstrating: Faults and their dangers explained.
+        - name: Disposes of refuse
+          outcome: s1-nft-01-h
+          evidence: The waste plan
+          further_practice: No plan.
+          developing: Some types of refuse.
+          demonstrating: Each type sorted and disposed of safely.
+        - name: Plans a compost pit
+          outcome: s1-nft-01-i
+          evidence: The waste plan
+          further_practice: Not included.
+          developing: Steps incomplete.
+          demonstrating: Steps and siting correct.
+        - name: Sets rules for disposal facilities
+          outcome: s1-nft-01-j
+          evidence: The rules
+          further_practice: No rules.
+          developing: Some rules.
+          demonstrating: Clear rules with reasons.
+
+  - code: s1-nft-02
+    name: Kitchen Equipment and Planning
+    term: 1
+    periods: 6
+    strand: Meal Management
+    pages: "16"
+    competency: The learner uses different types of kitchen equipment and utensils appropriately and safely, and understands the different types of kitchen design and the factors to consider when planning a kitchen.
+    outcomes:
+      - {code: s1-nft-02-a, kinds: [s, gs, v], text: "Use kitchen equipment appropriately and safely."}
+      - {code: s1-nft-02-b, kinds: [s, v], text: "Care for and store kitchen equipment appropriately."}
+      - {code: s1-nft-02-c, kinds: [u, s, gs], text: "Use appropriate technology for carrying out specific tasks."}
+      - {code: s1-nft-02-d, kinds: [k, u, s], text: "Understand the factors that need to be taken into account when planning a kitchen."}
+      - {code: s1-nft-02-e, kinds: [u, s], text: "Plan a kitchen taking account of the necessary factors."}
+      - {code: s1-nft-02-f, kinds: [u, s, gs], text: "Take account of safety aspects when planning a kitchen."}
+    activities:
+      - Try out a range of kitchen equipment and classify it by function on a poster.
+      - Make a leaflet on choosing equipment for measuring, cutting, mixing, cooking, cooling and cleaning.
+      - Compare equipment such as a charcoal stove and an electric oven, and discuss safe use, cleaning and storage.
+      - Study the main kitchen layouts and plan a kitchen in groups, explaining the choices.
+    assessment:
+      - Observe learners handling utensils safely.
+      - Analyse the posters, leaflets and kitchen plans.
+      - Ask learners to weigh the advantages of different layouts and equipment.
+    skills: [critical-thinking, cooperation, creativity]
+    values: [respect, hard-work]
+    issues: [health, life-skills]
+    integration:
+      title: A kitchen for a small restaurant
+      situation: A family is turning a room behind their shop into a kitchen for a small restaurant. They have little money and want it safe and easy to work in.
+      support: The room's measurements, a list of the dishes they will cook, and prices of some equipment, both charcoal and electric.
+      tasks:
+        - Choose the equipment they need, grouped by its use, and give a reason for each choice.
+        - Compare two pieces of equipment that do the same job and recommend one for this kitchen.
+        - Explain how the equipment should be cleaned, cared for and stored.
+        - State the factors to consider when planning the kitchen.
+        - Draw a plan of the kitchen using one of the standard layouts and explain the choice.
+        - Mark the safety features on the plan and explain each one.
+      output: An equipment list and a labelled kitchen plan with notes.
+      materials: Squared paper, rulers, the price list and pencils.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-nft-02-a, s1-nft-02-b, s1-nft-02-c, s1-nft-02-d, s1-nft-02-e, s1-nft-02-f]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills, socio-economic]
+      objective: Chooses equipment and plans a safe, workable kitchen.
+      teacher_notes: Accept any standard layout that suits the room, if the reasons are sound.
+      criteria:
+        - name: Chooses equipment for safe use
+          outcome: s1-nft-02-a
+          evidence: The equipment list
+          further_practice: Unsuitable choices.
+          developing: Suitable, reasons thin.
+          demonstrating: Suitable with clear reasons.
+        - name: Cares for equipment
+          outcome: s1-nft-02-b
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Cleaning or storage only.
+          demonstrating: Cleaning, care and storage explained.
+        - name: Compares technology
+          outcome: s1-nft-02-c
+          evidence: The comparison
+          further_practice: No comparison.
+          developing: Compared without a recommendation.
+          demonstrating: Compared and recommended with reasons.
+        - name: States planning factors
+          outcome: s1-nft-02-d
+          evidence: The notes
+          further_practice: None.
+          developing: Some factors.
+          demonstrating: The main factors explained.
+        - name: Plans the kitchen
+          outcome: s1-nft-02-e
+          evidence: The plan
+          further_practice: No clear layout.
+          developing: Layout with gaps.
+          demonstrating: Workable layout, well explained.
+        - name: Plans for safety
+          outcome: s1-nft-02-f
+          evidence: The plan
+          further_practice: No safety features.
+          developing: Some features.
+          demonstrating: Features placed and explained.
+
+  - code: s1-nft-03
+    name: Safety in the Home
+    term: 1
+    periods: 10
+    strand: Meal Management
+    pages: "17–18"
+    competency: The learner promotes safety in the home by understanding the importance of adequate lighting, proper ventilation and the use of clean water.
+    outcomes:
+      - {code: s1-nft-03-a, kinds: [u], text: "Understand how to prevent accidents in the home."}
+      - {code: s1-nft-03-b, kinds: [u, s, gs], text: "Administer first aid for accidents likely to occur in the home."}
+      - {code: s1-nft-03-c, kinds: [u, s], text: "Choose suitable lighting for a home."}
+      - {code: s1-nft-03-d, kinds: [u], text: "Understand the importance of good ventilation in the home."}
+      - {code: s1-nft-03-e, kinds: [u, s, v], text: "Choose suitable work surfaces for the kitchen."}
+      - {code: s1-nft-03-f, kinds: [k, u], text: "Understand the sources of water in the home."}
+      - {code: s1-nft-03-g, kinds: [u, s], text: "Purify water at home using basic methods, such as a sand filter."}
+    activities:
+      - Discuss common accidents at home, such as cuts, burns, falls and shocks, and how to arrange a home to prevent them.
+      - Put together a classroom first aid box, role-play treating accidents and make a first aid chart.
+      - Discuss lighting for different rooms, make a pamphlet on ventilation and a flow chart for choosing work surfaces.
+      - Investigate water sources and contamination, purify water with a homemade filter and design a safe water poster.
+    assessment:
+      - Talk with learners about causes and prevention of accidents and about their first aid box.
+      - Observe the role play and the water purification.
+      - Analyse the charts, pamphlets, flow charts and posters.
+    skills: [critical-thinking, cooperation, communication]
+    values: [social-responsibility, respect]
+    issues: [health, life-skills]
+    integration:
+      title: A safe home for a young family
+      situation: A young couple with a toddler have moved into a rented house with one small window in the kitchen, a bare bulb, a wooden work table and water fetched from an open well.
+      support: A floor plan of the house, photographs of the kitchen, and a note that the toddler recently burnt a hand on the stove.
+      tasks:
+        - Identify the accident risks in the house and suggest how to prevent each one.
+        - Explain the first aid for a burn and one other likely accident, and list what their first aid box should hold.
+        - Recommend lighting for the kitchen and one other room, with reasons.
+        - Explain why the kitchen needs better ventilation and how to improve it.
+        - Recommend a work surface for the kitchen and explain the choice.
+        - Explain the risks of the well water and describe how to purify it at home.
+      output: A safety guide for the family.
+      materials: The floor plan, photographs, paper and coloured pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-nft-03-a, s1-nft-03-b, s1-nft-03-c, s1-nft-03-d, s1-nft-03-e, s1-nft-03-f, s1-nft-03-g]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: Advises a family on preventing accidents and keeping the home healthy.
+      teacher_notes: A short first aid demonstration by the learner may be observed alongside the guide.
+      criteria:
+        - name: Prevents accidents
+          outcome: s1-nft-03-a
+          evidence: The guide
+          further_practice: Few risks found.
+          developing: Risks found, prevention thin.
+          demonstrating: Risks and prevention explained.
+        - name: Gives first aid
+          outcome: s1-nft-03-b
+          evidence: The guide or demonstration
+          further_practice: Unsafe steps.
+          developing: Mostly correct.
+          demonstrating: Correct steps and a complete kit.
+        - name: Chooses lighting
+          outcome: s1-nft-03-c
+          evidence: The guide
+          further_practice: No reasons.
+          developing: One room.
+          demonstrating: Both rooms with reasons.
+        - name: Explains ventilation
+          outcome: s1-nft-03-d
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Importance or remedy only.
+          demonstrating: Importance and remedy explained.
+        - name: Chooses a work surface
+          outcome: s1-nft-03-e
+          evidence: The guide
+          further_practice: Unsuitable.
+          developing: Suitable, reasons thin.
+          demonstrating: Suitable and well justified.
+        - name: Explains water sources
+          outcome: s1-nft-03-f
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Sources named only.
+          demonstrating: Sources and their risks explained.
+        - name: Purifies water
+          outcome: s1-nft-03-g
+          evidence: The guide
+          further_practice: No method.
+          developing: Method incomplete.
+          demonstrating: A workable method step by step.
+
+  - code: s1-nft-04
+    name: Proteins
+    term: 2
+    periods: 14
+    strand: Nutrients
+    pages: "19"
+    competency: The learner uses proteins as part of a healthy diet and manages protein deficiency in the diet.
+    outcomes:
+      - {code: s1-nft-04-a, kinds: [u], text: "Understand the sources and functions of proteins."}
+      - {code: s1-nft-04-b, kinds: [u], text: "Understand how proteins need to be prepared and cooked so that they form part of a healthy diet."}
+      - {code: s1-nft-04-c, kinds: [u, s], text: "Manage the effects of an imbalanced intake of proteins in the body."}
+      - {code: s1-nft-04-d, kinds: [u], text: "Understand the characteristics of protein foods."}
+    activities:
+      - Discuss a healthy diet and the place of proteins in it, and group protein foods by source.
+      - Research the functions of protein and the effects of deficiency, and present the findings.
+      - Discuss ways of managing protein imbalance and prepare a protein dish.
+      - Test the effect of heat, acids and alkalis on protein foods.
+    assessment:
+      - Listen as learners group protein foods.
+      - Assess the research presentations.
+      - Talk with learners about their protein dish and their reasons for it.
+    skills: [critical-thinking, communication]
+    values: [hard-work, social-responsibility]
+    issues: [health]
+    integration:
+      title: A child with kwashiorkor
+      situation: A health worker reports that a three-year-old in the village has swollen feet and thin hair. The family eats mostly matooke and cassava.
+      support: The health worker's note, the family's usual meals for a week, and local prices of beans, groundnuts, eggs, fish and milk.
+      tasks:
+        - Explain what proteins do in the body and name protein foods the family could afford.
+        - Explain what is wrong with the child's diet and how protein shortage causes the signs described.
+        - Plan a day's meals for the child that correct the imbalance.
+        - Explain how to prepare and cook the protein foods so the child can digest them.
+        - Describe what happens to protein foods such as eggs and milk when heated or mixed with acid, and how this affects cooking.
+      output: A day's menu for the child with notes for the family.
+      materials: The note, the meal list, the price list, paper and pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-nft-04-a, s1-nft-04-b, s1-nft-04-c, s1-nft-04-d]
+      skills: [critical-thinking, communication]
+      issues: [health, socio-economic]
+      objective: Uses knowledge of proteins to correct a child's diet.
+      teacher_notes: Treat the case sensitively; no real family should be identifiable.
+      criteria:
+        - name: Explains sources and functions
+          outcome: s1-nft-04-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Sources or functions only.
+          demonstrating: Affordable sources and functions explained.
+        - name: Prepares proteins well
+          outcome: s1-nft-04-b
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Some methods.
+          demonstrating: Suitable methods for a young child.
+        - name: Manages the imbalance
+          outcome: s1-nft-04-c
+          evidence: The menu
+          further_practice: Imbalance not corrected.
+          developing: Partly corrected.
+          demonstrating: Balanced, affordable menu.
+        - name: Explains protein characteristics
+          outcome: s1-nft-04-d
+          evidence: The notes
+          further_practice: Not explained.
+          developing: One effect.
+          demonstrating: Effects of heat and acid linked to cooking.
+
+  - code: s1-nft-05
+    name: Carbohydrates
+    term: 2
+    periods: 10
+    strand: Nutrients
+    pages: "20"
+    competency: The learner applies the knowledge of carbohydrates in planning healthy diets and manages the effects of carbohydrate imbalances in the body.
+    outcomes:
+      - {code: s1-nft-05-a, kinds: [k, u], text: "Understand the sources and functions of carbohydrates."}
+      - {code: s1-nft-05-b, kinds: [u, s], text: "Manage the effects of an imbalanced intake of carbohydrates in the body."}
+      - {code: s1-nft-05-c, kinds: [u, k], text: "Understand the characteristics of carbohydrate foods."}
+      - {code: s1-nft-05-d, kinds: [s, gs], text: "Make, pack, cost and sell snacks."}
+    activities:
+      - Discuss the place of carbohydrates in a healthy diet and their groups, from simple sugars to starches.
+      - Discuss the causes and effects of too much or too little carbohydrate and how to manage them.
+      - Investigate the effect of heat on carbohydrate foods, such as caramelisation and gelatinisation.
+      - Make, pack, cost and sell a snack after a demonstration.
+    assessment:
+      - Talk with learners about the role of carbohydrates and the signs of imbalance.
+      - Observe and analyse the heat investigation.
+      - Observe learners making and presenting snacks.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work, honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: The tuck shop snack
+      situation: The school tuck shop sells only sweets and soda, and the nurse is worried about learners' weight and teeth. The shop asks the class for a healthier snack it can sell at a profit.
+      support: The tuck shop's sales list, the nurse's concerns, and local prices of flour, sugar, cassava, sweet potatoes, oil and packaging.
+      tasks:
+        - Explain what carbohydrates do in the body and name their main sources.
+        - Explain the effects of eating too much sugar and too little starch, and how the shop could help.
+        - Describe how heat changes starch and sugar, and how this affects the snack.
+        - Choose a snack, write its recipe and prepare a sample.
+        - Cost the snack, set a selling price and design its pack.
+      output: A sample snack with its recipe, costing and pack.
+      materials: Ingredients, a cooker, packaging, a calculator and the price list.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-nft-05-a, s1-nft-05-b, s1-nft-05-c, s1-nft-05-d]
+      skills: [creativity, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: Develops and costs a healthier carbohydrate snack.
+      teacher_notes: Supervise the use of heat and oil closely.
+      criteria:
+        - name: Explains sources and functions
+          outcome: s1-nft-05-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Sources or functions only.
+          demonstrating: Both explained.
+        - name: Manages the imbalance
+          outcome: s1-nft-05-b
+          evidence: The notes
+          further_practice: Not addressed.
+          developing: Effects only.
+          demonstrating: Effects and remedies explained.
+        - name: Explains carbohydrate characteristics
+          outcome: s1-nft-05-c
+          evidence: The notes
+          further_practice: Not explained.
+          developing: One change.
+          demonstrating: Changes linked to the snack.
+        - name: Makes, packs and costs the snack
+          outcome: s1-nft-05-d
+          evidence: The snack and costing
+          further_practice: Incomplete.
+          developing: Made, costing has errors.
+          demonstrating: Good snack, accurate costing, suitable pack.
+
+  - code: s1-nft-06
+    name: Mineral Elements
+    term: 3
+    periods: 10
+    strand: Nutrients
+    pages: "21"
+    competency: The learner applies the knowledge of mineral salts in planning healthy diets and manages the effects of their imbalances in the body.
+    outcomes:
+      - {code: s1-nft-06-a, kinds: [k, u], text: "Understand the sources and functions of mineral elements in the body."}
+      - {code: s1-nft-06-b, kinds: [k, u, s, gs], text: "Adjust the diet to cater for common mineral intake imbalances in the body."}
+      - {code: s1-nft-06-c, kinds: [k, u], text: "Understand the factors that affect the absorption of mineral elements."}
+    activities:
+      - Discuss the macro and trace elements, such as calcium, iron and iodine, their food sources and uses in the body.
+      - Discuss in groups the effects of mineral imbalances and how to avoid them.
+      - Discuss the factors that help or hinder mineral absorption.
+      - Design a leaflet for parents on minerals in the diet and foods rich in them.
+    assessment:
+      - Ask learners to reflect on how the body's mineral needs can be met.
+      - Discuss with learners how to manage mineral deficiencies and what affects absorption.
+      - Analyse the leaflets.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility, hard-work]
+    issues: [health]
+    integration:
+      title: Tired girls at school
+      situation: The school nurse finds that several girls feel weak and dizzy and look pale, and one boy has a swelling in his neck. Lunch is mostly posho and beans with tea.
+      support: The nurse's notes, the school menu for a week and a table of foods rich in iron, calcium and iodine.
+      tasks:
+        - Name the minerals the nurse's notes point to, their functions and their food sources.
+        - Explain how the current menu causes these imbalances.
+        - Explain what helps and what hinders the body from absorbing iron and calcium, including the tea at lunch.
+        - Adjust the week's menu so it meets the learners' mineral needs within the school's means.
+      output: A revised school menu with a short explanation for the nurse.
+      materials: The notes, the menu, the food table, paper and pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-nft-06-a, s1-nft-06-b, s1-nft-06-c]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Adjusts a diet to correct mineral imbalances.
+      teacher_notes: Accept any affordable local foods that meet the needs.
+      criteria:
+        - name: Explains sources and functions
+          outcome: s1-nft-06-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Some minerals.
+          demonstrating: Each mineral's role and sources.
+        - name: Adjusts the diet
+          outcome: s1-nft-06-b
+          evidence: The revised menu
+          further_practice: Not adjusted.
+          developing: Partly adjusted.
+          demonstrating: Needs met affordably.
+        - name: Explains absorption
+          outcome: s1-nft-06-c
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: One factor.
+          demonstrating: Helping and hindering factors explained.
+
+  - code: s1-nft-07
+    name: Processing and Preservation of Vegetables
+    term: 3
+    periods: 14
+    strand: Value Addition
+    pages: "22"
+    competency: The learner processes and preserves vegetables using a variety of methods to ensure a longer shelf life.
+    outcomes:
+      - {code: s1-nft-07-a, kinds: [k], text: "Know the reasons for preserving vegetables and the various ways in which they can be preserved."}
+      - {code: s1-nft-07-b, kinds: [u], text: "Understand how vegetables are affected by processing."}
+      - {code: s1-nft-07-c, kinds: [u, s, v], text: "Sort and blanch vegetables, herbs and spices, as applicable, in preparation for drying."}
+      - {code: s1-nft-07-d, kinds: [u, s], text: "Use a solar drier or a low-temperature oven to preserve vegetables, herbs and spices."}
+      - {code: s1-nft-07-e, kinds: [u, s, gs, v], text: "Use different methods for reducing vegetables, herbs and spices to powder."}
+      - {code: s1-nft-07-f, kinds: [k, u, s, gs, v], text: "Package, label and sell processed vegetables."}
+    activities:
+      - Discuss why food is preserved and how processing affects vegetables.
+      - Follow a demonstration to dry vegetables and grind them to powder, and make a poster of the steps.
+      - Make a pickle, chutney or sauce to their own recipe, and bottle and label it.
+      - Discuss suitable packaging and labels and write instructions for using dried vegetables.
+    assessment:
+      - Discuss with learners why food is preserved.
+      - Observe the drying, powdering and preserving procedures.
+      - Analyse the posters, instructions, recipes and finished products.
+    skills: [creativity, cooperation, mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [socio-economic, health]
+    integration:
+      title: Too many tomatoes and greens
+      situation: In the rainy season, farmers near the school throw away tomatoes, onions and dodo because the market is flooded. In the dry season the same vegetables are scarce and expensive.
+      support: Prices of the vegetables in each season, a simple solar drier at the school, and sample jars and bags.
+      tasks:
+        - Explain why preserving the vegetables would help the farmers and buyers, and list ways to preserve them.
+        - Explain how drying and heating change the vegetables' colour, texture and nutrients.
+        - Sort and blanch a batch of greens ready for drying.
+        - Dry the vegetables in the solar drier or a low oven, recording the time and the result.
+        - Grind the dried vegetables to powder and compare two grinding methods.
+        - Pack and label the product with its ingredients, date and price, and plan where to sell it.
+      output: A packed and labelled dried vegetable product with a short process record.
+      materials: Fresh vegetables, knives, boards, a pan, the drier, a grinder or mortar, packaging and labels.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s1-nft-07-a, s1-nft-07-b, s1-nft-07-c, s1-nft-07-d, s1-nft-07-e, s1-nft-07-f]
+      skills: [creativity, cooperation]
+      issues: [socio-economic, health]
+      objective: Preserves surplus vegetables as a saleable product.
+      teacher_notes: Drying may run across several days; assess the record as well as the product.
+      criteria:
+        - name: Explains reasons and methods
+          outcome: s1-nft-07-a
+          evidence: The record
+          further_practice: Not explained.
+          developing: Reasons or methods only.
+          demonstrating: Both explained.
+        - name: Explains processing effects
+          outcome: s1-nft-07-b
+          evidence: The record
+          further_practice: Not explained.
+          developing: One effect.
+          demonstrating: Effects on colour, texture and nutrients.
+        - name: Sorts and blanches
+          outcome: s1-nft-07-c
+          evidence: Observation
+          further_practice: Not done correctly.
+          developing: Some errors.
+          demonstrating: Clean, correct and timed.
+        - name: Dries the vegetables
+          outcome: s1-nft-07-d
+          evidence: The product and record
+          further_practice: Spoiled or undried.
+          developing: Partly dried.
+          demonstrating: Evenly dried and recorded.
+        - name: Reduces to powder
+          outcome: s1-nft-07-e
+          evidence: Observation
+          further_practice: Coarse or unhygienic.
+          developing: Acceptable powder.
+          demonstrating: Fine, hygienic powder, methods compared.
+        - name: Packs, labels and plans sales
+          outcome: s1-nft-07-f
+          evidence: The product
+          further_practice: Unlabelled.
+          developing: Label incomplete.
+          demonstrating: Complete label and a sales plan.
+
+projects:
+  - code: s1-nft-project-1
+    title: A clean and safe school compound
+    type: environmental
+    problem: Refuse is burnt or left in heaps around the school, and some learners drink untreated water. Set up a refuse sorting point with a compost pit and a simple water filter, and teach others to use them.
+    background: Sorting refuse, composting food waste and purifying water reduce flies, disease and pollution at little cost.
+    delivers: A working sorting point, a compost pit, a water filter, a poster campaign and a report.
+    materials: Old containers, tools for digging, sand, gravel, charcoal, cloth, posters and markers.
+    weeks: 6
+    objectives:
+      - Survey the refuse and water problems in the school.
+      - Build the sorting point and compost pit.
+      - Build and test a water filter.
+      - Teach other learners to use them hygienically.
+    safety: Wear gloves when handling refuse and boil filtered water before drinking it.
+    reflection: How has your work changed the way people at school handle waste and water?
+    topics: [s1-nft-01, s1-nft-03]
+    outcomes: [s1-nft-01-d, s1-nft-01-h, s1-nft-01-i, s1-nft-01-j, s1-nft-03-f, s1-nft-03-g]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [environment, health]
+    objective: Improves hygiene at school through waste management and safe water.
+    teacher_notes: Agree the site of the compost pit with the school management first.
+    milestones:
+      - {title: "Survey", description: "Survey refuse and water use around the school.", evidence: observation_records}
+      - {title: "Design", description: "Design the sorting point, compost pit and filter.", evidence: design_description}
+      - {title: "Build", description: "Build and test them, recording progress.", evidence: progress_report}
+      - {title: "Campaign", description: "Present the work and teach others.", evidence: presentation_notes}
+    criteria:
+      - name: Promotes personal hygiene
+        outcome: s1-nft-01-d
+        evidence: The posters
+        further_practice: Not addressed.
+        developing: General messages.
+        demonstrating: Clear messages linked to waste and water.
+      - name: Sorts and disposes of refuse
+        outcome: s1-nft-01-h
+        evidence: The sorting point
+        further_practice: Not working.
+        developing: Some refuse sorted.
+        demonstrating: Working and used correctly.
+      - name: Builds a compost pit
+        outcome: s1-nft-01-i
+        evidence: The compost pit
+        further_practice: Not built.
+        developing: Built with faults.
+        demonstrating: Well sited and in use.
+      - name: Keeps disposal facilities hygienic
+        outcome: s1-nft-01-j
+        evidence: The progress report
+        further_practice: Not addressed.
+        developing: Some rules.
+        demonstrating: Rules followed and checked.
+      - name: Explains water sources
+        outcome: s1-nft-03-f
+        evidence: The survey notes
+        further_practice: Not explained.
+        developing: Sources named.
+        demonstrating: Sources and risks explained.
+      - name: Purifies water
+        outcome: s1-nft-03-g
+        evidence: The filter test
+        further_practice: Not working.
+        developing: Works poorly.
+        demonstrating: Clearer water, test recorded.
+      - name: Reflects on the change
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s1-nft-project-2
+    title: Vegetable powders and snacks for sale
+    type: entrepreneurship
+    problem: Families near the school waste vegetables in the harvest season and buy expensive snacks. Produce, pack and sell a dried vegetable powder and a healthy snack, and keep accounts.
+    background: Drying vegetables and making snacks from local starches add value to cheap produce and can earn an income.
+    delivers: Packed products, a costing and sales record, and a reflection.
+    materials: Vegetables, flour or tubers, a drier, a grinder, packaging, labels and a cash book.
+    weeks: 6
+    objectives:
+      - Choose products the community will buy.
+      - Process and pack them hygienically.
+      - Cost, price and sell them.
+      - Record and review the profit or loss.
+    safety: Keep strict hygiene, label every product with its date and supervise all cooking.
+    reflection: What would you change to make the business more profitable and the products healthier?
+    topics: [s1-nft-05, s1-nft-07]
+    outcomes: [s1-nft-05-c, s1-nft-05-d, s1-nft-07-a, s1-nft-07-c, s1-nft-07-d, s1-nft-07-e, s1-nft-07-f]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [socio-economic, health]
+    objective: Runs a small food processing business with vegetables and snacks.
+    teacher_notes: Use the profit to buy materials for the next class.
+    milestones:
+      - {title: "Market research", description: "Find out what products people want and at what price.", evidence: research_notes}
+      - {title: "Product plan", description: "Write recipes and process steps.", evidence: design_description}
+      - {title: "Production", description: "Process, pack and cost the products.", evidence: data_calculations}
+      - {title: "Sales review", description: "Sell and report on the results.", evidence: presentation_notes}
+    criteria:
+      - name: Uses carbohydrate properties
+        outcome: s1-nft-05-c
+        evidence: The recipe
+        further_practice: Not considered.
+        developing: Some use.
+        demonstrating: Recipe uses heat effects well.
+      - name: Makes and sells the snack
+        outcome: s1-nft-05-d
+        evidence: The sales record
+        further_practice: Not sold.
+        developing: Sold, costing weak.
+        demonstrating: Sold with accurate costs.
+      - name: Chooses preservation methods
+        outcome: s1-nft-07-a
+        evidence: The product plan
+        further_practice: No reasons.
+        developing: Some reasons.
+        demonstrating: Methods chosen for good reasons.
+      - name: Prepares vegetables for drying
+        outcome: s1-nft-07-c
+        evidence: The progress report
+        further_practice: Poorly done.
+        developing: Some errors.
+        demonstrating: Sorted and blanched correctly.
+      - name: Dries the vegetables
+        outcome: s1-nft-07-d
+        evidence: The product
+        further_practice: Spoiled.
+        developing: Uneven.
+        demonstrating: Well dried.
+      - name: Makes the powder
+        outcome: s1-nft-07-e
+        evidence: The product
+        further_practice: Poor quality.
+        developing: Acceptable.
+        demonstrating: Fine and hygienic.
+      - name: Packs, labels and sells
+        outcome: s1-nft-07-f
+        evidence: The sales record
+        further_practice: Not packed or sold.
+        developing: Packed, label incomplete.
+        demonstrating: Well packed, labelled and sold.
+      - name: Reflects on the business
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
