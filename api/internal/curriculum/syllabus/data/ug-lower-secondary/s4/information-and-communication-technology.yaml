@@ -1,0 +1,379 @@
+# S4 Information and Communication Technology: the NCDC Lower Secondary Curriculum Information and Communication
+# Technology Syllabus (2019), Senior Four (pp. 26–29), imported as the official syllabus of the Lower Secondary
+# framework (docs/curriculum-ncdc.md, N3). ICT is an optional subject from S1 to S4. Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Every outcome prints its kinds, and the headings agree with the planner. The
+# syllabus numbers its topics 1 to 16 across the four years; Maple numbers each class's from 01 (S4 holds topics 13 to
+# 16). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Information and Communication Technology
+source: ncdc-lsc-ict-2019
+
+topics:
+  - code: s4-ict-01
+    name: Web Design
+    term: 1
+    periods: 32
+    strand: Publications
+    pages: "26"
+    competency: The learner uses web authoring software (e.g. an HTML editor, Dreamweaver, FrontPage or Expression Web Designer) to design and publish personal, family and company websites.
+    outcomes:
+      - {code: s4-ict-01-a, kinds: [k, u, v], text: "Explain the concept of web design."}
+      - {code: s4-ict-01-b, kinds: [u, v, gs], text: "Create a website."}
+    activities:
+      - Navigate websites of Ugandan companies to learn terms such as static and dynamic pages and hyperlinks, and identify kinds of websites.
+      - Research web authoring software and plan a simple website of no more than four pages.
+      - Design the page layout, add content, forms and tables, and test and improve the site.
+      - Save the site as a web page and print a page.
+    assessment:
+      - Listen and observe as pairs plan and build their websites.
+      - Evaluate the quality of the websites.
+    skills: [mathematics-ict, creativity, communication]
+    values: [creativity, integrity]
+    issues: [socio-economic]
+    integration:
+      title: A website for a youth group
+      situation: A youth farming group wants customers to find it online, but cannot pay a web designer. It asks your class for a simple website.
+      support: The group's name, products, prices, contacts and photographs.
+      tasks:
+        - Explain what a website, a web page, a hyperlink and a static and a dynamic page are.
+        - Plan a site of up to four pages and sketch its layout.
+        - Build the pages with text, pictures and a table of products.
+        - Link the pages and add a contact form.
+        - Test every link and the form, and improve the site.
+      output: A working website of up to four pages.
+      materials: A computer with web authoring software or a text editor and browser.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-ict-01-a, s4-ict-01-b]
+      skills: [mathematics-ict, creativity]
+      issues: [socio-economic]
+      objective: Plans and builds a simple website.
+      teacher_notes: The site can run locally; publishing online is optional and needs the group's consent.
+      criteria:
+        - name: Explains web design
+          outcome: s4-ict-01-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Some terms.
+          demonstrating: Terms explained and used in the plan.
+        - name: Creates the website
+          outcome: s4-ict-01-b
+          evidence: The website
+          further_practice: One page, no links.
+          developing: Pages with broken links.
+          demonstrating: Linked, tested and well laid out.
+
+  - code: s4-ict-02
+    name: Electronic Waste Management
+    term: 1
+    periods: 16
+    strand: ICT Safety and Environment
+    pages: "27"
+    competency: The learner appreciates the importance of proper e-waste management and the roles of different stakeholders.
+    outcomes:
+      - {code: s4-ict-02-a, kinds: [k, u], text: "Explain the meaning of e-waste management."}
+      - {code: s4-ict-02-b, kinds: [u, s, v], text: "Apply different approaches to managing electronic waste."}
+      - {code: s4-ict-02-c, kinds: [k, u, s, v], text: "Identify the key stakeholders in e-waste management and their roles."}
+    activities:
+      - Research e-waste and good practice in managing it, such as donation, repair and recycling.
+      - Develop an awareness campaign and guidelines for managing e-waste in the school.
+      - Role-play the roles of government, industry and citizens in managing e-waste.
+    assessment:
+      - Observe learners during the tasks.
+      - Evaluate the campaign and guidelines.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: The broken computer store
+      situation: A storeroom at school is full of broken computers, old phones and batteries. Some staff want to burn them behind the kitchen.
+      support: An inventory of the old equipment and notes on e-waste, its dangers and who collects it.
+      tasks:
+        - Explain what e-waste is and why burning or dumping it is dangerous.
+        - Sort the inventory into items to repair, donate, recycle or hand to a collector.
+        - Name the stakeholders, such as NEMA, recyclers, manufacturers and the school, and their roles.
+        - Write an e-waste plan for the school.
+      output: An e-waste plan for the school.
+      materials: The inventory and the notes.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-ict-02-a, s4-ict-02-b, s4-ict-02-c]
+      skills: [critical-thinking, communication]
+      issues: [environment, health]
+      objective: Plans the safe management of a school's e-waste.
+      teacher_notes: Learners must not handle broken batteries or open old monitors.
+      criteria:
+        - name: Explains e-waste management
+          outcome: s4-ict-02-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Meaning only.
+          demonstrating: Meaning and dangers explained.
+        - name: Applies approaches
+          outcome: s4-ict-02-b
+          evidence: The sorted inventory
+          further_practice: Not sorted.
+          developing: Some items misplaced.
+          demonstrating: Every item given a sound route.
+        - name: Identifies stakeholders
+          outcome: s4-ict-02-c
+          evidence: The plan
+          further_practice: None named.
+          developing: Named without roles.
+          demonstrating: Named with roles.
+
+  - code: s4-ict-03
+    name: Basic Software Management
+    term: 2
+    periods: 48
+    strand: Computer Systems
+    pages: "28"
+    competency: The learner manages the software that enables a computer to function properly.
+    outcomes:
+      - {code: s4-ict-03-a, kinds: [k, u, v], text: "Explain the various categories of software."}
+      - {code: s4-ict-03-b, kinds: [k, u], text: "Describe the functions of software on a computer system."}
+      - {code: s4-ict-03-c, kinds: [k, s, u, v], text: "Manage (install and uninstall) various categories of software on a computer system."}
+    activities:
+      - Classify software as system software, such as operating systems and utilities, or application software.
+      - Describe what each category does on a computer.
+      - Install, update and uninstall software, following licences.
+    assessment:
+      - Observe learners installing and removing software.
+      - Check the classifications.
+    skills: [mathematics-ict, critical-thinking]
+    values: [integrity, honesty]
+    issues: [life-skills]
+    integration:
+      title: Getting the lab ready
+      situation: The computer lab's machines are slow, some have programs nobody uses and the new term needs a typing tutor and an updated browser.
+      support: A list of the software on one machine and installers for the needed programs.
+      tasks:
+        - Sort the installed software into system and application software and their types.
+        - Explain what each category does.
+        - Uninstall the programs nobody needs and install the typing tutor and browser update.
+        - Record what you changed and why in a maintenance log.
+      output: A maintenance log and a prepared machine.
+      materials: A lab computer with administrator access and the installers.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s4-ict-03-a, s4-ict-03-b, s4-ict-03-c]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills]
+      objective: Classifies and manages software on a computer.
+      teacher_notes: Use only licensed or free software, and keep a restore point.
+      criteria:
+        - name: Classifies software
+          outcome: s4-ict-03-a
+          evidence: The log
+          further_practice: Not classified.
+          developing: Some errors.
+          demonstrating: All correctly classified.
+        - name: Describes software functions
+          outcome: s4-ict-03-b
+          evidence: The log
+          further_practice: Not described.
+          developing: For some.
+          demonstrating: For each category.
+        - name: Manages software
+          outcome: s4-ict-03-c
+          evidence: The prepared machine
+          further_practice: Not done.
+          developing: With help.
+          demonstrating: Installed and removed correctly.
+
+  - code: s4-ict-04
+    name: System and Data Security
+    term: 3
+    periods: 40
+    strand: Computer Systems
+    pages: "29"
+    competency: The learner uses security applications to safeguard computer systems.
+    outcomes:
+      - {code: s4-ict-04-a, kinds: [k, u, v], text: "Explain the concept of computer security."}
+      - {code: s4-ict-04-b, kinds: [s, v], text: "Secure computer systems against attacks."}
+      - {code: s4-ict-04-c, kinds: [k, u], text: "Describe ethical practices while using ICTs."}
+    activities:
+      - Discuss threats to computers and data, such as viruses, hacking, theft and loss.
+      - Use antivirus software, strong passwords, backups and updates to secure a computer.
+      - Discuss ethical and legal use of ICTs, including privacy, copyright and cyberbullying.
+    assessment:
+      - Observe learners securing a computer.
+      - Listen to discussions of ethical practice.
+    skills: [mathematics-ict, critical-thinking]
+    values: [integrity, honesty, respect]
+    issues: [life-skills]
+    integration:
+      title: The office that lost its files
+      situation: A small clinic's computer caught a virus from a flash disk and lost its patient appointments, and a worker's password was written on a sticky note. The clinic asks your class to make its computer safe.
+      support: A practice computer with antivirus software, an external drive and notes on threats and ethics.
+      tasks:
+        - Explain the threats the clinic faces and what computer security means.
+        - Scan the computer and a flash disk with antivirus software.
+        - Set a strong password and a screen lock, update the software and back up the files.
+        - Describe the ethical practices the clinic's staff should follow with patients' data.
+        - Write a security checklist for the clinic.
+      output: A secured computer and a security checklist.
+      materials: A practice computer, antivirus software and an external drive.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-ict-04-a, s4-ict-04-b, s4-ict-04-c]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills, health]
+      objective: Secures a computer and sets ethical practice for its users.
+      teacher_notes: Use a practice machine; never test with real malware.
+      criteria:
+        - name: Explains computer security
+          outcome: s4-ict-04-a
+          evidence: The checklist
+          further_practice: Not explained.
+          developing: Threats only.
+          demonstrating: Threats and protections explained.
+        - name: Secures the computer
+          outcome: s4-ict-04-b
+          evidence: The secured computer
+          further_practice: Not secured.
+          developing: Some steps.
+          demonstrating: Scanned, locked, updated and backed up.
+        - name: Describes ethical practice
+          outcome: s4-ict-04-c
+          evidence: The checklist
+          further_practice: None given.
+          developing: General.
+          demonstrating: Specific to patients' data.
+
+projects:
+  - code: s4-ict-project-1
+    title: A website for our school
+    type: technology_design
+    problem: The school has no website, so parents and prospective learners cannot find its news, fees or contacts. Design, build and test a website for the school.
+    background: Web design, publishing and security skills let a team build and protect a useful site.
+    delivers: A tested website, a short maintenance and security guide and a reflection.
+    materials: Computers with web authoring software or a text editor, photographs and school information.
+    weeks: 6
+    objectives:
+      - Find out what parents and learners want from the site.
+      - Plan and design the pages.
+      - Build and test the site.
+      - Write a guide to keeping it updated and secure.
+    safety: Publish no learner's photograph or details without consent.
+    reflection: What would you add to the site next, and why?
+    topics: [s4-ict-01, s4-ict-04]
+    outcomes: [s4-ict-01-a, s4-ict-01-b, s4-ict-04-a, s4-ict-04-b, s4-ict-04-c]
+    skills: [mathematics-ict, creativity, cooperation]
+    issues: [life-skills]
+    objective: Builds and secures a website for the school.
+    teacher_notes: Agree with the administration whether the site will be published.
+    milestones:
+      - {title: "Find out", description: "Survey what users want.", evidence: research_notes}
+      - {title: "Design", description: "Plan and design the pages.", evidence: design_description}
+      - {title: "Build", description: "Build and test the site.", evidence: progress_report}
+      - {title: "Launch", description: "Present the site and the guide.", evidence: presentation_notes}
+    criteria:
+      - name: Plans the site
+        outcome: s4-ict-01-a
+        evidence: The design
+        further_practice: No plan.
+        developing: Plan without users' needs.
+        demonstrating: Plan built on users' needs.
+      - name: Builds the site
+        outcome: s4-ict-01-b
+        evidence: The website
+        further_practice: Incomplete.
+        developing: Broken links.
+        demonstrating: Complete and tested.
+      - name: Explains the site's security
+        outcome: s4-ict-04-a
+        evidence: The guide
+        further_practice: Not explained.
+        developing: Threats only.
+        demonstrating: Threats and protections.
+      - name: Protects the site
+        outcome: s4-ict-04-b
+        evidence: The guide
+        further_practice: No steps.
+        developing: Some steps.
+        demonstrating: Passwords, backups and updates set out.
+      - name: Respects privacy
+        outcome: s4-ict-04-c
+        evidence: The website
+        further_practice: Private details shown.
+        developing: Some consent gaps.
+        demonstrating: Consent and privacy respected.
+      - name: Reflects on the site
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s4-ict-project-2
+    title: A computer refurbishing service
+    type: entrepreneurship
+    problem: Many homes and small businesses throw away old computers that could be cleaned up and reused, adding to e-waste. Plan a small service that refurbishes old computers and disposes of the rest safely.
+    background: Managing software and e-waste properly can keep computers working longer and create jobs.
+    delivers: A refurbished computer, a costed business plan and a reflection.
+    materials: Old computers donated to the school, free or licensed software, and an e-waste collector's contacts.
+    weeks: 5
+    objectives:
+      - Survey how people dispose of old computers.
+      - Refurbish one machine by removing old software and installing what is needed.
+      - Plan safe disposal of parts that cannot be reused.
+      - Cost the service and present the plan.
+    safety: Do not open power supplies or monitors, and hand batteries to a licensed collector.
+    reflection: How could the service help both customers and the environment?
+    topics: [s4-ict-02, s4-ict-03]
+    outcomes: [s4-ict-02-a, s4-ict-02-b, s4-ict-02-c, s4-ict-03-a, s4-ict-03-b, s4-ict-03-c]
+    skills: [mathematics-ict, critical-thinking, cooperation]
+    issues: [environment, socio-economic]
+    objective: Plans a service that reuses computers and reduces e-waste.
+    teacher_notes: Wipe donated machines' data before learners work on them.
+    milestones:
+      - {title: "Survey", description: "Survey disposal habits.", evidence: observation_records}
+      - {title: "Refurbish", description: "Refurbish a machine and log the work.", evidence: progress_report}
+      - {title: "Cost", description: "Cost the service.", evidence: data_calculations}
+      - {title: "Present", description: "Present the business plan.", evidence: presentation_notes}
+    criteria:
+      - name: Explains e-waste management
+        outcome: s4-ict-02-a
+        evidence: The business plan
+        further_practice: Not explained.
+        developing: Meaning only.
+        demonstrating: Meaning and value.
+      - name: Applies e-waste approaches
+        outcome: s4-ict-02-b
+        evidence: The disposal plan
+        further_practice: None.
+        developing: Some parts.
+        demonstrating: Every part given a safe route.
+      - name: Names stakeholders
+        outcome: s4-ict-02-c
+        evidence: The business plan
+        further_practice: None.
+        developing: Named only.
+        demonstrating: Roles and partners explained.
+      - name: Classifies the software
+        outcome: s4-ict-03-a
+        evidence: The work log
+        further_practice: Not classified.
+        developing: Some errors.
+        demonstrating: Correct.
+      - name: Explains what the software does
+        outcome: s4-ict-03-b
+        evidence: The work log
+        further_practice: Not explained.
+        developing: Some.
+        demonstrating: Each program's function.
+      - name: Refurbishes the machine
+        outcome: s4-ict-03-c
+        evidence: The refurbished computer
+        further_practice: Not working.
+        developing: With help.
+        demonstrating: Working, with the right software.
+      - name: Reflects on the service
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

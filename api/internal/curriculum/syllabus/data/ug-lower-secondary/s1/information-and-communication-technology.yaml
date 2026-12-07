@@ -1,0 +1,388 @@
+# S1 Information and Communication Technology: the NCDC Lower Secondary Curriculum Information and Communication
+# Technology Syllabus (2019), Senior One (pp. 14–17), imported as the official syllabus of the Lower Secondary framework
+# (docs/curriculum-ncdc.md, N3). ICT is an optional subject from S1 to S4. Each topic keeps the syllabus's term,
+# periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Every outcome prints its kinds, and the headings agree with the planner. The
+# syllabus numbers its topics 1 to 16 across the four years; Maple numbers each class's from 01 (S1 holds topics 1 to
+# 4). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Information and Communication Technology
+source: ncdc-lsc-ict-2019
+
+topics:
+  - code: s1-ict-01
+    name: Introduction to ICT
+    term: 1
+    periods: 24
+    strand: Computer Systems
+    pages: "14"
+    competency: The learner understands the concept of ICT and the related terminologies, its benefits and the required safety precautions.
+    outcomes:
+      - {code: s1-ict-01-a, kinds: [k], text: "Explain the concept of ICT and the related terminologies."}
+      - {code: s1-ict-01-b, kinds: [k, u, v], text: "Know the common ICT tools and their use in various fields."}
+      - {code: s1-ict-01-c, kinds: [s, v], text: "Use various ICT tools."}
+      - {code: s1-ict-01-d, kinds: [u, v], text: "Appreciate the safety precautions for the different ICT tools."}
+    activities:
+      - Brainstorm what ICT means and name the ICT tools learners know and how they are used.
+      - Research how ICT is used in health, industry, transport, banking, communication, education and security.
+      - Operate ICT tools to make a product, such as a photograph, typed text or a projected slide.
+      - Draw the information processing cycle, study user manuals for safety precautions and agree rules for the computer laboratory.
+    assessment:
+      - Listen as learners name ICT tools and state their uses and safety precautions.
+      - Observe learners using the tools.
+    skills: [mathematics-ict, communication]
+    values: [integrity, social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: Rules for our new computer room
+      situation: Your school has just received ten computers, a printer and a projector from a donor. Many learners have never used them, and the head teacher fears they will be damaged or misused.
+      support: The donated equipment or pictures of it, user manuals and examples of ICT use in a bank, a health centre and a school.
+      tasks:
+        - Explain what ICT is and the meaning of terms such as data, information, hardware and software.
+        - Draw the information processing cycle for an example from school.
+        - Name each tool in the room and explain how it is used in school and in other fields.
+        - Use two of the tools to produce something, such as a typed notice or a photograph.
+        - List the safety precautions for each tool from the manuals.
+        - Write the rules for the computer room.
+      output: A set of computer room rules with a labelled chart of the tools.
+      materials: The equipment or pictures, the manuals, chart paper and markers.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s1-ict-01-a, s1-ict-01-b, s1-ict-01-c, s1-ict-01-d]
+      skills: [mathematics-ict, communication]
+      issues: [life-skills]
+      objective: Uses ICT tools safely and sets rules for their care.
+      teacher_notes: If the school has few devices, rotate small groups and use pictures for the rest.
+      criteria:
+        - name: Explains ICT and its terms
+          outcome: s1-ict-01-a
+          evidence: The chart
+          further_practice: Not explained.
+          developing: Some terms.
+          demonstrating: ICT and its terms explained, with the processing cycle.
+        - name: Names tools and their uses
+          outcome: s1-ict-01-b
+          evidence: The chart
+          further_practice: Few named.
+          developing: Named without uses.
+          demonstrating: Named with uses in several fields.
+        - name: Uses ICT tools
+          outcome: s1-ict-01-c
+          evidence: The product
+          further_practice: Needs help throughout.
+          developing: One tool used.
+          demonstrating: Two tools used correctly.
+        - name: Sets safety precautions
+          outcome: s1-ict-01-d
+          evidence: The rules
+          further_practice: None given.
+          developing: General rules.
+          demonstrating: Precautions for each tool.
+
+  - code: s1-ict-02
+    name: Computer Hardware and System Start-up
+    term: 2
+    periods: 12
+    strand: Computer Systems
+    pages: "15"
+    competency: The learner understands the importance of the physical devices of a computer system and uses them in everyday life.
+    outcomes:
+      - {code: s1-ict-02-a, kinds: [k, s, u, v], text: "Know the physical devices of a computer system and how each operates."}
+      - {code: s1-ict-02-b, kinds: [s, v], text: "Assemble a computer system."}
+      - {code: s1-ict-02-c, kinds: [s, v], text: "Safely start and shut down a computer system."}
+      - {code: s1-ict-02-d, kinds: [k, u, s, v], text: "Use computer peripheral tools."}
+    activities:
+      - Classify hardware as input, output, storage, communication and processing devices and discuss why each matters.
+      - Follow a step-by-step procedure to connect the parts of a computer, power it, start it and shut it down.
+      - Use peripherals such as a printer, scanner and projector to produce an output.
+    assessment:
+      - Observe learners assembling a computer and connecting peripherals.
+      - Listen as learners explain the importance of each device.
+    skills: [mathematics-ict, cooperation]
+    values: [integrity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: Setting up the reception computer
+      situation: The school secretary has a new computer still in its boxes, with a printer and a scanner, and needs it working before parents arrive for report day.
+      support: An unassembled computer with its cables, a printer, a scanner and a setup guide, or labelled pictures of them.
+      tasks:
+        - Sort the devices into input, output, storage, communication and processing devices and explain what each does.
+        - Connect the parts into a working computer.
+        - Start the computer safely, and later shut it down safely.
+        - Connect the printer and scanner, scan a report form and print a copy.
+        - Write a one-page setup checklist for the secretary.
+      output: A working set-up, a printed copy and a setup checklist.
+      materials: The equipment, cables and paper.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-ict-02-a, s1-ict-02-b, s1-ict-02-c, s1-ict-02-d]
+      skills: [mathematics-ict, cooperation]
+      issues: [life-skills]
+      objective: Assembles and starts a computer system and uses its peripherals.
+      teacher_notes: Check every connection before power is switched on.
+      criteria:
+        - name: Explains the devices
+          outcome: s1-ict-02-a
+          evidence: The checklist
+          further_practice: Few sorted.
+          developing: Sorted without functions.
+          demonstrating: Sorted with functions.
+        - name: Assembles the computer
+          outcome: s1-ict-02-b
+          evidence: The set-up
+          further_practice: Not working.
+          developing: Working with help.
+          demonstrating: Working unaided.
+        - name: Starts and shuts down safely
+          outcome: s1-ict-02-c
+          evidence: Observation
+          further_practice: Unsafe steps.
+          developing: Some steps missed.
+          demonstrating: All steps safe and in order.
+        - name: Uses peripherals
+          outcome: s1-ict-02-d
+          evidence: The printed copy
+          further_practice: No output.
+          developing: One device used.
+          demonstrating: Scanned and printed correctly.
+
+  - code: s1-ict-03
+    name: File and Folder Management
+    term: 2
+    periods: 12
+    strand: Data Management and Sharing
+    pages: "16"
+    competency: The learner understands the different types of storage media used to store information following the structure of files, folders and directories.
+    outcomes:
+      - {code: s1-ict-03-a, kinds: [u, s, v], text: "Use the different types of storage media to create, save and transfer files."}
+      - {code: s1-ict-03-b, kinds: [k, u], text: "Convert units for data storage."}
+    activities:
+      - Identify storage media and compare them by speed, portability and capacity.
+      - Create, name, rename and save files and folders, and transfer them between media.
+      - Match storage devices to their capacities and convert between units of storage.
+    assessment:
+      - Observe learners creating and transferring files and folders.
+      - Check the unit conversions.
+    skills: [mathematics-ict, critical-thinking]
+    values: [integrity]
+    issues: [life-skills]
+    integration:
+      title: Will it fit?
+      situation: A teacher wants to copy the term's photographs, notes and videos onto a flash disk for the school archive and organise them so anyone can find them, but does not know whether they will fit.
+      support: A list of files with their sizes in KB, MB and GB, a flash disk and a computer.
+      tasks:
+        - Convert the file sizes to one unit and work out the total.
+        - Decide whether the files fit on the flash disk and what other medium could hold them.
+        - Create a folder structure for the archive and save sample files in it.
+        - Transfer the folders to the flash disk and check they open.
+      output: The archive folders on the disk and the calculations.
+      materials: A computer, a flash disk and the file list.
+      minutes: 80
+      evidence: [data_calculations, observations]
+      outcomes: [s1-ict-03-a, s1-ict-03-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills]
+      objective: Organises and transfers files and works out storage needs.
+      teacher_notes: Use 1 KB = 1024 bytes, as the syllabus does, and say so.
+      criteria:
+        - name: Organises and transfers files
+          outcome: s1-ict-03-a
+          evidence: The archive
+          further_practice: Files not saved.
+          developing: Saved without folders.
+          demonstrating: Organised folders transferred and checked.
+        - name: Converts storage units
+          outcome: s1-ict-03-b
+          evidence: The calculations
+          further_practice: Not converted.
+          developing: Some errors.
+          demonstrating: All correct with a sound decision.
+
+  - code: s1-ict-04
+    name: Word Processing I
+    term: 3
+    periods: 24
+    strand: Data Management and Sharing
+    pages: "17"
+    competency: The learner uses word processing software (e.g. MS Word) to create, edit and print documents.
+    outcomes:
+      - {code: s1-ict-04-a, kinds: [k, u, s, v], text: "Use the word processor interface."}
+      - {code: s1-ict-04-b, kinds: [k, u, s, v], text: "Use word processing software to create, format, edit and print a document."}
+    activities:
+      - Open a word processor and study its interface and the effect of its features.
+      - Format a document's page orientation, margins, size, fonts and paragraphs.
+      - Insert tables, images, shapes, headers and footers, and print part or all of the document.
+    assessment:
+      - Observe learners using the interface and reviewing each other's work.
+      - Check printed work against the specification.
+    skills: [mathematics-ict, communication]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: The sports day programme
+      situation: The games teacher has a handwritten programme for sports day and needs a neat printed version for parents and visitors by Friday.
+      support: The handwritten programme, the school logo and a list of events, times and houses.
+      tasks:
+        - Open the word processor and identify the tools you will need.
+        - Type the programme and correct any errors.
+        - Format the page, headings, fonts and paragraphs.
+        - Insert the logo, a table of events and a footer.
+        - Print the programme and check it against the handwritten version.
+      output: A printed sports day programme.
+      materials: A computer with a word processor, a printer and the handwritten programme.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-ict-04-a, s1-ict-04-b]
+      skills: [mathematics-ict, communication]
+      issues: [life-skills]
+      objective: Creates, formats and prints a document.
+      teacher_notes: Where printing is not possible, check the print preview instead.
+      criteria:
+        - name: Uses the interface
+          outcome: s1-ict-04-a
+          evidence: Observation
+          further_practice: Needs help to find tools.
+          developing: Finds some tools.
+          demonstrating: Finds and uses tools confidently.
+        - name: Produces the document
+          outcome: s1-ict-04-b
+          evidence: The programme
+          further_practice: Typed only.
+          developing: Formatted with some errors.
+          demonstrating: Accurate, well formatted and printed.
+
+projects:
+  - code: s1-ict-project-1
+    title: Our class newsletter
+    type: technology_design
+    problem: Parents rarely hear about what happens in class. Produce a two-page class newsletter with photographs, and keep its files organised so next term's class can build on them.
+    background: Word processing, ICT tools and good file management let a class publish its own news.
+    delivers: A printed newsletter, an organised folder of its files and a reflection.
+    materials: Computers, a camera or phone, a printer and a flash disk.
+    weeks: 4
+    objectives:
+      - Gather news and take photographs.
+      - Organise the files in folders.
+      - Write, format and print the newsletter.
+      - Share it with parents.
+    safety: Ask permission before photographing anyone, and handle the equipment as the room rules say.
+    reflection: What would you do differently in the next issue, and why?
+    topics: [s1-ict-01, s1-ict-03, s1-ict-04]
+    outcomes: [s1-ict-01-c, s1-ict-03-a, s1-ict-03-b, s1-ict-04-a, s1-ict-04-b]
+    skills: [mathematics-ict, communication, creativity]
+    issues: [life-skills]
+    objective: Publishes a class newsletter with well-managed files.
+    teacher_notes: Each group can produce one section to share the computers.
+    milestones:
+      - {title: "Gather", description: "Gather news and photographs.", evidence: research_notes}
+      - {title: "Organise", description: "Save the files in an agreed folder structure.", evidence: progress_report}
+      - {title: "Design", description: "Lay out and format the newsletter.", evidence: design_description}
+      - {title: "Share", description: "Print and present the newsletter.", evidence: presentation_notes}
+    criteria:
+      - name: Uses ICT tools to gather news
+        outcome: s1-ict-01-c
+        evidence: The photographs and notes
+        further_practice: Not used.
+        developing: One tool.
+        demonstrating: Several tools used well.
+      - name: Manages the files
+        outcome: s1-ict-03-a
+        evidence: The folder
+        further_practice: Files scattered.
+        developing: Some folders.
+        demonstrating: Clear, named folders.
+      - name: Works out storage
+        outcome: s1-ict-03-b
+        evidence: The progress report
+        further_practice: Not worked out.
+        developing: With errors.
+        demonstrating: Correct sizes and totals.
+      - name: Uses the word processor
+        outcome: s1-ict-04-a
+        evidence: Observation
+        further_practice: Needs help.
+        developing: Some tools.
+        demonstrating: Confident use.
+      - name: Produces the newsletter
+        outcome: s1-ict-04-b
+        evidence: The newsletter
+        further_practice: Unformatted.
+        developing: Some errors.
+        demonstrating: Accurate, attractive and printed.
+      - name: Reflects on the newsletter
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s1-ict-project-2
+    title: A computer care guide for the community
+    type: community
+    problem: Many shops and offices near the school have computers that break down early because they are set up or used carelessly. Prepare and share a simple computer care guide.
+    background: Knowing the parts of a computer, how to start and shut it down and how to use its tools safely makes it last longer.
+    delivers: A printed guide, a demonstration and a reflection.
+    materials: A computer and peripherals for the demonstration, paper and a printer.
+    weeks: 4
+    objectives:
+      - Find out how local users set up and care for their computers.
+      - Write the care guide.
+      - Demonstrate safe set-up and use.
+      - Share the guide with local users.
+    safety: Visit businesses in groups with a teacher's permission, and never open a computer's case.
+    reflection: What did teaching others teach you about computers?
+    topics: [s1-ict-01, s1-ict-02]
+    outcomes: [s1-ict-01-a, s1-ict-01-b, s1-ict-01-d, s1-ict-02-a, s1-ict-02-c, s1-ict-02-d]
+    skills: [communication, cooperation, mathematics-ict]
+    issues: [life-skills, socio-economic]
+    objective: Shares safe computer care with local users.
+    teacher_notes: Choose businesses that agree in advance to the visit.
+    milestones:
+      - {title: "Survey", description: "Find out how local users care for their computers.", evidence: observation_records}
+      - {title: "Research", description: "Research safe set-up and use.", evidence: research_notes}
+      - {title: "Write", description: "Write and design the guide.", evidence: design_description}
+      - {title: "Demonstrate", description: "Demonstrate and share the guide.", evidence: presentation_notes}
+    criteria:
+      - name: Explains ICT terms simply
+        outcome: s1-ict-01-a
+        evidence: The guide
+        further_practice: Not explained.
+        developing: Some terms.
+        demonstrating: Clear for a non-expert.
+      - name: Explains the tools' uses
+        outcome: s1-ict-01-b
+        evidence: The guide
+        further_practice: Not explained.
+        developing: Some tools.
+        demonstrating: Tools and uses for the business.
+      - name: Gives safety precautions
+        outcome: s1-ict-01-d
+        evidence: The guide
+        further_practice: None given.
+        developing: General.
+        demonstrating: Specific to each tool.
+      - name: Explains the devices
+        outcome: s1-ict-02-a
+        evidence: The demonstration
+        further_practice: Not explained.
+        developing: Named only.
+        demonstrating: How each works explained.
+      - name: Demonstrates safe start and shut-down
+        outcome: s1-ict-02-c
+        evidence: The demonstration
+        further_practice: Unsafe.
+        developing: Some steps missed.
+        demonstrating: All steps correct.
+      - name: Demonstrates peripherals
+        outcome: s1-ict-02-d
+        evidence: The demonstration
+        further_practice: Not shown.
+        developing: One device.
+        demonstrating: Several devices.
+      - name: Reflects on the guide
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

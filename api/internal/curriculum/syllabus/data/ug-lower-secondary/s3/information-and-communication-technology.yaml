@@ -1,0 +1,348 @@
+# S3 Information and Communication Technology: the NCDC Lower Secondary Curriculum Information and Communication
+# Technology Syllabus (2019), Senior Three (pp. 22–25), imported as the official syllabus of the Lower Secondary
+# framework (docs/curriculum-ncdc.md, N3). ICT is an optional subject from S1 to S4. Each topic keeps the syllabus's
+# term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the
+# suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Every outcome prints its kinds, and the headings agree with the planner. The
+# syllabus numbers its topics 1 to 16 across the four years; Maple numbers each class's from 01 (S3 holds topics 9 to
+# 12). Database Management Systems prints a second "b)" in its activities column, which Maple keeps as an activity.
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Information and Communication Technology
+source: ncdc-lsc-ict-2019
+
+topics:
+  - code: s3-ict-01
+    name: Word Processing II
+    term: 1
+    periods: 48
+    strand: Data Management and Sharing
+    pages: "22"
+    competency: The learner uses advanced word processing features to enhance a document's appearance.
+    outcomes:
+      - {code: s3-ict-01-a, kinds: [k, u], text: "Explain the effects of various advanced tools and features of a word processor."}
+      - {code: s3-ict-01-b, kinds: [s, v], text: "Use advanced tools and features of a word processor to format and edit documents."}
+    activities:
+      - Research advanced features such as footnotes, mail merge, text columns and paragraph settings and how they change a document.
+      - Write a four-page school magazine in groups, with wrapped images, columns, headers and footers and a table of contents.
+      - Use mail merge to send personalised letters to parents.
+    assessment:
+      - Observe and listen as groups develop their magazine.
+      - Evaluate the magazine and the merged letters.
+    skills: [mathematics-ict, communication, creativity]
+    values: [creativity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: Letters home
+      situation: The class teacher must send each of thirty parents a letter with their child's marks and a copy of the class magazine, and has no time to type each letter.
+      support: A list of learners, parents and marks, a draft letter and the magazine articles.
+      tasks:
+        - Explain what mail merge, columns, footnotes and section breaks do and when to use them.
+        - Lay out a magazine page with two columns, a wrapped picture, a footnote and a header and footer.
+        - Prepare the letter and the data source, and merge them into personalised letters.
+        - Check the merged letters for errors and print or save three samples.
+      output: A magazine page and three merged letters.
+      materials: A computer with a word processor, the data list and a printer.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-ict-01-a, s3-ict-01-b]
+      skills: [mathematics-ict, communication]
+      issues: [life-skills]
+      objective: Uses advanced word processing features to produce professional documents.
+      teacher_notes: Use made-up learners and marks.
+      criteria:
+        - name: Explains advanced features
+          outcome: s3-ict-01-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Some features.
+          demonstrating: Each feature and when to use it.
+        - name: Uses advanced features
+          outcome: s3-ict-01-b
+          evidence: The page and letters
+          further_practice: Basic formatting only.
+          developing: Some features with errors.
+          demonstrating: Columns, wrapping, footnotes and merge correct.
+
+  - code: s3-ict-02
+    name: Spreadsheet II
+    term: 2
+    periods: 32
+    strand: Data Management and Sharing
+    pages: "23"
+    competency: The learner processes data using advanced spreadsheet features for quick and easy interrogation.
+    outcomes:
+      - {code: s3-ict-02-a, kinds: [k, u], text: "Explain the effects of various advanced tools and features of a spreadsheet."}
+      - {code: s3-ict-02-b, kinds: [s, v], text: "Use advanced tools and features of a spreadsheet to process and present data."}
+    activities:
+      - Generate and format bar, column, pie and line charts from a table.
+      - Load a mark sheet of at least 20 learners and three subjects, then filter, rank, grade and total it with functions.
+      - Use conditional formatting and absolute references to process the marks.
+    assessment:
+      - Observe learners as they work through the tasks.
+      - Evaluate the processed mark sheets and charts.
+    skills: [mathematics-ict, critical-thinking]
+    values: [honesty, integrity]
+    issues: [life-skills]
+    integration:
+      title: The end-of-term report
+      situation: The director of studies needs class positions, grades and subject averages for 20 learners by tomorrow, and a chart for the staff meeting.
+      support: A spreadsheet of 20 made-up learners with marks out of 100 in three subjects, and the school's grading scale.
+      tasks:
+        - Explain what the IF, RANK, AVERAGE and COUNTIF functions, filters and absolute references do.
+        - Total each learner's marks, rank them and grade each mark with the IF function.
+        - Work out subject averages and count the learners at each grade.
+        - Highlight marks below 40 with conditional formatting and filter the learners who need support.
+        - Chart the subject averages for the staff meeting.
+      output: A processed mark sheet and a chart.
+      materials: A computer with spreadsheet software and the data file.
+      minutes: 120
+      evidence: [data_calculations, written_report]
+      outcomes: [s3-ict-02-a, s3-ict-02-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills]
+      objective: Processes and presents data with advanced spreadsheet features.
+      teacher_notes: Use made-up learners; real marks are private.
+      criteria:
+        - name: Explains advanced features
+          outcome: s3-ict-02-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Some features.
+          demonstrating: Each feature and its effect.
+        - name: Processes and presents the data
+          outcome: s3-ict-02-b
+          evidence: The mark sheet and chart
+          further_practice: Totals only.
+          developing: Some functions wrong.
+          demonstrating: Ranks, grades, filters and chart correct.
+
+  - code: s3-ict-03
+    name: Electronic Publication
+    term: 2
+    periods: 16
+    strand: Publications
+    pages: "24"
+    competency: The learner uses desktop publishing software (e.g. MS Publisher) to design and produce simple publications such as business cards, flyers, calendars, invitation cards, letterheads and certificates.
+    outcomes:
+      - {code: s3-ict-03-a, kinds: [k, u, v], text: "Explain the concept of electronic publishing."}
+      - {code: s3-ict-03-b, kinds: [u, s, v], text: "Use the electronic publishing application's features to prepare a publication."}
+    activities:
+      - Discuss what electronic publishing is and study publications from school and local organisations.
+      - Explore publishing software, its templates and tools.
+      - Create a publication from a template and from a blank page, customise it, save it and format it to a style.
+    assessment:
+      - Observe groups as they design publications.
+      - Evaluate the publications produced.
+    skills: [mathematics-ict, creativity]
+    values: [creativity, integrity]
+    issues: [socio-economic]
+    integration:
+      title: A brand for a local business
+      situation: A tailor in the trading centre wants business cards and a flyer to attract customers before the festive season, but cannot afford a printing company's designer.
+      support: The tailor's name, services, prices, contacts and a photograph of their work.
+      tasks:
+        - Explain what electronic publishing is and how it differs from word processing.
+        - Choose a template and design a business card.
+        - Design a flyer from a blank page with the photograph, prices and contacts.
+        - Save both publications and print or export them.
+      output: A business card and a flyer.
+      materials: A computer with publishing software, a printer and the tailor's details.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-ict-03-a, s3-ict-03-b]
+      skills: [mathematics-ict, creativity]
+      issues: [socio-economic]
+      objective: Designs simple publications for a local business.
+      teacher_notes: A real local business can be used with its owner's permission.
+      criteria:
+        - name: Explains electronic publishing
+          outcome: s3-ict-03-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Meaning only.
+          demonstrating: Meaning and how it differs from word processing.
+        - name: Prepares the publications
+          outcome: s3-ict-03-b
+          evidence: The card and flyer
+          further_practice: Incomplete.
+          developing: Complete with layout errors.
+          demonstrating: Clear, balanced and accurate.
+
+  - code: s3-ict-04
+    name: Database Management Systems
+    term: 3
+    periods: 48
+    strand: Data Management and Sharing
+    pages: "25"
+    competency: The learner uses a database management system (DBMS) programme (e.g. MS Access) to manage data.
+    outcomes:
+      - {code: s3-ict-04-a, kinds: [k, u, v], text: "Explain the concept of databases."}
+      - {code: s3-ict-04-b, kinds: [s, v], text: "Use the tools and features of a DBMS to manipulate data."}
+    activities:
+      - Research common database software and how databases are used in businesses, the public sector and the home.
+      - Identify records and fields in class lists, address books and library catalogues.
+      - Create a database with suitable data types, validation rules and input masks, and enter data through a form.
+      - Query the database with comparison operators, generate reports and relate two tables.
+    assessment:
+      - Listen as pairs discuss the tasks.
+      - Evaluate the databases and reports produced.
+    skills: [mathematics-ict, critical-thinking]
+    values: [integrity, honesty]
+    issues: [life-skills]
+    integration:
+      title: The school library's records
+      situation: The school library keeps its books and borrowers in exercise books, and the librarian cannot tell which books are overdue or who has them.
+      support: A list of 30 books and 15 borrowers, and a record of loans.
+      tasks:
+        - Explain what a database, a table, a record, a field and a primary key are, and why the library needs one.
+        - Create tables for books and borrowers with suitable data types and a validation rule.
+        - Make a form and enter the data.
+        - Relate the tables through a loans table.
+        - Query the database for overdue books and books by one author.
+        - Produce a report of overdue books for the librarian.
+      output: A working library database and an overdue books report.
+      materials: A computer with database software and the lists.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-ict-04-a, s3-ict-04-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills]
+      objective: Builds and queries a database to manage records.
+      teacher_notes: Use made-up borrowers to protect privacy.
+      criteria:
+        - name: Explains databases
+          outcome: s3-ict-04-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Some terms.
+          demonstrating: Terms and purpose explained.
+        - name: Builds and uses the database
+          outcome: s3-ict-04-b
+          evidence: The database and report
+          further_practice: One table only.
+          developing: Tables and form, queries with errors.
+          demonstrating: Related tables, correct queries and report.
+
+projects:
+  - code: s3-ict-project-1
+    title: The school magazine
+    type: creative_arts
+    problem: The school has no magazine to record its year. Produce the school's first magazine, with articles, photographs, a results summary and advertisements from local businesses.
+    background: Advanced word processing, spreadsheets and publishing software let a class produce a professional magazine.
+    delivers: A printed or digital magazine, advertisements and a reflection.
+    materials: Computers, a camera or phone, a printer and publishing software.
+    weeks: 6
+    objectives:
+      - Plan the magazine and gather content.
+      - Lay out the articles with advanced word processing.
+      - Present the year's results in charts.
+      - Design advertisements and publish the magazine.
+    safety: Ask permission before photographing anyone or publishing their work.
+    reflection: What did working as an editorial team teach you?
+    topics: [s3-ict-01, s3-ict-02, s3-ict-03]
+    outcomes: [s3-ict-01-a, s3-ict-01-b, s3-ict-02-b, s3-ict-03-a, s3-ict-03-b]
+    skills: [creativity, cooperation, mathematics-ict]
+    issues: [life-skills, socio-economic]
+    objective: Produces a school magazine with advanced ICT tools.
+    teacher_notes: Local businesses may pay a little for advertisements to cover printing.
+    milestones:
+      - {title: "Plan", description: "Plan the sections and gather content.", evidence: research_notes}
+      - {title: "Lay out", description: "Lay out the articles and charts.", evidence: design_description}
+      - {title: "Edit", description: "Edit and proofread, recording progress.", evidence: progress_report}
+      - {title: "Launch", description: "Publish and launch the magazine.", evidence: presentation_notes}
+    criteria:
+      - name: Chooses word processing features
+        outcome: s3-ict-01-a
+        evidence: The progress report
+        further_practice: Not explained.
+        developing: Some choices explained.
+        demonstrating: Each feature chosen for a reason.
+      - name: Lays out the articles
+        outcome: s3-ict-01-b
+        evidence: The magazine
+        further_practice: Basic layout.
+        developing: Some advanced features.
+        demonstrating: Professional layout.
+      - name: Presents the results
+        outcome: s3-ict-02-b
+        evidence: The charts
+        further_practice: No charts.
+        developing: Charts with errors.
+        demonstrating: Accurate, clear charts.
+      - name: Explains publishing choices
+        outcome: s3-ict-03-a
+        evidence: The reflection
+        further_practice: Not explained.
+        developing: In part.
+        demonstrating: Clearly explained.
+      - name: Designs the advertisements
+        outcome: s3-ict-03-b
+        evidence: The advertisements
+        further_practice: Incomplete.
+        developing: Layout errors.
+        demonstrating: Clear and attractive.
+      - name: Reflects on the teamwork
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s3-ict-project-2
+    title: Records for a community group
+    type: entrepreneurship
+    problem: A village savings group keeps its members' savings and loans in a notebook that is hard to check. Build a simple database and spreadsheet to keep its records and show its growth.
+    background: Databases keep records accurate and searchable, and spreadsheets calculate and chart totals.
+    delivers: A database, a spreadsheet summary, a short user guide and a reflection.
+    materials: Computers with database and spreadsheet software, and made-up group records.
+    weeks: 5
+    objectives:
+      - Find out what records the group keeps.
+      - Build the database of members, savings and loans.
+      - Summarise and chart the totals in a spreadsheet.
+      - Write a user guide and present it to the group.
+    safety: Use made-up records; real members' money records are private.
+    reflection: How could the system make the group fairer and more trusted?
+    topics: [s3-ict-02, s3-ict-04]
+    outcomes: [s3-ict-02-a, s3-ict-02-b, s3-ict-04-a, s3-ict-04-b]
+    skills: [mathematics-ict, critical-thinking, communication]
+    issues: [socio-economic]
+    objective: Builds a record system for a community savings group.
+    teacher_notes: Invite a savings group leader to describe how they keep records today.
+    milestones:
+      - {title: "Find out", description: "Find out what records the group keeps.", evidence: research_notes}
+      - {title: "Build", description: "Build the database and spreadsheet.", evidence: design_description}
+      - {title: "Test", description: "Test with sample records and calculations.", evidence: data_calculations}
+      - {title: "Present", description: "Present the system and the user guide.", evidence: presentation_notes}
+    criteria:
+      - name: Explains the spreadsheet features used
+        outcome: s3-ict-02-a
+        evidence: The user guide
+        further_practice: Not explained.
+        developing: Some features.
+        demonstrating: Each feature explained.
+      - name: Summarises the totals
+        outcome: s3-ict-02-b
+        evidence: The spreadsheet
+        further_practice: Not summarised.
+        developing: Errors in totals.
+        demonstrating: Correct totals and chart.
+      - name: Explains the database
+        outcome: s3-ict-04-a
+        evidence: The user guide
+        further_practice: Not explained.
+        developing: Some terms.
+        demonstrating: Clear for the group's members.
+      - name: Builds the database
+        outcome: s3-ict-04-b
+        evidence: The database
+        further_practice: One table.
+        developing: Queries with errors.
+        demonstrating: Related tables and correct queries.
+      - name: Reflects on fairness
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

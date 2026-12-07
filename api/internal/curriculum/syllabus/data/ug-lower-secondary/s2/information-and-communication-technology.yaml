@@ -1,0 +1,365 @@
+# S2 Information and Communication Technology: the NCDC Lower Secondary Curriculum Information and Communication
+# Technology Syllabus (2019), Senior Two (pp. 18–21), imported as the official syllabus of the Lower Secondary framework
+# (docs/curriculum-ncdc.md, N3). ICT is an optional subject from S1 to S4. Each topic keeps the syllabus's term,
+# periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. Every outcome prints its kinds, and the headings agree with the planner. The
+# syllabus numbers its topics 1 to 16 across the four years; Maple numbers each class's from 01 (S2 holds topics 5 to
+# 8). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Information and Communication Technology
+source: ncdc-lsc-ict-2019
+
+topics:
+  - code: s2-ict-01
+    name: Spreadsheet I
+    term: 1
+    periods: 24
+    strand: Data Management and Sharing
+    pages: "18"
+    competency: The learner uses spreadsheet software (e.g. MS Excel) to create, save, edit and print spreadsheets.
+    outcomes:
+      - {code: s2-ict-01-a, kinds: [k, s, v], text: "Use spreadsheet functions to manipulate data and print it."}
+      - {code: s2-ict-01-b, kinds: [s, v], text: "Use charts to represent data."}
+    activities:
+      - Open a spreadsheet, enter data and explore its interface and formatting.
+      - Use simple formulas to compute sums, minimums, maximums, averages and counts, and sort data.
+      - Generate labelled pie, line and bar charts and print the sheet.
+    assessment:
+      - Check that formulas and their results are correct.
+      - Evaluate products such as a class mark sheet.
+    skills: [mathematics-ict, critical-thinking]
+    values: [honesty, integrity]
+    issues: [life-skills]
+    integration:
+      title: The canteen's sales
+      situation: The school canteen records its daily sales in an exercise book and cannot tell which items sell best or whether it is making a profit.
+      support: Two weeks of sales figures for six items with their prices.
+      tasks:
+        - Enter the sales data into a spreadsheet and format it clearly.
+        - Use formulas to work out each item's total, average and highest and lowest daily sales.
+        - Sort the items from best to worst seller.
+        - Draw a labelled chart comparing the items.
+        - Print the sheet and chart, and advise the canteen which items to stock more of.
+      output: A printed spreadsheet with a chart and short advice.
+      materials: A computer with spreadsheet software, a printer and the sales figures.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-ict-01-a, s2-ict-01-b]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills, socio-economic]
+      objective: Uses a spreadsheet to analyse and chart data.
+      teacher_notes: Use real canteen figures if the canteen agrees.
+      criteria:
+        - name: Uses functions on the data
+          outcome: s2-ict-01-a
+          evidence: The spreadsheet
+          further_practice: Data entered only.
+          developing: Some formulas wrong.
+          demonstrating: Correct formulas, sorted and printed.
+        - name: Represents data in a chart
+          outcome: s2-ict-01-b
+          evidence: The chart
+          further_practice: No chart.
+          developing: Chart unlabelled or unsuitable.
+          demonstrating: Suitable, labelled chart.
+
+  - code: s2-ict-02
+    name: Electronic Presentation
+    term: 2
+    periods: 24
+    strand: Data Management and Sharing
+    pages: "19"
+    competency: The learner uses presentation software (e.g. MS PowerPoint) to prepare, deliver and print presentations.
+    outcomes:
+      - {code: s2-ict-02-a, kinds: [u, s, v, k], text: "Use the presentation application's functions and tools to prepare interactive presentations."}
+      - {code: s2-ict-02-b, kinds: [s, v], text: "Deliver a presentation to an audience."}
+    activities:
+      - Gather information and pictures from the community on a field visit.
+      - Watch a demonstration presentation, then open the software and enter content.
+      - Format slides with themes, backgrounds, images, animations, transitions and hyperlinks.
+      - Present to the class, invite feedback and print the slides.
+    assessment:
+      - Listen to discussions as learners build their presentations.
+      - Evaluate the finished presentations and the feedback they give each other.
+    skills: [mathematics-ict, communication, creativity]
+    values: [creativity, respect]
+    issues: [life-skills]
+    integration:
+      title: Welcome to our school
+      situation: New S1 learners and their parents will visit next week. The head teacher wants a short slide show about the school to play at the welcome meeting and wants a learner to present it.
+      support: Photographs of the school, facts on its history, clubs and rules, and a demonstration slide show.
+      tasks:
+        - Plan the slides and their order.
+        - Build the slides with a theme, pictures and short text.
+        - Add transitions, simple animations and a hyperlink to a contacts slide.
+        - Rehearse and deliver the presentation to the class as the audience.
+        - Improve the slides from the feedback and print handouts.
+      output: A slide show, a delivered presentation and printed handouts.
+      materials: A computer with presentation software, a projector if available and the photographs.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-ict-02-a, s2-ict-02-b]
+      skills: [mathematics-ict, communication, creativity]
+      issues: [life-skills]
+      objective: Prepares and delivers an interactive presentation.
+      teacher_notes: Where there is no projector, present from a laptop to small groups.
+      criteria:
+        - name: Prepares the presentation
+          outcome: s2-ict-02-a
+          evidence: The slide show
+          further_practice: Text only.
+          developing: Some features used.
+          demonstrating: Clear, interactive and well designed.
+        - name: Delivers the presentation
+          outcome: s2-ict-02-b
+          evidence: Observation
+          further_practice: Reads the slides.
+          developing: Clear in parts.
+          demonstrating: Confident and engaging, answers questions.
+
+  - code: s2-ict-03
+    name: Information Access and Sharing
+    term: 3
+    periods: 18
+    strand: Data Management and Sharing
+    pages: "20"
+    competency: The learner uses a computer and the internet to access and share information.
+    outcomes:
+      - {code: s2-ict-03-a, kinds: [k, s, v], text: "Use online and offline platforms to search for information."}
+      - {code: s2-ict-03-b, kinds: [u, s, v], text: "Use various ICT tools to share information."}
+      - {code: s2-ict-03-c, kinds: [k, u, v], text: "Explain safety practices while using the internet (netiquette)."}
+    activities:
+      - Search for information online and on offline platforms such as electronic encyclopaedias.
+      - Share data and information by e-mail, networks, cloud storage and Bluetooth.
+      - Research the risks of using the internet and safe practices.
+    assessment:
+      - Observe pairs as they search and share.
+      - Evaluate the reports and shared information.
+    skills: [mathematics-ict, critical-thinking, communication]
+    values: [integrity, respect]
+    issues: [life-skills]
+    integration:
+      title: Checking a health rumour
+      situation: A message on a family phone claims that a common fruit cures malaria. Your aunt asks whether to forward it to everyone. Find out the truth and share it safely.
+      support: A computer or phone with internet access or an offline encyclopaedia, and an e-mail account or shared folder for the class.
+      tasks:
+        - Search two or more sources, online and offline, for reliable information on malaria treatment.
+        - Compare the sources and judge which can be trusted.
+        - Write a short reply and share it by e-mail or a shared folder.
+        - Explain the safe internet practices your aunt and family should follow before forwarding messages.
+      output: A shared reply with sources and a list of safe practices.
+      materials: Devices with internet access or an offline encyclopaedia.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-ict-03-a, s2-ict-03-b, s2-ict-03-c]
+      skills: [mathematics-ict, critical-thinking, communication]
+      issues: [life-skills, health]
+      objective: Finds reliable information and shares it safely.
+      teacher_notes: Use school accounts and supervise all internet use.
+      criteria:
+        - name: Searches for information
+          outcome: s2-ict-03-a
+          evidence: The sources listed
+          further_practice: One unreliable source.
+          developing: Sources not compared.
+          demonstrating: Reliable sources compared.
+        - name: Shares information
+          outcome: s2-ict-03-b
+          evidence: The shared reply
+          further_practice: Not shared.
+          developing: Shared with errors.
+          demonstrating: Shared correctly.
+        - name: Explains safe practices
+          outcome: s2-ict-03-c
+          evidence: The list
+          further_practice: None given.
+          developing: General advice.
+          demonstrating: Specific, practical netiquette.
+
+  - code: s2-ict-04
+    name: Health and Safety
+    term: 3
+    periods: 6
+    strand: ICT Safety and Environment
+    pages: "21"
+    competency: The learner appreciates the various health problems associated with regular use of computers and ICT systems and how they can be avoided.
+    outcomes:
+      - {code: s2-ict-04-a, kinds: [k, u, s, v], text: "Analyse the common health problems associated with prolonged use of computers, such as eye strain, back pain and repetitive strain injury."}
+      - {code: s2-ict-04-b, kinds: [k, u, v], text: "Explain possible ways to avoid each of the health problems associated with the use of ICTs."}
+      - {code: s2-ict-04-c, kinds: [k, u, v, gs], text: "Communicate information on health and safety measures for using a computer."}
+    activities:
+      - Brainstorm the health risks of using computers and watch a video on them.
+      - Draw a graphic matching computer parts to the parts of the body they affect.
+      - Research ways to avoid the problems and write articles for the community.
+    assessment:
+      - Listen to discussions of the problems and how to avoid them.
+      - Evaluate the graphics and articles.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: Healthy screens at the cyber café
+      situation: Young workers at a cyber café near the school complain of headaches, sore eyes and painful wrists after long shifts. The owner asks your class for advice.
+      support: Pictures of good and poor computer posture, a workstation and notes on eye strain, back pain and repetitive strain injury.
+      tasks:
+        - Analyse which problems the workers have and what causes each.
+        - Explain how each problem can be avoided, including posture, breaks, lighting and screen position.
+        - Design a poster or leaflet of health and safety measures for the café.
+      output: A poster or leaflet for the café.
+      materials: Paper, markers or a computer and printer.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-ict-04-a, s2-ict-04-b, s2-ict-04-c]
+      skills: [communication, critical-thinking]
+      issues: [health]
+      objective: Advises computer users on avoiding health problems.
+      teacher_notes: Have learners check their own posture at the school computers as they work.
+      criteria:
+        - name: Analyses the health problems
+          outcome: s2-ict-04-a
+          evidence: The leaflet
+          further_practice: Problems listed only.
+          developing: Some causes.
+          demonstrating: Problems and causes analysed.
+        - name: Explains prevention
+          outcome: s2-ict-04-b
+          evidence: The leaflet
+          further_practice: None given.
+          developing: For some problems.
+          demonstrating: For each problem.
+        - name: Communicates the measures
+          outcome: s2-ict-04-c
+          evidence: The poster or leaflet
+          further_practice: Unclear.
+          developing: Clear in parts.
+          demonstrating: Clear, accurate and attractive.
+
+projects:
+  - code: s2-ict-project-1
+    title: Our school in numbers
+    type: research
+    problem: The school board wants to know how learners travel to school, how long it takes and how this affects punctuality, but has no data. Survey learners, analyse the results and present them to the board.
+    background: Spreadsheets turn survey data into totals, averages and charts, and a good presentation helps leaders decide.
+    delivers: A spreadsheet of results, charts, a presentation to the board and a reflection.
+    materials: Survey forms, computers with spreadsheet and presentation software, and a projector if available.
+    weeks: 5
+    objectives:
+      - Design and run the survey.
+      - Enter and analyse the data in a spreadsheet.
+      - Prepare charts and a presentation.
+      - Present the findings and recommendations.
+    safety: Keep learners' answers anonymous.
+    reflection: What did the data show that surprised you, and why?
+    topics: [s2-ict-01, s2-ict-02, s2-ict-03]
+    outcomes: [s2-ict-01-a, s2-ict-01-b, s2-ict-02-a, s2-ict-02-b, s2-ict-03-a]
+    skills: [mathematics-ict, communication, critical-thinking]
+    issues: [life-skills]
+    objective: Uses a spreadsheet and a presentation to inform a school decision.
+    teacher_notes: Agree the survey questions with the board before learners begin.
+    milestones:
+      - {title: "Survey", description: "Design the survey and collect responses.", evidence: research_notes}
+      - {title: "Analyse", description: "Enter the data and calculate the results.", evidence: data_calculations}
+      - {title: "Prepare", description: "Make the charts and slides.", evidence: design_description}
+      - {title: "Present", description: "Present to the board.", evidence: presentation_notes}
+    criteria:
+      - name: Analyses the data
+        outcome: s2-ict-01-a
+        evidence: The spreadsheet
+        further_practice: Data entered only.
+        developing: Some formulas wrong.
+        demonstrating: Correct totals and averages.
+      - name: Charts the results
+        outcome: s2-ict-01-b
+        evidence: The charts
+        further_practice: No chart.
+        developing: Unlabelled.
+        demonstrating: Suitable, labelled charts.
+      - name: Prepares the presentation
+        outcome: s2-ict-02-a
+        evidence: The slides
+        further_practice: Text only.
+        developing: Some features.
+        demonstrating: Clear and interactive.
+      - name: Presents to the board
+        outcome: s2-ict-02-b
+        evidence: Observation
+        further_practice: Reads the slides.
+        developing: Clear in parts.
+        demonstrating: Confident, with recommendations.
+      - name: Finds supporting information
+        outcome: s2-ict-03-a
+        evidence: The research notes
+        further_practice: None found.
+        developing: One source.
+        demonstrating: Reliable sources used.
+      - name: Reflects on the findings
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the data.
+
+  - code: s2-ict-project-2
+    title: Safe and healthy online
+    type: community
+    problem: Younger learners and parents use phones and computers for hours without knowing the health and online risks. Run an awareness campaign on safe and healthy ICT use.
+    background: Prolonged screen use harms health, and careless sharing online exposes people to fraud and bullying.
+    delivers: Campaign materials shared digitally and in print, a talk and a reflection.
+    materials: Computers, a printer, a phone or shared folder for sharing, and paper.
+    weeks: 4
+    objectives:
+      - Research health and online safety risks.
+      - Make posters, leaflets or short digital messages.
+      - Share the materials digitally and in print.
+      - Give a talk at assembly or a parents' meeting.
+    safety: Share only through school-approved channels, and never post personal details.
+    reflection: How will you know whether your campaign changed what people do?
+    topics: [s2-ict-03, s2-ict-04]
+    outcomes: [s2-ict-03-b, s2-ict-03-c, s2-ict-04-a, s2-ict-04-b, s2-ict-04-c]
+    skills: [communication, creativity, cooperation]
+    issues: [health, life-skills]
+    objective: Promotes safe and healthy use of ICT in the community.
+    teacher_notes: Link with the school's health club or counsellor.
+    milestones:
+      - {title: "Research", description: "Research the health and online risks.", evidence: research_notes}
+      - {title: "Design", description: "Design the campaign materials.", evidence: design_description}
+      - {title: "Share", description: "Share the materials and record the response.", evidence: progress_report}
+      - {title: "Talk", description: "Give the talk.", evidence: presentation_notes}
+    criteria:
+      - name: Shares the materials
+        outcome: s2-ict-03-b
+        evidence: The shared materials
+        further_practice: Not shared.
+        developing: Shared one way.
+        demonstrating: Shared digitally and in print.
+      - name: Teaches netiquette
+        outcome: s2-ict-03-c
+        evidence: The materials
+        further_practice: Not included.
+        developing: General advice.
+        demonstrating: Specific, practical advice.
+      - name: Explains the health problems
+        outcome: s2-ict-04-a
+        evidence: The talk
+        further_practice: Listed only.
+        developing: Some causes.
+        demonstrating: Problems and causes explained.
+      - name: Explains prevention
+        outcome: s2-ict-04-b
+        evidence: The materials
+        further_practice: None given.
+        developing: For some problems.
+        demonstrating: For each problem.
+      - name: Communicates clearly
+        outcome: s2-ict-04-c
+        evidence: The materials
+        further_practice: Unclear.
+        developing: Clear in parts.
+        demonstrating: Clear and attractive.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the campaign.

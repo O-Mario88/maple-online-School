@@ -106,7 +106,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 |---|---|---|
 | N1. Classes P4 to S6 | Nursery and P1–P3 leave the programme, the set-up, the classes a school can open, the public curriculum and the library's level buttons. Their rows stay, so earlier records keep their class (NR6). | Built |
 | N2. Source library | Every held document becomes a source of its level with its kind (framework, syllabus, assessment framework, assessment guidelines, sample items, prototype, teacher's guide, guideline). The Advanced Secondary Curriculum 2025 becomes a draft version of its level with its subject constructs and papers (Table 1). P4 Mathematics joins the Primary sources. The Curriculum page lists what is held and what is awaited. | Built |
-| N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | In progress: Biology, Chemistry, Physics, General Science and History and Political Education built; ICT next |
+| N3. Lower Secondary syllabuses | CBC phase 2b. Import the twelve mainstream syllabuses held, S1–S4: topics with term and periods, competencies, learning outcomes, suggested activities and sample Activities of Integration, all official with their pages. Sciences first (Biology, Chemistry, Physics, General Science), then History and Political Education, ICT, Physical Education, Agriculture, Nutrition and Food Technology, Technology and Design, Art and Design, Arabic. Each subject ships on its own. | In progress: Biology, Chemistry, Physics, General Science, History and Political Education and ICT built; Nutrition and Food Technology next, while Physical Education and Agriculture wait until Maple can hold the topics a school chooses |
 | N4. Lower Secondary assessment | The 2022 sample items set the Activity of Integration item format (scenario, support material, task, scoring guide) for Maple's builder and its own items. The Project-Based Learning guidelines set the Project Work standards and assessment. | Planned |
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Planned |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned |
@@ -241,7 +241,7 @@ The first screen is the architecture. Each part is a piece Maple already has:
 
 ## 9. N3: what this change builds
 
-N3 imports the Lower Secondary syllabuses one subject at a time, sciences first: Biology, Chemistry, Physics and General Science, then History and Political Education.
+N3 imports the Lower Secondary syllabuses one subject at a time, sciences first: Biology, Chemistry, Physics and General Science, then History and Political Education and ICT.
 
 - **Biology S1–S4** (`api/internal/curriculum/syllabus/data/ug-lower-secondary/s1…s4/biology.yaml`), imported with
   `curriculum-import -set ug-lower-secondary` onto the official Framework 2019 version of Lower Secondary:
@@ -288,13 +288,20 @@ N3 imports the Lower Secondary syllabuses one subject at a time, sciences first:
   - an Activity of Integration for every topic and two Project Work tasks a class, all Maple's own. S4 Pan-Africanism
     has 19 outcomes; its Activity of Integration assesses 12 and the class's model African summit the rest, so every
     History and Political Education outcome is assessed.
+- **Information and Communication Technology S1–S4** (`…/s1…s4/information-and-communication-technology.yaml`),
+  imported the same way and traced to `ncdc-lsc-ict-2019`. ICT is optional from S1 to S4:
+  - 16 topics (4 a class; the syllabus numbers them 1 to 16 across the four years) with their themes, terms, periods
+    (72, 72, 144 and 136 a year; every heading agrees with the planner) and printed pages;
+  - 41 learning outcomes, every one printed with its kinds;
+  - an Activity of Integration for every topic that assesses every one of its outcomes, and two Project Work tasks a
+    class, all Maple's own.
 
 ### Checks
 
-- Every Biology, Chemistry, Physics, General Science and History and Political Education topic is on the official Lower Secondary version, traced to its own syllabus with its
+- Every Biology, Chemistry, Physics, General Science, History and Political Education and ICT topic is on the official Lower Secondary version, traced to its own syllabus with its
   pages, and every outcome has at least one kind.
 - Each class keeps the syllabus's term plan: the topics in each term and the year's periods.
 - Every Activity of Integration and project is published, Maple's, and assesses outcomes from the held syllabus.
-- An Activity of Integration may assess some of a topic's outcomes, not all of them. Chemistry, Physics, General Science and History and Political Education have no such gap: a project assesses what an Activity of Integration cannot hold. The
+- An Activity of Integration may assess some of a topic's outcomes, not all of them. Chemistry, Physics, General Science, History and Political Education and ICT have no such gap: a project assesses what an Activity of Integration cannot hold. The
   Coverage view shows Biology's as gaps: lymph (S2), secondary growth, puberty coping and ageing (S3), and gametes, baby care, birth control,
   reproductive issues and living with HIV (S4).
