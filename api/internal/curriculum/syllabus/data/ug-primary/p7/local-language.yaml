@@ -54,6 +54,20 @@ topics:
       issues: [life-skills]
       objective: Uses conditional sentences and proverbs in the local language to give real advice.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The advice would help the younger sibling face growing up and the rules at home."
+          two: "The advice helps; parts are not about the sibling's worries."
+          one: "Writes sentences but gives the sibling no advice."
+        accuracy:
+          three: "The conditional sentences, proverbs and spelling are correct in the local language."
+          two: "Mostly right; one conditional or proverb is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "The advice moves from responsibilities to challenges, with the proverbs placed where they fit."
+          two: "Mostly clear; the proverbs do not fit their place."
+          one: "The advice is hard to follow."
+        excellence: "Ends with a warm word the sibling would remember."
       criteria:
         - name: Constructs conditional sentences
           outcome: p7-lln-01-c
@@ -117,6 +131,20 @@ topics:
       issues: [citizenship]
       objective: Writes fair, accurate adverts in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "Both adverts are open to anyone who can do the job."
+          two: "One advert is fair and the other still favours men or women."
+          one: "The adverts are not rewritten fairly."
+        accuracy:
+          three: "The adjectives, adverbs and spelling are used correctly in the local language."
+          two: "Mostly right; one adjective or adverb is wrong."
+          one: "The language is mostly wrong."
+        coherence:
+          three: "Each advert gives the job, what is needed and how to apply, in order, and the reasons follow."
+          two: "Mostly clear; an advert leaves out how to apply."
+          one: "The adverts are hard to follow."
+        excellence: "Adds a line welcoming people with disabilities to apply."
       criteria:
         - name: Uses fair language
           outcome: p7-lln-02-b
@@ -174,6 +202,20 @@ topics:
       issues: [environment]
       objective: Persuades the community in the local language to protect a water source.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The speech would move the village meeting to protect the spring."
+          two: "The speech informs the meeting but asks for little action."
+          one: "Talks about water in general, not the spring."
+        accuracy:
+          three: "The traditional and modern ways are true, and the collective and compound nouns are correct."
+          two: "Mostly right; one noun or way is wrong."
+          one: "The facts or nouns are mostly wrong."
+        coherence:
+          three: "The speech greets the meeting, compares the ways and ends with a call to act, using the saying well."
+          two: "Mostly clear; the comparison is muddled."
+          one: "The speech is hard to follow."
+        excellence: "Proposes one traditional rule the village could bring back."
       criteria:
         - name: Compares methods
           outcome: p7-lln-03-b
@@ -237,6 +279,20 @@ topics:
       issues: [socio-economic]
       objective: Plans for food security in the local language with accurate tenses.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "Gives the parish chief a plan that would keep families fed through the dry season."
+          two: "Gives a plan; it is thin or uses one kind of way only."
+          one: "Describes ways but gives no plan."
+        accuracy:
+          three: "The ways of keeping food are true, and the past and present tenses are formed correctly."
+          two: "Mostly right; one tense change is wrong."
+          one: "The tenses or ways are mostly wrong."
+        coherence:
+          three: "The plan follows from the ways and the proverb fits its point."
+          two: "Mostly clear; the proverb does not fit."
+          one: "The plan is hard to follow."
+        excellence: "Says how families can store food safely from pests."
       criteria:
         - name: Discusses food security
           outcome: p7-lln-04-b
@@ -299,6 +355,20 @@ topics:
       issues: [life-skills]
       objective: Uses formal communication in the local language to apply for something real.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The application would give the choir what it needs to accept the applicant."
+          two: "The application is useful but leaves something out."
+          one: "The form or letter does not apply to the choir."
+        accuracy:
+          three: "The timetable is read correctly, the form is filled rightly and the letter and CV follow their layouts."
+          two: "Mostly right; one field or part of the layout is wrong."
+          one: "The form or letter is mostly wrong."
+        coherence:
+          three: "The CV and letter are in order and agree with each other and with the days chosen."
+          two: "Mostly clear; the CV and letter disagree."
+          one: "The application is hard to follow."
+        excellence: "Names a skill that would make the applicant a good choir member."
       criteria:
         - name: Interprets the table
           outcome: p7-lln-05-a
@@ -360,6 +430,20 @@ topics:
       issues: [life-skills]
       objective: Plans the use of time and writes about it accurately in the local language.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The plan would get the classmate ready for the examinations in a week."
+          two: "The plan helps but is not balanced or not for the week."
+          one: "Writes sentences but gives no plan."
+        accuracy:
+          three: "The past and future sentences are formed correctly in the local language."
+          two: "Mostly right; one tense is wrong."
+          one: "The tenses are mostly wrong."
+        coherence:
+          three: "The plan sets out each day with times, and the saying encourages at the right point."
+          two: "Mostly clear; days or times are missing."
+          one: "The plan is hard to follow."
+        excellence: "Suggests how the classmate can enjoy a film after the examinations as a reward."
       criteria:
         - name: Plans time
           outcome: p7-lln-06-a
@@ -423,6 +507,20 @@ topics:
       issues: [health]
       objective: Promotes hygiene in the local language with accurate grammar.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The message would make traders and buyers keep food safe and clean."
+          two: "The message speaks to only traders or only buyers."
+          one: "Talks about cleanliness but not at the market."
+        accuracy:
+          three: "The plural forms and spelling are correct in the local language."
+          two: "Mostly right; one plural is wrong."
+          one: "The plurals are mostly wrong."
+        coherence:
+          three: "The message is short and clear, with the story or saying placed where it helps."
+          two: "Mostly clear; the message is long or muddled."
+          one: "The message is hard to follow."
+        excellence: "Suggests where the message should be put up so people see it."
       criteria:
         - name: Promotes hygiene
           outcome: p7-lln-07-b
@@ -486,6 +584,20 @@ topics:
       issues: [socio-economic]
       objective: Plans a livelihood activity in the local language with accurate grammar.
       teacher_notes: Assess in the local language the school teaches.
+      grid:
+        relevance:
+          three: "The plan is for a small, safe activity that could earn money for school requirements."
+          two: "The plan helps but the activity is unsafe or too big."
+          one: "Describes ways of earning but plans nothing."
+        accuracy:
+          three: "The ways of earning are true, and the pronouns and spelling are correct."
+          two: "Mostly right; one pronoun is wrong."
+          one: "The pronouns are mostly wrong."
+        coherence:
+          three: "The plan shows what to do, who does it and what it costs, and the proverb fits."
+          two: "Mostly clear; who does what is missing."
+          one: "The plan is hard to follow."
+        excellence: "Works out roughly how much the friends could earn."
       criteria:
         - name: Describes livelihoods
           outcome: p7-lln-08-b
@@ -509,6 +621,7 @@ topics:
 projects:
   - code: p7-lln-project-1
     title: A book of our community's stories and sayings
+    driving_question: "How can we keep our community's stories and sayings alive for the next generation?"
     type: research
     problem: Young people are forgetting the stories, proverbs and sayings of their community. Collect and write them down so they are kept.
     background: Oral literature teaches values about growing up, work, food and the environment.
@@ -560,6 +673,7 @@ projects:
 
   - code: p7-lln-project-2
     title: A community notice board in our language
+    driving_question: "How can notices in our own language help everyone in our community know what is happening?"
     type: community
     problem: Important notices in your community are often written only in English, so many people miss them. Produce notices in the local language.
     background: Clear notices, forms and messages help everyone take part in community life.
