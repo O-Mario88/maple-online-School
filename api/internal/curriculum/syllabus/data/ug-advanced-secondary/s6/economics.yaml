@@ -4,8 +4,9 @@
 # stand under their topic; each keeps its printed letter, kinds (va read as v, NR8) and printed page. Money, Banking and
 # Inflation letters its outcomes a, c to f: there is no b. Central Bank outcome c opens a bracket it never closes; Maple
 # closes it. The year is 288 periods, 96 a term, as the planner gives them. The suggested activities and assessment
-# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple
-# writes its own in N5e. Pages are printed pages.
+# strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of Integration: each
+# topic's is Maple's own (N5e), scored on bases of assessment for one of its constructs, after the Economics assessment
+# guideline's sample items. Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -38,6 +39,76 @@ topics:
     skills: [critical-thinking, communication, cooperation]
     values: [patriotism, respect]
     issues: [socio-economic, citizenship]
+    integration:
+      title: Choosing a cassava plant for Apac
+      situation: "Apac district wants a plant to turn its cassava into high-quality flour and starch. Factories in Kampala now import starch, and farmers sell fresh cassava cheaply because it spoils within days. Three designs are on the table, and a foreign donor has offered a grant for the imported design on condition that the machines are bought from its own country. The district asks your class to recommend a strategy."
+      support: "Design A, hand graters and sun drying: capital 150 million shillings, 40 workers, 600 tonnes a year, running cost 900,000 shillings a tonne. Design B, imported automatic line: capital 600 million, 6 workers, 1,500 tonnes a year, running cost 600,000 a tonne, spare parts imported. Design C, graters and dryers made by a Lira workshop: capital 280 million, 20 workers, 1,000 tonnes a year, running cost 700,000 a tonne. Starch that factories import costs about 2.5 million shillings a tonne."
+      tasks:
+        - Work out the capital needed for each job and for each tonne of yearly output in the three designs, and appraise labour-intensive and capital-intensive production for Apac.
+        - Compare intermediate and appropriate technology, using Design C, and explain why labour-intensive methods are common in Uganda.
+        - Weigh the donor's tied grant for Design B against its conditions.
+        - In groups, recommend a design and a strategy that links Apac's farmers to industry, saying whether it supports import substitution, export promotion or both.
+      output: A recommendation paper for the district with the calculations.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-eco-06-a, s6-eco-06-b, s6-eco-06-c, s6-eco-06-d]
+      skills: [critical-thinking, communication, cooperation]
+      issues: [socio-economic, citizenship]
+      objective: Compares development strategies and recommends one for a district.
+      construct: 2
+      teacher_notes: "Capital per job is 3.75 million for A, 100 million for B and 14 million for C; capital per tonne of yearly output is 250,000, 400,000 and 280,000. Design B is cheapest to run but creates few jobs, depends on imported parts and, with a tied grant, may cost more over time. Design C replaces about 2.5 billion shillings of imported starch a year if its 1,000 tonnes are starch, creates jobs and builds local skills. Any recommendation is acceptable if it is justified with the figures and the district's aims. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the district must weigh jobs, cost, technology and aid in one strategy."
+          three: "Identifies the need with a minor gap."
+          two: "Compares costs only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses production techniques, intermediate technology, foreign aid and trade strategies correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the figures for each design to jobs, skills, foreign exchange and the farmers' incomes."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the paper is clear and well ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a design and strategy for Apac, justified by the figures and the district's aims."
+          three: "Gives a sound recommendation with partial reasons."
+          two: "Gives a recommendation without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Appraises techniques of production
+          outcome: s6-eco-06-a
+          evidence: The capital per job and per tonne and the appraisal
+          further_practice: The techniques are not compared.
+          developing: The figures are worked without the appraisal, or the reverse.
+          demonstrating: The figures are correct and the techniques appraised for Apac.
+        - name: Compares intermediate and appropriate technology
+          outcome: s6-eco-06-b
+          evidence: The comparison using Design C
+          further_practice: The technologies are not compared.
+          developing: They are defined without Design C.
+          demonstrating: Design C is judged against both with merits and demerits.
+        - name: Weighs foreign aid
+          outcome: s6-eco-06-c
+          evidence: The discussion of the tied grant
+          further_practice: The grant is not discussed.
+          developing: Its benefits or costs are given, not both.
+          demonstrating: The grant's benefits and conditions are weighed.
+        - name: Links agriculture, industry and trade strategy
+          outcome: s6-eco-06-d
+          evidence: The strategy and its trade aim
+          further_practice: No strategy is given.
+          developing: A strategy is given without the trade aim.
+          demonstrating: The strategy links farmers to industry and names its trade aim.
 
   - code: s6-eco-07
     name: Population, Labour, Labour Unions and Employment
@@ -62,6 +133,76 @@ topics:
     skills: [critical-thinking, mathematics, communication, ict]
     values: [social-responsibility, justice]
     issues: [socio-economic, citizenship]
+    integration:
+      title: Pickers' pay and jobs on a Kyenjojo tea estate
+      situation: "A tea estate in Kyenjojo employs 600 pickers, paid by the kilogram of green leaf. Their union is asking for a higher rate, and the estate says that if it must pay more it will switch to mechanical shears, which need far fewer workers. Many young people in the sub-county already have no work or only a few hours a week. The sub-county's labour committee asks your class to analyse the dispute and the jobs problem."
+      support: "Pickers are paid 150 shillings a kg and pick an average of 40 kg a day. The union asks for 200 shillings a kg. With shears, 200 workers would harvest the same leaf, each taking 120 kg a day at 100 shillings a kg, and the shears cost 400,000 shillings a day to run. The sub-county's labour survey: people aged 15 to 64, 18,000; in the labour force, 12,000; employed, 10,200, of whom 2,400 work fewer than 20 hours a week and want more; unemployed, 1,800. Half of the sub-county's people are under 18."
+      tasks:
+        - From the survey, work out the labour force participation, unemployment and underemployment rates, and explain what the young population means for the labour force.
+        - Work out the estate's daily wage bill now, at the union's rate and with shears, and explain how the demand for and supply of pickers set their wage.
+        - Evaluate the tools the union can use and its chances of winning, given the estate's threat.
+        - Design interventions to reduce unemployment and underemployment in the sub-county.
+      output: A report to the labour committee with the calculations and the interventions.
+      materials: The data and a calculator or spreadsheet.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-eco-07-a, s6-eco-07-b, s6-eco-07-c, s6-eco-07-d]
+      skills: [critical-thinking, mathematics, communication, ict]
+      issues: [socio-economic, citizenship]
+      objective: Analyses a labour market and designs interventions against unemployment.
+      construct: 4
+      teacher_notes: "Participation is 12,000 ÷ 18,000 = 66.7 per cent, unemployment 1,800 ÷ 12,000 = 15 per cent and time underemployment 2,400 ÷ 12,000 = 20 per cent. The daily wage bill is 600 × 40 × 150 = 3,600,000 shillings now and 4,800,000 at the union's rate, a rise of a third. With shears it is 2,400,000 plus 400,000 to run them, 2,800,000, and 400 pickers lose their work. The union's position is weak while labour is plentiful and the estate has a cheaper alternative, so good answers weigh negotiation and productivity deals over a strike. Interventions should fit the types of unemployment found. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the wage dispute and the sub-county's jobs problem are linked."
+          three: "Identifies the problem with a minor gap."
+          two: "Addresses the dispute or the jobs, not both."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses labour force measures, wage determination, union tools and types of unemployment correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the wage bills and the plentiful labour to the union's power and to the interventions."
+          three: "Links most of these."
+          two: "States results without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The rates and wage bills are correct and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Judges the union's chances and designs fitting interventions, with reasons from the data."
+          three: "Gives sound judgements with partial reasons."
+          two: "Gives judgements without reasons."
+          one: "Gives no judgement."
+      criteria:
+        - name: Analyses the population and labour force
+          outcome: s6-eco-07-a
+          evidence: The participation rate and the young population's meaning
+          further_practice: The population is not analysed.
+          developing: The rate is worked without its meaning.
+          demonstrating: The rate is correct and its meaning for the labour force explained.
+        - name: Explains wage determination
+          outcome: s6-eco-07-b
+          evidence: The wage bills and the demand and supply explanation
+          further_practice: Wages are not explained.
+          developing: The wage bills are worked without the theory.
+          demonstrating: The wage bills are correct and the forces setting the wage explained.
+        - name: Evaluates the union
+          outcome: s6-eco-07-c
+          evidence: The evaluation of the union's tools and chances
+          further_practice: The union is not evaluated.
+          developing: Tools are listed without judging them.
+          demonstrating: The tools are weighed against the estate's threat.
+        - name: Designs interventions against unemployment
+          outcome: s6-eco-07-d
+          evidence: The unemployment rates and interventions
+          further_practice: No interventions are given.
+          developing: Interventions do not fit the types found.
+          demonstrating: The rates are correct and each intervention fits a type of unemployment.
 
   - code: s6-eco-08
     name: Money, Banking and Inflation
@@ -88,6 +229,82 @@ topics:
     skills: [critical-thinking, communication, mathematics]
     values: [honesty, integrity]
     issues: [socio-economic, life-skills]
+    integration:
+      title: Savings, loans and rising prices for a Masaka SACCO
+      situation: "Coffee farmers in Masaka save with their SACCO, and some also keep money with a commercial bank in town or on a mobile money savings account. This year prices rose faster than the interest the SACCO pays, and members say their savings are melting. A commercial bank has received a large new deposit from the coffee cooperative and is wondering how much it can lend. The SACCO's board asks your class to explain what is happening and how members can protect themselves."
+      support: "Figures for the task: the cooperative deposits 50 million shillings with the bank, and banks must hold 20 per cent of deposits as reserves. The SACCO pays 6 per cent a year on savings, and prices rose 9 per cent over the year. Members hold 30 million shillings in savings. Over the year the money supply grew 12 per cent and the volume of goods and services traded 5 per cent, while the velocity of money stayed the same."
+      tasks:
+        - Work out how much the banking system could lend from the deposit and the total deposits it could create, and explain the limits to credit creation in a rural district.
+        - Compare the commercial bank, the SACCO and other non-bank institutions as places for farmers to save and borrow.
+        - Work out the members' real return on their savings and use the quantity theory of money to explain the rise in prices.
+        - Advise the central bank on the monetary policy tools it could use and the SACCO's members on protecting themselves from inflation.
+      output: A briefing for the SACCO board with the calculations and the advice.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-eco-08-a, s6-eco-08-c, s6-eco-08-d, s6-eco-08-e, s6-eco-08-f]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [socio-economic, life-skills]
+      objective: Analyses money, banking and inflation to advise savers and policymakers.
+      construct: 3
+      teacher_notes: "With a 20 per cent reserve the credit multiplier is 5, so the 50 million can support deposits of 250 million and new loans of 200 million across the banking system, the first bank lending 40 million; leakages of cash, few borrowers and banks holding extra reserves cut this. The real return is about 6 − 9 = −3 per cent (exactly 1.06 ÷ 1.09 − 1 = −2.75 per cent), so the 30 million lose about 825,000 shillings of buying power. By MV = PT, prices rise by 1.12 ÷ 1.05, about 6.7 per cent, from money alone, so other causes such as costs explain the rest. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the board needs to understand lending, inflation and how to protect members' savings."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses one part only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses credit creation, the quantity theory, financial institutions, monetary policy and inflation correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links money supply, prices and real returns to the choices of savers and the central bank."
+          three: "Links most of these."
+          two: "States results without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the briefing is clear for a board."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives sound, honest advice to the central bank and the members, justified by the figures."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Applies the quantity theory of money
+          outcome: s6-eco-08-a
+          evidence: The MV = PT working and its meaning
+          further_practice: The theory is not used.
+          developing: It is stated without the figures.
+          demonstrating: It is applied to the figures and its limits noted.
+        - name: Evaluates the central bank's role
+          outcome: s6-eco-08-c
+          evidence: The advice on monetary policy tools
+          further_practice: The central bank is not discussed.
+          developing: Tools are listed without how they work.
+          demonstrating: Fitting tools are explained with their limits.
+        - name: Explains commercial banks and credit creation
+          outcome: s6-eco-08-d
+          evidence: The credit creation working and its limits
+          further_practice: Credit creation is not worked.
+          developing: It is worked without its limits.
+          demonstrating: It is correct and its limits in a rural district explained.
+        - name: Compares non-bank institutions
+          outcome: s6-eco-08-e
+          evidence: The comparison of places to save and borrow
+          further_practice: Institutions are not compared.
+          developing: They are described without comparing.
+          demonstrating: Each is weighed for farmers with its challenges.
+        - name: Designs measures against inflation
+          outcome: s6-eco-08-f
+          evidence: The real return and the measures
+          further_practice: Inflation is not addressed.
+          developing: The real return or the measures are missing.
+          demonstrating: The real return is correct and the measures fit the causes.
 
   - code: s6-eco-09
     name: Public Finance and Fiscal Policy
@@ -116,6 +333,76 @@ topics:
     skills: [critical-thinking, mathematics, communication]
     values: [honesty, integrity, patriotism]
     issues: [citizenship, socio-economic]
+    integration:
+      title: Taxes for a Mbarara hardware shop and its town council
+      situation: "The owner of a hardware shop in Mbarara says she pays too many taxes and that most of her neighbours do not register at all. She employs an accountant and lets two rooms above the shop. The town council, for its part, is spending more than it collects and is debating how to close the gap. The traders' association asks your class to work out what the shop owes, explain why compliance is low and advise the council."
+      support: "Rates for the task, not the law: value added tax 18 per cent; employment income tax on monthly pay, nothing on the first 250,000 shillings, 20 per cent on the next 750,000 and 30 per cent on the rest; rental income tax 12 per cent of gross rent. In one month the shop sold goods worth 40 million shillings before VAT and bought stock worth 28 million before VAT. The accountant earns 1,500,000 a month. The two rooms bring in 1,200,000 a month. The council's budget for the year: revenue 4.5 billion shillings, spending 5.4 billion."
+      tasks:
+        - Work out the shop's VAT for the month, the accountant's monthly employment tax and the owner's rental tax for a month and a year.
+        - Use the canons of taxation to judge the owner's complaint, and explain why compliance among her neighbours is low and what the Uganda Revenue Authority can do.
+        - Work out the council's deficit, and examine how it could reduce and finance it.
+        - Recommend measures to raise tax revenue that are fair to small traders.
+      output: A report to the traders' association with the tax calculations and the recommendations.
+      materials: The data and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-eco-09-b, s6-eco-09-c, s6-eco-09-d, s6-eco-09-g]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [citizenship, socio-economic]
+      objective: Computes taxes and advises on revenue, compliance and a budget deficit.
+      construct: 3
+      teacher_notes: "Output VAT is 7.2 million and input VAT 5.04 million, so 2.16 million is payable. The accountant's tax is 150,000 on the band at 20 per cent and 150,000 on the 500,000 at 30 per cent, 300,000 a month. Rental tax is 144,000 a month, 1,728,000 a year. The council's deficit is 0.9 billion, 20 per cent of its revenue. Good answers recognise that the rates are given for the task and that the method, not the law, is assessed. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the association needs the shop's taxes worked, the compliance problem explained and the deficit addressed."
+          three: "Identifies the need with a minor gap."
+          two: "Works the taxes only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses the canons of taxation, tax compliance, tax computation and budget theory correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the owner's burden and her neighbours' evasion to the council's deficit and the measures proposed."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The tax calculations are correct and set out step by step, and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends fair, practical revenue measures and deficit financing, justified by the canons."
+          three: "Gives sound recommendations with partial reasons."
+          two: "Gives recommendations without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Recommends measures to raise tax revenue
+          outcome: s6-eco-09-b
+          evidence: The canons and the revenue measures
+          further_practice: No measures are given.
+          developing: Measures are given without the canons.
+          demonstrating: Each measure is judged by the canons and fairness to traders.
+        - name: Explains tax administration and compliance
+          outcome: s6-eco-09-c
+          evidence: The explanation of low compliance and URA's role
+          further_practice: Compliance is not discussed.
+          developing: Causes are listed without remedies.
+          demonstrating: Causes and URA's remedies are explained.
+        - name: Computes taxes payable
+          outcome: s6-eco-09-d
+          evidence: The VAT, employment tax and rental tax working
+          further_practice: The taxes are not computed.
+          developing: Some taxes are wrong.
+          demonstrating: All three taxes are correct.
+        - name: Examines the budget deficit
+          outcome: s6-eco-09-g
+          evidence: The deficit and the ways to reduce and finance it
+          further_practice: The deficit is not examined.
+          developing: It is worked without ways to deal with it.
+          demonstrating: It is correct and ways to reduce and finance it are weighed.
 
   - code: s6-eco-10
     name: International Trade
@@ -140,6 +427,70 @@ topics:
     skills: [critical-thinking, mathematics, communication, cooperation]
     values: [patriotism, national-unity]
     issues: [socio-economic, citizenship]
+    integration:
+      title: A Busia maize trader and the East African market
+      situation: "A trader in Busia buys maize from farmers in eastern Uganda and sells it in Nairobi. She also brings cloth back from Kenya to sell in Tororo. Her profits rise and fall with the exchange rate, and her lorries are often held up at the border by checks and paperwork even though both countries are in the East African Community. The district's traders ask your class to explain the trade and what would help it."
+      support: "Figures for the task. Weekly output per worker: Uganda 400 kg of maize or 20 m of cloth; Kenya 300 kg of maize or 30 m of cloth. The trader sells 10 tonnes of maize in Nairobi at 40 Kenyan shillings a kg. The exchange rate moved from 28 to 30 Uganda shillings for one Kenyan shilling. Uganda's export price index rose from 100 to 105 and its import price index from 100 to 120. Each lorry waits on average two days at the border."
+      tasks:
+        - Use the output figures to show which good each country should specialise in, and the range of exchange of maize for cloth that benefits both.
+        - Work out the trader's receipts in Uganda shillings at both exchange rates, and explain how fixed and floating exchange rates would affect her.
+        - Work out Uganda's terms of trade index and explain what it means for the country.
+        - In groups, assess what the East African Community's integration does for traders like her and the challenges that remain, and recommend what would help.
+      output: A presentation to the traders with the calculations and the recommendations.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-eco-10-a, s6-eco-10-b, s6-eco-10-c]
+      skills: [critical-thinking, mathematics, communication, cooperation]
+      issues: [socio-economic, citizenship]
+      objective: Applies trade theory, exchange rates and integration to a cross-border business.
+      construct: 2
+      teacher_notes: "In Uganda a metre of cloth costs 20 kg of maize and in Kenya 10 kg, so Uganda has the comparative advantage in maize and Kenya in cloth, and any rate between 10 and 20 kg of maize a metre benefits both. The 10 tonnes bring 400,000 Kenyan shillings, worth 11,200,000 Uganda shillings at 28 and 12,000,000 at 30, a gain of 800,000. The terms of trade index is 105 ÷ 120 × 100 = 87.5, a deterioration: each unit of exports buys fewer imports. Good answers weigh the customs union and common market against non-tariff barriers such as the delays. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the traders need to understand specialisation, the exchange rate and regional integration together."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses one part only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses comparative advantage, exchange rates, terms of trade and economic integration correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the trader's receipts and delays to exchange rate systems and the gains and limits of integration."
+          three: "Links most of these."
+          two: "States results without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the presentation is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends practical steps for traders and governments, justified by the analysis."
+          three: "Gives sound recommendations with partial reasons."
+          two: "Gives recommendations without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Applies comparative advantage and terms of trade
+          outcome: s6-eco-10-a
+          evidence: The specialisation, range of exchange and terms of trade
+          further_practice: These are not worked.
+          developing: Some are wrong or not explained.
+          demonstrating: All are correct and explained.
+        - name: Examines exchange rates
+          outcome: s6-eco-10-b
+          evidence: The receipts and the comparison of systems
+          further_practice: The receipts are not worked.
+          developing: They are worked without the systems.
+          demonstrating: They are correct and the systems' effects on her explained.
+        - name: Assesses economic integration
+          outcome: s6-eco-10-c
+          evidence: The assessment of the East African Community
+          further_practice: Integration is not assessed.
+          developing: Benefits or challenges are given, not both.
+          demonstrating: Benefits, challenges and recommendations are given.
 
   - code: s6-eco-11
     name: Economic Development Planning
@@ -162,3 +513,61 @@ topics:
     skills: [critical-thinking, communication, creativity]
     values: [patriotism, social-responsibility]
     issues: [citizenship, socio-economic]
+    integration:
+      title: Reviewing a five-year development plan for Arua
+      situation: "Arua district has come to the end of its five-year development plan, written under the country's national development plan. The district council must report on what was achieved and prepare the next plan. Some councillors say the plan failed because the money never came; others say it promised too much. The council asks your class to review the plan and propose a better one."
+      support: "Figures for the task, targets then achieved: tarmac roads, 40 km and 12 km; health centres upgraded, 6 and 5; new classrooms, 120 and 70; households in the money economy, from 40 per cent to a target of 70 per cent, reached 55 per cent. Planned budget for the five years 150 billion shillings; released 96 billion. Reports note late releases, unfinished contracts, low local revenue and little say for communities in setting targets."
+      tasks:
+        - Explain what a development plan is, why Arua needs one, and the form, principles and features its plan should have.
+        - Work out the achievement rate for each target and the share of the budget released, and analyse the challenges of formulating and implementing the plan.
+        - Evaluate how far the plan, and the national plan it served, achieved their goals.
+        - Propose the main features of the next five-year plan, with priorities, realistic targets and how it will be funded and monitored.
+      output: A review and proposal paper for the district council.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-eco-11-a, s6-eco-11-b]
+      skills: [critical-thinking, communication, creativity]
+      issues: [citizenship, socio-economic]
+      objective: Evaluates a development plan and proposes a better one.
+      construct: 3
+      teacher_notes: "Achievement was 30 per cent for roads, 83 per cent for health centres and 58 per cent for classrooms; households in the money economy rose 15 of the planned 30 points, half the target. Only 64 per cent of the budget was released. Good answers see that both the funding and over-ambitious targets mattered, use the reported challenges, and propose fewer, costed priorities with community involvement and monitoring. The evaluation of the national plan may draw on what learners have read, but must rest on evidence. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the council must judge the old plan honestly and prepare a more realistic one."
+          three: "Identifies the need with a minor gap."
+          two: "Reviews the old plan or proposes a new one, not both."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses the meaning, forms, principles, features and challenges of planning correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the achievement rates to the budget releases and the reported challenges."
+          three: "Links most of these."
+          two: "States results without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The rates are correct and the paper is clear and well ordered."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Proposes a realistic, funded and monitored plan, justified by the review."
+          three: "Gives a sound proposal with partial reasons."
+          two: "Gives a proposal without reasons."
+          one: "Gives no proposal."
+      criteria:
+        - name: Analyses a development plan
+          outcome: s6-eco-11-a
+          evidence: The explanation and the achievement analysis
+          further_practice: The plan is not analysed.
+          developing: The rates are worked without the challenges, or the reverse.
+          demonstrating: The rates are correct and the challenges explained.
+        - name: Evaluates the plan against its goals
+          outcome: s6-eco-11-b
+          evidence: The evaluation and the proposed plan
+          further_practice: The plan is not evaluated.
+          developing: It is evaluated without evidence or a proposal.
+          demonstrating: It is evaluated from the evidence and a better plan proposed.

@@ -473,7 +473,7 @@ func TestValidateHoldsAdvancedSecondaryItemsToTheirFormat(t *testing.T) {
 
 // advancedSubjectsWithItems are the Advanced Secondary subjects whose S5 and S6 files carry Maple's own Activities of
 // Integration (N5e), one subject per commit; each is held to the format from then on.
-var advancedSubjectsWithItems = []string{"biology", "chemistry", "agriculture", "food-and-nutrition", "clothing-and-textiles"}
+var advancedSubjectsWithItems = []string{"biology", "chemistry", "agriculture", "food-and-nutrition", "clothing-and-textiles", "economics"}
 
 // Every topic of a finished Advanced Secondary subject has Maple's Activity of Integration, scored on four to six bases
 // of assessment for one of its topic's constructs, with no Lower Secondary grid (docs/curriculum-ncdc.md section 11,
@@ -510,7 +510,7 @@ func TestAdvancedSecondaryItemsFollowTheirFormat(t *testing.T) {
 			}
 		}
 	}
-	if items < 58 {
-		t.Errorf("found %d S5–S6 Activities of Integration, want at least the 58 of the five finished subjects", items)
+	if items < 69 {
+		t.Errorf("found %d S5–S6 Activities of Integration, want at least the 69 of the six finished subjects", items)
 	}
 }

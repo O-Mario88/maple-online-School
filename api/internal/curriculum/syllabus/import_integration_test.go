@@ -144,7 +144,7 @@ func TestImportPlacesAdvancedSecondarySyllabusesOnCurriculum2025(t *testing.T) {
 		{"Agriculture", "agriculture", "agr", "ncdc-asc-agriculture-2025", 11, 28, 28, 11},
 		{"Food and Nutrition", "food-and-nutrition", "fdn", "ncdc-asc-food-nutrition-2025", 16, 59, 59, 16},
 		{"Clothing and Textile", "clothing-and-textiles", "cat", "ncdc-asc-clothing-textile-2025", 9, 30, 30, 9},
-		{"Economics", "economics", "eco", "ncdc-asc-economics-2025", 11, 52, 0, 0},
+		{"Economics", "economics", "eco", "ncdc-asc-economics-2025", 11, 52, 0, 11},
 		{"Christian Religious Education", "christian-religious-education", "cre", "ncdc-asc-cre-2025", 17, 68, 68, 0},
 		{"Entrepreneurship Education", "entrepreneurship-education", "ent", "ncdc-asc-entrepreneurship-2025", 14, 40, 0, 0},
 		{"Geography", "geography", "geo", "ncdc-asc-geography-2025", 14, 75, 75, 0},
