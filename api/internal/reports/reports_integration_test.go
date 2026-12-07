@@ -145,3 +145,49 @@ func TestMarkRules(t *testing.T) {
 		})
 	}
 }
+
+// A term report card carries the learner's co-curricular record for that term, in the guideline's words beside the
+// class teacher's remarks, never as a score (docs/curriculum-ncdc.md section 14, N8b). Another term's record stays off.
+func TestTermReportCarriesTheCoCurricularRecord(t *testing.T) {
+	w, s := newWorld(t)
+	var other int64
+	if err := w.Pool.QueryRow(t.Context(), `INSERT INTO scheduling_academicterm (start_date, end_date, is_active, institution_id, name)
+		VALUES (current_date - 200, current_date - 120, false, $1, 'Term 1') RETURNING id`, s.school).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	var club int64
+	if err := w.Pool.QueryRow(t.Context(), `INSERT INTO co_curricular_activities (institution_id, kind, club_area, name)
+		VALUES ($1, 'club', 'environment', 'Environment Club') RETURNING id`, s.school).Scan(&club); err != nil {
+		t.Fatal(err)
+	}
+	for term, comment := range map[int64]string{s.term: "Led the tree planting.", other: "Another term."} {
+		if _, err := w.Pool.Exec(t.Context(), `INSERT INTO co_curricular_records
+			(activity_id, learner_id, term_id, attendance, participation, interest, teamwork, initiative, skills, conduct, comment, assessed_by)
+			VALUES ($1, $2, $3, 'excellent', 'active', 'high', 'outstanding', 'frequently', 'good', 'exemplary', $4, $5)`,
+			club, s.student, term, comment, s.teacher); err != nil {
+			t.Fatal(err)
+		}
+	}
+	enterMarks(w, s.teacher, s, map[string]any{"student": s.student, "formative_score": "17", "summative_score": "68"})
+	if code, gen := w.Call(s.teacher, http.MethodPost, generateURL, map[string]any{"class": s.class, "term": s.term}); code != http.StatusOK {
+		t.Fatalf("generate: %d %v", code, gen)
+	}
+	_, drafts := w.Call(s.head, http.MethodGet, fmt.Sprintf("%s?student=%d", reportsURL, s.student), nil)
+	report := int64(drafts["results"].([]any)[0].(map[string]any)["id"].(float64))
+
+	code, card := w.Call(s.head, http.MethodGet, fmt.Sprintf("%s%d/", reportsURL, report), nil)
+	records, _ := card["co_curricular"].([]any)
+	if code != http.StatusOK || len(records) != 1 {
+		t.Fatalf("the card carries this term's record only: %d %v", code, card["co_curricular"])
+	}
+	record := records[0].(map[string]any)
+	words, _ := record["words"].([]any)
+	if record["activity_name"] != "Environment Club" || record["comment"] != "Led the tree planting." || len(words) != 7 {
+		t.Fatalf("the record is the patron's words and comment: %v", record)
+	}
+	for _, field := range []string{"score", "grade", "mark"} {
+		if _, ok := record[field]; ok {
+			t.Errorf("a co-curricular record never holds a %s: %v", field, record)
+		}
+	}
+}

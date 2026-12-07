@@ -10,11 +10,15 @@ import {
   meetingLine,
   recordedLine,
   kindLine,
+  learnerEmptyLine,
   meetsLine,
+  patronsLine,
   programmeRows,
   recordProblem,
   unplacedLine,
+  unrecordedLine,
   wordFor,
+  wordsLine,
   type CoActivity,
   type CoProgramme,
 } from './cocurricular';
@@ -168,5 +172,40 @@ describe('what a patron keeps', () => {
     expect(matchLearners(pool, 'ak', 5).map((l) => l.id)).toEqual([1, 3]);
     expect(matchLearners(pool, 's2', 1).map((l) => l.id)).toEqual([2]);
     expect(matchLearners(pool, '  ', 5)).toEqual([]);
+  });
+});
+
+describe('the record a learner, a parent and a report card read (N8b)', () => {
+  test('patrons read as a short list', () => {
+    expect(patronsLine([])).toBe('');
+    expect(patronsLine([{ name: 'Sarah N.' }])).toBe('Patron: Sarah N.');
+    expect(patronsLine([{ name: 'A' }, { name: 'B' }, { name: 'C' }])).toBe('Patrons: A, B and C');
+  });
+
+  test("a term's words read area by area, with no score", () => {
+    const words = [
+      { area: 'attendance', label: 'Attendance', word: 'Excellent' },
+      { area: 'teamwork', label: 'Teamwork', word: 'Outstanding' },
+    ];
+    expect(wordsLine(words)).toBe('Attendance: Excellent · Teamwork: Outstanding');
+    expect(wordsLine([])).toBe('');
+  });
+
+  test('an empty record tells a learner how to join and a parent where it comes from', () => {
+    expect(learnerEmptyLine({ canJoin: true, name: 'Amina', open: 2 })).toBe('You belong to no activity yet. Join one open to your class below.');
+    expect(learnerEmptyLine({ canJoin: true, name: 'Amina', open: 0 })).toBe('You belong to no activity yet. Your school’s patrons add learners to their activities.');
+    expect(learnerEmptyLine({ canJoin: false, name: 'Amina', open: 0 })).toBe('Amina belongs to no activity yet.');
+  });
+
+  test('before publishing, a leader sees who has no record this term', () => {
+    expect(unrecordedLine({ term_id: null, learners: [] })).toBeNull();
+    expect(unrecordedLine({ term_id: 4, learners: [] })).toBe('Every learner with a report card this term has a co-curricular record.');
+    const learners = [
+      { id: 1, name: 'A', placed: true },
+      { id: 2, name: 'B', placed: false },
+      { id: 3, name: 'C', placed: false },
+    ];
+    expect(unrecordedLine({ term_id: 4, learners })).toBe('3 learners with a report card have no co-curricular record this term; 2 of them belong to no activity.');
+    expect(unrecordedLine({ term_id: 4, learners: [learners[0]] })).toBe('1 learner with a report card has no co-curricular record this term.');
   });
 });

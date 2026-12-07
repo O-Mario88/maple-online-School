@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Loading, Type } from '@/components/ui';
+import { CoCurricularRecord } from '@/features/learner/CoCurricularRecord';
 import { Maple, Space } from '@/constants/maple';
 import { entryBadge, KIND_ICONS, KIND_LABELS, outcomeLevel, type PortfolioEntry, workHref } from '@/lib/curriculum/progress';
 import { usePortfolio } from '@/lib/curriculum/progress-queries';
@@ -54,6 +55,7 @@ export function ProgressPortfolio() {
       {empty ? <EmptyState icon="folder" title="Nothing here yet" body="Work you hand in and exercises you try collect here, with your teachers’ feedback." /> : null}
       {filter === 'assignment' ? null : entries.map((e) => <Entry key={`${e.kind}-${e.id}`} entry={e} />)}
       {showAssignments ? graded.map((w) => <Assignment key={`assignment-${w.assessmentId}`} work={w} />) : null}
+      {filter === 'all' ? <CoCurricularRecord /> : null}
     </>
   );
 }

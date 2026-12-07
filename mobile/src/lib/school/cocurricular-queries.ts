@@ -5,11 +5,20 @@ import { api } from '@/lib/api/client';
 import type { paths } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
 
-import { activityBody, type ActivityDraft, type CoDetail, type CoPatronActivity, type CoProgramme } from './cocurricular';
+import {
+  activityBody,
+  type ActivityDraft,
+  type CoDetail,
+  type CoLearnerView,
+  type CoPatronActivity,
+  type CoProgramme,
+  type CoUnrecorded,
+} from './cocurricular';
 
 const programmeKey = (school: number) => ['co-curricular', 'programme', school] as const;
 const mineKey = ['co-curricular', 'mine'] as const;
 const activityKey = (id: number) => ['co-curricular', 'activity', id] as const;
+const learnerKey = ['co-curricular', 'learner'] as const;
 
 const detailOf = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
 
@@ -189,4 +198,43 @@ export interface VisitInput {
 
 export function useSaveVisit(id: number) {
   return useActivityChange(id, (visit: VisitInput) => api.PUT('/api/v1/co-curricular/{activity}/visit/', { params: { path: { activity: id } }, body: visit }), 'Could not save the visit.');
+}
+
+/** The signed-in learner's record, or each approved child's for a parent (N8b); an empty list for anyone else. */
+export function useLearnerCoCurricular(enabled = true) {
+  return useQuery({
+    queryKey: learnerKey,
+    enabled,
+    queryFn: async (): Promise<CoLearnerView> => {
+      const { data, error } = await api.GET('/api/v1/learner/co-curricular/');
+      if (error || !data) throw new Error(detailOf(error, 'Could not load the co-curricular record.'));
+      return data;
+    },
+  });
+}
+
+/** A learner joins an activity open to their class; the record the server returns replaces what is shown. */
+export function useJoinActivity() {
+  const client = useQueryClient();
+  return useSubmit(
+    async (activity: number): Promise<CoLearnerView> => {
+      const { data, error } = await api.POST('/api/v1/learner/co-curricular/{activity}/join/', { params: { path: { activity } } });
+      if (error || !data) throw new Error(detailOf(error, 'Could not join the activity. Please try again.'));
+      return data;
+    },
+    (data) => client.setQueryData(learnerKey, data),
+  );
+}
+
+/** Before a term's report cards are published, the learners with a card and no co-curricular record (leaders only). */
+export function useUnrecorded(school: number, term: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['co-curricular', 'unrecorded', school, term],
+    enabled,
+    queryFn: async (): Promise<CoUnrecorded> => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/co-curricular/unrecorded/', { params: { path: { school }, query: { term } } });
+      if (error || !data) throw new Error(detailOf(error, 'Could not check the co-curricular records.'));
+      return data;
+    },
+  });
 }

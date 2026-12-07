@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
+	"github.com/O-Mario88/maple-online-School/api/internal/cocurricular"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -68,6 +69,9 @@ type Report struct {
 	PublishedAt         *time.Time    `json:"published_at"`
 	GeneratedAt         time.Time     `json:"generated_at"`
 	Subjects            []SubjectMark `json:"subjects,omitempty"`
+	// CoCurricular is, on a report card, what the learner's patrons wrote for the term in the co-curricular
+	// guideline's words (N8b): never a score, grade or mark.
+	CoCurricular []cocurricular.TermRecord `json:"co_curricular,omitempty"`
 }
 
 // ClassConstructs is GET /api/v1/grading/constructs/?class=: each learner's construct record in the class's subject
@@ -297,6 +301,11 @@ func (s *PostgresStore) GetReport(ctx context.Context, staff, learners []int64, 
 		}
 	}
 	r.Subjects = subjects
+	co, err := cocurricular.LearnerTermRecords(ctx, s.q, r.Student, &r.Term)
+	if err != nil {
+		return Report{}, fmt.Errorf("report co-curricular record: %w", err)
+	}
+	r.CoCurricular = co
 	return r, nil
 }
 

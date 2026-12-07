@@ -67,6 +67,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pathActivity+"turns/", h.createTurn)
 		r.Delete(pathActivity+"turns/{turn}/", h.deleteTurn)
 		r.Put(pathActivity+"visit/", h.saveVisit)
+
+		// The learner's side (N8b): their record and their parents' view of it, joining, and the leaders' list of
+		// learners with no record before the term's report cards are published.
+		r.Get("/api/v1/learner/co-curricular/", h.learnerView)
+		r.Post("/api/v1/learner/co-curricular/{activity}/join/", h.join)
+		r.Get(pathProgramme+"unrecorded/", h.unrecorded)
 	})
 }
 
@@ -81,6 +87,10 @@ func writeError(w http.ResponseWriter, err error) {
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only the school's headteacher, deputy and director of studies run its co-curricular programme.")
 	case errors.Is(err, errNoActivity):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such activity.")
+	case errors.Is(err, errNotLearner):
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only a learner joins an activity, for themselves.")
+	case errors.Is(err, errNotOpen):
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "This activity is not open to your class. Ask its patron.")
 	case errors.Is(err, errNotPatron):
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only the activity's patrons and the school's leaders keep it.")
 	default:

@@ -7,7 +7,9 @@ import { trimDecimal } from '@/lib/learning/work';
 import { countOf } from '@/lib/plural';
 import { classReportRows, reportCounts } from '@/lib/reports/class-reports';
 import { useGenerateReports, usePublishReports, useTermReports } from '@/lib/reports/queries';
-import { leaderSchools, type SchoolRef } from '@/lib/roles';
+import { coCurricularSchools, leaderSchools, type SchoolRef } from '@/lib/roles';
+import { unrecordedLine } from '@/lib/school/cocurricular';
+import { useUnrecorded } from '@/lib/school/cocurricular-queries';
 import { useClasses, useRoster } from '@/lib/school/queries';
 import { useTerms } from '@/lib/school/timetable-queries';
 import { pickTerm } from '@/lib/school/timetable-week';
@@ -87,7 +89,41 @@ function ClassReports({ cls, term }: { cls: Class; term: Term }) {
   );
 }
 
-function SchoolReports({ school }: { school: SchoolRef }) {
+/** The most learners with no co-curricular record named on the page; the rest are counted. */
+const MAX_UNRECORDED = 12;
+
+/**
+ * Before a term's cards are published, the learners with a card and no co-curricular record from any patron, so the
+ * school can follow them up (docs/curriculum-ncdc.md section 14, N8b). Only the programme's leads see it.
+ */
+function CoCurricularCheck({ school, term }: { school: number; term: Term }) {
+  const check = useUnrecorded(school, term.id, true);
+  if (check.isPending) return null;
+  if (check.error) return <ErrorText message={check.error.message} />;
+  const line = unrecordedLine(check.data);
+  if (!line) return null;
+  const missing = check.data.learners;
+  return (
+    <Card title={`Co-curricular record · ${term.name}`} subtitle={line} icon="flag">
+      {missing.slice(0, MAX_UNRECORDED).map((l) => (
+        <Row
+          key={l.id}
+          title={l.name}
+          detail={l.placed ? 'Their patron has not described them this term' : 'Belongs to no activity yet'}
+          badge={<Badge label={l.placed ? 'Not described' : 'No activity'} tone="warning" />}
+        />
+      ))}
+      {missing.length > MAX_UNRECORDED ? <Body muted>{`And ${countOf(missing.length - MAX_UNRECORDED, 'more learner')}.`}</Body> : null}
+      {missing.length > 0 ? (
+        <ChipRow>
+          <Button label="Open the co-curricular programme" variant="secondary" icon="arrowRight" onPress={() => router.push('/admin/academics')} />
+        </ChipRow>
+      ) : null}
+    </Card>
+  );
+}
+
+function SchoolReports({ school, runsProgramme }: { school: SchoolRef; runsProgramme: boolean }) {
   const terms = useTerms();
   const classes = useClasses();
   const schoolTerms = (terms.data ?? []).filter((t) => t.institution === school.id);
@@ -117,6 +153,7 @@ function SchoolReports({ school }: { school: SchoolRef }) {
       {schoolTerms.length > 1 ? (
         <Segmented label="Term" options={schoolTerms.map((t) => ({ value: String(t.id), label: t.name }))} value={String(term.id)} onChange={(v) => setTermId(Number(v))} />
       ) : null}
+      {runsProgramme ? <CoCurricularCheck key={term.id} school={school.id} term={term} /> : null}
       <ChipRow>
         {schoolClasses.map((c) => (
           <Chip key={c.id} label={c.title} selected={cls.id === c.id} onPress={() => setClassId(c.id)} />
@@ -131,6 +168,7 @@ function SchoolReports({ school }: { school: SchoolRef }) {
 export function LiveReportCards() {
   const me = useMe();
   const schools = me.data ? leaderSchools(me.data.memberships) : [];
+  const programmeSchools = me.data ? coCurricularSchools(me.data.memberships) : [];
   const [schoolId, setSchoolId] = useState<number | null>(null);
   const school = schools.find((s) => s.id === schoolId) ?? schools[0];
 
@@ -143,7 +181,7 @@ export function LiveReportCards() {
       {schools.length > 1 && school ? (
         <Segmented label="School" options={schools.map((s) => ({ value: String(s.id), label: s.name }))} value={String(school.id)} onChange={(v) => setSchoolId(Number(v))} />
       ) : null}
-      {school ? <SchoolReports key={school.id} school={school} /> : null}
+      {school ? <SchoolReports key={school.id} school={school} runsProgramme={programmeSchools.some((s) => s.id === school.id)} /> : null}
       <Body muted>Open a report card to add remarks before publishing.</Body>
     </Screen>
   );

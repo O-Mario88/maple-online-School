@@ -6689,6 +6689,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/co-curricular/unrecorded/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Learners with a term report card and no co-curricular record that term
+         * @description Before a term's report cards are published, the learners with a card that term who have no co-curricular record from any patron, and whether each belongs to any activity (docs/curriculum-ncdc.md section 14, N8b). Only the school's active headteacher, deputy and director of studies may read it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The term; none gives an empty list */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learners with no record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoUnrecorded"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the school's headteacher, deputy or director of studies */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/co-curricular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A learner's co-curricular record, or each approved child's for a parent
+         * @description The activities the learner belongs to, or has a record in, with when they meet, their patrons and what the patrons wrote each term in the guideline's words; and, for a learner, the activities at their school open to their class that they may join (docs/curriculum-ncdc.md section 14, N8b). Nothing in it is a score, grade or mark. Anyone else gets an empty list.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoLearnerView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/co-curricular/{activity}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A learner joins an activity open to their class */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's record after joining */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoLearnerView"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a learner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such activity at the learner's school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/co-curricular/": {
         parameters: {
             query?: never;
@@ -18795,6 +18940,64 @@ export interface components {
             learners_count: number;
             unplaced: components["schemas"]["CoLearner"][];
         };
+        CoAreaWord: {
+            area: string;
+            label: string;
+            /** @description The guideline's word for the area, such as Excellent or Developing */
+            word: string;
+        };
+        /** @description What a patron wrote about a learner in one activity for one term. It holds no score, grade or mark. */
+        CoTermRecord: {
+            /** Format: int64 */
+            activity_id: number;
+            activity_name: string;
+            kind: components["schemas"]["CoKind"];
+            /** Format: int64 */
+            term_id: number;
+            term_name: string;
+            words: components["schemas"]["CoAreaWord"][];
+            comment: string;
+            assessed_by: string;
+            /** Format: date-time */
+            assessed_at: string;
+        };
+        CoLearnerActivity: {
+            /** Format: int64 */
+            id: number;
+            school_name: string;
+            kind: components["schemas"]["CoKind"];
+            club_area: string | null;
+            name: string;
+            meeting_day: number | null;
+            start_time: string;
+            end_time: string;
+            patrons: components["schemas"]["CoNamed"][];
+            /** @description Whether the learner belongs to it now; false where only past records remain */
+            member: boolean;
+            records: components["schemas"]["CoTermRecord"][];
+        };
+        CoLearnerView: {
+            /** @description Only a learner joins */
+            can_join: boolean;
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                activities: components["schemas"]["CoLearnerActivity"][];
+                open: components["schemas"]["CoLearnerActivity"][];
+            }[];
+        };
+        CoUnrecorded: {
+            /** Format: int64 */
+            term_id: number | null;
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description Whether the learner belongs to any current activity */
+                placed: boolean;
+            }[];
+        };
         CoPatronActivity: {
             /** Format: int64 */
             id: number;
@@ -19911,6 +20114,8 @@ export interface components {
             /** Format: date-time */
             generated_at: string;
             subjects?: components["schemas"]["SubjectMark"][];
+            /** @description On a report card, the learner's co-curricular record for the term in the guideline's words */
+            co_curricular?: components["schemas"]["CoTermRecord"][];
         };
         SubjectMarkPage: components["schemas"]["PageMeta"] & {
             results: components["schemas"]["SubjectMark"][];

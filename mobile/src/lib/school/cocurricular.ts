@@ -15,6 +15,12 @@ export type CoDetail = components['schemas']['CoDetail'];
 export type CoArea = CoDetail['areas'][number];
 export type CoMember = CoDetail['members'][number];
 export type CoRecord = components['schemas']['CoRecord'];
+export type CoAreaWord = components['schemas']['CoAreaWord'];
+export type CoTermRecord = components['schemas']['CoTermRecord'];
+export type CoLearnerActivity = components['schemas']['CoLearnerActivity'];
+export type CoLearnerView = components['schemas']['CoLearnerView'];
+export type CoLearnerRecord = CoLearnerView['learners'][number];
+export type CoUnrecorded = components['schemas']['CoUnrecorded'];
 
 /** The longest comment a patron writes on a record (the API's limit). */
 export const MAX_COMMENT = 600;
@@ -222,4 +228,35 @@ export function matchLearners<L extends { name: string; class_name: string }>(po
   const q = query.trim().toLowerCase();
   if (!q) return [];
   return pool.filter((l) => l.name.toLowerCase().includes(q) || l.class_name.toLowerCase().includes(q)).slice(0, limit);
+}
+
+/** "Patron: Sarah N." or "Patrons: A, B and C"; empty with none. */
+export function patronsLine(patrons: readonly { name: string }[]): string {
+  const names = patrons.map((p) => p.name);
+  if (names.length === 0) return '';
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `${names.length === 1 ? 'Patron' : 'Patrons'}: ${list}`;
+}
+
+/** A term's record in the guideline's words, area by area: "Attendance: Excellent · Teamwork: Outstanding". */
+export function wordsLine(words: readonly CoAreaWord[]): string {
+  return words.map((w) => `${w.label}: ${w.word}`).join(' · ');
+}
+
+/** What a learner, or a parent of one, reads before any patron has placed them in an activity (N8b). */
+export function learnerEmptyLine({ canJoin, name, open }: { canJoin: boolean; name: string; open: number }): string {
+  if (!canJoin) return `${name} belongs to no activity yet.`;
+  return open > 0
+    ? 'You belong to no activity yet. Join one open to your class below.'
+    : 'You belong to no activity yet. Your school’s patrons add learners to their activities.';
+}
+
+/** Before a term's report cards are published: who has no co-curricular record, and how many are in no activity. */
+export function unrecordedLine(u: CoUnrecorded): string | null {
+  if (u.term_id === null) return null;
+  const n = u.learners.length;
+  if (n === 0) return 'Every learner with a report card this term has a co-curricular record.';
+  const head = `${n} ${n === 1 ? 'learner' : 'learners'} with a report card ${n === 1 ? 'has' : 'have'} no co-curricular record this term`;
+  const unplaced = u.learners.filter((l) => !l.placed).length;
+  return unplaced > 0 ? `${head}; ${unplaced} of them ${unplaced === 1 ? 'belongs' : 'belong'} to no activity.` : `${head}.`;
 }

@@ -256,3 +256,66 @@ ON CONFLICT (activity_id) DO UPDATE
 SET site = EXCLUDED.site, visit_date = EXCLUDED.visit_date, tasks = EXCLUDED.tasks, tools = EXCLUDED.tools,
     safety_rules = EXCLUDED.safety_rules, reflection = EXCLUDED.reflection, updated_by = EXCLUDED.updated_by,
     updated_at = now();
+
+-- name: CoLearnerPlaces :many
+-- The schools where the user is an active learner, with their class there as the programme reads it (0 when unknown).
+SELECT m.institution_id, COALESCE(s.class_level_id, e.class_level_id, 0)::bigint AS class_level_id
+FROM institutions_institutionmembership m
+LEFT JOIN account_setups s ON s.account_id = m.user_id
+LEFT JOIN LATERAL (
+    SELECT c.class_level_id FROM classes_classenrollment ce
+    JOIN classes_class c ON c.id = ce.enrolled_class_id
+    WHERE ce.student_id = m.user_id AND c.institution_id = m.institution_id AND ce.status = 'active'
+    ORDER BY ce.enrolled_at DESC LIMIT 1
+) e ON true
+WHERE m.user_id = $1 AND m.role = 'student' AND m.status = 'active'
+ORDER BY m.institution_id;
+
+-- name: CoLearnerActivities :many
+-- The activities a learner belongs to, or once belonged to and has a record in; current ones first.
+SELECT a.id, a.institution_id, i.name AS school_name, a.kind, a.club_area, a.name, a.meeting_day, a.start_time,
+       a.end_time,
+       EXISTS (SELECT 1 FROM co_curricular_members mb
+               WHERE mb.activity_id = a.id AND mb.learner_id = sqlc.arg(learner_id))::boolean AS member
+FROM co_curricular_activities a
+JOIN institutions_institution i ON i.id = a.institution_id
+WHERE EXISTS (SELECT 1 FROM co_curricular_members mb WHERE mb.activity_id = a.id AND mb.learner_id = sqlc.arg(learner_id))
+   OR EXISTS (SELECT 1 FROM co_curricular_records r WHERE r.activity_id = a.id AND r.learner_id = sqlc.arg(learner_id))
+ORDER BY a.archived_at NULLS FIRST, a.meeting_day NULLS LAST, a.start_time NULLS LAST, a.name, a.id;
+
+-- name: CoLearnerRecords :many
+-- A learner's records in every activity, newest term first; with a term, that term's alone.
+SELECT r.activity_id, a.name AS activity_name, a.kind, r.term_id, t.name AS term_name, r.attendance, r.participation,
+       r.interest, r.teamwork, r.initiative, r.leadership, r.skills, r.conduct, r.comment,
+       COALESCE(u.full_name, '')::text AS assessed_by_name, r.assessed_at
+FROM co_curricular_records r
+JOIN co_curricular_activities a ON a.id = r.activity_id
+JOIN scheduling_academicterm t ON t.id = r.term_id
+LEFT JOIN accounts_user u ON u.id = r.assessed_by
+WHERE r.learner_id = sqlc.arg(learner_id)
+  AND (sqlc.narg(term_id)::bigint IS NULL OR r.term_id = sqlc.narg(term_id)::bigint)
+ORDER BY t.start_date DESC, a.name, a.id;
+
+-- name: CoActivityForJoin :one
+-- A current activity a learner may ask to join, with the school it belongs to.
+SELECT a.id, a.institution_id, a.kind FROM co_curricular_activities a WHERE a.id = $1 AND a.archived_at IS NULL;
+
+-- name: CoJoinClasses :many
+SELECT class_level_id FROM co_curricular_activity_classes WHERE activity_id = $1;
+
+-- name: CoUnrecorded :many
+-- The learners with a report card at the school for the term who have no co-curricular record in it there, and
+-- whether they belong to any of the school's current activities.
+SELECT rc.student_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name,
+       EXISTS (SELECT 1 FROM co_curricular_members mb JOIN co_curricular_activities a ON a.id = mb.activity_id
+               WHERE mb.learner_id = rc.student_id AND a.institution_id = rc.institution_id
+                 AND a.archived_at IS NULL)::boolean AS placed
+FROM grading_reportcard rc
+JOIN accounts_user u ON u.id = rc.student_id
+WHERE rc.institution_id = sqlc.arg(school) AND rc.term_id = sqlc.arg(term_id)
+  AND NOT EXISTS (SELECT 1 FROM co_curricular_records r JOIN co_curricular_activities a ON a.id = r.activity_id
+                  WHERE r.learner_id = rc.student_id AND r.term_id = rc.term_id AND a.institution_id = rc.institution_id)
+ORDER BY name, rc.student_id;
+
+-- name: CoSchoolName :one
+SELECT name FROM institutions_institution WHERE id = $1;

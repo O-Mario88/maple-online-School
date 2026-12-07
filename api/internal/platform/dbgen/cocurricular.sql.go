@@ -285,6 +285,24 @@ func (q *Queries) CoActivityClasses(ctx context.Context, institutionID int64) ([
 	return items, nil
 }
 
+const coActivityForJoin = `-- name: CoActivityForJoin :one
+SELECT a.id, a.institution_id, a.kind FROM co_curricular_activities a WHERE a.id = $1 AND a.archived_at IS NULL
+`
+
+type CoActivityForJoinRow struct {
+	ID            int64
+	InstitutionID int64
+	Kind          string
+}
+
+// A current activity a learner may ask to join, with the school it belongs to.
+func (q *Queries) CoActivityForJoin(ctx context.Context, id int64) (CoActivityForJoinRow, error) {
+	row := q.db.QueryRow(ctx, coActivityForJoin, id)
+	var i CoActivityForJoinRow
+	err := row.Scan(&i.ID, &i.InstitutionID, &i.Kind)
+	return i, err
+}
+
 const coActivityPatrons = `-- name: CoActivityPatrons :many
 SELECT p.activity_id, u.id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name
 FROM co_curricular_patrons p
@@ -310,6 +328,202 @@ func (q *Queries) CoActivityPatrons(ctx context.Context, institutionID int64) ([
 	for rows.Next() {
 		var i CoActivityPatronsRow
 		if err := rows.Scan(&i.ActivityID, &i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const coJoinClasses = `-- name: CoJoinClasses :many
+SELECT class_level_id FROM co_curricular_activity_classes WHERE activity_id = $1
+`
+
+func (q *Queries) CoJoinClasses(ctx context.Context, activityID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, coJoinClasses, activityID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var class_level_id int64
+		if err := rows.Scan(&class_level_id); err != nil {
+			return nil, err
+		}
+		items = append(items, class_level_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const coLearnerActivities = `-- name: CoLearnerActivities :many
+SELECT a.id, a.institution_id, i.name AS school_name, a.kind, a.club_area, a.name, a.meeting_day, a.start_time,
+       a.end_time,
+       EXISTS (SELECT 1 FROM co_curricular_members mb
+               WHERE mb.activity_id = a.id AND mb.learner_id = $1)::boolean AS member
+FROM co_curricular_activities a
+JOIN institutions_institution i ON i.id = a.institution_id
+WHERE EXISTS (SELECT 1 FROM co_curricular_members mb WHERE mb.activity_id = a.id AND mb.learner_id = $1)
+   OR EXISTS (SELECT 1 FROM co_curricular_records r WHERE r.activity_id = a.id AND r.learner_id = $1)
+ORDER BY a.archived_at NULLS FIRST, a.meeting_day NULLS LAST, a.start_time NULLS LAST, a.name, a.id
+`
+
+type CoLearnerActivitiesRow struct {
+	ID            int64
+	InstitutionID int64
+	SchoolName    string
+	Kind          string
+	ClubArea      pgtype.Text
+	Name          string
+	MeetingDay    pgtype.Int2
+	StartTime     pgtype.Time
+	EndTime       pgtype.Time
+	Member        bool
+}
+
+// The activities a learner belongs to, or once belonged to and has a record in; current ones first.
+func (q *Queries) CoLearnerActivities(ctx context.Context, learnerID int64) ([]CoLearnerActivitiesRow, error) {
+	rows, err := q.db.Query(ctx, coLearnerActivities, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CoLearnerActivitiesRow{}
+	for rows.Next() {
+		var i CoLearnerActivitiesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.InstitutionID,
+			&i.SchoolName,
+			&i.Kind,
+			&i.ClubArea,
+			&i.Name,
+			&i.MeetingDay,
+			&i.StartTime,
+			&i.EndTime,
+			&i.Member,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const coLearnerPlaces = `-- name: CoLearnerPlaces :many
+SELECT m.institution_id, COALESCE(s.class_level_id, e.class_level_id, 0)::bigint AS class_level_id
+FROM institutions_institutionmembership m
+LEFT JOIN account_setups s ON s.account_id = m.user_id
+LEFT JOIN LATERAL (
+    SELECT c.class_level_id FROM classes_classenrollment ce
+    JOIN classes_class c ON c.id = ce.enrolled_class_id
+    WHERE ce.student_id = m.user_id AND c.institution_id = m.institution_id AND ce.status = 'active'
+    ORDER BY ce.enrolled_at DESC LIMIT 1
+) e ON true
+WHERE m.user_id = $1 AND m.role = 'student' AND m.status = 'active'
+ORDER BY m.institution_id
+`
+
+type CoLearnerPlacesRow struct {
+	InstitutionID int64
+	ClassLevelID  int64
+}
+
+// The schools where the user is an active learner, with their class there as the programme reads it (0 when unknown).
+func (q *Queries) CoLearnerPlaces(ctx context.Context, userID int64) ([]CoLearnerPlacesRow, error) {
+	rows, err := q.db.Query(ctx, coLearnerPlaces, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CoLearnerPlacesRow{}
+	for rows.Next() {
+		var i CoLearnerPlacesRow
+		if err := rows.Scan(&i.InstitutionID, &i.ClassLevelID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const coLearnerRecords = `-- name: CoLearnerRecords :many
+SELECT r.activity_id, a.name AS activity_name, a.kind, r.term_id, t.name AS term_name, r.attendance, r.participation,
+       r.interest, r.teamwork, r.initiative, r.leadership, r.skills, r.conduct, r.comment,
+       COALESCE(u.full_name, '')::text AS assessed_by_name, r.assessed_at
+FROM co_curricular_records r
+JOIN co_curricular_activities a ON a.id = r.activity_id
+JOIN scheduling_academicterm t ON t.id = r.term_id
+LEFT JOIN accounts_user u ON u.id = r.assessed_by
+WHERE r.learner_id = $1
+  AND ($2::bigint IS NULL OR r.term_id = $2::bigint)
+ORDER BY t.start_date DESC, a.name, a.id
+`
+
+type CoLearnerRecordsParams struct {
+	LearnerID int64
+	TermID    pgtype.Int8
+}
+
+type CoLearnerRecordsRow struct {
+	ActivityID     int64
+	ActivityName   string
+	Kind           string
+	TermID         int64
+	TermName       string
+	Attendance     string
+	Participation  string
+	Interest       string
+	Teamwork       string
+	Initiative     string
+	Leadership     pgtype.Text
+	Skills         string
+	Conduct        string
+	Comment        string
+	AssessedByName string
+	AssessedAt     pgtype.Timestamptz
+}
+
+// A learner's records in every activity, newest term first; with a term, that term's alone.
+func (q *Queries) CoLearnerRecords(ctx context.Context, arg CoLearnerRecordsParams) ([]CoLearnerRecordsRow, error) {
+	rows, err := q.db.Query(ctx, coLearnerRecords, arg.LearnerID, arg.TermID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CoLearnerRecordsRow{}
+	for rows.Next() {
+		var i CoLearnerRecordsRow
+		if err := rows.Scan(
+			&i.ActivityID,
+			&i.ActivityName,
+			&i.Kind,
+			&i.TermID,
+			&i.TermName,
+			&i.Attendance,
+			&i.Participation,
+			&i.Interest,
+			&i.Teamwork,
+			&i.Initiative,
+			&i.Leadership,
+			&i.Skills,
+			&i.Conduct,
+			&i.Comment,
+			&i.AssessedByName,
+			&i.AssessedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -650,6 +864,17 @@ func (q *Queries) CoSchoolLearners(ctx context.Context, institutionID int64) ([]
 	return items, nil
 }
 
+const coSchoolName = `-- name: CoSchoolName :one
+SELECT name FROM institutions_institution WHERE id = $1
+`
+
+func (q *Queries) CoSchoolName(ctx context.Context, id int64) (string, error) {
+	row := q.db.QueryRow(ctx, coSchoolName, id)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const coSchoolStaff = `-- name: CoSchoolStaff :many
 SELECT DISTINCT ON (u.id) u.id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name, m.role
 FROM institutions_institutionmembership m
@@ -785,6 +1010,52 @@ func (q *Queries) CoTurns(ctx context.Context, activityID int64) ([]CoTurnsRow, 
 	for rows.Next() {
 		var i CoTurnsRow
 		if err := rows.Scan(&i.ID, &i.TurnDate, &i.Duty); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const coUnrecorded = `-- name: CoUnrecorded :many
+SELECT rc.student_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name,
+       EXISTS (SELECT 1 FROM co_curricular_members mb JOIN co_curricular_activities a ON a.id = mb.activity_id
+               WHERE mb.learner_id = rc.student_id AND a.institution_id = rc.institution_id
+                 AND a.archived_at IS NULL)::boolean AS placed
+FROM grading_reportcard rc
+JOIN accounts_user u ON u.id = rc.student_id
+WHERE rc.institution_id = $1 AND rc.term_id = $2
+  AND NOT EXISTS (SELECT 1 FROM co_curricular_records r JOIN co_curricular_activities a ON a.id = r.activity_id
+                  WHERE r.learner_id = rc.student_id AND r.term_id = rc.term_id AND a.institution_id = rc.institution_id)
+ORDER BY name, rc.student_id
+`
+
+type CoUnrecordedParams struct {
+	School int64
+	TermID int64
+}
+
+type CoUnrecordedRow struct {
+	StudentID int64
+	Name      string
+	Placed    bool
+}
+
+// The learners with a report card at the school for the term who have no co-curricular record in it there, and
+// whether they belong to any of the school's current activities.
+func (q *Queries) CoUnrecorded(ctx context.Context, arg CoUnrecordedParams) ([]CoUnrecordedRow, error) {
+	rows, err := q.db.Query(ctx, coUnrecorded, arg.School, arg.TermID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CoUnrecordedRow{}
+	for rows.Next() {
+		var i CoUnrecordedRow
+		if err := rows.Scan(&i.StudentID, &i.Name, &i.Placed); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
