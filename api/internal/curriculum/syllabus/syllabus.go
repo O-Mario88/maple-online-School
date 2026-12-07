@@ -93,6 +93,19 @@ type Integration struct {
 	Objective    string      `yaml:"objective"`
 	Criteria     []Criterion `yaml:"criteria"`
 	Grid         *Grid       `yaml:"grid"` // NCDC's score grid for this task, in Maple's words (N4c)
+	// Bases score an S5–S6 item on bases of assessment in Maple's words, and Construct is the number of the
+	// assessment construct it assesses, one of its topic's (docs/curriculum-ncdc.md section 11, N5e).
+	Bases     []Basis `yaml:"bases"`
+	Construct int     `yaml:"construct"`
+}
+
+// Basis is one basis of assessment of an S5–S6 item: what it looks at and what scores 4, 3, 2 and 1.
+type Basis struct {
+	Name  string `yaml:"name"`
+	Four  string `yaml:"four"`
+	Three string `yaml:"three"`
+	Two   string `yaml:"two"`
+	One   string `yaml:"one"`
 }
 
 // Band says what scores 3, 2 and 1 look like on one part of a score grid.
@@ -160,7 +173,7 @@ type Topic struct {
 	Values      []string     `yaml:"values"` // value codes
 	Issues      []string     `yaml:"issues"` // cross-cutting issue codes
 	Integration *Integration `yaml:"integration"`
-	Choice      string       `yaml:"choice"` // the code of the choice the topic is one option of, if any
+	Choice      string       `yaml:"choice"`     // the code of the choice the topic is one option of, if any
 	Constructs  []int        `yaml:"constructs"` // the numbers of the assessment constructs the topic belongs to (N5b)
 }
 

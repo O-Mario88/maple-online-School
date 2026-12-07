@@ -51,6 +51,7 @@ type target struct {
 func (tg target) topic(code string) int64         { return tg.topics[code] }
 func (tg target) outcome(code string) int64       { return tg.outcomes[code] }
 func (tg target) element(kind, code string) int64 { return tg.elements[kind+"/"+code] }
+func (tg target) construct(number int) int64      { return tg.constructs[number] }
 
 // Import writes a checked file in the transaction. Every name is resolved before anything is written, so a file
 // that names an unknown class, subject, source or element changes nothing.

@@ -15,6 +15,7 @@ type ids interface {
 	topic(code string) int64
 	outcome(code string) int64
 	element(kind, code string) int64
+	construct(number int) int64
 }
 
 // placeholders gives every code a stable positive id.
@@ -34,6 +35,7 @@ func (p *placeholders) id(key string) int64 {
 func (p *placeholders) topic(code string) int64         { return p.id("t/" + code) }
 func (p *placeholders) outcome(code string) int64       { return p.id("o/" + code) }
 func (p *placeholders) element(kind, code string) int64 { return p.id(kind + "/" + code) }
+func (p *placeholders) construct(number int) int64      { return p.id(fmt.Sprintf("c/%d", number)) }
 
 // activityCode is the key an imported activity is found by again: the topic's code for its Activity of Integration,
 // the project's code for a project.
@@ -80,10 +82,28 @@ func integrationInput(class, subject int64, t Topic, ids ids) activities.Activit
 		ClassLevelID: class, SubjectID: subject, Scenario: a.Situation, SupportingInfo: a.Support, Tasks: a.Tasks,
 		ExpectedOutput: a.Output, Materials: a.Materials, Minutes: &minutes, EvidenceKinds: a.Evidence,
 		TeacherNotes: a.TeacherNotes, TopicIDs: []int64{ids.topic(t.Code)}, CompetencyIDs: outcomeIDs(ids, a.Outcomes),
-		ElementIDs: elementIDs(ids, a.Skills, a.Issues),
+		ElementIDs: elementIDs(ids, a.Skills, a.Issues), ConstructID: constructID(ids, a.Construct),
 		Rubric: activities.RubricInput{Title: a.Title, Objective: a.Objective, Criteria: criteria(a.Criteria, ids),
-			ScoreGrid: scoreGrid(a.Grid)},
+			ScoreGrid: scoreGrid(a.Grid), Bases: bases(a.Bases)},
 		Publish: true}
+}
+
+// constructID is the id of the construct an item assesses; none stays none.
+func constructID(ids ids, number int) *int64 {
+	if number == 0 {
+		return nil
+	}
+	id := ids.construct(number)
+	return &id
+}
+
+// bases are a file's bases of assessment as the activities package takes them.
+func bases(bs []Basis) []activities.Basis {
+	out := make([]activities.Basis, 0, len(bs))
+	for _, b := range bs {
+		out = append(out, activities.Basis{Name: b.Name, Four: b.Four, Three: b.Three, Two: b.Two, One: b.One})
+	}
+	return out
 }
 
 // scoreGrid is a file's grid as the activities package takes it; none stays none.
@@ -146,6 +166,7 @@ func (f File) validateAssessment() []error {
 			continue
 		}
 		errs = append(errs, assessed(where, t.Integration.Outcomes, topicOutcomes[t.Code], t.Integration.Skills, t.Integration.Criteria)...)
+		errs = append(errs, scale(where, advanced, t)...)
 		if _, err := activities.CheckActivity(integrationInput(1, 1, t, ph)); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", where, err))
 		}
@@ -175,6 +196,47 @@ func (f File) validateAssessment() []error {
 	}
 	return errs
 }
+
+// The number of bases of assessment Maple gives an S5–S6 item, as the guidelines' sample items do (N5e).
+const (
+	minItemBases = 4
+	maxItemBases = 6
+)
+
+// scale checks how an item is scored: an S5–S6 item on four to six whole bases of assessment for one of its topic's
+// constructs and never on the Lower Secondary grid (N5e); any other item takes no bases or construct.
+func scale(where string, advanced bool, t Topic) []error {
+	a := t.Integration
+	if !advanced {
+		if len(a.Bases) > 0 || a.Construct != 0 {
+			return []error{fmt.Errorf("%s: only Advanced Secondary items are scored on bases of assessment", where)}
+		}
+		return nil
+	}
+	var errs []error
+	if len(a.Bases) < minItemBases || len(a.Bases) > maxItemBases {
+		errs = append(errs, fmt.Errorf("%s: give it four to six bases of assessment", where))
+	}
+	for i, b := range a.Bases {
+		if blank(b.Name) || blank(b.Four) || blank(b.Three) || blank(b.Two) || blank(b.One) {
+			errs = append(errs, fmt.Errorf("%s: basis %d must be named and say what scores 4, 3, 2 and 1", where, i+1))
+		}
+	}
+	if a.Grid != nil {
+		errs = append(errs, fmt.Errorf("%s: an S5–S6 item takes no score grid", where))
+	}
+	// A topic whose subject's guideline is still awaited has no constructs, so its item names none.
+	fits := a.Construct == 0
+	if len(t.Constructs) > 0 {
+		fits = slices.Contains(t.Constructs, a.Construct)
+	}
+	if !fits {
+		errs = append(errs, fmt.Errorf("%s: it assesses one of its topic's constructs %v", where, t.Constructs))
+	}
+	return errs
+}
+
+func blank(s string) bool { return strings.TrimSpace(s) == "" }
 
 // assessed checks an activity's outcomes are its topics' and that its rubric assesses each outcome it names.
 func assessed(where string, outcomes, allowed, skills []string, cs []Criterion) []error {

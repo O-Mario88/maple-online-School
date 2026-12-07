@@ -2,7 +2,8 @@
 # syllabus pp. 10–20), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
 # Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics; each outcome keeps its
 # kinds (v/a read as v, NR8) and printed page. The suggested activities and assessment strategy are Maple's short
-# summaries of the syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own in N5e.
+# summaries of the syllabus's own. The syllabus prints no Activities of Integration: each topic's is Maple's own (N5e),
+# scored on bases of assessment for one of its constructs, after the Biology assessment guideline's sample items.
 # The year is 306 periods, nine a week (p. 7). Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
@@ -42,6 +43,70 @@ topics:
     skills: [critical-thinking, cooperation, communication, mathematics]
     values: [respect]
     issues: [health]
+    integration:
+      title: Why the juice factory's enzyme stopped working
+      situation: "A fruit-juice factory in Mbarara adds a pectinase enzyme to crushed mangoes so more juice runs out. Since the factory began heating the pulp to kill moulds, the juice yield has fallen. The quality officer has sent the factory's records and a lab report on cells from the pulp and asks your class to explain what went wrong and what the factory should change."
+      support: "Juice from 10 kg of pulp at 30 °C: 6.8 litres; at 45 °C: 7.4 litres; at 60 °C: 4.1 litres; at 75 °C: 3.9 litres (the same as with no enzyme). Lab report: cells from heated pulp show burst plasma membranes and broken cell walls under high power; cells from unheated pulp have whole walls and membranes."
+      tasks:
+        - Use the data to explain how temperature changes the enzyme's structure and its action on the pectin in mango cell walls.
+        - Relate the lab report to the structure of plant cell walls, the plasma membrane and the parenchyma tissue of the fruit.
+        - Work out the change in yield at each temperature compared with no enzyme, and present it in a table or graph.
+        - Recommend the temperature and order of steps the factory should use, giving the biology behind each choice.
+      output: A short technical report to the quality officer with the processed data and a recommendation.
+      materials: The data, graph paper and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-bio-01-a, s5-bio-01-c, s5-bio-01-d]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [health]
+      objective: Uses the structure of biomolecules, cells and tissues to explain and solve a food-processing problem.
+      construct: 1
+      teacher_notes: "Learners should see that heating after adding the enzyme denatures it, so the enzyme works best when added before any heat step. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the yield falls because heat changes the enzyme and the cells, and that the factory needs a working order of steps."
+          three: "Links the fall in yield to temperature and the enzyme, with a minor gap."
+          two: "Notes that heat matters but misses what the factory must decide."
+          one: "Restates the records without saying what the problem is."
+        - name: Generating ideas
+          four: "Explains enzyme denaturation, pectin in the middle lamella and cell wall, and membrane damage, each tied to the data."
+          three: "Explains most of the biology correctly, tied to most of the data."
+          two: "Gives some correct biology with little link to the data."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Connects molecule, cell and tissue levels: enzyme shape, wall breakdown and juice release from parenchyma."
+          three: "Connects two of the levels clearly."
+          two: "Mentions the levels separately without linking them."
+          one: "Makes no link between levels."
+        - name: Presenting ideas coherently
+          four: "Yield changes are worked out correctly and shown in a clear table or graph within a well-ordered report."
+          three: "Calculations are mostly correct and the report is clear, with small slips."
+          two: "Some calculations or the presentation are unclear."
+          one: "Calculations are missing or wrong and the report is hard to follow."
+        - name: Making an informed judgement
+          four: "Recommends a temperature and order of steps that keeps the enzyme active and the juice safe, justified from the data."
+          three: "Recommends a sound step with a partial justification."
+          two: "Recommends a step without using the data."
+          one: "Gives no workable recommendation."
+      criteria:
+        - name: Explains the enzyme and pectin
+          outcome: s5-bio-01-a
+          evidence: The explanation of the yield data
+          further_practice: The enzyme's action is not explained.
+          developing: The enzyme's action is explained without the effect of heat.
+          demonstrating: The enzyme's action and its denaturation by heat are explained from the data.
+        - name: Uses cell structure
+          outcome: s5-bio-01-c
+          evidence: The reading of the lab report
+          further_practice: Cell structures are not used.
+          developing: The wall or membrane is named without its role.
+          demonstrating: The wall, middle lamella and membrane are used to explain juice release.
+        - name: Relates tissue to the process
+          outcome: s5-bio-01-d
+          evidence: The report
+          further_practice: Tissues are not mentioned.
+          developing: Parenchyma is named without its role.
+          demonstrating: The parenchyma tissue's structure is linked to how much juice is released.
 
   - code: s5-bio-02
     name: Nutrition in Plants
@@ -68,6 +133,64 @@ topics:
     skills: [critical-thinking, cooperation, creativity, ict]
     values: [hard-work]
     issues: [environment, socio-economic]
+    integration:
+      title: Which crop for a hotter Napak season?
+      situation: "Farmers in a dry, hot part of Karamoja grow beans and sorghum. Last season beans gave poor yields while sorghum did well. An agricultural extension worker has gathered measurements from both crops and asks your class to explain the difference and advise the farmers' group on what to plant and how to manage it."
+      support: "Mid-afternoon measurements (leaf temperature 38 °C, strong light): beans take up 9 mg CO₂ per dm² of leaf per hour and their stomata are half closed; sorghum takes up 31 mg CO₂ per dm² per hour with stomata half closed. Early morning (24 °C): beans 18, sorghum 26. Sorghum leaves have bundle-sheath cells packed with chloroplasts; bean leaves do not."
+      tasks:
+        - Compare the leaf and chloroplast structure of the two crops and say which is a C3 and which a C4 plant.
+        - Use the data to explain how temperature, light and carbon dioxide affect the rate of photosynthesis in each crop.
+        - Work out the percentage change in carbon dioxide uptake from morning to afternoon for each crop.
+        - Advise the farmers' group which crops suit the season and how they could raise yields of beans.
+      output: An advisory note for the farmers' group with the processed data.
+      materials: The data and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-bio-02-a, s5-bio-02-b]
+      skills: [critical-thinking, creativity, cooperation]
+      issues: [environment, socio-economic]
+      objective: Uses photosynthetic pathways and limiting factors to advise on crops for a hot, dry climate.
+      construct: 2
+      teacher_notes: "Expect learners to link Kranz anatomy and the high carbon dioxide concentration in bundle-sheath cells to reduced photorespiration in sorghum. Biochemical detail is not required. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the farmers need a choice of crops and management based on how each crop photosynthesises in heat."
+          three: "Identifies the crop comparison and the advice needed, with a minor gap."
+          two: "Compares the crops without seeing the advice the farmers need."
+          one: "Does not identify the problem."
+        - name: Generating ideas
+          four: "Explains chloroplast and leaf structure in C3 and C4 plants and how temperature, light and carbon dioxide limit each, from the data."
+          three: "Explains most of the differences correctly."
+          two: "Names C3 and C4 with a partial explanation."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links leaf anatomy, half-closed stomata and photorespiration to the different yields."
+          three: "Links two of these to the yields."
+          two: "Mentions them without linking them to yield."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Percentage changes are correct and the note is clear and ordered for farmers."
+          three: "Mostly correct calculations and a clear note."
+          two: "Calculations or the note are partly unclear."
+          one: "Calculations are missing and the note is hard to follow."
+        - name: Making an informed judgement
+          four: "Advises suitable crops and practical steps for beans, such as planting time and mulching, justified by the biology."
+          three: "Gives sound advice with partial justification."
+          two: "Gives general advice without the biology."
+          one: "Gives no usable advice."
+      criteria:
+        - name: Relates chloroplast structure to the pathway
+          outcome: s5-bio-02-a
+          evidence: The comparison of the two crops
+          further_practice: The crops are not compared by structure.
+          developing: The crops are classed as C3 and C4 without the structural reason.
+          demonstrating: Leaf and chloroplast structure are used to class and explain both crops.
+        - name: Assesses environmental factors
+          outcome: s5-bio-02-b
+          evidence: The use of the data and the advice
+          further_practice: The factors are not used.
+          developing: One factor is linked to the rate.
+          demonstrating: Temperature, light and carbon dioxide are linked to the rate and to the advice on yield.
 
   - code: s5-bio-03
     name: Transport in Humans
@@ -95,6 +218,64 @@ topics:
     skills: [critical-thinking, cooperation, communication, ict]
     values: [respect, social-responsibility]
     issues: [health, life-skills]
+    integration:
+      title: Advising a marathon runner before a race
+      situation: "A Ugandan marathon runner trains in Kapchorwa, about 2,400 m above sea level, before a race in Kampala. After a recent cold, a doctor advised the runner to be vaccinated against a seasonal infection before travelling. The runner's coach asks your class to explain how the body adjusts to altitude and how vaccination protects, so the coach can plan the training camp."
+      support: "Runner's blood at low altitude: haemoglobin 14.5 g per 100 cm³, red cell count 5.0 million per mm³. After four weeks at altitude: haemoglobin 16.4 g per 100 cm³, red cell count 5.7 million per mm³. Resting heart rate fell from 58 to 52 beats per minute and stroke volume rose from 85 to 96 cm³. During hard exercise the oxygen dissociation curve of the runner's blood shifts to the right."
+      tasks:
+        - Explain the changes in the runner's blood and heart from the data, including how haemoglobin loads and unloads oxygen at altitude and during exercise.
+        - Calculate the runner's resting cardiac output before and after the camp and comment on the change.
+        - Explain how a vaccine leads to antibodies and memory cells, and why a runner who once had an allergic reaction should tell the health worker before vaccination.
+        - Advise the coach on the timing of the camp, the race and the vaccination.
+      output: A briefing note for the coach with the calculations.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-bio-03-a, s5-bio-03-b]
+      skills: [critical-thinking, communication, ict]
+      issues: [health, life-skills]
+      objective: Uses circulation, gas transport and immunity to advise on an athlete's health.
+      construct: 3
+      teacher_notes: "Cardiac output is heart rate times stroke volume: about 4.9 and 5.0 dm³ per minute. Learners should allow time for immunity to develop after vaccination. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the coach needs a plan built on how altitude and vaccination change the runner's body."
+          three: "Identifies the two parts of the plan with a minor gap."
+          two: "Addresses altitude or vaccination only."
+          one: "Does not identify what the coach needs."
+        - name: Generating ideas
+          four: "Explains the blood and heart changes, oxygen loading and the Bohr shift, and the primary immune response, all correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links the heart, blood and immune changes to the runner's performance and safety."
+          three: "Links most changes to performance or safety."
+          two: "Lists changes without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Cardiac outputs are correct and the briefing is clear and well ordered."
+          three: "Mostly correct calculations and a clear briefing."
+          two: "Calculations or the briefing are partly unclear."
+          one: "Calculations are missing and the briefing is hard to follow."
+        - name: Making an informed judgement
+          four: "Gives a timed plan for camp, vaccination and race that allows immunity to develop and keeps the altitude gains, with reasons."
+          three: "Gives a sensible plan with partial reasons."
+          two: "Gives a plan without reasons."
+          one: "Gives no usable plan."
+      criteria:
+        - name: Explains circulation and gas transport
+          outcome: s5-bio-03-a
+          evidence: The reading of the blood and heart data
+          further_practice: The changes are not explained.
+          developing: The changes are described without how haemoglobin loads and unloads oxygen.
+          demonstrating: The heart and blood changes and oxygen transport are explained from the data.
+        - name: Explains vaccination and allergy
+          outcome: s5-bio-03-b
+          evidence: The vaccination advice
+          further_practice: Antibodies are not mentioned.
+          developing: Antibodies are named without memory cells or the allergy risk.
+          demonstrating: The immune response to the vaccine and the reason to report allergies are explained.
 
   - code: s5-bio-04
     name: Respiration
@@ -121,6 +302,64 @@ topics:
     skills: [critical-thinking, cooperation, communication]
     values: [respect]
     issues: [health]
+    integration:
+      title: Tired players at the inter-school games
+      situation: "During the inter-school football games in Gulu, several players from your school complained of cramps and tiredness in the second half. The games teacher noticed that most had skipped breakfast and some had trained in a hot, crowded hall. The teacher asks your class to explain what happens in the players' muscle cells and to propose a match-day plan."
+      support: "Blood lactate of one player, in mmol per dm³: at rest 1.0; after 20 minutes of steady running 2.5; after a 2-minute sprint 9.0; 30 minutes after the match 3.0. A photomicrograph of the player's thigh muscle shows many mitochondria with densely packed cristae."
+      tasks:
+        - Relate the structure of the mitochondrion in the photomicrograph to the stages of respiration that take place in it.
+        - Use the lactate data to explain when the muscle cells respire aerobically and anaerobically and how much ATP each gives.
+        - Explain why skipping breakfast and a hot, poorly ventilated hall make the players tire sooner.
+        - Propose a match-day plan for meals, warm-up, rest and recovery, with the biology behind each step.
+      output: A match-day plan with an explanation for the games teacher.
+      materials: The data and graph paper.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-bio-04-a, s5-bio-04-b]
+      skills: [critical-thinking, cooperation, communication]
+      issues: [health]
+      objective: Uses cellular respiration to explain fatigue and plan for an athlete's energy needs.
+      construct: 1
+      teacher_notes: "A graph of the lactate data helps learners see the oxygen debt being repaid. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the teacher needs a plan that keeps the players' muscles supplied with energy and oxygen."
+          three: "Identifies the problem and the plan with a minor gap."
+          two: "Explains tiredness without seeing the plan needed."
+          one: "Does not identify the problem."
+        - name: Generating ideas
+          four: "Explains the mitochondrion, glycolysis, the Krebs cycle, the electron transport chain and lactate fermentation correctly from the data."
+          three: "Explains most stages correctly."
+          two: "Explains some stages with errors."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links food, oxygen supply and temperature to ATP yield and to the rise and fall of lactate."
+          three: "Links most of these to ATP yield."
+          two: "Mentions them without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Presents the lactate data clearly and writes an ordered plan and explanation."
+          three: "Presents the data and plan clearly, with small slips."
+          two: "The data or plan is partly unclear."
+          one: "The data and plan are hard to follow."
+        - name: Making an informed judgement
+          four: "Proposes a practical plan for meals, warm-up and recovery, each step justified by respiration."
+          three: "Proposes a sound plan with partial justification."
+          two: "Proposes steps without the biology."
+          one: "Proposes no usable plan."
+      criteria:
+        - name: Relates mitochondrion structure to respiration
+          outcome: s5-bio-04-a
+          evidence: The reading of the photomicrograph
+          further_practice: The structure is not linked to respiration.
+          developing: Parts are named without the stage each supports.
+          demonstrating: The matrix, cristae and membranes are linked to the stages of respiration.
+        - name: Analyses ATP production
+          outcome: s5-bio-04-b
+          evidence: The use of the lactate data and the plan
+          further_practice: ATP production is not explained.
+          developing: Aerobic and anaerobic respiration are described without the data.
+          demonstrating: The data is used to explain aerobic and anaerobic ATP production and recovery.
 
   - code: s5-bio-05
     name: Homeostasis
@@ -147,3 +386,61 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication]
     values: [respect, hard-work]
     issues: [health, environment]
+    integration:
+      title: Keeping the boarding section healthy in the dry season
+      situation: "In the dry season, the school nurse sees more boarders with headaches, dark urine and dizziness, and the school garden's cabbages wilt while the aloe and the papyrus by the stream stay green. The nurse and the garden club ask your class to explain how the body and plants keep their water balance and to propose what the school should do."
+      support: "Nurse's records for 40 boarders: in the rainy season each drank on average 2.0 litres of water a day and 3 visited with headaches; in the dry season each drank 1.1 litres a day and 14 visited. Urine of a dehydrated boarder: dark yellow, 300 cm³ a day; of a well-hydrated boarder: pale, 1,400 cm³ a day."
+      tasks:
+        - Explain, using a negative feedback loop, how the hypothalamus, ADH and the kidney respond when a boarder drinks too little.
+        - Use the nurse's records to show the link between water intake and visits, and work out the percentage change in visits.
+        - Explain why the aloe and papyrus survive the dry season while the cabbages wilt, using the adaptations of xerophytes, mesophytes and hydrophytes.
+        - Propose a plan for the boarding section and the school garden for the dry season.
+      output: A short report and plan for the nurse and the garden club.
+      materials: The records and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-bio-05-a, s5-bio-05-b]
+      skills: [critical-thinking, creativity, communication]
+      issues: [health, environment]
+      objective: Uses homeostasis and osmoregulation to plan for health and a garden in the dry season.
+      construct: 3
+      teacher_notes: "Learners may draw the feedback loop as a labelled diagram. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the school needs one plan covering the boarders' water balance and the garden's plants."
+          three: "Identifies both parts with a minor gap."
+          two: "Addresses only the boarders or only the plants."
+          one: "Does not identify the problem."
+        - name: Generating ideas
+          four: "Explains the feedback loop through the hypothalamus, ADH and collecting duct, and the plant adaptations, correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links water intake, ADH, urine volume and symptoms, and links each plant's adaptations to its habitat."
+          three: "Links most of these."
+          two: "Mentions them without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "Works out the change correctly and presents the loop and the plan clearly."
+          three: "Mostly correct and clear."
+          two: "Partly unclear."
+          one: "Hard to follow, with missing calculations."
+        - name: Making an informed judgement
+          four: "Proposes practical steps such as water points, drinking times and mulching or plant choice, each justified by the biology."
+          three: "Proposes sound steps with partial justification."
+          two: "Proposes steps without the biology."
+          one: "Proposes no usable plan."
+      criteria:
+        - name: Explains negative feedback
+          outcome: s5-bio-05-a
+          evidence: The feedback loop
+          further_practice: No feedback loop is given.
+          developing: The loop is given without the role of ADH or the kidney.
+          demonstrating: The full loop from detection to correction is explained.
+        - name: Examines plant water balance
+          outcome: s5-bio-05-b
+          evidence: The comparison of the plants and the garden plan
+          further_practice: The plants are not compared.
+          developing: Adaptations are named without how they save or handle water.
+          demonstrating: Each plant's adaptations are linked to its habitat and to the garden plan.

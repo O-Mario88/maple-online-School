@@ -4,7 +4,9 @@
 # as v, NR8) and printed page. The planner prints Inheritance and Evolution's periods as 18 and 72 on two lines; its
 # heading gives the 90 they add up to, which Maple keeps (NR9). Ecology b prints no kind: Maple tags it by its verb,
 # "analyse", as u and s (NR8). The suggested activities and assessment strategy are Maple's short summaries of the
-# syllabus's own. The year is 306 periods, nine a week (p. 7). Pages are printed pages.
+# syllabus's own. Each topic's Activity of Integration is Maple's own (N5e), scored on bases of assessment for one of its
+# constructs, after the Biology assessment guideline's sample items. The year is 306 periods, nine a week (p. 7).
+# Pages are printed pages.
 level: Advanced Secondary
 version: Curriculum 2025
 class: S6
@@ -43,6 +45,64 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication, mathematics]
     values: [respect]
     issues: [environment, health]
+    integration:
+      title: Getting pineapples to flower on time
+      situation: "A pineapple grower near Luweero wants her whole field to flower together so she can sell before the Christmas market, but her plants flower unevenly. A neighbour also says that the weaver birds nesting in the farm's trees harm the crop, while an extension worker says they help. She asks your class for advice."
+      support: "Plots treated with ethephon (which releases ethylene) at 12 months: 92% of plants flowered within 6 weeks. Untreated plots: 35% flowered within 6 weeks and the rest over 5 months. Day length in Luweero varies by less than 15 minutes across the year. Weaver bird nest counts: 40 nests in March, 120 in June, mostly in trees beside the field."
+      tasks:
+        - Explain how plant hormones control flowering and why day length is not a reliable trigger for pineapples in Luweero.
+        - Use the data to compare the treated and untreated plots and work out the difference in the share of plants flowering.
+        - Explain how the birds' nesting and feeding behaviour helps them survive and breed, and judge whether they harm or help the farm.
+        - Advise the grower on a flowering schedule for the Christmas market and on how to manage the birds.
+      output: An advisory report for the grower.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-bio-06-a, s6-bio-06-d]
+      skills: [critical-thinking, creativity, communication, mathematics]
+      issues: [environment]
+      objective: Uses plant hormones, photoperiodism and animal behaviour to advise a farmer.
+      construct: 2
+      teacher_notes: "Learners should count back from the market date using the six weeks to flowering and the months from flowering to harvest. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the grower needs a timed flowering plan and a balanced view of the birds."
+          three: "Identifies both needs with a minor gap."
+          two: "Addresses only one need."
+          one: "Does not identify the problem."
+        - name: Generating ideas
+          four: "Explains the role of ethylene and other hormones in flowering, photoperiodism near the equator and the birds' adaptive behaviour correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links the hormone treatment and day length to the flowering data, and the birds' behaviour to the farm."
+          three: "Links most of these."
+          two: "Mentions them without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The comparison is worked out correctly and the report is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly unclear."
+          one: "Hard to follow."
+        - name: Making an informed judgement
+          four: "Gives a dated treatment schedule and a humane, justified way to manage the birds."
+          three: "Gives sound advice with partial justification."
+          two: "Gives advice without the biology."
+          one: "Gives no usable advice."
+      criteria:
+        - name: Examines plant hormones
+          outcome: s6-bio-06-a
+          evidence: The explanation of the plots
+          further_practice: Hormones are not used.
+          developing: Ethylene is named without its effect or the role of day length.
+          demonstrating: Hormonal control and photoperiodism are used to explain the data and the schedule.
+        - name: Examines adaptive behaviour
+          outcome: s6-bio-06-d
+          evidence: The judgement on the birds
+          further_practice: Behaviour is not discussed.
+          developing: Behaviour is described without its survival value.
+          demonstrating: The birds' behaviour is linked to survival and breeding and weighed for the farm.
 
   - code: s6-bio-07
     name: Inheritance and Evolution
@@ -78,6 +138,70 @@ topics:
     skills: [critical-thinking, cooperation, creativity, communication, mathematics]
     values: [integrity, social-responsibility]
     issues: [health, environment]
+    integration:
+      title: Sickle cell information for a young couple
+      situation: "A young couple in Mbale plan to marry. The woman's brother has sickle cell anaemia, and the man's family comes from an area where malaria is common and many people carry the sickle cell allele. A counsellor at the health centre asks your class to prepare clear information for the couple."
+      support: "Test results: the woman is HbA HbS; the man is HbA HbS. In a village of 1,200 people, 48 have sickle cell anaemia. The counsellor mentions that some hospitals offer prenatal testing and that gene therapy trials are under way abroad."
+      tasks:
+        - Explain how a single base substitution in DNA changes haemoglobin and red blood cells.
+        - Use a genetic diagram to work out the chance that each child of the couple has sickle cell anaemia, carries the allele or has neither.
+        - Use the Hardy–Weinberg equation to estimate the frequency of the sickle cell allele and of carriers in the village.
+        - Explain why the allele stays common where malaria is common, and discuss the benefits and ethical questions of prenatal testing and gene therapy for the couple.
+      output: An information sheet for the couple with the working shown.
+      materials: The data and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report]
+      outcomes: [s6-bio-07-a, s6-bio-07-b, s6-bio-07-c]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [health]
+      objective: Uses mutation, inheritance and population genetics to inform a family's decisions.
+      construct: 1
+      teacher_notes: "q² = 48 ÷ 1,200 = 0.04, so q = 0.2 and carriers 2pq = 0.32. Handle the topic with care: some learners may have the condition in their families. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the couple need accurate chances for their children and a fair view of the choices open to them."
+          three: "Identifies these needs with a minor gap."
+          two: "Works the genetics without the couple's choices."
+          one: "Does not identify what the couple need."
+        - name: Generating ideas
+          four: "Explains the mutation, its effect on haemoglobin and the carriers' advantage against malaria correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links the gene change to the protein, the cells, the family's chances and the allele's frequency in the village."
+          three: "Links most of these levels."
+          two: "Treats the levels separately."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The genetic diagram and Hardy–Weinberg working are correct, labelled and clearly set out."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong working."
+        - name: Making an informed judgement
+          four: "Weighs prenatal testing and gene therapy for the couple fairly, with their benefits, limits and ethical questions."
+          three: "Gives a sound view with partial reasons."
+          two: "Gives a view without reasons."
+          one: "Gives no view."
+      criteria:
+        - name: Explains the mutation
+          outcome: s6-bio-07-a
+          evidence: The explanation of sickle cell
+          further_practice: The mutation is not explained.
+          developing: The mutation is named without its effect on the protein.
+          demonstrating: The base change, the altered haemoglobin and the sickled cells are linked.
+        - name: Assesses gene technology
+          outcome: s6-bio-07-b
+          evidence: The discussion of testing and therapy
+          further_practice: The technologies are not discussed.
+          developing: One technology is described without its ethical questions.
+          demonstrating: Both are weighed with their uses and ethical questions.
+        - name: Predicts inheritance
+          outcome: s6-bio-07-c
+          evidence: The genetic diagram and Hardy–Weinberg working
+          further_practice: No working is given.
+          developing: Either the cross or the frequencies are correct.
+          demonstrating: The cross and the allele and carrier frequencies are correct.
 
   - code: s6-bio-08
     name: Growth in Plants and Development in Insects
@@ -103,6 +227,64 @@ topics:
     skills: [critical-thinking, cooperation, mathematics, communication]
     values: [hard-work]
     issues: [environment, socio-economic]
+    integration:
+      title: Black soldier flies for the school farm
+      situation: "Your school farm wants to cut its feed costs and the waste from the kitchen. A local enterprise rears black soldier fly larvae on food waste and sells them as chicken feed. The farm manager also wants to know why some maize planted in the farm's heavy clay soil failed to come up. The manager asks your class to investigate and advise."
+      support: "Enterprise data: 100 kg of food waste gives 20 kg of larvae in 14 days and reduces the waste by 70%. Larvae are about 40% protein. The farm's layers eat 6 kg of commercial feed a day costing 2,000 shillings per kilogram. Germination of maize after 10 days: in loose loam 90%; in waterlogged clay 30%."
+      tasks:
+        - Describe the stages of the black soldier fly's life cycle and explain which stage does the useful work and why.
+        - Work out how much waste a day would be needed to replace a quarter of the layers' feed with larvae, and the money saved each month.
+        - Explain the stages of maize germination and why waterlogged clay lowers germination.
+        - Advise the farm manager on setting up a larvae unit and on preparing the soil before planting.
+      output: A short proposal for the farm manager with the calculations.
+      materials: The data and a calculator.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-bio-08-a, s6-bio-08-b]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [environment, socio-economic]
+      objective: Uses plant growth and insect development to improve a farm's production and waste management.
+      construct: 4
+      teacher_notes: "A quarter of 6 kg is 1.5 kg of larvae a day, which needs 7.5 kg of waste a day and saves about 90,000 shillings a month. Accept sound assumptions that the learner states. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the manager wants lower feed costs, less waste and better germination, and how they connect."
+          three: "Identifies the needs with a minor gap."
+          two: "Addresses only the larvae or only the maize."
+          one: "Does not identify the problem."
+        - name: Generating ideas
+          four: "Explains the insect's life cycle and the stages of germination and their conditions correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links the larval stage to waste, feed and the farm's ecosystem, and soil oxygen and water to germination."
+          three: "Links most of these."
+          two: "Mentions them without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The quantities and savings are correct and the proposal is clear and ordered."
+          three: "Mostly correct and clear."
+          two: "Partly unclear."
+          one: "Hard to follow."
+        - name: Making an informed judgement
+          four: "Proposes a workable larvae unit and soil preparation, each justified, with any risks noted."
+          three: "Proposes a sound plan with partial justification."
+          two: "Proposes steps without the biology."
+          one: "Proposes no usable plan."
+      criteria:
+        - name: Analyses germination
+          outcome: s6-bio-08-a
+          evidence: The explanation of the maize results
+          further_practice: Germination is not explained.
+          developing: Stages are named without the conditions they need.
+          demonstrating: The stages and the effect of waterlogging on oxygen and water uptake are explained.
+        - name: Analyses insect growth stages
+          outcome: s6-bio-08-b
+          evidence: The life cycle and the proposal
+          further_practice: The life cycle is not described.
+          developing: Stages are named without their role.
+          demonstrating: Each stage is described and the larva's role in waste and feed is explained.
 
   - code: s6-bio-09
     name: Ecology
@@ -139,3 +321,67 @@ topics:
     skills: [critical-thinking, cooperation, mathematics, ict, communication]
     values: [respect, social-responsibility, hard-work]
     issues: [environment, socio-economic, health]
+    integration:
+      title: Water hyacinth at a fish landing site
+      situation: "Fishers at a landing site on Lake Kyoga report that water hyacinth now covers much of the bay, fish catches have fallen and boats cannot reach the shore. The district environment officer asks your class to analyse the situation and propose a plan the community can carry out."
+      support: "Hyacinth cover of the bay: 2019, 10%; 2021, 25%; 2023, 55%. Average daily catch per boat: 2019, 30 kg; 2021, 22 kg; 2023, 11 kg. Dissolved oxygen under the mats: 2.1 mg per litre; in open water: 7.0 mg per litre. Fishers say the mats are thickest where the town's drainage enters the lake."
+      tasks:
+        - Plot the hyacinth cover and the catch on one graph and describe the relationship.
+        - Explain how the hyacinth spreads and how it changes light, oxygen and energy flow through the bay's food chains.
+        - Explain how nutrients from the town's drainage feed the hyacinth and what happens to the bay if the mats are left.
+        - Propose a plan to control the hyacinth and restore the bay that protects the fishers' food and income.
+      output: A graph and a plan for the environment officer.
+      materials: The data and graph paper.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s6-bio-09-a, s6-bio-09-c, s6-bio-09-e]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [environment, socio-economic]
+      objective: Uses population dynamics, energy flow and invasive species to plan the restoration of a lake bay.
+      construct: 4
+      teacher_notes: "Good plans combine physical removal, biological control with weevils, cutting the nutrients that drain in and uses for the removed hyacinth. The bases score the item for the school's record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the community needs a plan that controls the hyacinth, restores the fish and protects livelihoods."
+          three: "Identifies these needs with a minor gap."
+          two: "Describes the hyacinth without the community's need."
+          one: "Does not identify the problem."
+        - name: Generating ideas
+          four: "Explains the hyacinth's population growth, its effect on light, oxygen and energy flow, and nutrient enrichment correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect biology."
+        - name: Connecting ideas
+          four: "Links the town's drainage, hyacinth growth, low oxygen, food chains and the fall in catch."
+          three: "Links most of these."
+          two: "Mentions them without linking them."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The graph is accurate and labelled, and the plan is clear and ordered."
+          three: "Mostly accurate and clear."
+          two: "Partly unclear."
+          one: "Missing or hard to follow."
+        - name: Making an informed judgement
+          four: "Proposes combined, practical control and restoration steps the community can carry out, each justified."
+          three: "Proposes sound steps with partial justification."
+          two: "Proposes steps without the ecology."
+          one: "Proposes no usable plan."
+      criteria:
+        - name: Analyses population dynamics
+          outcome: s6-bio-09-a
+          evidence: The graph and its description
+          further_practice: The data is not analysed.
+          developing: The trend is described without its causes.
+          demonstrating: The growth of the hyacinth population and its causes are analysed from the data.
+        - name: Examines energy flow
+          outcome: s6-bio-09-c
+          evidence: The explanation of the bay's food chains
+          further_practice: Energy flow is not mentioned.
+          developing: Food chains are described without the effect of the mats.
+          demonstrating: The mats' effect on light, producers and the energy reaching the fish is explained.
+        - name: Examines invasive species
+          outcome: s6-bio-09-e
+          evidence: The plan
+          further_practice: Control is not discussed.
+          developing: A single control method is given.
+          demonstrating: Control and restoration are combined and justified for the community.

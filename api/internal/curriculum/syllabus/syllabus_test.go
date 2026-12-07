@@ -230,8 +230,11 @@ func TestAdvancedSecondaryFilesWaitForTheirItems(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f.Projects) != 0 || f.Topics[0].Integration != nil {
-		t.Fatalf("S5 Biology has no items yet")
+	for i := range f.Topics {
+		f.Topics[i].Integration = nil
+	}
+	if err := f.Validate(); err != nil || len(f.Projects) != 0 {
+		t.Fatalf("an S5 file whose items are still to come: %v", err)
 	}
 	f.Level = "Lower Secondary"
 	err = f.Validate()
@@ -378,5 +381,136 @@ func TestLowerSecondaryItemsFollowTheNCDCFormat(t *testing.T) {
 				t.Errorf("%s: project %s has no milestone where the learner presents", name, p.Code)
 			}
 		}
+	}
+}
+
+// fiveFileBases are five whole bases of assessment in a syllabus file's form.
+func fiveFileBases() []Basis {
+	basis := func(name string) Basis {
+		return Basis{Name: name, Four: name + " fully", Three: name + " mostly", Two: name + " partly", One: name + " barely"}
+	}
+	return []Basis{basis("Interpreting the task"), basis("Generating ideas"), basis("Connecting ideas"),
+		basis("Presenting ideas coherently"), basis("Making an informed judgement")}
+}
+
+// advancedItem is S5 Biology with Maple's Activity of Integration on its first topic, scored on bases of assessment
+// for the topic's first construct (docs/curriculum-ncdc.md section 11, N5e).
+func advancedItem(t *testing.T) File {
+	t.Helper()
+	f, err := Load("data/ug-advanced-secondary/s5/biology.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	topic := &f.Topics[0]
+	topic.Integration = &Integration{Title: "Fish in a polluted river", Situation: "Catches near a factory have fallen.",
+		Tasks: []string{"Analyse the data.", "Propose a plan."}, Output: "A report", Minutes: 80, Evidence: []string{"written_report"},
+		Outcomes: []string{topic.Outcomes[0].Code}, Skills: []string{"critical-thinking"}, Objective: "Uses cell biology to decide",
+		Construct: topic.Constructs[0], Bases: fiveFileBases(),
+		Criteria: []Criterion{{Name: "Uses cell biology", Outcome: topic.Outcomes[0].Code, Evidence: "Their report",
+			FurtherPractice: "With help", Developing: "Mostly", Demonstrating: "Fully"}}}
+	return f
+}
+
+// An Advanced Secondary item's bases of assessment and the construct it assesses reach the activity the import writes.
+func TestTheImportCarriesBasesAndTheConstruct(t *testing.T) {
+	f := advancedItem(t)
+	if err := f.Validate(); err != nil {
+		t.Fatalf("an item on bases for its topic's construct: %v", err)
+	}
+	ph := &placeholders{}
+	aoi, err := activities.CheckActivity(integrationInput(1, 1, f.Topics[0], ph))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(aoi.Rubric.Bases) != 5 || aoi.Rubric.Bases[3].Name != "Presenting ideas coherently" || aoi.Rubric.Bases[0].Two != "Interpreting the task partly" {
+		t.Errorf("the bases = %+v", aoi.Rubric.Bases)
+	}
+	if aoi.ConstructID == nil || *aoi.ConstructID != ph.construct(f.Topics[0].Constructs[0]) {
+		t.Errorf("the construct = %v", aoi.ConstructID)
+	}
+	f.Topics[0].Integration.Construct = 0
+	if aoi := integrationInput(1, 1, f.Topics[0], ph); aoi.ConstructID != nil {
+		t.Error("an item without a construct gained one")
+	}
+}
+
+// Maple's S5–S6 items follow the guidelines' sample items: four to six bases of assessment, no Lower Secondary grid,
+// and the construct the item assesses, one of its topic's; Lower Secondary and Primary items take no bases.
+func TestValidateHoldsAdvancedSecondaryItemsToTheirFormat(t *testing.T) {
+	cases := []struct {
+		name    string
+		breakIt func(*File)
+		want    string
+	}{
+		{"three bases", func(f *File) { f.Topics[0].Integration.Bases = fiveFileBases()[:3] }, "four to six bases"},
+		{"seven bases", func(f *File) {
+			f.Topics[0].Integration.Bases = append(fiveFileBases(), fiveFileBases()[:2]...)
+		}, "four to six bases"},
+		{"no bases", func(f *File) { f.Topics[0].Integration.Bases = nil }, "four to six bases"},
+		{"half a basis", func(f *File) { f.Topics[0].Integration.Bases[2].Three = " " }, "say what scores 4, 3, 2 and 1"},
+		{"a Lower Secondary grid", func(f *File) { g := fullGrid(); f.Topics[0].Integration.Grid = &g }, "no score grid"},
+		{"no construct", func(f *File) { f.Topics[0].Integration.Construct = 0 }, "assesses one of its topic's constructs"},
+		{"another topic's construct", func(f *File) { f.Topics[0].Integration.Construct = 4 }, "assesses one of its topic's constructs"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := advancedItem(t)
+			c.breakIt(&f)
+			if err := f.Validate(); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("Validate() = %v, want an error containing %q", err, c.want)
+			}
+		})
+	}
+	f, err := Load("data/ug-primary/p7/mathematics.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Topics[0].Integration.Bases, f.Topics[0].Integration.Construct = fiveFileBases(), 1
+	if err := f.Validate(); err == nil || !strings.Contains(err.Error(), "only Advanced Secondary items") {
+		t.Fatalf("a Primary item on bases: %v", err)
+	}
+}
+
+// advancedSubjectsWithItems are the Advanced Secondary subjects whose S5 and S6 files carry Maple's own Activities of
+// Integration (N5e), one subject per commit; each is held to the format from then on.
+var advancedSubjectsWithItems = []string{"biology"}
+
+// Every topic of a finished Advanced Secondary subject has Maple's Activity of Integration, scored on four to six bases
+// of assessment for one of its topic's constructs, with no Lower Secondary grid (docs/curriculum-ncdc.md section 11,
+// N5e); any item a waiting subject carries already meets the same format.
+func TestAdvancedSecondaryItemsFollowTheirFormat(t *testing.T) {
+	names, err := filepath.Glob("data/ug-advanced-secondary/s[56]/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) < 20 {
+		t.Fatalf("found %d Advanced Secondary syllabus files, want the ten subjects in S5 and S6", len(names))
+	}
+	items := 0
+	for _, name := range names {
+		f, err := Load(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		finished := slices.Contains(advancedSubjectsWithItems, strings.TrimSuffix(filepath.Base(name), ".yaml"))
+		for _, topic := range f.Topics {
+			a := topic.Integration
+			if a == nil {
+				if finished {
+					t.Errorf("%s: %s has no Activity of Integration", name, topic.Code)
+				}
+				continue
+			}
+			items++
+			if len(a.Bases) < minItemBases || len(a.Bases) > maxItemBases || a.Grid != nil {
+				t.Errorf("%s: %s is not scored on four to six bases of assessment", name, topic.Code)
+			}
+			if len(topic.Constructs) > 0 && !slices.Contains(topic.Constructs, a.Construct) {
+				t.Errorf("%s: %s assesses construct %d, not one of its topic's %v", name, topic.Code, a.Construct, topic.Constructs)
+			}
+		}
+	}
+	if items < 9 {
+		t.Errorf("found %d S5–S6 Activities of Integration, want at least Biology's nine", items)
 	}
 }
