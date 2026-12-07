@@ -52,6 +52,20 @@ topics:
       issues: [citizenship]
       objective: Uses map skills to show where Uganda and the district are.
       teacher_notes: Use the current official list of districts.
+      grid:
+        relevance:
+          three: "The pen pal could find Uganda, the district and the way to Kenya from the map."
+          two: "The map helps but the directions are unclear."
+          one: "The map would not help the pen pal."
+        accuracy:
+          three: "The map has a title, key, compass and scale; Uganda's neighbours Kenya, South Sudan, DR Congo, Rwanda and Tanzania are placed rightly; and the compass directions are right."
+          two: "Mostly right; one neighbour or direction is wrong."
+          one: "The map is mostly wrong."
+        coherence:
+          three: "The map is neat and the directions follow the map."
+          two: "Mostly clear; the key is missing."
+          one: "The map is hard to read."
+        excellence: "Adds the main road or town the pen pal would pass through."
       criteria:
         - name: Names neighbours and districts
           outcome: p5-sst-01-a
@@ -114,6 +128,20 @@ topics:
       issues: [environment]
       objective: Explains and promotes a physical feature.
       teacher_notes: Display posters for parents.
+      grid:
+        relevance:
+          three: "The poster would attract visitors to the feature."
+          two: "The poster informs but would not attract visitors."
+          one: "The poster is not about the feature."
+        accuracy:
+          three: "The features are located rightly, and the formation, uses, problems and protection are correct."
+          two: "Mostly right; the formation is partly wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The poster's map, pictures and words work together."
+          two: "Mostly clear; the poster is crowded."
+          one: "The poster is hard to read."
+        excellence: "Adds what visitors should do to protect the feature."
       criteria:
         - name: Locates features
           outcome: p5-sst-02-a
@@ -175,6 +203,20 @@ topics:
       issues: [environment]
       objective: Uses knowledge of climate to advise farmers.
       teacher_notes: Link to tree planting at school.
+      grid:
+        relevance:
+          three: "The suggestions would help farmers in the dry area cope with the dry season."
+          two: "The suggestions help but some are hard for farmers."
+          one: "The suggestions do not suit the dry area."
+        accuracy:
+          three: "The regions are located rightly and the lake's effect on rainfall is explained correctly."
+          two: "Mostly right; the explanation is partly wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The map and explanation lead to the suggestions."
+          two: "Mostly clear; the suggestions are not linked."
+          one: "The parts do not connect."
+        excellence: "Suggests a crop that grows well with little rain."
       criteria:
         - name: Locates regions
           outcome: p5-sst-03-a
@@ -236,6 +278,20 @@ topics:
       issues: [environment]
       objective: Advises on conserving vegetation.
       teacher_notes: Plant trees as a follow-up.
+      grid:
+        relevance:
+          three: "The ideas would help the council keep the forest and meet people's needs."
+          two: "The ideas save the forest but ignore people's needs."
+          one: "The ideas would not help the council."
+        accuracy:
+          three: "The vegetation types are named and located rightly, and the reasons for settlement and the forest's uses are correct."
+          two: "Mostly right; one location is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The problem, the uses and the ideas follow each other."
+          two: "Mostly clear; the ideas are not linked."
+          one: "The parts do not connect."
+        excellence: "Suggests a way people could earn from the forest without cutting it."
       criteria:
         - name: Names and locates vegetation
           outcome: p5-sst-04-a
@@ -297,6 +353,20 @@ topics:
       issues: [environment]
       objective: Advises the community on protecting a natural resource.
       teacher_notes: Use a real local resource where possible.
+      grid:
+        relevance:
+          three: "The suggestions would help the community protect the wetland."
+          two: "The suggestions help but are hard to carry out."
+          one: "The suggestions do not suit the wetland."
+        accuracy:
+          three: "The resources are named and located rightly, and the wetland's value and the harm of draining and rubbish are correct."
+          two: "Mostly right; one resource or harm is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The explanation leads clearly to what the community should do."
+          two: "Mostly clear; the steps are vague."
+          one: "The parts do not connect."
+        excellence: "Suggests who in the community should lead the work."
       criteria:
         - name: Locates resources
           outcome: p5-sst-05-a
@@ -358,6 +428,20 @@ topics:
       issues: [citizenship]
       objective: Explains Uganda's peoples and their organisation for a display.
       teacher_notes: Avoid ranking cultures; the third task is discussed, not scored.
+      grid:
+        relevance:
+          three: "The display would help learners understand and respect Uganda's peoples."
+          two: "The display informs but shows little respect for other cultures."
+          one: "The display is not about Uganda's peoples."
+        accuracy:
+          three: "The ethnic groups and migration routes are placed rightly, and the kingdom and the society without a king are described correctly."
+          two: "Mostly right; one route or group is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The map has a key and the display moves from origins to ways of life to what the class admires."
+          two: "Mostly clear; the map lacks a key."
+          one: "The parts do not connect."
+        excellence: "Adds a song, food or tool from each group."
       criteria:
         - name: Locates groups and migration
           outcome: p5-sst-06-a
@@ -412,6 +496,20 @@ topics:
       issues: [citizenship]
       objective: Explains foreign influence and its lasting effects.
       teacher_notes: Encourage balanced views.
+      grid:
+        relevance:
+          three: "Radio listeners would understand how foreign influence still shapes life today."
+          two: "The answer informs but says little about today."
+          one: "The answer is not about foreign influence."
+        accuracy:
+          three: "The routes and origins of the traders and explorers are right, and the positive and negative effects are true."
+          two: "Mostly right; one route or effect is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The answer moves from the past to today in a clear order."
+          two: "Mostly clear; the order slips."
+          one: "The answer is hard to follow."
+        excellence: "Gives an example from the learner's own village."
       criteria:
         - name: Maps the routes
           outcome: p5-sst-07-a
@@ -468,6 +566,20 @@ topics:
       issues: [citizenship]
       objective: Explains how Uganda became a nation on a timeline.
       teacher_notes: Check dates against the textbook.
+      grid:
+        relevance:
+          three: "Library readers could follow how Uganda became one nation."
+          two: "The timeline helps but leaves out key events."
+          one: "The timeline would not help readers."
+        accuracy:
+          three: "A nation is explained rightly, the agreements such as the 1900 Buganda Agreement and the extension of British rule are placed in the right order, and the effects are true."
+          two: "Mostly right; one date or agreement is wrong."
+          one: "The timeline is mostly wrong."
+        coherence:
+          three: "The timeline is evenly spaced and each entry has a clear sentence."
+          two: "Mostly clear; the spacing is uneven."
+          one: "The timeline is hard to read."
+        excellence: "Adds a picture or map that shows Uganda's borders growing."
       criteria:
         - name: Explains a nation
           outcome: p5-sst-08-a
@@ -529,6 +641,20 @@ topics:
       issues: [citizenship]
       objective: Explains the struggle for independence in a speech.
       teacher_notes: Keep the speech factual and non-partisan.
+      grid:
+        relevance:
+          three: "The speech would help the school understand how Uganda got its independence."
+          two: "The speech informs but would not hold the audience."
+          one: "The speech is not about independence."
+        accuracy:
+          three: "The changes of colonial rule, LEGCO, the political parties and the two leaders are described correctly."
+          two: "Mostly right; one role or fact is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The speech greets the audience, tells the story in order and ends well, and is delivered clearly."
+          two: "Mostly clear; the delivery is weak."
+          one: "The speech is hard to follow."
+        excellence: "Ends with what independence asks of learners today."
       criteria:
         - name: Explains colonial rule
           outcome: p5-sst-09-a
@@ -586,6 +712,20 @@ topics:
       issues: [citizenship]
       objective: Applies knowledge of independence, symbols and democracy in a class election.
       teacher_notes: Every learner votes; candidates may be volunteers.
+      grid:
+        relevance:
+          three: "The ceremony and election would be fair and meaningful for the class."
+          two: "The election is fair but the ceremony is thin, or the reverse."
+          one: "No fair election is run."
+        accuracy:
+          three: "The flag and coat of arms are explained rightly, independence was attained on 9 October 1962, and the democratic principles are right."
+          two: "Mostly right; one meaning or principle is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The ceremony and election run in a clear order and the principles are linked to what was done."
+          two: "Mostly clear; the principles are not linked."
+          one: "The work is hard to follow."
+        excellence: "Suggests how the prefects will report back to the class."
       criteria:
         - name: Explains independence
           outcome: p5-sst-10-a
@@ -649,6 +789,20 @@ topics:
       issues: [citizenship]
       objective: Explains how government works using a local project.
       teacher_notes: Keep the example general and non-partisan.
+      grid:
+        relevance:
+          three: "The villagers would know who decides, who pays and what they can do."
+          two: "The answer helps with some of their questions."
+          one: "The answer does not help the villagers."
+        accuracy:
+          three: "The legislature, executive and judiciary and their work are explained correctly, and the sources of government money are right."
+          two: "Mostly right; one organ or source is wrong."
+          one: "The facts are mostly wrong."
+        coherence:
+          three: "The answer takes each question of the villagers in turn."
+          two: "Mostly clear; the order slips."
+          one: "The answer is hard to follow."
+        excellence: "Names the local leader the villagers should go to first."
       criteria:
         - name: Explains the organs
           outcome: p5-sst-11-a
@@ -711,6 +865,20 @@ topics:
       issues: [socio-economic]
       objective: Uses a census to help the school plan.
       teacher_notes: Record numbers only, never learners' personal details.
+      grid:
+        relevance:
+          three: "The census would help the head teacher plan desks and transport."
+          two: "The census helps with desks or transport, not both."
+          one: "The census does not help the head teacher."
+        accuracy:
+          three: "A census is explained rightly, the counts are correct and the villages with the most learners are shown rightly."
+          two: "Mostly right; one count is wrong."
+          one: "The counts are mostly wrong."
+        coherence:
+          three: "The table or graph leads to the reasons and the plan."
+          two: "Mostly clear; the plan is not linked to the counts."
+          one: "The parts do not connect."
+        excellence: "Works out how many desks each class needs."
       criteria:
         - name: Explains the census
           outcome: p5-sst-12-a
@@ -734,6 +902,7 @@ topics:
 projects:
   - code: p5-sst-project-1
     title: Our district's story
+    driving_question: "What makes our district the place it is, from its land to its people's history?"
     type: research
     problem: Learners know little about their own district's land, people and history. Research the district and make a booklet for new learners.
     background: A district's physical features, resources, people and history explain how people live there today.
@@ -791,6 +960,7 @@ projects:
 
   - code: p5-sst-project-2
     title: Good citizens in our school
+    driving_question: "How can every learner become a better citizen of our school?"
     type: community
     problem: Some learners do not know their rights and responsibilities. Run a campaign that helps the school practise good citizenship.
     background: Citizens who know their rights and carry out their responsibilities make a community work well.
@@ -814,7 +984,7 @@ projects:
       - {title: "Survey", description: "Survey learners' knowledge.", evidence: research_notes}
       - {title: "Plan", description: "Plan the campaign.", evidence: design_description}
       - {title: "Campaign", description: "Make and display posters and the charter.", evidence: progress_report}
-      - {title: "Report", description: "Report what changed.", evidence: presentation_notes}
+      - {title: "Present", description: "Present what changed in the school to the class or assembly.", evidence: presentation_notes}
     criteria:
       - name: Uses democratic decisions
         outcome: p5-sst-10-c
