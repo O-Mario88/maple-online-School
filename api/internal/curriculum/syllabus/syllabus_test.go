@@ -144,6 +144,8 @@ func TestAdvancedSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 		{"s6/entrepreneurship-education", "Entrepreneurship Education", "ncdc-asc-entrepreneurship-2025", []string{"08", "09", "10", "11", "12", "13", "14"}, 288, []int{1, 1, 1, 2, 2, 3, 3}},
 		{"s5/geography", "Geography", "ncdc-asc-geography-2025", []string{"01", "02", "03", "04", "05", "06", "07", "08"}, 282, []int{1, 1, 1, 2, 2, 3, 3, 3}},
 		{"s6/geography", "Geography", "ncdc-asc-geography-2025", []string{"09", "10", "11", "12", "13", "14"}, 264, []int{1, 1, 2, 2, 2, 3}},
+		{"s5/general-paper", "General Paper", "ncdc-asc-general-paper-2025", []string{"01", "02", "03", "04"}, 105, []int{1, 2, 2, 3}},
+		{"s6/general-paper", "General Paper", "ncdc-asc-general-paper-2025", []string{"05"}, 90, []int{1}},
 	}
 	noSubtopics := map[string]bool{"Economics": true, "Entrepreneurship Education": true} // their planners and detailed syllabuses name no subtopics
 	for _, c := range cases {

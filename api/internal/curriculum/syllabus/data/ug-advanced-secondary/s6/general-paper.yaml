@@ -1,0 +1,40 @@
+# S6 General Paper: the NCDC Advanced Secondary Curriculum General Paper Syllabus (2025), Senior Six (planner p. 9,
+# detailed syllabus pp. 21–23), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
+# 11, N5a). The file has almost no text layer, so it was read with on-device OCR and checked against the printed pages
+# (NR13). The Individual Project is the year's one topic, Topic 5 of the detailed syllabus (the planner's Topic 4): 36
+# periods in Term 1, 36 in Term 2 and 18 in Term 3, the 90 printed at its head. It runs the whole year and sits in Term
+# 1 where it begins (NR9). The planner gives Terms 1 and 2 the same subtopic, learner-led writing of the Extended Essay
+# on a societal need; Maple names the two by their terms. The outcome, which covers the whole project, sits under the
+# first. Its v/a is read as v (NR8). The guidelines for the Extended Essay's sections are on pp. 22–23. The suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no
+# Activities of Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: General Paper
+source: ncdc-asc-general-paper-2025
+
+topics:
+  - code: s6-gp-05
+    name: Individual Project
+    term: 1
+    periods: 90
+    pages: "21–23"
+    competency: The learner devises innovative ways of solving societal problems through carrying out an independent investigation and proposing feasible solutions in order to improve community wellbeing.
+    subtopics:
+      - {code: s6-gp-05-writing-1, name: "Learner-led Writing of the Extended Essay on a Societal Need, Term 1"}
+      - {code: s6-gp-05-writing-2, name: "Learner-led Writing of the Extended Essay on a Societal Need, Term 2"}
+      - {code: s6-gp-05-presentation, name: Presentation of the Extended Essay and Addressing Concerns Raised After Presentation}
+      - {code: s6-gp-05-reflection, name: Writing and Presentation of a Reflection Note}
+    outcomes:
+      - {code: s6-gp-05-a, kinds: [k, u, s, v], subtopic: s6-gp-05-writing-1, pages: "21", text: "Carry out individual research projects on a societal challenge and present findings in an Extended Essay between 3,000 and 4,000 words."}
+    activities:
+      - Read around the project areas, agree in groups on fields of study and frame research questions.
+      - Collect and analyse data where the study needs it, then write the Extended Essay with its title page, contents, introduction, guiding questions, body, conclusion, reflection, recommendations and references.
+      - Keep a reflective journal throughout and present the finished essay to the class.
+    assessment:
+      - Guide learners to record each stage of the project and give them chances to share progress for support.
+      - Keep records of each learner's progress and drafts in their file or portfolio.
+    skills: [communication, critical-thinking, mathematics, ict]
+    values: [honesty, hard-work, social-responsibility]
+    issues: [citizenship, socio-economic]

@@ -1,0 +1,129 @@
+# S5 General Paper: the NCDC Advanced Secondary Curriculum General Paper Syllabus (2025), Senior Five (planner pp. 8–9,
+# detailed syllabus pp. 12–21), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
+# 11, N5a). The file has almost no text layer, so it was read with on-device OCR and checked against the printed pages
+# (NR13). General Paper is taught three periods a week: Term 1 33 periods, Term 2 36 and Term 3 36, 105 for the year.
+# Topics keep the detailed syllabus's numbers, 1 to 4 here and 5 in S6; the planner prints Data Collection and
+# Analysis without a number and numbers its subtopics 3.3 to 3.5, under Extended Essay Writing, and the Individual
+# Project as its Topic 4. Each topic keeps the duration printed at its head and the planner's subtopics. Extended Essay
+# Writing, which runs from Term 2 into Term 3, sits in Term 2 where it begins (NR9). Where the planner prints two or
+# three subtopic lines in one numbered cell they are joined with semicolons. The syllabus prints no subtopics on its
+# detailed pages, so each outcome sits under the planner subtopic it is about. Each outcome keeps its kinds (v/a read as
+# v, and the separate v, a of the data-presentation outcome likewise, NR8) and printed page. The suggested activities
+# and assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
+# Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: General Paper
+source: ncdc-asc-general-paper-2025
+
+topics:
+  - code: s5-gp-01
+    name: Communication
+    term: 1
+    periods: 33
+    pages: "12–13"
+    competency: The learner communicates effectively using appropriate media for different target audiences to be understood.
+    subtopics:
+      - {code: s5-gp-01-purpose, name: Course Outline; The Purpose of Communication}
+      - {code: s5-gp-01-forms, name: "Forms of Communication (Written, Verbal and Non-verbal)"}
+      - {code: s5-gp-01-skills, name: "Effective Skills in Communication (Listening, Speaking, Reading and Writing)"}
+      - {code: s5-gp-01-media, name: Role of Media in Communication}
+      - {code: s5-gp-01-context, name: "Communicating in Context, Based on the Target Audience"}
+    outcomes:
+      - {code: s5-gp-01-a, kinds: [s, gs], subtopic: s5-gp-01-context, pages: "12", text: "Convey relevant information effectively by applying it to a given scenario."}
+      - {code: s5-gp-01-b, kinds: [u, s, gs], subtopic: s5-gp-01-media, pages: "13", text: "Analyse the value of media in promoting effective communication in contemporary society."}
+      - {code: s5-gp-01-c, kinds: [s, gs], subtopic: s5-gp-01-skills, pages: "13", text: "Apply skills of communication and relevant content to argue cases in given contexts."}
+    activities:
+      - Share experiences of communication and discuss what makes it effective.
+      - In groups, write a speech, poem, skit, story or song for a chosen scenario and present it while others critique its verbal and non-verbal features.
+      - Research the media used today and discuss their value and role in society.
+      - Prepare and argue debate motions drawn from the syllabus's project areas, and write texts aimed at particular audiences.
+    assessment:
+      - Observe discussions and presentations for how clearly learners express ideas and listen to one another.
+      - Assess written and spoken pieces for register, diction, style, jargon and fit to the context.
+    skills: [communication, critical-thinking, creativity]
+    values: [respect, integrity]
+    issues: [citizenship, life-skills]
+
+  - code: s5-gp-02
+    name: Language and Literature
+    term: 2
+    periods: 27
+    pages: "14–16"
+    competency: The learner demonstrates appreciation of different language categories, policies, and different literature forms in the local community by applying them to come up with write-ups using appropriate styles.
+    subtopics:
+      - {code: s5-gp-02-categories, name: Language Categories}
+      - {code: s5-gp-02-tool, name: "Language as a Tool of Communication (Style, Diction, Register/Jargon)"}
+      - {code: s5-gp-02-literature, name: Literature Forms}
+      - {code: s5-gp-02-policy, name: Language Policy}
+    outcomes:
+      - {code: s5-gp-02-a, kinds: [k, u], subtopic: s5-gp-02-categories, pages: "14", text: "Understand the area, indigenous, first, second, and foreign language as used in their community."}
+      - {code: s5-gp-02-b, kinds: [u, s, gs], subtopic: s5-gp-02-literature, pages: "15", text: "Appreciate the different forms of literature (in the indigenous and foreign languages) used in specific circumstances."}
+      - {code: s5-gp-02-c, kinds: [u, s, gs], subtopic: s5-gp-02-tool, pages: "15", text: "Apply different styles and diction in a given context."}
+      - {code: s5-gp-02-d, kinds: [k, u, s, v], subtopic: s5-gp-02-policy, pages: "16", text: "Understand language policies on official, national language, and language in education used within our country."}
+    activities:
+      - Research the categories of language used in the community, compare them and write on how they differ.
+      - Read texts in different literary forms and debate which form best suits a given purpose.
+      - Examine chosen texts for style, register and diction and present findings for critique.
+      - Debate the choice of official and national languages and the language used in education.
+    assessment:
+      - Probe learners' ability to tell the language categories apart and to explain literary forms.
+      - Assess essays, debates and presentations for the reasons given and the use of style.
+    skills: [communication, critical-thinking, diversity]
+    values: [respect, national-unity]
+    issues: [citizenship]
+
+  - code: s5-gp-03
+    name: Extended Essay Writing
+    term: 2
+    periods: 27
+    pages: "16–19"
+    competency: The learner produces an extended essay in relation to a given situation identified in their immediate community by applying relevant knowledge to address community challenges.
+    subtopics:
+      - {code: s5-gp-03-structure, name: Structure of the Extended Essay; Formulating Extended Essay Topics}
+      - {code: s5-gp-03-reading, name: Preparatory Reading and Referencing; Formulating Guiding Questions; Writing Samples of the Extended Essay}
+    outcomes:
+      - {code: s5-gp-03-a, kinds: [u, s], subtopic: s5-gp-03-structure, pages: "16", text: "Comprehend the structure of an Extended Essay and the purpose."}
+      - {code: s5-gp-03-b, kinds: [u, s, gs, v], subtopic: s5-gp-03-structure, pages: "17", text: "Generate topic ideas from a scenario that can be addressed through Extended Essay writing."}
+      - {code: s5-gp-03-c, kinds: [u, s, gs], subtopic: s5-gp-03-reading, pages: "18", text: "Comprehend information relevant to their topic."}
+      - {code: s5-gp-03-d, kinds: [u, s, gs], subtopic: s5-gp-03-reading, pages: "18", text: "Apply relevant literature appropriately into their work."}
+      - {code: s5-gp-03-e, kinds: [k, u, s, v], subtopic: s5-gp-03-reading, pages: "19", text: "Demonstrate an understanding of research questions for their essay, based on existing information."}
+      - {code: s5-gp-03-f, kinds: [k, u, s, v], subtopic: s5-gp-03-reading, pages: "19", text: "Develop an introduction, body, and conclusion related to their research questions."}
+    activities:
+      - Discuss what an Extended Essay is, what each of its sections does, and give feedback on each other's summaries.
+      - Identify problems in the local community, group them by the syllabus's project areas and refine a first topic idea.
+      - Find and summarise sources for the topic, and practise quoting, paraphrasing and referencing in a chosen style.
+      - Study a sample essay's research question, draft research questions, then write and present a sample introduction, body and conclusion.
+    assessment:
+      - Observe how learners find credible sources and give each other useful feedback.
+      - Assess drafts for focused research questions, correct references and a coherent argument.
+    skills: [communication, critical-thinking, cooperation]
+    values: [honesty, hard-work, integrity]
+    issues: [citizenship, socio-economic]
+
+  - code: s5-gp-04
+    name: Data Collection and Analysis
+    term: 3
+    periods: 18
+    pages: "20–21"
+    competency: The learner supports evidence-based decision making through collecting, analysing, interpreting and communicating data using a range of media to solve societal problems.
+    subtopics:
+      - {code: s5-gp-04-methods, name: Data Collection Methods; Developing Sample Data Collection Tools}
+      - {code: s5-gp-04-concepts, name: Understanding of Mathematical and Statistical Concepts Used to Present Data}
+      - {code: s5-gp-04-presentation, name: "Data Collection, Analysis and Presentation, Tabulation and Graphical Presentation of Data"}
+    outcomes:
+      - {code: s5-gp-04-a, kinds: [u, s, gs], subtopic: s5-gp-04-methods, pages: "20", text: "Analyse appropriate methods for data collection in relation to their area of research."}
+      - {code: s5-gp-04-b, kinds: [k, u, s, gs], subtopic: s5-gp-04-methods, pages: "20", text: "Develop sample tools for data collection in their area of research."}
+      - {code: s5-gp-04-c, kinds: [u, s, gs], subtopic: s5-gp-04-presentation, pages: "20", text: "Establish how best they can present data for their topics."}
+      - {code: s5-gp-04-d, kinds: [u, s, gs, v], subtopic: s5-gp-04-concepts, pages: "21", text: "Understand mathematical and statistical concepts used in data presentation."}
+    activities:
+      - Compare ways of collecting data, such as questionnaires, interviews and focus groups, and justify a choice for one's own topic.
+      - Build sample data collection tools in groups and choose tools for one's own study.
+      - Research the calculations, measures, tables and percentiles used to present data, and choose how to present one's own.
+    assessment:
+      - Probe learners on why a method or tool suits a particular study.
+      - Assess the tools and presentation choices for fit to the research.
+    skills: [mathematics, critical-thinking, ict]
+    values: [honesty, integrity]
+    issues: [socio-economic]
