@@ -66,6 +66,20 @@ topics:
       issues: [health, socio-economic]
       objective: Uses acids, bases and salts safely at home.
       teacher_notes: Learners do not taste any substance; goggles are worn throughout.
+      grid:
+        relevance:
+          three: "The guide explains the family's household chemicals for the health worker."
+          two: "Covers most chemicals; indigestion or the soil is missing."
+          one: "Describes acids and bases without the home."
+        accuracy:
+          three: "Properties, bases and alkalis, the indicator, pH, neutralisation, salts and the water of crystallisation are correct."
+          two: "Mostly correct; one pH or reaction is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The guide is clear for families, grouped by use."
+          two: "Mostly clear; heavy terms in places."
+          one: "Points are scattered."
+        excellence: "Adds safety advice for handling the strongest chemicals at home."
       criteria:
         - name: Uses properties of acids and alkalis
           outcome: s3-gsc-01-a
@@ -205,6 +219,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains how the excretory, hormonal and nervous systems keep the body steady.
       teacher_notes: The sense organs, skeleton and reproduction are assessed by the class's projects.
+      grid:
+        relevance:
+          three: "The talk explains to the nurse how the body controlled itself on sports day."
+          two: "Explains most events of the day; one is missing."
+          one: "Describes body systems without sports day."
+        accuracy:
+          three: "Excretion, homeostasis, hormones and glands, the brain and the reflex arc are correct."
+          two: "Mostly correct; one hormone or step is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The talk takes each event of the day in turn with a matching diagram."
+          two: "Mostly ordered; diagrams do not match."
+          one: "Points are scattered."
+        excellence: "Gives the nurse practical advice to prevent dizziness at the next sports day."
       criteria:
         - name: Explains excretion
           outcome: s3-gsc-02-a
@@ -324,6 +352,20 @@ topics:
       issues: [health, citizenship]
       objective: Explains diseases and their prevention to the community.
       teacher_notes: Discuss HIV with care and without stigma.
+      grid:
+        relevance:
+          three: "Prepares information desks for the camp's infectious, deficiency, hereditary and lifestyle diseases."
+          two: "Prepares most desks; one group is missing."
+          one: "Describes diseases without the health camp."
+        accuracy:
+          three: "Groups of disease, symptoms, spread, prevention, support for people with HIV and lifestyle effects are correct."
+          two: "Mostly correct; one disease is wrongly described."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "Each desk's material is clear and organised for visitors."
+          two: "Mostly clear; desks repeat each other."
+          one: "Materials are disorganised."
+        excellence: "Writes the material so people with HIV or sickle cell feel respected, not blamed."
       criteria:
         - name: Explains disease
           outcome: s3-gsc-03-a
@@ -421,6 +463,20 @@ topics:
       issues: [health, life-skills]
       objective: Plans to prevent drug abuse among young people.
       teacher_notes: Use the case story; do not ask learners about their own use.
+      grid:
+        relevance:
+          three: "Plans a drug-free youth week the council can run."
+          two: "Plans activities but they do not target the area's drugs."
+          one: "Describes drugs without the youth week."
+        accuracy:
+          three: "Use and abuse, the local substances, the causes and the effects on body, family and income are correct."
+          two: "Mostly correct; one effect is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan goes from the problem to activities for school and village."
+          two: "Mostly ordered; activities do not follow from causes."
+          one: "Points are not connected."
+        excellence: "Includes young people from the trading centre in running the week."
       criteria:
         - name: Distinguishes use and abuse
           outcome: s3-gsc-04-a
@@ -504,6 +560,20 @@ topics:
       issues: [life-skills]
       objective: Applies pressure in solids and fluids to a water supply.
       teacher_notes: Use a picture of the mercury barometer; mercury is not handled.
+      grid:
+        relevance:
+          three: "Gives the board a water plan and solves the sinking lorry, with calculations."
+          two: "Covers the water or the lorry well and the other briefly."
+          one: "Describes pressure without the hilltop school."
+        accuracy:
+          three: "Pressure, the foot calculation, depth, flow, hydraulics, the barometer, air pressure and the pump are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan moves from each pressure idea to what the board should do."
+          two: "Mostly ordered; calculations are not tied to advice."
+          one: "Points are listed without order."
+        excellence: "Recommends a pump the school can afford and maintain, with a reason."
       criteria:
         - name: Explains pressure
           outcome: s3-gsc-05-a
@@ -605,6 +675,20 @@ topics:
       issues: [life-skills]
       objective: Explains and applies expansion.
       teacher_notes: The teacher heats the ball and flask.
+      grid:
+        relevance:
+          three: "The leaflet explains the tyre, the bottle and the roof to the transport workers."
+          two: "Explains two of the three well."
+          one: "Describes expansion without the workers' examples."
+        accuracy:
+          three: "Expansion with particles, the demonstrations, the explanations and the uses are correct."
+          two: "Mostly correct; one use is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The leaflet is short and clear for riders."
+          two: "Mostly clear; heavy terms in places."
+          one: "Points are scattered."
+        excellence: "Gives riders a tyre-pressure tip for hot days, with a reason."
       criteria:
         - name: Explains expansion
           outcome: s3-gsc-06-a
@@ -670,6 +754,20 @@ topics:
       issues: [life-skills]
       objective: Uses motion terms and calculations to plan a journey.
       teacher_notes: Use the school field for timing.
+      grid:
+        relevance:
+          three: "Gives the committee a trip plan with journey times and a safe speed."
+          two: "Plans the trip but one time or the speed is missing."
+          one: "Describes motion without the trip."
+        accuracy:
+          three: "The terms, uniform velocity and acceleration, the 100 m speed, the bus's average speed and the journey time are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several calculations are wrong."
+        coherence:
+          three: "The plan goes from estimates to calculations to the timetable."
+          two: "Mostly ordered; the timetable does not use the figures."
+          one: "Parts are not connected."
+        excellence: "Builds in stops and road conditions to make the timetable realistic."
       criteria:
         - name: Estimates journey times
           outcome: s3-gsc-07-a
@@ -748,6 +846,20 @@ topics:
       issues: [life-skills]
       objective: Explains how light travels, reflects and refracts.
       teacher_notes: Explain the eclipse respectfully, without mocking beliefs.
+      grid:
+        relevance:
+          three: "The guide helps the market use light and explains the eclipse."
+          two: "Covers the market or the eclipse well and the other briefly."
+          one: "Describes light without the market."
+        accuracy:
+          three: "Light sources, straight lines, shadows, eclipses, the laws of reflection and refraction and the calculations are correct."
+          two: "Mostly correct; one calculation or law is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The guide is clear for traders, from light to mirrors to the eclipse."
+          two: "Mostly clear; parts are crowded."
+          one: "Points are scattered."
+        excellence: "Shows traders how to place a mirror to light or display their goods better."
       criteria:
         - name: Identifies light sources
           outcome: s3-gsc-08-a
@@ -867,6 +979,20 @@ topics:
       issues: [environment, health]
       objective: Explains relationships in an ecosystem and the effect of people on it.
       teacher_notes: Supervise learners near water at all times.
+      grid:
+        relevance:
+          three: "The report shows the officer why the wetland matters and what draining it would do."
+          two: "Describes the wetland but the case is thin."
+          one: "Describes ecosystems without the wetland."
+        accuracy:
+          three: "The ecosystem terms, food chains and web, energy flow, relationships and the pests' spread and adaptations are correct."
+          two: "Mostly correct; one relationship is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report goes from observations to the web to the effects of draining."
+          two: "Mostly ordered; the pests part stands apart."
+          one: "Points are not connected."
+        excellence: "Proposes a way farmers can use the wetland's edge without destroying it."
       criteria:
         - name: Describes ecosystems
           outcome: s3-gsc-09-a
@@ -932,6 +1058,7 @@ topics:
 projects:
   - code: s3-gsc-project-1
     title: Senses and movement in sport
+    driving_question: "How can our sports teams use their senses and bodies better and avoid injury?"
     type: scientific_investigation
     problem: The school's sports teams want to train better and avoid injuries. Investigate how eyesight, hearing, joints and muscles affect performance.
     background: Sense organs gather information; the skeleton, joints and muscles produce movement.
@@ -1025,6 +1152,7 @@ projects:
 
   - code: s3-gsc-project-2
     title: An adolescent health corner
+    driving_question: "How can a health corner give young people correct information about growing up?"
     type: community
     problem: Learners in the school and nearby communities lack correct information on reproduction, pregnancy and baby care. Set up a health corner with accurate information.
     background: Accurate knowledge of the reproductive system, pregnancy and care helps young people stay safe; abstinence is the only method recommended for young people.

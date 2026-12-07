@@ -62,6 +62,20 @@ topics:
       issues: [socio-economic]
       objective: Uses the reactivity series to choose metals and alloys.
       teacher_notes: Use small pieces and dilute acid; the teacher handles the magnesium.
+      grid:
+        relevance:
+          three: "Advises the workshop owner which metal or alloy to use for each product."
+          two: "Advises on most products."
+          one: "Describes metals without the workshop."
+        accuracy:
+          three: "The word equations, reactivity series, predictions, occurrence and uses, alloys and the comparisons are correct."
+          two: "Mostly correct; one equation or prediction is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice follows from the reactions and the series."
+          two: "Mostly linked; one choice lacks a reason."
+          one: "Results and advice are not linked."
+        excellence: "Weighs cost and availability in Uganda alongside the properties."
       criteria:
         - name: Explains word equations
           outcome: s2-gsc-01-a
@@ -156,6 +170,20 @@ topics:
       issues: [life-skills]
       objective: Models atomic structure and electron arrangement.
       teacher_notes: Any local materials can stand for the particles.
+      grid:
+        relevance:
+          three: "Builds models and display cards that show visitors what atoms are made of."
+          two: "Builds models but the cards are thin."
+          one: "Describes atoms without the display."
+        accuracy:
+          three: "The models, particles, standard notation, isotope, ion and electronic configurations are correct."
+          two: "Mostly correct; one configuration or notation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The display leads visitors from the atom's idea to the models of real elements."
+          two: "Mostly ordered; cards and models do not match."
+          one: "The display is not organised."
+        excellence: "Makes the models from cheap local materials others could copy."
       criteria:
         - name: Explains an atom
           outcome: s2-gsc-02-a
@@ -247,6 +275,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Tests soil and recommends conservation.
       teacher_notes: Use real soil samples; the syllabus asks for actual soil types in experiments.
+      grid:
+        relevance:
+          three: "Advises the agricultural officer on the hillside farms, from tests on their soil."
+          two: "Tests the soil but the advice is thin."
+          one: "Describes soil without the hillside farms."
+        accuracy:
+          three: "Soil constituents, types, drainage, retention, capillarity, pH, percentages, fertility and erosion are correct."
+          two: "Mostly correct; one test or percentage is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report goes from the soil tests to the causes to the best conservation methods."
+          two: "Mostly ordered; the methods are not linked to the causes."
+          one: "Results and advice are not connected."
+        excellence: "Ranks the conservation methods by what farmers can afford and keep up."
       criteria:
         - name: Explains soil
           outcome: s2-gsc-03-a
@@ -358,6 +400,20 @@ topics:
       issues: [environment, health]
       objective: Explains and applies the water, carbon and nitrogen cycles.
       teacher_notes: Learners wear gloves when handling waste.
+      grid:
+        relevance:
+          three: "Advises the committee on the latrines, waste and water, and starts a compost heap."
+          two: "Covers most problems; one is missing."
+          one: "Describes cycles without the school's problems."
+        accuracy:
+          three: "The water sources, the water, carbon and nitrogen cycles, water and sewage treatment and decay are correct."
+          two: "Mostly correct; one cycle is wrongly drawn."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "Each cycle is linked to a problem the school can act on."
+          two: "Mostly linked; a cycle stands apart."
+          one: "Cycles and advice are not connected."
+        excellence: "Plans how to keep the compost heap going and use it in the garden."
       criteria:
         - name: Describes water as a resource
           outcome: s2-gsc-04-a
@@ -453,6 +509,20 @@ topics:
       issues: [environment]
       objective: Demonstrates and explains photosynthesis.
       teacher_notes: Heat alcohol in a water bath only, never over a flame.
+      grid:
+        relevance:
+          three: "Explains the poor shaded beans to the club from the starch tests."
+          two: "Explains photosynthesis but not the shaded beans."
+          one: "Describes photosynthesis without the beans."
+        accuracy:
+          three: "Photosynthesis, the starch tests and the leaf's features are correct."
+          two: "Mostly correct; one result or feature is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report goes from the tests to the explanation to the advice."
+          two: "Mostly ordered; the advice does not follow."
+          one: "Results and advice are not linked."
+        excellence: "Suggests where and when to plant beans so the mango tree does not shade them."
       criteria:
         - name: Explains photosynthesis
           outcome: s2-gsc-05-a
@@ -526,6 +596,20 @@ topics:
       issues: [health, socio-economic]
       objective: Plans balanced diets and explains diet-related risks.
       teacher_notes: Use imaginary learners' data only; never weigh learners in class.
+      grid:
+        relevance:
+          three: "Gives the nurse a better weekly menu and a talk on healthy eating."
+          two: "Plans the menu but the talk is thin."
+          one: "Describes nutrients without the school menu."
+        accuracy:
+          three: "Nutrients, sources, deficiency signs, the balanced meals, the BMI figures and the dangers are correct."
+          two: "Mostly correct; one BMI or deficiency is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The menu and talk follow from the needs of each learner."
+          two: "Mostly linked; the menu does not match the needs."
+          one: "Parts are not connected."
+        excellence: "Keeps the menu affordable with foods grown locally in the dry season."
       criteria:
         - name: Explains nutrition
           outcome: s2-gsc-06-a
@@ -612,6 +696,20 @@ topics:
       issues: [health, socio-economic]
       objective: Explains spoilage and recommends preservation.
       teacher_notes: Keep mouldy samples in sealed bags; nobody tastes them.
+      grid:
+        relevance:
+          three: "The leaflet tells traders how to keep each food fresh and what to do about food poisoning."
+          two: "Covers most foods; food poisoning is thin."
+          one: "Describes spoilage without the market."
+        accuracy:
+          three: "Causes of spoilage, the bread results, each method and its principle, and food poisoning are correct."
+          two: "Mostly correct; one method or principle is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The leaflet is short and clear for traders, grouped by food."
+          two: "Mostly clear; too long or ungrouped."
+          one: "Points are scattered."
+        excellence: "Chooses methods traders can afford without electricity."
       criteria:
         - name: Explains spoilage
           outcome: s2-gsc-07-a
@@ -710,6 +808,20 @@ topics:
       issues: [health]
       objective: Explains digestion and aerobic respiration.
       teacher_notes: Use commercial amylase if saliva is not appropriate. Circulation, gas exchange and anaerobic respiration are assessed by the class's projects.
+      grid:
+        relevance:
+          three: "The talk explains how breakfast becomes energy, from the enzyme results."
+          two: "Explains digestion but leaves out the results or respiration."
+          one: "Describes the body without the fainting learner."
+        accuracy:
+          three: "Enzymes, temperature and pH, teeth, digestion, absorption, respiration and the plant and animal link are correct."
+          two: "Mostly correct; one organ's role or condition is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The talk follows the meal from mouth to energy, with results in place."
+          two: "Mostly ordered; teeth or results stand apart."
+          one: "Points are scattered."
+        excellence: "Gives learners a breakfast advice they can follow at school."
       criteria:
         - name: Explains enzymes
           outcome: s2-gsc-08-a
@@ -833,6 +945,20 @@ topics:
       issues: [life-skills]
       objective: Explains forces, friction and gravity in road safety.
       teacher_notes: Mass, weight and gravity calculations are assessed by the class's second project.
+      grid:
+        relevance:
+          three: "The poster explains the forces on bicycles and boda bodas in the rain."
+          two: "Explains forces but not the wet-road problem."
+          one: "Describes forces without the roads."
+        accuracy:
+          three: "Forces, balanced and unbalanced, the resultants, friction and its factors, and gravity are correct."
+          two: "Mostly correct; one resultant or effect is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The poster is easy to read, from forces to friction to safety."
+          two: "Mostly clear; crowded or out of order."
+          one: "Points are scattered."
+        excellence: "Gives riders one practical rule for wet roads, backed by the friction results."
       criteria:
         - name: Explains force
           outcome: s2-gsc-09-a
@@ -960,6 +1086,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Uses work, energy and power to weigh Uganda's energy sources.
       teacher_notes: Learners use their own mass if comfortable, or a given value.
+      grid:
+        relevance:
+          three: "The presentation helps the forum choose Uganda's future energy sources."
+          two: "Explains energy but the choice is thin."
+          one: "Describes energy without Uganda's sources."
+        accuracy:
+          three: "Work, energy and power, the stair measurement, renewable and non-renewable sources, conservation, the pendulum and the dam calculations are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The presentation builds from energy ideas to a reasoned choice."
+          two: "Mostly ordered; the choice does not follow."
+          one: "Points are not connected."
+        excellence: "Weighs cost, supply and the environment in the choice of sources."
       criteria:
         - name: Relates work, energy and power
           outcome: s2-gsc-10-a
@@ -1083,6 +1223,20 @@ topics:
       issues: [life-skills]
       objective: Uses moments and centre of gravity to explain stability.
       teacher_notes: Keep masses small and the rule low.
+      grid:
+        relevance:
+          three: "Advises the roads office on loading lorries, from the balancing and tilting results."
+          two: "Gives advice but not from the results."
+          one: "Describes moments without the lorries."
+        accuracy:
+          three: "Turning effects, the principle of moments, the unknown mass, the problems, the centre of gravity and equilibrium are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice follows from the results in a clear order."
+          two: "Mostly linked; one step is missing."
+          one: "Results and advice are not connected."
+        excellence: "Suggests a simple loading limit drivers could follow on the road."
       criteria:
         - name: Gives uses of turning forces
           outcome: s2-gsc-11-a
@@ -1172,6 +1326,20 @@ topics:
       issues: [socio-economic]
       objective: Chooses and evaluates simple machines.
       teacher_notes: Keep loads light during the trials.
+      grid:
+        relevance:
+          three: "Advises the foreman which machine to use for the bricks, from measurements."
+          two: "Tests the machines but the advice is thin."
+          one: "Describes machines without the building site."
+        accuracy:
+          three: "The terms, how each machine helps, the mechanical advantage, velocity ratio and efficiency figures are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice follows from the figures, with care of the machine at the end."
+          two: "Mostly linked; the choice lacks a figure."
+          one: "Results and advice are not linked."
+        excellence: "Estimates the time or effort the machine would save the builders in a day."
       criteria:
         - name: Explains machine terms
           outcome: s2-gsc-12-a
@@ -1245,6 +1413,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Applies heat transfer to stove design.
       teacher_notes: The teacher handles the heat source.
+      grid:
+        relevance:
+          three: "Designs an energy-saving stove for the group from the heat tests."
+          two: "Designs a stove but not from the results."
+          one: "Describes heat transfer without the stove."
+        accuracy:
+          three: "Conductors, convection in water and breezes, the particle explanations and radiation are correct."
+          two: "Mostly correct; one method of transfer is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The design shows how each part saves heat, linked to a test."
+          two: "Mostly linked; a part lacks a reason."
+          one: "The design is not linked to the tests."
+        excellence: "Estimates the charcoal or money the stove would save a family in a month."
       criteria:
         - name: Compares conduction
           outcome: s2-gsc-13-a
@@ -1292,6 +1474,7 @@ topics:
 projects:
   - code: s2-gsc-project-1
     title: Healthy hearts and lungs
+    driving_question: "How can we help our community look after their hearts, blood and lungs?"
     type: community
     problem: Many people in the community do not know their blood group, and smoking and smoky kitchens harm breathing. Run a health awareness day on the heart, blood and lungs.
     background: The heart, blood and lungs work together to supply oxygen to the body; blood donation saves lives.
@@ -1379,6 +1562,7 @@ projects:
 
   - code: s2-gsc-project-2
     title: A yoghurt business
+    driving_question: "Can we run a yoghurt business that stops local milk going to waste?"
     type: entrepreneurship
     problem: Milk spoils quickly at local dairies. Start a small yoghurt business that uses anaerobic respiration and sells cups of a fair, accurate mass.
     background: Bacteria turn milk into yoghurt by anaerobic respiration; customers pay by mass, while scales measure weight.

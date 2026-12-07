@@ -56,6 +56,20 @@ topics:
       issues: [citizenship]
       objective: Explains what science is and how it affects society.
       teacher_notes: Treat local beliefs with respect; the aim is explanation, not ridicule.
+      grid:
+        relevance:
+          three: "The talk answers the elders on what science is and how it helps the village."
+          two: "Explains science but answers only one belief."
+          one: "Talks about science in general, not the village."
+        accuracy:
+          three: "The primary ideas, the kinds of science, the explanations of the beliefs and the examples of misuse are correct."
+          two: "Mostly correct; one explanation or distinction is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The talk moves from what science is to how it helps, in a respectful order."
+          two: "Mostly ordered; the misuse part stands apart."
+          one: "Points are listed without a talk's order."
+        excellence: "Explains the beliefs respectfully, so the elders can accept the science without feeling mocked."
       criteria:
         - name: Recalls primary science
           outcome: s1-gsc-01-a
@@ -135,6 +149,20 @@ topics:
       issues: [health, life-skills]
       objective: Identifies hazards and gives basic first aid.
       teacher_notes: Use role play only; no real injuries or medicines.
+      grid:
+        relevance:
+          three: "Gives the head teacher a safety plan and shows first aid for the burn and the fainting."
+          two: "Gives the plan or the demonstration well and the other briefly."
+          one: "Describes hazards without the school's laboratory or kitchen."
+        accuracy:
+          three: "The hazards, warning signs, precautions, first aid box and first aid steps are correct."
+          two: "Mostly correct; one sign or first aid step is wrong."
+          one: "Several steps are wrong or unsafe."
+        coherence:
+          three: "The plan goes from hazards to signs to precautions, and the demonstration is in the right order."
+          two: "Mostly ordered; precautions do not match the hazards found."
+          one: "The plan and demonstration are disorganised."
+        excellence: "Places each warning sign on the plan where people would see it before the hazard."
       criteria:
         - name: Explains hazard
           outcome: s1-gsc-02-a
@@ -233,6 +261,20 @@ topics:
       issues: [socio-economic]
       objective: Measures accurately and uses density to test purity.
       teacher_notes: Prepare the watered milk yourself; learners do not taste any sample.
+      grid:
+        relevance:
+          three: "Tells the parents which milk is watered down, from measured densities."
+          two: "Measures the samples but the conclusion for the parents is unclear."
+          one: "Describes measurement without the milk."
+        accuracy:
+          three: "Quantities, instruments, units, displacement, density, relative density and the float prediction are correct."
+          two: "Mostly correct; one density or unit is wrong."
+          one: "Several measurements or calculations are wrong."
+        coherence:
+          three: "The report goes from measurements to densities to a clear conclusion."
+          two: "Mostly ordered; the readings are not laid out in a table."
+          one: "Readings and conclusion are not linked."
+        excellence: "Explains how the parents could check milk themselves with a simple, cheap test."
       criteria:
         - name: Explains why measurement matters
           outcome: s1-gsc-03-a
@@ -337,6 +379,20 @@ topics:
       issues: [life-skills]
       objective: Explains states and changes of matter in everyday life.
       teacher_notes: The teacher handles the match and kettle.
+      grid:
+        relevance:
+          three: "Advises the matron on drying clothes, from the drying results."
+          two: "Gives advice but not from the results."
+          one: "Describes states of matter without the clothes."
+        accuracy:
+          three: "The states, the particle theory, diffusion, drying, the changes of state and the physical and chemical changes are correct."
+          two: "Mostly correct; one change is wrongly classed."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The explanations follow from the experiments to the advice."
+          two: "Mostly linked; one result is left unexplained."
+          one: "Results and advice are not connected."
+        excellence: "Suggests a way to dry clothes indoors without burning charcoal, with a reason."
       criteria:
         - name: Identifies states of matter
           outcome: s1-gsc-04-a
@@ -430,6 +486,20 @@ topics:
       issues: [health]
       objective: Explains thermometers and uses temperature scales.
       teacher_notes: Use an alcohol or digital thermometer if no mercury one is available; never break a mercury thermometer.
+      grid:
+        relevance:
+          three: "The guide helps the nurse choose and use a thermometer and answers when dormitories are hottest."
+          two: "Covers the thermometer but the dormitory question is thin."
+          one: "Describes thermometers without the sick bay."
+        accuracy:
+          three: "Heat and temperature, thermometric properties, fixed points, the thread calculation, the liquids, the clinical thermometer and kelvin are correct."
+          two: "Mostly correct; one calculation or conversion is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The guide is in clear steps the helpers can follow, with the graph in place."
+          two: "Mostly clear; steps are missing or the graph is unlabelled."
+          one: "The guide is hard to follow."
+        excellence: "Recommends a replacement thermometer with reasons of safety and cost."
       criteria:
         - name: Distinguishes heat and temperature
           outcome: s1-gsc-05-a
@@ -531,6 +601,20 @@ topics:
       issues: [health, environment]
       objective: Classifies living things and weighs their effects on people.
       teacher_notes: Learners do not handle mould without gloves.
+      grid:
+        relevance:
+          three: "The survey covers the compound's living things and advises on pests and bees."
+          two: "Surveys the compound but the advice is thin."
+          one: "Describes living things without the compound."
+        accuracy:
+          three: "Life processes, cells, the taxonomy levels, scientific names, groups, micro-organisms and the life cycles are correct."
+          two: "Mostly correct; one classification or name is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report goes from the survey to the groups to the advice."
+          two: "Mostly ordered; the life cycles stand apart from the advice."
+          one: "Points are listed without order."
+        excellence: "Advises a pest control that is safe for the bees, and explains why."
       criteria:
         - name: Uses the characteristics of life
           outcome: s1-gsc-06-a
@@ -626,6 +710,20 @@ topics:
       issues: [socio-economic]
       objective: Identifies plant parts and their uses.
       teacher_notes: The internal structure of plants is not required.
+      grid:
+        relevance:
+          three: "The chart shows the part of each plant the kitchen uses and other uses of plants."
+          two: "Shows most foods; other uses are missing."
+          one: "Labels a plant without the kitchen's foods."
+        accuracy:
+          three: "The labels, functions, foods by part and the modified roots, stems and leaves are correct."
+          two: "Mostly correct; one food is under the wrong part."
+          one: "Several foods or functions are wrong."
+        coherence:
+          three: "The chart is clear on a wall, grouped by plant part."
+          two: "Mostly clear; crowded or ungrouped in places."
+          one: "The chart is hard to read."
+        excellence: "Uses foods from the school garden itself, so learners see where their meals come from."
       criteria:
         - name: Labels plant parts
           outcome: s1-gsc-07-a
@@ -699,6 +797,20 @@ topics:
       issues: [socio-economic, environment]
       objective: Plans plant multiplication by seed and by vegetative parts.
       teacher_notes: Only the teacher uses the knife.
+      grid:
+        relevance:
+          three: "Gives the patron a nursery plan and plants the beds correctly."
+          two: "Plans the nursery but the planting or the advice is thin."
+          one: "Describes reproduction without the nursery bed."
+        accuracy:
+          three: "Pollination, fertilisation, fruits and seeds, dispersal, vegetative propagation and planting are correct."
+          two: "Mostly correct; one stage or planting method is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan goes from how plants multiply to what to plant and how."
+          two: "Mostly ordered; the advice does not follow."
+          one: "Points are not connected."
+        excellence: "Times the planting to the local seasons and says why."
       criteria:
         - name: Explains pollination
           outcome: s1-gsc-08-a
@@ -790,6 +902,20 @@ topics:
       issues: [health, socio-economic]
       objective: Separates mixtures and judges purity.
       teacher_notes: The teacher handles sulphur and heating.
+      grid:
+        relevance:
+          three: "Gives the cooperative a guide to purifying its salt and oil."
+          two: "Covers the salt or the oil well and the other briefly."
+          one: "Describes mixtures without the cooperative's products."
+        accuracy:
+          three: "Elements, compounds, mixtures, metals and non-metals, purity tests and the separations are correct."
+          two: "Mostly correct; one separation would not work."
+          one: "Several methods are wrong."
+        coherence:
+          three: "The guide gives each product's steps clearly in order."
+          two: "Mostly clear; steps are out of order for one product."
+          one: "Steps are not organised."
+        excellence: "Says how much clean salt the cooperative gets from a sack and what it is worth."
       criteria:
         - name: Classifies matter
           outcome: s1-gsc-09-a
@@ -898,6 +1024,20 @@ topics:
       issues: [environment, health]
       objective: Explains the composition of air, its gases and burning.
       teacher_notes: The teacher burns the magnesium; learners do not look straight at the flame or touch sodium hydroxide. Rusting and air pollution are assessed by the class's projects.
+      grid:
+        relevance:
+          three: "The briefing prepares the health club for the oxygen plant with results."
+          two: "Explains air and oxygen but the plant is thin."
+          one: "Describes air without the hospital or the visit."
+        accuracy:
+          three: "Air as a mixture, its components, the separation, the oxygen percentage, the gas tests, respiration, combustion and the pellets are correct."
+          two: "Mostly correct; the percentage or one test is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The briefing leads from air to oxygen to the plant, with results in place."
+          two: "Mostly ordered; results are not tied to the explanations."
+          one: "Points are scattered."
+        excellence: "Prepares good questions for the club to ask at the plant."
       criteria:
         - name: Shows air is a mixture
           outcome: s1-gsc-10-a
@@ -975,6 +1115,7 @@ topics:
 projects:
   - code: s1-gsc-project-1
     title: Stopping rust on farm tools
+    driving_question: "How can families near our school stop rust on their tools and roofs cheaply?"
     type: scientific_investigation
     problem: Families near the school lose hoes, pangas and iron sheets to rust. Investigate what causes rust and which prevention works best and cheapest.
     background: Iron rusts when water and oxygen are both present; coatings keep them out.
@@ -1026,6 +1167,7 @@ projects:
 
   - code: s1-gsc-project-2
     title: Clean air for our school
+    driving_question: "How can we make the air around our school cleaner?"
     type: community
     problem: Smoke from burning rubbish, cooking fires and vehicles fills the air around the school. Find the sources and run a campaign for cleaner air.
     background: Smoke, dust and gases harm health; most come from human activity and can be reduced.

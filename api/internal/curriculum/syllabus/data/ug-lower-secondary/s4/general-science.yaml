@@ -58,6 +58,20 @@ topics:
       issues: [environment, health]
       objective: Plans to reduce pollution in a real place.
       teacher_notes: Learners do not touch the water sample without gloves.
+      grid:
+        relevance:
+          three: "Gives the environment desk a clean-up plan for the air, water and waste."
+          two: "Covers most problems; one is missing."
+          one: "Describes pollution without the channel."
+        accuracy:
+          three: "Pollutants, sources, effects, prevention and waste types are correct."
+          two: "Mostly correct; one source or effect is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan is in clear steps by problem, ending in actions."
+          two: "Mostly ordered; actions are buried."
+          one: "Points are scattered."
+        excellence: "Ranks the actions by cost and how quickly they would help."
       criteria:
         - name: Explains air pollution
           outcome: s4-gsc-01-a
@@ -146,6 +160,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Measures weather and explains climate change.
       teacher_notes: Readings can be shared across groups through the week.
+      grid:
+        relevance:
+          three: "Gives the production office a week's weather chart and explains the changing rains."
+          two: "Records the weather but the explanation is thin."
+          one: "Describes climate without the farmers' complaint."
+        accuracy:
+          three: "Weather and climate, the instruments and readings, the chart, human causes and the effects are correct."
+          two: "Mostly correct; one instrument or effect is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report goes from readings to records to explanation."
+          two: "Mostly ordered; the records are not used."
+          one: "Parts are not connected."
+        excellence: "Advises farmers on a planting change that fits the new rains."
       criteria:
         - name: Compares weather and climate
           outcome: s4-gsc-02-a
@@ -233,6 +261,20 @@ topics:
       issues: [environment, citizenship]
       objective: Argues for sustainable use of Uganda's resources.
       teacher_notes: Judge reasoning and evidence, not the side taken.
+      grid:
+        relevance:
+          three: "The paper takes a clear position on Mabira and the lake for the youth parliament."
+          two: "Explains sustainability but the position is unclear."
+          one: "Describes resources without Mabira or the lake."
+        accuracy:
+          three: "Sustainable and renewable resources, the importance of the forest and lake, fossil fuels and conservation are correct."
+          two: "Mostly correct; one resource is wrongly classed."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The paper builds its argument to a position with proposals."
+          two: "Mostly ordered; proposals do not follow."
+          one: "Points are listed, not argued."
+        excellence: "Answers the strongest point of those who want to clear the forest."
       criteria:
         - name: Explains sustainability
           outcome: s4-gsc-03-a
@@ -338,6 +380,20 @@ topics:
       issues: [socio-economic, environment]
       objective: Explains and weighs mining and cement industries.
       teacher_notes: Learners wear gloves with cement. Fertiliser, petroleum, fermentation and soap are assessed by the class's projects.
+      grid:
+        relevance:
+          three: "Advises the council on the cement plant and the mine, weighing benefits and problems."
+          two: "Explains the industries but the advice is one-sided."
+          one: "Describes industry without the district."
+        accuracy:
+          three: "The materials, ores, mining centres, extraction, cement making, setting and acid rain are correct."
+          two: "Mostly correct; one step of extraction is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice sets out how the industries work, then the case for and against."
+          two: "Mostly ordered; the two sides are mixed."
+          one: "Points are not connected."
+        excellence: "Proposes conditions the council could set to limit the harm."
       criteria:
         - name: Lists industrial materials
           outcome: s4-gsc-04-a
@@ -466,6 +522,20 @@ topics:
       issues: [health]
       objective: Explains waves and sound and improves a hall.
       teacher_notes: Echo calculations and uses of reflected sound are assessed by the class's first project.
+      grid:
+        relevance:
+          three: "Advises the head teacher on the echoing hall and the workshop noise, from results."
+          two: "Explains sound but the advice is thin."
+          one: "Describes waves without the hall."
+        accuracy:
+          three: "Wave types and terms, the calculations, sound and particles, speed in solids, loudness and pitch, echo, reverberation and the measured speed are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice follows from the explanations and the measured speed."
+          two: "Mostly linked; the advice is not tied to results."
+          one: "Results and advice are not connected."
+        excellence: "Suggests cheap materials to reduce the echo in the hall."
       criteria:
         - name: Classifies waves
           outcome: s4-gsc-05-a
@@ -589,6 +659,20 @@ topics:
       issues: [life-skills]
       objective: Makes a compass and explains magnetism.
       teacher_notes: Keep magnets away from phones and bank cards.
+      grid:
+        relevance:
+          three: "Makes working compasses with a guide for the scouts and helps the scrap dealer."
+          two: "Helps the scouts or the dealer well and the other briefly."
+          one: "Describes magnetism without the scouts or dealer."
+        accuracy:
+          three: "Magnetic materials, testing a magnet, the kinds of materials, the law, uses, domains, iron and steel and losing magnetism are correct."
+          two: "Mostly correct; one idea is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The guide is in clear steps the scouts can follow."
+          two: "Mostly clear; a step is missing."
+          one: "Steps are not in order."
+        excellence: "Tests the compass on a route and says how reliable it is."
       criteria:
         - name: Sorts materials
           outcome: s4-gsc-06-a
@@ -696,6 +780,20 @@ topics:
       issues: [socio-economic, environment]
       objective: Explains electricity and plans a safe supply.
       teacher_notes: Use cells only; nothing is connected to the mains. Primary and secondary cells and accumulators are assessed by the class's second project.
+      grid:
+        relevance:
+          three: "Gives the in-charge a safe electricity plan for the health centre."
+          two: "Plans the electricity but safety is thin."
+          one: "Describes electricity without the health centre."
+        accuracy:
+          three: "e.m.f., the lemon cell, sources, current, circuits, conductors, a.c. and d.c., and the protective devices are correct."
+          two: "Mostly correct; one circuit or device is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan goes from sources to circuits to safety and saving."
+          two: "Mostly ordered; parts are repeated."
+          one: "Points are not connected."
+        excellence: "Puts the fridge's needs first, since vaccines depend on it."
       criteria:
         - name: Explains cells and e.m.f.
           outcome: s4-gsc-07-a
@@ -815,6 +913,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains human growth and development to families.
       teacher_notes: Handle puberty with care and respect for learners' privacy.
+      grid:
+        relevance:
+          three: "The talk helps parents understand how children grow and corrects their myths."
+          two: "Explains growth but the myths are thin."
+          one: "Describes growth without the parents' day."
+        accuracy:
+          three: "Growth and development, mitosis, the stages, behaviour, adolescence and ageing are correct."
+          two: "Mostly correct; one stage is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The talk follows life's stages in order, in plain words for parents."
+          two: "Mostly ordered; heavy terms in places."
+          one: "Points are scattered."
+        excellence: "Corrects the myths kindly, so parents feel helped rather than judged."
       criteria:
         - name: Distinguishes growth and development
           outcome: s4-gsc-08-a
@@ -903,6 +1015,20 @@ topics:
       issues: [health]
       objective: Explains inheritance, variation and evolution.
       teacher_notes: Use the given family tree; never learners' own medical information.
+      grid:
+        relevance:
+          three: "The report explains to the health club why the medicine stops working and why children differ."
+          two: "Explains one of the two questions well."
+          one: "Describes inheritance without the club's questions."
+        accuracy:
+          three: "Inherited traits, the height graph, variation, monohybrid inheritance, sex determination and natural selection are correct."
+          two: "Mostly correct; one cross or term is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report links the class data and family tree to each explanation."
+          two: "Mostly linked; the graph stands apart."
+          one: "Points are not connected."
+        excellence: "Explains what people can do to slow resistance, such as finishing a dose."
       criteria:
         - name: Sorts inherited traits
           outcome: s4-gsc-09-a
@@ -944,6 +1070,7 @@ topics:
 projects:
   - code: s4-gsc-project-1
     title: Oil, fertiliser and the land
+    driving_question: "How can our area gain from oil and fertiliser while protecting its land and water?"
     type: environmental
     problem: Oil is being developed in the Albertine region, and farmers around the school use more fertiliser every season. Investigate how these industries work and how to protect the land and water.
     background: Seismic surveys find oil by timing echoes from rock layers; ammonia-based fertilisers raise yields but harm water when overused.
@@ -1031,6 +1158,7 @@ projects:
 
   - code: s4-gsc-project-2
     title: Small industries in our trading centre
+    driving_question: "How can the small industries in our trading centre work better?"
     type: research
     problem: Small soap makers, local brewers and battery-charging kiosks provide jobs in the trading centre but face problems. Study how they work and advise them.
     background: Soap making, fermentation and cell charging are industrial processes on a small scale.
