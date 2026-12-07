@@ -52,7 +52,16 @@ type File struct {
 	Subject  string    `yaml:"subject"` // subject name as Maple offers it at the class
 	Source   string    `yaml:"source"`  // the source document's code, unless a topic names its own
 	Topics   []Topic   `yaml:"topics"`
+	Choices  []Choice  `yaml:"choices"`  // the groups of topics a school chooses among
 	Projects []Project `yaml:"projects"` // the subject's Project Work for the year
+}
+
+// Choice is a group of topics the syllabus leaves to the school (NR10): it teaches Pick of them, each taught in the
+// same term for the same periods.
+type Choice struct {
+	Code string `yaml:"code"`
+	Name string `yaml:"name"`
+	Pick int    `yaml:"pick"`
 }
 
 // Criterion is one rubric criterion: what it assesses (a learning outcome's code, or none for a generic skill),
@@ -133,12 +142,14 @@ type Topic struct {
 	Values      []string     `yaml:"values"` // value codes
 	Issues      []string     `yaml:"issues"` // cross-cutting issue codes
 	Integration *Integration `yaml:"integration"`
+	Choice      string       `yaml:"choice"` // the code of the choice the topic is one option of, if any
 }
 
-// Subtopic is a named part of a topic.
+// Subtopic is a named part of a topic. An optional subtopic is one of those the school picks one of (NR10).
 type Subtopic struct {
-	Code string `yaml:"code"`
-	Name string `yaml:"name"`
+	Code     string `yaml:"code"`
+	Name     string `yaml:"name"`
+	Optional bool   `yaml:"optional"`
 }
 
 // Outcome is a learning outcome: what the learner should be able to do.
@@ -196,8 +207,75 @@ func (f File) Validate() error {
 		topics[t.Code] = true
 		errs = append(errs, t.validate(where, f.SourceOf(t), outcomes)...)
 	}
+	errs = append(errs, f.validateChoices()...)
 	errs = append(errs, f.validateAssessment()...)
 	return errors.Join(errs...)
+}
+
+// validateChoices checks each group of the school's choice: it is named, leaves the school a choice, and its topics
+// are taught in the same term for the same periods, so the class's plan holds whichever the school picks.
+func (f File) validateChoices() []error {
+	var errs []error
+	declared := map[string]bool{}
+	for _, c := range f.Choices {
+		add := func(format string, args ...any) {
+			errs = append(errs, fmt.Errorf("choice %s: "+format, append([]any{c.Code}, args...)...))
+		}
+		if !codePattern.MatchString(c.Code) {
+			add("code must be lower-case letters, digits and hyphens")
+		}
+		if declared[c.Code] {
+			add("code used twice")
+		}
+		declared[c.Code] = true
+		text(add, "name", c.Name, maxName)
+		var options []Topic
+		for _, t := range f.Topics {
+			if t.Choice == c.Code {
+				options = append(options, t)
+			}
+		}
+		if c.Pick < 1 || c.Pick >= len(options) {
+			add("picks %d of %d topics; a choice picks at least one and leaves at least one out", c.Pick, len(options))
+		}
+		for _, t := range options[min(1, len(options)):] {
+			if t.Term != options[0].Term || t.Periods != options[0].Periods {
+				add("%s is not taught in the same term and periods as %s", t.Code, options[0].Code)
+			}
+		}
+	}
+	for _, t := range f.Topics {
+		if t.Choice != "" && !declared[t.Choice] {
+			errs = append(errs, fmt.Errorf("topic %s: no choice %q", t.Code, t.Choice))
+		}
+	}
+	return errs
+}
+
+// choice is the group of the school's choice a topic is one option of, if any.
+func (f File) choice(t Topic) (Choice, bool) {
+	i := slices.IndexFunc(f.Choices, func(c Choice) bool { return c.Code == t.Choice })
+	if t.Choice == "" || i < 0 {
+		return Choice{}, false
+	}
+	return f.Choices[i], true
+}
+
+// TaughtPeriods is the periods a class spends on the subject's topics: each group of the school's choice counts once
+// for each topic it picks.
+func (f File) TaughtPeriods() int {
+	periods := 0
+	for _, t := range f.Topics {
+		if t.Choice == "" {
+			periods += t.Periods
+		}
+	}
+	for _, c := range f.Choices {
+		if i := slices.IndexFunc(f.Topics, func(t Topic) bool { return t.Choice == c.Code }); i >= 0 {
+			periods += c.Pick * f.Topics[i].Periods
+		}
+	}
+	return periods
 }
 
 func (t Topic) validate(where, source string, outcomes map[string]bool) []error {
@@ -227,7 +305,11 @@ func (t Topic) validate(where, source string, outcomes map[string]bool) []error 
 		add("no generic skills")
 	}
 	subtopics := map[string]bool{}
+	optional := 0
 	for _, s := range t.Subtopics {
+		if s.Optional {
+			optional++
+		}
 		if !codePattern.MatchString(s.Code) || !strings.HasPrefix(s.Code, t.Code+"-") {
 			add("subtopic %q: code must start with %s-", s.Code, t.Code)
 		}
@@ -236,6 +318,9 @@ func (t Topic) validate(where, source string, outcomes map[string]bool) []error 
 		}
 		subtopics[s.Code] = true
 		text(add, "subtopic "+s.Code+" name", s.Name, maxName)
+	}
+	if optional == 1 {
+		add("a school picks one of at least two optional subtopics")
 	}
 	for _, o := range t.Outcomes {
 		errs = append(errs, o.validate(where, t.Code, subtopics, outcomes)...)

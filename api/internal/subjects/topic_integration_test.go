@@ -207,6 +207,25 @@ func TestATopicFromAHeldSyllabusSaysWhereItSits(t *testing.T) {
 		t.Errorf("a topic names its strand, or none: %v", topics)
 	}
 
+	if syllabus["choice"] != nil || topics[0]["school_choice"] != "" {
+		t.Errorf("a topic every school teaches leaves nothing to choose: %v %v", syllabus["choice"], topics[0]["school_choice"])
+	}
+
+	// Made one of a group of the school's choice (migration 00076), it names the group and its topics, here and in
+	// the subject's list.
+	l.exec(`UPDATE curriculum_topic SET choice_group = 'test-games', choice_name = 'Two games of the school''s choice', choice_pick = 2
+		WHERE id = $1`, topic)
+	_, chosen := tw.get(tw.learner, tw.topicPath(topic))
+	choice, _ := chosen["syllabus"].(map[string]any)["choice"].(map[string]any)
+	if choice["kind"] != "topic" || choice["name"] != "Two games of the school's choice" || choice["pick"] != float64(2) ||
+		len(choice["options"].([]any)) != 1 {
+		t.Errorf("the topic names its group of the school's choice: %v", choice)
+	}
+	_, subject = tw.get(tw.learner, fmt.Sprintf("class-%d/", tw.class))
+	if list(subject["topics"])[0]["school_choice"] != "Two games of the school's choice" {
+		t.Errorf("the subject's list names the group: %v", subject["topics"])
+	}
+
 	_, other := tw.get(tw.learner, tw.topicPath(tw.topics[0]))
 	if other["verified"] != false || other["syllabus"] != nil {
 		t.Errorf("a topic no held syllabus gives has no syllabus: %v %v", other["verified"], other["syllabus"])

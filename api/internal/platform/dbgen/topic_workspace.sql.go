@@ -173,7 +173,13 @@ func (q *Queries) TopicPaperQuestions(ctx context.Context, topicID pgtype.Int8) 
 
 const topicSyllabus = `-- name: TopicSyllabus :many
 SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.strand, t.source_pages,
-       COALESCE(d.title, '')::text AS source_title
+       COALESCE(d.title, '')::text AS source_title, COALESCE(t.choice_name, '')::text AS choice_name,
+       COALESCE(t.choice_pick, 0)::int AS choice_pick,
+       COALESCE((SELECT array_agg(o.name::text ORDER BY o."order", o.id) FROM curriculum_topic o
+                 WHERE o.version_id = t.version_id AND o.class_level_id = t.class_level_id
+                   AND o.subject_id = t.subject_id AND o.choice_group = t.choice_group), '{}')::text[] AS choice_options,
+       COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
 FROM curriculum_topic t
 JOIN curriculum_curriculumversion v ON v.id = t.version_id
 LEFT JOIN curriculum_source_documents d ON d.id = t.source_document_id
@@ -181,17 +187,23 @@ WHERE t.id = $1
 `
 
 type TopicSyllabusRow struct {
-	Basis       string
-	ShortName   string
-	Competency  string
-	Term        pgtype.Int2
-	Periods     pgtype.Int2
-	Strand      string
-	SourcePages string
-	SourceTitle string
+	Basis             string
+	ShortName         string
+	Competency        string
+	Term              pgtype.Int2
+	Periods           pgtype.Int2
+	Strand            string
+	SourcePages       string
+	SourceTitle       string
+	ChoiceName        string
+	ChoicePick        int32
+	ChoiceOptions     []string
+	OptionalSubtopics []string
 }
 
 // Where a topic imported from a syllabus Maple holds sits in it (migration 00072): no row until one is imported.
+// What it leaves to the school (migration 00076): the group of topics it is one of, with the group's topics in the
+// curriculum's order, and the optional subtopics the school picks one of.
 func (q *Queries) TopicSyllabus(ctx context.Context, id int64) ([]TopicSyllabusRow, error) {
 	rows, err := q.db.Query(ctx, topicSyllabus, id)
 	if err != nil {
@@ -210,6 +222,10 @@ func (q *Queries) TopicSyllabus(ctx context.Context, id int64) ([]TopicSyllabusR
 			&i.Strand,
 			&i.SourcePages,
 			&i.SourceTitle,
+			&i.ChoiceName,
+			&i.ChoicePick,
+			&i.ChoiceOptions,
+			&i.OptionalSubtopics,
 		); err != nil {
 			return nil, err
 		}

@@ -12,8 +12,16 @@ ORDER BY tc.position, tc.id;
 
 -- name: TopicSyllabus :many
 -- Where a topic imported from a syllabus Maple holds sits in it (migration 00072): no row until one is imported.
+-- What it leaves to the school (migration 00076): the group of topics it is one of, with the group's topics in the
+-- curriculum's order, and the optional subtopics the school picks one of.
 SELECT v.basis, v.short_name, t.competency, t.term, t.periods, t.strand, t.source_pages,
-       COALESCE(d.title, '')::text AS source_title
+       COALESCE(d.title, '')::text AS source_title, COALESCE(t.choice_name, '')::text AS choice_name,
+       COALESCE(t.choice_pick, 0)::int AS choice_pick,
+       COALESCE((SELECT array_agg(o.name::text ORDER BY o."order", o.id) FROM curriculum_topic o
+                 WHERE o.version_id = t.version_id AND o.class_level_id = t.class_level_id
+                   AND o.subject_id = t.subject_id AND o.choice_group = t.choice_group), '{}')::text[] AS choice_options,
+       COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
 FROM curriculum_topic t
 JOIN curriculum_curriculumversion v ON v.id = t.version_id
 LEFT JOIN curriculum_source_documents d ON d.id = t.source_document_id

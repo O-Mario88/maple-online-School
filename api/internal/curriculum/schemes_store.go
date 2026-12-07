@@ -218,6 +218,8 @@ func weeksFromCurriculum(ctx context.Context, q *dbgen.Queries, scheme int64, in
 	if err != nil {
 		return fmt.Errorf("topic outcomes: %w", err)
 	}
+	// A group of the school's choice is left out: Maple does not pick for the school.
+	topics = slices.DeleteFunc(topics, func(t dbgen.SchemeTopicsRow) bool { return t.ChoiceGroup != "" })
 	for i, t := range topics[:min(len(topics), maxSchemeWeeks)] {
 		entry, err := q.InsertSchemeEntry(ctx, dbgen.InsertSchemeEntryParams{SchemeID: scheme, Position: int32(i),
 			Week: int32(min(i+1, maxSchemeWeek)), TopicID: pgtype.Int8{Int64: t.ID, Valid: true}})
@@ -339,9 +341,14 @@ func schemeOptions(ctx context.Context, q *dbgen.Queries, s Scheme) ([]SchemeTop
 	if err != nil {
 		return nil, nil, fmt.Errorf("elements: %w", err)
 	}
+	rows := make([]choiceRow, len(topics))
+	for i, t := range topics {
+		rows[i] = choiceRow{Name: t.Name, Group: t.ChoiceGroup, GroupName: t.ChoiceName, Pick: int(t.ChoicePick), Optional: t.OptionalSubtopics}
+	}
+	choices := topicChoices(rows)
 	outTopics := make([]SchemeTopic, 0, len(topics))
-	for _, t := range topics {
-		topic := SchemeTopic{ID: t.ID, Name: t.Name, Outcomes: []SchemeOutcome{}}
+	for i, t := range topics {
+		topic := SchemeTopic{ID: t.ID, Name: t.Name, Choice: choices[i], Outcomes: []SchemeOutcome{}}
 		for _, o := range outcomes {
 			if o.TopicID == t.ID {
 				topic.Outcomes = append(topic.Outcomes, SchemeOutcome{ID: o.ID, Code: o.Code.String, Description: o.Description})

@@ -74,6 +74,10 @@ func TestLowerSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 		{"s2/arabic", "Arabic", "ncdc-lsc-arabic-2019", 4, 72, []int{1, 1, 2, 3}},
 		{"s3/arabic", "Arabic", "ncdc-lsc-arabic-2019", 4, 112, []int{1, 1, 2, 3}},
 		{"s4/arabic", "Arabic", "ncdc-lsc-arabic-2019", 4, 96, []int{1, 1, 2, 3}},
+		{"s1/physical-education", "Physical Education", "ncdc-lsc-pe-2019", 10, 72, []int{1, 1, 1, 1, 2, 2, 2, 3, 3, 3}},
+		{"s2/physical-education", "Physical Education", "ncdc-lsc-pe-2019", 9, 72, []int{1, 1, 1, 2, 2, 2, 3, 3, 3}},
+		{"s3/physical-education", "Physical Education", "ncdc-lsc-pe-2019", 20, 144, []int{1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3}},
+		{"s4/physical-education", "Physical Education", "ncdc-lsc-pe-2019", 9, 116, []int{1, 1, 1, 1, 2, 2, 2, 2, 3}},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {
@@ -87,10 +91,9 @@ func TestLowerSecondarySyllabusesKeepTheirPlans(t *testing.T) {
 			if class, _, _ := strings.Cut(c.file, "/"); !strings.EqualFold(f.Class, class) {
 				t.Fatalf("class %q in %s", f.Class, c.file)
 			}
-			periods := 0
+			periods := f.TaughtPeriods()
 			var terms []int
 			for _, topic := range f.Topics {
-				periods += topic.Periods
 				terms = append(terms, topic.Term)
 				if topic.Strand == "" {
 					t.Errorf("%s has no theme", topic.Code)
@@ -144,5 +147,69 @@ func TestValidateRefusesWhatTheStandardNeeds(t *testing.T) {
 func TestParseRefusesUnknownFields(t *testing.T) {
 	if _, err := Parse([]byte("level: Primary\nsyllabus_owner: someone\n")); err == nil {
 		t.Fatal("an unknown field was accepted")
+	}
+}
+
+// A school's choice (docs/curriculum-ncdc.md, NR10): a group names how many of its topics a school teaches, and
+// its topics are taught in the same term for the same periods; a topic's optional subtopics are one the school picks.
+func TestValidateChecksSchoolChoices(t *testing.T) {
+	choose := func(f *File) {
+		f.Choices = []Choice{{Code: "p7-ma-games", Name: "Two topics of the school's choice", Pick: 1}}
+		for i := range 2 {
+			f.Topics[i].Choice = "p7-ma-games"
+			f.Topics[i].Term, f.Topics[i].Periods = 1, 12
+		}
+	}
+	optional := func(f *File) {
+		for i := range f.Topics[0].Subtopics {
+			f.Topics[0].Subtopics[i].Optional = true
+		}
+	}
+	cases := []struct {
+		name    string
+		breakIt func(*File)
+		want    string
+	}{
+		{"a valid group", choose, ""},
+		{"valid optional subtopics", optional, ""},
+		{"a topic in no declared group", func(f *File) { choose(f); f.Topics[2].Choice = "p7-ma-none" }, `no choice "p7-ma-none"`},
+		{"a group with no topics", func(f *File) {
+			choose(f)
+			f.Choices = append(f.Choices, Choice{Code: "p7-ma-empty", Name: "Empty", Pick: 1})
+		}, "picks 1 of 0"},
+		{"a group that leaves no choice", func(f *File) { choose(f); f.Choices[0].Pick = 2 }, "picks 2 of 2"},
+		{"a group with no name", func(f *File) { choose(f); f.Choices[0].Name = "" }, "name is required"},
+		{"a group declared twice", func(f *File) { choose(f); f.Choices = append(f.Choices, f.Choices[0]) }, "code used twice"},
+		{"options in different terms", func(f *File) { choose(f); f.Topics[1].Term = 2 }, "same term and periods"},
+		{"options of different length", func(f *File) { choose(f); f.Topics[1].Periods = 14 }, "same term and periods"},
+		{"one optional subtopic", func(f *File) { f.Topics[0].Subtopics[0].Optional = true }, "at least two optional subtopics"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f, err := Load("data/ug-primary/p7/mathematics.yaml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			c.breakIt(&f)
+			err = f.Validate()
+			if c.want == "" && err != nil {
+				t.Fatalf("Validate() = %v, want no error", err)
+			}
+			if c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
+				t.Fatalf("Validate() = %v, want an error containing %q", err, c.want)
+			}
+		})
+	}
+}
+
+// The periods a class spends on its topics count each group of the school's choice once for each topic it picks.
+func TestTaughtPeriodsCountEachChoiceOnce(t *testing.T) {
+	f := File{
+		Choices: []Choice{{Code: "g", Name: "Games", Pick: 2}},
+		Topics: []Topic{{Code: "a", Periods: 10}, {Code: "b", Periods: 12, Choice: "g"}, {Code: "c", Periods: 12, Choice: "g"},
+			{Code: "d", Periods: 12, Choice: "g"}},
+	}
+	if got := f.TaughtPeriods(); got != 34 {
+		t.Fatalf("TaughtPeriods() = %d, want 34", got)
 	}
 }

@@ -530,6 +530,7 @@ type CurriculumSubtopic struct {
 	TopicID  int64
 	Code     pgtype.Text
 	Position int32
+	Optional bool
 }
 
 type CurriculumTopic struct {
@@ -548,6 +549,9 @@ type CurriculumTopic struct {
 	Assessment       []string
 	SourceDocumentID pgtype.Int8
 	SourcePages      string
+	ChoiceGroup      pgtype.Text
+	ChoiceName       pgtype.Text
+	ChoicePick       pgtype.Int2
 }
 
 type CurriculumTopicElement struct {

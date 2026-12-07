@@ -21,7 +21,12 @@ ORDER BY name, s.id;
 
 -- name: CoverageTopics :many
 -- The class's topics, of one subject or all, in the curriculum's order.
-SELECT id, subject_id, name::text AS name FROM curriculum_topic
+-- What a topic leaves to the school (migration 00076): its group of the school's choice and its optional subtopics.
+SELECT t.id, t.subject_id, t.name::text AS name, COALESCE(t.choice_group, '')::text AS choice_group,
+       COALESCE(t.choice_name, '')::text AS choice_name, COALESCE(t.choice_pick, 0)::int AS choice_pick,
+       COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
+FROM curriculum_topic t
 WHERE class_level_id = sqlc.arg(class_level_id) AND (sqlc.narg(subject_id)::bigint IS NULL OR subject_id = sqlc.narg(subject_id))
 ORDER BY subject_id, "order", id;
 

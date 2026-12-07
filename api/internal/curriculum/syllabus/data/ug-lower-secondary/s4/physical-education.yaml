@@ -1,0 +1,788 @@
+# S4 Physical Education: the NCDC Lower Secondary Curriculum Physical Education Syllabus (2019), Senior Four
+# (pp. 55–63), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3).
+# Physical Education is an elective in S3 and S4, four periods a week. Each topic keeps the syllabus's term, periods,
+# theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. As NR10 records, the planner leaves the school a choice of Aerobics or
+# Swimming in Term 1 and again in Term 2; each option is a topic of its own with its full periods, and the class's 116
+# periods count each choice once. Projects draw only on the topics every school teaches. As NR9 records, the planner
+# splits the Practical Assessment's 20 periods into Aesthetics 6, Athletics 6 and Games 8, which the syllabus prints
+# as one topic; Maple keeps the one topic with the three as subtopics. As NR8 records, the Swimming Techniques,
+# Variation in Aerobics and Lifesaving headings omit their theme (the planner's Aesthetics is kept), the Practical
+# Assessment's three outcomes print no kind and are tagged k, u and s by their words, and kinds printed "a" or "v/a"
+# are read as v. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Physical Education
+source: ncdc-lsc-pe-2019
+
+choices:
+  - {code: s4-pe-aesthetics-term-1, name: "Term 1 aesthetics", pick: 1}
+  - {code: s4-pe-aesthetics-term-2, name: "Term 2 aesthetics", pick: 1}
+
+topics:
+  - code: s4-pe-01
+    name: "Health, Physical Activity and Stress Management"
+    term: 1
+    periods: 12
+    strand: "Theory and Practice of Physical Education"
+    pages: "55"
+    competency: "The learner understands the importance of physical exercises in maintaining a stress free and healthy body and mind."
+    outcomes:
+      - {code: s4-pe-01-a, kinds: [u, s], text: "Illustrate the different ways that they can keep healthy including by performing physical exercises to improve personal fitness."}
+      - {code: s4-pe-01-b, kinds: [s, v], text: "Perform physical exercises to manage stress and emotions."}
+      - {code: s4-pe-01-c, kinds: [u], text: "Understand the different applications of different fitness components in daily life."}
+      - {code: s4-pe-01-d, kinds: [s, v], text: "Engage in fitness exercises for lifelong well-being."}
+    activities:
+      - "Discuss ways of keeping healthy, including regular physical activity."
+      - "Practise relaxation, stretching and breathing exercises that relieve stress."
+      - "Relate each fitness component to daily activities."
+      - "Keep a log of physical activity for lifelong well-being."
+    assessment:
+      - "Observe learners leading stress-relief exercises."
+      - "Check health plans and activity logs."
+    skills: [critical-thinking, communication]
+    values: [hard-work, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: "Beating examination stress"
+      situation: "Candidates are anxious about the coming examinations; many have stopped exercising and sleep badly."
+      support: "Notes on stress, fitness components and relaxation exercises."
+      tasks:
+        - "Explain ways candidates can keep healthy during examinations."
+        - "Lead a short session of exercises that relieve stress."
+        - "Show how each fitness component helps in study and daily life."
+        - "Draw up an activity plan for the examination period."
+      output: "A led stress-relief session and an activity plan for candidates."
+      materials: "An open space and paper."
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [s4-pe-01-a, s4-pe-01-b, s4-pe-01-c, s4-pe-01-d]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: "Uses physical activity to manage stress."
+      teacher_notes: "Refer learners in distress to the counsellor."
+      criteria:
+        - name: "Shows ways of keeping healthy"
+          outcome: s4-pe-01-a
+          evidence: "The personal health plan"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Performs exercises to manage stress"
+          outcome: s4-pe-01-b
+          evidence: "Observation of the session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains fitness components in daily life"
+          outcome: s4-pe-01-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Engages in fitness exercise for life"
+          outcome: s4-pe-01-d
+          evidence: "The activity log"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s4-pe-02
+    name: "Intermediate Skills in Aerobics"
+    term: 1
+    periods: 20
+    strand: "Aesthetics"
+    pages: "56"
+    competency: "The learner performs intermediate aerobics skills, and applies these skills in designing and conducting sessions for healthy living."
+    choice: s4-pe-aesthetics-term-1
+    outcomes:
+      - {code: s4-pe-02-a, kinds: [s], text: "Perform basic aerobics movements with higher level of mastery during aerobics sessions."}
+      - {code: s4-pe-02-b, kinds: [s], text: "Perform intermediate aerobic steps and arm movements in aerobics."}
+      - {code: s4-pe-02-c, kinds: [s, u], text: "Display the advanced movement skills in aerobics sessions while exhibiting strength, flexibility and endurance."}
+      - {code: s4-pe-02-d, kinds: [s, gs], text: "Plan and conduct aerobics sessions."}
+    activities:
+      - "Refine basic aerobics movements with better timing and posture."
+      - "Learn intermediate steps such as the mambo, V-step and turns with arm movements."
+      - "Build routines that show strength, flexibility and endurance."
+      - "Plan and conduct aerobics sessions in groups."
+    assessment:
+      - "Observe the quality of movements and arm work in a full session."
+      - "Review session plans and how they were led."
+    skills: [cooperation, creativity, communication]
+    values: [hard-work, respect]
+    issues: [health]
+    integration:
+      title: "An aerobics session for the community"
+      situation: "A women's group in the community has asked the school for a weekly aerobics session."
+      support: "Music, a speaker and notes on intermediate steps."
+      tasks:
+        - "Demonstrate the basic movements with control."
+        - "Teach two intermediate steps with arm movements."
+        - "Include a section that builds strength and flexibility."
+        - "Plan and lead the whole session."
+      output: "A session plan and a led community session."
+      materials: "Music, a speaker and the plan."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s4-pe-02-a, s4-pe-02-b, s4-pe-02-c, s4-pe-02-d]
+      skills: [cooperation, creativity, communication]
+      issues: [health]
+      objective: "Plans and leads an intermediate aerobics session."
+      teacher_notes: "Adapt the intensity for older participants."
+      criteria:
+        - name: "Performs basic movements with mastery"
+          outcome: s4-pe-02-a
+          evidence: "Observation of the session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs intermediate steps and arm movements"
+          outcome: s4-pe-02-b
+          evidence: "Observation of the session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows strength, flexibility and endurance"
+          outcome: s4-pe-02-c
+          evidence: "Observation of the session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Plans and conducts a session"
+          outcome: s4-pe-02-d
+          evidence: "The session plan and observation"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s4-pe-03
+    name: "Swimming Techniques"
+    term: 1
+    periods: 20
+    strand: "Aesthetics"
+    pages: "57"
+    competency: "The learner performs various swimming strokes and observes safety measure while in water."
+    choice: s4-pe-aesthetics-term-1
+    outcomes:
+      - {code: s4-pe-03-a, kinds: [s], text: "Apply the basic water movements while in water."}
+      - {code: s4-pe-03-b, kinds: [s], text: "Perform basic swimming strokes."}
+      - {code: s4-pe-03-c, kinds: [s, gs], text: "Observe safety while in water."}
+    activities:
+      - "Revise floating, gliding and kicking."
+      - "Practise front crawl, back crawl and breaststroke with breathing."
+      - "Agree and follow safety rules in the pool."
+    assessment:
+      - "Observe the technique of each stroke over a short distance."
+      - "Observe safety behaviour in the pool."
+    skills: [cooperation, critical-thinking]
+    values: [social-responsibility, hard-work]
+    issues: [health, life-skills]
+    integration:
+      title: "A swimming gala"
+      situation: "The school is holding its first swimming gala and needs swimmers and safety marshals."
+      support: "A pool and notes on strokes and safety."
+      tasks:
+        - "Show entry, gliding and kicking."
+        - "Swim a short distance in two strokes."
+        - "Act as a safety marshal, enforcing the pool rules."
+      output: "Observed strokes and marshalling."
+      materials: "A pool, lane ropes and a whistle."
+      minutes: 80
+      evidence: [observations]
+      outcomes: [s4-pe-03-a, s4-pe-03-b, s4-pe-03-c]
+      skills: [cooperation, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Swims basic strokes safely."
+      teacher_notes: "A qualified lifeguard must be present for every water session."
+      criteria:
+        - name: "Applies basic water movements"
+          outcome: s4-pe-03-a
+          evidence: "Observation in the pool"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs basic strokes"
+          outcome: s4-pe-03-b
+          evidence: "Observation in the pool"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Stays safe in water"
+          outcome: s4-pe-03-c
+          evidence: "Observation in the pool"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s4-pe-04
+    name: "Development of Throwing Skills"
+    term: 1
+    periods: 16
+    strand: "Athletics"
+    pages: "58"
+    competency: "The learner applies throwing skills and techniques to perform the throwing events in athletics as well as in other physical activities in daily life."
+    outcomes:
+      - {code: s4-pe-04-a, kinds: [s, gs, v], text: "Set up the throwing area for throws using improvised material."}
+      - {code: s4-pe-04-b, kinds: [s, v], text: "Apply rules for the throws through officiating."}
+      - {code: s4-pe-04-c, kinds: [s], text: "Perform intermediate skills in javelin."}
+      - {code: s4-pe-04-d, kinds: [s], text: "Perform intermediate skills in hammer."}
+      - {code: s4-pe-04-e, kinds: [s], text: "Officiate the throws using the basic rules and regulations, developing intermediate skills across all ball games."}
+    activities:
+      - "Set up throwing sectors and circles with improvised materials."
+      - "Practise the javelin approach, cross-over steps and release."
+      - "Practise the hammer swings, turns and release with light implements."
+      - "Officiate throws, applying the rules for fouls and measurement."
+    assessment:
+      - "Observe technique in the javelin and hammer."
+      - "Observe learners officiating a competition."
+    skills: [cooperation, critical-thinking]
+    values: [integrity, social-responsibility]
+    issues: [health]
+    integration:
+      title: "Officiating the throws at the district meet"
+      situation: "The district athletics meet is short of officials for the throws, and the school has been asked to help and to enter throwers."
+      support: "The rules of the throws and local materials."
+      tasks:
+        - "Set up a javelin sector and a hammer circle safely."
+        - "Apply the rules on fouls and measurement."
+        - "Throw the javelin with an approach."
+        - "Throw the hammer with turns."
+        - "Officiate a round of throws and record results."
+      output: "A prepared throwing area, recorded results and observed throws."
+      materials: "Light implements, a tape measure, flags and result sheets."
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [s4-pe-04-a, s4-pe-04-b, s4-pe-04-c, s4-pe-04-d, s4-pe-04-e]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: "Throws and officiates the javelin and hammer safely."
+      teacher_notes: "Use light or improvised hammers and keep everyone behind the cage line."
+      criteria:
+        - name: "Sets up the throwing area"
+          outcome: s4-pe-04-a
+          evidence: "Observation of the set-up"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Applies the rules by officiating"
+          outcome: s4-pe-04-b
+          evidence: "Observation of officiating"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs intermediate javelin skills"
+          outcome: s4-pe-04-c
+          evidence: "Observation of throws"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs intermediate hammer skills"
+          outcome: s4-pe-04-d
+          evidence: "Observation of throws"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Officiates the throws"
+          outcome: s4-pe-04-e
+          evidence: "Observation of officiating"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s4-pe-05
+    name: "Access to Sports"
+    term: 2
+    periods: 12
+    strand: "Theory and Practice of Physical Education"
+    pages: "59"
+    competency: "The learner understands the relevance of improved and equal access to sports."
+    outcomes:
+      - {code: s4-pe-05-a, kinds: [u], text: "Understand the availability and access of different sports to the various groups of people in the community."}
+      - {code: s4-pe-05-b, kinds: [s, v], text: "Advocate for the right to sports and play for all."}
+      - {code: s4-pe-05-c, kinds: [s, gs], text: "Develop ways of ensuring growth in facilities with access for participants/ performers with disabilities as well as women."}
+      - {code: s4-pe-05-d, kinds: [gs, u, s, v], text: "Promote the relevance of sports in improving status of women in recent years."}
+      - {code: s4-pe-05-e, kinds: [s, gs], text: "Design simple sports sessions to engage community."}
+      - {code: s4-pe-05-f, kinds: [gs, v], text: "Engage in Community awareness creation on the importance of an active lifestyle."}
+    activities:
+      - "Survey which sports are open to girls, women, people with disabilities and the poor in the community."
+      - "Discuss the right to sport and play for all."
+      - "Propose ways of making facilities accessible."
+      - "Design and run a simple inclusive sports session."
+      - "Run an awareness campaign on active lifestyles."
+    assessment:
+      - "Review proposals and session plans."
+      - "Observe the inclusive session and the campaign."
+    skills: [communication, cooperation, critical-thinking]
+    values: [justice, social-responsibility, respect]
+    issues: [mixed-abilities, citizenship, health]
+    integration:
+      title: "Sport for all in our village"
+      situation: "In a nearby village only boys play football; girls and people with disabilities have nowhere to play."
+      support: "Survey notes and examples of inclusive sport."
+      tasks:
+        - "Explain who can and cannot take part in sport in the village."
+        - "Write a message on the right to sport for all."
+        - "Propose how the village field could be made accessible."
+        - "Show how sport has improved the status of women."
+        - "Design an inclusive sports session."
+        - "Plan a short awareness event on active living."
+      output: "A proposal to the village leaders with a session plan."
+      materials: "Paper and survey notes."
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-pe-05-a, s4-pe-05-b, s4-pe-05-c, s4-pe-05-d, s4-pe-05-e, s4-pe-05-f]
+      skills: [communication, cooperation, critical-thinking]
+      issues: [mixed-abilities, citizenship, health]
+      objective: "Plans inclusive access to sport in a community."
+      teacher_notes: "Invite a person with a disability to advise if possible."
+      criteria:
+        - name: "Explains access to sport for different groups"
+          outcome: s4-pe-05-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Advocates the right to sport and play"
+          outcome: s4-pe-05-b
+          evidence: "The advocacy message"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Develops ways to widen access"
+          outcome: s4-pe-05-c
+          evidence: "The proposal"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Promotes sport for women"
+          outcome: s4-pe-05-d
+          evidence: "The advocacy message"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+        - name: "Designs a community sports session"
+          outcome: s4-pe-05-e
+          evidence: "The session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Raises awareness of active living"
+          outcome: s4-pe-05-f
+          evidence: "The awareness activity"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s4-pe-06
+    name: "Physical Education and Sports for Peace and Development"
+    term: 2
+    periods: 16
+    strand: "Theory and Practice of Physical Education"
+    pages: "60"
+    competency: "The learner understands the role of PE and sport in promoting Peace and Development."
+    outcomes:
+      - {code: s4-pe-06-a, kinds: [u], text: "Understand the meaning of the peace and development."}
+      - {code: s4-pe-06-b, kinds: [u, gs], text: "Analyse the various ways that PES can be used to promote Development."}
+      - {code: s4-pe-06-c, kinds: [u, gs], text: "Understand the core values of sportsmanship that make sport a valuable method for promoting peace."}
+      - {code: s4-pe-06-d, kinds: [s, gs], text: "Engage in physical activities that can be used to promote peace."}
+      - {code: s4-pe-06-e, kinds: [gs, s], text: "Design activities that can be used to promote peace."}
+    activities:
+      - "Discuss the meaning of peace and development."
+      - "Analyse how sport creates jobs, health and unity."
+      - "Discuss fair play, respect and teamwork as values for peace."
+      - "Take part in and design team games that bring rival groups together."
+    assessment:
+      - "Check analyses and activity plans."
+      - "Observe learners' conduct in peace games."
+    skills: [cooperation, critical-thinking, communication]
+    values: [social-harmony, national-unity, respect]
+    issues: [citizenship]
+    integration:
+      title: "A peace tournament"
+      situation: "Two neighbouring villages have quarrelled over land, and their young people no longer meet."
+      support: "Notes on sport for peace and examples of peace tournaments."
+      tasks:
+        - "Explain what peace and development would mean for the two villages."
+        - "Show how a tournament could support development."
+        - "Explain the values of sportsmanship the tournament should promote."
+        - "Lead a mixed-team game that builds trust."
+        - "Design the tournament programme."
+      output: "A tournament plan and a led peace game."
+      materials: "Paper, balls and bibs."
+      minutes: 80
+      evidence: [written_report, observations]
+      outcomes: [s4-pe-06-a, s4-pe-06-b, s4-pe-06-c, s4-pe-06-d, s4-pe-06-e]
+      skills: [cooperation, critical-thinking, communication]
+      issues: [citizenship]
+      objective: "Uses sport to promote peace."
+      teacher_notes: "Mix teams so that each has players from both sides."
+      criteria:
+        - name: "Explains peace and development"
+          outcome: s4-pe-06-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Analyses how sport promotes development"
+          outcome: s4-pe-06-b
+          evidence: "The written analysis"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains the values of sportsmanship"
+          outcome: s4-pe-06-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Takes part in activities that promote peace"
+          outcome: s4-pe-06-d
+          evidence: "Observation of the activity"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Designs activities that promote peace"
+          outcome: s4-pe-06-e
+          evidence: "The activity plan"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s4-pe-07
+    name: "Variation in Aerobics Sessions"
+    term: 2
+    periods: 20
+    strand: "Aesthetics"
+    pages: "61"
+    competency: "The learner performs aerobics sessions using steps and moves from traditional dances and manages an aerobics session."
+    choice: s4-pe-aesthetics-term-2
+    outcomes:
+      - {code: s4-pe-07-a, kinds: [s, gs], text: "Perform a complete aerobics session."}
+      - {code: s4-pe-07-b, kinds: [s, gs, u], text: "Integrate traditional dance steps and moves into Aerobics and fitness sessions."}
+      - {code: s4-pe-07-c, kinds: [gs, s], text: "Manage aerobics demonstrations at school level in a safe environment."}
+      - {code: s4-pe-07-d, kinds: [s, gs], text: "Design unique aerobics sessions for fitness training."}
+    activities:
+      - "Perform complete aerobics sessions."
+      - "Adapt steps from traditional dances into aerobics routines."
+      - "Organise and manage an aerobics demonstration at school."
+      - "Design original sessions for fitness training."
+    assessment:
+      - "Observe complete sessions and dance-based routines."
+      - "Review the design and management of demonstrations."
+    skills: [creativity, cooperation, communication]
+    values: [patriotism, respect, hard-work]
+    issues: [health]
+    integration:
+      title: "Culture day aerobics"
+      situation: "The school's culture day needs an aerobics demonstration that celebrates traditional dances."
+      support: "Music from traditional dances and notes on aerobics sessions."
+      tasks:
+        - "Perform a complete aerobics session."
+        - "Build traditional dance steps into the routine."
+        - "Organise the demonstration, including safety and space."
+        - "Write the plan of the session."
+      output: "A demonstrated culture-day session and its plan."
+      materials: "Music and a speaker."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s4-pe-07-a, s4-pe-07-b, s4-pe-07-c, s4-pe-07-d]
+      skills: [creativity, cooperation, communication]
+      issues: [health]
+      objective: "Designs and manages a culturally rich aerobics session."
+      teacher_notes: "Invite learners to bring dances from their own communities."
+      criteria:
+        - name: "Performs a complete aerobics session"
+          outcome: s4-pe-07-a
+          evidence: "Observation of the session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Integrates traditional dance into aerobics"
+          outcome: s4-pe-07-b
+          evidence: "Observation of the routine"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Manages an aerobics demonstration"
+          outcome: s4-pe-07-c
+          evidence: "Observation of the demonstration"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+        - name: "Designs a unique aerobics session"
+          outcome: s4-pe-07-d
+          evidence: "The session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s4-pe-08
+    name: "Lifesaving Techniques in Swimming"
+    term: 2
+    periods: 20
+    strand: "Aesthetics"
+    pages: "62"
+    competency: "The learner performs the life saving techniques and applies these techniques while observing their own safety in water."
+    choice: s4-pe-aesthetics-term-2
+    outcomes:
+      - {code: s4-pe-08-a, kinds: [s], text: "Perform the basic skills involved in life saving in a water environment."}
+      - {code: s4-pe-08-b, kinds: [s, u], text: "Apply the skill of life saving as a rescue technique to ensure water safety."}
+      - {code: s4-pe-08-c, kinds: [u, s, gs], text: "Demonstrate how to identify a case that requires lifesaving skill for rescue."}
+      - {code: s4-pe-08-d, kinds: [s, gs], text: "Apply knowledge and skills of water survival and rescue tactics."}
+    activities:
+      - "Practise reaching, throwing and wading rescues from the poolside."
+      - "Practise survival skills such as treading water and the heat-escape position."
+      - "Recognise signs of a swimmer in trouble."
+      - "Practise towing and landing a casualty under supervision."
+    assessment:
+      - "Observe rescue techniques in the pool."
+      - "Ask learners to identify casualties in scenarios."
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility, respect]
+    issues: [health, life-skills]
+    integration:
+      title: "Lifeguards for the school pool"
+      situation: "The school pool will open at weekends, and learners are being trained as assistant lifeguards."
+      support: "A pool, rescue aids and notes on lifesaving."
+      tasks:
+        - "Perform the basic lifesaving skills."
+        - "Rescue a casualty using the right technique for the case."
+        - "Spot a swimmer in trouble and say why."
+        - "Show survival skills while waiting for help."
+      output: "Observed rescues and a short written lifeguard checklist."
+      materials: "A pool, rescue aids and paper."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s4-pe-08-a, s4-pe-08-b, s4-pe-08-c, s4-pe-08-d]
+      skills: [critical-thinking, cooperation]
+      issues: [health, life-skills]
+      objective: "Performs safe lifesaving rescues."
+      teacher_notes: "A qualified lifeguard must be present; prefer non-contact rescues."
+      criteria:
+        - name: "Performs basic lifesaving skills"
+          outcome: s4-pe-08-a
+          evidence: "Observation in the pool"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Applies lifesaving as a rescue technique"
+          outcome: s4-pe-08-b
+          evidence: "Observation of the rescue"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Identifies a case needing rescue"
+          outcome: s4-pe-08-c
+          evidence: "Answers in the scenario"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies survival and rescue tactics"
+          outcome: s4-pe-08-d
+          evidence: "Observation of the rescue"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s4-pe-09
+    name: "Practical Assessment in Physical Education"
+    term: 3
+    periods: 20
+    strand: "Aesthetics, Athletics and Games"
+    pages: "63"
+    competency: "The learner displays understanding and skills acquired form the practical activities in Athletics, Aesthetics and Games."
+    subtopics:
+      - {code: s4-pe-09-athletics, name: "Athletics"}
+      - {code: s4-pe-09-aesthetics, name: "Aesthetics"}
+      - {code: s4-pe-09-games, name: "Games"}
+    outcomes:
+      - {code: s4-pe-09-a, kinds: [k, u, s], text: "Demonstrate his/her understanding, knowledge and skills acquired in running, jumping and throwing events.", subtopic: s4-pe-09-athletics}
+      - {code: s4-pe-09-b, kinds: [k, u, s], text: "Demonstrate his/her understanding, knowledge and skills in the activity chosen from Aesthetics.", subtopic: s4-pe-09-aesthetics}
+      - {code: s4-pe-09-c, kinds: [k, u, s], text: "Demonstrate his/her understanding, knowledge and skills in the two activities chosen from Games.", subtopic: s4-pe-09-games}
+    activities:
+      - "Demonstrate skills in running, jumping and throwing, and name the equipment, rules and safety precautions."
+      - "Demonstrate the aesthetics activity chosen, its rules and safety, and its value in daily life."
+      - "Demonstrate the intermediate skills of the two games chosen, their rules and safety, and their value in daily life."
+    assessment:
+      - "Observe and record each learner's performance in each activity."
+      - "Grade oral answers and record performances on video where possible."
+    skills: [communication, critical-thinking, cooperation]
+    values: [hard-work, integrity]
+    issues: [health]
+    integration:
+      title: "A sports showcase for new learners"
+      situation: "The school is showing incoming S1 learners what Physical Education offers, and the S4 class is to demonstrate and explain its activities."
+      support: "Equipment for athletics, the chosen aesthetics activity and the chosen games."
+      tasks:
+        - "Demonstrate a run, a jump and a throw, explaining the equipment, rules and safety."
+        - "Demonstrate the aesthetics activity and explain its rules and value."
+        - "Demonstrate the two games and explain their rules and value."
+      output: "A recorded showcase with each learner's demonstrations and explanations."
+      materials: "Equipment for each activity and a camera where available."
+      minutes: 80
+      evidence: [observations]
+      outcomes: [s4-pe-09-a, s4-pe-09-b, s4-pe-09-c]
+      skills: [communication, critical-thinking, cooperation]
+      issues: [health]
+      objective: "Demonstrates and explains skills in athletics, aesthetics and games."
+      teacher_notes: "Record performances on video for moderation where possible."
+      criteria:
+        - name: "Demonstrates running, jumping and throwing"
+          outcome: s4-pe-09-a
+          evidence: "Observation and oral answers"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Demonstrates the chosen aesthetics activity"
+          outcome: s4-pe-09-b
+          evidence: "Observation and oral answers"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Demonstrates the two chosen games"
+          outcome: s4-pe-09-c
+          evidence: "Observation and oral answers"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+projects:
+  - code: s4-pe-project-1
+    title: "Sport for all in our community"
+    type: community
+    problem: "Many people near the school, especially girls, women and people with disabilities, never take part in sport. Plan and run an inclusive community sports event that promotes peace and active living."
+    background: "Inclusive sport improves health, builds friendships and brings communities together."
+    delivers: "An event plan, the run event, an evaluation and a reflection."
+    materials: "Balls, bibs, cones and paper."
+    weeks: 6
+    objectives:
+      - "Find out who is left out of sport."
+      - "Plan an inclusive event."
+      - "Run the event."
+      - "Evaluate it."
+    safety: "Plan first aid and supervision, and adapt activities for every participant."
+    reflection: "Who took part who had not played before, and what made the difference?"
+    topics: [s4-pe-01, s4-pe-05, s4-pe-06]
+    outcomes: [s4-pe-05-b, s4-pe-05-c, s4-pe-05-e, s4-pe-05-f, s4-pe-06-d, s4-pe-06-e, s4-pe-01-d]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [mixed-abilities, citizenship, health]
+    objective: "Plans and runs an inclusive community sports event."
+    teacher_notes: "Work with local leaders and the school administration."
+    milestones:
+      - {title: "Survey", description: "Find out who is left out.", evidence: research_notes}
+      - {title: "Plan", description: "Plan the event.", evidence: design_description}
+      - {title: "Event", description: "Run the event.", evidence: observation_records}
+      - {title: "Evaluation", description: "Present the evaluation.", evidence: presentation_notes}
+    criteria:
+      - name: "Advocates sport for all"
+        outcome: s4-pe-05-b
+        evidence: "The event plan"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Widens access"
+        outcome: s4-pe-05-c
+        evidence: "The event plan"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Designs community sessions"
+        outcome: s4-pe-05-e
+        evidence: "The event"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Raises awareness of active living"
+        outcome: s4-pe-05-f
+        evidence: "The event"
+        further_practice: "Needs constant prompting."
+        developing: "Works with some prompting."
+        demonstrating: "Works independently and helps others."
+      - name: "Uses activities for peace"
+        outcome: s4-pe-06-d
+        evidence: "The event"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Designs peace activities"
+        outcome: s4-pe-06-e
+        evidence: "The event plan"
+        further_practice: "Needs constant prompting."
+        developing: "Works with some prompting."
+        demonstrating: "Works independently and helps others."
+      - name: "Promotes lifelong fitness"
+        outcome: s4-pe-01-d
+        evidence: "The evaluation"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Reflects on the event"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
+
+  - code: s4-pe-project-2
+    title: "Fit for examinations"
+    type: research
+    problem: "Candidates stop exercising in the examination term, and stress rises. Research how physical activity helps candidates and produce a fitness and stress programme for the class."
+    background: "Physical activity improves mood, sleep and concentration."
+    delivers: "Research notes, a programme, a trial record and a reflection."
+    materials: "Paper, a stopwatch and survey forms."
+    weeks: 5
+    objectives:
+      - "Survey candidates' activity and stress."
+      - "Research how activity helps."
+      - "Write a programme."
+      - "Trial it for two weeks."
+    safety: "Keep survey answers private and refer distressed learners to the counsellor."
+    reflection: "Did the programme help, and what would you change?"
+    topics: [s4-pe-01, s4-pe-05, s4-pe-06]
+    outcomes: [s4-pe-01-a, s4-pe-01-b, s4-pe-01-c, s4-pe-05-a, s4-pe-06-c]
+    skills: [critical-thinking, mathematics-ict, communication]
+    issues: [health, life-skills]
+    objective: "Researches and trials a programme that uses activity to manage stress."
+    teacher_notes: "Make the programme suitable for every learner."
+    milestones:
+      - {title: "Survey", description: "Survey the class.", evidence: research_notes}
+      - {title: "Programme", description: "Write the programme.", evidence: design_description}
+      - {title: "Trial", description: "Trial and record it.", evidence: progress_report}
+      - {title: "Presentation", description: "Present the findings.", evidence: presentation_notes}
+    criteria:
+      - name: "Shows ways of keeping healthy"
+        outcome: s4-pe-01-a
+        evidence: "The programme"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Uses exercise to manage stress"
+        outcome: s4-pe-01-b
+        evidence: "The trial record"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Applies fitness components"
+        outcome: s4-pe-01-c
+        evidence: "The programme"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Considers who can take part"
+        outcome: s4-pe-05-a
+        evidence: "The research notes"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Uses the values of sportsmanship"
+        outcome: s4-pe-06-c
+        evidence: "The programme"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Reflects on the programme"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."

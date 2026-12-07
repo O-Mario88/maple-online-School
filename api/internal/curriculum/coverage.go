@@ -189,8 +189,10 @@ type SubjectCoverage struct {
 }
 
 type TopicCoverage struct {
-	ID         int64             `json:"id"`
-	Name       string            `json:"name"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// Choice is what the topic leaves to the school, null when nothing; Maple covers every option a school may pick.
+	Choice     *TopicChoice      `json:"choice"`
 	Applicable int               `json:"applicable"`
 	Available  int               `json:"available"`
 	Cells      []CoverageCell    `json:"cells"`

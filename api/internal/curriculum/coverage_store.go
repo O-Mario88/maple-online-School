@@ -37,8 +37,13 @@ func (s *coverageStore) load(ctx context.Context, q *dbgen.Queries, class int64,
 	if err != nil {
 		return nil, fmt.Errorf("read the topics: %w", err)
 	}
-	for _, t := range topics {
-		d.topics = append(d.topics, coverageTopic{ID: t.ID, SubjectID: t.SubjectID, Name: t.Name})
+	rows := make([]choiceRow, len(topics))
+	for i, t := range topics {
+		rows[i] = choiceRow{Name: t.Name, Group: t.ChoiceGroup, GroupName: t.ChoiceName, Pick: int(t.ChoicePick), Optional: t.OptionalSubtopics}
+	}
+	for i, choice := range topicChoices(rows) {
+		t := topics[i]
+		d.topics = append(d.topics, coverageTopic{ID: t.ID, SubjectID: t.SubjectID, Name: t.Name, Choice: choice})
 	}
 	outcomes, err := q.CoverageOutcomes(ctx, dbgen.CoverageOutcomesParams{ClassLevelID: class, VersionID: head.VersionID, SubjectID: subject})
 	if err != nil {

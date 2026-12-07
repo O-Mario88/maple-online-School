@@ -37,15 +37,17 @@ ORDER BY "order", id;
 -- name: UpsertSyllabusTopic :one
 -- Adds the topic, or updates the one with its code on the version; inserted says which.
 INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id, version_id, code, term, periods, strand,
-    competency, activities, assessment, source_document_id, source_pages)
+    competency, activities, assessment, source_document_id, source_pages, choice_group, choice_name, choice_pick)
 VALUES (sqlc.arg(name), sqlc.arg(position), sqlc.arg(class_level_id), sqlc.arg(subject_id), sqlc.arg(version_id),
     sqlc.arg(code), sqlc.arg(term), sqlc.arg(periods), sqlc.arg(strand), sqlc.arg(competency),
-    sqlc.arg(activities)::text[], sqlc.arg(assessment)::text[], sqlc.arg(source_document_id), sqlc.arg(source_pages))
+    sqlc.arg(activities)::text[], sqlc.arg(assessment)::text[], sqlc.arg(source_document_id), sqlc.arg(source_pages),
+    sqlc.narg(choice_group), sqlc.narg(choice_name), sqlc.narg(choice_pick))
 ON CONFLICT (version_id, code) WHERE code IS NOT NULL DO UPDATE SET
     name = EXCLUDED.name, "order" = EXCLUDED."order", term = EXCLUDED.term, periods = EXCLUDED.periods,
     strand = EXCLUDED.strand, competency = EXCLUDED.competency, activities = EXCLUDED.activities,
     assessment = EXCLUDED.assessment, source_document_id = EXCLUDED.source_document_id,
-    source_pages = EXCLUDED.source_pages
+    source_pages = EXCLUDED.source_pages, choice_group = EXCLUDED.choice_group, choice_name = EXCLUDED.choice_name,
+    choice_pick = EXCLUDED.choice_pick
 WHERE curriculum_topic.class_level_id = EXCLUDED.class_level_id AND curriculum_topic.subject_id = EXCLUDED.subject_id
 RETURNING id, (xmax = 0)::boolean AS inserted;
 
@@ -60,9 +62,10 @@ SELECT sqlc.arg(topic_id), unnest(sqlc.arg(element_ids)::bigint[])
 ON CONFLICT DO NOTHING;
 
 -- name: UpsertSyllabusSubtopic :one
-INSERT INTO curriculum_subtopic (topic_id, code, name, position)
-VALUES (sqlc.arg(topic_id), sqlc.arg(code), sqlc.arg(name), sqlc.arg(position))
-ON CONFLICT (topic_id, code) WHERE code IS NOT NULL DO UPDATE SET name = EXCLUDED.name, position = EXCLUDED.position
+INSERT INTO curriculum_subtopic (topic_id, code, name, position, optional)
+VALUES (sqlc.arg(topic_id), sqlc.arg(code), sqlc.arg(name), sqlc.arg(position), sqlc.arg(optional))
+ON CONFLICT (topic_id, code) WHERE code IS NOT NULL DO UPDATE SET name = EXCLUDED.name, position = EXCLUDED.position,
+    optional = EXCLUDED.optional
 RETURNING id;
 
 -- name: SyllabusOutcomes :many

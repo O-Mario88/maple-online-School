@@ -1075,7 +1075,11 @@ func (q *Queries) SchemeTopicOutcomes(ctx context.Context, arg SchemeTopicOutcom
 }
 
 const schemeTopics = `-- name: SchemeTopics :many
-SELECT id, name FROM curriculum_topic
+SELECT t.id, t.name, COALESCE(t.choice_group, '')::text AS choice_group, COALESCE(t.choice_name, '')::text AS choice_name,
+       COALESCE(t.choice_pick, 0)::int AS choice_pick,
+       COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
+FROM curriculum_topic t
 WHERE class_level_id = $1 AND subject_id = $2
 ORDER BY "order", id
 `
@@ -1086,11 +1090,16 @@ type SchemeTopicsParams struct {
 }
 
 type SchemeTopicsRow struct {
-	ID   int64
-	Name string
+	ID                int64
+	Name              string
+	ChoiceGroup       string
+	ChoiceName        string
+	ChoicePick        int32
+	OptionalSubtopics []string
 }
 
-// The class's official topics in the subject, in the curriculum's order.
+// The class's official topics in the subject, in the curriculum's order, with what each leaves to the school
+// (migration 00076).
 func (q *Queries) SchemeTopics(ctx context.Context, arg SchemeTopicsParams) ([]SchemeTopicsRow, error) {
 	rows, err := q.db.Query(ctx, schemeTopics, arg.ClassLevelID, arg.SubjectID)
 	if err != nil {
@@ -1100,7 +1109,14 @@ func (q *Queries) SchemeTopics(ctx context.Context, arg SchemeTopicsParams) ([]S
 	items := []SchemeTopicsRow{}
 	for rows.Next() {
 		var i SchemeTopicsRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.ChoiceGroup,
+			&i.ChoiceName,
+			&i.ChoicePick,
+			&i.OptionalSubtopics,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

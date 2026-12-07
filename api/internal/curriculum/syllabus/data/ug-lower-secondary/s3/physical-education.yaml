@@ -1,0 +1,1690 @@
+# S3 Physical Education: the NCDC Lower Secondary Curriculum Physical Education Syllabus (2019), Senior Three
+# (pp. 35–54), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3).
+# Physical Education is an elective in S3 and S4, four periods a week. Each topic keeps the syllabus's term, periods,
+# theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. As NR10 records, the planner leaves three choices to the school: two of six
+# games in Term 1 (Basketball, Rugby, Hockey, Cricket, Badminton, Table Tennis), Aerobics or Swimming in Term 2, and
+# two of six games at the intermediate level in Term 3. Every option is a topic of its own with its full periods, and
+# the class's 144 periods count each choice once for each topic it picks. Projects draw only on the topics every
+# school teaches. The syllabus numbers its topics 3.1 to 3.20 but prints the twelfth as 22.1; Maple numbers them 01 to
+# 20. As NR8 records, the Badminton (Term 1) and the Hockey, Cricket and Basketball (Term 3) headings omit their theme
+# (the planner's Games is kept); National and International outcome b prints no kind and is tagged k by its verb;
+# Intermediate Badminton e prints its kinds on the next line; and kinds printed "a" or "v/a" are read as v. Pages are
+# printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Physical Education
+source: ncdc-lsc-pe-2019
+
+choices:
+  - {code: s3-pe-games-term-1, name: "Term 1 games", pick: 2}
+  - {code: s3-pe-aesthetics, name: "Term 2 aesthetics", pick: 1}
+  - {code: s3-pe-games-term-3, name: "Term 3 games", pick: 2}
+
+topics:
+  - code: s3-pe-01
+    name: "The Body and Physical Activities"
+    term: 1
+    periods: 12
+    strand: "Theory and Practice of Physical Education"
+    pages: "35"
+    competency: "The learner understands the functions of the body systems in relation to performance of physical activities and knows how motivation can influence one’s performance in physical activities."
+    outcomes:
+      - {code: s3-pe-01-a, kinds: [k, u], text: "Analyse the role of the various body systems in effective performance of physical activities, understanding abilities and limitations regarding fitness."}
+      - {code: s3-pe-01-b, kinds: [u, gs], text: "Interpret the changes on the body in response to physical activities and relate them to the various body systems."}
+      - {code: s3-pe-01-c, kinds: [u, v], text: "Understand ways that prevent non-communicable diseases."}
+      - {code: s3-pe-01-d, kinds: [k, u], text: "Understand the meaning and types of motivation."}
+      - {code: s3-pe-01-e, kinds: [u, v], text: "Understand how performance is affected by encouragement and the physiological responses."}
+      - {code: s3-pe-01-f, kinds: [gs], text: "Analyse the relevance of goal setting in performance."}
+    activities:
+      - "Discuss how the skeletal, muscular, circulatory and respiratory systems work in activity."
+      - "Measure pulse and breathing before and after exercise and relate the changes to body systems."
+      - "Discuss how activity helps prevent diabetes, heart disease and obesity."
+      - "Discuss intrinsic and extrinsic motivation and test the effect of encouragement on performance."
+      - "Set performance goals and review them."
+    assessment:
+      - "Check learners' records of pulse and breathing and their explanations."
+      - "Ask learners how motivation and goals change performance."
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work, social-responsibility]
+    issues: [health]
+    integration:
+      title: "Why the class tires so quickly"
+      situation: "The class team runs out of breath early in matches, and many players give up when they fall behind."
+      support: "A stopwatch and notes on body systems and motivation."
+      tasks:
+        - "Explain which body systems limit the players' performance."
+        - "Measure pulse and breathing before and after a run and interpret the changes."
+        - "Advise players how activity protects them from non-communicable diseases."
+        - "Explain the types of motivation that could keep players going."
+        - "Test whether encouragement improves a timed run."
+        - "Set team goals for the season."
+      output: "A report on the team's fitness and motivation with goals."
+      materials: "A stopwatch, record sheets and paper."
+      minutes: 80
+      evidence: [data_calculations, written_report]
+      outcomes: [s3-pe-01-a, s3-pe-01-b, s3-pe-01-c, s3-pe-01-d, s3-pe-01-e, s3-pe-01-f]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health]
+      objective: "Explains performance from the body and the mind."
+      teacher_notes: "Learners with health conditions record others rather than run."
+      criteria:
+        - name: "Analyses the body systems in performance"
+          outcome: s3-pe-01-a
+          evidence: "The labelled analysis"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Interprets the body's response to activity"
+          outcome: s3-pe-01-b
+          evidence: "The pulse and breathing record"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains how to prevent non-communicable diseases"
+          outcome: s3-pe-01-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains motivation and its types"
+          outcome: s3-pe-01-d
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains how encouragement affects performance"
+          outcome: s3-pe-01-e
+          evidence: "The trial results"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Analyses the value of goal setting"
+          outcome: s3-pe-01-f
+          evidence: "The goal plan"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s3-pe-02
+    name: "Development of Running Skills"
+    term: 1
+    periods: 12
+    strand: "Athletics"
+    pages: "36"
+    competency: "The learner applies Running skills and techniques during performance as well as in other physical activities in daily life."
+    outcomes:
+      - {code: s3-pe-02-a, kinds: [s], text: "Apply the rules and regulations that govern running events in Athletics."}
+      - {code: s3-pe-02-b, kinds: [s, gs], text: "Execute the different baton exchange techniques within the rules of play."}
+      - {code: s3-pe-02-c, kinds: [s], text: "Perform the whole sequence for the sprint hurdles."}
+    activities:
+      - "Discuss and apply the rules of sprints, relays, hurdles and middle-distance races."
+      - "Practise upsweep and downsweep baton exchanges within the take-over zone."
+      - "Practise the start, approach, clearance and run-in of the sprint hurdles."
+    assessment:
+      - "Observe relay exchanges and the hurdles sequence."
+      - "Observe learners officiating a race by the rules."
+    skills: [cooperation, critical-thinking]
+    values: [integrity, hard-work]
+    issues: [health]
+    integration:
+      title: "Running the inter-house relays and hurdles"
+      situation: "The inter-house relays and hurdles are next month and teams have lost races for exchanging outside the zone."
+      support: "The rules of relays and hurdles and a marked track."
+      tasks:
+        - "Officiate a relay, applying the take-over zone and lane rules."
+        - "Train your team in upsweep and downsweep exchanges."
+        - "Run the full sprint hurdles sequence."
+      output: "Officiated races and an observed relay and hurdles run."
+      materials: "Batons, hurdles, a whistle and a stopwatch."
+      minutes: 80
+      evidence: [observations]
+      outcomes: [s3-pe-02-a, s3-pe-02-b, s3-pe-02-c]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: "Runs and officiates relays and hurdles by the rules."
+      teacher_notes: "Use low or improvised hurdles."
+      criteria:
+        - name: "Applies the rules of running events"
+          outcome: s3-pe-02-a
+          evidence: "Observation of officiating"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes baton exchange techniques"
+          outcome: s3-pe-02-b
+          evidence: "Observation of relays"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs the sprint hurdles sequence"
+          outcome: s3-pe-02-c
+          evidence: "Observation of hurdling"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s3-pe-03
+    name: "Basic Skills in Basketball"
+    term: 1
+    periods: 12
+    strand: "Games"
+    pages: "37"
+    competency: "The learner creates improvised equipment for Basketball, performs basic skills and applies the acquired skills in a game situation."
+    choice: s3-pe-games-term-1
+    outcomes:
+      - {code: s3-pe-03-a, kinds: [s, gs, v], text: "Make improvised equipment for Basketball using local materials."}
+      - {code: s3-pe-03-b, kinds: [s], text: "Execute basic skills used in Basketball with application of the safety precautions."}
+      - {code: s3-pe-03-c, kinds: [u], text: "Understand the skills, safety precautions and rules considered in the game of Basketball."}
+      - {code: s3-pe-03-d, kinds: [s, v], text: "Apply the basic skills of Basketball in mini-game situations."}
+      - {code: s3-pe-03-e, kinds: [gs, s, v], text: "Display aspects of teamwork, companionship, leadership, decision-making and judgment in relation to the game of Basketball."}
+    activities:
+      - "Make basketball rings, backboards and balls from local materials and test them for safety."
+      - "Practise dribbling, the chest and bounce pass, the lay-up and the set shot in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of basketball, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of basketball with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of basketball in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a basketball club"
+      situation: "Learners in the class want to play basketball at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of basketball, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair basketball rings, backboards and balls from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate dribbling, the chest and bounce pass, the lay-up and the set shot in drills."
+        - "Explain the rules of basketball and the safety precautions players must follow."
+        - "Play a mini-game of basketball, applying the skills and the rules."
+        - "Take turns as captain and referee, settling disputes fairly."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-03-a, s3-pe-03-b, s3-pe-03-c, s3-pe-03-d, s3-pe-03-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of basketball with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s3-pe-03-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of basketball"
+          outcome: s3-pe-03-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of basketball"
+          outcome: s3-pe-03-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s3-pe-03-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows teamwork, leadership and fair judgement"
+          outcome: s3-pe-03-e
+          evidence: "Observation of the mini-game"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s3-pe-04
+    name: "Basic Skills in Rugby"
+    term: 1
+    periods: 12
+    strand: "Games"
+    pages: "38"
+    competency: "The learner creates improvised equipment for Rugby, performs basic skills and applies the acquired skills in a game situation."
+    choice: s3-pe-games-term-1
+    outcomes:
+      - {code: s3-pe-04-a, kinds: [s, gs, v], text: "Make improvised equipment for Rugby using local materials."}
+      - {code: s3-pe-04-b, kinds: [s], text: "Execute basic skills used in Rugby with application of the safety precautions."}
+      - {code: s3-pe-04-c, kinds: [u], text: "Understand the skills, safety precautions and rules considered in the game of Rugby."}
+      - {code: s3-pe-04-d, kinds: [s, v], text: "Apply the basic skills of Rugby in mini-game situations."}
+      - {code: s3-pe-04-e, kinds: [gs, s, v], text: "Display aspects of teamwork, companionship, leadership, decision-making and judgment in relation to the game of Rugby."}
+    activities:
+      - "Make rugby balls, posts and tackle bags from local materials and test them for safety."
+      - "Practise the backward pass, catching, running with the ball and safe tackling in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of rugby, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of rugby with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of rugby in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a rugby club"
+      situation: "Learners in the class want to play rugby at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of rugby, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair rugby balls, posts and tackle bags from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate the backward pass, catching, running with the ball and safe tackling in drills."
+        - "Explain the rules of rugby and the safety precautions players must follow."
+        - "Play a mini-game of rugby, applying the skills and the rules."
+        - "Take turns as captain and referee, settling disputes fairly."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-04-a, s3-pe-04-b, s3-pe-04-c, s3-pe-04-d, s3-pe-04-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of rugby with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s3-pe-04-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of rugby"
+          outcome: s3-pe-04-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of rugby"
+          outcome: s3-pe-04-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s3-pe-04-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows teamwork, leadership and fair judgement"
+          outcome: s3-pe-04-e
+          evidence: "Observation of the mini-game"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s3-pe-05
+    name: "Basic Skills in Hockey"
+    term: 1
+    periods: 12
+    strand: "Games"
+    pages: "39"
+    competency: "The learner creates improvised equipment for Hockey, performs basic skills and applies the acquired skills in a game situation."
+    choice: s3-pe-games-term-1
+    outcomes:
+      - {code: s3-pe-05-a, kinds: [s, gs, v], text: "Make improvised equipment for Hockey using local materials."}
+      - {code: s3-pe-05-b, kinds: [s], text: "Execute basic skills used in Hockey with application of the safety precautions."}
+      - {code: s3-pe-05-c, kinds: [u], text: "Understand the skills, safety precautions and rules considered in the game of Hockey."}
+      - {code: s3-pe-05-d, kinds: [s, v], text: "Apply the basic skills of Hockey in mini-game situations."}
+      - {code: s3-pe-05-e, kinds: [gs, s], text: "Display aspects of teamwork, companionship, leadership, decision-making and judgment in relation to the game of Hockey."}
+    activities:
+      - "Make hockey sticks, balls and goals from local materials and test them for safety."
+      - "Practise the grip, the push pass, stopping, dribbling and hitting in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of hockey, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of hockey with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of hockey in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a hockey club"
+      situation: "Learners in the class want to play hockey at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of hockey, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair hockey sticks, balls and goals from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate the grip, the push pass, stopping, dribbling and hitting in drills."
+        - "Explain the rules of hockey and the safety precautions players must follow."
+        - "Play a mini-game of hockey, applying the skills and the rules."
+        - "Take turns as captain and referee, settling disputes fairly."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-05-a, s3-pe-05-b, s3-pe-05-c, s3-pe-05-d, s3-pe-05-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of hockey with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s3-pe-05-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of hockey"
+          outcome: s3-pe-05-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of hockey"
+          outcome: s3-pe-05-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s3-pe-05-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows teamwork, leadership and fair judgement"
+          outcome: s3-pe-05-e
+          evidence: "Observation of the mini-game"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s3-pe-06
+    name: "Basic Skills in Cricket"
+    term: 1
+    periods: 12
+    strand: "Games"
+    pages: "40"
+    competency: "The learner creates improvised equipment for Cricket, performs basic skills and applies the acquired skills in a game situation."
+    choice: s3-pe-games-term-1
+    outcomes:
+      - {code: s3-pe-06-a, kinds: [s, gs, v], text: "Make improvised equipment for Cricket using local materials."}
+      - {code: s3-pe-06-b, kinds: [s], text: "Execute basic skills used in Cricket with application of the safety precautions."}
+      - {code: s3-pe-06-c, kinds: [u], text: "Understand the skills, safety precautions and rules considered in the game of Cricket."}
+      - {code: s3-pe-06-d, kinds: [s, v], text: "Apply the basic skills of Cricket in mini-game situations."}
+      - {code: s3-pe-06-e, kinds: [gs, s, v], text: "Display aspects of teamwork, companionship, leadership, decision-making and judgment in relation to the game of Cricket."}
+    activities:
+      - "Make cricket bats, balls and wickets from local materials and test them for safety."
+      - "Practise batting strokes, the bowling action, fielding and catching in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of cricket, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of cricket with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of cricket in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a cricket club"
+      situation: "Learners in the class want to play cricket at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of cricket, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair cricket bats, balls and wickets from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate batting strokes, the bowling action, fielding and catching in drills."
+        - "Explain the rules of cricket and the safety precautions players must follow."
+        - "Play a mini-game of cricket, applying the skills and the rules."
+        - "Take turns as captain and referee, settling disputes fairly."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-06-a, s3-pe-06-b, s3-pe-06-c, s3-pe-06-d, s3-pe-06-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of cricket with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s3-pe-06-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of cricket"
+          outcome: s3-pe-06-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of cricket"
+          outcome: s3-pe-06-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s3-pe-06-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows teamwork, leadership and fair judgement"
+          outcome: s3-pe-06-e
+          evidence: "Observation of the mini-game"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s3-pe-07
+    name: "Basic Skills in Badminton"
+    term: 1
+    periods: 12
+    strand: "Games"
+    pages: "41"
+    competency: "The learner creates improvised equipment for Badminton, performs basic skills and applies the acquired skills in a game situation."
+    choice: s3-pe-games-term-1
+    outcomes:
+      - {code: s3-pe-07-a, kinds: [s, gs, v], text: "Make improvised equipment for Badminton using local materials."}
+      - {code: s3-pe-07-b, kinds: [s], text: "Execute basic skills used in Badminton with application of the safety precautions."}
+      - {code: s3-pe-07-c, kinds: [u], text: "Understand the skills, safety precautions and rules considered in the game of Badminton."}
+      - {code: s3-pe-07-d, kinds: [s, v], text: "Apply the basic skills of Badminton in mini-game situations."}
+      - {code: s3-pe-07-e, kinds: [gs, s, v], text: "Display aspects of teamwork, companionship, leadership, decision-making and judgment in relation to the game of Badminton."}
+    activities:
+      - "Make rackets, shuttlecocks and a net from local materials and test them for safety."
+      - "Practise the grip, the serve, the clear, the drop shot and footwork in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of badminton, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of badminton with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of badminton in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a badminton club"
+      situation: "Learners in the class want to play badminton at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of badminton, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair rackets, shuttlecocks and a net from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate the grip, the serve, the clear, the drop shot and footwork in drills."
+        - "Explain the rules of badminton and the safety precautions players must follow."
+        - "Play a mini-game of badminton, applying the skills and the rules."
+        - "Take turns as captain and referee, settling disputes fairly."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-07-a, s3-pe-07-b, s3-pe-07-c, s3-pe-07-d, s3-pe-07-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of badminton with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s3-pe-07-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of badminton"
+          outcome: s3-pe-07-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of badminton"
+          outcome: s3-pe-07-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s3-pe-07-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows teamwork, leadership and fair judgement"
+          outcome: s3-pe-07-e
+          evidence: "Observation of the mini-game"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s3-pe-08
+    name: "Basic Skills of Table Tennis"
+    term: 1
+    periods: 12
+    strand: "Games"
+    pages: "42"
+    competency: "The learner creates improvised equipment for Table tennis, performs basic skills and applies the acquired skills in a game situation."
+    choice: s3-pe-games-term-1
+    outcomes:
+      - {code: s3-pe-08-a, kinds: [s, v, gs], text: "Make improvised equipment for Table tennis using local materials."}
+      - {code: s3-pe-08-b, kinds: [s, v], text: "Execute basic skills used in Table tennis with application of the safety precautions."}
+      - {code: s3-pe-08-c, kinds: [u], text: "Understand the skills, safety precautions and rules considered in the game of Table tennis."}
+      - {code: s3-pe-08-d, kinds: [s, v], text: "Apply the basic skills of Table tennis in mini-game situations."}
+      - {code: s3-pe-08-e, kinds: [gs, v, s], text: "Display aspects of teamwork, companionship, leadership, decision-making and judgment in relation to the game of Table tennis."}
+    activities:
+      - "Make bats, a net and a playing table from local materials and test them for safety."
+      - "Practise the grip, the ready stance, the serve and the forehand and backhand push in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of table tennis, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of table tennis with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of table tennis in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a table tennis club"
+      situation: "Learners in the class want to play table tennis at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of table tennis, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair bats, a net and a playing table from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate the grip, the ready stance, the serve and the forehand and backhand push in drills."
+        - "Explain the rules of table tennis and the safety precautions players must follow."
+        - "Play a mini-game of table tennis, applying the skills and the rules."
+        - "Take turns as captain and referee, settling disputes fairly."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-08-a, s3-pe-08-b, s3-pe-08-c, s3-pe-08-d, s3-pe-08-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of table tennis with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s3-pe-08-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of table tennis"
+          outcome: s3-pe-08-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of table tennis"
+          outcome: s3-pe-08-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s3-pe-08-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows teamwork, leadership and fair judgement"
+          outcome: s3-pe-08-e
+          evidence: "Observation of the mini-game"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s3-pe-09
+    name: "Media and Sports"
+    term: 2
+    periods: 12
+    strand: "Theory and Practice of Physical Education"
+    pages: "43"
+    competency: "The learner understands the relationship between sports and media so as to make analyses of contemporary issues in sports."
+    outcomes:
+      - {code: s3-pe-09-a, kinds: [k, u], text: "Know the various types of media presentation."}
+      - {code: s3-pe-09-b, kinds: [u], text: "Understand the positive influences and the drawbacks of media coverage on sports."}
+      - {code: s3-pe-09-c, kinds: [u, gs], text: "Assess the impact of television on sport."}
+      - {code: s3-pe-09-d, kinds: [u, gs], text: "Analyse the contemporary issues affecting sports."}
+    activities:
+      - "Identify print, broadcast, online and social media that cover sport."
+      - "Discuss how media coverage helps and harms sport, athletes and fans."
+      - "Analyse how television has changed rules, timing and money in sport."
+      - "Debate current issues such as doping, betting, match-fixing and gender equality in sport."
+    assessment:
+      - "Check written analyses of media coverage."
+      - "Observe the quality of arguments in the debate."
+    skills: [critical-thinking, communication, mathematics-ict]
+    values: [integrity, justice]
+    issues: [life-skills, citizenship]
+    integration:
+      title: "Sport in the headlines"
+      situation: "A national athlete is in the news for doping, and younger learners are copying betting adverts they see during televised matches."
+      support: "Newspaper cuttings, recorded broadcasts or online articles on sport."
+      tasks:
+        - "Name the media through which learners follow sport."
+        - "Explain the good and bad effects of the coverage on young fans."
+        - "Assess how television shapes the sport they watch."
+        - "Analyse the doping and betting issues and recommend what the school should tell learners."
+      output: "A short media analysis and a recommendation to the school."
+      materials: "Media cuttings and paper."
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-pe-09-a, s3-pe-09-b, s3-pe-09-c, s3-pe-09-d]
+      skills: [critical-thinking, communication, mathematics-ict]
+      issues: [life-skills, citizenship]
+      objective: "Analyses the media's influence on sport."
+      teacher_notes: "Choose current local examples."
+      criteria:
+        - name: "Knows the types of media"
+          outcome: s3-pe-09-a
+          evidence: "Answers in conversation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains the good and bad effects of media coverage"
+          outcome: s3-pe-09-b
+          evidence: "The written analysis"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Assesses the impact of television on sport"
+          outcome: s3-pe-09-c
+          evidence: "The written analysis"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Analyses contemporary issues in sport"
+          outcome: s3-pe-09-d
+          evidence: "The debate"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-10
+    name: "Basic Steps of Aerobics"
+    term: 2
+    periods: 20
+    strand: "Aesthetics"
+    pages: "44"
+    competency: "The learner performs basic Aerobics skills and appreciates its the importance as a form of exercise that keeps the body active and healthy."
+    choice: s3-pe-aesthetics
+    outcomes:
+      - {code: s3-pe-10-a, kinds: [u, k], text: "Understand the concept of aerobics and appreciate the value of aerobics for healthy living and the importance of developing such skills."}
+      - {code: s3-pe-10-b, kinds: [s], text: "Perform aerobics exercises in an aerobics class."}
+      - {code: s3-pe-10-c, kinds: [u, v], text: "Identify the benefits of performing aerobics with awareness of safe practices."}
+    activities:
+      - "Discuss aerobics and its value for healthy living."
+      - "Learn basic steps such as the march, step touch, grapevine and knee lift to music."
+      - "Perform a full aerobics class with warm-up, main part and cool-down."
+      - "Discuss safe practice, such as footwear, surface, hydration and intensity."
+    assessment:
+      - "Observe learners performing basic steps in time with the music."
+      - "Ask learners to explain the benefits and safe practice of aerobics."
+    skills: [cooperation, creativity]
+    values: [hard-work, respect]
+    issues: [health]
+    integration:
+      title: "Aerobics for the staff wellness day"
+      situation: "The school is holding a wellness day and wants learners to lead a short aerobics class for staff."
+      support: "Music, a speaker and notes on basic aerobics steps."
+      tasks:
+        - "Explain to the staff what aerobics is and why it helps."
+        - "Perform and lead a short aerobics routine."
+        - "Give safety advice for exercising at different fitness levels."
+      output: "A led aerobics class and a short safety leaflet."
+      materials: "Music and a speaker."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-10-a, s3-pe-10-b, s3-pe-10-c]
+      skills: [cooperation, creativity]
+      issues: [health]
+      objective: "Leads a safe basic aerobics class."
+      teacher_notes: "Keep the intensity moderate for mixed fitness levels."
+      criteria:
+        - name: "Explains aerobics and its value"
+          outcome: s3-pe-10-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Performs aerobics exercises in a class"
+          outcome: s3-pe-10-b
+          evidence: "Observation of the class"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Identifies the benefits and safe practice of aerobics"
+          outcome: s3-pe-10-c
+          evidence: "The leaflet"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-11
+    name: "Water Safety and Basic Swimming Skills"
+    term: 2
+    periods: 20
+    strand: "Aesthetics"
+    pages: "45"
+    competency: "The learner performs water safety and basic swimming skills that can be used for one’s wellbeing."
+    choice: s3-pe-aesthetics
+    outcomes:
+      - {code: s3-pe-11-a, kinds: [u, k], text: "Understand the concept water safety and swimming."}
+      - {code: s3-pe-11-b, kinds: [s], text: "Perform various skills in building confidence in water."}
+      - {code: s3-pe-11-c, kinds: [s], text: "Perform various floatation techniques while in water."}
+      - {code: s3-pe-11-d, kinds: [s, gs], text: "Observe the safety measures and rules governing swimming pools."}
+      - {code: s3-pe-11-e, kinds: [v], text: "Appreciate the relevance of water safety and swimming."}
+      - {code: s3-pe-11-f, kinds: [s, gs], text: "Apply the learnt skills in mini swimming games."}
+    activities:
+      - "Discuss water safety, drowning risks and the rules of the pool."
+      - "Practise entering the water safely, breathing out under water and gliding."
+      - "Practise front and back floats and treading water."
+      - "Play supervised mini swimming games."
+    assessment:
+      - "Observe confidence, floating and safety in the water."
+      - "Ask learners to explain the pool rules."
+    skills: [cooperation, critical-thinking]
+    values: [social-responsibility, respect]
+    issues: [health, life-skills]
+    integration:
+      title: "Safe at the lake"
+      situation: "The class is going on a trip to a lake beach, and some learners cannot swim."
+      support: "A swimming pool or safe shallow water, and notes on water safety."
+      tasks:
+        - "Explain the dangers of open water and how to stay safe."
+        - "Show confidence entering and moving in shallow water."
+        - "Perform a front float and a back float."
+        - "Set safety rules for the trip."
+        - "Make a poster on water safety for the trip."
+        - "Lead a safe water game for non-swimmers."
+      output: "Observed water skills, trip safety rules and a poster."
+      materials: "A pool or safe shallow water, floats and poster paper."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-11-a, s3-pe-11-b, s3-pe-11-c, s3-pe-11-d, s3-pe-11-e, s3-pe-11-f]
+      skills: [cooperation, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Shows basic swimming and water safety."
+      teacher_notes: "A qualified lifeguard must be present for every water session."
+      criteria:
+        - name: "Explains water safety and swimming"
+          outcome: s3-pe-11-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Builds confidence in water"
+          outcome: s3-pe-11-b
+          evidence: "Observation in the pool"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs floating techniques"
+          outcome: s3-pe-11-c
+          evidence: "Observation in the pool"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Observes pool safety rules"
+          outcome: s3-pe-11-d
+          evidence: "Observation in the pool"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Values water safety and swimming"
+          outcome: s3-pe-11-e
+          evidence: "The safety poster"
+          further_practice: "Rarely shows it."
+          developing: "Shows it sometimes."
+          demonstrating: "Shows it consistently and encourages others."
+        - name: "Applies skills in mini swimming games"
+          outcome: s3-pe-11-f
+          evidence: "Observation of the games"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s3-pe-12
+    name: "Development of Jumping Skills"
+    term: 2
+    periods: 16
+    strand: "Athletics"
+    pages: "46"
+    competency: "The learner applies jumping skills and techniques to perform at events in athletics as well as in other physical activities in daily life."
+    outcomes:
+      - {code: s3-pe-12-a, kinds: [s, gs, v], text: "Set up the jumping area for horizontal and vertical jumps using improvised material."}
+      - {code: s3-pe-12-b, kinds: [gs, s], text: "Make jumping tools and equipment using improvised materials."}
+      - {code: s3-pe-12-c, kinds: [u], text: "Interpret the rules that govern vertical and horizontal jumping events in Athletics."}
+      - {code: s3-pe-12-d, kinds: [s], text: "Perform the techniques used in horizontal jumping events."}
+      - {code: s3-pe-12-e, kinds: [s], text: "Perform the techniques used in vertical jumping events."}
+      - {code: s3-pe-12-f, kinds: [s, v], text: "Observe safety while performing the jumping events."}
+    activities:
+      - "Set up long jump, triple jump and high jump areas with improvised materials."
+      - "Make uprights, cross-bars and take-off boards."
+      - "Interpret and apply the rules for fouls, measurement and attempts."
+      - "Practise the long jump, triple jump and the high jump (scissors and Fosbury flop)."
+    assessment:
+      - "Observe technique in horizontal and vertical jumps."
+      - "Observe learners judging and measuring jumps."
+    skills: [cooperation, critical-thinking]
+    values: [integrity, hard-work]
+    issues: [health]
+    integration:
+      title: "Hosting the jumping events"
+      situation: "The school will host the zonal jumping events and needs the areas prepared and judged by learners."
+      support: "The rules of the jumps and local materials."
+      tasks:
+        - "Set up the horizontal and vertical jumping areas."
+        - "Make the missing equipment."
+        - "Judge and measure jumps by the rules."
+        - "Perform a horizontal jump."
+        - "Perform a vertical jump."
+        - "Keep the areas safe during the event."
+      output: "Prepared jumping areas, judged results and observed jumps."
+      materials: "Sand, poles, a tape measure and result sheets."
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [s3-pe-12-a, s3-pe-12-b, s3-pe-12-c, s3-pe-12-d, s3-pe-12-e, s3-pe-12-f]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: "Prepares, judges and performs the jumping events."
+      teacher_notes: "Check landing areas before each round."
+      criteria:
+        - name: "Sets up the jumping areas"
+          outcome: s3-pe-12-a
+          evidence: "Observation of the set-up"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Makes jumping equipment"
+          outcome: s3-pe-12-b
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Interprets the rules of the jumps"
+          outcome: s3-pe-12-c
+          evidence: "Observation of officiating"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Performs the horizontal jumps"
+          outcome: s3-pe-12-d
+          evidence: "Observation of jumps"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs the vertical jumps"
+          outcome: s3-pe-12-e
+          evidence: "Observation of jumps"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Jumps safely"
+          outcome: s3-pe-12-f
+          evidence: "Observation of practice"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s3-pe-13
+    name: "Physical Education and Sports at National and International Level"
+    term: 3
+    periods: 10
+    strand: "Theory and Practice of Physical Education"
+    pages: "47"
+    competency: "The learner understands the historical trend, development and organization of Physical Education and sports at national and international level."
+    outcomes:
+      - {code: s3-pe-13-a, kinds: [u], text: "Understand the role of sports in educational institutions."}
+      - {code: s3-pe-13-b, kinds: [k], text: "Know the competitions that are organized at school levels, national and international level."}
+      - {code: s3-pe-13-c, kinds: [k], text: "Understand the value of community participation and courtesy in the community."}
+      - {code: s3-pe-13-d, kinds: [u, gs, v], text: "Articulate the value of continental competitions."}
+      - {code: s3-pe-13-e, kinds: [u], text: "Appreciate the role of international competitions in fostering world peace."}
+      - {code: s3-pe-13-f, kinds: [u], text: "Understand the origin and importance of Olympic Games."}
+    activities:
+      - "Discuss the role of sport in schools and colleges."
+      - "Chart school, national, continental and world competitions and who organises them."
+      - "Research the origins of the ancient and modern Olympic Games."
+      - "Discuss how international competitions bring countries together."
+    assessment:
+      - "Check competition charts for accuracy."
+      - "Ask learners to explain the value of the Olympics and continental games."
+    skills: [communication, critical-thinking]
+    values: [patriotism, national-unity, respect]
+    issues: [citizenship]
+    integration:
+      title: "A talk for the sports club"
+      situation: "The school sports club wants to know how a learner can rise from school sport to the Olympics."
+      support: "Notes and charts on competitions in Uganda and abroad."
+      tasks:
+        - "Explain the role of school sport."
+        - "Chart the competitions from school to world level."
+        - "Explain how communities support sport."
+        - "Explain what continental competitions offer."
+        - "Explain how international sport builds peace."
+        - "Describe the origin and importance of the Olympic Games."
+      output: "A talk with a chart of the pathway from school to the Olympics."
+      materials: "Chart paper."
+      minutes: 80
+      evidence: [written_report]
+      outcomes: [s3-pe-13-a, s3-pe-13-b, s3-pe-13-c, s3-pe-13-d, s3-pe-13-e, s3-pe-13-f]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: "Explains the pathway and value of sport from school to world level."
+      teacher_notes: "Use Ugandan athletes as examples."
+      criteria:
+        - name: "Explains the role of sport in schools"
+          outcome: s3-pe-13-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Knows the competitions at each level"
+          outcome: s3-pe-13-b
+          evidence: "The competition chart"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains community participation and courtesy"
+          outcome: s3-pe-13-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains the value of continental competitions"
+          outcome: s3-pe-13-d
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains how international competitions foster peace"
+          outcome: s3-pe-13-e
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains the origin and importance of the Olympics"
+          outcome: s3-pe-13-f
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-14
+    name: "Fitness Testing and Training"
+    term: 3
+    periods: 14
+    strand: "Theory and Practice of Physical Education"
+    pages: "48"
+    competency: "The learner performs fitness activities and understands how to test and train for ones’ wellbeing."
+    outcomes:
+      - {code: s3-pe-14-a, kinds: [s], text: "Perform training exercises for various specific components of fitness."}
+      - {code: s3-pe-14-b, kinds: [u], text: "Understand the principles of training."}
+      - {code: s3-pe-14-c, kinds: [u, s], text: "Design a program that can be used to improve performance using the basic principles of training."}
+      - {code: s3-pe-14-d, kinds: [s], text: "Carry out tests for both health related and skill related fitness."}
+      - {code: s3-pe-14-e, kinds: [s], text: "Perform exercises that test health of the back, health related and skill related fitness."}
+      - {code: s3-pe-14-f, kinds: [v], text: "Appreciate the value of maintaining body hygiene."}
+    activities:
+      - "Perform training exercises for strength, speed, endurance and flexibility."
+      - "Discuss the principles of training: specificity, progression, overload and reversibility."
+      - "Carry out standard health-related and skill-related fitness tests and record results."
+      - "Design a six-week training programme from the results."
+      - "Discuss hygiene after training."
+    assessment:
+      - "Check test results and training programmes."
+      - "Observe exercises and testing technique."
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work, honesty]
+    issues: [health]
+    integration:
+      title: "Getting the team match-fit"
+      situation: "The school team coach wants to know how fit each player is and needs a six-week training plan."
+      support: "Fitness test instructions and record sheets."
+      tasks:
+        - "Lead training exercises for one fitness component."
+        - "Explain which principles of training the plan uses."
+        - "Design a six-week training programme."
+        - "Test the players' health-related and skill-related fitness."
+        - "Test back health and record the results."
+        - "Remind players of hygiene after training."
+      output: "Recorded test results and a six-week programme."
+      materials: "A stopwatch, a tape measure, cones and record sheets."
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-pe-14-a, s3-pe-14-b, s3-pe-14-c, s3-pe-14-d, s3-pe-14-e, s3-pe-14-f]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health]
+      objective: "Tests fitness and plans training from the results."
+      teacher_notes: "Players who are unwell are recorded but not tested."
+      criteria:
+        - name: "Performs training exercises for fitness components"
+          outcome: s3-pe-14-a
+          evidence: "Observation of training"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the principles of training"
+          outcome: s3-pe-14-b
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Designs a training programme"
+          outcome: s3-pe-14-c
+          evidence: "The written programme"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Carries out fitness tests"
+          outcome: s3-pe-14-d
+          evidence: "The test results"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs tests of back health and fitness"
+          outcome: s3-pe-14-e
+          evidence: "Observation of tests"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Values body hygiene"
+          outcome: s3-pe-14-f
+          evidence: "Observation after training"
+          further_practice: "Rarely shows it."
+          developing: "Shows it sometimes."
+          demonstrating: "Shows it consistently and encourages others."
+
+  - code: s3-pe-15
+    name: "Intermediate Skills in Rugby"
+    term: 3
+    periods: 12
+    strand: "Games"
+    pages: "49"
+    competency: "The learner performs intermediate skills in Rugby, designs simple training sessions and applies the skills acquired in a game situation."
+    choice: s3-pe-games-term-3
+    outcomes:
+      - {code: s3-pe-15-a, kinds: [s], text: "Apply basic skills and tactics in game situation in Rugby."}
+      - {code: s3-pe-15-b, kinds: [s, v], text: "Perform and develop intermediate Rugby skills and integrate them in game situations, recognizing the sense of belonging gained from participation in games."}
+      - {code: s3-pe-15-c, kinds: [s], text: "Develop body conditioning through various training drills."}
+      - {code: s3-pe-15-d, kinds: [gs, s, u], text: "Design a suitable program for a Rugby training session."}
+      - {code: s3-pe-15-e, kinds: [u, s], text: "Understand how to prevent and deal with injuries in Rugby game situations."}
+    activities:
+      - "Revise the basic skills of rugby, then practise the spin pass, side-step, rucks and mauls."
+      - "Practise attacking and defending tactics in small-sided games."
+      - "Carry out conditioning drills for speed, agility and endurance."
+      - "Plan and lead a rugby training session in groups, with warm-up, skills, game and cool-down."
+      - "Discuss common injuries in rugby, how to prevent them and the first aid for each."
+    assessment:
+      - "Observe learners applying intermediate skills and tactics of rugby in full games."
+      - "Review each group's training plan and how safely it was led."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Coaching the junior rugby team"
+      situation: "The school's junior rugby team has a tournament in four weeks and has asked the S3 class to coach it."
+      support: "The rules of rugby, a playing area and the team's available equipment."
+      tasks:
+        - "Plan a training session for the junior team with a warm-up, skill drills, a game and a cool-down."
+        - "Include conditioning drills suited to the players' age and fitness."
+        - "Demonstrate the spin pass, side-step, rucks and mauls for the juniors to copy."
+        - "Lead a short game and coach the juniors on attacking and defending tactics."
+        - "Explain to the juniors how to avoid common injuries, and show the first aid for one."
+      output: "A written training plan and a coached session observed by the teacher."
+      materials: "The session plan, equipment, a whistle and a first aid box."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-15-a, s3-pe-15-b, s3-pe-15-c, s3-pe-15-d, s3-pe-15-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Plans and leads a safe rugby training session."
+      teacher_notes: "Where no junior team exists, groups coach each other."
+      criteria:
+        - name: "Applies the skills and tactics of rugby in a game"
+          outcome: s3-pe-15-a
+          evidence: "Observation of the game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs the intermediate skills of rugby"
+          outcome: s3-pe-15-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Builds conditioning through training drills"
+          outcome: s3-pe-15-c
+          evidence: "Observation of the training session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Designs a rugby training session"
+          outcome: s3-pe-15-d
+          evidence: "The written session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Prevents and handles injuries in rugby"
+          outcome: s3-pe-15-e
+          evidence: "Answers in conversation and the first aid shown"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-16
+    name: "Intermediate Skills in Hockey"
+    term: 3
+    periods: 12
+    strand: "Games"
+    pages: "50"
+    competency: "The learner performs intermediate skills in Hockey, designs simple training sessions and applies the skills acquired in a game situation."
+    choice: s3-pe-games-term-3
+    outcomes:
+      - {code: s3-pe-16-a, kinds: [s], text: "Perform intermediate Hockey skills and integrate them in game situations."}
+      - {code: s3-pe-16-b, kinds: [s], text: "Develop body conditioning through various training drills."}
+      - {code: s3-pe-16-c, kinds: [gs, s, u], text: "Design a suitable program for a Hockey training session."}
+      - {code: s3-pe-16-d, kinds: [s], text: "Apply basic skills and tactics in game situation in Hockey."}
+      - {code: s3-pe-16-e, kinds: [u, s], text: "Understand how to prevent and deal with injuries in Hockey game situations."}
+    activities:
+      - "Revise the basic skills of hockey, then practise the reverse stick, the drag flick and tackling."
+      - "Practise attacking and defending tactics in small-sided games."
+      - "Carry out conditioning drills for speed, agility and endurance."
+      - "Plan and lead a hockey training session in groups, with warm-up, skills, game and cool-down."
+      - "Discuss common injuries in hockey, how to prevent them and the first aid for each."
+    assessment:
+      - "Observe learners applying intermediate skills and tactics of hockey in full games."
+      - "Review each group's training plan and how safely it was led."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Coaching the junior hockey team"
+      situation: "The school's junior hockey team has a tournament in four weeks and has asked the S3 class to coach it."
+      support: "The rules of hockey, a playing area and the team's available equipment."
+      tasks:
+        - "Plan a training session for the junior team with a warm-up, skill drills, a game and a cool-down."
+        - "Include conditioning drills suited to the players' age and fitness."
+        - "Demonstrate the reverse stick, the drag flick and tackling for the juniors to copy."
+        - "Lead a short game and coach the juniors on attacking and defending tactics."
+        - "Explain to the juniors how to avoid common injuries, and show the first aid for one."
+      output: "A written training plan and a coached session observed by the teacher."
+      materials: "The session plan, equipment, a whistle and a first aid box."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-16-a, s3-pe-16-b, s3-pe-16-c, s3-pe-16-d, s3-pe-16-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Plans and leads a safe hockey training session."
+      teacher_notes: "Where no junior team exists, groups coach each other."
+      criteria:
+        - name: "Performs the intermediate skills of hockey"
+          outcome: s3-pe-16-a
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Builds conditioning through training drills"
+          outcome: s3-pe-16-b
+          evidence: "Observation of the training session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Designs a hockey training session"
+          outcome: s3-pe-16-c
+          evidence: "The written session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Applies the skills and tactics of hockey in a game"
+          outcome: s3-pe-16-d
+          evidence: "Observation of the game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Prevents and handles injuries in hockey"
+          outcome: s3-pe-16-e
+          evidence: "Answers in conversation and the first aid shown"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-17
+    name: "Intermediate Skills in Cricket"
+    term: 3
+    periods: 12
+    strand: "Games"
+    pages: "51"
+    competency: "The learner performs intermediate skills in Cricket, designs simple training sessions and applies the skills acquired in a game situation."
+    choice: s3-pe-games-term-3
+    outcomes:
+      - {code: s3-pe-17-a, kinds: [s], text: "Apply basic skills rules and tactics in game situation in Cricket."}
+      - {code: s3-pe-17-b, kinds: [s], text: "Perform intermediate Cricket skills and integrates them in game situations."}
+      - {code: s3-pe-17-c, kinds: [s], text: "Develop body conditioning through various training drills."}
+      - {code: s3-pe-17-d, kinds: [gs, s, u], text: "Design a suitable program for a Cricket training session."}
+      - {code: s3-pe-17-e, kinds: [u, s], text: "Understand how to prevent and deal with injuries in Cricket game situations."}
+    activities:
+      - "Revise the basic skills of cricket, then practise the drive, the pull shot, spin and pace bowling."
+      - "Practise attacking and defending tactics in small-sided games."
+      - "Carry out conditioning drills for speed, agility and endurance."
+      - "Plan and lead a cricket training session in groups, with warm-up, skills, game and cool-down."
+      - "Discuss common injuries in cricket, how to prevent them and the first aid for each."
+    assessment:
+      - "Observe learners applying intermediate skills and tactics of cricket in full games."
+      - "Review each group's training plan and how safely it was led."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Coaching the junior cricket team"
+      situation: "The school's junior cricket team has a tournament in four weeks and has asked the S3 class to coach it."
+      support: "The rules of cricket, a playing area and the team's available equipment."
+      tasks:
+        - "Plan a training session for the junior team with a warm-up, skill drills, a game and a cool-down."
+        - "Include conditioning drills suited to the players' age and fitness."
+        - "Demonstrate the drive, the pull shot, spin and pace bowling for the juniors to copy."
+        - "Lead a short game and coach the juniors on attacking and defending tactics."
+        - "Explain to the juniors how to avoid common injuries, and show the first aid for one."
+      output: "A written training plan and a coached session observed by the teacher."
+      materials: "The session plan, equipment, a whistle and a first aid box."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-17-a, s3-pe-17-b, s3-pe-17-c, s3-pe-17-d, s3-pe-17-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Plans and leads a safe cricket training session."
+      teacher_notes: "Where no junior team exists, groups coach each other."
+      criteria:
+        - name: "Applies the skills and tactics of cricket in a game"
+          outcome: s3-pe-17-a
+          evidence: "Observation of the game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs the intermediate skills of cricket"
+          outcome: s3-pe-17-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Builds conditioning through training drills"
+          outcome: s3-pe-17-c
+          evidence: "Observation of the training session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Designs a cricket training session"
+          outcome: s3-pe-17-d
+          evidence: "The written session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Prevents and handles injuries in cricket"
+          outcome: s3-pe-17-e
+          evidence: "Answers in conversation and the first aid shown"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-18
+    name: "Intermediate Skills in Basketball"
+    term: 3
+    periods: 12
+    strand: "Games"
+    pages: "52"
+    competency: "The learner performs intermediate skills in Basketball, designs simple training sessions and applies the skills acquired in a game situation."
+    choice: s3-pe-games-term-3
+    outcomes:
+      - {code: s3-pe-18-a, kinds: [s], text: "Apply basic skills rules and tactics in game situation in Basketball."}
+      - {code: s3-pe-18-b, kinds: [s], text: "Perform intermediate Basketball skills and integrates them in game situations."}
+      - {code: s3-pe-18-c, kinds: [s], text: "Develop body conditioning through various training drills."}
+      - {code: s3-pe-18-d, kinds: [gs, s, u], text: "Design a suitable program for a Basketball training session."}
+      - {code: s3-pe-18-e, kinds: [u, s], text: "Understand how to prevent and deal with injuries in Basketball game situations."}
+    activities:
+      - "Revise the basic skills of basketball, then practise the jump shot, crossover dribble and screens."
+      - "Practise attacking and defending tactics in small-sided games."
+      - "Carry out conditioning drills for speed, agility and endurance."
+      - "Plan and lead a basketball training session in groups, with warm-up, skills, game and cool-down."
+      - "Discuss common injuries in basketball, how to prevent them and the first aid for each."
+    assessment:
+      - "Observe learners applying intermediate skills and tactics of basketball in full games."
+      - "Review each group's training plan and how safely it was led."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Coaching the junior basketball team"
+      situation: "The school's junior basketball team has a tournament in four weeks and has asked the S3 class to coach it."
+      support: "The rules of basketball, a playing area and the team's available equipment."
+      tasks:
+        - "Plan a training session for the junior team with a warm-up, skill drills, a game and a cool-down."
+        - "Include conditioning drills suited to the players' age and fitness."
+        - "Demonstrate the jump shot, crossover dribble and screens for the juniors to copy."
+        - "Lead a short game and coach the juniors on attacking and defending tactics."
+        - "Explain to the juniors how to avoid common injuries, and show the first aid for one."
+      output: "A written training plan and a coached session observed by the teacher."
+      materials: "The session plan, equipment, a whistle and a first aid box."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-18-a, s3-pe-18-b, s3-pe-18-c, s3-pe-18-d, s3-pe-18-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Plans and leads a safe basketball training session."
+      teacher_notes: "Where no junior team exists, groups coach each other."
+      criteria:
+        - name: "Applies the skills and tactics of basketball in a game"
+          outcome: s3-pe-18-a
+          evidence: "Observation of the game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs the intermediate skills of basketball"
+          outcome: s3-pe-18-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Builds conditioning through training drills"
+          outcome: s3-pe-18-c
+          evidence: "Observation of the training session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Designs a basketball training session"
+          outcome: s3-pe-18-d
+          evidence: "The written session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Prevents and handles injuries in basketball"
+          outcome: s3-pe-18-e
+          evidence: "Answers in conversation and the first aid shown"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-19
+    name: "Intermediate Skills in Badminton"
+    term: 3
+    periods: 12
+    strand: "Games"
+    pages: "53"
+    competency: "The learner performs intermediate skills in Badminton, designs simple training sessions and applies the skills acquired in a game situation."
+    choice: s3-pe-games-term-3
+    outcomes:
+      - {code: s3-pe-19-a, kinds: [s], text: "Apply basic skills rules and tactics in game situation in Badminton."}
+      - {code: s3-pe-19-b, kinds: [s], text: "Perform intermediate Badminton skills and integrates them in game situations."}
+      - {code: s3-pe-19-c, kinds: [s], text: "Develop body conditioning through various training drills."}
+      - {code: s3-pe-19-d, kinds: [gs, s, u], text: "Design a suitable program for a Badminton training session."}
+      - {code: s3-pe-19-e, kinds: [u, s], text: "Understand how to prevent and deal with injuries in Badminton game situations."}
+    activities:
+      - "Revise the basic skills of badminton, then practise the smash, net shots and doubles play."
+      - "Practise attacking and defending tactics in small-sided games."
+      - "Carry out conditioning drills for speed, agility and endurance."
+      - "Plan and lead a badminton training session in groups, with warm-up, skills, game and cool-down."
+      - "Discuss common injuries in badminton, how to prevent them and the first aid for each."
+    assessment:
+      - "Observe learners applying intermediate skills and tactics of badminton in full games."
+      - "Review each group's training plan and how safely it was led."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Coaching the junior badminton team"
+      situation: "The school's junior badminton team has a tournament in four weeks and has asked the S3 class to coach it."
+      support: "The rules of badminton, a playing area and the team's available equipment."
+      tasks:
+        - "Plan a training session for the junior team with a warm-up, skill drills, a game and a cool-down."
+        - "Include conditioning drills suited to the players' age and fitness."
+        - "Demonstrate the smash, net shots and doubles play for the juniors to copy."
+        - "Lead a short game and coach the juniors on attacking and defending tactics."
+        - "Explain to the juniors how to avoid common injuries, and show the first aid for one."
+      output: "A written training plan and a coached session observed by the teacher."
+      materials: "The session plan, equipment, a whistle and a first aid box."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-19-a, s3-pe-19-b, s3-pe-19-c, s3-pe-19-d, s3-pe-19-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Plans and leads a safe badminton training session."
+      teacher_notes: "Where no junior team exists, groups coach each other."
+      criteria:
+        - name: "Applies the skills and tactics of badminton in a game"
+          outcome: s3-pe-19-a
+          evidence: "Observation of the game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs the intermediate skills of badminton"
+          outcome: s3-pe-19-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Builds conditioning through training drills"
+          outcome: s3-pe-19-c
+          evidence: "Observation of the training session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Designs a badminton training session"
+          outcome: s3-pe-19-d
+          evidence: "The written session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Prevents and handles injuries in badminton"
+          outcome: s3-pe-19-e
+          evidence: "Answers in conversation and the first aid shown"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s3-pe-20
+    name: "Intermediate Skills in Table Tennis"
+    term: 3
+    periods: 12
+    strand: "Games"
+    pages: "54"
+    competency: "The learner performs intermediate skills in Table tennis, designs simple training sessions and applies the skills acquired in a game situation."
+    choice: s3-pe-games-term-3
+    outcomes:
+      - {code: s3-pe-20-a, kinds: [s], text: "Apply basic skills rules and tactics in game situation in Table tennis."}
+      - {code: s3-pe-20-b, kinds: [s], text: "Perform intermediate Table tennis skills and integrate them in game situations."}
+      - {code: s3-pe-20-c, kinds: [s], text: "Develop body conditioning through various training drills."}
+      - {code: s3-pe-20-d, kinds: [gs, s, u], text: "Design a suitable program for a Table tennis training session."}
+      - {code: s3-pe-20-e, kinds: [u, s], text: "Understand how to prevent and deal with injuries in Table tennis game situations."}
+    activities:
+      - "Revise the basic skills of table tennis, then practise topspin, backspin and the smash."
+      - "Practise attacking and defending tactics in small-sided games."
+      - "Carry out conditioning drills for speed, agility and endurance."
+      - "Plan and lead a table tennis training session in groups, with warm-up, skills, game and cool-down."
+      - "Discuss common injuries in table tennis, how to prevent them and the first aid for each."
+    assessment:
+      - "Observe learners applying intermediate skills and tactics of table tennis in full games."
+      - "Review each group's training plan and how safely it was led."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Coaching the junior table tennis team"
+      situation: "The school's junior table tennis team has a tournament in four weeks and has asked the S3 class to coach it."
+      support: "The rules of table tennis, a playing area and the team's available equipment."
+      tasks:
+        - "Plan a training session for the junior team with a warm-up, skill drills, a game and a cool-down."
+        - "Include conditioning drills suited to the players' age and fitness."
+        - "Demonstrate topspin, backspin and the smash for the juniors to copy."
+        - "Lead a short game and coach the juniors on attacking and defending tactics."
+        - "Explain to the juniors how to avoid common injuries, and show the first aid for one."
+      output: "A written training plan and a coached session observed by the teacher."
+      materials: "The session plan, equipment, a whistle and a first aid box."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s3-pe-20-a, s3-pe-20-b, s3-pe-20-c, s3-pe-20-d, s3-pe-20-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Plans and leads a safe table tennis training session."
+      teacher_notes: "Where no junior team exists, groups coach each other."
+      criteria:
+        - name: "Applies the skills and tactics of table tennis in a game"
+          outcome: s3-pe-20-a
+          evidence: "Observation of the game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs the intermediate skills of table tennis"
+          outcome: s3-pe-20-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Builds conditioning through training drills"
+          outcome: s3-pe-20-c
+          evidence: "Observation of the training session"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Designs a table tennis training session"
+          outcome: s3-pe-20-d
+          evidence: "The written session plan"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Prevents and handles injuries in table tennis"
+          outcome: s3-pe-20-e
+          evidence: "Answers in conversation and the first aid shown"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+projects:
+  - code: s3-pe-project-1
+    title: "A fitness testing day for the class"
+    type: scientific_investigation
+    problem: "Nobody knows how fit learners in the class are or whether fitness changes over a term. Test the class's fitness, analyse the results and recommend a training programme."
+    background: "Fitness testing turns opinion into evidence that guides training."
+    delivers: "Test results, an analysis, a training programme and a reflection."
+    materials: "A stopwatch, a tape measure, cones and record sheets."
+    weeks: 6
+    objectives:
+      - "Plan the tests."
+      - "Test the class."
+      - "Analyse the results."
+      - "Recommend a programme."
+    safety: "Warm up before every test and stop anyone who feels unwell."
+    reflection: "What did the results show that surprised you, and how would you test differently?"
+    topics: [s3-pe-01, s3-pe-14]
+    outcomes: [s3-pe-01-b, s3-pe-01-f, s3-pe-14-b, s3-pe-14-c, s3-pe-14-d, s3-pe-14-e]
+    skills: [mathematics-ict, critical-thinking, cooperation]
+    issues: [health]
+    objective: "Investigates the class's fitness and plans training."
+    teacher_notes: "Keep individual results private."
+    milestones:
+      - {title: "Plan", description: "Plan the tests.", evidence: design_description}
+      - {title: "Testing", description: "Test the class.", evidence: observation_records}
+      - {title: "Analysis", description: "Analyse the results.", evidence: data_calculations}
+      - {title: "Report", description: "Present the recommendations.", evidence: presentation_notes}
+    criteria:
+      - name: "Interprets the body's response"
+        outcome: s3-pe-01-b
+        evidence: "The analysis"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Sets goals from the results"
+        outcome: s3-pe-01-f
+        evidence: "The programme"
+        further_practice: "Needs constant prompting."
+        developing: "Works with some prompting."
+        demonstrating: "Works independently and helps others."
+      - name: "Applies the principles of training"
+        outcome: s3-pe-14-b
+        evidence: "The programme"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Designs a programme"
+        outcome: s3-pe-14-c
+        evidence: "The programme"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Carries out the tests"
+        outcome: s3-pe-14-d
+        evidence: "The results"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Tests back health and fitness"
+        outcome: s3-pe-14-e
+        evidence: "The results"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Reflects on the investigation"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
+
+  - code: s3-pe-project-2
+    title: "Sport in the news"
+    type: research
+    problem: "Learners follow sport closely but rarely think about how it is reported or organised. Follow sport in the media for a month and report on what it shows about sport in Uganda and the world."
+    background: "Understanding the media and how competitions are organised makes learners informed fans and future officials."
+    delivers: "A media log, a report and a reflection."
+    materials: "Newspapers, radio or television, and the internet where available."
+    weeks: 5
+    objectives:
+      - "Log sport stories for a month."
+      - "Analyse the coverage."
+      - "Research the competitions covered."
+      - "Report the findings."
+    safety: "Use only safe, age-appropriate websites."
+    reflection: "How has following the media changed the way you see sport?"
+    topics: [s3-pe-09, s3-pe-13]
+    outcomes: [s3-pe-09-a, s3-pe-09-b, s3-pe-09-c, s3-pe-09-d, s3-pe-13-b, s3-pe-13-e, s3-pe-13-f]
+    skills: [communication, critical-thinking, mathematics-ict]
+    issues: [citizenship]
+    objective: "Researches how sport is reported and organised."
+    teacher_notes: "Groups can each follow one medium."
+    milestones:
+      - {title: "Log", description: "Keep the media log.", evidence: research_notes}
+      - {title: "Analysis", description: "Analyse the stories.", evidence: progress_report}
+      - {title: "Report", description: "Write and present the report.", evidence: presentation_notes}
+    criteria:
+      - name: "Names the media"
+        outcome: s3-pe-09-a
+        evidence: "The media log"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Explains the effects of coverage"
+        outcome: s3-pe-09-b
+        evidence: "The report"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Assesses television's impact"
+        outcome: s3-pe-09-c
+        evidence: "The report"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Analyses current issues"
+        outcome: s3-pe-09-d
+        evidence: "The report"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Knows the competitions"
+        outcome: s3-pe-13-b
+        evidence: "The report"
+        further_practice: "Recalls little of it correctly."
+        developing: "Recalls most of it correctly."
+        demonstrating: "Recalls all of it correctly."
+      - name: "Explains sport and peace"
+        outcome: s3-pe-13-e
+        evidence: "The report"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Explains the Olympics"
+        outcome: s3-pe-13-f
+        evidence: "The report"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Reflects on the research"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."

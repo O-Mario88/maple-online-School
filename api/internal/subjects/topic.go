@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
+	"github.com/O-Mario88/maple-online-School/api/internal/curriculum"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
@@ -72,6 +73,8 @@ type TopicSyllabus struct {
 	Strand     string `json:"strand"`
 	Source     string `json:"source"`
 	Pages      string `json:"pages"`
+	// Choice is what the syllabus leaves to the school on the topic, null when nothing.
+	Choice *curriculum.TopicChoice `json:"choice"`
 }
 
 // Question is a part of a past paper mapped to the topic.
@@ -235,6 +238,12 @@ func (h *Handler) topicSyllabus(ctx context.Context, topic int64) (*TopicSyllabu
 	}
 	if r.Periods.Valid {
 		ts.Periods = &r.Periods.Int16
+	}
+	switch {
+	case r.ChoiceName != "":
+		ts.Choice = &curriculum.TopicChoice{Kind: "topic", Name: r.ChoiceName, Pick: int(r.ChoicePick), Options: r.ChoiceOptions}
+	case len(r.OptionalSubtopics) > 0:
+		ts.Choice = &curriculum.TopicChoice{Kind: "subtopic", Pick: 1, Options: r.OptionalSubtopics}
 	}
 	return ts, nil
 }

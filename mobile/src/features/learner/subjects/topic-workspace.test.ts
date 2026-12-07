@@ -115,6 +115,7 @@ const syllabus = (over: Partial<TopicSyllabus> = {}): TopicSyllabus => ({
   strand: '',
   source: 'Primary Seven Curriculum, Set One',
   pages: '149–151',
+  choice: null,
   ...over,
 });
 

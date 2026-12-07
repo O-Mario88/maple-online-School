@@ -174,13 +174,19 @@ func (tg target) elementIDs(t Topic) ([]int64, error) {
 }
 
 func importTopic(ctx context.Context, q *dbgen.Queries, tg target, f File, i int, t Topic, report *Report) error {
-	row, err := q.UpsertSyllabusTopic(ctx, dbgen.UpsertSyllabusTopicParams{
+	params := dbgen.UpsertSyllabusTopicParams{
 		Name: t.Name, Position: int32(i + 1), ClassLevelID: tg.class, SubjectID: tg.subject,
 		VersionID: pgtype.Int8{Int64: tg.version, Valid: true}, Code: pgtype.Text{String: t.Code, Valid: true},
 		Term: pgtype.Int2{Int16: int16(t.Term), Valid: true}, Periods: pgtype.Int2{Int16: int16(t.Periods), Valid: true},
 		Strand: t.Strand, Competency: t.Competency, Activities: t.Activities, Assessment: t.Assessment,
 		SourceDocumentID: pgtype.Int8{Int64: tg.sources[f.SourceOf(t)], Valid: true}, SourcePages: t.Pages,
-	})
+	}
+	if c, ok := f.choice(t); ok {
+		params.ChoiceGroup = pgtype.Text{String: c.Code, Valid: true}
+		params.ChoiceName = pgtype.Text{String: c.Name, Valid: true}
+		params.ChoicePick = pgtype.Int2{Int16: int16(c.Pick), Valid: true}
+	}
+	row, err := q.UpsertSyllabusTopic(ctx, params)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errors.New("the code is already used by another class or subject")
 	}
@@ -203,7 +209,7 @@ func importTopic(ctx context.Context, q *dbgen.Queries, tg target, f File, i int
 	subtopics := map[string]int64{}
 	for j, s := range t.Subtopics {
 		id, err := q.UpsertSyllabusSubtopic(ctx, dbgen.UpsertSyllabusSubtopicParams{TopicID: row.ID,
-			Code: pgtype.Text{String: s.Code, Valid: true}, Name: s.Name, Position: int32(j + 1)})
+			Code: pgtype.Text{String: s.Code, Valid: true}, Name: s.Name, Position: int32(j + 1), Optional: s.Optional})
 		if err != nil {
 			return fmt.Errorf("save subtopic %s: %w", s.Code, err)
 		}

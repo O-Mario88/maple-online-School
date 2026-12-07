@@ -97,7 +97,7 @@ func (q *Queries) CourseOutcomes(ctx context.Context, topicIds []int64) ([]Cours
 }
 
 const courseTopics = `-- name: CourseTopics :many
-SELECT id, name, "order", strand FROM curriculum_topic
+SELECT id, name, "order", strand, COALESCE(choice_name, '')::text AS choice_name FROM curriculum_topic
 WHERE subject_id = $1 AND class_level_id = $2
 ORDER BY version_id IS NULL, "order", id
 `
@@ -108,14 +108,16 @@ type CourseTopicsParams struct {
 }
 
 type CourseTopicsRow struct {
-	ID     int64
-	Name   string
-	Order  int32
-	Strand string
+	ID         int64
+	Name       string
+	Order      int32
+	Strand     string
+	ChoiceName string
 }
 
 // A class's topics of a subject: those imported from a syllabus Maple holds first, in its order (migration 00072),
-// then any others; each with its strand (a part of the subject such as CRE or Physical Education), or none.
+// then any others; each with its strand (a part of the subject such as CRE or Physical Education), or none, and the
+// group of the school's choice it is one of, or none (migration 00076).
 func (q *Queries) CourseTopics(ctx context.Context, arg CourseTopicsParams) ([]CourseTopicsRow, error) {
 	rows, err := q.db.Query(ctx, courseTopics, arg.SubjectID, arg.ClassLevelID)
 	if err != nil {
@@ -130,6 +132,7 @@ func (q *Queries) CourseTopics(ctx context.Context, arg CourseTopicsParams) ([]C
 			&i.Name,
 			&i.Order,
 			&i.Strand,
+			&i.ChoiceName,
 		); err != nil {
 			return nil, err
 		}

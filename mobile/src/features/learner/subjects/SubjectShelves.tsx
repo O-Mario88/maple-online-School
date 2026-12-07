@@ -14,6 +14,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Button, ErrorText, Grid, Loading, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import { SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
 import type { IconName } from '@/lib/icons';
 
 import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, strandGroups, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
@@ -265,13 +266,13 @@ function TopicExplorer({ page, topic, exercise, progress }: { page: SubjectPage;
               const count = on.lessons.length + on.resources.length;
               const status = topicStatus(page, t.id);
               return (
-                <Tap key={t.id} role="link" label={`${t.strand ? `${t.strand}, topic` : 'Topic'} ${number}: ${t.name}`} hint={statusLabel(status)} onPress={() => router.setParams({ topic: String(t.id) })} style={st.topic} hoverStyle={st.hover}>
+                <Tap key={t.id} role="link" label={`${t.strand ? `${t.strand}, topic` : 'Topic'} ${number}: ${t.name}${t.school_choice ? `, ${SCHOOL_CHOICE_LABEL}` : ''}`} hint={statusLabel(status)} onPress={() => router.setParams({ topic: String(t.id) })} style={st.topic} hoverStyle={st.hover}>
                   <View style={st.number}>
                     <Type role="label">{String(number)}</Type>
                   </View>
                   <View style={st.grow}>
                     <Type role="label">{t.name}</Type>
-                    <Type role="meta">{count === 0 ? 'Nothing added yet' : plural(count, 'item', 'items')}</Type>
+                    <Type role="meta">{[count === 0 ? 'Nothing added yet' : plural(count, 'item', 'items'), t.school_choice ? SCHOOL_CHOICE_LABEL : ''].filter(Boolean).join(' · ')}</Type>
                   </View>
                   <StatusMark status={status} />
                   <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} />

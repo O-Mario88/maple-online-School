@@ -17,6 +17,7 @@ import { Badge, Button, ErrorText, Loading, ProgressBar, Type } from '@/componen
 import { Maple, Radii, Space } from '@/constants/maple';
 import type { TopicProgress as TopicMeasures } from '@/lib/curriculum/progress';
 import { useSubjectProgress } from '@/lib/curriculum/progress-queries';
+import { choiceLine, SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
 
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { journeyProgress, learningJourney, type JourneyStep, type JourneyTarget } from './learning-journey';
@@ -192,8 +193,10 @@ function Outcomes({ page }: { page: TopicPage }) {
       <View style={st.outcomesHead}>
         <Type role="label">What you will learn</Type>
         <Badge label={badge.label} tone={badge.tone} />
+        {syllabus?.choice ? <Badge label={SCHOOL_CHOICE_LABEL} tone="info" /> : null}
       </View>
       {where ? <Type role="meta">{where}</Type> : null}
+      {syllabus?.choice ? <Type role="meta">{choiceLine(syllabus.choice)}</Type> : null}
       {syllabus?.basis === 'maple_adaptation' ? <Type role="meta">Maple&apos;s competency-based adaptation of the NCDC syllabus. It is not an official NCDC document.</Type> : null}
       {page.verified ? null : <Type role="meta">Maple has not yet checked these against the NCDC syllabus, so take them as a guide.</Type>}
       {page.outcomes.map((o) => (

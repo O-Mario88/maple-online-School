@@ -91,6 +91,9 @@ type Topic struct {
 	// Strand is the part of the subject the topic belongs to, such as Christian Religious Education or Physical
 	// Education (docs/curriculum-primary.md, PR1 and PR3); empty when the subject has none.
 	Strand string `json:"strand"`
+	// SchoolChoice names the group of topics the syllabus leaves to the school that the topic is one of, such as two
+	// games of six (migration 00076); empty when every school teaches it.
+	SchoolChoice string `json:"school_choice"`
 }
 
 // Lesson is one of a class's recorded lessons, opened in the lesson player.
@@ -477,7 +480,7 @@ func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {
 		return nil, fmt.Errorf("topics: %w", err)
 	}
 	for _, t := range rows {
-		out = append(out, Topic{ID: t.ID, Name: t.Name, Strand: t.Strand})
+		out = append(out, Topic{ID: t.ID, Name: t.Name, Strand: t.Strand, SchoolChoice: t.ChoiceName})
 	}
 	return out, nil
 }

@@ -120,6 +120,7 @@ func TestImportPlacesLowerSecondarySyllabusesOnTheOfficialFramework(t *testing.T
 		{"Technology and Design", "technology-and-design", "td", "ncdc-lsc-td-2019", 32},
 		{"Art and Design", "art-and-design", "art", "ncdc-lsc-art-design-2019", 44},
 		{"Arabic", "arabic", "ara", "ncdc-lsc-arabic-2019", 16},
+		{"Physical Education", "physical-education", "pe", "ncdc-lsc-pe-2019", 48},
 	} {
 		t.Run(c.subject, func(t *testing.T) {
 			assertOfficialImport(t, c.file, c.code, c.source, c.topics)
@@ -243,5 +244,69 @@ func assertStored(t *testing.T, ctx context.Context, tx pgx.Tx, topics, outcomes
 	}
 	if untagged != 0 || elements == 0 {
 		t.Fatalf("%d outcomes have no kinds and topics have %d elements", untagged, elements)
+	}
+}
+
+// A group of the school's choice is kept on each of its topics with its name and how many a school picks, and a
+// topic's optional subtopics are marked; taking a topic out of its group on a later import clears it.
+func TestImportKeepsTheSchoolsChoices(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	f, err := Load(p7Maths)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Choices = []Choice{{Code: "p7-mtc-either", Name: "One of two topics", Pick: 1}}
+	for i := range 2 {
+		f.Topics[i].Choice, f.Topics[i].Term, f.Topics[i].Periods = "p7-mtc-either", 1, 12
+	}
+	for i := range f.Topics[0].Subtopics {
+		f.Topics[0].Subtopics[i].Optional = true
+	}
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := w.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback(ctx) })
+	if _, err := Import(ctx, tx, p7Maths, f); err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	choiceOf := func(code string) (group, name string, pick int) {
+		t.Helper()
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(choice_group, ''), COALESCE(choice_name, ''), COALESCE(choice_pick, 0)
+			FROM curriculum_topic WHERE code = $1`, code).Scan(&group, &name, &pick); err != nil {
+			t.Fatal(err)
+		}
+		return group, name, pick
+	}
+	for _, topic := range f.Topics[:2] {
+		if g, n, p := choiceOf(topic.Code); g != "p7-mtc-either" || n != "One of two topics" || p != 1 {
+			t.Errorf("%s is kept as %q %q %d", topic.Code, g, n, p)
+		}
+	}
+	if g, _, _ := choiceOf(f.Topics[2].Code); g != "" {
+		t.Errorf("%s is in no group, got %q", f.Topics[2].Code, g)
+	}
+	var optional, all int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE s.optional), count(*) FROM curriculum_subtopic s
+		JOIN curriculum_topic t ON t.id = s.topic_id WHERE t.code = $1`, f.Topics[0].Code).Scan(&optional, &all); err != nil {
+		t.Fatal(err)
+	}
+	if all == 0 || optional != all {
+		t.Errorf("%d of %d subtopics are optional, want all", optional, all)
+	}
+
+	plain, err := Load(p7Maths)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Import(ctx, tx, p7Maths, plain); err != nil {
+		t.Fatalf("import again: %v", err)
+	}
+	if g, n, p := choiceOf(f.Topics[0].Code); g != "" || n != "" || p != 0 {
+		t.Errorf("a topic taken out of its group is still kept as %q %q %d", g, n, p)
 	}
 }

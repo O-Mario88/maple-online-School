@@ -15293,6 +15293,11 @@ export interface components {
                  * @example Physical Education
                  */
                 strand: string;
+                /**
+                 * @description The group of topics the syllabus leaves to the school that the topic is one of, or empty when every school teaches it.
+                 * @example Two games of the school's choice
+                 */
+                school_choice: string;
             }[];
             lessons: {
                 /** Format: int64 */
@@ -16169,6 +16174,7 @@ export interface components {
                 source: string;
                 /** @example 149–151 */
                 pages: string;
+                choice: components["schemas"]["TopicChoice"];
             } | null;
             lessons: {
                 /** Format: int64 */
@@ -17677,6 +17683,7 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                choice: components["schemas"]["TopicChoice"];
                 outcomes: components["schemas"]["SchemeOutcome"][];
             }[];
             elements: {
@@ -17889,6 +17896,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
+            choice: components["schemas"]["TopicChoice"];
             /** @description Kinds that apply to the topic */
             applicable: number;
             /** @description Of those, how many are available */
@@ -17896,6 +17904,18 @@ export interface components {
             cells: components["schemas"]["CoverageCell"][];
             outcomes: components["schemas"]["OutcomeCoverage"][];
         };
+        /** @description What a syllabus leaves to the school on a topic (migration 00076), null when nothing. kind topic: the topic is one of a group the school teaches pick of, options being the group's topics in the curriculum's order. kind subtopic: the school teaches one of the topic's optional subtopics, its options. Which a school picked is not recorded. */
+        TopicChoice: {
+            /** @enum {string} */
+            kind: "topic" | "subtopic";
+            /**
+             * @description The group's name, or empty for a choice of subtopic.
+             * @example Two games of the school's choice
+             */
+            name: string;
+            pick: number;
+            options: string[];
+        } | null;
         CoverageCell: {
             kind: components["schemas"]["CoverageKind"];
             status: components["schemas"]["CoverageStatus"];

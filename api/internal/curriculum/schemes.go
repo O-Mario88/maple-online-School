@@ -118,8 +118,11 @@ type SchemeOutcome struct {
 
 // SchemeTopic is an official topic of the class and subject, with its outcomes.
 type SchemeTopic struct {
-	ID       int64           `json:"id"`
-	Name     string          `json:"name"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// Choice is what the topic leaves to the school, null when nothing: a new scheme leaves a group's topics out
+	// for its author to add the ones the school teaches.
+	Choice   *TopicChoice    `json:"choice"`
 	Outcomes []SchemeOutcome `json:"outcomes"`
 }
 

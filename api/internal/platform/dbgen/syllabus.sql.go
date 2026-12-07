@@ -376,9 +376,10 @@ func (q *Queries) UpdateSyllabusOutcome(ctx context.Context, arg UpdateSyllabusO
 }
 
 const upsertSyllabusSubtopic = `-- name: UpsertSyllabusSubtopic :one
-INSERT INTO curriculum_subtopic (topic_id, code, name, position)
-VALUES ($1, $2, $3, $4)
-ON CONFLICT (topic_id, code) WHERE code IS NOT NULL DO UPDATE SET name = EXCLUDED.name, position = EXCLUDED.position
+INSERT INTO curriculum_subtopic (topic_id, code, name, position, optional)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (topic_id, code) WHERE code IS NOT NULL DO UPDATE SET name = EXCLUDED.name, position = EXCLUDED.position,
+    optional = EXCLUDED.optional
 RETURNING id
 `
 
@@ -387,6 +388,7 @@ type UpsertSyllabusSubtopicParams struct {
 	Code     pgtype.Text
 	Name     string
 	Position int32
+	Optional bool
 }
 
 func (q *Queries) UpsertSyllabusSubtopic(ctx context.Context, arg UpsertSyllabusSubtopicParams) (int64, error) {
@@ -395,6 +397,7 @@ func (q *Queries) UpsertSyllabusSubtopic(ctx context.Context, arg UpsertSyllabus
 		arg.Code,
 		arg.Name,
 		arg.Position,
+		arg.Optional,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -403,15 +406,17 @@ func (q *Queries) UpsertSyllabusSubtopic(ctx context.Context, arg UpsertSyllabus
 
 const upsertSyllabusTopic = `-- name: UpsertSyllabusTopic :one
 INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id, version_id, code, term, periods, strand,
-    competency, activities, assessment, source_document_id, source_pages)
+    competency, activities, assessment, source_document_id, source_pages, choice_group, choice_name, choice_pick)
 VALUES ($1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10,
-    $11::text[], $12::text[], $13, $14)
+    $11::text[], $12::text[], $13, $14,
+    $15, $16, $17)
 ON CONFLICT (version_id, code) WHERE code IS NOT NULL DO UPDATE SET
     name = EXCLUDED.name, "order" = EXCLUDED."order", term = EXCLUDED.term, periods = EXCLUDED.periods,
     strand = EXCLUDED.strand, competency = EXCLUDED.competency, activities = EXCLUDED.activities,
     assessment = EXCLUDED.assessment, source_document_id = EXCLUDED.source_document_id,
-    source_pages = EXCLUDED.source_pages
+    source_pages = EXCLUDED.source_pages, choice_group = EXCLUDED.choice_group, choice_name = EXCLUDED.choice_name,
+    choice_pick = EXCLUDED.choice_pick
 WHERE curriculum_topic.class_level_id = EXCLUDED.class_level_id AND curriculum_topic.subject_id = EXCLUDED.subject_id
 RETURNING id, (xmax = 0)::boolean AS inserted
 `
@@ -431,6 +436,9 @@ type UpsertSyllabusTopicParams struct {
 	Assessment       []string
 	SourceDocumentID pgtype.Int8
 	SourcePages      string
+	ChoiceGroup      pgtype.Text
+	ChoiceName       pgtype.Text
+	ChoicePick       pgtype.Int2
 }
 
 type UpsertSyllabusTopicRow struct {
@@ -455,6 +463,9 @@ func (q *Queries) UpsertSyllabusTopic(ctx context.Context, arg UpsertSyllabusTop
 		arg.Assessment,
 		arg.SourceDocumentID,
 		arg.SourcePages,
+		arg.ChoiceGroup,
+		arg.ChoiceName,
+		arg.ChoicePick,
 	)
 	var i UpsertSyllabusTopicRow
 	err := row.Scan(&i.ID, &i.Inserted)

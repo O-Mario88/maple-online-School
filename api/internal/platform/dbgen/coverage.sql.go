@@ -350,7 +350,11 @@ func (q *Queries) CoverageSubjects(ctx context.Context, classLevelID int64) ([]C
 }
 
 const coverageTopics = `-- name: CoverageTopics :many
-SELECT id, subject_id, name::text AS name FROM curriculum_topic
+SELECT t.id, t.subject_id, t.name::text AS name, COALESCE(t.choice_group, '')::text AS choice_group,
+       COALESCE(t.choice_name, '')::text AS choice_name, COALESCE(t.choice_pick, 0)::int AS choice_pick,
+       COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
+FROM curriculum_topic t
 WHERE class_level_id = $1 AND ($2::bigint IS NULL OR subject_id = $2)
 ORDER BY subject_id, "order", id
 `
@@ -361,12 +365,17 @@ type CoverageTopicsParams struct {
 }
 
 type CoverageTopicsRow struct {
-	ID        int64
-	SubjectID int64
-	Name      string
+	ID                int64
+	SubjectID         int64
+	Name              string
+	ChoiceGroup       string
+	ChoiceName        string
+	ChoicePick        int32
+	OptionalSubtopics []string
 }
 
 // The class's topics, of one subject or all, in the curriculum's order.
+// What a topic leaves to the school (migration 00076): its group of the school's choice and its optional subtopics.
 func (q *Queries) CoverageTopics(ctx context.Context, arg CoverageTopicsParams) ([]CoverageTopicsRow, error) {
 	rows, err := q.db.Query(ctx, coverageTopics, arg.ClassLevelID, arg.SubjectID)
 	if err != nil {
@@ -376,7 +385,15 @@ func (q *Queries) CoverageTopics(ctx context.Context, arg CoverageTopicsParams) 
 	items := []CoverageTopicsRow{}
 	for rows.Next() {
 		var i CoverageTopicsRow
-		if err := rows.Scan(&i.ID, &i.SubjectID, &i.Name); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.SubjectID,
+			&i.Name,
+			&i.ChoiceGroup,
+			&i.ChoiceName,
+			&i.ChoicePick,
+			&i.OptionalSubtopics,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

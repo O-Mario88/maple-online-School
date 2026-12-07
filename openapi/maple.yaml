@@ -5517,11 +5517,12 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, strand]
+            required: [id, name, strand, school_choice]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
               strand: { type: string, example: Physical Education, description: "The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none." }
+              school_choice: { type: string, example: Two games of the school's choice, description: "The group of topics the syllabus leaves to the school that the topic is one of, or empty when every school teaches it." }
         lessons:
           type: array
           items:
@@ -6371,7 +6372,7 @@ components:
           type: object
           nullable: true
           description: Where the topic sits in a syllabus Maple holds (docs/curriculum-primary.md); null until one is imported. A maple_adaptation basis is Maple's adaptation, never the authority's official syllabus.
-          required: [basis, curriculum, competency, term, periods, strand, source, pages]
+          required: [basis, curriculum, competency, term, periods, strand, source, pages, choice]
           properties:
             basis: { type: string, enum: [official, maple_adaptation] }
             curriculum: { type: string, example: Maple Primary CBC adaptation }
@@ -6381,6 +6382,7 @@ components:
             strand: { type: string, example: Islamic Religious Education, description: "The part of the subject the topic belongs to, or empty when the subject has none." }
             source: { type: string, example: "Primary Seven Curriculum, Set One" }
             pages: { type: string, example: "149–151" }
+            choice: { $ref: "#/components/schemas/TopicChoice" }
         lessons:
           type: array
           items:
@@ -7917,10 +7919,11 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, outcomes]
+            required: [id, name, choice, outcomes]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
+              choice: { $ref: "#/components/schemas/TopicChoice" }
               outcomes: { type: array, items: { $ref: "#/components/schemas/SchemeOutcome" } }
         elements:
           type: array
@@ -8142,14 +8145,25 @@ components:
         exemptions: { type: array, items: { $ref: "#/components/schemas/CoverageExemption" } }
     TopicCoverage:
       type: object
-      required: [id, name, applicable, available, cells, outcomes]
+      required: [id, name, choice, applicable, available, cells, outcomes]
       properties:
         id: { type: integer, format: int64 }
         name: { type: string }
+        choice: { $ref: "#/components/schemas/TopicChoice" }
         applicable: { type: integer, description: "Kinds that apply to the topic" }
         available: { type: integer, description: "Of those, how many are available" }
         cells: { type: array, items: { $ref: "#/components/schemas/CoverageCell" } }
         outcomes: { type: array, items: { $ref: "#/components/schemas/OutcomeCoverage" } }
+    TopicChoice:
+      type: object
+      nullable: true
+      description: "What a syllabus leaves to the school on a topic (migration 00076), null when nothing. kind topic: the topic is one of a group the school teaches pick of, options being the group's topics in the curriculum's order. kind subtopic: the school teaches one of the topic's optional subtopics, its options. Which a school picked is not recorded."
+      required: [kind, name, pick, options]
+      properties:
+        kind: { type: string, enum: [topic, subtopic] }
+        name: { type: string, example: Two games of the school's choice, description: "The group's name, or empty for a choice of subtopic." }
+        pick: { type: integer, minimum: 1 }
+        options: { type: array, items: { type: string } }
     CoverageCell:
       type: object
       required: [kind, status, counted, pending, exemption]

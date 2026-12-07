@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -590,5 +591,60 @@ func TestALessonIsPlannedFromAnApprovedWeek(t *testing.T) {
 	}
 	if code, _ := f.call(f.teacher, http.MethodGet, schemePath(sid, ""), nil); code != http.StatusNotFound {
 		t.Errorf("a deleted scheme is gone: %d", code)
+	}
+}
+
+// Topics of the school's choice (migration 00076) are offered with their group, so the author adds the ones the
+// school teaches; a scheme from the curriculum leaves them out rather than picking for the school. The coverage
+// matrix shows the same choice, since Maple covers every option a school may pick.
+func TestASchemeLeavesTheSchoolsChoiceToItsAuthor(t *testing.T) {
+	f := newSchemeFixture(t)
+	ctx := context.Background()
+	var options []int64
+	for i, name := range []string{"Fieldwork in a town", "Fieldwork on a farm"} {
+		var id int64
+		if err := f.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id, choice_group, choice_name, choice_pick)
+			VALUES ($1, $2, $3, $4, 's1-geo-fieldwork', 'One fieldwork study', 1) RETURNING id`, name+" (schemes test)", 970+i, f.s1, f.geography).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		options = append(options, id)
+	}
+	t.Cleanup(func() {
+		if _, err := f.w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = ANY($1)`, options); err != nil {
+			t.Errorf("the choice topics outlive the test: %v", err)
+		}
+	})
+
+	s := f.create(t, f.teacher, true)
+	var weekTopics []int64
+	for _, w := range weeksOf(s) {
+		weekTopics = append(weekTopics, int64(w["topic_id"].(float64)))
+	}
+	if !slices.Equal(weekTopics, []int64{f.topics[0], f.topics[1]}) {
+		t.Errorf("a scheme from the curriculum leaves the school's choice out: %v", weekTopics)
+	}
+	offered := map[int64]any{}
+	for _, x := range s["topics"].([]any) {
+		offered[idOf(x)] = x.(map[string]any)["choice"]
+	}
+	if offered[f.topics[0]] != nil {
+		t.Errorf("a topic every school teaches leaves nothing to choose: %v", offered[f.topics[0]])
+	}
+	want := map[string]any{"kind": "topic", "name": "One fieldwork study", "pick": float64(1),
+		"options": []any{"Fieldwork in a town (schemes test)", "Fieldwork on a farm (schemes test)"}}
+	for _, id := range options {
+		if !reflect.DeepEqual(offered[id], want) {
+			t.Errorf("topic %d is offered with its group: %v", id, offered[id])
+		}
+	}
+
+	matrix, err := (&coverageStore{pool: f.w.Pool}).subject(ctx, f.s1, f.geography)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range matrix.Topics {
+		if slices.Contains(options, row.ID) && (row.Choice == nil || row.Choice.Name != "One fieldwork study" || len(row.Choice.Options) != 2) {
+			t.Errorf("the coverage matrix shows %s's group: %+v", row.Name, row.Choice)
+		}
 	}
 }

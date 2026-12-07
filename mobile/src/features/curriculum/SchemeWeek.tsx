@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Choice, Choices, FORM, FormCard, FormLabel, FormRow, Input, OutlineButton, TextArea } from '@/features/shared/DesignForm';
+import { choiceLine, SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
 import { MAX_PERIODS, MAX_WEEK, type Scheme, type SchemeWeek, type SchemeWeekInput, toggleId, withTopic } from '@/lib/curriculum/schemes';
 
 type Lessons = SchemeWeek['lessons'];
@@ -71,6 +72,7 @@ function WeekSummary({ scheme, week }: { scheme: Scheme; week: SchemeWeekInput }
     <View style={styles.summary}>
       {facts ? <Text style={styles.muted}>{facts}</Text> : null}
       {topic == null && week.topic_id == null ? <Text style={styles.muted}>A supplementary topic has no official learning outcomes.</Text> : null}
+      {topic?.choice ? <Text style={styles.muted}>{choiceLine(topic.choice)}</Text> : null}
       {topic && topic.outcomes.length === 0 ? <Text style={styles.muted}>{NO_OUTCOMES}</Text> : null}
       {outcomes.length > 0 ? (
         <View style={styles.part}>
@@ -151,10 +153,11 @@ function WeekForm({ scheme, week, onChange }: { scheme: Scheme; week: SchemeWeek
       <FormLabel>Topic</FormLabel>
       <Choices>
         {scheme.topics.map((t) => (
-          <Choice key={t.id} label={t.name} on={week.topic_id === t.id} onPress={() => onChange(withTopic(week, t.id, scheme.topics))} />
+          <Choice key={t.id} label={t.choice?.kind === 'topic' ? `${t.name} (${SCHOOL_CHOICE_LABEL.toLowerCase()})` : t.name} on={week.topic_id === t.id} onPress={() => onChange(withTopic(week, t.id, scheme.topics))} />
         ))}
         <Choice label="A supplementary topic" on={supplementary} onPress={() => onChange(withTopic(week, null, scheme.topics))} />
       </Choices>
+      {topic?.choice ? <Text style={styles.muted}>{choiceLine(topic.choice)}</Text> : null}
       {supplementary ? (
         <FormRow>
           <Input

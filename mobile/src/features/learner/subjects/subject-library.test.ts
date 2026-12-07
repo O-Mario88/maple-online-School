@@ -176,18 +176,18 @@ describe('the address', () => {
     expect(pickSubject(undefined, subjects, S2)?.key).toBe('class-2');
   });
   it('keeps only a topic of the subject', () => {
-    expect(parseTopic('7', [{ id: 7, name: 'Fractions', strand: '' }])).toBe(7);
-    expect(parseTopic('8', [{ id: 7, name: 'Fractions', strand: '' }])).toBeNull();
-    expect(parseTopic('7abc', [{ id: 7, name: 'Fractions', strand: '' }])).toBeNull();
+    expect(parseTopic('7', [{ id: 7, name: 'Fractions', strand: '', school_choice: '' }])).toBe(7);
+    expect(parseTopic('8', [{ id: 7, name: 'Fractions', strand: '', school_choice: '' }])).toBeNull();
+    expect(parseTopic('7abc', [{ id: 7, name: 'Fractions', strand: '', school_choice: '' }])).toBeNull();
   });
 });
 
 describe('topics', () => {
   const p = page({
     topics: [
-      { id: 7, name: 'Fractions', strand: '' },
-      { id: 8, name: 'Decimals', strand: '' },
-      { id: 9, name: 'Shapes', strand: '' },
+      { id: 7, name: 'Fractions', strand: '', school_choice: '' },
+      { id: 8, name: 'Decimals', strand: '', school_choice: '' },
+      { id: 9, name: 'Shapes', strand: '', school_choice: '' },
     ],
     lessons: [lesson(1, 7, true), lesson(2, 7, true), lesson(3, 8, true), lesson(4, 8, false)],
     resources: [resource('a', 'notes', 9)],
@@ -203,10 +203,10 @@ describe('topics', () => {
     expect(strandGroups(p.topics)).toEqual([{ strand: '', topics: [{ topic: p.topics[0], number: 1 }, { topic: p.topics[1], number: 2 }, { topic: p.topics[2], number: 3 }] }]);
   });
   it("groups a subject's topics by strand in the curriculum's order, numbering each strand from 1", () => {
-    const cre = { id: 1, name: 'Enriched in the Spirit', strand: 'Christian Religious Education' };
-    const cre2 = { id: 2, name: 'Serving Others', strand: 'Christian Religious Education' };
-    const ire = { id: 3, name: 'Hypocrites', strand: 'Islamic Religious Education' };
-    const other = { id: 4, name: 'Revision', strand: '' };
+    const cre = { id: 1, name: 'Enriched in the Spirit', strand: 'Christian Religious Education', school_choice: '' };
+    const cre2 = { id: 2, name: 'Serving Others', strand: 'Christian Religious Education', school_choice: '' };
+    const ire = { id: 3, name: 'Hypocrites', strand: 'Islamic Religious Education', school_choice: '' };
+    const other = { id: 4, name: 'Revision', strand: '', school_choice: '' };
     expect(strandGroups([cre, cre2, ire, other])).toEqual([
       { strand: 'Christian Religious Education', topics: [{ topic: cre, number: 1 }, { topic: cre2, number: 2 }] },
       { strand: 'Islamic Religious Education', topics: [{ topic: ire, number: 1 }] },

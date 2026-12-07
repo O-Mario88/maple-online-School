@@ -82,8 +82,13 @@ WHERE e.scheme_id = $1
 ORDER BY p.entry_id, p.created_at, p.id;
 
 -- name: SchemeTopics :many
--- The class's official topics in the subject, in the curriculum's order.
-SELECT id, name FROM curriculum_topic
+-- The class's official topics in the subject, in the curriculum's order, with what each leaves to the school
+-- (migration 00076).
+SELECT t.id, t.name, COALESCE(t.choice_group, '')::text AS choice_group, COALESCE(t.choice_name, '')::text AS choice_name,
+       COALESCE(t.choice_pick, 0)::int AS choice_pick,
+       COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
+                 WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics
+FROM curriculum_topic t
 WHERE class_level_id = sqlc.arg(class_level_id) AND subject_id = sqlc.arg(subject_id)
 ORDER BY "order", id;
 

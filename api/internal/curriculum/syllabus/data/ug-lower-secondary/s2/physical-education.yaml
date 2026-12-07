@@ -1,0 +1,823 @@
+# S2 Physical Education: the NCDC Lower Secondary Curriculum Physical Education Syllabus (2019), Senior Two
+# (pp. 25–34), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3).
+# Physical Education is compulsory in S1 and S2, two periods a week. Each topic keeps the syllabus's term, periods,
+# theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. The syllabus numbers its topics 2.1 to 2.9 but prints the fifth and sixth as
+# 11.1 and 11.2; Maple numbers them 01 to 09. As NR8 records, the Factors in Performance heading omits its periods
+# (the planner's 6 are kept), its outcome c breaks off after "recognize" and is completed as "recognize them", and
+# kinds printed "a" or "v/a" are read as v. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Physical Education
+source: ncdc-lsc-pe-2019
+
+topics:
+  - code: s2-pe-01
+    name: "Factors in Performance of Physical Activities"
+    term: 1
+    periods: 6
+    strand: "Theory and Practice of Physical Education"
+    pages: "25"
+    competency: "The learner understands the factors that relate to performance in physical activities."
+    outcomes:
+      - {code: s2-pe-01-a, kinds: [gs, v], text: "Examine personal qualities; skills, strengths and weaknesses in regard to performance in physical activities and future careers."}
+      - {code: s2-pe-01-b, kinds: [u], text: "Assess opportunities and risks to make informed decisions about their own career."}
+      - {code: s2-pe-01-c, kinds: [u, gs], text: "Know the factors that affect mental, social and emotional performance and recognize them."}
+    activities:
+      - "Examine personal qualities, skills, strengths and weaknesses in physical activity."
+      - "Discuss careers in sport and the opportunities and risks of each."
+      - "Discuss what affects mental, social and emotional performance, such as anxiety, support and confidence."
+    assessment:
+      - "Review each learner's personal profile and career choices."
+      - "Ask learners to explain how emotions and support affect performance."
+    skills: [critical-thinking, communication]
+    values: [integrity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: "Choosing a path in sport"
+      situation: "A talented classmate must choose between joining a football academy and staying in school, and asks for help to decide."
+      support: "Notes on careers in sport and a personal profile template."
+      tasks:
+        - "Draw up the classmate's strengths and weaknesses for sport."
+        - "List the opportunities and risks of each choice."
+        - "Explain how pressure, confidence and support could affect the classmate's performance."
+        - "Recommend a decision with reasons."
+      output: "A written recommendation with a profile of strengths and risks."
+      materials: "Paper and the profile template."
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [s2-pe-01-a, s2-pe-01-b, s2-pe-01-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: "Makes an informed decision about a career in sport."
+      teacher_notes: "Learners may use their own profile instead."
+      criteria:
+        - name: "Examines own qualities, strengths and weaknesses"
+          outcome: s2-pe-01-a
+          evidence: "The personal profile"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+        - name: "Weighs opportunities and risks for a career"
+          outcome: s2-pe-01-b
+          evidence: "The career plan"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Knows the factors in mental, social and emotional performance"
+          outcome: s2-pe-01-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s2-pe-02
+    name: "Physical Fitness"
+    term: 1
+    periods: 10
+    strand: "Theory and Practice of Physical Education"
+    pages: "26"
+    competency: "The learner understands physical fitness and performs exercises that can be used to develop physical fitness for lifelong well-being."
+    outcomes:
+      - {code: s2-pe-02-a, kinds: [s], text: "Perform exercises to develop health related fitness taking care of safety."}
+      - {code: s2-pe-02-b, kinds: [s], text: "Perform exercises to develop skill related fitness taking care of safety."}
+      - {code: s2-pe-02-c, kinds: [u], text: "Understand the concept of physical fitness."}
+      - {code: s2-pe-02-d, kinds: [u], text: "Understand abilities and limitations regarding fitness."}
+      - {code: s2-pe-02-e, kinds: [k, u], text: "Relate fitness to their daily life activities."}
+    activities:
+      - "Discuss the components of health-related and skill-related fitness."
+      - "Perform exercises for strength, endurance, flexibility, speed, agility and balance at circuit stations."
+      - "Record personal results and discuss abilities and limits."
+      - "Relate each fitness component to daily tasks at home and school."
+    assessment:
+      - "Observe learners performing exercises at each station safely."
+      - "Check fitness records and ask learners to link components to daily life."
+    skills: [cooperation, mathematics-ict]
+    values: [hard-work, honesty]
+    issues: [health]
+    integration:
+      title: "A fitness circuit for the class"
+      situation: "The class wants to get fitter before the inter-house competitions but has no gym and only the school field."
+      support: "Notes on fitness components and the school field."
+      tasks:
+        - "Explain what physical fitness is and name its components."
+        - "Set up a circuit of six stations, three for health-related and three for skill-related fitness."
+        - "Perform the circuit safely and record your results."
+        - "Explain your own strengths and limits from the results."
+        - "Show how each component helps in daily life."
+      output: "A set-up circuit, personal fitness records and a short explanation."
+      materials: "Field markers, a stopwatch and record sheets."
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [s2-pe-02-a, s2-pe-02-b, s2-pe-02-c, s2-pe-02-d, s2-pe-02-e]
+      skills: [cooperation, mathematics-ict]
+      issues: [health]
+      objective: "Builds and uses a safe fitness circuit."
+      teacher_notes: "Adapt stations for learners with disabilities."
+      criteria:
+        - name: "Performs health-related fitness exercises safely"
+          outcome: s2-pe-02-a
+          evidence: "Observation of the circuit"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs skill-related fitness exercises safely"
+          outcome: s2-pe-02-b
+          evidence: "Observation of the circuit"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains physical fitness"
+          outcome: s2-pe-02-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains own fitness abilities and limits"
+          outcome: s2-pe-02-d
+          evidence: "The fitness record"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Relates fitness to daily life"
+          outcome: s2-pe-02-e
+          evidence: "The written explanation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s2-pe-03
+    name: "Basic Skills in Educational Gymnastics"
+    term: 1
+    periods: 8
+    strand: "Aesthetics"
+    pages: "27"
+    competency: "The learner performs various gymnastic skills individually or with partners in a safe environment."
+    outcomes:
+      - {code: s2-pe-03-a, kinds: [s], text: "Engage in and understand various gymnastic activities such as rolling and balance activities, demonstrating an awareness of safety precautions and activities that are safe for practice."}
+      - {code: s2-pe-03-b, kinds: [s], text: "Develop a simple gymnastics routine for their personal fitness training."}
+      - {code: s2-pe-03-c, kinds: [gs, v], text: "Exhibit good interpersonal skills while working with others, valuing own and other people’s body in social and physical interactions."}
+      - {code: s2-pe-03-d, kinds: [k, s], text: "Recognize the various gymnastic activities that can be done to improve one’s fitness."}
+      - {code: s2-pe-03-e, kinds: [u, v], text: "Understand the contribution of gymnastics to an individual’s well-being."}
+    activities:
+      - "Practise forward and backward rolls, balances and partner balances with safety precautions."
+      - "Link movements into a short routine for personal fitness."
+      - "Discuss which gymnastic activities improve which parts of fitness."
+    assessment:
+      - "Observe each learner's routine for control and safety."
+      - "Ask learners how gymnastics contributes to well-being."
+    skills: [cooperation, creativity]
+    values: [respect, hard-work]
+    issues: [health]
+    integration:
+      title: "A morning fitness routine"
+      situation: "The dormitory prefect wants a short gymnastics routine that learners can do safely each morning without equipment."
+      support: "Notes on rolls and balances, and a mat or grass area."
+      tasks:
+        - "Design a routine of rolls, balances and partner balances."
+        - "Perform it safely with a partner."
+        - "Name the fitness each activity improves."
+        - "Explain how the routine helps well-being."
+      output: "A performed routine and a routine card."
+      materials: "Mats or grass."
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [s2-pe-03-a, s2-pe-03-b, s2-pe-03-c, s2-pe-03-d, s2-pe-03-e]
+      skills: [cooperation, creativity]
+      issues: [health]
+      objective: "Designs and performs a safe personal gymnastics routine."
+      teacher_notes: "Pair learners of similar size for partner balances."
+      criteria:
+        - name: "Performs rolls and balances safely"
+          outcome: s2-pe-03-a
+          evidence: "Observation of the routine"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Develops a personal gymnastics routine"
+          outcome: s2-pe-03-b
+          evidence: "The routine card"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Works well with others and respects bodies"
+          outcome: s2-pe-03-c
+          evidence: "Observation of partner work"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+        - name: "Recognises activities that improve fitness"
+          outcome: s2-pe-03-d
+          evidence: "Answers in conversation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains how gymnastics helps well-being"
+          outcome: s2-pe-03-e
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s2-pe-04
+    name: "Agreeable and Disagreeable Behaviour"
+    term: 2
+    periods: 4
+    strand: "Theory and Practice of Physical Education"
+    pages: "28–29"
+    competency: "The learner understands the agreeable and disagreeable behaviour in society and in the field of physical performance and sports."
+    outcomes:
+      - {code: s2-pe-04-a, kinds: [k, u, v], text: "Differentiate between agreeable and disagreeable behaviour in the society."}
+      - {code: s2-pe-04-b, kinds: [k, u, v], text: "Differentiate between agreeable and disagreeable behaviour during performance of physical activities."}
+      - {code: s2-pe-04-c, kinds: [k, u], text: "Understand the ethics of physical education and how they can be used in daily life."}
+      - {code: s2-pe-04-d, kinds: [s], text: "Understand the features of self-defense and perform skills that build self-defense."}
+      - {code: s2-pe-04-e, kinds: [u, v, s], text: "Understand how to handle different crisis situations."}
+    activities:
+      - "Sort examples of behaviour in society and in sport into agreeable and disagreeable."
+      - "Discuss fair play and the ethics of Physical Education in daily life."
+      - "Practise simple, safe self-defence skills such as escapes and blocking."
+      - "Role-play handling crises such as bullying, fights or harassment at games."
+    assessment:
+      - "Observe role-plays and self-defence practice."
+      - "Ask learners to explain the ethics of fair play."
+    skills: [critical-thinking, communication]
+    values: [integrity, respect, justice]
+    issues: [life-skills, citizenship]
+    integration:
+      title: "Trouble at the inter-school match"
+      situation: "At an inter-school match supporters insult the referee, a player is pushed and a younger learner is threatened on the way home."
+      support: "Notes on fair play and safe self-defence."
+      tasks:
+        - "Sort what happened at the match into agreeable and disagreeable behaviour on and off the field."
+        - "Explain which rules of fair play were broken."
+        - "Show safe self-defence the younger learner could use."
+        - "Role-play how prefects should handle the crisis."
+      output: "A role-play and a short written code of conduct for matches."
+      materials: "Paper."
+      minutes: 40
+      evidence: [observations, written_report]
+      outcomes: [s2-pe-04-a, s2-pe-04-b, s2-pe-04-c, s2-pe-04-d, s2-pe-04-e]
+      skills: [critical-thinking, communication]
+      issues: [life-skills, citizenship]
+      objective: "Handles disagreeable behaviour in sport safely and fairly."
+      teacher_notes: "Keep self-defence practice gentle and supervised."
+      criteria:
+        - name: "Tells agreeable from disagreeable behaviour in society"
+          outcome: s2-pe-04-a
+          evidence: "The scenario sort"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Tells agreeable from disagreeable behaviour in sport"
+          outcome: s2-pe-04-b
+          evidence: "The scenario sort"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains the ethics of Physical Education"
+          outcome: s2-pe-04-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Performs basic self-defence skills"
+          outcome: s2-pe-04-d
+          evidence: "Observation of the skills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains how to handle a crisis"
+          outcome: s2-pe-04-e
+          evidence: "The role-play"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+
+  - code: s2-pe-05
+    name: "Basic Jumping Skills"
+    term: 2
+    periods: 10
+    strand: "Athletics"
+    pages: "30"
+    competency: "The learner performs jumping skills with consideration of safety and understands how they can be applied in one’s daily life."
+    outcomes:
+      - {code: s2-pe-05-a, kinds: [u], text: "Understand the categories of jumping events in Athletics."}
+      - {code: s2-pe-05-b, kinds: [s, gs, v], text: "Make improvised jumping equipment from local materials."}
+      - {code: s2-pe-05-c, kinds: [u], text: "Perform the skills involved in selected jumping activities with awareness of safety."}
+      - {code: s2-pe-05-d, kinds: [s], text: "Perform the various jumping basic skills."}
+      - {code: s2-pe-05-e, kinds: [s, v], text: "Follow the safety precautions while performing jumping activities in order to prevent injuries."}
+    activities:
+      - "Discuss horizontal and vertical jumping events."
+      - "Make cross-bars, uprights and landing pits from local materials."
+      - "Practise the approach, take-off, flight and landing in the long jump and high jump."
+      - "Agree and follow the safety precautions for jumping."
+    assessment:
+      - "Observe each learner's approach, take-off and landing."
+      - "Check that the equipment made is safe."
+    skills: [cooperation, creativity]
+    values: [hard-work, integrity]
+    issues: [health]
+    integration:
+      title: "A jumping pit for the school"
+      situation: "The school has no jumping area and learners are jumping onto hard ground."
+      support: "Local materials such as sand, sawdust, poles and string."
+      tasks:
+        - "Explain which jumping events the school could hold."
+        - "Make uprights, a cross-bar and a soft landing area."
+        - "Perform the long jump and high jump using the right technique."
+        - "Set and follow safety rules for the area."
+      output: "A safe jumping area and observed jumps."
+      materials: "Sand or sawdust, poles, string and a tape measure."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-pe-05-a, s2-pe-05-b, s2-pe-05-c, s2-pe-05-d, s2-pe-05-e]
+      skills: [cooperation, creativity]
+      issues: [health]
+      objective: "Prepares a safe jumping area and jumps with good technique."
+      teacher_notes: "Loosen the landing area before each session."
+      criteria:
+        - name: "Explains the jumping events"
+          outcome: s2-pe-05-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Makes improvised jumping equipment"
+          outcome: s2-pe-05-b
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Performs selected jumps safely"
+          outcome: s2-pe-05-c
+          evidence: "Observation of jumps"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Performs the basic jumping skills"
+          outcome: s2-pe-05-d
+          evidence: "Observation of jumps"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Follows safety precautions in jumping"
+          outcome: s2-pe-05-e
+          evidence: "Observation of practice"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s2-pe-06
+    name: "Basic Throwing Skills"
+    term: 2
+    periods: 10
+    strand: "Athletics"
+    pages: "31"
+    competency: "The learner performs throwing skills with consideration of safety and understands how they can be applied in one’s daily."
+    outcomes:
+      - {code: s2-pe-06-a, kinds: [u], text: "Understand the categories of jumping and throwing events in Athletics."}
+      - {code: s2-pe-06-b, kinds: [s, gs, v], text: "Make improvised jumping and throwing equipment from local materials."}
+      - {code: s2-pe-06-c, kinds: [u, s], text: "Identifies the safety measures to be ensured during throws."}
+      - {code: s2-pe-06-d, kinds: [s], text: "Perform the techniques used in shot put, javelin, and discus."}
+      - {code: s2-pe-06-e, kinds: [k, u], text: "Demonstrate knowledge of basic rules and regulations in the throws."}
+      - {code: s2-pe-06-f, kinds: [s], text: "Perform the various jumping and throwing skills."}
+      - {code: s2-pe-06-g, kinds: [s, v], text: "Follow the safety precautions before, during and after jumping and throwing activities in order to prevent injuries and damaging equipment."}
+    activities:
+      - "Discuss the throwing events and their basic rules."
+      - "Make shots, javelins and discs from local materials."
+      - "Practise the grip, stance and release in the shot put, javelin and discus."
+      - "Agree safety rules for throwing areas and collecting implements."
+    assessment:
+      - "Observe each learner's throwing technique and safety."
+      - "Ask learners to state the rules of each throw."
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, social-responsibility]
+    issues: [health]
+    integration:
+      title: "A safe throwing session"
+      situation: "The school wants learners to try the throws on sports day, but there are no implements and last year a learner was nearly hit."
+      support: "Local materials and notes on the rules and safety of the throws."
+      tasks:
+        - "Explain the jumping and throwing events on sports day."
+        - "Make light improvised implements."
+        - "Write safety rules for the throwing area."
+        - "Demonstrate the shot put, javelin and discus."
+        - "Judge a throw using the basic rules."
+        - "Perform a jump and a throw in a mini-competition."
+        - "Keep to the safety rules throughout."
+      output: "Improvised implements, safety rules and a run mini-competition."
+      materials: "Local materials, a tape measure and markers."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-pe-06-a, s2-pe-06-b, s2-pe-06-c, s2-pe-06-d, s2-pe-06-e, s2-pe-06-f, s2-pe-06-g]
+      skills: [cooperation, critical-thinking]
+      issues: [health]
+      objective: "Runs a safe throwing session with improvised implements."
+      teacher_notes: "Throw only on a signal, in one direction, and collect together."
+      criteria:
+        - name: "Explains the jumping and throwing events"
+          outcome: s2-pe-06-a
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Makes improvised throwing equipment"
+          outcome: s2-pe-06-b
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Identifies safety measures in throws"
+          outcome: s2-pe-06-c
+          evidence: "The safety rules"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Performs the shot put, javelin and discus"
+          outcome: s2-pe-06-d
+          evidence: "Observation of throws"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Knows the basic rules of the throws"
+          outcome: s2-pe-06-e
+          evidence: "Answers in conversation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Performs jumping and throwing skills"
+          outcome: s2-pe-06-f
+          evidence: "Observation of practice"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Follows safety precautions in throwing"
+          outcome: s2-pe-06-g
+          evidence: "Observation of practice"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+  - code: s2-pe-07
+    name: "Leisure and Recreation"
+    term: 3
+    periods: 4
+    strand: "Theory and Practice of Physical Education"
+    pages: "32"
+    competency: "The learner understands the relation between leisure and recreation and illustrates the ways one can spend their leisure time without being idle and disorderly."
+    outcomes:
+      - {code: s2-pe-07-a, kinds: [k], text: "Know what leisure and recreation entails."}
+      - {code: s2-pe-07-b, kinds: [u], text: "Understand the various forms of activities that can be considered to either be for leisure and recreation."}
+      - {code: s2-pe-07-c, kinds: [u], text: "Understand the factors which determine what people do during their leisure time."}
+      - {code: s2-pe-07-d, kinds: [u, gs], text: "Analyse the trend in engagement in leisure and recreation activities."}
+      - {code: s2-pe-07-e, kinds: [gs, v], text: "Set a personal leisure activity goal and strategies towards achieving it."}
+    activities:
+      - "Discuss the meaning of leisure and recreation and list examples."
+      - "Discuss what decides how people spend leisure time, such as age, money and culture."
+      - "Survey how family members spend leisure time and compare generations."
+      - "Set a personal leisure goal and plan how to reach it."
+    assessment:
+      - "Check survey analyses and goal plans."
+      - "Ask learners why leisure choices differ."
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: "Holidays without idleness"
+      situation: "Parents complain that learners spend the holidays idle, on phones or in trouble."
+      support: "Notes on leisure and recreation and a short survey form."
+      tasks:
+        - "Explain what leisure and recreation are."
+        - "List active and creative leisure activities available locally."
+        - "Explain why people choose different activities."
+        - "Survey five people on how they spend leisure time and describe the trend."
+        - "Set a holiday leisure goal with steps to reach it."
+      output: "A survey summary and a personal holiday leisure plan."
+      materials: "Survey forms and paper."
+      minutes: 60
+      evidence: [written_report, data_calculations]
+      outcomes: [s2-pe-07-a, s2-pe-07-b, s2-pe-07-c, s2-pe-07-d, s2-pe-07-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health, life-skills]
+      objective: "Plans active and safe use of leisure time."
+      teacher_notes: "Survey can be done at home over a weekend."
+      criteria:
+        - name: "Knows what leisure and recreation are"
+          outcome: s2-pe-07-a
+          evidence: "Answers in conversation"
+          further_practice: "Recalls little of it correctly."
+          developing: "Recalls most of it correctly."
+          demonstrating: "Recalls all of it correctly."
+        - name: "Explains forms of leisure and recreation"
+          outcome: s2-pe-07-b
+          evidence: "The activity list"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Explains what decides how people use leisure"
+          outcome: s2-pe-07-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Analyses trends in leisure"
+          outcome: s2-pe-07-d
+          evidence: "The survey analysis"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Sets a personal leisure goal"
+          outcome: s2-pe-07-e
+          evidence: "The goal plan"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s2-pe-08
+    name: "Basic Skills in Handball"
+    term: 3
+    periods: 10
+    strand: "Games"
+    pages: "33"
+    competency: "The learner creates improvised equipment for Handball, performs basic skills in handball and applies the acquired skills in a game situation."
+    outcomes:
+      - {code: s2-pe-08-a, kinds: [s, gs, v], text: "Make improvised equipment for Handball using local materials."}
+      - {code: s2-pe-08-b, kinds: [s], text: "Execute basic skills used in Handball with application of the safety precautions."}
+      - {code: s2-pe-08-c, kinds: [u], text: "Understand the skills, safety precautions and rules considered in the game of Handball."}
+      - {code: s2-pe-08-d, kinds: [s, v], text: "Apply the basic skills of Handball in mini-game situations."}
+      - {code: s2-pe-08-e, kinds: [gs, s, v], text: "Display aspects of teamwork, companionship, leadership, decision-making and judgment in relation to the game of Handball."}
+    activities:
+      - "Make handball goals and balls from local materials and test them for safety."
+      - "Practise passing, catching, dribbling, shooting and goalkeeping in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of handball, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of handball with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of handball in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a handball club"
+      situation: "Learners in the class want to play handball at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of handball, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair handball goals and balls from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate passing, catching, dribbling, shooting and goalkeeping in drills."
+        - "Explain the rules of handball and the safety precautions players must follow."
+        - "Play a mini-game of handball, applying the skills and the rules."
+        - "Take turns as captain and referee, settling disputes fairly."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-pe-08-a, s2-pe-08-b, s2-pe-08-c, s2-pe-08-d, s2-pe-08-e]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of handball with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s2-pe-08-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of handball"
+          outcome: s2-pe-08-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of handball"
+          outcome: s2-pe-08-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s2-pe-08-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Shows teamwork, leadership and fair judgement"
+          outcome: s2-pe-08-e
+          evidence: "Observation of the mini-game"
+          further_practice: "Needs constant prompting."
+          developing: "Works with some prompting."
+          demonstrating: "Works independently and helps others."
+
+  - code: s2-pe-09
+    name: "Basic Skills in Soccer"
+    term: 3
+    periods: 10
+    strand: "Games"
+    pages: "34"
+    competency: "The learner creates improvised equipment for Soccer, performs basic skills and applies the acquired skills in a game situation."
+    outcomes:
+      - {code: s2-pe-09-a, kinds: [s, gs, v], text: "Make improvised equipment for Soccer using local materials."}
+      - {code: s2-pe-09-b, kinds: [s], text: "Execute basic skills used in Soccer with application of the safety precautions."}
+      - {code: s2-pe-09-c, kinds: [u, v], text: "Understand the skills, safety precautions and rules considered in the game of Soccer."}
+      - {code: s2-pe-09-d, kinds: [s], text: "Apply the basic skills of Soccer in mini-game situations."}
+    activities:
+      - "Make soccer balls and goalposts from local materials and test them for safety."
+      - "Practise passing, receiving, dribbling, heading and shooting in pairs and small groups, building from simple drills to pressure."
+      - "Discuss the rules of soccer, the safety precautions and how injuries are avoided."
+      - "Play small-sided games of soccer with the rules applied, then review how the team worked."
+    assessment:
+      - "Observe each learner performing the basic skills of soccer in drills and mini-games."
+      - "Ask learners to explain the rules and safety precautions, and check the equipment they made."
+    skills: [cooperation, communication, critical-thinking]
+    values: [hard-work, respect, social-harmony]
+    issues: [health, life-skills]
+    integration:
+      title: "Starting a soccer club"
+      situation: "Learners in the class want to play soccer at break and after school, but the school has little equipment and nobody to organise the games."
+      support: "The rules of soccer, a marked playing area and local materials such as sticks, sisal, paper and polythene."
+      tasks:
+        - "Make or repair soccer balls and goalposts from local materials and check that it is safe to use."
+        - "Lead a short warm-up, then demonstrate passing, receiving, dribbling, heading and shooting in drills."
+        - "Explain the rules of soccer and the safety precautions players must follow."
+        - "Play a mini-game of soccer, applying the skills and the rules."
+      output: "Safe improvised equipment, a demonstrated mini-game and a short written note of the club rules."
+      materials: "Local materials, a whistle and a marked playing area."
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-pe-09-a, s2-pe-09-b, s2-pe-09-c, s2-pe-09-d]
+      skills: [cooperation, communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: "Organises and plays a safe game of soccer with improvised equipment."
+      teacher_notes: "Learners may work in teams of four to six; rotate captains so that each learner leads once."
+      criteria:
+        - name: "Makes safe improvised equipment"
+          outcome: s2-pe-09-a
+          evidence: "The equipment made"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Executes the basic skills of soccer"
+          outcome: s2-pe-09-b
+          evidence: "Observation of the drills"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+        - name: "Explains the skills, rules and safety of soccer"
+          outcome: s2-pe-09-c
+          evidence: "Answers in conversation"
+          further_practice: "Gives no explanation, or a wrong one."
+          developing: "Explains part of it."
+          demonstrating: "Explains it clearly with examples from practice."
+        - name: "Applies the skills in a mini-game"
+          outcome: s2-pe-09-d
+          evidence: "Observation of the mini-game"
+          further_practice: "Performs it only with help and with major faults."
+          developing: "Performs it with some faults."
+          demonstrating: "Performs it correctly, safely and with control."
+
+projects:
+  - code: s2-pe-project-1
+    title: "Equipping the school for athletics and games"
+    type: technology_design
+    problem: "The school lacks equipment for jumping, throwing, handball and soccer. Design and make a safe set of improvised equipment and show how it is used."
+    background: "Local materials can give every learner the chance to practise when bought equipment is scarce."
+    delivers: "A set of improvised equipment, a user guide and a reflection."
+    materials: "Local materials such as sand, poles, polythene, sisal and old cloth."
+    weeks: 5
+    objectives:
+      - "Choose the equipment to make."
+      - "Design and make it."
+      - "Test it for safety."
+      - "Show how it is used."
+    safety: "Use sharp tools under supervision and test equipment before use."
+    reflection: "Which item was hardest to make safe, and how did you solve it?"
+    topics: [s2-pe-05, s2-pe-06, s2-pe-08, s2-pe-09]
+    outcomes: [s2-pe-05-b, s2-pe-05-e, s2-pe-06-b, s2-pe-06-c, s2-pe-08-a, s2-pe-09-a]
+    skills: [creativity, cooperation, critical-thinking]
+    issues: [environment, socio-economic]
+    objective: "Designs and makes safe improvised sports equipment."
+    teacher_notes: "Each group makes equipment for one sport."
+    milestones:
+      - {title: "Design", description: "Draw and describe the equipment.", evidence: design_description}
+      - {title: "Making", description: "Make the equipment.", evidence: progress_report}
+      - {title: "Testing", description: "Test it for safety.", evidence: observation_records}
+      - {title: "Presentation", description: "Show how it is used.", evidence: presentation_notes}
+    criteria:
+      - name: "Makes jumping equipment"
+        outcome: s2-pe-05-b
+        evidence: "The equipment"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Follows jumping safety"
+        outcome: s2-pe-05-e
+        evidence: "Observation of testing"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Makes throwing equipment"
+        outcome: s2-pe-06-b
+        evidence: "The equipment"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Sets throwing safety measures"
+        outcome: s2-pe-06-c
+        evidence: "The user guide"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Makes handball equipment"
+        outcome: s2-pe-08-a
+        evidence: "The equipment"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Makes soccer equipment"
+        outcome: s2-pe-09-a
+        evidence: "The equipment"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Reflects on the making"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
+
+  - code: s2-pe-project-2
+    title: "My fitness and leisure plan"
+    type: research
+    problem: "Learners want to stay fit and use their free time well, but do not know their own fitness or how to plan for it. Test your fitness, research leisure options and make a personal plan for a term."
+    background: "Knowing one's fitness and setting goals keeps learners active for life."
+    delivers: "Fitness test results, a term plan, a progress record and a reflection."
+    materials: "A stopwatch, a tape measure and record sheets."
+    weeks: 6
+    objectives:
+      - "Test your fitness."
+      - "Research leisure activities nearby."
+      - "Make a term plan."
+      - "Record progress and review."
+    safety: "Warm up before tests and stop if you feel unwell."
+    reflection: "How did your fitness change, and what will you keep doing?"
+    topics: [s2-pe-01, s2-pe-02, s2-pe-07]
+    outcomes: [s2-pe-01-a, s2-pe-02-a, s2-pe-02-b, s2-pe-02-d, s2-pe-02-e, s2-pe-07-b, s2-pe-07-e]
+    skills: [mathematics-ict, critical-thinking]
+    issues: [health, life-skills]
+    objective: "Plans and follows a personal fitness and leisure programme."
+    teacher_notes: "Keep the progress record weekly."
+    milestones:
+      - {title: "Testing", description: "Test your fitness.", evidence: data_calculations}
+      - {title: "Research", description: "Research leisure options.", evidence: research_notes}
+      - {title: "Plan", description: "Write the term plan.", evidence: design_description}
+      - {title: "Review", description: "Present your progress.", evidence: presentation_notes}
+    criteria:
+      - name: "Examines own strengths and weaknesses"
+        outcome: s2-pe-01-a
+        evidence: "The plan"
+        further_practice: "Needs constant prompting."
+        developing: "Works with some prompting."
+        demonstrating: "Works independently and helps others."
+      - name: "Performs health-related exercises"
+        outcome: s2-pe-02-a
+        evidence: "The progress record"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Performs skill-related exercises"
+        outcome: s2-pe-02-b
+        evidence: "The progress record"
+        further_practice: "Performs it only with help and with major faults."
+        developing: "Performs it with some faults."
+        demonstrating: "Performs it correctly, safely and with control."
+      - name: "Explains own fitness limits"
+        outcome: s2-pe-02-d
+        evidence: "The test results"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Relates fitness to daily life"
+        outcome: s2-pe-02-e
+        evidence: "The plan"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Chooses leisure activities"
+        outcome: s2-pe-07-b
+        evidence: "The plan"
+        further_practice: "Gives no explanation, or a wrong one."
+        developing: "Explains part of it."
+        demonstrating: "Explains it clearly with examples from practice."
+      - name: "Sets a leisure goal"
+        outcome: s2-pe-07-e
+        evidence: "The plan"
+        further_practice: "Needs constant prompting."
+        developing: "Works with some prompting."
+        demonstrating: "Works independently and helps others."
+      - name: "Reflects on own progress"
+        evidence: "The reflection"
+        further_practice: "Describes what happened only."
+        developing: "Gives a lesson learnt without reasons."
+        demonstrating: "Explains what to change next time, with examples."
