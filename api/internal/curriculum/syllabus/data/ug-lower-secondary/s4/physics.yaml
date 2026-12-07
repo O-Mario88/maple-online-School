@@ -62,6 +62,20 @@ topics:
       issues: [life-skills, socio-economic]
       objective: Plans and explains a simple lighting circuit.
       teacher_notes: Low-voltage cells only; collect used cells for safe disposal.
+      grid:
+        relevance:
+          three: "Gives the head teacher a circuit plan for the study room with reasons."
+          two: "Plans a circuit but the reasons or readings are missing."
+          one: "Describes circuits without the study room."
+        accuracy:
+          three: "e.m.f., how a cell drives current, dry cells' limits, conductors and insulators, series and parallel and the symbols are correct."
+          two: "Mostly correct; the comparison or a symbol is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The plan goes from readings to a recommended circuit and its diagram."
+          two: "Mostly ordered; the recommendation does not follow from the readings."
+          one: "Readings and plan are not linked."
+        excellence: "Estimates how long the batteries will light the room each evening."
       criteria:
         - name: Explains e.m.f.
           outcome: s4-phy-01-a
@@ -145,6 +159,20 @@ topics:
       issues: [life-skills]
       objective: Uses Ohm's law and component functions to solve a repair problem.
       teacher_notes: Give the LED's working voltage and current on the data sheet.
+      grid:
+        relevance:
+          three: "Advises the technician on stopping burnt LEDs and on building the dusk light."
+          two: "Advises on one well and the other briefly."
+          one: "Describes resistance without the technician's problems."
+        accuracy:
+          three: "The graph, resistance, the effect of length and thickness, the protective resistor and each component are correct."
+          two: "Mostly correct; the resistor value or one component is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice follows from the graph and calculations to a working circuit."
+          two: "Mostly linked; the circuit does not match the advice."
+          one: "Parts are not connected."
+        excellence: "Chooses a standard resistor value the technician can buy, with a reason."
       criteria:
         - name: Uses resistance and Ohm's law
           outcome: s4-phy-02-a
@@ -205,6 +233,20 @@ topics:
       issues: [socio-economic]
       objective: Explains magnetism and its use in electrical machines.
       teacher_notes: Disconnect the electromagnet between trials so the cells do not drain.
+      grid:
+        relevance:
+          three: "The stand shows how the crane, charger and inverter use magnetism."
+          two: "Covers most machines; one is missing."
+          one: "Describes magnetism without the machines."
+        accuracy:
+          three: "The field patterns, the electromagnet's strength, the bell and motor, a.c. and d.c., and the transformer are correct."
+          two: "Mostly correct; the transformer or one machine is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The stand moves from fields to each machine with results to show."
+          two: "Mostly ordered; results are not tied to the machines."
+          one: "Points are scattered."
+        excellence: "Calculates the turns a charger's transformer needs to step mains down to its output."
       criteria:
         - name: Investigates magnetic fields
           outcome: s4-phy-03-a
@@ -291,6 +333,20 @@ topics:
       issues: [health, environment, socio-economic]
       objective: Uses electricity safely and economically.
       teacher_notes: The plug is never connected to the mains; check each plug before it is handed back.
+      grid:
+        relevance:
+          three: "Gives the bursar a safety and savings report from the school's own readings."
+          two: "Covers safety or savings well and the other briefly."
+          one: "Describes electricity without the school's bill or the shock."
+        accuracy:
+          three: "Distribution, energy changes, plug wiring, the fuse, earth and breaker, the energy and cost calculations are correct."
+          two: "Mostly correct; one calculation or protection is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report separates safety from savings and ends with clear actions."
+          two: "Mostly ordered; actions are buried in the explanation."
+          one: "Points are mixed up."
+        excellence: "Ranks the savings by how quickly each pays for itself."
       criteria:
         - name: Explains distribution
           outcome: s4-phy-04-a
@@ -368,6 +424,20 @@ topics:
       issues: [health]
       objective: Explains atomic structure and electron emission.
       teacher_notes: Accept a qualitative account of both effects.
+      grid:
+        relevance:
+          three: "The poster explains the atom and the electrons behind the X-ray room and the street lights."
+          two: "Explains the atom but one of the uses is thin."
+          one: "Describes atoms without the hospital or the lights."
+        accuracy:
+          three: "The two models, nuclide notation, isotopes, thermionic emission and the photoelectric effect are correct."
+          two: "Mostly correct; the notation or one effect is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The poster leads from the atom to each use, readable for the health club."
+          two: "Mostly clear; crowded or out of order."
+          one: "Points are scattered."
+        excellence: "Explains a safety measure in the X-ray room using what the poster says about electrons."
       criteria:
         - name: Explains atomic structure
           outcome: s4-phy-05-a
@@ -431,6 +501,20 @@ topics:
       issues: [health, environment]
       objective: Explains nuclear processes and weighs their use.
       teacher_notes: Judge the reasoning in the briefing, not the side taken.
+      grid:
+        relevance:
+          three: "The briefing explains the science and weighs the power station for the debate."
+          two: "Explains the science but the weighing is one-sided."
+          one: "Describes nuclear physics without the debate."
+        accuracy:
+          three: "Fission, fusion, the plotted half-life, random decay, radiotherapy and its dangers are correct."
+          two: "Mostly correct; the half-life or one danger is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The briefing sets out the science first, then the case for and against."
+          two: "Mostly ordered; the two sides are mixed."
+          one: "Points are listed without order."
+        excellence: "Reaches a reasoned view of their own and answers the strongest point against it."
       criteria:
         - name: Explains fission and fusion
           outcome: s4-phy-06-a
@@ -497,6 +581,20 @@ topics:
       issues: [life-skills]
       objective: Designs a simple logic control circuit.
       teacher_notes: Gate cards with truth tables can replace chips where none are available.
+      grid:
+        relevance:
+          three: "Designs an alarm that sounds only in the dark with the door open and keeps ringing."
+          two: "Designs an alarm but one condition or the latch is missing."
+          one: "Describes logic gates without the farmer's alarm."
+        accuracy:
+          three: "The potential divider readings, the gate, its truth table and the bistable are correct."
+          two: "Mostly correct; the truth table or the gate is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The design goes from sensor to gate to bistable in a clear order."
+          two: "Mostly ordered; the parts are not joined up."
+          one: "Parts are not connected."
+        excellence: "Adds a reset the farmer can reach safely and explains how it works."
       criteria:
         - name: Uses a potential divider
           outcome: s4-phy-07-a
@@ -520,6 +618,7 @@ topics:
 projects:
   - code: s4-phy-project-1
     title: An energy audit for the school
+    driving_question: "Where does our school's electricity go, and how can we use less?"
     type: research
     problem: The school wants to cut its electricity costs. Audit the energy every appliance uses and propose savings.
     background: Energy used depends on power and time; efficient appliances and good habits cut costs.
@@ -571,6 +670,7 @@ projects:
 
   - code: s4-phy-project-2
     title: A solar phone charging station
+    driving_question: "Could a small solar charging station serve homes near our school as a business?"
     type: entrepreneurship
     problem: Many homes near the school have no mains supply, and people pay to charge phones. Design a small solar charging station as a business.
     background: A solar panel charges a battery, and a regulator and converter supply phones safely.

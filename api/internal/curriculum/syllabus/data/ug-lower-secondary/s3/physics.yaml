@@ -66,6 +66,20 @@ topics:
       issues: [health, life-skills]
       objective: Measures motion and applies the laws of motion to road safety.
       teacher_notes: Learners measure from inside the school fence only; the task can run over two lessons.
+      grid:
+        relevance:
+          three: "Gives the safety club measured speeds and physics to back its request for speed humps."
+          two: "Gives the data but the case for the humps is thin."
+          one: "Describes motion without the road outside the school."
+        accuracy:
+          three: "Average speed, acceleration, braking distance, momentum, Newton's laws, vectors and the resultant are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several calculations are wrong."
+        coherence:
+          three: "The report goes from the data to the physics to the request."
+          two: "Mostly ordered; calculations are not tied to the request."
+          one: "Data and explanations are mixed up."
+        excellence: "Shows how much shorter the braking distance would be at the speed a hump allows."
       criteria:
         - name: Calculates speed
           outcome: s3-phy-01-a
@@ -168,6 +182,20 @@ topics:
       issues: [life-skills]
       objective: Explains refraction, total internal reflection and colour.
       teacher_notes: Use the pin method if no ray box is available.
+      grid:
+        relevance:
+          three: "The display answers the club on the fish, the glass fibres and the rainbow."
+          two: "Answers two of the three well."
+          one: "Describes refraction without the club's questions."
+        accuracy:
+          three: "Apparent depth, the refractive index, total internal reflection, dispersion and colour are correct."
+          two: "Mostly correct; the index or one explanation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "Each question has a diagram and an explanation that match."
+          two: "Mostly clear; diagrams and words disagree in places."
+          one: "The display is not organised by question."
+        excellence: "Advises the children where to aim to catch a fish, from the apparent depth."
       criteria:
         - name: Explains refraction and its effects
           outcome: s3-phy-02-a
@@ -246,6 +274,20 @@ topics:
       issues: [health]
       objective: Uses the properties of lenses to explain sight correction and instruments.
       teacher_notes: Use a window as the distant object if there is no torch.
+      grid:
+        relevance:
+          three: "The leaflet helps the eye check day explain how lenses help people see."
+          two: "Explains lenses but not how they help the learners at the back."
+          one: "Describes lenses without the eye check day."
+        accuracy:
+          three: "The focal length, ray diagrams, short and long sight and their lenses, and the magnifier and camera are correct."
+          two: "Mostly correct; one ray diagram or correction is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The leaflet is plain enough for learners and parents, with diagrams in place."
+          two: "Mostly clear; heavy terms or unlabelled diagrams."
+          one: "Points are scattered."
+        excellence: "Adds a simple way learners can notice they may need their eyes checked."
       criteria:
         - name: Uses the properties of lenses
           outcome: s3-phy-03-a
@@ -300,6 +342,20 @@ topics:
       issues: [health]
       objective: Explains waves and calculates with v = fλ.
       teacher_notes: Use the speed of light as 3 × 10⁸ m/s.
+      grid:
+        relevance:
+          three: "The display tells visitors how waves carry energy, the radio signal and other wave uses."
+          two: "Covers most parts; the signal or the uses are thin."
+          one: "Describes waves without the radio station."
+        accuracy:
+          three: "Transverse and longitudinal waves, the wavelength calculation, electromagnetic properties, three uses and laser light are correct."
+          two: "Mostly correct; the wavelength or one use is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The display moves from waves in general to the station's own signal."
+          two: "Mostly ordered; parts are repeated."
+          one: "Points are not organised."
+        excellence: "Explains why the station's signal reaches some homes better than others."
       criteria:
         - name: Explains energy transfer by waves
           outcome: s3-phy-04-a
@@ -357,6 +413,20 @@ topics:
       issues: [health]
       objective: Measures the speed of sound and explains how sound travels.
       teacher_notes: Stand at least 50 m from the wall and clap in time with the echo to time many intervals.
+      grid:
+        relevance:
+          three: "Measures the speed of sound and advises the music teacher where the band should stand."
+          two: "Measures the speed but the advice is thin."
+          one: "Describes sound without the echo or the band."
+        accuracy:
+          three: "Vibrations, the need for a medium, the averaged echo measurement and the calculation are correct."
+          two: "Mostly correct; the calculation is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The advice follows from the measured speed and the wall's distance."
+          two: "Mostly linked; the advice is not tied to the figures."
+          one: "Results and advice are not connected."
+        excellence: "Compares their speed with the accepted value and explains the difference."
       criteria:
         - name: Explains and measures sound
           outcome: s3-phy-05-a
@@ -412,6 +482,20 @@ topics:
       issues: [health, environment]
       objective: Uses heat capacity, latent heat and vapour pressure to explain everyday effects.
       teacher_notes: Use specific heat capacity of water 4200 J/(kg °C); the method of mixtures is enough.
+      grid:
+        relevance:
+          three: "Explains the slow beans, the pressure cooker and the cool clay pot to the cooks."
+          two: "Explains two of the three well."
+          one: "Describes heat without the cooks' questions."
+        accuracy:
+          three: "Heat capacity, latent heat, the method of mixtures, the heating curve, boiling point and pressure, and evaporation are correct."
+          two: "Mostly correct; one calculation or the curve is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The explanation links each calculation and the curve to a question from the cooks."
+          two: "Mostly linked; the curve stands apart."
+          one: "Calculations and answers are not connected."
+        excellence: "Estimates the fuel the pressure cooker saves and what that means for the school."
       criteria:
         - name: Distinguishes heat capacity and latent heat
           outcome: s3-phy-06-a
@@ -489,6 +573,20 @@ topics:
       issues: [environment]
       objective: Explains the energy, appearance and life cycles of stars.
       teacher_notes: Fusion of hydrogen into helium is enough detail for the sun's energy.
+      grid:
+        relevance:
+          three: "Prepares three talks for parents on the sun's energy, stars' differences and how stars die."
+          two: "Prepares two of the talks well."
+          one: "Describes stars without preparing the talks."
+        accuracy:
+          three: "Fusion in the sun, colour and brightness and both life cycles are correct."
+          two: "Mostly correct; one stage of a life cycle is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "Each talk is short, in order and has a diagram that matches."
+          two: "Mostly ordered; a talk runs long or jumps."
+          one: "Notes are not arranged as talks."
+        excellence: "Points parents to something they can see in Uganda's night sky that evening."
       criteria:
         - name: Explains the sun's energy
           outcome: s3-phy-07-a
@@ -547,6 +645,20 @@ topics:
       issues: [socio-economic]
       objective: Explains satellites and the value of space exploration.
       teacher_notes: Accept a balanced argument that also weighs the costs of space exploration.
+      grid:
+        relevance:
+          three: "The article explains how satellites help Ugandans and argues why space matters."
+          two: "Explains satellites but the argument is thin."
+          one: "Describes satellites without Uganda."
+        accuracy:
+          three: "Artificial and geostationary satellites, GPS, weather, television and satellite images are correct."
+          two: "Mostly correct; the orbits or one use is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The article reads well for young people, leading to its argument."
+          two: "Mostly ordered; the argument does not follow."
+          one: "Points are listed, not written as an article."
+        excellence: "Weighs the cost of space work against its benefits for Uganda."
       criteria:
         - name: Explains satellites and their uses
           outcome: s3-phy-08-a
@@ -564,6 +676,7 @@ topics:
 projects:
   - code: s3-phy-project-1
     title: Speed and safety on the road to school
+    driving_question: "How can we make the road to our school safer for learners who walk?"
     type: research
     problem: Learners walk along a busy road to school. Survey vehicle speeds, explain the dangers with physics and propose safety measures to the council.
     background: Speed, momentum and braking distance decide how dangerous a collision is.
@@ -621,6 +734,7 @@ projects:
 
   - code: s3-phy-project-2
     title: Building a simple telescope or microscope
+    driving_question: "How can we build a telescope or microscope that learners can use at home?"
     type: technology_design
     problem: The school has no telescope or microscope for learners to use at home. Design and build a simple one from lenses and card tubes.
     background: Two converging lenses of different focal lengths can magnify distant or small objects.

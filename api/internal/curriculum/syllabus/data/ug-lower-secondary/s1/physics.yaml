@@ -50,6 +50,20 @@ topics:
       issues: [health]
       objective: Explains what physics is and why safe laboratory practice matters.
       teacher_notes: Accept branches such as mechanics, heat, light, sound, electricity and magnetism.
+      grid:
+        relevance:
+          three: "The guide welcomes new learners with what physics is, three branches, its uses and five safety rules."
+          two: "Covers most parts; a branch, career or rule is missing."
+          one: "Lists laboratory rules without saying what physics is about."
+        accuracy:
+          three: "The branches match the pictures, the careers use physics and each rule's reason is right."
+          two: "Mostly correct; one branch or reason is wrong."
+          one: "Several branches or reasons are wrong."
+        coherence:
+          three: "The guide fits one page and moves from what physics is to staying safe."
+          two: "Mostly ordered; parts are crowded or repeated."
+          one: "Points are scattered across the page."
+        excellence: "Makes the guide reassuring for nervous learners, for example with a picture or a friendly first rule."
       criteria:
         - name: Explains physics and its importance
           outcome: s1-phy-01-a
@@ -117,6 +131,20 @@ topics:
       issues: [environment]
       objective: Measures accurately and uses density to judge purity.
       teacher_notes: Cooking oil or salt solution can replace honey; the method is the same.
+      grid:
+        relevance:
+          three: "Tells the beekeepers which honey is pure, from a fair test of every sample."
+          two: "Tests the samples but the verdict for the beekeepers is unclear."
+          one: "Describes density without the honey samples."
+        accuracy:
+          three: "Instruments, units, averaged readings, densities to three significant figures and the sink-or-float call are correct."
+          two: "Mostly correct; one density or the notation is wrong."
+          one: "Several measurements or calculations are wrong."
+        coherence:
+          three: "The report follows the scientific method from prediction to chart to verdict."
+          two: "Mostly ordered; the chart or the errors section is out of place."
+          one: "Results and steps are mixed up."
+        excellence: "Links the ocean data to the honey test, showing the same idea at work in both."
       criteria:
         - name: Estimates and measures quantities
           outcome: s1-phy-02-a
@@ -230,6 +258,20 @@ topics:
       issues: [health]
       objective: Uses the particle theory to explain the states of matter and diffusion.
       teacher_notes: Potassium permanganate stains; use a small crystal and handle it with forceps.
+      grid:
+        relevance:
+          three: "Answers the parent's three questions about smells, melting ice and the glowing tube."
+          two: "Answers two of the questions well."
+          one: "Describes particles without the parent's questions."
+        accuracy:
+          three: "Matter, the particle theory, diffusion, melting, boiling and plasma are correctly explained."
+          two: "Mostly correct; one change of state or plasma is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The pictures and words build from particles to each of the parent's questions."
+          two: "Mostly ordered; pictures and words disagree in places."
+          one: "Ideas are separate notes without pictures that match."
+        excellence: "Explains why smells spread faster when the food is hot, using particle speed."
       criteria:
         - name: Explains matter
           outcome: s1-phy-03-a
@@ -309,6 +351,20 @@ topics:
       issues: [life-skills]
       objective: Explains forces, weight, friction and molecular forces in a practical problem.
       teacher_notes: Use g = 10 N/kg on Earth and 1.6 N/kg on the Moon.
+      grid:
+        relevance:
+          three: "Advises the group on moving the tank, using the measured pulls, the forces and friction."
+          two: "Advises the group but leaves out the measurements or the Moon question."
+          one: "Describes forces without the tank."
+        accuracy:
+          three: "Forces in newtons, the diagrams, resultant force, mass and weight, friction and adhesion are correct."
+          two: "Mostly correct; the resultant force or mass and weight is wrong."
+          one: "Several forces are wrong."
+        coherence:
+          three: "Diagrams and advice follow from the measurements in a clear order."
+          two: "Mostly ordered; the advice does not follow from the results."
+          one: "Readings, diagrams and advice are not connected."
+        excellence: "Works out how much less pull the rollers need and recommends them with that figure."
       criteria:
         - name: Measures forces in newtons
           outcome: s1-phy-04-a
@@ -397,6 +453,20 @@ topics:
       issues: [environment, health]
       objective: Calibrates a thermometer and explains temperature and its daily changes.
       teacher_notes: The teacher handles the boiling water; mercury thermometers must not be broken.
+      grid:
+        relevance:
+          three: "Gives the weather station a calibrated thermometer and explains the day's readings."
+          two: "Makes the thermometer but the report on the readings is thin."
+          one: "Describes thermometers without making or using one."
+        accuracy:
+          three: "Heat and temperature, the fixed points, the scale, the liquid chosen and the day's changes are correct."
+          two: "Mostly correct; the scale or the liquid choice is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The report goes from making to checking to using the thermometer."
+          two: "Mostly ordered; the comparison with the labelled one is missing."
+          one: "Steps are out of order."
+        excellence: "Says how accurate their thermometer is against the labelled one and how to improve it."
       criteria:
         - name: Distinguishes heat and temperature
           outcome: s1-phy-05-a
@@ -471,6 +541,20 @@ topics:
       issues: [environment]
       objective: Designs a container that reduces heat transfer and explains global warming.
       teacher_notes: Use warm, not boiling, water and the same starting temperature for each tin.
+      grid:
+        relevance:
+          three: "Designs a porridge container from the tests and explains the hot iron-roofed classrooms."
+          two: "Designs the container but the classroom part is thin."
+          one: "Describes heat transfer without the container."
+        accuracy:
+          three: "The cooling results and the particle explanations of conduction, convection, radiation and the greenhouse effect are correct."
+          two: "Mostly correct; one method of transfer is wrong."
+          one: "Several explanations are wrong."
+        coherence:
+          three: "The design follows from the test results and shows how it stops each transfer."
+          two: "Mostly linked; one transfer is not addressed in the design."
+          one: "The design is not linked to the tests."
+        excellence: "Uses cheap local materials and checks the design against how long the walk to school is."
       criteria:
         - name: Measures the rate of heat transfer
           outcome: s1-phy-06-a
@@ -530,6 +614,20 @@ topics:
       issues: [environment]
       objective: Explains expansion and the unusual behaviour of water.
       teacher_notes: Heat the ball gently and handle it with tongs.
+      grid:
+        relevance:
+          three: "Answers the engineer on the gaps, the sagging lines, the cracked bottle and the fish."
+          two: "Answers most of the engineer's questions."
+          one: "Describes expansion without the engineer's examples."
+        accuracy:
+          three: "Expansion of solids and liquids, water's change in density and its unusual expansion are correct."
+          two: "Mostly correct; the 0 °C to 4 °C behaviour is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "Each diagram is labelled and explains one question clearly."
+          two: "Mostly clear; labels are missing on some diagrams."
+          one: "Diagrams do not show the explanations."
+        excellence: "Gives the engineer a rule for how wide a bridge gap should be, with a reason."
       criteria:
         - name: Explains expansion and its applications
           outcome: s1-phy-07-a
@@ -592,6 +690,20 @@ topics:
       issues: [life-skills]
       objective: Applies the behaviour of light to shadows, eclipses and a periscope.
       teacher_notes: Remind learners never to look at the Sun directly, even during an eclipse.
+      grid:
+        relevance:
+          three: "Builds a periscope for the crowd and explains the eclipse to the younger class."
+          two: "Builds the periscope but the eclipse explanation is thin."
+          one: "Describes light without the periscope or the eclipse."
+        accuracy:
+          three: "Light sources, shadows, the eclipse, the measured angles and the laws of reflection are correct."
+          two: "Mostly correct; the ray diagram or one law is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The periscope, ray diagram and eclipse note match and are easy to follow."
+          two: "Mostly clear; the diagram does not match the periscope."
+          one: "The parts are not linked."
+        excellence: "Words the eclipse explanation to calm the younger class and keep their eyes safe."
       criteria:
         - name: Distinguishes sources and illuminated objects
           outcome: s1-phy-08-a
@@ -615,6 +727,7 @@ topics:
 projects:
   - code: s1-phy-project-1
     title: A food flask for learners who walk far
+    driving_question: "How can we keep a learner's lunch warm on a long walk to school?"
     type: technology_design
     problem: Many learners walk a long way and their lunch is cold by midday. Design, build and test a low-cost flask that keeps food warm.
     background: A good flask reduces conduction, convection and radiation; temperature measurements show how well it works.
@@ -666,6 +779,7 @@ projects:
 
   - code: s1-phy-project-2
     title: Checking the purity of local liquids by density
+    driving_question: "Can density tell us whether the milk and cooking oil we buy are pure?"
     type: scientific_investigation
     problem: Shoppers worry that milk is watered down and cooking oil is mixed with cheaper oils. Investigate whether density can show if these liquids are pure.
     background: Each pure liquid has its own density; mixing in water or another liquid changes it.

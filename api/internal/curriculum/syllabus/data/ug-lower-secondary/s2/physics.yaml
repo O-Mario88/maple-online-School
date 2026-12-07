@@ -63,6 +63,20 @@ topics:
       issues: [environment, socio-economic]
       objective: Applies energy, work, power and simple machines to a real task.
       teacher_notes: Use g = 10 N/kg; the task can be split across two lessons.
+      grid:
+        relevance:
+          three: "Recommends a machine for the garden from tests and calculations of the energy involved."
+          two: "Tests the machines but the recommendation or energy story is thin."
+          one: "Describes energy without the garden or the jerrycans."
+        accuracy:
+          three: "The energy chain from the sun, conservation, work, power, potential energy, speed, M.A., V.R. and efficiency are correct."
+          two: "Mostly correct; one calculation is wrong."
+          one: "Several calculations are wrong."
+        coherence:
+          three: "The report goes from energy sources to calculations to a reasoned choice."
+          two: "Mostly ordered; the choice does not follow from the figures."
+          one: "Parts are not connected."
+        excellence: "Weighs the solar panel against the machine for the school's budget and season."
       criteria:
         - name: Traces energy to the sun
           outcome: s2-phy-01-a
@@ -159,6 +173,20 @@ topics:
       issues: [life-skills, health]
       objective: Applies moments and centre of gravity to vehicle safety.
       teacher_notes: Accept any sensible model vehicle, such as a box on wheels.
+      grid:
+        relevance:
+          three: "Gives riders and drivers clear advice on loading, from the balancing and tilting results."
+          two: "Gives advice but it is not linked to the results."
+          one: "Describes moments without the boda bodas or taxis."
+        accuracy:
+          three: "The principle of moments, the unknown mass, the centre of gravity method and stability are correct."
+          two: "Mostly correct; the calculation or the method is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The leaflet is short and plain enough for riders, with results to back it."
+          two: "Mostly clear; it is too long or uses heavy terms."
+          one: "Advice and results are mixed up."
+        excellence: "Shows the safe loading with a simple picture riders can follow at a glance."
       criteria:
         - name: Applies the turning effect of forces
           outcome: s2-phy-02-a
@@ -222,6 +250,20 @@ topics:
       issues: [environment, life-skills]
       objective: Applies pressure, upthrust and Archimedes' principle to a community project.
       teacher_notes: Use water density 1000 kg/m³ and g = 10 N/kg; the task can be split across two lessons.
+      grid:
+        relevance:
+          three: "Briefs the engineers on the tank's legs and base and on whether the ferry floats."
+          two: "Covers the tank or the ferry well and the other briefly."
+          one: "Describes pressure without the tank or the ferry."
+        accuracy:
+          three: "Pressure and area, pressure at depth, atmospheric pressure, the atmosphere's layers, Bernoulli and Archimedes are correct."
+          two: "Mostly correct; one calculation or principle is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The briefing moves from each pressure idea to what the engineers should do."
+          two: "Mostly ordered; calculations are not tied to advice."
+          one: "Points are listed without order."
+        excellence: "Says how much load the ferry can carry before it sinks, with the calculation."
       criteria:
         - name: Relates pressure to force and area
           outcome: s2-phy-03-a
@@ -308,6 +350,20 @@ topics:
       issues: [socio-economic]
       objective: Tests materials and uses their properties to design a structure.
       teacher_notes: Heat plastic only briefly in a well-ventilated room; do not burn it.
+      grid:
+        relevance:
+          three: "Recommends a material for each part of the footbridge from the tests."
+          two: "Recommends materials but not for every part."
+          one: "Describes materials without the footbridge."
+        accuracy:
+          three: "The spring graph, Hooke's law and its limit, the strength tests and the heating effects are correct."
+          two: "Mostly correct; the limit of proportionality or a test result is wrong."
+          one: "Several results are wrong."
+        coherence:
+          three: "Results, graph and recommendation follow one another clearly."
+          two: "Mostly ordered; the graph is unlabelled or the reasons are thin."
+          one: "The parts are not linked."
+        excellence: "Adds a safety margin to the recommendation, saying how much more load the bridge should take."
       criteria:
         - name: Uses properties in a structure
           outcome: s2-phy-04-a
@@ -370,6 +426,20 @@ topics:
       issues: [life-skills]
       objective: Uses curved mirrors and ray diagrams to solve viewing problems.
       teacher_notes: Use a distant window for one focal length method and an object and screen for the other.
+      grid:
+        relevance:
+          three: "Recommends a mirror for the bus and one for the clinic with reasons."
+          two: "Recommends for one place well and the other briefly."
+          one: "Describes mirrors without the bus or the clinic."
+        accuracy:
+          three: "The images, ray diagrams and focal length by two methods are correct."
+          two: "Mostly correct; one ray diagram or method is wrong."
+          one: "Several diagrams or results are wrong."
+        coherence:
+          three: "Each recommendation follows from the diagrams and results."
+          two: "Mostly linked; one recommendation lacks a diagram."
+          one: "Diagrams and recommendations are not linked."
+        excellence: "Explains which focal-length method is more reliable, from how close the results were."
       criteria:
         - name: Explains images in curved mirrors
           outcome: s2-phy-05-a
@@ -433,6 +503,20 @@ topics:
       issues: [life-skills]
       objective: Uses the properties of magnets to sort metals and find direction.
       teacher_notes: Keep iron filings in a sealed bag or under paper to avoid a mess.
+      grid:
+        relevance:
+          three: "Gives the dealer a sorting guide and the scouts a working compass with instructions."
+          two: "Helps one well and the other briefly."
+          one: "Describes magnets without the dealer or the scouts."
+        accuracy:
+          three: "Magnetic materials, making and destroying a magnet, the field and why the needle points north are correct."
+          two: "Mostly correct; the field pattern or one reason is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The guide and instructions are in clear steps anyone can follow."
+          two: "Mostly clear; a step is missing."
+          one: "Steps are not in order."
+        excellence: "Tests the compass against a known direction and says how accurate it is."
       criteria:
         - name: Identifies magnetic materials
           outcome: s2-phy-06-a
@@ -498,6 +582,20 @@ topics:
       issues: [health, life-skills]
       objective: Explains static charge and lightning and advises on safety.
       teacher_notes: Static works best on a dry day.
+      grid:
+        relevance:
+          three: "The poster explains lightning and gives learners safety rules for a storm."
+          two: "The poster gives rules but explains lightning briefly."
+          one: "Describes charges without lightning or safety."
+        accuracy:
+          three: "Charging by rubbing, charge in clouds, lightning, the conductor and the reasons for each rule are correct."
+          two: "Mostly correct; the conductor or one reason is wrong."
+          one: "Several ideas are wrong."
+        coherence:
+          three: "The poster is easy to read at a glance, from cause to protection to rules."
+          two: "Mostly clear; it is crowded or out of order."
+          one: "Points are scattered."
+        excellence: "Fits the rules to the school's own buildings and playing fields."
       criteria:
         - name: Explains static charge
           outcome: s2-phy-07-a
@@ -558,6 +656,20 @@ topics:
       issues: [environment]
       objective: Explains the solar system and builds a scale model.
       teacher_notes: Accept scientific and cultural views of the origin of the universe if presented respectfully.
+      grid:
+        relevance:
+          three: "Plans the whole walk with marked signs for the sun, Earth, moon and planets."
+          two: "Plans the walk but some signs are missing."
+          one: "Describes the solar system without the walk."
+        accuracy:
+          three: "Day and night, the moon's phases, seasons, eclipses, tides, the scaled distances and the planet facts are correct."
+          two: "Mostly correct; the scale or one explanation is wrong."
+          one: "Several facts are wrong."
+        coherence:
+          three: "The plan and signs follow the order of the path and suit younger learners."
+          two: "Mostly ordered; signs are too long for visitors."
+          one: "Signs and plan do not match."
+        excellence: "Shows the planets' sizes to the same scale as the distances, or explains why that is hard."
       criteria:
         - name: Describes the sun, Earth and moon
           outcome: s2-phy-08-a
@@ -599,6 +711,7 @@ topics:
 projects:
   - code: s2-phy-project-1
     title: A pulley to lift water from the well
+    driving_question: "How can a simple machine make lifting water from our well easier?"
     type: technology_design
     problem: Learners lift heavy buckets from the school well by hand. Design, build and test a simple machine that makes the work easier.
     background: Pulleys, wheels and axles and levers reduce the effort needed; their efficiency depends on friction and the weight of moving parts.
@@ -656,6 +769,7 @@ projects:
 
   - code: s2-phy-project-2
     title: A lightning safety campaign
+    driving_question: "How can we keep our school and community safe from lightning?"
     type: community
     problem: Lightning kills people and livestock in Uganda every year. Research local risks and run a safety campaign in the school and community.
     background: Lightning is a discharge of built-up static charge; conductors and safe behaviour reduce the danger.
