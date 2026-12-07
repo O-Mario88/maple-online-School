@@ -1,0 +1,199 @@
+# S6 Geography: the NCDC Advanced Secondary Curriculum Geography Syllabus (2025), Senior Six (planner p. 9,
+# detailed syllabus pp. 41–71), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
+# 11, N5a). Topics keep the planner's numbers, 9 to 14, its terms, periods and subtopics: Terms 1 and 2 are 108
+# periods each and Term 3, before the examinations, 48, 264 for the year. The planner numbers Topic 14's subtopics
+# 14.1, 14.4 and 14.3, with no 14.2; Maple keeps them in that order. Each outcome keeps its kinds (v/a and a/v read as
+# v, NR8) and printed page and sits under the planner subtopic it is about; where an outcome's activities span two
+# subtopics it sits under the one its words name, so Lake and Sea Coasts a, on coastal landforms, sits under Landforms
+# Due to Wave Action. The syllabus restarts its outcome letters at some subtopics, so Maple letters each topic's
+# outcomes a, b, c in order. The suggested activities and assessment strategy are Maple's short summaries of the
+# syllabus's own. The syllabus prints no Activities of Integration; Maple writes its own in N5e. Pages are printed
+# pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S6
+subject: Geography
+source: ncdc-asc-geography-2025
+
+topics:
+  - code: s6-geo-09
+    name: Climatology and Meteorology
+    term: 1
+    periods: 75
+    pages: "41–50"
+    competency: The learner demonstrates understanding of climate and weather through analysing atmospheric dynamics, climate data, and predicting weather patterns and their effects to propose evidence-based strategies for adapting human activities to climate.
+    subtopics:
+      - {code: s6-geo-09-atmosphere, name: The Nature of the Atmosphere}
+      - {code: s6-geo-09-radiation, name: Solar Radiation and Atmospheric Temperature}
+      - {code: s6-geo-09-humidity, name: Atmospheric Humidity}
+      - {code: s6-geo-09-pressure, name: Atmospheric Pressure & Wind Systems}
+      - {code: s6-geo-09-air-masses, name: Air Masses}
+      - {code: s6-geo-09-currents, name: Ocean Currents}
+      - {code: s6-geo-09-climate-change, name: Global Climatic Changes}
+    outcomes:
+      - {code: s6-geo-09-a, kinds: [u, s, gs], subtopic: s6-geo-09-atmosphere, pages: "41", text: "Analyse the atmosphere and its influence on weather, climate and life on earth through examining its layers and composition."}
+      - {code: s6-geo-09-b, kinds: [u, gs, v], subtopic: s6-geo-09-radiation, pages: "41", text: "Demonstrate an understanding of solar radiation by analysing its nature, interaction with the atmosphere, and effects on weather, climate, and life on Earth."}
+      - {code: s6-geo-09-c, kinds: [u, v], subtopic: s6-geo-09-radiation, pages: "42", text: "Discuss factors influencing the amount of solar radiation received at given place and appreciate temperature variations and their effects on life."}
+      - {code: s6-geo-09-d, kinds: [u, v], subtopic: s6-geo-09-radiation, pages: "42", text: "Analyse the causes, effects and implications of temperature inversion on local weather patterns, air quality, and climate systems."}
+      - {code: s6-geo-09-e, kinds: [u, v], subtopic: s6-geo-09-humidity, pages: "43", text: "Demonstrate an understanding of the relationship between humidity and other weather conditions to appreciate the role of humidity in regulating temperature and maintaining life on Earth."}
+      - {code: s6-geo-09-f, kinds: [s, gs, v], subtopic: s6-geo-09-humidity, pages: "44", text: "Predict the occurrence and intensity of precipitation using the knowledge of humidity."}
+      - {code: s6-geo-09-g, kinds: [u, v], subtopic: s6-geo-09-pressure, pages: "45", text: "Analyse the relationship between temperature, atmospheric pressure, and wind movement using appropriate illustrations."}
+      - {code: s6-geo-09-h, kinds: [u], subtopic: s6-geo-09-pressure, pages: "46", text: "Demonstrate an understanding of winds at different scales by examining their types, causes, and effects on weather, climate, and people's ways of life."}
+      - {code: s6-geo-09-i, kinds: [u, s], subtopic: s6-geo-09-air-masses, pages: "46", text: "Predict weather conditions and their effect at a given place through interpreting weather maps and satellite images."}
+      - {code: s6-geo-09-j, kinds: [v], subtopic: s6-geo-09-currents, pages: "47", text: "Articulate the role of ocean currents in distributing heat across low and high latitudes using relevant knowledge."}
+      - {code: s6-geo-09-k, kinds: [v], subtopic: s6-geo-09-currents, pages: "48", text: "Form opinions about the effects of ocean currents on the climate of coastal areas, adjacent landmasses and human activities."}
+      - {code: s6-geo-09-l, kinds: [v], subtopic: s6-geo-09-climate-change, pages: "48", text: "Analyse climatic changes through time and at different scales to appreciate the origin and nature of the ongoing climate change."}
+      - {code: s6-geo-09-m, kinds: [u, v], subtopic: s6-geo-09-climate-change, pages: "49", text: "Assess the contribution of natural processes and human activities to climate change by analysing statistics and other relevant information."}
+      - {code: s6-geo-09-n, kinds: [k, u, v], subtopic: s6-geo-09-climate-change, pages: "49", text: "Demonstrate understanding of the effects of climate change by examining its impact on certain sectors and ecosystems."}
+      - {code: s6-geo-09-o, kinds: [u, s, gs, v], subtopic: s6-geo-09-climate-change, pages: "49", text: "Develop an action plan or manifesto to address climate change and its effects in a certain locality."}
+    activities:
+      - Observe the sky, study the layers of the atmosphere and trace what happens to solar radiation on its way to the ground.
+      - Model the Earth and Sun with a globe and torch, and research what controls how much solar radiation a place receives and why temperature can rise with height.
+      - Study humidity, precipitation, pressure and winds from diagrams, data and simple experiments, and read weather maps and satellite images.
+      - Map ocean currents and their effects, then examine the evidence, causes and effects of climate change and plan local action on it.
+    assessment:
+      - Observe experiments, map work and discussions for accurate observation and reasoning.
+      - Check weather forecasts, notes and action plans for correct use of data.
+    skills: [critical-thinking, mathematics, ict]
+    values: [social-responsibility, integrity]
+    issues: [environment, health]
+
+  - code: s6-geo-10
+    name: Settlement and Urban Growth
+    term: 1
+    periods: 33
+    pages: "51–55"
+    competency: The learner proposes plans for developing and re-developing settlements and their environments through collecting, processing, and analysing information about them to promote the welfare and sustainable development of their inhabitants.
+    subtopics:
+      - {code: s6-geo-10-types, name: Main Types and Distribution of Settlement}
+      - {code: s6-geo-10-rural, name: Rural Settlement}
+      - {code: s6-geo-10-urban, name: Urban Settlement}
+      - {code: s6-geo-10-problems, name: Problems of Urban Growth}
+      - {code: s6-geo-10-planning, name: Land Use Planning and Control of Urban Growth}
+    outcomes:
+      - {code: s6-geo-10-a, kinds: [u, s, v], subtopic: s6-geo-10-types, pages: "51", text: "Demonstrate an understanding of settlements by examining their types, characteristics, and patterns."}
+      - {code: s6-geo-10-b, kinds: [u, v], subtopic: s6-geo-10-types, pages: "51", text: "Analyse the relationship between settlement and the environment in regions with contrasting physical environments."}
+      - {code: s6-geo-10-c, kinds: [v], subtopic: s6-geo-10-rural, pages: "52", text: "Analyse the changing types, patterns and functions of rural settlements in Uganda and other countries and the impacts these have on the surrounding areas."}
+      - {code: s6-geo-10-d, kinds: [s, v], subtopic: s6-geo-10-urban, pages: "53", text: "Analyse the types, patterns and functions of urban settlements in Uganda and other countries, and the impact these have on the surrounding areas to make informed decisions on managing settlements."}
+      - {code: s6-geo-10-e, kinds: [u, v], subtopic: s6-geo-10-problems, pages: "54", text: "Propose innovative solutions for addressing settlement-related challenges through collecting and analysing data and information about them."}
+      - {code: s6-geo-10-f, kinds: [u, v], subtopic: s6-geo-10-planning, pages: "55", text: "Propose a feasible land use plan to manage urban growth in a way that balances economic development, social equity, and environmental conservation."}
+    activities:
+      - Describe local settlements, read settlement patterns from topographic maps and compare settlements in contrasting environments.
+      - Study photographs and maps of rural settlements for their siting, layout and functions.
+      - Analyse urban settlements in Uganda and elsewhere and use case studies of the problems of urban growth.
+      - Design a land use plan that manages a town's growth.
+    assessment:
+      - Observe map work, debates and presentations for accuracy and respect for other views.
+      - Check dot maps, case-study reports and land use plans for clarity and feasibility.
+    skills: [critical-thinking, mathematics, creativity]
+    values: [social-responsibility, social-harmony]
+    issues: [environment, socio-economic, health]
+
+  - code: s6-geo-11
+    name: Slope Development
+    term: 2
+    periods: 42
+    pages: "56–59"
+    competency: The learner analyses spatial and temporal variations of slope processes by examining their nature, factors influencing their occurrence and impact to devise strategies for managing slope-related hazards.
+    subtopics:
+      - {code: s6-geo-11-theories, name: Theories of Slope Development}
+      - {code: s6-geo-11-mass-wasting, name: Mass Wasting; Types and Processes}
+      - {code: s6-geo-11-effects, name: Effects of Mass Wasting}
+      - {code: s6-geo-11-control, name: Measures to Control Mass Wasting}
+    outcomes:
+      - {code: s6-geo-11-a, kinds: [u], subtopic: s6-geo-11-theories, pages: "56", text: "Assess the influence of slope development on the physical environment and human activities."}
+      - {code: s6-geo-11-b, kinds: [u, v], subtopic: s6-geo-11-mass-wasting, pages: "57", text: "Appraise programs and actions aimed at mitigating and responding to occurrence of mass wasting in the highland areas of Uganda and the rest of East Africa."}
+      - {code: s6-geo-11-c, kinds: [v], subtopic: s6-geo-11-effects, pages: "58", text: "Predict the occurrence of mass wasting in highland areas by analysing and applying the relevant geographical information."}
+      - {code: s6-geo-11-d, kinds: [v], subtopic: s6-geo-11-control, pages: "59", text: "Propose strategies for preventing mass wasting in the highland areas of Uganda by applying relevant information."}
+    activities:
+      - Study diagrams and landscapes shaped by different slope theories and visit a local slope to record its features.
+      - Research the kinds of mass wasting and role-play responding to a landslide.
+      - Analyse case studies of mass wasting events and their effects in Uganda's highlands.
+      - Research measures that prevent mass wasting and propose some for a highland area.
+    assessment:
+      - Assess fieldwork reports for correct geographical terms and sketches.
+      - Check proposals for practical, evidence-based measures.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, hard-work]
+    issues: [environment, health]
+
+  - code: s6-geo-12
+    name: Problems of Food Supply
+    term: 2
+    periods: 24
+    pages: "60–62"
+    competency: The learner analyses local and global food supply problems as well as strategies adopted to address them using relevant information and geographic tools, and proposes innovative solutions to ensure food security for all.
+    subtopics:
+      - {code: s6-geo-12-trends, name: Trends in World Food Supply}
+      - {code: s6-geo-12-shortage, name: Food Shortage in Developing Countries}
+      - {code: s6-geo-12-addressing, name: Addressing Food Shortages}
+    outcomes:
+      - {code: s6-geo-12-a, kinds: [s, gs, v], subtopic: s6-geo-12-trends, pages: "60", text: "Examine the relationship between the level of economic development and food supply in a country or region by using statistics and other information."}
+      - {code: s6-geo-12-b, kinds: [u], subtopic: s6-geo-12-shortage, pages: "60", text: "Demonstrate an understanding of food shortages in Sub-Saharan Africa and other developing countries by using relevant information."}
+      - {code: s6-geo-12-c, kinds: [v], subtopic: s6-geo-12-addressing, pages: "61", text: "Evaluate policies and programmes aimed at increasing food supplies in Uganda and other developing countries."}
+      - {code: s6-geo-12-d, kinds: [gs, v], subtopic: s6-geo-12-addressing, pages: "62", text: "Develop an action plan or manifesto for addressing food shortages in Africa or any other area based on the causes and effects of the situation."}
+    activities:
+      - Analyse data on world food production and group countries by food surplus or deficit and level of development.
+      - Research food shortages in Sub-Saharan Africa and in two countries outside Africa.
+      - Brainstorm how families and communities can secure enough food, and evaluate programmes that tackle shortages.
+    assessment:
+      - Check data analysis and classifications for accuracy.
+      - Assess action plans for feasibility and sustainability.
+    skills: [critical-thinking, mathematics, communication]
+    values: [social-responsibility, justice]
+    issues: [health, socio-economic]
+
+  - code: s6-geo-13
+    name: Lake and Sea Coasts
+    term: 2
+    periods: 42
+    pages: "63–65"
+    competency: The learner demonstrates appreciation of coasts as dynamic physical environments through examining their nature, geomorphic processes modifying them, and resultant features, as well as benefits and challenges of living in coastal areas to inform decisions aimed at developing such areas.
+    subtopics:
+      - {code: s6-geo-13-waves, name: Waves and Their Nature}
+      - {code: s6-geo-13-landforms, name: Landforms Due to Wave Action Along the Coast}
+      - {code: s6-geo-13-levels, name: Lake and Sea Level Changes}
+      - {code: s6-geo-13-human, name: Influence of Coasts on Human Activities}
+    outcomes:
+      - {code: s6-geo-13-a, kinds: [u], subtopic: s6-geo-13-landforms, pages: "63", text: "Analyse the formation and characteristics of coastal landforms and evaluate their significance in shaping coastal landscapes over time."}
+      - {code: s6-geo-13-b, kinds: [v], subtopic: s6-geo-13-levels, pages: "64", text: "Predict the future relationship between land and sea or lake coast, using knowledge of current crustal stability and ongoing climate change, to raise awareness about natural hazards affecting coastal areas."}
+      - {code: s6-geo-13-c, kinds: [v], subtopic: s6-geo-13-human, pages: "64", text: "Analyse the resource potential associated with coastal landforms and how this can be tapped for development."}
+      - {code: s6-geo-13-d, kinds: [s, gs], subtopic: s6-geo-13-human, pages: "65", text: "Propose a plan for developing a coast based on its actual and potential resources and challenges as a way of facilitating resource utilisation and community development."}
+    activities:
+      - Brainstorm how waves work and research the landforms they build and wear away along coasts.
+      - Read articles and case studies on rising and falling sea and lake levels and write on their effects.
+      - Map a coast's resources and propose how it could be developed.
+    assessment:
+      - Observe group research for use of sources and collaboration.
+      - Assess essays, resource maps and plans for accuracy and justification.
+    skills: [critical-thinking, communication, creativity]
+    values: [social-responsibility, hard-work]
+    issues: [environment, socio-economic]
+
+  - code: s6-geo-14
+    name: Utilisation and Conservation of Natural Resources
+    term: 3
+    periods: 48
+    pages: "66–71"
+    competency: The learner evaluates efforts aimed at conserving natural resources by examining their effectiveness as a basis for recommending alternative strategies to ensure wise and sustainable use of resources.
+    subtopics:
+      - {code: s6-geo-14-resources, name: Resources and their Nature}
+      - {code: s6-geo-14-wetlands, name: Sustainable Utilisation of Wetlands}
+      - {code: s6-geo-14-degradation, name: Environmental Degradation and Conservation}
+    outcomes:
+      - {code: s6-geo-14-a, kinds: [s, gs, v], subtopic: s6-geo-14-resources, pages: "66", text: "Demonstrate an understanding of natural resources by explaining their nature and their characteristics to devise ways of using them wisely."}
+      - {code: s6-geo-14-b, kinds: [k, u, s, gs], subtopic: s6-geo-14-resources, pages: "66", text: "Assess the stock of resources in an area or country through applying relevant information and geographical tools."}
+      - {code: s6-geo-14-c, kinds: [u, gs, v], subtopic: s6-geo-14-wetlands, pages: "67", text: "Demonstrate appreciation of wetlands as a critical resource by examining their nature, environmental and socio-economic roles, and challenges of conserving them to argue out a case for using them sustainably."}
+      - {code: s6-geo-14-d, kinds: [u, s, gs, v], subtopic: s6-geo-14-wetlands, pages: "69", text: "Evaluate policies and efforts put in place to protect wetlands by examining the causes and effects of wetland destruction, and the effectiveness of measures aimed at addressing wetland loss to devise more effective solutions."}
+      - {code: s6-geo-14-e, kinds: [u, gs, v], subtopic: s6-geo-14-degradation, pages: "71", text: "Devise ways of addressing environmental degradation and its effects by analysing its types and causes to promote sustainable socio-economic development."}
+    activities:
+      - Sort resources into natural and human, and compare how places in contrasting settings use their resources.
+      - Debate whether a country's stock of natural resources decides its level of development.
+      - Visit a nearby wetland and use the Uganda Wetland Atlas and statistics to study wetlands, their loss and their protection.
+      - Investigate the kinds and causes of environmental degradation and propose ways to address it.
+    assessment:
+      - Observe fieldwork and debates for teamwork and use of evidence.
+      - Assess reports and proposals for accuracy and workable solutions.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, patriotism]
+    issues: [environment, socio-economic]

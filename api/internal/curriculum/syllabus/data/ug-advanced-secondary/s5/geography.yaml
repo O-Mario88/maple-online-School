@@ -1,0 +1,241 @@
+# S5 Geography: the NCDC Advanced Secondary Curriculum Geography Syllabus (2025), Senior Five (planner pp. 8–9,
+# detailed syllabus pp. 11–40), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section
+# 11, N5a). Topics keep the planner's numbers, which run on through S6, its terms, periods and subtopics: Term 1 is 66
+# periods and Terms 2 and 3 are 108 each, 282 for the year. Each outcome keeps its kinds (v/a read as v, NR8) and
+# printed page and sits under the planner subtopic it is about; where an outcome's activities span two subtopics it
+# sits under the one its words name. The syllabus restarts its outcome letters at some subtopics (Agriculture and
+# Development prints a, b, a, a, a, b), so Maple letters each topic's outcomes a, b, c in order. Population Migrations'
+# two outcomes print "(c)", not a kind, and are tagged by their verbs (NR8): predicting as u and s, developing a plan
+# as s and gs. Small slips are mended, such as "develops a plan" in Drainage d. The suggested activities and
+# assessment strategy are Maple's short summaries of the syllabus's own. The syllabus prints no Activities of
+# Integration; Maple writes its own in N5e. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Geography
+source: ncdc-asc-geography-2025
+
+topics:
+  - code: s5-geo-01
+    name: The Structure of the Earth
+    term: 1
+    periods: 12
+    pages: "11"
+    competency: The learner demonstrates appreciation of the structure of the Earth and its influence on geomorphic processes and formation of some natural resources by examining the properties of each of its layers to better understand the geologic foundation of human development.
+    subtopics:
+      - {code: s5-geo-01-external, name: The External Structure of the Earth}
+      - {code: s5-geo-01-internal, name: The Internal Structure of the Earth}
+    outcomes:
+      - {code: s5-geo-01-a, kinds: [u, gs], subtopic: s5-geo-01-external, pages: "11", text: "Analyse the Earth by examining its nature, shape, and external features as a basis for exploring its internal structure."}
+      - {code: s5-geo-01-b, kinds: [k, u, gs, v], subtopic: s5-geo-01-internal, pages: "11", text: "Assess the significance of the internal properties of the Earth in understanding the evolution of tectonic landforms and some natural resources."}
+    activities:
+      - Study a globe or a 3-D model of the Earth to describe its outer layers.
+      - Use evidence from earthquakes, faulting and volcanoes, and a cut fruit as a model, to describe the Earth's interior and how its layers shape tectonic processes and natural resources.
+    assessment:
+      - Observe group work for participation and persistence, and probe groups to defend their ideas with evidence.
+      - Check concept maps linking the Earth's layers, geomorphic processes and people.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, hard-work]
+    issues: [environment]
+
+  - code: s5-geo-02
+    name: The Origin of Continents and Ocean Basins
+    term: 1
+    periods: 34
+    pages: "12–13"
+    competency: The learner demonstrates an understanding of the role of theories in exploring geomorphic concepts by critically evaluating the continental drift theory based on scientific evidence to inform further geographical inquiry and to acquire problem-solving skills.
+    subtopics:
+      - {code: s5-geo-02-drift, name: The Continental Drift Theory}
+      - {code: s5-geo-02-effects, name: Effect of Continental Drift on Relief and Landforms}
+    outcomes:
+      - {code: s5-geo-02-a, kinds: [u, v], subtopic: s5-geo-02-drift, pages: "12", text: "Evaluate the continental drift theory using scientific evidence."}
+      - {code: s5-geo-02-b, kinds: [u, s, v], subtopic: s5-geo-02-drift, pages: "13", text: "Predict the future shapes, sizes and positions of world continents and landforms basing on the knowledge of the continental drift theory."}
+      - {code: s5-geo-02-c, kinds: [u, gs, v], subtopic: s5-geo-02-effects, pages: "13", text: "Demonstrate appreciation of the role of scientific inquiry in understanding geomorphic processes and their influence on the way we live on earth."}
+    activities:
+      - Study world maps of continents and ocean basins, read or watch material on continental drift and suggest the forces that move continents.
+      - Analyse texts and photographs of landforms caused by continental drift and map how drift, landforms and human activity link.
+      - Research two major landforms related to continental drift and their effects on development.
+    assessment:
+      - Listen to learners' explanations for scientific evidence and sound reasoning.
+      - Check concept maps and case-study reports for accuracy.
+    skills: [critical-thinking, communication, ict]
+    values: [respect, integrity]
+    issues: [environment]
+
+  - code: s5-geo-03
+    name: World Development
+    term: 1
+    periods: 20
+    pages: "14–16"
+    competency: The learner demonstrates an understanding of development by analysing spatial development patterns, development priorities, and factors influencing development, while proposing interventions to address disparities in development at the country or regional level.
+    subtopics:
+      - {code: s5-geo-03-meaning, name: "What is Development?"}
+      - {code: s5-geo-03-indicators, name: Indicators of Development}
+      - {code: s5-geo-03-inequalities, name: Causes of Inequalities in World Development}
+      - {code: s5-geo-03-sustainable, name: Sustainable Development and How it can be Achieved}
+    outcomes:
+      - {code: s5-geo-03-a, kinds: [s, gs, v], subtopic: s5-geo-03-meaning, pages: "14", text: "Form opinions about world development pattern through analysing statistics, maps, and other relevant information."}
+      - {code: s5-geo-03-b, kinds: [s, gs, v], subtopic: s5-geo-03-indicators, pages: "14", text: "Analyse the level of development in the local area and home country by applying various indicators used to measure development to appreciate community and government efforts to improve the lives of the people."}
+      - {code: s5-geo-03-c, kinds: [gs, v], subtopic: s5-geo-03-indicators, pages: "15", text: "Predict the future trend of development in Uganda and other countries using relevant information."}
+      - {code: s5-geo-03-d, kinds: [u, v], subtopic: s5-geo-03-inequalities, pages: "15", text: "Analyse the conditions which may slow down or totally affect holistic regional or national development as a basis for planning proper management and utilisation of resources."}
+      - {code: s5-geo-03-e, kinds: [u, gs, v], subtopic: s5-geo-03-sustainable, pages: "16", text: "Propose a suitable development strategy for Uganda through applying the knowledge of sustainable development models."}
+    activities:
+      - Brainstorm what development means and analyse a map of world development.
+      - Discuss the measures used to describe development in the community and the country, and why Uganda is called developing.
+      - Forecast Uganda's development in twenty years from today's indicators and policies, and discuss why gaps in development exist.
+      - Research sustainable development and propose a strategy for Uganda.
+    assessment:
+      - Observe discussions for use of evidence and respect for others' views.
+      - Check forecasts and proposed strategies for sound reasoning from data.
+    skills: [critical-thinking, mathematics, communication]
+    values: [social-responsibility, patriotism]
+    issues: [socio-economic, environment]
+
+  - code: s5-geo-04
+    name: Agriculture and Development
+    term: 2
+    periods: 57
+    pages: "17–23"
+    competency: The learner gives written or oral advice to a certain community or country on appropriate farming types and techniques to be adopted to promote development through appraising the different types and methods of farming.
+    subtopics:
+      - {code: s5-geo-04-role, name: The Role of Agriculture in Development}
+      - {code: s5-geo-04-subsistence, name: Subsistence Agriculture}
+      - {code: s5-geo-04-commercial, name: Commercial Agriculture}
+      - {code: s5-geo-04-modernisation, name: Agricultural Modernisation}
+    outcomes:
+      - {code: s5-geo-04-a, kinds: [s, gs, v], subtopic: s5-geo-04-role, pages: "17", text: "Evaluate plans and strategies aimed at promoting agriculture in Uganda and other developing countries."}
+      - {code: s5-geo-04-b, kinds: [u, s, gs], subtopic: s5-geo-04-subsistence, pages: "18", text: "Demonstrate an understanding of subsistence farming by articulating its types, characteristics and challenges affecting it."}
+      - {code: s5-geo-04-c, kinds: [u, s, gs, v], subtopic: s5-geo-04-subsistence, pages: "20", text: "Evaluate policies and strategies aimed at improving subsistence agriculture in Uganda and other countries in order to select the most feasible options for addressing the challenges faced by farmers."}
+      - {code: s5-geo-04-d, kinds: [u, gs, v], subtopic: s5-geo-04-commercial, pages: "21", text: "Propose a suitable type of commercial agriculture to be adopted in a given locality based on the prevailing conditions to promote societal transformation."}
+      - {code: s5-geo-04-e, kinds: [v], subtopic: s5-geo-04-modernisation, pages: "22", text: "Evaluate programmes and policies aimed at modernising agriculture in Uganda and other countries to make informed decisions about transforming farming communities."}
+      - {code: s5-geo-04-f, kinds: [v], subtopic: s5-geo-04-modernisation, pages: "22", text: "Form opinions about the adoption of western-type farming techniques to improve agricultural productivity in Uganda and other developing countries."}
+    activities:
+      - Compare case studies of agriculture's role in a developing and a developed country, and debate whether African countries should invest more in farming.
+      - Study subsistence farming from texts, climate data and a farmers' calendar, and through fieldwork in the local area.
+      - Weigh the conditions in a locality to propose a suitable kind of commercial farming.
+      - Analyse photographs, articles and policies on modernising agriculture and judge their fit for Uganda.
+    assessment:
+      - Observe fieldwork and debates for teamwork, evidence and clear argument.
+      - Assess reports and the advice learners give a community on farming.
+    skills: [critical-thinking, communication, mathematics]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic, environment]
+
+  - code: s5-geo-05
+    name: Soil Development and Management
+    term: 2
+    periods: 51
+    pages: "24–29"
+    competency: The learner proposes feasible ways of using and managing soil through gathering and analysing information about soil properties, formation, and quality to promote sustainable development.
+    subtopics:
+      - {code: s5-geo-05-properties, name: Components and Properties of Soil}
+      - {code: s5-geo-05-formation, name: Soil Formation}
+      - {code: s5-geo-05-profile, name: Soil Profile and Soil Catena}
+      - {code: s5-geo-05-productivity, name: Soil Productivity}
+      - {code: s5-geo-05-conservation, name: Soil Degradation and Conservation}
+    outcomes:
+      - {code: s5-geo-05-a, kinds: [u, v], subtopic: s5-geo-05-properties, pages: "24", text: "Analyse the significance of the composition and properties of soil to land use and development."}
+      - {code: s5-geo-05-b, kinds: [s, gs, v], subtopic: s5-geo-05-formation, pages: "25", text: "Analyse soil formation in a selected locality by examining soil forming processes, factors influencing soil formation, and their relative significance."}
+      - {code: s5-geo-05-c, kinds: [u, s, gs, v], subtopic: s5-geo-05-profile, pages: "26", text: "Deduce the arrangement of soil layers in a selected area using information from secondary sources and field observations in order to determine possible developments that can be carried out in the area."}
+      - {code: s5-geo-05-d, kinds: [u, gs, v], subtopic: s5-geo-05-profile, pages: "26", text: "Infer suitable land use options for certain areas using the knowledge of soil profile and soil catena."}
+      - {code: s5-geo-05-e, kinds: [k, u, s, v], subtopic: s5-geo-05-productivity, pages: "27", text: "Analyse factors affecting soil productivity to propose sustainable practices to enhance soil quality for long-term agricultural success and environmental health."}
+      - {code: s5-geo-05-f, kinds: [v], subtopic: s5-geo-05-conservation, pages: "28", text: "Propose feasible soil conservation strategies for a selected area to promote sustainable development through analysing the causes and effects of soil degradation."}
+    activities:
+      - Examine soil samples for their components and properties, and investigate local soils in the field.
+      - Study how soils form and the factors behind differences between clay, sand, loam and red earth.
+      - Examine a soil profile at a road cutting, quarry or photograph, and relate profiles and catenas to land use.
+      - Investigate what affects soil productivity and how soils are degraded, and propose conservation for a chosen area.
+    assessment:
+      - Observe fieldwork and sample analysis for careful investigation and teamwork.
+      - Assess project reports and land use proposals for accuracy and feasibility.
+    skills: [critical-thinking, communication, cooperation]
+    values: [hard-work, social-responsibility]
+    issues: [environment]
+
+  - code: s5-geo-06
+    name: Population and Development
+    term: 3
+    periods: 38
+    pages: "30–33"
+    competency: The learner proposes strategies for managing population as a key resource in development through analysing its dynamics and their implications for development at different scales.
+    subtopics:
+      - {code: s5-geo-06-distribution, name: Distribution and Density of Population}
+      - {code: s5-geo-06-growth, name: Population Growth and Size}
+      - {code: s5-geo-06-structure, name: Population Structure}
+      - {code: s5-geo-06-migrations, name: Population Migrations}
+    outcomes:
+      - {code: s5-geo-06-a, kinds: [s], subtopic: s5-geo-06-distribution, pages: "30", text: "Investigate the distribution and density of population using topographic maps, statistical data, and maps to guide decision-making."}
+      - {code: s5-geo-06-b, kinds: [u, s, gs], subtopic: s5-geo-06-growth, pages: "31", text: "Propose ways of regulating population growth in developed and developing countries based on statistics and other relevant knowledge."}
+      - {code: s5-geo-06-c, kinds: [v], subtopic: s5-geo-06-structure, pages: "32", text: "Infer the likely impact of population structure of a town/country or region on resource utilisation and people's wellbeing to suggest ways of managing the population."}
+      - {code: s5-geo-06-d, kinds: [u, s], subtopic: s5-geo-06-migrations, pages: "33", text: "Predict occurrence and impact of population migration in Uganda and other places based on the knowledge of migrations."}
+      - {code: s5-geo-06-e, kinds: [s, gs], subtopic: s5-geo-06-migrations, pages: "33", text: "Develop a plan/manifesto for regulating or promoting a certain type of population migration by applying relevant information."}
+    activities:
+      - Study topographic maps of Uganda and do a field study in the school's parish on where people live and how densely.
+      - Analyse Uganda's census reports since 1980 and research population control in a developed and a developing country.
+      - Draw and interpret population pyramids for a town or country and suggest how to manage its population.
+      - Survey the local community on where families migrated from and why, and draft a plan on migration.
+    assessment:
+      - Observe surveys and debates for sorting and analysing information and working with others.
+      - Check maps, pyramids, concept maps and plans for accuracy and sound reasoning.
+    skills: [critical-thinking, mathematics, communication]
+    values: [social-responsibility, national-unity]
+    issues: [socio-economic, health]
+
+  - code: s5-geo-07
+    name: Drainage and the Role of Rivers in Shaping the Landscape
+    term: 3
+    periods: 32
+    pages: "34–36"
+    competency: The learner devises sustainable ways of harnessing drainage features and related resources for development through analysing their nature and impact on landscape, ecosystems, and human activities.
+    subtopics:
+      - {code: s5-geo-07-system, name: The Drainage System of Uganda}
+      - {code: s5-geo-07-evolution, name: Evolution of Uganda's Drainage}
+      - {code: s5-geo-07-rivers, name: The Role of Rivers in Shaping the Landscape}
+      - {code: s5-geo-07-importance, name: Importance of Drainage in Development}
+    outcomes:
+      - {code: s5-geo-07-a, kinds: [u, s], subtopic: s5-geo-07-system, pages: "34", text: "Demonstrate an understanding of Uganda's drainage system by using relevant maps and diagrams to illustrate its aspects."}
+      - {code: s5-geo-07-b, kinds: [v], subtopic: s5-geo-07-evolution, pages: "34", text: "Assess the role of Pleistocene Earth movements in the evolution of Uganda's drainage and resources."}
+      - {code: s5-geo-07-c, kinds: [s], subtopic: s5-geo-07-rivers, pages: "35", text: "Infer, from photographs, topographic survey maps and field observations the river channel processes taking place in an area."}
+      - {code: s5-geo-07-d, kinds: [u, s, gs, v], subtopic: s5-geo-07-importance, pages: "36", text: "Develop a plan for exploiting the resource potential presented by a drainage feature or features to improve peoples' lives by applying relevant knowledge and skills."}
+    activities:
+      - Map Uganda's drainage basins and main drainage features from atlas and topographic maps.
+      - Compare maps of drainage before and after the Pleistocene and relate uplift and down-warping to today's pattern.
+      - Read river processes and landforms from photographs, maps and fieldwork.
+      - Plan how a local drainage feature could be used to improve people's lives.
+    assessment:
+      - Observe map work and critique of each other's maps for accuracy.
+      - Assess fieldwork reports and plans for correct use of evidence and feasibility.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, hard-work]
+    issues: [environment, socio-economic]
+
+  - code: s5-geo-08
+    name: Energy Production
+    term: 3
+    periods: 38
+    pages: "37–40"
+    competency: The learner devises innovative ways of developing and using energy through analysing the production, consumption and sustainability of the various sources of energy to balance energy use and environmental stewardship.
+    subtopics:
+      - {code: s5-geo-08-resources, name: Major Energy Resources}
+      - {code: s5-geo-08-production, name: World Energy Production and Consumption}
+      - {code: s5-geo-08-factors, name: Factors Affecting Development of Energy Resources}
+      - {code: s5-geo-08-impact, name: Environmental Impact of Energy Production}
+      - {code: s5-geo-08-sustainable, name: Sustainable Utilisation of Energy Resources}
+    outcomes:
+      - {code: s5-geo-08-a, kinds: [u, s, gs], subtopic: s5-geo-08-resources, pages: "37", text: "Demonstrate an understanding of energy resources and their spatial distribution to appreciate variations in energy production."}
+      - {code: s5-geo-08-b, kinds: [v], subtopic: s5-geo-08-production, pages: "38", text: "Compare energy production and consumption in countries at different levels of development to understand the need for wise use of energy resources."}
+      - {code: s5-geo-08-c, kinds: [u, v], subtopic: s5-geo-08-factors, pages: "38", text: "Analyse the influence of economic, environmental, and social factors on energy resource development to form opinions about challenges facing the energy sector."}
+      - {code: s5-geo-08-d, kinds: [u, v], subtopic: s5-geo-08-impact, pages: "39", text: "Assess the impact of energy development on the environment to appreciate the benefits and problems associated with harnessing energy resources."}
+      - {code: s5-geo-08-e, kinds: [v], subtopic: s5-geo-08-sustainable, pages: "40", text: "Evaluate policies and strategies aimed at ensuring access to sustainable sources of energy to understand ways of reducing energy poverty."}
+      - {code: s5-geo-08-f, kinds: [v], subtopic: s5-geo-08-sustainable, pages: "40", text: "Argue out the case for sustainable utilisation of energy resources at local, regional, and global scales to promote energy security."}
+    activities:
+      - Sort energy sources into renewable and non-renewable and map the main sources in Uganda, Africa and the world.
+      - Analyse data on energy production and consumption in Uganda and in developed and developing countries.
+      - Research the economic, environmental and social factors in developing energy and the harm energy projects can do.
+      - Evaluate policies on access to clean energy and argue for sustainable use at local, regional and global scales.
+    assessment:
+      - Check maps and data analysis for accuracy.
+      - Assess case-study reports and arguments for balance and use of evidence.
+    skills: [critical-thinking, mathematics, ict]
+    values: [social-responsibility, integrity]
+    issues: [environment, socio-economic]
