@@ -1,0 +1,536 @@
+# S1 Arabic: the NCDC Lower Secondary Curriculum Arabic Syllabus (2019), Senior One (pp. 14–17), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Arabic is an elective taught two
+# periods a week in S1. Each topic keeps the syllabus's term, periods, theme (as its strand), competency and learning
+# outcomes with their kinds and printed pages; the suggested activities and assessment strategy are Maple's short
+# summaries of the syllabus's own, and each Activity of Integration and project is Maple's. The syllabus numbers its
+# topics by class (1.1 to 1.4); Maple numbers them 01 to 04. As NR9 records, the planner runs topics across terms in
+# blocks: each topic has the 18 periods its heading gives and is placed in the term it begins. As NR8 records: School
+# Compound g prints no kind and is tagged u by its verb, its d prints "g.s", read as gs, and Objects in the Classroom f
+# prints "v,a", read as v. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Arabic
+source: ncdc-lsc-arabic-2019
+
+topics:
+  - code: s1-ara-01
+    name: School Compound
+    term: 1
+    periods: 18
+    strand: At School
+    pages: "14"
+    competency: The learner understands and uses Arabic to describe what takes place on the school compound.
+    outcomes:
+      - {code: s1-ara-01-a, kinds: [k, s], text: "Use simple phrases for conducting classroom business."}
+      - {code: s1-ara-01-b, kinds: [k], text: "Use a range of words and simple phrases for greetings, introductions, farewells and polite requests."}
+      - {code: s1-ara-01-c, kinds: [k, v, s], text: "Greet a range of people using the correct conventions."}
+      - {code: s1-ara-01-d, kinds: [gs], text: "Understand daily school activities."}
+      - {code: s1-ara-01-e, kinds: [u], text: "Interpret the school timetable."}
+      - {code: s1-ara-01-f, kinds: [k, u, s], text: "Know and use the numbers 1 to 20."}
+      - {code: s1-ara-01-g, kinds: [u], text: "Interpret the calendar."}
+      - {code: s1-ara-01-h, kinds: [u, k, s, v], text: "Know the key question words and phrases."}
+      - {code: s1-ara-01-i, kinds: [u, v, s], text: "Understand the concept of gender."}
+      - {code: s1-ara-01-j, kinds: [u, k, s], text: "Use words for school facilities."}
+    activities:
+      - Match key phrases to pictures and practise pronunciation in pairs.
+      - Introduce oneself in groups with name, age and home, and role-play greetings, requests and farewells.
+      - Explore the conventions for greeting peers and adults at different times of day.
+      - Ask and tell why the bell rings, where activities happen and what subject is taught when.
+      - Tell the time, count, and name the days of the week and months of the year.
+      - Practise question words and the masculine and feminine forms of words.
+      - Role-play an old student showing a new student around the school, and draw a school map.
+    assessment:
+      - Observe pair and group role-plays for pronunciation and appropriate phrases.
+      - Check answers about the timetable, calendar and numbers.
+    skills: [communication, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Welcoming a new student
+      situation: A new student who speaks Arabic has joined the school and needs to be welcomed and shown around in Arabic.
+      support: A map of the school, the class timetable and a calendar.
+      tasks:
+        - Greet the new student and a teacher correctly, introduce yourself and ask polite questions.
+        - Use classroom phrases to explain how the class works.
+        - Explain the day's activities, the timetable and why the bell rings, telling the times with numbers to 20.
+        - Show the date of the next school event on the calendar.
+        - Name the school facilities on the map, using the right masculine or feminine forms.
+      output: A role-played tour and a labelled school map in Arabic.
+      materials: The map, timetable, calendar and paper.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-ara-01-a, s1-ara-01-b, s1-ara-01-c, s1-ara-01-d, s1-ara-01-e, s1-ara-01-f, s1-ara-01-g, s1-ara-01-h, s1-ara-01-i, s1-ara-01-j]
+      skills: [communication, cooperation]
+      issues: [life-skills]
+      objective: Welcomes and guides a visitor around the school in Arabic.
+      teacher_notes: Learners may take turns as the new student.
+      criteria:
+        - name: Uses classroom phrases
+          outcome: s1-ara-01-a
+          evidence: The role-play
+          further_practice: None used.
+          developing: Some used.
+          demonstrating: Used correctly and naturally.
+        - name: Greets, introduces and takes leave
+          outcome: s1-ara-01-b
+          evidence: The role-play
+          further_practice: Not attempted.
+          developing: Some phrases.
+          demonstrating: Full, correct exchange.
+        - name: Follows greeting conventions
+          outcome: s1-ara-01-c
+          evidence: The role-play
+          further_practice: Wrong form.
+          developing: Mostly right.
+          demonstrating: Right for each person and time.
+        - name: Explains school activities
+          outcome: s1-ara-01-d
+          evidence: The role-play
+          further_practice: Not explained.
+          developing: Some.
+          demonstrating: Clearly explained.
+        - name: Interprets the timetable
+          outcome: s1-ara-01-e
+          evidence: The role-play
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Uses numbers to 20
+          outcome: s1-ara-01-f
+          evidence: The role-play
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct and well pronounced.
+        - name: Interprets the calendar
+          outcome: s1-ara-01-g
+          evidence: The role-play
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct day, date and month.
+        - name: Uses question words
+          outcome: s1-ara-01-h
+          evidence: The role-play
+          further_practice: None.
+          developing: Some.
+          demonstrating: Varied and correct.
+        - name: Uses gender correctly
+          outcome: s1-ara-01-i
+          evidence: The map labels
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct throughout.
+        - name: Names school facilities
+          outcome: s1-ara-01-j
+          evidence: The map labels
+          further_practice: Few.
+          developing: Most.
+          demonstrating: All, correctly spelt.
+
+  - code: s1-ara-02
+    name: In My Class
+    term: 1
+    periods: 18
+    strand: At School
+    pages: "15"
+    competency: The learner communicates in Arabic with and about people in the classroom.
+    outcomes:
+      - {code: s1-ara-02-a, kinds: [u], text: "Understand the teacher's simple commands."}
+      - {code: s1-ara-02-b, kinds: [k, s, v], text: "Use appropriate words to ask for permission and ask politely for a favour."}
+      - {code: s1-ara-02-c, kinds: [k, s, v], text: "Know how to introduce oneself and others."}
+      - {code: s1-ara-02-d, kinds: [k, s, v], text: "Use adjectives correctly to describe people in the class."}
+    activities:
+      - Greet and take leave of the teacher and classmates, and respond to and give commands.
+      - Use verbs for going out and coming in politely, and role-play asking for permission.
+      - Tell one's own and others' names, ages, nationalities and homes.
+      - Describe classmates with masculine and feminine adjectives and read identity cards.
+    assessment:
+      - Observe role-plays of commands and requests.
+      - Check gap-fills and captions for correct adjective forms.
+    skills: [communication, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: A class identity board
+      situation: The class is making a board for visitors that introduces each member in Arabic.
+      support: Blank identity cards and photographs or drawings of classmates.
+      tasks:
+        - Follow and give five classroom commands in a teacher and learner role-play.
+        - Ask the teacher politely for permission to leave and return.
+        - Introduce yourself and a classmate with name, age, nationality and home.
+        - Write identity cards that describe two classmates with correct adjectives.
+      output: Two identity cards and a recorded role-play.
+      materials: Cards, pens and photographs or drawings.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-ara-02-a, s1-ara-02-b, s1-ara-02-c, s1-ara-02-d]
+      skills: [communication]
+      issues: [life-skills]
+      objective: Communicates with and about classmates in Arabic.
+      teacher_notes: Describe only positive features.
+      criteria:
+        - name: Understands commands
+          outcome: s1-ara-02-a
+          evidence: The role-play
+          further_practice: Few followed.
+          developing: Most.
+          demonstrating: All followed and given.
+        - name: Asks politely
+          outcome: s1-ara-02-b
+          evidence: The role-play
+          further_practice: Not polite.
+          developing: Partly.
+          demonstrating: Polite and correct.
+        - name: Introduces people
+          outcome: s1-ara-02-c
+          evidence: The role-play
+          further_practice: Incomplete.
+          developing: Most details.
+          demonstrating: All details, fluent.
+        - name: Describes with adjectives
+          outcome: s1-ara-02-d
+          evidence: The identity cards
+          further_practice: Errors in form.
+          developing: Mostly correct.
+          demonstrating: Correct gender and agreement.
+
+  - code: s1-ara-03
+    name: Objects in the Classroom
+    term: 2
+    periods: 18
+    strand: At School
+    pages: "16"
+    competency: The learner communicates in Arabic about objects in the classroom.
+    outcomes:
+      - {code: s1-ara-03-a, kinds: [u, k, s], text: "Use the names of classroom objects correctly."}
+      - {code: s1-ara-03-b, kinds: [u, k, s], text: "Use classroom vocabulary correctly."}
+      - {code: s1-ara-03-c, kinds: [k], text: "Know the alphabet."}
+      - {code: s1-ara-03-d, kinds: [u, k, v], text: "Understand the letters that show the gender and number of objects in the classroom."}
+      - {code: s1-ara-03-e, kinds: [k, v], text: "Know the expressions for asking a friend politely for something in class."}
+      - {code: s1-ara-03-f, kinds: [v], text: "Appreciate the importance of being on time for class."}
+      - {code: s1-ara-03-g, kinds: [u], text: "Understand at what time someone arrives at school."}
+    activities:
+      - Identify, name and describe the function of classroom objects.
+      - Read the consonants and write words and names.
+      - Label pictures and describe them with nouns in the singular, dual and plural.
+      - Ask politely for an object and say how many are needed.
+      - Express regret for lateness and tell the time in hours and minutes.
+    assessment:
+      - Observe matching and labelling of objects.
+      - Check reading, writing and the use of time expressions.
+    skills: [communication]
+    values: [respect, integrity]
+    issues: [life-skills]
+    integration:
+      title: The late arrival
+      situation: A classmate arrives late and needs to borrow things to start work, and the class wants to explain the value of being on time.
+      support: Classroom objects and a clock face.
+      tasks:
+        - Label ten classroom objects in Arabic script, with their correct number forms.
+        - Ask a friend politely to borrow two objects and say what each is used for.
+        - Say what time the classmate arrived and apologise for lateness.
+        - Write two sentences on why being on time matters.
+      output: Labels, a role-played exchange and two sentences.
+      materials: The objects, cards, pens and a clock face.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-ara-03-a, s1-ara-03-b, s1-ara-03-c, s1-ara-03-d, s1-ara-03-e, s1-ara-03-f, s1-ara-03-g]
+      skills: [communication]
+      issues: [life-skills]
+      objective: Talks and writes about classroom objects and time.
+      teacher_notes: Check letter formation in the labels.
+      criteria:
+        - name: Names objects
+          outcome: s1-ara-03-a
+          evidence: The labels
+          further_practice: Few.
+          developing: Most.
+          demonstrating: All correct.
+        - name: Uses classroom vocabulary
+          outcome: s1-ara-03-b
+          evidence: The role-play
+          further_practice: Little.
+          developing: Some.
+          demonstrating: Correct and varied.
+        - name: Writes the letters
+          outcome: s1-ara-03-c
+          evidence: The labels
+          further_practice: Poorly formed.
+          developing: Mostly clear.
+          demonstrating: Clear and correct.
+        - name: Shows gender and number
+          outcome: s1-ara-03-d
+          evidence: The labels
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Asks politely
+          outcome: s1-ara-03-e
+          evidence: The role-play
+          further_practice: Not polite.
+          developing: Partly.
+          demonstrating: Polite and correct.
+        - name: Values punctuality
+          outcome: s1-ara-03-f
+          evidence: The sentences
+          further_practice: Not addressed.
+          developing: General.
+          demonstrating: Clear reasons.
+        - name: Tells arrival time
+          outcome: s1-ara-03-g
+          evidence: The role-play
+          further_practice: Incorrect.
+          developing: Mostly correct.
+          demonstrating: Correct hours and minutes.
+
+  - code: s1-ara-04
+    name: Visit to a Sick Bay
+    term: 3
+    periods: 18
+    strand: At School
+    pages: "17"
+    competency: The learner understands vocabulary used in a sick bay.
+    outcomes:
+      - {code: s1-ara-04-a, kinds: [k], text: "Know the sick bay staff by their titles."}
+      - {code: s1-ara-04-b, kinds: [u], text: "Understand advice to see a particular member of the sick bay staff."}
+      - {code: s1-ara-04-c, kinds: [k, s], text: "Know the vocabulary for talking with sick bay staff about one's health."}
+      - {code: s1-ara-04-d, kinds: [u, s], text: "Understand and use words to describe the symptoms of different illnesses."}
+      - {code: s1-ara-04-e, kinds: [k], text: "Know how to describe a person's temperature."}
+      - {code: s1-ara-04-f, kinds: [u, k, s, v], text: "Understand the language used in the sick bay."}
+      - {code: s1-ara-04-g, kinds: [u, s], text: "Understand expressions directing someone to a section of the sick bay."}
+    activities:
+      - Name the sick bay staff and ask to see a particular person.
+      - Match illnesses with symptoms and list common ailments in Uganda.
+      - Explain one's ailment, how long it has lasted and one's temperature.
+      - Ask how medicines are taken and read short medical texts.
+      - Give and follow directions within the sick bay.
+    assessment:
+      - Observe sick bay role-plays.
+      - Check matching and reading responses.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: At the sick bay
+      situation: A student feels unwell during class and must go to the school sick bay, where the nurse speaks Arabic.
+      support: A plan of the sick bay, a thermometer picture and cards naming symptoms.
+      tasks:
+        - Name the staff and say whom the student should see, and why.
+        - Describe the symptoms, how long they have lasted and the temperature.
+        - Hold the conversation with the nurse, including how to take the medicine.
+        - Direct the student to the right section of the sick bay.
+      output: A role-played sick bay visit and a short written dialogue.
+      materials: The plan, cards and paper.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s1-ara-04-a, s1-ara-04-b, s1-ara-04-c, s1-ara-04-d, s1-ara-04-e, s1-ara-04-f, s1-ara-04-g]
+      skills: [communication]
+      issues: [health]
+      objective: Handles a sick bay visit in Arabic.
+      teacher_notes: Use only common, mild ailments.
+      criteria:
+        - name: Names the staff
+          outcome: s1-ara-04-a
+          evidence: The role-play
+          further_practice: None.
+          developing: Some.
+          demonstrating: All correct.
+        - name: Understands advice
+          outcome: s1-ara-04-b
+          evidence: The role-play
+          further_practice: Misunderstood.
+          developing: Partly.
+          demonstrating: Understood and acted on.
+        - name: Talks about health
+          outcome: s1-ara-04-c
+          evidence: The role-play
+          further_practice: Little.
+          developing: Some.
+          demonstrating: Fluent exchange.
+        - name: Describes symptoms
+          outcome: s1-ara-04-d
+          evidence: The dialogue
+          further_practice: Vague.
+          developing: Some symptoms.
+          demonstrating: Clear and accurate.
+        - name: Describes temperature
+          outcome: s1-ara-04-e
+          evidence: The dialogue
+          further_practice: Incorrect.
+          developing: Partly.
+          demonstrating: Correct.
+        - name: Understands sick bay language
+          outcome: s1-ara-04-f
+          evidence: The role-play
+          further_practice: Little.
+          developing: Some.
+          demonstrating: Responds appropriately throughout.
+        - name: Gives directions
+          outcome: s1-ara-04-g
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Partly clear.
+          demonstrating: Clear and correct.
+
+projects:
+  - code: s1-ara-project-1
+    title: An Arabic guide to our school
+    type: research
+    problem: Visitors and new students who speak Arabic find the school hard to get around. Make an illustrated Arabic guide to the school, its classes, timetable and sick bay.
+    background: A guide in a visitor's language welcomes them and builds the school's links abroad.
+    delivers: A bilingual school guide, a presentation and a reflection.
+    materials: Paper, drawing materials, a camera and publishing software where available.
+    weeks: 5
+    objectives:
+      - Survey the school and its facilities.
+      - Write the guide's sections in Arabic.
+      - Illustrate and lay out the guide.
+      - Present the guide to visitors or another class.
+    safety: Ask permission before photographing people.
+    reflection: Which part of the guide was hardest to write in Arabic, and how did you solve it?
+    topics: [s1-ara-01, s1-ara-02, s1-ara-03, s1-ara-04]
+    outcomes: [s1-ara-01-d, s1-ara-01-e, s1-ara-01-j, s1-ara-02-c, s1-ara-03-a, s1-ara-03-c, s1-ara-04-a, s1-ara-04-g]
+    skills: [communication, cooperation, mathematics-ict]
+    issues: [life-skills, citizenship]
+    objective: Writes an Arabic guide to the school.
+    teacher_notes: Groups can each write one section.
+    milestones:
+      - {title: "Survey", description: "Survey the school.", evidence: observation_records}
+      - {title: "Writing", description: "Write the sections in Arabic.", evidence: progress_report}
+      - {title: "Layout", description: "Illustrate and lay out the guide.", evidence: design_description}
+      - {title: "Presentation", description: "Present the guide.", evidence: presentation_notes}
+    criteria:
+      - name: Describes school activities
+        outcome: s1-ara-01-d
+        evidence: The guide
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: Clear.
+      - name: Presents the timetable
+        outcome: s1-ara-01-e
+        evidence: The guide
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Names facilities
+        outcome: s1-ara-01-j
+        evidence: The guide
+        further_practice: Few.
+        developing: Most.
+        demonstrating: All.
+      - name: Introduces people
+        outcome: s1-ara-02-c
+        evidence: The guide
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: Clear.
+      - name: Names objects
+        outcome: s1-ara-03-a
+        evidence: The guide
+        further_practice: Few.
+        developing: Most.
+        demonstrating: All correct.
+      - name: Writes the script
+        outcome: s1-ara-03-c
+        evidence: The guide
+        further_practice: Unclear.
+        developing: Mostly clear.
+        demonstrating: Clear and correct.
+      - name: Names sick bay staff
+        outcome: s1-ara-04-a
+        evidence: The guide
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: All.
+      - name: Gives directions
+        outcome: s1-ara-04-g
+        evidence: The presentation notes
+        further_practice: Unclear.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Reflects on the guide
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples.
+
+  - code: s1-ara-project-2
+    title: A class calendar of greetings and customs
+    type: creative_arts
+    problem: The class wants to celebrate its members and the days of the school year in Arabic. Make a class calendar that marks each member's day, the school's events and the right greetings and polite expressions for each occasion.
+    background: Using greetings and polite expressions correctly shows respect across cultures.
+    delivers: An illustrated calendar, a greetings role-play and a reflection.
+    materials: Card, drawing materials and a printed calendar.
+    weeks: 4
+    objectives:
+      - Collect members' details and school events.
+      - Write the calendar in Arabic.
+      - Add greetings and polite expressions for each occasion.
+      - Present the calendar with role-played greetings.
+    safety: Share only details members agree to share.
+    reflection: How do Arabic greetings compare with greetings in your own language?
+    topics: [s1-ara-01, s1-ara-02, s1-ara-03]
+    outcomes: [s1-ara-01-b, s1-ara-01-c, s1-ara-01-f, s1-ara-01-g, s1-ara-02-b, s1-ara-02-d, s1-ara-03-e, s1-ara-03-f]
+    skills: [communication, creativity, cooperation]
+    issues: [citizenship]
+    objective: Uses greetings, dates and polite expressions in context.
+    teacher_notes: Birthdays can be replaced by other personal days.
+    milestones:
+      - {title: "Collect", description: "Collect details and events.", evidence: research_notes}
+      - {title: "Design", description: "Plan the calendar.", evidence: design_description}
+      - {title: "Make", description: "Write and illustrate it.", evidence: progress_report}
+      - {title: "Present", description: "Present with greetings.", evidence: presentation_notes}
+    criteria:
+      - name: Uses greetings and farewells
+        outcome: s1-ara-01-b
+        evidence: The role-play
+        further_practice: Few.
+        developing: Some.
+        demonstrating: Varied and correct.
+      - name: Follows conventions
+        outcome: s1-ara-01-c
+        evidence: The role-play
+        further_practice: Wrong.
+        developing: Mostly right.
+        demonstrating: Right throughout.
+      - name: Uses numbers
+        outcome: s1-ara-01-f
+        evidence: The calendar
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Uses days and months
+        outcome: s1-ara-01-g
+        evidence: The calendar
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Makes polite requests
+        outcome: s1-ara-02-b
+        evidence: The role-play
+        further_practice: Not polite.
+        developing: Partly.
+        demonstrating: Polite and correct.
+      - name: Describes members
+        outcome: s1-ara-02-d
+        evidence: The calendar
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct agreement.
+      - name: Uses polite expressions
+        outcome: s1-ara-03-e
+        evidence: The calendar
+        further_practice: None.
+        developing: Some.
+        demonstrating: Fitting each occasion.
+      - name: Values punctuality
+        outcome: s1-ara-03-f
+        evidence: The calendar
+        further_practice: Not shown.
+        developing: Mentioned.
+        demonstrating: Explained.
+      - name: Reflects on greetings
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Compares with reasons.

@@ -1,0 +1,508 @@
+# S4 Arabic: the NCDC Lower Secondary Curriculum Arabic Syllabus (2019), Senior Four (pp. 28–32), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Arabic is an elective taught three
+# periods a week in S4. Each topic keeps the syllabus's term, periods, theme (as its strand), competency and learning
+# outcomes with their kinds and printed pages; the suggested activities and assessment strategy are Maple's short
+# summaries of the syllabus's own, and each Activity of Integration and project is Maple's. The syllabus numbers its
+# topics by class (4.1 to 4.4); Maple numbers them 01 to 04. As NR9 records, every heading gives 18 periods, but the
+# planner's blocks give Transport, Travelling Abroad and Future Plans for Further Education 26 each and Challenges in
+# Higher Educational Institutions 18, which Maple keeps (96 a year, as the planner totals, before the examination).
+# Each topic is placed in the term it begins, so Travelling Abroad, whose heading says Term 2, begins in Term 1. As NR8
+# records: the Transport headings name the theme Transport and Communication where the planner says Transport, and the
+# planner's is kept; Transport h and k close their kinds twice; and values and attitudes print as "v/a", read as v.
+# Transport has more outcomes than a rubric's 12 criteria, so the first project assesses its numbers outcome. Pages are
+# printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Arabic
+source: ncdc-lsc-arabic-2019
+
+topics:
+  - code: s4-ara-01
+    name: Transport
+    term: 1
+    periods: 26
+    strand: Transport
+    pages: "28–29"
+    competency: The learner uses the correct terms for common means of transport.
+    outcomes:
+      - {code: s4-ara-01-a, kinds: [u], text: "Know the means of transport used in the country."}
+      - {code: s4-ara-01-b, kinds: [v], text: "Appreciate the use of local means of transport."}
+      - {code: s4-ara-01-c, kinds: [k, s], text: "Know and use the vocabulary of transport."}
+      - {code: s4-ara-01-d, kinds: [u, s], text: "Understand and use verbs of movement."}
+      - {code: s4-ara-01-e, kinds: [k, s], text: "Pronounce the sounds of transport vocabulary correctly."}
+      - {code: s4-ara-01-f, kinds: [u, s, v], text: "Appreciate means of transport that are environmentally friendly."}
+      - {code: s4-ara-01-g, kinds: [k, u, s], text: "Understand the numbers from 70 to 99."}
+      - {code: s4-ara-01-h, kinds: [u, s, v], text: "Interact with drivers and conductors about fares to different destinations."}
+      - {code: s4-ara-01-i, kinds: [u], text: "Understand the words used to ask for and tell the fare."}
+      - {code: s4-ara-01-j, kinds: [u, s, v, gs], text: "Develop the skills to bargain over the fare."}
+      - {code: s4-ara-01-k, kinds: [k, u, s, v], text: "Develop knowledge and understanding of local road signs."}
+      - {code: s4-ara-01-l, kinds: [u, s], text: "Understand advice on good road use to avoid accidents."}
+      - {code: s4-ara-01-m, kinds: [v], text: "Appreciate the importance of respecting road safety signs."}
+    activities:
+      - Draw and name means of transport and say which to use to reach a place.
+      - Use verbs of motion and practise difficult sounds through songs.
+      - Discuss local and fuel-free transport and their advantages.
+      - Count to 99, tell distances and ask, complain about and bargain over fares.
+      - Identify and read road signs, mime crossing the road safely and advise others.
+      - Read a poem and write a short composition on road safety.
+    assessment:
+      - Observe dialogues and role-plays.
+      - Check road sign matching and compositions.
+    skills: [communication, critical-thinking]
+    values: [social-responsibility, respect]
+    issues: [environment, health]
+    integration:
+      title: A safe journey to town
+      situation: An Arabic-speaking visitor needs to travel from the school to town and back, safely and at a fair price.
+      support: Pictures of local transport, a fare chart and a chart of road signs.
+      tasks:
+        - Describe the means of transport available, using the right vocabulary and verbs of movement.
+        - Recommend a local, environmentally friendly option and say why it is a good choice.
+        - Role-play asking the conductor the fare, bargaining and agreeing, pronouncing words clearly.
+        - Explain three road signs on the way and advise the visitor how to cross the road safely.
+      output: A role-played journey and a written travel advice note.
+      materials: The pictures, fare chart and road sign chart.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-ara-01-a, s4-ara-01-b, s4-ara-01-c, s4-ara-01-d, s4-ara-01-e, s4-ara-01-f, s4-ara-01-h, s4-ara-01-i, s4-ara-01-j, s4-ara-01-k, s4-ara-01-l, s4-ara-01-m]
+      skills: [communication, critical-thinking]
+      issues: [environment, health]
+      objective: Arranges and advises on safe travel in Arabic.
+      teacher_notes: The numbers to 99 are assessed in the first project.
+      criteria:
+        - name: Names means of transport
+          outcome: s4-ara-01-a
+          evidence: The advice note
+          further_practice: Few.
+          developing: Some.
+          demonstrating: All common means.
+        - name: Values local transport
+          outcome: s4-ara-01-b
+          evidence: The advice note
+          further_practice: Not addressed.
+          developing: General.
+          demonstrating: Reasoned.
+        - name: Uses transport vocabulary
+          outcome: s4-ara-01-c
+          evidence: The role-play
+          further_practice: Little.
+          developing: Some.
+          demonstrating: Varied and correct.
+        - name: Uses verbs of movement
+          outcome: s4-ara-01-d
+          evidence: The role-play
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Pronounces clearly
+          outcome: s4-ara-01-e
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Mostly clear.
+          demonstrating: Clear.
+        - name: Values clean transport
+          outcome: s4-ara-01-f
+          evidence: The advice note
+          further_practice: Not addressed.
+          developing: Named.
+          demonstrating: Explained.
+        - name: Talks with the conductor
+          outcome: s4-ara-01-h
+          evidence: The role-play
+          further_practice: Not attempted.
+          developing: Partly.
+          demonstrating: Polite and effective.
+        - name: Asks the fare
+          outcome: s4-ara-01-i
+          evidence: The role-play
+          further_practice: Incorrect.
+          developing: Partly.
+          demonstrating: Correct.
+        - name: Bargains over the fare
+          outcome: s4-ara-01-j
+          evidence: The role-play
+          further_practice: Not attempted.
+          developing: Some.
+          demonstrating: Effective.
+        - name: Explains road signs
+          outcome: s4-ara-01-k
+          evidence: The advice note
+          further_practice: Wrong.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Gives road safety advice
+          outcome: s4-ara-01-l
+          evidence: The advice note
+          further_practice: Missing.
+          developing: Some.
+          demonstrating: Clear and correct.
+        - name: Values road safety
+          outcome: s4-ara-01-m
+          evidence: The advice note
+          further_practice: Not shown.
+          developing: Mentioned.
+          demonstrating: Explained.
+
+  - code: s4-ara-02
+    name: Travelling Abroad
+    term: 1
+    periods: 26
+    strand: Transport
+    pages: "30"
+    competency: The learner uses the language of travelling abroad.
+    outcomes:
+      - {code: s4-ara-02-a, kinds: [u, k], text: "Understand and use the numbers from 101 to 1,000 to tell distances between places."}
+      - {code: s4-ara-02-b, kinds: [u], text: "Understand how to use adjectives of size and length."}
+      - {code: s4-ara-02-c, kinds: [u, s, k], text: "Understand and use adverbs of duration to describe how long a journey takes."}
+      - {code: s4-ara-02-d, kinds: [u], text: "Understand the documents needed to travel abroad."}
+      - {code: s4-ara-02-e, kinds: [u], text: "Understand information given at the point of departure."}
+    activities:
+      - Ask and tell distances and journey times between places, using a map.
+      - Estimate time and use words of duration.
+      - Identify kinds of travel document and advise someone what they need.
+      - Read and listen to departure announcements and respond.
+    assessment:
+      - Observe role-plays at the departure point.
+      - Check answers on distances, durations and documents.
+    skills: [communication, mathematics-ict]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: A trip to an Arabic-speaking country
+      situation: Your family is travelling to an Arabic-speaking country and you are helping to plan the trip.
+      support: A map with distances, sample travel documents and a recorded departure announcement.
+      tasks:
+        - Tell the distances between the stops in numbers and describe the journey with adjectives of size and length.
+        - Say how long each part of the journey takes.
+        - List the documents needed and advise the family on them.
+        - Respond correctly to a departure announcement.
+      output: A trip plan and a role-played departure.
+      materials: The map, documents and recording.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-ara-02-a, s4-ara-02-b, s4-ara-02-c, s4-ara-02-d, s4-ara-02-e]
+      skills: [communication, mathematics-ict]
+      issues: [citizenship]
+      objective: Plans and manages travel abroad in Arabic.
+      teacher_notes: Read the announcement aloud if no recording is available.
+      criteria:
+        - name: Tells distances
+          outcome: s4-ara-02-a
+          evidence: The trip plan
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct numbers.
+        - name: Uses adjectives of size
+          outcome: s4-ara-02-b
+          evidence: The trip plan
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Describes duration
+          outcome: s4-ara-02-c
+          evidence: The trip plan
+          further_practice: Missing.
+          developing: Partly.
+          demonstrating: Correct adverbs.
+        - name: Knows travel documents
+          outcome: s4-ara-02-d
+          evidence: The trip plan
+          further_practice: Missing.
+          developing: Some.
+          demonstrating: All with advice.
+        - name: Understands departure information
+          outcome: s4-ara-02-e
+          evidence: The role-play
+          further_practice: Misunderstood.
+          developing: Partly.
+          demonstrating: Understood and acted on.
+
+  - code: s4-ara-03
+    name: Future Plans for Further Education
+    term: 2
+    periods: 26
+    strand: Education
+    pages: "31"
+    competency: The learner communicates plans and wishes for further study.
+    outcomes:
+      - {code: s4-ara-03-a, kinds: [u, k], text: "Understand the entry requirements of further education institutions."}
+      - {code: s4-ara-03-b, kinds: [k, u, s], text: "Understand adverbs of time that express the future."}
+      - {code: s4-ara-03-c, kinds: [v], text: "Appreciate the importance of guidance and counselling in choosing a course in higher education."}
+      - {code: s4-ara-03-d, kinds: [u, s], text: "Develop the skills to plan for the future."}
+    activities:
+      - Read an application form and compare the entry requirements of two institutions.
+      - Use future expressions to say what one plans to do and report plans to others.
+      - Advise a friend on courses and give reasons for one's own choice.
+      - Write an application letter and fill in an application form.
+    assessment:
+      - Observe role-plays and discussions.
+      - Assess letters, forms and compositions.
+    skills: [communication, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: Applying to study abroad
+      situation: A university in an Arabic-speaking country offers scholarships, and you want to apply.
+      support: The university's entry requirements and a blank application form.
+      tasks:
+        - Explain the entry requirements and whether you meet them.
+        - Describe your plans for the next five years using future time expressions.
+        - Explain how guidance and counselling helped or could help your choice.
+        - Write the application letter and fill in the form.
+      output: An application letter and a completed form.
+      materials: The requirements and form.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-ara-03-a, s4-ara-03-b, s4-ara-03-c, s4-ara-03-d]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Plans further study and applies in Arabic.
+      teacher_notes: The school counsellor may join the lesson.
+      criteria:
+        - name: Explains entry requirements
+          outcome: s4-ara-03-a
+          evidence: The letter
+          further_practice: Misread.
+          developing: Partly.
+          demonstrating: Accurate.
+        - name: Uses future expressions
+          outcome: s4-ara-03-b
+          evidence: The letter
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct and varied.
+        - name: Values guidance
+          outcome: s4-ara-03-c
+          evidence: The letter
+          further_practice: Not addressed.
+          developing: General.
+          demonstrating: Specific.
+        - name: Plans the future
+          outcome: s4-ara-03-d
+          evidence: The form and letter
+          further_practice: No plan.
+          developing: Vague plan.
+          demonstrating: Realistic, reasoned plan.
+
+  - code: s4-ara-04
+    name: Challenges in Higher Educational Institutions
+    term: 3
+    periods: 18
+    strand: Education
+    pages: "32"
+    competency: The learner communicates a positive attitude to resolving the challenges students face in tertiary institutions.
+    outcomes:
+      - {code: s4-ara-04-a, kinds: [u], text: "Understand the challenges female students face in tertiary institutions."}
+      - {code: s4-ara-04-b, kinds: [k, s], text: "Express an opinion on strikes as a way of solving conflicts at school."}
+      - {code: s4-ara-04-c, kinds: [s, u], text: "Understand and use adverbs of negation to express impossibility."}
+    activities:
+      - Identify the major problems of students and read press reports about them.
+      - Discuss the causes of strikes and other ways of resolving conflict.
+      - Identify gender problems in tertiary institutions.
+      - Use adverbs of negation and gestures to express negative responses.
+    assessment:
+      - Observe discussions and debates.
+      - Check written opinions and negation exercises.
+    skills: [communication, critical-thinking]
+    values: [justice, social-harmony]
+    issues: [citizenship, life-skills]
+    integration:
+      title: The students' council
+      situation: Students at a university have missed meals and some want to strike; the students' council has asked for advice in Arabic.
+      support: A short press report about the situation.
+      tasks:
+        - Explain the challenges students, especially female students, face in the case.
+        - Give your opinion on striking and suggest better ways to resolve the conflict.
+        - Use adverbs of negation to say what the council cannot accept.
+      output: A short speech to the students' council.
+      materials: The press report, paper and pens.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-ara-04-a, s4-ara-04-b, s4-ara-04-c]
+      skills: [communication, critical-thinking]
+      issues: [citizenship, life-skills]
+      objective: Proposes peaceful solutions in Arabic.
+      teacher_notes: Encourage respectful disagreement.
+      criteria:
+        - name: Explains the challenges
+          outcome: s4-ara-04-a
+          evidence: The speech
+          further_practice: Not explained.
+          developing: General.
+          demonstrating: Specific, including female students.
+        - name: Gives an opinion on strikes
+          outcome: s4-ara-04-b
+          evidence: The speech
+          further_practice: No opinion.
+          developing: Opinion without alternatives.
+          demonstrating: Reasoned with peaceful alternatives.
+        - name: Uses negation
+          outcome: s4-ara-04-c
+          evidence: The speech
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct and varied.
+
+projects:
+  - code: s4-ara-project-1
+    title: A transport guide for visitors
+    type: community
+    problem: Arabic-speaking visitors find local transport confusing and unsafe. Survey local routes, fares and road signs and produce an Arabic transport guide with distances, fares and safety advice.
+    background: Clear travel information in a visitor's language makes journeys safer and fairer.
+    delivers: A survey record, an Arabic transport guide, a presentation and a reflection.
+    materials: Notebooks, a map, a camera where available and paper.
+    weeks: 5
+    objectives:
+      - Survey routes, fares and road signs.
+      - Write the guide with distances, fares and times.
+      - Add road safety advice.
+      - Present the guide.
+    safety: Survey from the roadside in groups and never stand in traffic.
+    reflection: What would most help a visitor travel safely, and why?
+    topics: [s4-ara-01, s4-ara-02]
+    outcomes: [s4-ara-01-c, s4-ara-01-g, s4-ara-01-i, s4-ara-01-k, s4-ara-01-l, s4-ara-02-a, s4-ara-02-c]
+    skills: [communication, mathematics-ict, cooperation]
+    issues: [health, citizenship]
+    objective: Writes an Arabic transport guide.
+    teacher_notes: This project assesses the Transport numbers outcome.
+    milestones:
+      - {title: "Survey", description: "Survey routes, fares and signs.", evidence: observation_records}
+      - {title: "Data", description: "Work out distances, fares and times.", evidence: data_calculations}
+      - {title: "Writing", description: "Write the guide.", evidence: progress_report}
+      - {title: "Presentation", description: "Present the guide.", evidence: presentation_notes}
+    criteria:
+      - name: Uses transport vocabulary
+        outcome: s4-ara-01-c
+        evidence: The guide
+        further_practice: Little.
+        developing: Some.
+        demonstrating: Varied.
+      - name: Uses numbers 70 to 99
+        outcome: s4-ara-01-g
+        evidence: The guide
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Gives fares
+        outcome: s4-ara-01-i
+        evidence: The guide
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: All routes.
+      - name: Explains road signs
+        outcome: s4-ara-01-k
+        evidence: The guide
+        further_practice: Wrong.
+        developing: Some.
+        demonstrating: Correct.
+      - name: Gives safety advice
+        outcome: s4-ara-01-l
+        evidence: The guide
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: Clear.
+      - name: Tells distances
+        outcome: s4-ara-02-a
+        evidence: The guide
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Tells journey times
+        outcome: s4-ara-02-c
+        evidence: The guide
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: Correct.
+      - name: Reflects on the guide
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples.
+
+  - code: s4-ara-project-2
+    title: Planning life after S4
+    type: research
+    problem: Many learners leave S4 without a clear plan. Research further education options at home and in Arabic-speaking countries, interview students about their challenges, and present an Arabic guide to planning further study.
+    background: Good information and guidance lead to wiser choices and fewer problems in higher education.
+    delivers: Interview notes, an Arabic planning guide, a presentation and a reflection.
+    materials: Institution prospectuses, notebooks and paper.
+    weeks: 5
+    objectives:
+      - Research entry requirements and travel needs.
+      - Interview former students about challenges.
+      - Write the guide in Arabic.
+      - Present it to S3 learners.
+    safety: Interview people the school has approved.
+    reflection: How has the project changed your own plans?
+    topics: [s4-ara-02, s4-ara-03, s4-ara-04]
+    outcomes: [s4-ara-02-d, s4-ara-02-e, s4-ara-03-a, s4-ara-03-b, s4-ara-03-c, s4-ara-03-d, s4-ara-04-a, s4-ara-04-b, s4-ara-04-c]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [life-skills, citizenship]
+    objective: Guides others in planning further study.
+    teacher_notes: Link with the school's careers guidance.
+    milestones:
+      - {title: "Research", description: "Research options and requirements.", evidence: research_notes}
+      - {title: "Interviews", description: "Interview former students.", evidence: observation_records}
+      - {title: "Writing", description: "Write the guide.", evidence: progress_report}
+      - {title: "Presentation", description: "Present to S3.", evidence: presentation_notes}
+    criteria:
+      - name: Explains travel documents
+        outcome: s4-ara-02-d
+        evidence: The guide
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: Complete.
+      - name: Explains departure procedures
+        outcome: s4-ara-02-e
+        evidence: The guide
+        further_practice: Missing.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Explains entry requirements
+        outcome: s4-ara-03-a
+        evidence: The guide
+        further_practice: Inaccurate.
+        developing: Partly.
+        demonstrating: Accurate.
+      - name: Uses future expressions
+        outcome: s4-ara-03-b
+        evidence: The guide
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Values guidance
+        outcome: s4-ara-03-c
+        evidence: The guide
+        further_practice: Not addressed.
+        developing: General.
+        demonstrating: Specific.
+      - name: Plans ahead
+        outcome: s4-ara-03-d
+        evidence: The guide
+        further_practice: Vague.
+        developing: Some steps.
+        demonstrating: Clear steps.
+      - name: Explains challenges
+        outcome: s4-ara-04-a
+        evidence: The interview notes
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Specific.
+      - name: Proposes peaceful solutions
+        outcome: s4-ara-04-b
+        evidence: The guide
+        further_practice: None.
+        developing: Some.
+        demonstrating: Reasoned.
+      - name: Uses negation
+        outcome: s4-ara-04-c
+        evidence: The guide
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Reflects on plans
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples.

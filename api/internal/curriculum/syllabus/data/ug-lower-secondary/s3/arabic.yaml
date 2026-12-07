@@ -1,0 +1,507 @@
+# S3 Arabic: the NCDC Lower Secondary Curriculum Arabic Syllabus (2019), Senior Three (pp. 24–27), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Arabic is an elective taught three
+# periods a week in S3. Each topic keeps the syllabus's term, periods, theme (as its strand), competency and learning
+# outcomes with their kinds and printed pages; the suggested activities and assessment strategy are Maple's short
+# summaries of the syllabus's own, and each Activity of Integration and project is Maple's. The syllabus numbers its
+# topics by class (3.1 to 3.4); Maple numbers them 01 to 04. As NR9 records, every heading gives 18 periods, but the
+# planner's blocks give Going Shopping, Marketing a Product and In the Restaurant 26 each and In the Vegetables and
+# Fruits Market 34, which Maple keeps: 112 a year, though the planner prints a total of 108. Each topic is placed in the
+# term it begins, so Marketing a Product, whose heading says Term 2, begins in Term 1. As NR8 records, the subject
+# prints values and attitudes as "v/a", read as v. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Arabic
+source: ncdc-lsc-arabic-2019
+
+topics:
+  - code: s3-ara-01
+    name: Going Shopping
+    term: 1
+    periods: 26
+    strand: In the Market
+    pages: "24"
+    competency: The learner negotiates prices and appreciates the quality of goods.
+    outcomes:
+      - {code: s3-ara-01-a, kinds: [u, k], text: "Understand and use the names of goods, the dual and plural forms of nouns, and adjectives of quality and weight."}
+      - {code: s3-ara-01-b, kinds: [u], text: "Understand the words that say what something is made of."}
+      - {code: s3-ara-01-c, kinds: [s], text: "Pronounce the relevant sounds correctly."}
+      - {code: s3-ara-01-d, kinds: [k, s, v, gs], text: "Know how to persuade a shopkeeper with the language of buying and selling, such as approval, regret and accepting or declining an offer."}
+      - {code: s3-ara-01-e, kinds: [gs, s], text: "Develop financial discipline by accounting for money spent."}
+      - {code: s3-ara-01-f, kinds: [u, s], text: "Understand and use words to bargain over prices."}
+      - {code: s3-ara-01-g, kinds: [u, k, gs], text: "Understand shop documents such as receipts and invoices."}
+    activities:
+      - Name goods in a shop and put them in the dual and plural.
+      - Write a shopping list and say what goods are made of.
+      - Role-play buying, asking prices, bargaining and accepting or declining offers.
+      - Count money to 1,000 and above and account for what was spent.
+      - Write a letter of thanks or complaint to a shop manager.
+    assessment:
+      - Observe shopping role-plays for pronunciation and persuasion.
+      - Check shopping lists, letters and accounts.
+    skills: [communication, mathematics-ict]
+    values: [honesty, integrity]
+    issues: [socio-economic]
+    integration:
+      title: Shopping on a budget
+      situation: You have a fixed amount of money to buy supplies for a class party at a shop run by an Arabic speaker.
+      support: A price list, play money and sample receipts.
+      tasks:
+        - Write a shopping list with quantities, materials and qualities of the goods.
+        - Role-play buying the goods, pronouncing them correctly, and bargain and persuade the shopkeeper.
+        - Read the receipt, check it and account for every shilling spent.
+      output: A shopping list, a role-played purchase and an account of spending.
+      materials: The price list, play money and receipts.
+      minutes: 120
+      evidence: [observations, written_report, data_calculations]
+      outcomes: [s3-ara-01-a, s3-ara-01-b, s3-ara-01-c, s3-ara-01-d, s3-ara-01-e, s3-ara-01-f, s3-ara-01-g]
+      skills: [communication, mathematics-ict]
+      issues: [socio-economic]
+      objective: Shops, bargains and keeps accounts in Arabic.
+      teacher_notes: Set a budget that forces choices.
+      criteria:
+        - name: Names goods and forms
+          outcome: s3-ara-01-a
+          evidence: The shopping list
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct dual and plural forms.
+        - name: Says what goods are made of
+          outcome: s3-ara-01-b
+          evidence: The shopping list
+          further_practice: Missing.
+          developing: Some.
+          demonstrating: Correct.
+        - name: Pronounces correctly
+          outcome: s3-ara-01-c
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Mostly clear.
+          demonstrating: Clear and correct.
+        - name: Persuades the shopkeeper
+          outcome: s3-ara-01-d
+          evidence: The role-play
+          further_practice: Not attempted.
+          developing: Some expressions.
+          demonstrating: Persuasive and polite.
+        - name: Accounts for money
+          outcome: s3-ara-01-e
+          evidence: The account
+          further_practice: Incomplete.
+          developing: Minor errors.
+          demonstrating: Complete and correct.
+        - name: Bargains
+          outcome: s3-ara-01-f
+          evidence: The role-play
+          further_practice: Not attempted.
+          developing: Some words.
+          demonstrating: Effective.
+        - name: Reads shop documents
+          outcome: s3-ara-01-g
+          evidence: The account
+          further_practice: Misread.
+          developing: Partly.
+          demonstrating: Read and checked.
+
+  - code: s3-ara-02
+    name: Marketing a Product
+    term: 1
+    periods: 26
+    strand: In the Market
+    pages: "25"
+    competency: The learner uses persuasive language to interest clients in the products of a workshop or factory.
+    outcomes:
+      - {code: s3-ara-02-a, kinds: [s], text: "Develop the skills to market a workshop's or factory's products."}
+      - {code: s3-ara-02-b, kinds: [k, u], text: "Understand the words and skills of advertising a workshop's products."}
+      - {code: s3-ara-02-c, kinds: [v], text: "Advertise in various media."}
+    activities:
+      - Display a product and list its users and qualities.
+      - Describe how a product is made and used, and assure clients of its durability.
+      - Identify persuasive words and techniques in adverts.
+      - Write adverts for radio or television and act them.
+    assessment:
+      - Observe role-plays of selling a product.
+      - Assess written adverts.
+    skills: [communication, creativity]
+    values: [honesty, creativity]
+    issues: [socio-economic]
+    integration:
+      title: Selling a local product abroad
+      situation: A local craft workshop wants to sell its products to buyers in Arabic-speaking countries and needs Arabic adverts.
+      support: A local product or its picture and example adverts.
+      tasks:
+        - Present the product to a buyer, describing how it is made, used and why it lasts.
+        - Write a print advert that uses persuasive words honestly.
+        - Script and perform a short radio advert.
+      output: A print advert, a radio script and a sales role-play.
+      materials: The product, paper and pens.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-ara-02-a, s3-ara-02-b, s3-ara-02-c]
+      skills: [communication, creativity]
+      issues: [socio-economic]
+      objective: Markets a product persuasively and honestly in Arabic.
+      teacher_notes: Discuss honest advertising.
+      criteria:
+        - name: Markets the product
+          outcome: s3-ara-02-a
+          evidence: The role-play
+          further_practice: Unconvincing.
+          developing: Some persuasion.
+          demonstrating: Convincing presentation.
+        - name: Uses advertising language
+          outcome: s3-ara-02-b
+          evidence: The print advert
+          further_practice: Plain.
+          developing: Some techniques.
+          demonstrating: Effective techniques.
+        - name: Advertises in different media
+          outcome: s3-ara-02-c
+          evidence: The radio script
+          further_practice: One medium.
+          developing: Two media, weak.
+          demonstrating: Suited to each medium.
+
+  - code: s3-ara-03
+    name: In the Restaurant
+    term: 2
+    periods: 26
+    strand: In the Market
+    pages: "26"
+    competency: The learner understands the language of requesting and giving services in a restaurant.
+    outcomes:
+      - {code: s3-ara-03-a, kinds: [u, s, k], text: "Use the correct language to ask for a menu, order, express taste, suggest dishes, express satisfaction and ask for the bill."}
+      - {code: s3-ara-03-b, kinds: [u], text: "Understand information in a restaurant."}
+      - {code: s3-ara-03-c, kinds: [u, k], text: "Understand the documents used in a restaurant."}
+      - {code: s3-ara-03-d, kinds: [u, v], text: "Understand the social and cultural vocabulary of meals, such as invitations, offering and refusing food, and table setting."}
+    activities:
+      - Ask for and discuss a menu, order, and comment on the food.
+      - Role-play guest and waiter, and ask for the bill.
+      - Ask about restaurant facilities and meal times and read restaurant documents.
+      - Write and check a bill, and offer, accept and politely refuse food.
+    assessment:
+      - Observe restaurant role-plays.
+      - Check written bookings and bills.
+    skills: [communication, mathematics-ict]
+    values: [respect]
+    issues: [health, socio-economic]
+    integration:
+      title: Dinner for visitors
+      situation: The school is hosting visitors from an Arabic-speaking country and you are booking and hosting their dinner at a restaurant.
+      support: A menu, a price list and a blank bill.
+      tasks:
+        - Write to the restaurant to book the meal and ask about its facilities and times.
+        - Role-play ordering for the visitors, suggesting dishes and commenting on the food.
+        - Offer, accept and refuse food politely and follow table customs.
+        - Check the bill and explain any charge that seems high.
+      output: A booking letter, a role-played meal and a checked bill.
+      materials: The menu, price list and bill.
+      minutes: 120
+      evidence: [observations, written_report, data_calculations]
+      outcomes: [s3-ara-03-a, s3-ara-03-b, s3-ara-03-c, s3-ara-03-d]
+      skills: [communication, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses restaurant language and documents in Arabic.
+      teacher_notes: The class canteen can stand in for a restaurant.
+      criteria:
+        - name: Orders and comments
+          outcome: s3-ara-03-a
+          evidence: The role-play
+          further_practice: Incomplete.
+          developing: Most steps.
+          demonstrating: Full and natural.
+        - name: Understands restaurant information
+          outcome: s3-ara-03-b
+          evidence: The booking letter
+          further_practice: Not asked.
+          developing: Partly.
+          demonstrating: Clear and correct.
+        - name: Reads restaurant documents
+          outcome: s3-ara-03-c
+          evidence: The bill
+          further_practice: Misread.
+          developing: Partly.
+          demonstrating: Read and checked.
+        - name: Follows meal customs
+          outcome: s3-ara-03-d
+          evidence: The role-play
+          further_practice: Not followed.
+          developing: Some.
+          demonstrating: Polite and fitting.
+
+  - code: s3-ara-04
+    name: In the Vegetables and Fruits Market
+    term: 3
+    periods: 34
+    strand: In the Market
+    pages: "27"
+    competency: The learner uses appropriate language to bargain for lower prices when buying vegetables and fruits in a market.
+    outcomes:
+      - {code: s3-ara-04-a, kinds: [k, s], text: "Ask for and give directions to the vegetables and fruits market."}
+      - {code: s3-ara-04-b, kinds: [u, s], text: "Understand the vocabulary of bargaining."}
+      - {code: s3-ara-04-c, kinds: [u, k], text: "Understand and use the names of vegetables and fruits in the dual and plural, with adjectives and participles."}
+      - {code: s3-ara-04-d, kinds: [s, u], text: "Pronounce the relevant sounds correctly."}
+      - {code: s3-ara-04-e, kinds: [k, s, gs], text: "Know how to persuade a seller with the language of buying and selling."}
+      - {code: s3-ara-04-f, kinds: [gs, s], text: "Develop financial discipline by accounting for money spent."}
+      - {code: s3-ara-04-g, kinds: [k, s, u], text: "Use correct language to pay for vegetables and fruits."}
+      - {code: s3-ara-04-h, kinds: [u, k, gs], text: "Understand market documents such as receipts and invoices."}
+    activities:
+      - Identify the sections of a market and give directions to them.
+      - Describe the condition of produce and write a shopping list.
+      - Role-play buying and bargaining with words such as reduce and add.
+      - Count money, pay, and account for what was spent.
+      - Write a letter of thanks or complaint to the market manager.
+    assessment:
+      - Observe market role-plays.
+      - Check lists, accounts and letters.
+    skills: [communication, mathematics-ict]
+    values: [honesty, integrity]
+    issues: [socio-economic, health]
+    integration:
+      title: Market day for the boarding kitchen
+      situation: The boarding kitchen sends you to the market with a budget to buy fresh vegetables and fruits, and the seller speaks Arabic.
+      support: A market map, a price list, play money and a receipt.
+      tasks:
+        - Ask for and give directions to the vegetable and fruit sections on the map.
+        - Write a shopping list of five vegetables and fruits in the dual and plural with adjectives.
+        - Role-play buying, pronouncing names correctly, bargaining and persuading the seller.
+        - Pay correctly, read the receipt and account for the money spent.
+      output: A shopping list, a role-played purchase and an account of spending.
+      materials: The map, price list, play money and receipt.
+      minutes: 120
+      evidence: [observations, written_report, data_calculations]
+      outcomes: [s3-ara-04-a, s3-ara-04-b, s3-ara-04-c, s3-ara-04-d, s3-ara-04-e, s3-ara-04-f, s3-ara-04-g, s3-ara-04-h]
+      skills: [communication, mathematics-ict]
+      issues: [socio-economic, health]
+      objective: Buys produce and keeps accounts in Arabic.
+      teacher_notes: Real produce makes the role-play livelier.
+      criteria:
+        - name: Gives directions
+          outcome: s3-ara-04-a
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Partly.
+          demonstrating: Clear.
+        - name: Uses bargaining words
+          outcome: s3-ara-04-b
+          evidence: The role-play
+          further_practice: None.
+          developing: Some.
+          demonstrating: Varied and correct.
+        - name: Names produce and forms
+          outcome: s3-ara-04-c
+          evidence: The shopping list
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Pronounces correctly
+          outcome: s3-ara-04-d
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Mostly clear.
+          demonstrating: Clear.
+        - name: Persuades the seller
+          outcome: s3-ara-04-e
+          evidence: The role-play
+          further_practice: Not attempted.
+          developing: Some.
+          demonstrating: Persuasive and polite.
+        - name: Accounts for money
+          outcome: s3-ara-04-f
+          evidence: The account
+          further_practice: Incomplete.
+          developing: Minor errors.
+          demonstrating: Correct.
+        - name: Pays correctly
+          outcome: s3-ara-04-g
+          evidence: The role-play
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Reads market documents
+          outcome: s3-ara-04-h
+          evidence: The account
+          further_practice: Misread.
+          developing: Partly.
+          demonstrating: Read and checked.
+
+projects:
+  - code: s3-ara-project-1
+    title: An Arabic shop day
+    type: entrepreneurship
+    problem: Learners need real practice in buying and selling in Arabic. Run a class shop and restaurant day where every sale, order and bill is made in Arabic, with goods priced and accounts kept.
+    background: Traders who speak their customers' language win more business.
+    delivers: A price list and menu, sales and order records, accounts and a reflection.
+    materials: Goods or snacks, price cards, receipt books and a cash box.
+    weeks: 5
+    objectives:
+      - Plan the shop and restaurant.
+      - Prepare price lists, menus and receipts in Arabic.
+      - Run the day in Arabic.
+      - Balance the accounts.
+    safety: Handle food hygienically and money with a teacher present.
+    reflection: Which part of trading in Arabic was hardest, and how did you manage?
+    topics: [s3-ara-01, s3-ara-03, s3-ara-04]
+    outcomes: [s3-ara-01-a, s3-ara-01-d, s3-ara-01-e, s3-ara-01-g, s3-ara-03-a, s3-ara-03-c, s3-ara-04-b, s3-ara-04-g]
+    skills: [communication, mathematics-ict, cooperation]
+    issues: [socio-economic, health]
+    objective: Trades and keeps records in Arabic.
+    teacher_notes: Profits can fund the Arabic club.
+    milestones:
+      - {title: "Plan", description: "Plan the shop and restaurant.", evidence: research_notes}
+      - {title: "Prepare", description: "Write price lists, menus and receipts.", evidence: design_description}
+      - {title: "Trade", description: "Run the day in Arabic.", evidence: observation_records}
+      - {title: "Accounts", description: "Balance the accounts.", evidence: data_calculations}
+    criteria:
+      - name: Names goods
+        outcome: s3-ara-01-a
+        evidence: The price list
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Persuades customers
+        outcome: s3-ara-01-d
+        evidence: The observation records
+        further_practice: Not attempted.
+        developing: Some.
+        demonstrating: Persuasive.
+      - name: Keeps accounts
+        outcome: s3-ara-01-e
+        evidence: The accounts
+        further_practice: Incomplete.
+        developing: Minor errors.
+        demonstrating: Balanced.
+      - name: Writes documents
+        outcome: s3-ara-01-g
+        evidence: The receipts
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Takes orders
+        outcome: s3-ara-03-a
+        evidence: The observation records
+        further_practice: Incomplete.
+        developing: Most steps.
+        demonstrating: Full.
+      - name: Writes bills
+        outcome: s3-ara-03-c
+        evidence: The bills
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Bargains
+        outcome: s3-ara-04-b
+        evidence: The observation records
+        further_practice: None.
+        developing: Some.
+        demonstrating: Effective.
+      - name: Takes payment
+        outcome: s3-ara-04-g
+        evidence: The observation records
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Reflects on trading
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples.
+
+  - code: s3-ara-project-2
+    title: Advertising a school product
+    type: entrepreneurship
+    problem: A school club makes a product, such as soap, crafts or juice, but few people know about it. Plan and run an Arabic advertising campaign for it in print, radio and in person.
+    background: Good advertising grows small businesses and opens new markets.
+    delivers: Print and radio adverts, a sales pitch, a record of responses and a reflection.
+    materials: The product, paper, markers and a recorder where available.
+    weeks: 4
+    objectives:
+      - Study the product and its users.
+      - Write print and radio adverts.
+      - Pitch the product to buyers.
+      - Record the responses.
+    safety: Make only honest claims about the product.
+    reflection: Which advert worked best, and why?
+    topics: [s3-ara-01, s3-ara-02, s3-ara-03, s3-ara-04]
+    outcomes: [s3-ara-01-b, s3-ara-01-c, s3-ara-01-f, s3-ara-02-a, s3-ara-02-b, s3-ara-02-c, s3-ara-03-b, s3-ara-03-d, s3-ara-04-a, s3-ara-04-c, s3-ara-04-d]
+    skills: [communication, creativity]
+    issues: [socio-economic]
+    objective: Advertises a product in Arabic.
+    teacher_notes: Work with a club that already makes a product.
+    milestones:
+      - {title: "Study", description: "Study the product and users.", evidence: research_notes}
+      - {title: "Adverts", description: "Write the adverts.", evidence: design_description}
+      - {title: "Pitch", description: "Pitch to buyers.", evidence: presentation_notes}
+      - {title: "Responses", description: "Record responses.", evidence: progress_report}
+    criteria:
+      - name: Says what it is made of
+        outcome: s3-ara-01-b
+        evidence: The adverts
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: Clear.
+      - name: Pronounces correctly
+        outcome: s3-ara-01-c
+        evidence: The radio advert
+        further_practice: Unclear.
+        developing: Mostly clear.
+        demonstrating: Clear.
+      - name: Negotiates price
+        outcome: s3-ara-01-f
+        evidence: The pitch
+        further_practice: Not attempted.
+        developing: Some.
+        demonstrating: Effective.
+      - name: Markets the product
+        outcome: s3-ara-02-a
+        evidence: The pitch
+        further_practice: Weak.
+        developing: Some.
+        demonstrating: Convincing.
+      - name: Uses advertising language
+        outcome: s3-ara-02-b
+        evidence: The adverts
+        further_practice: Plain.
+        developing: Some.
+        demonstrating: Effective.
+      - name: Uses several media
+        outcome: s3-ara-02-c
+        evidence: The adverts
+        further_practice: One.
+        developing: Two.
+        demonstrating: Suited to each.
+      - name: Gives information
+        outcome: s3-ara-03-b
+        evidence: The adverts
+        further_practice: Missing.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Follows customs of hospitality
+        outcome: s3-ara-03-d
+        evidence: The pitch
+        further_practice: Not followed.
+        developing: Some.
+        demonstrating: Fitting.
+      - name: Gives directions to the sale
+        outcome: s3-ara-04-a
+        evidence: The adverts
+        further_practice: Unclear.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Uses dual and plural forms
+        outcome: s3-ara-04-c
+        evidence: The adverts
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Pronounces names clearly
+        outcome: s3-ara-04-d
+        evidence: The pitch
+        further_practice: Unclear.
+        developing: Mostly clear.
+        demonstrating: Clear.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with evidence.

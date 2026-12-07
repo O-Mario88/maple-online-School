@@ -1,0 +1,492 @@
+# S2 Arabic: the NCDC Lower Secondary Curriculum Arabic Syllabus (2019), Senior Two (pp. 18–23), imported as the
+# official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Arabic is an elective taught two
+# periods a week in S2. Each topic keeps the syllabus's term, periods, theme (as its strand), competency and learning
+# outcomes with their kinds and printed pages; the suggested activities and assessment strategy are Maple's short
+# summaries of the syllabus's own, and each Activity of Integration and project is Maple's. The syllabus numbers its
+# topics by class (2.1 to 2.4); Maple numbers them 01 to 04. As NR9 records, the planner runs topics across terms in
+# blocks: each topic has the 18 periods its heading gives and is placed in the term it begins, so My Family, whose
+# heading says Term 2, begins in Term 1. As NR8 records, the subject prints values and attitudes as "v/a" or "v,a",
+# read as v. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Arabic
+source: ncdc-lsc-arabic-2019
+
+topics:
+  - code: s2-ara-01
+    name: My Home
+    term: 1
+    periods: 18
+    strand: At Home
+    pages: "18–19"
+    competency: The learner uses appropriate vocabulary about a home and family.
+    outcomes:
+      - {code: s2-ara-01-a, kinds: [u, k, v], text: "Use courteous expressions and etiquette."}
+      - {code: s2-ara-01-b, kinds: [k, s], text: "Use appropriate words to describe a home."}
+      - {code: s2-ara-01-c, kinds: [k, v, s], text: "Use adverbs of place to locate a home."}
+      - {code: s2-ara-01-d, kinds: [k], text: "Know the expressions for what people do in their homes."}
+      - {code: s2-ara-01-e, kinds: [u], text: "Understand the responsibilities of family members."}
+      - {code: s2-ara-01-f, kinds: [s, gs], text: "Give and obtain factual information about objects in the home."}
+      - {code: s2-ara-01-g, kinds: [k, u], text: "Describe household objects."}
+      - {code: s2-ara-01-h, kinds: [k, u], text: "Determine the gender and number of objects."}
+      - {code: s2-ara-01-i, kinds: [u], text: "Understand the numbers from 70 to 90."}
+      - {code: s2-ara-01-j, kinds: [k], text: "Say what belongs to whom."}
+      - {code: s2-ara-01-k, kinds: [u], text: "Give and obtain factual information about where objects are in the home."}
+      - {code: s2-ara-01-l, kinds: [s], text: "Give directions to find an object at home."}
+    activities:
+      - Role-play welcoming a visitor, offering something and taking leave politely.
+      - Name the rooms of a house and give directions to a home.
+      - Link family activities to rooms and say who is responsible for which chores.
+      - Identify, count and describe household objects and say whose they are.
+      - Locate objects with prepositions and give directions to find them.
+    assessment:
+      - Observe role-plays for courteous expressions.
+      - Check matching, gap-fill and reading responses.
+    skills: [communication, cooperation]
+    values: [respect, hard-work]
+    issues: [life-skills]
+    integration:
+      title: A visitor in our home
+      situation: An Arabic-speaking exchange student is staying with a family for a week and must be welcomed, shown the home and told how the household runs.
+      support: A floor plan of a home and pictures of household objects.
+      tasks:
+        - Welcome the visitor courteously, offer a drink and later take leave.
+        - Describe the home and give directions to it from the school.
+        - Say what each family member does at home and their responsibilities.
+        - Describe, count and say who owns ten household objects, with their gender and number.
+        - Answer the visitor's questions about where things are and direct them to an object.
+      output: A role-played visit and a labelled floor plan.
+      materials: The floor plan, pictures and paper.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-ara-01-a, s2-ara-01-b, s2-ara-01-c, s2-ara-01-d, s2-ara-01-e, s2-ara-01-f, s2-ara-01-g, s2-ara-01-h, s2-ara-01-i, s2-ara-01-j, s2-ara-01-k, s2-ara-01-l]
+      skills: [communication, cooperation]
+      issues: [life-skills]
+      objective: Hosts a visitor and talks about the home in Arabic.
+      teacher_notes: Learners swap the roles of host and visitor.
+      criteria:
+        - name: Is courteous
+          outcome: s2-ara-01-a
+          evidence: The role-play
+          further_practice: Abrupt.
+          developing: Some courtesy.
+          demonstrating: Courteous throughout.
+        - name: Describes the home
+          outcome: s2-ara-01-b
+          evidence: The floor plan
+          further_practice: Few words.
+          developing: Some.
+          demonstrating: Full and correct.
+        - name: Locates the home
+          outcome: s2-ara-01-c
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Partly clear.
+          demonstrating: Clear with adverbs of place.
+        - name: Says what people do
+          outcome: s2-ara-01-d
+          evidence: The role-play
+          further_practice: Little.
+          developing: Some.
+          demonstrating: Varied and correct.
+        - name: Explains responsibilities
+          outcome: s2-ara-01-e
+          evidence: The role-play
+          further_practice: Not explained.
+          developing: Some.
+          demonstrating: Each member's role clear.
+        - name: Gives information about objects
+          outcome: s2-ara-01-f
+          evidence: The role-play
+          further_practice: Little.
+          developing: Some.
+          demonstrating: Accurate exchange.
+        - name: Describes objects
+          outcome: s2-ara-01-g
+          evidence: The floor plan
+          further_practice: Few.
+          developing: Some.
+          demonstrating: All described.
+        - name: Uses gender and number
+          outcome: s2-ara-01-h
+          evidence: The floor plan
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Uses numbers
+          outcome: s2-ara-01-i
+          evidence: The role-play
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct.
+        - name: Shows possession
+          outcome: s2-ara-01-j
+          evidence: The role-play
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct possessives.
+        - name: Locates objects
+          outcome: s2-ara-01-k
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Partly.
+          demonstrating: Accurate.
+        - name: Gives directions at home
+          outcome: s2-ara-01-l
+          evidence: The role-play
+          further_practice: Unclear.
+          developing: Partly clear.
+          demonstrating: Clear and followed.
+
+  - code: s2-ara-02
+    name: My Family
+    term: 1
+    periods: 18
+    strand: At Home
+    pages: "20"
+    competency: The learner uses correct language to introduce family members to a visitor and discusses family responsibilities and chores.
+    outcomes:
+      - {code: s2-ara-02-a, kinds: [u, v], text: "Understand the relationships among family members."}
+      - {code: s2-ara-02-b, kinds: [v], text: "Appreciate the value of a manageable family size."}
+      - {code: s2-ara-02-c, kinds: [s], text: "Understand the words that describe family members."}
+      - {code: s2-ara-02-d, kinds: [s, k, u], text: "Understand and use pronouns and adjectives of nationality, possession and profession."}
+    activities:
+      - Describe relationships in the family with simple patterns such as "this is my mother".
+      - Compare the sizes of two families and describe large and small families.
+      - Read about families and identify positive family values.
+      - Use numbers to compare family members' ages, and introduce each with their profession.
+    assessment:
+      - Observe simulations of introducing a family.
+      - Assess products such as a family tree and identity cards.
+    skills: [communication, critical-thinking]
+    values: [respect, social-responsibility]
+    issues: [life-skills, health]
+    integration:
+      title: Introducing my family
+      situation: A pen friend from an Arabic-speaking country has asked about your family and how families are organised in Uganda.
+      support: A family tree template and pictures of families of different sizes.
+      tasks:
+        - Draw a family tree and explain how its members are related.
+        - Describe each member with pronouns and adjectives of nationality, possession and profession.
+        - Compare a large and a small family and say which is easier to manage, and why.
+      output: A family tree and a letter to the pen friend.
+      materials: The template, paper and pens.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-ara-02-a, s2-ara-02-b, s2-ara-02-c, s2-ara-02-d]
+      skills: [communication, critical-thinking]
+      issues: [life-skills]
+      objective: Describes a family in Arabic.
+      teacher_notes: Learners may describe an imagined family.
+      criteria:
+        - name: Explains relationships
+          outcome: s2-ara-02-a
+          evidence: The family tree
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: All correct.
+        - name: Values family size
+          outcome: s2-ara-02-b
+          evidence: The letter
+          further_practice: Not addressed.
+          developing: General.
+          demonstrating: Reasoned.
+        - name: Names family members
+          outcome: s2-ara-02-c
+          evidence: The family tree
+          further_practice: Few.
+          developing: Most.
+          demonstrating: All.
+        - name: Uses pronouns and adjectives
+          outcome: s2-ara-02-d
+          evidence: The letter
+          further_practice: Errors.
+          developing: Mostly correct.
+          demonstrating: Correct and varied.
+
+  - code: s2-ara-03
+    name: My Home Town
+    term: 2
+    periods: 18
+    strand: At Home
+    pages: "21–22"
+    competency: The learner understands the terms for social, cultural and economic activities in their home town.
+    outcomes:
+      - {code: s2-ara-03-a, kinds: [k], text: "Understand the activities in a town."}
+      - {code: s2-ara-03-b, kinds: [u, v], text: "Understand the impact of town activities on young people."}
+      - {code: s2-ara-03-c, kinds: [k, u, s], text: "Develop awareness of the tourism opportunities in the home town."}
+      - {code: s2-ara-03-d, kinds: [u, k, s], text: "Understand the people who live in the town."}
+    activities:
+      - Identify social, economic and cultural activities in the town and say which one likes.
+      - Locate activities with prepositions of place and adverbs of time.
+      - Debate how town activities affect young people.
+      - Identify the town's attractions, write a short advertisement and give directions to them.
+      - Describe the people of the town and compare two cultures.
+    assessment:
+      - Observe debates and role-plays.
+      - Check written advertisements and sentences.
+    skills: [communication, critical-thinking]
+    values: [patriotism, social-responsibility]
+    issues: [citizenship, socio-economic]
+    integration:
+      title: Visit our town
+      situation: The town council wants a short Arabic leaflet to attract visitors from Arabic-speaking countries.
+      support: Pictures and facts about the town's activities, people and attractions.
+      tasks:
+        - Describe the town's main activities and when and where they happen.
+        - Explain how one activity helps or harms young people.
+        - Write an advertisement for one attraction and give directions to it.
+        - Describe the people who live in the town.
+      output: A tourist leaflet.
+      materials: The pictures and facts, paper and pens.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-ara-03-a, s2-ara-03-b, s2-ara-03-c, s2-ara-03-d]
+      skills: [communication, critical-thinking]
+      issues: [citizenship, socio-economic]
+      objective: Presents the home town in Arabic.
+      teacher_notes: Use the nearest town if learners come from many places.
+      criteria:
+        - name: Describes activities
+          outcome: s2-ara-03-a
+          evidence: The leaflet
+          further_practice: Few.
+          developing: Some.
+          demonstrating: Varied and placed in time and space.
+        - name: Explains the impact on youth
+          outcome: s2-ara-03-b
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: General.
+          demonstrating: Balanced view.
+        - name: Promotes tourism
+          outcome: s2-ara-03-c
+          evidence: The advertisement
+          further_practice: Unclear.
+          developing: Clear.
+          demonstrating: Persuasive with directions.
+        - name: Describes the people
+          outcome: s2-ara-03-d
+          evidence: The leaflet
+          further_practice: Little.
+          developing: Some.
+          demonstrating: Respectful and varied.
+
+  - code: s2-ara-04
+    name: Free Time Activities and Family Parties
+    term: 3
+    periods: 18
+    strand: At Home
+    pages: "23"
+    competency: The learner uses appropriate words and phrases to talk about leisure and family activities.
+    outcomes:
+      - {code: s2-ara-04-a, kinds: [k], text: "Know a range of words for leisure activities."}
+      - {code: s2-ara-04-b, kinds: [u, k, s, v], text: "Know the words and phrases used at a family party."}
+      - {code: s2-ara-04-c, kinds: [u, s, v], text: "Understand how the Idd festival is celebrated."}
+      - {code: s2-ara-04-d, kinds: [k, u, s, gs], text: "Know a range of words for organising and attending a wedding party."}
+    activities:
+      - Share and list hobbies and leisure activities, and draw them.
+      - Welcome and entertain a guest at a family party.
+      - List the foods and drinks of a celebration and describe how Idd is celebrated.
+      - List words and roles for organising a wedding party.
+    assessment:
+      - Observe discussions and role-plays.
+      - Check written lists and descriptions.
+    skills: [communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [citizenship]
+    integration:
+      title: Planning a family celebration
+      situation: Your family is hosting relatives for Idd and a wedding later in the year, and you are helping to plan in Arabic.
+      support: Pictures of Idd celebrations and weddings, and a list of family members.
+      tasks:
+        - Describe what family members like to do in their free time.
+        - Write the greetings and phrases you will use to welcome guests at the party.
+        - Explain how Idd is celebrated, with its foods and customs.
+        - Make a plan for the wedding party with the words for each role and item.
+      output: A celebration plan with greetings and descriptions.
+      materials: The pictures, paper and pens.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-ara-04-a, s2-ara-04-b, s2-ara-04-c, s2-ara-04-d]
+      skills: [communication, cooperation]
+      issues: [citizenship]
+      objective: Talks about leisure and celebrations in Arabic.
+      teacher_notes: Respect learners of every faith; Idd is studied as a cultural event.
+      criteria:
+        - name: Talks about leisure
+          outcome: s2-ara-04-a
+          evidence: The plan
+          further_practice: Few words.
+          developing: Some.
+          demonstrating: Varied.
+        - name: Uses party phrases
+          outcome: s2-ara-04-b
+          evidence: The role-play
+          further_practice: Few.
+          developing: Some.
+          demonstrating: Fitting and correct.
+        - name: Explains Idd
+          outcome: s2-ara-04-c
+          evidence: The plan
+          further_practice: Inaccurate.
+          developing: Partly.
+          demonstrating: Accurate and respectful.
+        - name: Plans a wedding party
+          outcome: s2-ara-04-d
+          evidence: The plan
+          further_practice: Few words.
+          developing: Some.
+          demonstrating: Complete and organised.
+
+projects:
+  - code: s2-ara-project-1
+    title: Our town in Arabic
+    type: community
+    problem: Arabic-speaking traders and tourists visit the area but find no information in their language. Produce an Arabic guide to the town's activities, attractions, homes and families, and share it with a local hotel or mosque.
+    background: Information in a visitor's own language supports tourism and trade.
+    delivers: An Arabic town guide, a presentation and a reflection.
+    materials: Paper, a camera where available, and publishing software.
+    weeks: 5
+    objectives:
+      - Survey the town's activities and attractions.
+      - Write the guide in Arabic.
+      - Review it with an Arabic speaker.
+      - Share and present the guide.
+    safety: Survey in groups with permission.
+    reflection: What did the Arabic speaker correct, and what did you learn from it?
+    topics: [s2-ara-01, s2-ara-03]
+    outcomes: [s2-ara-01-b, s2-ara-01-c, s2-ara-01-l, s2-ara-03-a, s2-ara-03-c, s2-ara-03-d]
+    skills: [communication, cooperation, mathematics-ict]
+    issues: [socio-economic, citizenship]
+    objective: Writes a useful Arabic guide for visitors.
+    teacher_notes: A local Arabic teacher or imam may review the guide.
+    milestones:
+      - {title: "Survey", description: "Survey the town.", evidence: observation_records}
+      - {title: "Writing", description: "Write the guide.", evidence: progress_report}
+      - {title: "Review", description: "Review with an Arabic speaker.", evidence: research_notes}
+      - {title: "Sharing", description: "Share and present.", evidence: presentation_notes}
+    criteria:
+      - name: Describes homes
+        outcome: s2-ara-01-b
+        evidence: The guide
+        further_practice: Little.
+        developing: Some.
+        demonstrating: Clear.
+      - name: Locates places
+        outcome: s2-ara-01-c
+        evidence: The guide
+        further_practice: Unclear.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Gives directions
+        outcome: s2-ara-01-l
+        evidence: The guide
+        further_practice: Unclear.
+        developing: Partly.
+        demonstrating: Clear.
+      - name: Describes activities
+        outcome: s2-ara-03-a
+        evidence: The guide
+        further_practice: Few.
+        developing: Some.
+        demonstrating: Varied.
+      - name: Promotes tourism
+        outcome: s2-ara-03-c
+        evidence: The guide
+        further_practice: Weak.
+        developing: Clear.
+        demonstrating: Persuasive.
+      - name: Describes the people
+        outcome: s2-ara-03-d
+        evidence: The guide
+        further_practice: Little.
+        developing: Some.
+        demonstrating: Respectful.
+      - name: Reflects on the review
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples.
+
+  - code: s2-ara-project-2
+    title: A family and celebrations album
+    type: research
+    problem: Families in the class celebrate in different ways. Make an Arabic album that introduces each learner's family, its roles and its celebrations, and present it at a class celebration.
+    background: Sharing family life builds respect between cultures and faiths.
+    delivers: An illustrated album, a class celebration with Arabic greetings and a reflection.
+    materials: Paper, drawings or photographs, and glue.
+    weeks: 4
+    objectives:
+      - Interview family members.
+      - Write each page in Arabic.
+      - Illustrate the album.
+      - Present it at a class celebration.
+    safety: Share only what families agree to share.
+    reflection: What did you learn about other families' celebrations?
+    topics: [s2-ara-01, s2-ara-02, s2-ara-04]
+    outcomes: [s2-ara-01-a, s2-ara-01-e, s2-ara-02-a, s2-ara-02-b, s2-ara-02-d, s2-ara-04-a, s2-ara-04-b, s2-ara-04-c]
+    skills: [communication, cooperation, creativity]
+    issues: [citizenship, life-skills]
+    objective: Describes family life and celebrations in Arabic.
+    teacher_notes: Every faith's celebrations are welcome.
+    milestones:
+      - {title: "Interviews", description: "Interview family members.", evidence: research_notes}
+      - {title: "Writing", description: "Write the pages.", evidence: progress_report}
+      - {title: "Design", description: "Illustrate the album.", evidence: design_description}
+      - {title: "Celebration", description: "Present at the celebration.", evidence: presentation_notes}
+    criteria:
+      - name: Is courteous
+        outcome: s2-ara-01-a
+        evidence: The celebration
+        further_practice: Abrupt.
+        developing: Some courtesy.
+        demonstrating: Courteous.
+      - name: Explains responsibilities
+        outcome: s2-ara-01-e
+        evidence: The album
+        further_practice: Missing.
+        developing: Some.
+        demonstrating: Clear.
+      - name: Explains relationships
+        outcome: s2-ara-02-a
+        evidence: The album
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Values family size
+        outcome: s2-ara-02-b
+        evidence: The reflection
+        further_practice: Not addressed.
+        developing: General.
+        demonstrating: Reasoned.
+      - name: Uses pronouns and adjectives
+        outcome: s2-ara-02-d
+        evidence: The album
+        further_practice: Errors.
+        developing: Mostly correct.
+        demonstrating: Correct.
+      - name: Describes leisure
+        outcome: s2-ara-04-a
+        evidence: The album
+        further_practice: Few.
+        developing: Some.
+        demonstrating: Varied.
+      - name: Uses party phrases
+        outcome: s2-ara-04-b
+        evidence: The celebration
+        further_practice: Few.
+        developing: Some.
+        demonstrating: Fitting.
+      - name: Describes a celebration
+        outcome: s2-ara-04-c
+        evidence: The album
+        further_practice: Inaccurate.
+        developing: Partly.
+        demonstrating: Accurate.
+      - name: Reflects on families
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples.
