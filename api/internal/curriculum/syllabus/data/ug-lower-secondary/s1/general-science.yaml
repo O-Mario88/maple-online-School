@@ -1,0 +1,1076 @@
+# S1 General Science: the NCDC Lower Secondary Curriculum General Science Syllabus (2019), Senior One (pp. 15–22),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the
+# syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages;
+# the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity
+# of Integration and project is Maple's. The syllabus prints values and attitudes as "v/a", read as v (NR8). Several
+# topics restart their lettering for each part (Measurements and Density, Matter, Reproduction in Plants, and Air,
+# Burning and Rusting, which has six runs); Maple letters each topic's outcomes on in printed order and keeps the two
+# parts the syllabus names as subtopics. Outcome 10 a prints empty brackets for its kinds and is tagged by its verb.
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: General Science
+source: ncdc-lsc-general-science-2019
+
+topics:
+  - code: s1-gsc-01
+    name: Introduction to General Science
+    term: 1
+    periods: 10
+    strand: Introduction to General Science
+    pages: "15"
+    competency: The learner understands the meaning of integrated science and why it is important to study.
+    outcomes:
+      - {code: s1-gsc-01-a, kinds: [k, u], text: "Highlight some of the science issues that were studied in primary school."}
+      - {code: s1-gsc-01-b, kinds: [u], text: "Understand the difference between natural science and social science, and between science and technology."}
+      - {code: s1-gsc-01-c, kinds: [u, gs], text: "Identify some daily phenomena that can be explained using scientific knowledge."}
+      - {code: s1-gsc-01-d, kinds: [u], text: "Understand how science and technology affect society."}
+      - {code: s1-gsc-01-e, kinds: [u], text: "Understand the instances in which science and technology have been misused."}
+    activities:
+      - Discuss how science differs from technology and where both have improved life.
+      - Discuss how science explains superstitions, beliefs and taboos.
+      - Discuss how science and technology have been misused, for example in war.
+    assessment:
+      - Ask learners to name improvements science and technology have brought.
+      - Ask learners to set out how scientists would tackle a problem in their community.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [citizenship]
+    integration:
+      title: Science in our village
+      situation: Some people in a village believe that lightning strikes homes because of curses, and that a borehole has made the land unlucky. The village elders invite your class to explain what science is and how it can help the village.
+      support: Pictures of a borehole, a solar panel, a mobile phone, a gun and a clinic, and notes on two local beliefs.
+      tasks:
+        - Recall three science ideas you learnt in primary school that help explain life in the village.
+        - Explain how natural science differs from social science, and science from technology, using the pictures.
+        - Explain two of the village's beliefs using science.
+        - Show how science and technology have changed life in the village for the better.
+        - Give two examples of science and technology being misused, and how this can be prevented.
+      output: A short talk for the village elders.
+      materials: The pictures and notes, paper and pens.
+      minutes: 60
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-gsc-01-a, s1-gsc-01-b, s1-gsc-01-c, s1-gsc-01-d, s1-gsc-01-e]
+      skills: [communication, critical-thinking]
+      issues: [citizenship]
+      objective: Explains what science is and how it affects society.
+      teacher_notes: Treat local beliefs with respect; the aim is explanation, not ridicule.
+      criteria:
+        - name: Recalls primary science
+          outcome: s1-gsc-01-a
+          evidence: The talk
+          further_practice: No idea is recalled.
+          developing: Ideas are recalled without links to village life.
+          demonstrating: Three ideas are recalled and linked to village life.
+        - name: Distinguishes kinds of science and technology
+          outcome: s1-gsc-01-b
+          evidence: The explanation
+          further_practice: The terms are confused.
+          developing: One difference is explained.
+          demonstrating: Both differences are explained with examples.
+        - name: Explains everyday phenomena scientifically
+          outcome: s1-gsc-01-c
+          evidence: The explanation of beliefs
+          further_practice: No scientific explanation is given.
+          developing: One belief is explained.
+          demonstrating: Both beliefs are explained with science.
+        - name: Explains the effects of science on society
+          outcome: s1-gsc-01-d
+          evidence: The talk
+          further_practice: No effect is given.
+          developing: Effects are listed without explanation.
+          demonstrating: Effects on village life are explained.
+        - name: Explains misuse of science
+          outcome: s1-gsc-01-e
+          evidence: The talk
+          further_practice: No misuse is given.
+          developing: Misuse is named without prevention.
+          demonstrating: Two misuses and ways to prevent them are explained.
+
+  - code: s1-gsc-02
+    name: Hazards and First Aid
+    term: 1
+    periods: 26
+    strand: Science for Health and Safety
+    pages: "15"
+    competency: The learner identifies the various hazards and devises appropriate methods of preventing hazards in the home and at school.
+    outcomes:
+      - {code: s1-gsc-02-a, kinds: [u], text: "Understand the term hazard."}
+      - {code: s1-gsc-02-b, kinds: [u], text: "Know examples of hazards in the home and at school."}
+      - {code: s1-gsc-02-c, kinds: [u, s], text: "Identify warning and safety signs."}
+      - {code: s1-gsc-02-d, kinds: [u], text: "Understand safety precautions to prevent hazards."}
+      - {code: s1-gsc-02-e, kinds: [u, v], text: "Describe first aid and explain its role."}
+      - {code: s1-gsc-02-f, kinds: [k], text: "Know the contents of a first aid box and their uses."}
+      - {code: s1-gsc-02-g, kinds: [u, s, v], text: "Describe how to give first aid for common injuries such as scalds, burns, cuts, electric shock, fractures, fainting, bites and chemical contact."}
+    activities:
+      - Discuss hazards in science lessons and at home, and how to prevent them.
+      - Design a poster that helps prevent hazards at school.
+      - Identify warning signs and the contents of a first aid box.
+      - Practise first aid for common injuries.
+    assessment:
+      - Ask learners to name three hazards in science lessons and what they would do.
+      - Check posters and first aid demonstrations.
+    skills: [communication, cooperation]
+    values: [social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: A safer school laboratory
+      situation: A learner burnt a hand on a hot beaker and another fainted during assembly last week. The head teacher asks your class to make the school safer and to prepare first aiders.
+      support: Pictures of warning signs, a first aid box, a plan of the laboratory and the kitchen, and a list of recent injuries.
+      tasks:
+        - Explain what a hazard is.
+        - List the hazards on the laboratory and kitchen plans.
+        - Identify the warning signs and say where each should go.
+        - Recommend precautions to prevent the hazards you found.
+        - Explain what first aid is and why it matters.
+        - Name the contents of the first aid box and the use of each.
+        - Demonstrate first aid for the burn and the fainting, and for one more injury on the list.
+      output: A safety plan and a first aid demonstration.
+      materials: The listed resources and a first aid box.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s1-gsc-02-a, s1-gsc-02-b, s1-gsc-02-c, s1-gsc-02-d, s1-gsc-02-e, s1-gsc-02-f, s1-gsc-02-g]
+      skills: [communication, cooperation]
+      issues: [health, life-skills]
+      objective: Identifies hazards and gives basic first aid.
+      teacher_notes: Use role play only; no real injuries or medicines.
+      criteria:
+        - name: Explains hazard
+          outcome: s1-gsc-02-a
+          evidence: The safety plan
+          further_practice: The term is not explained.
+          developing: The term is explained without an example.
+          demonstrating: The term is explained with examples.
+        - name: Identifies hazards
+          outcome: s1-gsc-02-b
+          evidence: The hazard list
+          further_practice: Few hazards are found.
+          developing: Hazards are found in one place.
+          demonstrating: Hazards are found in both places.
+        - name: Uses warning signs
+          outcome: s1-gsc-02-c
+          evidence: The sign plan
+          further_practice: Signs are not identified.
+          developing: Signs are identified but placed poorly.
+          demonstrating: Signs are identified and placed well.
+        - name: Recommends precautions
+          outcome: s1-gsc-02-d
+          evidence: The safety plan
+          further_practice: No precaution is given.
+          developing: Precautions do not match the hazards.
+          demonstrating: Each hazard has a sensible precaution.
+        - name: Explains first aid
+          outcome: s1-gsc-02-e
+          evidence: The safety plan
+          further_practice: First aid is not explained.
+          developing: It is defined without its role.
+          demonstrating: Its meaning and role are explained.
+        - name: Knows the first aid box
+          outcome: s1-gsc-02-f
+          evidence: The list
+          further_practice: Few items are named.
+          developing: Items are named without uses.
+          demonstrating: Items and their uses are given.
+        - name: Gives first aid
+          outcome: s1-gsc-02-g
+          evidence: The demonstration
+          further_practice: The steps are wrong.
+          developing: One injury is handled correctly.
+          demonstrating: All three injuries are handled correctly and calmly.
+
+  - code: s1-gsc-03
+    name: Measurements and Density
+    term: 1
+    periods: 36
+    strand: Science and Technology
+    pages: "16"
+    competency: The learner estimates and measures length, mass, time, area, volume and density and expresses them in appropriate units.
+    subtopics:
+      - {code: s1-gsc-03-1, name: Measurement}
+      - {code: s1-gsc-03-2, name: Density}
+    outcomes:
+      - {code: s1-gsc-03-a, kinds: [u, v], subtopic: s1-gsc-03-1, text: "Understand the meaning and importance of measuring and state instances where it is applied."}
+      - {code: s1-gsc-03-b, kinds: [k], subtopic: s1-gsc-03-1, text: "Know the fundamental quantities and the instruments used to measure them."}
+      - {code: s1-gsc-03-c, kinds: [s], subtopic: s1-gsc-03-1, text: "Estimate and measure different physical quantities using appropriate equipment and express them in appropriate units."}
+      - {code: s1-gsc-03-d, kinds: [u, s], subtopic: s1-gsc-03-1, text: "Determine the volume of irregular objects."}
+      - {code: s1-gsc-03-e, kinds: [u], subtopic: s1-gsc-03-1, text: "Understand the meaning of fundamental and derived physical quantities and state examples."}
+      - {code: s1-gsc-03-f, kinds: [u, s], subtopic: s1-gsc-03-2, text: "Understand the meaning of density and solve simple numerical problems on density."}
+      - {code: s1-gsc-03-g, kinds: [u], subtopic: s1-gsc-03-2, text: "Relate the density and relative density of substances."}
+      - {code: s1-gsc-03-h, kinds: [u, s], subtopic: s1-gsc-03-2, text: "Determine the densities of different solids and liquids."}
+      - {code: s1-gsc-03-i, kinds: [u], subtopic: s1-gsc-03-2, text: "Predict whether a material floats or sinks in water from its density."}
+    activities:
+      - Measure lengths, masses and times and compare readings in different units.
+      - Measure the volume of regular and irregular objects with a measuring cylinder.
+      - Determine the densities of solids such as cork, wood and glass, and of some liquids.
+      - Predict whether materials float or sink from their densities.
+    assessment:
+      - Check how learners choose instruments and record units.
+      - Check density calculations in g/cm³ and kg/m³.
+    skills: [mathematics-ict, cooperation]
+    values: [honesty]
+    issues: [socio-economic]
+    integration:
+      title: Is the milk watered down?
+      situation: Parents complain that milk sold near the school is watered down and that a trader's weighing scale is unfair. The parents' association asks your class to show how measurement can protect buyers.
+      support: A ruler, a tape measure, a stopwatch, a beam balance, a measuring cylinder, a stone, pure milk, milk mixed with water, and density data.
+      tasks:
+        - Explain why accurate measurement matters to buyers and traders.
+        - Name the fundamental quantities and the instrument for each.
+        - Measure the length and mass of three objects and a time, with units.
+        - Find the volume of the stone by displacement.
+        - Sort the quantities you used into fundamental and derived.
+        - Find the density of each milk sample.
+        - Find the relative density of each sample and explain what it tells you.
+        - Measure the density of the stone.
+        - Predict whether the stone and a piece of wood will float, and test it.
+      output: A report for the parents' association with your measurements and conclusion.
+      materials: The listed equipment and a calculator.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-gsc-03-a, s1-gsc-03-b, s1-gsc-03-c, s1-gsc-03-d, s1-gsc-03-e, s1-gsc-03-f, s1-gsc-03-g, s1-gsc-03-h, s1-gsc-03-i]
+      skills: [mathematics-ict, cooperation]
+      issues: [socio-economic]
+      objective: Measures accurately and uses density to test purity.
+      teacher_notes: Prepare the watered milk yourself; learners do not taste any sample.
+      criteria:
+        - name: Explains why measurement matters
+          outcome: s1-gsc-03-a
+          evidence: The report
+          further_practice: No reason is given.
+          developing: A reason is given without an example.
+          demonstrating: Reasons are given with examples from trade.
+        - name: Knows fundamental quantities and instruments
+          outcome: s1-gsc-03-b
+          evidence: The list
+          further_practice: Quantities are not named.
+          developing: Some are matched to instruments.
+          demonstrating: All are matched correctly.
+        - name: Measures with units
+          outcome: s1-gsc-03-c
+          evidence: The measurements
+          further_practice: Readings lack units.
+          developing: Readings have some errors.
+          demonstrating: Readings are accurate with units.
+        - name: Finds volume by displacement
+          outcome: s1-gsc-03-d
+          evidence: The volume
+          further_practice: Volume is not found.
+          developing: The method is right with an error.
+          demonstrating: The volume is correct.
+        - name: Sorts fundamental and derived quantities
+          outcome: s1-gsc-03-e
+          evidence: The sorting
+          further_practice: Quantities are not sorted.
+          developing: Some are sorted correctly.
+          demonstrating: All are sorted with reasons.
+        - name: Calculates density
+          outcome: s1-gsc-03-f
+          evidence: The milk densities
+          further_practice: Density is not calculated.
+          developing: One density has an error.
+          demonstrating: Both densities are correct with units.
+        - name: Uses relative density
+          outcome: s1-gsc-03-g
+          evidence: The comparison
+          further_practice: Relative density is not found.
+          developing: It is found without meaning.
+          demonstrating: It is found and used to judge the milk.
+        - name: Determines the density of a solid
+          outcome: s1-gsc-03-h
+          evidence: The stone's density
+          further_practice: Not found.
+          developing: Found with an error.
+          demonstrating: Found correctly.
+        - name: Predicts floating and sinking
+          outcome: s1-gsc-03-i
+          evidence: The prediction and test
+          further_practice: No prediction is made.
+          developing: A prediction is made without density.
+          demonstrating: The prediction uses density and is tested.
+
+  - code: s1-gsc-04
+    name: Matter
+    term: 2
+    periods: 22
+    strand: Science in Industry
+    pages: "17"
+    competency: The learner appreciates and relates properties of the states of matter to physical and chemical phenomena in daily life.
+    outcomes:
+      - {code: s1-gsc-04-a, kinds: [k, u], text: "Understand what matter is and identify different states of matter."}
+      - {code: s1-gsc-04-b, kinds: [u], text: "Use the kinetic theory and particulate nature of matter to explain the states of matter and their properties."}
+      - {code: s1-gsc-04-c, kinds: [k], text: "Know the factors that affect the rate of diffusion of a gas."}
+      - {code: s1-gsc-04-d, kinds: [u, v], text: "Use the particle theory to explain common phenomena such as gas pressure, clothes drying, rain formation and making a cup of tea."}
+      - {code: s1-gsc-04-e, kinds: [k, u], text: "Understand changes of state such as melting, boiling, evaporation, condensation, freezing and sublimation in terms of heat gain or loss."}
+      - {code: s1-gsc-04-f, kinds: [k, u], text: "Compare physical and chemical changes."}
+      - {code: s1-gsc-04-g, kinds: [u, gs], text: "Categorise processes in everyday life as physical or chemical changes."}
+    activities:
+      - Compare the three states of matter using the particle and kinetic theories.
+      - Discuss why wet clothes dry faster on hot or windy days.
+      - Build models from local materials showing particles in solids, liquids and gases.
+      - Explain changes of state such as melting wax, boiling water and heating iodine.
+      - Investigate physical and chemical changes such as melting ice and burning wood.
+    assessment:
+      - Check particle models and reports.
+      - Ask learners to classify burning, rotting, melting and condensing as physical or chemical.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Drying clothes in the rainy season
+      situation: During the rainy season, clothes at a boarding school take days to dry and the matron burns charcoal to dry them indoors. The matron asks your class to explain what happens and to advise on drying clothes.
+      support: Wet cloths, a fan or a windy place, a candle, ice, a kettle, perfume and a match.
+      tasks:
+        - Name the states of matter you see in the activity.
+        - Use the particle theory to explain how solids, liquids and gases differ.
+        - Spray perfume and explain how and why its smell spreads faster in a warm room.
+        - Dry cloths in still air, in the wind and in the sun, and explain the results with the particle theory.
+        - Explain the changes of state when ice melts, water boils and steam condenses on a cold surface.
+        - Compare melting candle wax with burning the wick.
+        - Classify charcoal burning and clothes drying as physical or chemical changes and give advice to the matron.
+      output: Advice for the matron with your results and explanations.
+      materials: The listed items.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s1-gsc-04-a, s1-gsc-04-b, s1-gsc-04-c, s1-gsc-04-d, s1-gsc-04-e, s1-gsc-04-f, s1-gsc-04-g]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills]
+      objective: Explains states and changes of matter in everyday life.
+      teacher_notes: The teacher handles the match and kettle.
+      criteria:
+        - name: Identifies states of matter
+          outcome: s1-gsc-04-a
+          evidence: The report
+          further_practice: States are not named.
+          developing: Some states are named.
+          demonstrating: All states are named with examples.
+        - name: Explains states with particles
+          outcome: s1-gsc-04-b
+          evidence: The explanation
+          further_practice: Particles are not used.
+          developing: One state is explained.
+          demonstrating: All three are explained.
+        - name: Explains diffusion
+          outcome: s1-gsc-04-c
+          evidence: The perfume explanation
+          further_practice: Diffusion is not explained.
+          developing: Spreading is explained without temperature.
+          demonstrating: The effect of temperature is explained.
+        - name: Explains drying with particles
+          outcome: s1-gsc-04-d
+          evidence: The drying results
+          further_practice: Results are not explained.
+          developing: One condition is explained.
+          demonstrating: All three conditions are explained.
+        - name: Explains changes of state
+          outcome: s1-gsc-04-e
+          evidence: The explanation
+          further_practice: Changes are not explained.
+          developing: Changes are named without heat.
+          demonstrating: Changes are explained by heat gain or loss.
+        - name: Compares physical and chemical changes
+          outcome: s1-gsc-04-f
+          evidence: The candle comparison
+          further_practice: No comparison is made.
+          developing: A difference is given without reason.
+          demonstrating: The differences are explained.
+        - name: Classifies everyday changes
+          outcome: s1-gsc-04-g
+          evidence: The advice
+          further_practice: Changes are not classified.
+          developing: One is classified correctly.
+          demonstrating: Both are classified with reasons and the advice follows.
+
+  - code: s1-gsc-05
+    name: Temperature and Thermometers
+    term: 2
+    periods: 20
+    strand: Science and Energy
+    pages: "18"
+    competency: The learner understands the construction and use of thermometers.
+    outcomes:
+      - {code: s1-gsc-05-a, kinds: [u], text: "Compare temperature and heat."}
+      - {code: s1-gsc-05-b, kinds: [k, u], text: "Understand the meaning of thermometric properties."}
+      - {code: s1-gsc-05-c, kinds: [u], text: "Demonstrate how temperature scales are obtained from thermometric properties."}
+      - {code: s1-gsc-05-d, kinds: [u, s], text: "Solve simple numerical problems on temperature scales."}
+      - {code: s1-gsc-05-e, kinds: [u], text: "Compare mercury, alcohol and water as thermometric liquids."}
+      - {code: s1-gsc-05-f, kinds: [u, s], text: "Demonstrate the construction and use of a clinical thermometer."}
+      - {code: s1-gsc-05-g, kinds: [u, s], text: "Convert temperature from one scale to another."}
+      - {code: s1-gsc-05-h, kinds: [u, gs], text: "Understand the daily variations in the temperature of the atmosphere."}
+    activities:
+      - Measure body temperature and compare it with the normal value.
+      - Discuss mercury, alcohol and water as thermometric liquids.
+      - Discuss how a health worker should care for a clinical thermometer.
+      - Record air temperature through the day.
+    assessment:
+      - Ask learners why mercury can be better than alcohol.
+      - Check temperature conversions.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [health]
+    integration:
+      title: The sick bay thermometer
+      situation: The school sick bay's thermometer has broken, and the nurse must choose a replacement and train helpers. The nurse also wants to know when in the day the dormitories are hottest.
+      support: A clinical thermometer, a laboratory thermometer, ice, a kettle of boiling water, and a table of air temperatures taken every two hours.
+      tasks:
+        - Explain the difference between heat and temperature.
+        - Explain what a thermometric property is, with two examples.
+        - Show how the fixed points of the Celsius scale are found.
+        - Calculate a temperature from the length of a mercury thread on an unmarked thermometer.
+        - Compare mercury, alcohol and water as thermometric liquids.
+        - Explain the parts of the clinical thermometer and show how to use and clean it.
+        - Convert the nurse's readings between Celsius and kelvin.
+        - Plot the air temperatures and explain how temperature changes through the day.
+      output: A guide for the nurse and helpers.
+      materials: The listed items, graph paper and a calculator.
+      minutes: 100
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s1-gsc-05-a, s1-gsc-05-b, s1-gsc-05-c, s1-gsc-05-d, s1-gsc-05-e, s1-gsc-05-f, s1-gsc-05-g, s1-gsc-05-h]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health]
+      objective: Explains thermometers and uses temperature scales.
+      teacher_notes: Use an alcohol or digital thermometer if no mercury one is available; never break a mercury thermometer.
+      criteria:
+        - name: Distinguishes heat and temperature
+          outcome: s1-gsc-05-a
+          evidence: The guide
+          further_practice: The terms are confused.
+          developing: One is defined.
+          demonstrating: Both are defined and compared.
+        - name: Explains thermometric properties
+          outcome: s1-gsc-05-b
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Explained without examples.
+          demonstrating: Explained with two examples.
+        - name: Shows how a scale is made
+          outcome: s1-gsc-05-c
+          evidence: The fixed points
+          further_practice: Not shown.
+          developing: One fixed point is shown.
+          demonstrating: Both fixed points are shown and the scale explained.
+        - name: Calculates from a scale
+          outcome: s1-gsc-05-d
+          evidence: The calculation
+          further_practice: Not calculated.
+          developing: Calculated with an error.
+          demonstrating: Calculated correctly.
+        - name: Compares thermometric liquids
+          outcome: s1-gsc-05-e
+          evidence: The comparison
+          further_practice: No comparison.
+          developing: Two liquids are compared.
+          demonstrating: All three are compared with reasons.
+        - name: Uses a clinical thermometer
+          outcome: s1-gsc-05-f
+          evidence: The demonstration
+          further_practice: It is used wrongly.
+          developing: It is used without explaining its parts.
+          demonstrating: Its parts are explained and it is used and cleaned correctly.
+        - name: Converts temperatures
+          outcome: s1-gsc-05-g
+          evidence: The conversions
+          further_practice: Not converted.
+          developing: Some errors.
+          demonstrating: All correct.
+        - name: Explains daily temperature change
+          outcome: s1-gsc-05-h
+          evidence: The graph
+          further_practice: No graph.
+          developing: Graph drawn without explanation.
+          demonstrating: Graph drawn and the pattern explained.
+
+  - code: s1-gsc-06
+    name: Diversity of Living Things
+    term: 2
+    periods: 30
+    strand: Science and the Environment
+    pages: "19"
+    competency: The learner identifies and appreciates the diversity of animals, plants and microorganisms and the importance of organisms in life.
+    outcomes:
+      - {code: s1-gsc-06-a, kinds: [k], text: "Know the processes that are characteristic of all living things and their importance."}
+      - {code: s1-gsc-06-b, kinds: [k], text: "Know the parts and functions of typical animal and plant cells."}
+      - {code: s1-gsc-06-c, kinds: [u], text: "Understand the levels of cellular organisation in multicellular organisms."}
+      - {code: s1-gsc-06-d, kinds: [k], text: "Know the seven levels of taxonomy."}
+      - {code: s1-gsc-06-e, kinds: [k, u], text: "Understand the two-word naming system of living organisms."}
+      - {code: s1-gsc-06-f, kinds: [k, u], text: "Know the characteristics of monera, protoctista, fungi, plantae, arthropoda, chordata and viruses."}
+      - {code: s1-gsc-06-g, kinds: [k, v], text: "Analyse the uses and harmful effects of organisms in the kingdoms monera and fungi."}
+      - {code: s1-gsc-06-h, kinds: [k, u, v], text: "Know the main characteristics of insects and understand the life cycles of a housefly, cockroach, mosquito, bee and butterfly."}
+      - {code: s1-gsc-06-i, kinds: [u, v], text: "Appreciate the useful and harmful aspects of a housefly, cockroach, mosquito, bee and butterfly and devise methods of controlling them."}
+    activities:
+      - Compare a boda boda with a living thing to bring out the characteristics of life.
+      - Act a short drama on the functions of the parts of plant and animal cells.
+      - Classify organisms and name them with the two-word system.
+      - Discuss how houseflies, cockroaches, mosquitoes, bees and butterflies help and harm people.
+    assessment:
+      - Ask learners to place an unknown vertebrate in its class from its features.
+      - Check presentations on insects.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [health, environment]
+    integration:
+      title: The school garden survey
+      situation: The school wants to start a nature club and a beehive, but the kitchen has a cockroach and housefly problem. The club patron asks your class to survey the living things on the compound and advise.
+      support: Hand lenses, a microscope with onion and cheek cell slides, mouldy bread, yoghurt, and pictures of insects at each stage of life.
+      tasks:
+        - Show that the organisms you find are alive by their life processes.
+        - Draw a plant and an animal cell and give the function of each part.
+        - Explain how cells build up into organisms.
+        - Classify three organisms through the seven levels of taxonomy.
+        - Write the scientific names of two organisms correctly.
+        - Sort the organisms found into their groups by their characteristics.
+        - Explain how the mould and the yoghurt bacteria help or harm people.
+        - Draw the life cycles of a housefly and a bee.
+        - Advise on controlling the kitchen pests while protecting the bees.
+      output: A survey report and advice for the nature club.
+      materials: The listed resources and the school compound.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s1-gsc-06-a, s1-gsc-06-b, s1-gsc-06-c, s1-gsc-06-d, s1-gsc-06-e, s1-gsc-06-f, s1-gsc-06-g, s1-gsc-06-h, s1-gsc-06-i]
+      skills: [critical-thinking, communication]
+      issues: [health, environment]
+      objective: Classifies living things and weighs their effects on people.
+      teacher_notes: Learners do not handle mould without gloves.
+      criteria:
+        - name: Uses the characteristics of life
+          outcome: s1-gsc-06-a
+          evidence: The survey
+          further_practice: Not used.
+          developing: Some processes are given.
+          demonstrating: The processes show each organism is alive.
+        - name: Draws and explains cells
+          outcome: s1-gsc-06-b
+          evidence: The drawings
+          further_practice: No drawing.
+          developing: One cell is drawn correctly.
+          demonstrating: Both cells are drawn with functions.
+        - name: Explains cellular organisation
+          outcome: s1-gsc-06-c
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Some levels are given.
+          demonstrating: The levels are given in order.
+        - name: Uses the levels of taxonomy
+          outcome: s1-gsc-06-d
+          evidence: The classification
+          further_practice: Not used.
+          developing: Some levels are used.
+          demonstrating: All seven are used correctly.
+        - name: Uses scientific names
+          outcome: s1-gsc-06-e
+          evidence: The names
+          further_practice: Not written.
+          developing: Written without the rules.
+          demonstrating: Written correctly.
+        - name: Groups organisms
+          outcome: s1-gsc-06-f
+          evidence: The sorting
+          further_practice: Not grouped.
+          developing: Some are grouped correctly.
+          demonstrating: All are grouped with reasons.
+        - name: Weighs microorganisms
+          outcome: s1-gsc-06-g
+          evidence: The explanation
+          further_practice: No effect is given.
+          developing: Uses or harm only.
+          demonstrating: Uses and harm are both explained.
+        - name: Draws insect life cycles
+          outcome: s1-gsc-06-h
+          evidence: The life cycles
+          further_practice: None drawn.
+          developing: One drawn correctly.
+          demonstrating: Both drawn correctly.
+        - name: Advises on insect control
+          outcome: s1-gsc-06-i
+          evidence: The advice
+          further_practice: No advice.
+          developing: Control harms useful insects.
+          demonstrating: Pests are controlled and bees protected.
+
+  - code: s1-gsc-07
+    name: Plant Structure
+    term: 3
+    periods: 14
+    strand: Science in Agriculture
+    pages: "20"
+    competency: The learner identifies the different parts of flowering plants and their functions.
+    outcomes:
+      - {code: s1-gsc-07-a, kinds: [k], text: "Know the external parts of a typical flowering plant."}
+      - {code: s1-gsc-07-b, kinds: [k, u], text: "Know the functions of a root, stem, leaf, flower and fruit to a plant."}
+      - {code: s1-gsc-07-c, kinds: [u, v], text: "Understand the various ways in which different plant parts are used by society."}
+      - {code: s1-gsc-07-d, kinds: [u, v], text: "Understand that there are modified roots, stems and leaves and identify their functions for the plant and for society."}
+    activities:
+      - Feel and identify the parts of a flowering plant and list their functions.
+      - Identify modified roots, stems and leaves and how they help the plant and people.
+      - Sort food crops by the part of the plant eaten.
+    assessment:
+      - Ask learners to group cabbage, sugar cane, Irish potato, carrot, onion and cassava by plant part and give reasons.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: What we eat from plants
+      situation: The school cook wants a wall chart showing which part of each plant the kitchen uses, so learners value the school garden. Your class is asked to make it.
+      support: A whole bean or maize plant, cassava, sweet potato, Irish potato, onion, carrot, sugar cane, cabbage and an orange.
+      tasks:
+        - Label the external parts of the whole plant.
+        - Give the function of each part to the plant.
+        - Sort the foods by the plant part eaten and add other uses of plants such as medicine, timber and fibre.
+        - Identify which foods are modified roots, stems or leaves and explain how each modification helps the plant and people.
+      output: A wall chart for the kitchen.
+      materials: The listed plants, chart paper and markers.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [s1-gsc-07-a, s1-gsc-07-b, s1-gsc-07-c, s1-gsc-07-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Identifies plant parts and their uses.
+      teacher_notes: The internal structure of plants is not required.
+      criteria:
+        - name: Labels plant parts
+          outcome: s1-gsc-07-a
+          evidence: The chart
+          further_practice: Few parts are labelled.
+          developing: Most parts are labelled.
+          demonstrating: All parts are labelled correctly.
+        - name: Gives functions
+          outcome: s1-gsc-07-b
+          evidence: The chart
+          further_practice: No functions.
+          developing: Some functions.
+          demonstrating: All functions given.
+        - name: Shows uses of plants
+          outcome: s1-gsc-07-c
+          evidence: The sorting
+          further_practice: Foods are not sorted.
+          developing: Foods are sorted without other uses.
+          demonstrating: Foods are sorted and other uses added.
+        - name: Explains modifications
+          outcome: s1-gsc-07-d
+          evidence: The chart
+          further_practice: None identified.
+          developing: Identified without explanation.
+          demonstrating: Identified and explained for plant and people.
+
+  - code: s1-gsc-08
+    name: Reproduction in Plants
+    term: 3
+    periods: 14
+    strand: Science in Agriculture
+    pages: "20"
+    competency: The learner understands that the flower is the organ where sexual reproduction occurs leading to a new plant, and that parts other than the seed can develop into new independent plants.
+    outcomes:
+      - {code: s1-gsc-08-a, kinds: [k, u], text: "Understand the meaning of pollination and describe its types and agents."}
+      - {code: s1-gsc-08-b, kinds: [k, u], text: "Understand the meaning of fertilisation and identify its products."}
+      - {code: s1-gsc-08-c, kinds: [u], text: "Compare seeds and fruits."}
+      - {code: s1-gsc-08-d, kinds: [u], text: "Understand fruit and seed dispersal, its agents and its importance to the plant species and farming."}
+      - {code: s1-gsc-08-e, kinds: [k, u], text: "Understand that parts of a plant other than the seed can develop into a new plant of the same kind."}
+      - {code: s1-gsc-08-f, kinds: [k, u, gs], text: "Practise vegetative propagation by cuttings, grafting and suckers and give examples."}
+      - {code: s1-gsc-08-g, kinds: [u, v], text: "Know the advantages and disadvantages of vegetative propagation."}
+    activities:
+      - Discuss what carries pollen from anther to stigma and identify types of pollination.
+      - Compare seeds and fruits and their ways of dispersal.
+      - Listen to a farmer on growing new plants from cuttings and suckers.
+      - Practise propagating plants by cuttings and suckers.
+    assessment:
+      - Ask learners what would happen to a plant species with no dispersal.
+      - Check propagated cuttings and reports.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work]
+    issues: [socio-economic, environment]
+    integration:
+      title: Starting a school nursery bed
+      situation: The school wants a nursery bed to grow fruit trees, cassava and sugar cane for the community. The agriculture patron asks your class to plan how to multiply the plants.
+      support: Flowers of hibiscus and maize, a range of fruits and seeds, cassava stems, banana suckers, sugar cane setts and a knife used by the teacher.
+      tasks:
+        - Explain how the two flowers are pollinated and by what agents.
+        - Explain what happens at fertilisation and what each part of the flower becomes.
+        - Sort the fruits and seeds and explain how a fruit differs from a seed.
+        - Explain how each fruit or seed is dispersed and why this matters to farmers.
+        - Explain why cassava, bananas and sugar cane are grown from parts other than seeds.
+        - Plant cassava cuttings, a banana sucker and sugar cane setts correctly.
+        - Advise the patron on the advantages and disadvantages of vegetative propagation.
+      output: A nursery plan and planted beds.
+      materials: The listed materials, soil and water.
+      minutes: 100
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s1-gsc-08-a, s1-gsc-08-b, s1-gsc-08-c, s1-gsc-08-d, s1-gsc-08-e, s1-gsc-08-f, s1-gsc-08-g]
+      skills: [cooperation, critical-thinking]
+      issues: [socio-economic, environment]
+      objective: Plans plant multiplication by seed and by vegetative parts.
+      teacher_notes: Only the teacher uses the knife.
+      criteria:
+        - name: Explains pollination
+          outcome: s1-gsc-08-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Explained without agents.
+          demonstrating: Types and agents are explained for both flowers.
+        - name: Explains fertilisation
+          outcome: s1-gsc-08-b
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Explained without products.
+          demonstrating: Fertilisation and its products are explained.
+        - name: Compares seeds and fruits
+          outcome: s1-gsc-08-c
+          evidence: The sorting
+          further_practice: Confused.
+          developing: Some sorted correctly.
+          demonstrating: All sorted and the difference explained.
+        - name: Explains dispersal
+          outcome: s1-gsc-08-d
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Agents given without importance.
+          demonstrating: Agents and importance to farming explained.
+        - name: Explains vegetative reproduction
+          outcome: s1-gsc-08-e
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Explained for one crop.
+          demonstrating: Explained for all three.
+        - name: Propagates plants
+          outcome: s1-gsc-08-f
+          evidence: The beds
+          further_practice: Planted wrongly.
+          developing: One method done correctly.
+          demonstrating: All three done correctly.
+        - name: Weighs vegetative propagation
+          outcome: s1-gsc-08-g
+          evidence: The advice
+          further_practice: No points.
+          developing: Advantages only.
+          demonstrating: Advantages and disadvantages weighed.
+
+  - code: s1-gsc-09
+    name: Elements, Compounds and Mixtures
+    term: 3
+    periods: 20
+    strand: Science in Industry
+    pages: "21"
+    competency: The learner explains the composition and properties of different forms of matter.
+    outcomes:
+      - {code: s1-gsc-09-a, kinds: [k, u], text: "Understand the meaning of elements, compounds and mixtures."}
+      - {code: s1-gsc-09-b, kinds: [k], text: "Compare metals and non-metals using laboratory tests."}
+      - {code: s1-gsc-09-c, kinds: [u], text: "Demonstrate how the purity of a substance can be determined."}
+      - {code: s1-gsc-09-d, kinds: [u, s], text: "Demonstrate methods by which mixtures can be separated."}
+      - {code: s1-gsc-09-e, kinds: [k, u], text: "Compare mixtures and pure substances, and mixtures and compounds."}
+      - {code: s1-gsc-09-f, kinds: [u], text: "Compare miscible and immiscible liquids."}
+      - {code: s1-gsc-09-g, kinds: [u, s], text: "Understand methods by which miscible and immiscible liquids can be separated."}
+    activities:
+      - Separate mixtures such as iron filings and sulphur, and sand and salt.
+      - Choose separation methods such as evaporation, distillation, filtration, crystallisation and chromatography.
+      - Test metals and non-metals for conductivity and appearance.
+      - Separate oil from water and alcohol from water.
+    assessment:
+      - Ask learners to classify substances such as oxygen, air, gold and hydrochloric acid.
+      - Check separation reports.
+    skills: [critical-thinking, cooperation]
+    values: [honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: Clean salt from Lake Katwe
+      situation: Salt from Lake Katwe reaches the market mixed with sand and mud, and some traders sell cooking oil mixed with water. A women's cooperative asks your class how to purify their products.
+      support: Rock salt mixed with sand, oil and water, ink, iron filings and sulphur, a magnet, filter paper, an evaporating dish, a separating funnel, a heat source, a thermometer, and samples of copper, sulphur and carbon.
+      tasks:
+        - Classify the materials on the bench as elements, compounds or mixtures.
+        - Test the copper, sulphur and carbon and sort them as metals or non-metals.
+        - Explain how a melting or boiling point shows that a substance is pure.
+        - Separate the salt from the sand, and the iron from the sulphur.
+        - Explain how a mixture differs from a pure substance and from a compound.
+        - Show whether oil and water mix, and compare them with alcohol and water.
+        - Separate the oil from the water, and explain how alcohol could be separated from water.
+      output: A purification guide for the cooperative.
+      materials: The listed apparatus and materials.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s1-gsc-09-a, s1-gsc-09-b, s1-gsc-09-c, s1-gsc-09-d, s1-gsc-09-e, s1-gsc-09-f, s1-gsc-09-g]
+      skills: [critical-thinking, cooperation]
+      issues: [health, socio-economic]
+      objective: Separates mixtures and judges purity.
+      teacher_notes: The teacher handles sulphur and heating.
+      criteria:
+        - name: Classifies matter
+          outcome: s1-gsc-09-a
+          evidence: The classification
+          further_practice: Not classified.
+          developing: Some classified correctly.
+          demonstrating: All classified correctly.
+        - name: Tests metals and non-metals
+          outcome: s1-gsc-09-b
+          evidence: The tests
+          further_practice: No tests.
+          developing: Tests without conclusion.
+          demonstrating: Tests and conclusions correct.
+        - name: Explains purity
+          outcome: s1-gsc-09-c
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Explained without a test.
+          demonstrating: Explained with melting or boiling point.
+        - name: Separates mixtures
+          outcome: s1-gsc-09-d
+          evidence: The separations
+          further_practice: Neither works.
+          developing: One works.
+          demonstrating: Both work.
+        - name: Compares mixtures, pure substances and compounds
+          outcome: s1-gsc-09-e
+          evidence: The guide
+          further_practice: Confused.
+          developing: One comparison.
+          demonstrating: Both comparisons.
+        - name: Compares miscible and immiscible liquids
+          outcome: s1-gsc-09-f
+          evidence: The observations
+          further_practice: Not compared.
+          developing: Compared without terms.
+          demonstrating: Compared with correct terms.
+        - name: Separates liquids
+          outcome: s1-gsc-09-g
+          evidence: The separation and explanation
+          further_practice: Not separated.
+          developing: Oil and water separated only.
+          demonstrating: Both methods explained and oil separated.
+
+  - code: s1-gsc-10
+    name: Air, Burning and Rusting
+    term: 3
+    periods: 24
+    strand: Science in Industry
+    pages: "22"
+    competency: The learner understands the composition and properties of air and how to keep air clean.
+    outcomes:
+      - {code: s1-gsc-10-a, kinds: [u, s], text: "Show that air is a mixture and not a compound."}
+      - {code: s1-gsc-10-b, kinds: [k, u], text: "Know the components of air and their proportions."}
+      - {code: s1-gsc-10-c, kinds: [u], text: "Know the importance of each of the components of air."}
+      - {code: s1-gsc-10-d, kinds: [u, s], text: "Understand the methods of separating the major components of air."}
+      - {code: s1-gsc-10-e, kinds: [u, s], text: "Determine the percentage of oxygen in air."}
+      - {code: s1-gsc-10-f, kinds: [k], text: "Know the properties of oxygen and carbon dioxide."}
+      - {code: s1-gsc-10-g, kinds: [u, s], text: "Demonstrate how to identify oxygen and carbon dioxide from their properties."}
+      - {code: s1-gsc-10-h, kinds: [u, v], text: "Know the uses of oxygen and carbon dioxide in nature and industry."}
+      - {code: s1-gsc-10-i, kinds: [k], text: "Know the requirements and products of respiration."}
+      - {code: s1-gsc-10-j, kinds: [k, u], text: "Understand what combustion is, the need for oxygen in combustion and its products."}
+      - {code: s1-gsc-10-k, kinds: [u], text: "Demonstrate how substances such as magnesium, sulphur and carbon burn."}
+      - {code: s1-gsc-10-l, kinds: [k, u], text: "Understand how some substances behave in air by absorbing or giving out water."}
+      - {code: s1-gsc-10-m, kinds: [k, u], text: "Understand the meaning of rusting and how it affects iron materials and tools."}
+      - {code: s1-gsc-10-n, kinds: [u], text: "Know the conditions necessary for rusting and show that each is necessary."}
+      - {code: s1-gsc-10-o, kinds: [u, v], text: "Know the various methods of preventing the rusting of iron."}
+      - {code: s1-gsc-10-p, kinds: [u], text: "Understand the term air pollution and identify the main air pollutants and their sources."}
+      - {code: s1-gsc-10-q, kinds: [u, v], text: "Analyse the effects of air pollution and the steps needed to prevent, control or reduce it."}
+      - {code: s1-gsc-10-r, kinds: [u, v], text: "Appreciate the value of clean air and the habits that keep air clean."}
+    activities:
+      - Show the composition of air in a pie chart and discuss how it varies.
+      - Test oxygen and carbon dioxide with a glowing splint, litmus and lime water.
+      - Compare respiration with burning, and watch metals and non-metals burn.
+      - Observe deliquescence, efflorescence and hygroscopy.
+      - Investigate the conditions for rusting and ways to prevent it.
+      - Report on how people pollute the air and how to keep it clean.
+    assessment:
+      - Check pie charts and gas tests.
+      - Ask learners what happens to a hoe left outside for a week.
+      - Check newspaper articles on air pollution.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: The hospital oxygen plant
+      situation: A regional hospital has opened an oxygen plant that separates oxygen from air for patients. A health club visiting the plant asks your class to explain air, oxygen and burning before the visit.
+      support: A candle, a trough of water, a gas jar, a glowing splint, lime water, litmus paper, magnesium ribbon, charcoal, sodium hydroxide pellets and data on the composition of air.
+      tasks:
+        - Show that air is a mixture and not a compound.
+        - Draw a pie chart of the components of air and explain the importance of each.
+        - Explain how the plant separates oxygen from air.
+        - Find the percentage of oxygen in air with the candle and gas jar.
+        - Describe the properties of oxygen and carbon dioxide and use them to test for each gas.
+        - Explain the uses of oxygen in the hospital and of carbon dioxide in nature and industry.
+        - Explain what the body needs for respiration and what it produces.
+        - Explain combustion and its need for oxygen.
+        - Watch magnesium and charcoal burn and describe the products.
+        - Explain what happens to the sodium hydroxide pellets left in air.
+      output: A briefing for the health club with your results.
+      materials: The listed apparatus and materials.
+      minutes: 120
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s1-gsc-10-a, s1-gsc-10-b, s1-gsc-10-c, s1-gsc-10-d, s1-gsc-10-e, s1-gsc-10-f, s1-gsc-10-g, s1-gsc-10-h, s1-gsc-10-i, s1-gsc-10-j, s1-gsc-10-k, s1-gsc-10-l]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment, health]
+      objective: Explains the composition of air, its gases and burning.
+      teacher_notes: The teacher burns the magnesium; learners do not look straight at the flame or touch sodium hydroxide. Rusting and air pollution are assessed by the class's projects.
+      criteria:
+        - name: Shows air is a mixture
+          outcome: s1-gsc-10-a
+          evidence: The briefing
+          further_practice: Not shown.
+          developing: One reason given.
+          demonstrating: Several reasons given.
+        - name: Shows the components of air
+          outcome: s1-gsc-10-b
+          evidence: The pie chart
+          further_practice: No chart.
+          developing: Chart with errors.
+          demonstrating: Chart correct.
+        - name: Explains the importance of each component
+          outcome: s1-gsc-10-c
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Some explained.
+          demonstrating: All explained.
+        - name: Explains separating air
+          outcome: s1-gsc-10-d
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Named without explanation.
+          demonstrating: Explained.
+        - name: Finds the percentage of oxygen
+          outcome: s1-gsc-10-e
+          evidence: The calculation
+          further_practice: Not found.
+          developing: Found with an error.
+          demonstrating: About a fifth, with the method shown.
+        - name: Describes the gases
+          outcome: s1-gsc-10-f
+          evidence: The briefing
+          further_practice: Not described.
+          developing: One gas described.
+          demonstrating: Both described.
+        - name: Tests the gases
+          outcome: s1-gsc-10-g
+          evidence: The tests
+          further_practice: Not tested.
+          developing: One test correct.
+          demonstrating: Both tests correct.
+        - name: Explains uses of the gases
+          outcome: s1-gsc-10-h
+          evidence: The briefing
+          further_practice: No uses.
+          developing: Uses of one gas.
+          demonstrating: Uses of both gases.
+        - name: Explains respiration
+          outcome: s1-gsc-10-i
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Needs or products only.
+          demonstrating: Needs and products given.
+        - name: Explains combustion
+          outcome: s1-gsc-10-j
+          evidence: The briefing
+          further_practice: Not explained.
+          developing: Explained without oxygen.
+          demonstrating: Explained with oxygen and products.
+        - name: Describes burning substances
+          outcome: s1-gsc-10-k
+          evidence: The observations
+          further_practice: Not described.
+          developing: One described.
+          demonstrating: Both described with products.
+        - name: Explains water uptake from air
+          outcome: s1-gsc-10-l
+          evidence: The pellets
+          further_practice: Not explained.
+          developing: Described without the term.
+          demonstrating: Explained with the correct term.
+
+projects:
+  - code: s1-gsc-project-1
+    title: Stopping rust on farm tools
+    type: scientific_investigation
+    problem: Families near the school lose hoes, pangas and iron sheets to rust. Investigate what causes rust and which prevention works best and cheapest.
+    background: Iron rusts when water and oxygen are both present; coatings keep them out.
+    delivers: An investigation report, a costed recommendation and a reflection.
+    materials: Iron nails, test tubes, water, boiled water, oil, calcium chloride, paint, grease and a balance.
+    weeks: 4
+    objectives:
+      - Set up tubes to show which conditions cause rusting.
+      - Test different ways of preventing rust.
+      - Compare their cost.
+      - Present a recommendation to families.
+    safety: Handle calcium chloride with gloves and wash hands after the investigation.
+    reflection: How confident are you in your results, and why?
+    topics: [s1-gsc-10]
+    outcomes: [s1-gsc-10-m, s1-gsc-10-n, s1-gsc-10-o]
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    issues: [socio-economic]
+    objective: Investigates rusting and its prevention.
+    teacher_notes: Leave the tubes for at least a week.
+    milestones:
+      - {title: "Set up", description: "Set up the rusting tubes.", evidence: design_description}
+      - {title: "Observe", description: "Record changes daily.", evidence: observation_records}
+      - {title: "Compare", description: "Compare prevention methods and costs.", evidence: data_calculations}
+      - {title: "Present", description: "Present the recommendation.", evidence: presentation_notes}
+    criteria:
+      - name: Explains rusting
+        outcome: s1-gsc-10-m
+        evidence: The report
+        further_practice: Not explained.
+        developing: Explained without its effects.
+        demonstrating: Rusting and its effects on tools are explained.
+      - name: Shows the conditions for rusting
+        outcome: s1-gsc-10-n
+        evidence: The tubes
+        further_practice: No fair test.
+        developing: One condition shown.
+        demonstrating: Both conditions shown with controls.
+      - name: Recommends prevention
+        outcome: s1-gsc-10-o
+        evidence: The recommendation
+        further_practice: None given.
+        developing: Given without evidence.
+        demonstrating: Costed and supported by results.
+      - name: Reflects on the results
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives a limit without reason.
+        demonstrating: Weighs the results' reliability.
+
+  - code: s1-gsc-project-2
+    title: Clean air for our school
+    type: community
+    problem: Smoke from burning rubbish, cooking fires and vehicles fills the air around the school. Find the sources and run a campaign for cleaner air.
+    background: Smoke, dust and gases harm health; most come from human activity and can be reduced.
+    delivers: A pollution survey, a campaign and a reflection.
+    materials: Notebooks, white cloths to catch dust, a map of the school and chart paper.
+    weeks: 5
+    objectives:
+      - Survey and map sources of air pollution around the school.
+      - Measure dust with white cloths in different places.
+      - Plan actions to reduce the pollution.
+      - Run a campaign for the school and neighbours.
+    safety: Observe burning only from a distance; never burn anything yourselves.
+    reflection: Which habit did your campaign change, and how do you know?
+    topics: [s1-gsc-10]
+    outcomes: [s1-gsc-10-p, s1-gsc-10-q, s1-gsc-10-r]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [environment, health, citizenship]
+    objective: Identifies air pollution and campaigns to reduce it.
+    teacher_notes: Agree the campaign's messages with the school before it runs.
+    milestones:
+      - {title: "Survey", description: "Map the sources.", evidence: observation_records}
+      - {title: "Measure", description: "Compare dust on the cloths.", evidence: observation_records}
+      - {title: "Plan", description: "Plan the actions.", evidence: research_notes}
+      - {title: "Campaign", description: "Run the campaign.", evidence: presentation_notes}
+    criteria:
+      - name: Identifies pollutants and sources
+        outcome: s1-gsc-10-p
+        evidence: The survey
+        further_practice: Not identified.
+        developing: Sources without pollutants.
+        demonstrating: Pollutants and sources identified.
+      - name: Explains effects and remedies
+        outcome: s1-gsc-10-q
+        evidence: The plan
+        further_practice: Not explained.
+        developing: Effects without remedies.
+        demonstrating: Effects and remedies explained.
+      - name: Promotes clean air habits
+        outcome: s1-gsc-10-r
+        evidence: The campaign
+        further_practice: No habit promoted.
+        developing: Habits promoted without reasons.
+        demonstrating: Habits promoted with clear reasons.
+      - name: Reflects on the campaign
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Claims change without evidence.
+        demonstrating: Shows change with evidence.

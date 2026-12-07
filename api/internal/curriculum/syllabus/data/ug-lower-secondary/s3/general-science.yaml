@@ -1,0 +1,1111 @@
+# S3 General Science: the NCDC Lower Secondary Curriculum General Science Syllabus (2019), Senior Three (pp. 34–42),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the
+# syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages;
+# the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity
+# of Integration and project is Maple's. The syllabus prints values and attitudes as "v/a", read as v (NR8). Most topics
+# restart their lettering for each part; Maple letters each topic's outcomes on in printed order, past z as aa, ab and
+# so on (Our Body Systems and their Functions II has 30). Infections and Diseases prints h and i twice, the first i with
+# a broken kind "(u, )"; each is kept once with the kinds of its second printing. Topic 2's sense organs, skeleton and
+# reproduction outcomes are assessed by the class's projects, since an Activity of Integration holds at most 12
+# criteria. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: General Science
+source: ncdc-lsc-general-science-2019
+
+topics:
+  - code: s3-gsc-01
+    name: Acids, Bases and Salts
+    term: 1
+    periods: 22
+    strand: Science in Industry
+    pages: "34"
+    competency: The learner appreciates the properties and importance of acids, bases and salts in everyday life.
+    outcomes:
+      - {code: s3-gsc-01-a, kinds: [k], text: "Know the simple properties that characterise acids and alkalis."}
+      - {code: s3-gsc-01-b, kinds: [u], text: "Use these properties to classify locally available substances as acidic or alkaline."}
+      - {code: s3-gsc-01-c, kinds: [u, v], text: "Identify the differences between bases and alkalis."}
+      - {code: s3-gsc-01-d, kinds: [u, s], text: "Prepare indicators from local materials and use them to show that a solution is acidic or alkaline."}
+      - {code: s3-gsc-01-e, kinds: [u], text: "Understand the difference in strength of acids and alkalis on the pH scale and how it affects their use."}
+      - {code: s3-gsc-01-f, kinds: [k, u], text: "Demonstrate the reactions of acids with alkalis and carbonates."}
+      - {code: s3-gsc-01-g, kinds: [k, u], text: "Know the uses of common salts in everyday life."}
+      - {code: s3-gsc-01-h, kinds: [u], text: "Classify salts by their solubility."}
+      - {code: s3-gsc-01-i, kinds: [u], text: "Understand the terms hydrated, anhydrous and water of crystallisation."}
+      - {code: s3-gsc-01-j, kinds: [k], text: "Know examples of hydrated and anhydrous salts."}
+      - {code: s3-gsc-01-k, kinds: [u, s], text: "Estimate the percentage of water of crystallisation in hydrated salts."}
+    activities:
+      - Identify common properties of acids and alkalis such as lemon juice, vinegar and ash filtrate.
+      - Make indicators from flowers and test household substances.
+      - Find the pH of solutions and react acids with alkalis and carbonates.
+      - Discuss the uses of salts and heat hydrated salts to remove water.
+    assessment:
+      - Ask learners to classify given solutions as acidic or alkaline and give reasons.
+      - Check pH results and calculations of water of crystallisation.
+    skills: [critical-thinking, mathematics-ict]
+    values: [honesty]
+    issues: [health, socio-economic]
+    integration:
+      title: Acids and alkalis in the home
+      situation: A family uses ash to make soap, vinegar to clean, salt to preserve fish and lime on their garden, and their child had acid indigestion. A community health worker asks your class to explain these chemicals.
+      support: Red flowers, lemon juice, vinegar, ash filtrate, soap, baking soda, universal indicator, limestone, table salt, Epsom salt, copper sulphate crystals and a heat source.
+      tasks:
+        - List the properties of acids and alkalis and sort the household substances.
+        - Explain how a base differs from an alkali.
+        - Make an indicator from the flowers and use it to test the substances.
+        - Find the pH of each substance and explain how strength affects its use.
+        - React vinegar with baking soda and with ash filtrate and explain how an antacid helps indigestion.
+        - Explain the uses of the salts and sort them by solubility.
+        - Heat copper sulphate crystals, explain the change, and calculate the percentage of water lost.
+      output: A household chemicals guide for the health worker.
+      materials: The listed materials, a balance and goggles.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-gsc-01-a, s3-gsc-01-b, s3-gsc-01-c, s3-gsc-01-d, s3-gsc-01-e, s3-gsc-01-f, s3-gsc-01-g, s3-gsc-01-h, s3-gsc-01-i, s3-gsc-01-j, s3-gsc-01-k]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: Uses acids, bases and salts safely at home.
+      teacher_notes: Learners do not taste any substance; goggles are worn throughout.
+      criteria:
+        - name: Uses properties of acids and alkalis
+          outcome: s3-gsc-01-a
+          evidence: The guide
+          further_practice: Not given.
+          developing: Some properties.
+          demonstrating: Properties given clearly.
+        - name: Classifies substances
+          outcome: s3-gsc-01-b
+          evidence: The sorting
+          further_practice: Not sorted.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Distinguishes bases and alkalis
+          outcome: s3-gsc-01-c
+          evidence: The guide
+          further_practice: Confused.
+          developing: Partly.
+          demonstrating: Clearly with examples.
+        - name: Makes and uses an indicator
+          outcome: s3-gsc-01-d
+          evidence: The tests
+          further_practice: Not made.
+          developing: Made without use.
+          demonstrating: Made and used correctly.
+        - name: Uses pH
+          outcome: s3-gsc-01-e
+          evidence: The pH results
+          further_practice: Not used.
+          developing: Values without meaning.
+          demonstrating: Values linked to use.
+        - name: Demonstrates reactions
+          outcome: s3-gsc-01-f
+          evidence: The reactions
+          further_practice: Not shown.
+          developing: One reaction.
+          demonstrating: Both reactions and the antacid explained.
+        - name: Explains uses of salts
+          outcome: s3-gsc-01-g
+          evidence: The guide
+          further_practice: None.
+          developing: Some.
+          demonstrating: Several.
+        - name: Classifies salts by solubility
+          outcome: s3-gsc-01-h
+          evidence: The sorting
+          further_practice: Not sorted.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Explains hydrated and anhydrous
+          outcome: s3-gsc-01-i
+          evidence: The heating
+          further_practice: Not explained.
+          developing: Terms without the change.
+          demonstrating: Terms and change explained.
+        - name: Gives examples of hydrated salts
+          outcome: s3-gsc-01-j
+          evidence: The guide
+          further_practice: None.
+          developing: One kind.
+          demonstrating: Both kinds.
+        - name: Calculates water of crystallisation
+          outcome: s3-gsc-01-k
+          evidence: The calculation
+          further_practice: Not calculated.
+          developing: With errors.
+          demonstrating: Correct.
+
+  - code: s3-gsc-02
+    name: Our Body Systems and their Functions II
+    term: 1
+    periods: 50
+    strand: Science of the Human Body
+    pages: "35–36"
+    competency: The learner appreciates the different functions that the excretory, hormonal, nervous, skeletal and reproductive systems perform to sustain life.
+    outcomes:
+      - {code: s3-gsc-02-a, kinds: [u], text: "Understand the term excretion."}
+      - {code: s3-gsc-02-b, kinds: [k, u], text: "Know the organs involved in removing excretory products from humans and list the products removed."}
+      - {code: s3-gsc-02-c, kinds: [u, s], text: "Understand how urea is removed and how urine can be properly disposed of and managed."}
+      - {code: s3-gsc-02-d, kinds: [u], text: "Know the meaning of homeostasis."}
+      - {code: s3-gsc-02-e, kinds: [u], text: "Understand how the levels of carbon dioxide, sugar and temperature are kept steady in humans."}
+      - {code: s3-gsc-02-f, kinds: [k, u], text: "Know what a hormone is and identify the endocrine glands and the hormones they secrete."}
+      - {code: s3-gsc-02-g, kinds: [u, v], text: "Understand the effects of the various hormones in the human body."}
+      - {code: s3-gsc-02-h, kinds: [k, u], text: "Know the main parts of the brain and their roles (cerebrum, cerebellum, medulla oblongata, pituitary and hypothalamus)."}
+      - {code: s3-gsc-02-i, kinds: [u, v], text: "Identify the five components of the reflex arc and state the role of each."}
+      - {code: s3-gsc-02-j, kinds: [k, u], text: "Understand the voluntary and involuntary responses made by humans."}
+      - {code: s3-gsc-02-k, kinds: [u], text: "Describe the concept of reflex action."}
+      - {code: s3-gsc-02-l, kinds: [k], text: "Know the parts of the human eye and their functions."}
+      - {code: s3-gsc-02-m, kinds: [k, u], text: "Understand how the human eye works (details not required)."}
+      - {code: s3-gsc-02-n, kinds: [k, u], text: "Understand how short and long sight occur and how they can be corrected."}
+      - {code: s3-gsc-02-o, kinds: [k, u], text: "Identify the parts of the human ear and their functions."}
+      - {code: s3-gsc-02-p, kinds: [u], text: "Understand how the human ear works during hearing."}
+      - {code: s3-gsc-02-q, kinds: [k, u], text: "Know the types of skeletons and their functions."}
+      - {code: s3-gsc-02-r, kinds: [k, u], text: "Know and describe the two divisions of the human skeleton."}
+      - {code: s3-gsc-02-s, kinds: [u], text: "Understand the meaning of a joint and describe the different types of joints and their functions."}
+      - {code: s3-gsc-02-t, kinds: [k, u], text: "Know antagonistic muscles and describe how they bring about movement."}
+      - {code: s3-gsc-02-u, kinds: [u], text: "Analyse the causes, effects and prevention of muscle cramps."}
+      - {code: s3-gsc-02-v, kinds: [k, u], text: "Know the organs of the male and female reproductive systems and their roles in reproduction."}
+      - {code: s3-gsc-02-w, kinds: [u], text: "Compare male and female gametes."}
+      - {code: s3-gsc-02-x, kinds: [u], text: "Understand the changes that take place during the menstrual cycle."}
+      - {code: s3-gsc-02-y, kinds: [u, v], text: "Understand fertilisation of an ovum and the development of the zygote up to birth."}
+      - {code: s3-gsc-02-z, kinds: [u], text: "Analyse the importance of regular antenatal visits for a pregnant woman."}
+      - {code: s3-gsc-02-aa, kinds: [u], text: "Assess the factors that lead to early pregnancies and how they can be minimised."}
+      - {code: s3-gsc-02-ab, kinds: [u, s, v], text: "Understand the health risks and complications of early or teenage pregnancy and abortion."}
+      - {code: s3-gsc-02-ac, kinds: [u, s], text: "Understand the care of a baby after birth: breastfeeding, balanced diet, immunisation and hygiene."}
+      - {code: s3-gsc-02-ad, kinds: [u, s, v], text: "Identify the common birth control methods in Uganda, the biological principle each uses and its effectiveness (the only method recommended for young people is abstinence)."}
+    activities:
+      - Identify excretory organs and their products and discuss safe disposal of urine.
+      - Discuss how the body keeps temperature, sugar and carbon dioxide steady.
+      - Research endocrine glands and the hormones of adolescence.
+      - Test reflexes and study models of the brain, eye and ear.
+      - Examine skeletons, joints and muscles and discuss cramps.
+      - Discuss the reproductive systems, pregnancy, antenatal care, baby care and birth control.
+    assessment:
+      - Ask learners to state the effects of hormones and critique peers' answers.
+      - Check reports on reflexes, the eye and the skeleton.
+      - Listen to discussions on early pregnancy and how to avoid it.
+    skills: [critical-thinking, communication]
+    values: [respect, integrity]
+    issues: [health, life-skills]
+    integration:
+      title: Staying cool on sports day
+      situation: On a hot sports day, several runners became dizzy and thirsty, one could not stop shivering after a swim, and a learner touched a hot pan and pulled away before feeling pain. The school nurse asks your class to explain how the body controls itself.
+      support: A thermometer, glucose and water, a chart of the urinary system, a model brain, and a rubber hammer for knee-jerk tests.
+      tasks:
+        - Explain excretion, name the excretory organs and their products, and explain how urine should be disposed of safely.
+        - Explain homeostasis and how body temperature, blood sugar and carbon dioxide are kept steady during the race.
+        - Explain what hormones are, name the glands and hormones involved, and their effects on the runners.
+        - Name the main parts of the brain and their roles.
+        - Draw the reflex arc of the hot pan and explain voluntary, involuntary and reflex actions.
+      output: A talk for the nurse with diagrams.
+      materials: The listed resources.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s3-gsc-02-a, s3-gsc-02-b, s3-gsc-02-c, s3-gsc-02-d, s3-gsc-02-e, s3-gsc-02-f, s3-gsc-02-g, s3-gsc-02-h, s3-gsc-02-i, s3-gsc-02-j, s3-gsc-02-k]
+      skills: [critical-thinking, communication]
+      issues: [health, life-skills]
+      objective: Explains how the excretory, hormonal and nervous systems keep the body steady.
+      teacher_notes: The sense organs, skeleton and reproduction are assessed by the class's projects.
+      criteria:
+        - name: Explains excretion
+          outcome: s3-gsc-02-a
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Names excretory organs and products
+          outcome: s3-gsc-02-b
+          evidence: The talk
+          further_practice: Few.
+          developing: Organs without products.
+          demonstrating: Organs and products.
+        - name: Explains urea removal and urine disposal
+          outcome: s3-gsc-02-c
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Removal only.
+          demonstrating: Removal and safe disposal.
+        - name: Explains homeostasis
+          outcome: s3-gsc-02-d
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Defined only.
+          demonstrating: Defined with an example.
+        - name: Explains control of body conditions
+          outcome: s3-gsc-02-e
+          evidence: The talk
+          further_practice: None.
+          developing: One condition.
+          demonstrating: All three conditions.
+        - name: Identifies glands and hormones
+          outcome: s3-gsc-02-f
+          evidence: The talk
+          further_practice: None.
+          developing: Some.
+          demonstrating: Glands and hormones matched.
+        - name: Explains hormone effects
+          outcome: s3-gsc-02-g
+          evidence: The talk
+          further_practice: None.
+          developing: Some.
+          demonstrating: Effects explained for the runners.
+        - name: Explains the brain
+          outcome: s3-gsc-02-h
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Parts without roles.
+          demonstrating: Parts and roles.
+        - name: Draws the reflex arc
+          outcome: s3-gsc-02-i
+          evidence: The diagram
+          further_practice: Not drawn.
+          developing: Some parts.
+          demonstrating: All five parts with roles.
+        - name: Distinguishes responses
+          outcome: s3-gsc-02-j
+          evidence: The talk
+          further_practice: Confused.
+          developing: One kind.
+          demonstrating: Both kinds with examples.
+        - name: Explains reflex action
+          outcome: s3-gsc-02-k
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly with the hot pan.
+
+  - code: s3-gsc-03
+    name: Infections and Diseases
+    term: 2
+    periods: 24
+    strand: Science for Health and Safety
+    pages: "37"
+    competency: The learner appreciates the communicable and non-communicable diseases in society and how they can be minimised.
+    outcomes:
+      - {code: s3-gsc-03-a, kinds: [u], text: "Understand the term disease."}
+      - {code: s3-gsc-03-b, kinds: [k], text: "Know the common infectious diseases and their symptoms: malaria, tuberculosis, syphilis, gonorrhoea, candida, HPV, hepatitis B, HIV/AIDS, typhoid, cholera and Ebola."}
+      - {code: s3-gsc-03-c, kinds: [u, v], text: "Understand the causes, transmission, prevention and control of some common infectious diseases (the only prevention of STIs and HIV/AIDS recommended for young people is abstinence)."}
+      - {code: s3-gsc-03-d, kinds: [u], text: "Analyse the challenges faced by people living with HIV/AIDS and how to overcome them."}
+      - {code: s3-gsc-03-e, kinds: [k, u], text: "Know the common deficiency diseases, their symptoms and prevention: goitre, rickets, anaemia, kwashiorkor, scurvy and marasmus."}
+      - {code: s3-gsc-03-f, kinds: [k, u], text: "Identify common hereditary diseases (sickle cell anaemia, haemophilia and colour blindness) and describe their symptoms."}
+      - {code: s3-gsc-03-g, kinds: [u, s, v], text: "Know common physiological diseases (bronchitis, lung cancer, high blood pressure, diabetes, liver damage), their symptoms and how to prevent them."}
+      - {code: s3-gsc-03-h, kinds: [u], text: "Identify common abnormalities of the reproductive systems."}
+      - {code: s3-gsc-03-i, kinds: [u, v], text: "Appreciate healthy and unhealthy lifestyles and how they affect society."}
+    activities:
+      - Research common infectious diseases, how they spread and how they are prevented.
+      - Discuss the challenges of people living with HIV and how to support them.
+      - Compare deficiency, hereditary and lifestyle diseases.
+      - Discuss healthy and unhealthy lifestyles.
+    assessment:
+      - Check reports on diseases and their prevention.
+      - Ask learners to plan a healthy lifestyle for a family.
+    skills: [communication, critical-thinking]
+    values: [respect, social-responsibility]
+    issues: [health, citizenship]
+    integration:
+      title: A health camp for the parish
+      situation: A parish health camp is planned after a cholera outbreak and a rise in diabetes and high blood pressure. The health centre in charge asks your class to prepare the information desks.
+      support: Fact sheets on infectious, deficiency, hereditary and lifestyle diseases, and a map of the parish's water sources.
+      tasks:
+        - Explain what a disease is and how diseases are grouped.
+        - Describe the symptoms of the common infectious diseases.
+        - Explain how cholera, malaria and HIV spread and how they are prevented and controlled.
+        - Explain the challenges faced by people living with HIV and how the community can support them.
+        - Describe the deficiency diseases and how diet prevents them.
+        - Describe sickle cell anaemia and the other hereditary diseases.
+        - Explain how lifestyle diseases develop and how to prevent them.
+        - Name common reproductive abnormalities and where to seek help.
+        - Contrast healthy and unhealthy lifestyles and their effects on the parish.
+      output: Information desk materials for the health camp.
+      materials: The fact sheets and chart paper.
+      minutes: 100
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-gsc-03-a, s3-gsc-03-b, s3-gsc-03-c, s3-gsc-03-d, s3-gsc-03-e, s3-gsc-03-f, s3-gsc-03-g, s3-gsc-03-h, s3-gsc-03-i]
+      skills: [communication, critical-thinking]
+      issues: [health, citizenship]
+      objective: Explains diseases and their prevention to the community.
+      teacher_notes: Discuss HIV with care and without stigma.
+      criteria:
+        - name: Explains disease
+          outcome: s3-gsc-03-a
+          evidence: The materials
+          further_practice: Not explained.
+          developing: Defined only.
+          demonstrating: Defined with groups.
+        - name: Describes infectious diseases
+          outcome: s3-gsc-03-b
+          evidence: The materials
+          further_practice: Few.
+          developing: Some.
+          demonstrating: Most with symptoms.
+        - name: Explains transmission and prevention
+          outcome: s3-gsc-03-c
+          evidence: The materials
+          further_practice: Not explained.
+          developing: One disease.
+          demonstrating: All three diseases.
+        - name: Supports people living with HIV
+          outcome: s3-gsc-03-d
+          evidence: The materials
+          further_practice: Not addressed.
+          developing: Challenges only.
+          demonstrating: Challenges and support.
+        - name: Explains deficiency diseases
+          outcome: s3-gsc-03-e
+          evidence: The materials
+          further_practice: None.
+          developing: Without prevention.
+          demonstrating: With prevention.
+        - name: Explains hereditary diseases
+          outcome: s3-gsc-03-f
+          evidence: The materials
+          further_practice: None.
+          developing: One.
+          demonstrating: All three.
+        - name: Explains lifestyle diseases
+          outcome: s3-gsc-03-g
+          evidence: The materials
+          further_practice: None.
+          developing: Without prevention.
+          demonstrating: With prevention.
+        - name: Names reproductive abnormalities
+          outcome: s3-gsc-03-h
+          evidence: The materials
+          further_practice: None.
+          developing: Without help.
+          demonstrating: With where to seek help.
+        - name: Contrasts lifestyles
+          outcome: s3-gsc-03-i
+          evidence: The materials
+          further_practice: Not contrasted.
+          developing: Without effects.
+          demonstrating: With effects on society.
+
+  - code: s3-gsc-04
+    name: Substance and Drug Use and Abuse
+    term: 2
+    periods: 16
+    strand: Science for Health and Safety
+    pages: "38"
+    competency: The learner appreciates the different substances used as drugs in society and the dangerous consequences they have on life.
+    outcomes:
+      - {code: s3-gsc-04-a, kinds: [k, u], text: "Know the difference between substance or drug use and abuse."}
+      - {code: s3-gsc-04-b, kinds: [u], text: "Know the common substances and drugs abused in Uganda."}
+      - {code: s3-gsc-04-c, kinds: [u], text: "Understand the factors that lead people to abuse drugs."}
+      - {code: s3-gsc-04-d, kinds: [u, v], text: "Appreciate the physiological, social and economic effects of abusing alcohol, cigarettes, marijuana, kuber, shisha, khat, petrol, glue and other drugs."}
+      - {code: s3-gsc-04-e, kinds: [u, v], text: "Appreciate the prevention and control of substance and drug abuse."}
+    activities:
+      - Discuss the difference between using and abusing drugs.
+      - Research substances commonly abused in Uganda and their effects.
+      - Plan how schools and villages can prevent drug abuse.
+    assessment:
+      - Ask learners what measures schools and village communities should put in place to stop drug abuse among the youth.
+    skills: [communication, critical-thinking]
+    values: [integrity, social-responsibility]
+    issues: [health, life-skills]
+    integration:
+      title: A drug-free youth week
+      situation: Shisha and kuber are sold near a trading centre where many young people gather after school. The local council asks your class to plan a drug-free youth week.
+      support: Fact sheets on common drugs, a short case story of a young person who used kuber, and the trading centre's map.
+      tasks:
+        - Explain the difference between using and abusing a drug.
+        - Name the substances commonly abused in the area.
+        - Explain why young people start abusing drugs.
+        - Explain the effects on the body, family and income using the case story.
+        - Plan activities for the school and village to prevent drug abuse.
+      output: A youth week plan for the council.
+      materials: The fact sheets and chart paper.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s3-gsc-04-a, s3-gsc-04-b, s3-gsc-04-c, s3-gsc-04-d, s3-gsc-04-e]
+      skills: [communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: Plans to prevent drug abuse among young people.
+      teacher_notes: Use the case story; do not ask learners about their own use.
+      criteria:
+        - name: Distinguishes use and abuse
+          outcome: s3-gsc-04-a
+          evidence: The plan
+          further_practice: Confused.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Names abused substances
+          outcome: s3-gsc-04-b
+          evidence: The plan
+          further_practice: Few.
+          developing: Some.
+          demonstrating: Many.
+        - name: Explains causes
+          outcome: s3-gsc-04-c
+          evidence: The plan
+          further_practice: None.
+          developing: One.
+          demonstrating: Several.
+        - name: Explains effects
+          outcome: s3-gsc-04-d
+          evidence: The plan
+          further_practice: None.
+          developing: One kind.
+          demonstrating: Physical, social and economic.
+        - name: Plans prevention
+          outcome: s3-gsc-04-e
+          evidence: The plan
+          further_practice: None.
+          developing: General.
+          demonstrating: Specific to the school and village.
+
+  - code: s3-gsc-05
+    name: Pressure in Solids and Fluids
+    term: 2
+    periods: 18
+    strand: Science and Technology
+    pages: "38–39"
+    competency: The learner investigates pressure in solids and fluids and its implications in everyday life.
+    outcomes:
+      - {code: s3-gsc-05-a, kinds: [k, u], text: "Understand the meaning of pressure and how its units are obtained."}
+      - {code: s3-gsc-05-b, kinds: [k, u], text: "Investigate minimum and maximum pressure and their applications."}
+      - {code: s3-gsc-05-c, kinds: [u, s], text: "Solve simple numerical problems using pressure = force/area."}
+      - {code: s3-gsc-05-d, kinds: [u, s], text: "Investigate the effect of depth on fluid pressure using a bottle of water with holes at different heights and the same depth."}
+      - {code: s3-gsc-05-e, kinds: [u, s], text: "Investigate pressure changes in a flowing fluid in shallow and deep, and narrow and wide, regions."}
+      - {code: s3-gsc-05-f, kinds: [u, s], text: "Investigate the transmission of fluid pressure and its application in hydraulic machines."}
+      - {code: s3-gsc-05-g, kinds: [u, s], text: "Understand that atmospheric pressure exists and solve simple problems on it."}
+      - {code: s3-gsc-05-h, kinds: [u, s], text: "Demonstrate the construction of a simple mercury barometer and explain how it measures atmospheric pressure."}
+      - {code: s3-gsc-05-i, kinds: [u, s], text: "Understand the causes of daily changes in atmospheric pressure and its effects on weather, climate, climbers and divers."}
+      - {code: s3-gsc-05-j, kinds: [u, s, v], text: "Appreciate the applications of atmospheric pressure in drinking straws, syringes, siphons and pumps."}
+    activities:
+      - Stand on one foot and two feet on soft ground and compare pressure.
+      - Investigate water pressure with holes in a bottle.
+      - Explore hydraulic machines with syringes.
+      - Demonstrate atmospheric pressure with a can, straw and siphon.
+    assessment:
+      - Check pressure calculations.
+      - Ask learners why dam walls are thicker at the bottom.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Water for the hilltop school
+      situation: A school on a hill needs water pumped from a valley spring to a tank, and its lorry sinks in soft ground. The board asks your class to explain pressure so it can plan.
+      support: A plastic bottle with holes, two syringes joined by a tube, a straw, a siphon tube, a bathroom scale, a ruler and a picture of a mercury barometer.
+      tasks:
+        - Explain pressure and its unit, and why wide tyres stop the lorry sinking.
+        - Calculate the pressure of a learner standing on one foot and on two feet.
+        - Show how depth affects water pressure, and why the tank's tap should be at the bottom.
+        - Explain how the flow speed changes in narrow and wide pipes.
+        - Show pressure transmission with the syringes and explain a hydraulic jack.
+        - Show that the atmosphere exerts pressure and explain the barometer.
+        - Explain how air pressure changes with weather and height, and how it affects climbers and divers.
+        - Explain how a straw, siphon and pump use atmospheric pressure, and advise on the pump.
+      output: A plan for the board with calculations.
+      materials: The listed items and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-gsc-05-a, s3-gsc-05-b, s3-gsc-05-c, s3-gsc-05-d, s3-gsc-05-e, s3-gsc-05-f, s3-gsc-05-g, s3-gsc-05-h, s3-gsc-05-i, s3-gsc-05-j]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Applies pressure in solids and fluids to a water supply.
+      teacher_notes: Use a picture of the mercury barometer; mercury is not handled.
+      criteria:
+        - name: Explains pressure
+          outcome: s3-gsc-05-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Without units.
+          demonstrating: With units.
+        - name: Applies maximum and minimum pressure
+          outcome: s3-gsc-05-b
+          evidence: The tyres
+          further_practice: Not applied.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Calculates pressure
+          outcome: s3-gsc-05-c
+          evidence: The calculations
+          further_practice: Not calculated.
+          developing: One correct.
+          demonstrating: Both correct.
+        - name: Shows depth and pressure
+          outcome: s3-gsc-05-d
+          evidence: The bottle
+          further_practice: Not shown.
+          developing: Shown without explanation.
+          demonstrating: Shown and applied.
+        - name: Explains flowing fluids
+          outcome: s3-gsc-05-e
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Explains hydraulics
+          outcome: s3-gsc-05-f
+          evidence: The syringes
+          further_practice: Not shown.
+          developing: Shown only.
+          demonstrating: Shown and the jack explained.
+        - name: Shows atmospheric pressure
+          outcome: s3-gsc-05-g
+          evidence: The demonstration
+          further_practice: Not shown.
+          developing: Shown without calculation.
+          demonstrating: Shown and calculated.
+        - name: Explains the barometer
+          outcome: s3-gsc-05-h
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Explains changes in air pressure
+          outcome: s3-gsc-05-i
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Weather or height.
+          demonstrating: Both with effects.
+        - name: Explains uses of air pressure
+          outcome: s3-gsc-05-j
+          evidence: The plan
+          further_practice: None.
+          developing: Some.
+          demonstrating: All with the pump advice.
+
+  - code: s3-gsc-06
+    name: Expansion of Solids, Liquids and Gases
+    term: 2
+    periods: 14
+    strand: Science and Energy
+    pages: "39"
+    competency: The learner explores the effect of heat on solids, liquids and gases in relation to their use in everyday life.
+    outcomes:
+      - {code: s3-gsc-06-a, kinds: [k, u], text: "Know the meaning of expansion and what causes it."}
+      - {code: s3-gsc-06-b, kinds: [u, s], text: "Demonstrate that expansion occurs in solids and liquids."}
+      - {code: s3-gsc-06-c, kinds: [u], text: "Understand everyday observations of the expansion of gases, such as balloons and tyres bursting in hot weather."}
+      - {code: s3-gsc-06-d, kinds: [u, v], text: "Understand the applications of the expansion of materials in everyday life."}
+    activities:
+      - Show expansion with a ball and ring and a flask of coloured water.
+      - Discuss why tyres burst in hot weather.
+      - Discuss gaps in railway lines, sagging power lines and bimetallic strips.
+    assessment:
+      - Ask learners why power lines sag more at midday.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Why did the tyre burst?
+      situation: A boda boda tyre burst on a hot afternoon, a bottle of soda cracked in the sun, and the iron roof creaks at night. A transport workers' association asks your class to explain.
+      support: A ball and ring, a flask with a narrow tube and coloured water, a balloon, a heat source, and pictures of railway gaps and power lines.
+      tasks:
+        - Explain what expansion is and what causes it, using particles.
+        - Show expansion of the ball and of the water.
+        - Explain why the tyre burst and the bottle cracked.
+        - Explain how expansion is allowed for or used in railways, roofs, power lines and thermostats, and advise the association.
+      output: A leaflet for the transport workers.
+      materials: The listed items.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s3-gsc-06-a, s3-gsc-06-b, s3-gsc-06-c, s3-gsc-06-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Explains and applies expansion.
+      teacher_notes: The teacher heats the ball and flask.
+      criteria:
+        - name: Explains expansion
+          outcome: s3-gsc-06-a
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: Without particles.
+          demonstrating: With particles.
+        - name: Demonstrates expansion
+          outcome: s3-gsc-06-b
+          evidence: The demonstrations
+          further_practice: Not shown.
+          developing: One shown.
+          demonstrating: Both shown.
+        - name: Explains gas expansion
+          outcome: s3-gsc-06-c
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: One case.
+          demonstrating: Both cases.
+        - name: Applies expansion
+          outcome: s3-gsc-06-d
+          evidence: The leaflet
+          further_practice: None.
+          developing: Some.
+          demonstrating: Several with advice.
+
+  - code: s3-gsc-07
+    name: Linear and Non-linear Motion
+    term: 3
+    periods: 26
+    strand: Science and Technology
+    pages: "40"
+    competency: The learner uses data from measuring distances to calculate the speed and velocity of moving objects in everyday life.
+    outcomes:
+      - {code: s3-gsc-07-a, kinds: [u, s], text: "Estimate how long events take, such as a person walking, cycling or travelling by car between two known towns."}
+      - {code: s3-gsc-07-b, kinds: [k, u], text: "Understand the terms distance, displacement, speed, average speed, velocity and acceleration."}
+      - {code: s3-gsc-07-c, kinds: [u], text: "Know the meanings of uniform velocity and uniform acceleration."}
+      - {code: s3-gsc-07-d, kinds: [u, s], text: "Solve simple numerical problems on linear motion."}
+    activities:
+      - Time people walking, running and cycling over measured distances.
+      - Estimate journey times between towns.
+      - Draw and interpret distance–time and velocity–time graphs.
+    assessment:
+      - Check speed and acceleration calculations.
+    skills: [mathematics-ict, cooperation]
+    values: [social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: Planning the school trip
+      situation: The school is planning a trip from Mbale to Jinja. The trip committee wants to know how long the journey will take and how fast the bus may safely go.
+      support: A map with distances, a stopwatch, a measuring tape and the school field.
+      tasks:
+        - Estimate how long it takes to walk, cycle and drive between the two towns.
+        - Explain distance, displacement, speed, average speed, velocity and acceleration using the trip.
+        - Explain uniform velocity and uniform acceleration with examples from the trip.
+        - Time a classmate over 100 m, calculate their speed, and calculate the bus's average speed and journey time.
+      output: A trip plan with calculations.
+      materials: The listed items and a calculator.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s3-gsc-07-a, s3-gsc-07-b, s3-gsc-07-c, s3-gsc-07-d]
+      skills: [mathematics-ict, cooperation]
+      issues: [life-skills]
+      objective: Uses motion terms and calculations to plan a journey.
+      teacher_notes: Use the school field for timing.
+      criteria:
+        - name: Estimates journey times
+          outcome: s3-gsc-07-a
+          evidence: The plan
+          further_practice: Not estimated.
+          developing: Unrealistic.
+          demonstrating: Realistic for each mode.
+        - name: Explains motion terms
+          outcome: s3-gsc-07-b
+          evidence: The plan
+          further_practice: Confused.
+          developing: Some.
+          demonstrating: All.
+        - name: Explains uniform motion
+          outcome: s3-gsc-07-c
+          evidence: The plan
+          further_practice: Not explained.
+          developing: One.
+          demonstrating: Both with examples.
+        - name: Calculates motion
+          outcome: s3-gsc-07-d
+          evidence: The calculations
+          further_practice: Not calculated.
+          developing: With errors.
+          demonstrating: Correct with units.
+
+  - code: s3-gsc-08
+    name: Nature of Light, Reflection and Refraction at Plane Surfaces
+    term: 3
+    periods: 26
+    strand: Science and Energy
+    pages: "41"
+    competency: The learner understands the natural and artificial sources of light and how light behaves.
+    outcomes:
+      - {code: s3-gsc-08-a, kinds: [k], text: "Know the natural and artificial sources of light."}
+      - {code: s3-gsc-08-b, kinds: [u, s], text: "Demonstrate that light travels in a straight line."}
+      - {code: s3-gsc-08-c, kinds: [u, s], text: "Understand the formation of shadows."}
+      - {code: s3-gsc-08-d, kinds: [u], text: "Understand how eclipses are formed."}
+      - {code: s3-gsc-08-e, kinds: [k], text: "Know the laws of reflection at a plane surface."}
+      - {code: s3-gsc-08-f, kinds: [u], text: "Identify applications of plane mirrors and state the properties of the images they form."}
+      - {code: s3-gsc-08-g, kinds: [u], text: "Compare regular and diffuse reflection."}
+      - {code: s3-gsc-08-h, kinds: [u, s], text: "Solve simple numerical problems on reflection at plane surfaces using distances and angles."}
+      - {code: s3-gsc-08-i, kinds: [u], text: "Understand the causes and effects of refraction of light."}
+      - {code: s3-gsc-08-j, kinds: [k], text: "Know the laws of refraction of light."}
+      - {code: s3-gsc-08-k, kinds: [u, v], text: "Appreciate the applications of refraction of light."}
+    activities:
+      - Show that light travels in straight lines with pinholes and cards.
+      - Make shadows and model eclipses.
+      - Verify the laws of reflection with a mirror and pins.
+      - Trace rays through a glass block.
+    assessment:
+      - Check ray diagrams.
+      - Ask learners why a swimming pool looks shallower than it is.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Lighting the night market
+      situation: Traders at a night market use lamps and mirrors to light their stalls and display goods. During a recent eclipse, rumours spread about bad luck. The market association asks your class to explain light.
+      support: A torch, cards with holes, a mirror, pins, a protractor, a glass block, a ball and a lamp.
+      tasks:
+        - List the natural and artificial light sources at the market.
+        - Show that light travels in straight lines.
+        - Make shadows and explain how they form.
+        - Model a solar and a lunar eclipse and explain them.
+        - Verify the laws of reflection with the mirror.
+        - Explain how the traders can use plane mirrors, the images they form, and the difference between regular and diffuse reflection.
+        - Calculate angles and image distances for a mirror at the stall.
+        - Trace rays through the glass block, state the laws of refraction and explain its effects and uses.
+      output: A guide for the market association.
+      materials: The listed equipment.
+      minutes: 120
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-gsc-08-a, s3-gsc-08-b, s3-gsc-08-c, s3-gsc-08-d, s3-gsc-08-e, s3-gsc-08-f, s3-gsc-08-g, s3-gsc-08-h, s3-gsc-08-i, s3-gsc-08-j, s3-gsc-08-k]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Explains how light travels, reflects and refracts.
+      teacher_notes: Explain the eclipse respectfully, without mocking beliefs.
+      criteria:
+        - name: Identifies light sources
+          outcome: s3-gsc-08-a
+          evidence: The guide
+          further_practice: None.
+          developing: One kind.
+          demonstrating: Both kinds.
+        - name: Shows rectilinear propagation
+          outcome: s3-gsc-08-b
+          evidence: The demonstration
+          further_practice: Not shown.
+          developing: Shown only.
+          demonstrating: Shown and explained.
+        - name: Explains shadows
+          outcome: s3-gsc-08-c
+          evidence: The shadows
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Explains eclipses
+          outcome: s3-gsc-08-d
+          evidence: The model
+          further_practice: Not explained.
+          developing: One eclipse.
+          demonstrating: Both.
+        - name: Verifies laws of reflection
+          outcome: s3-gsc-08-e
+          evidence: The results
+          further_practice: Not verified.
+          developing: One law.
+          demonstrating: Both laws.
+        - name: Applies plane mirrors
+          outcome: s3-gsc-08-f
+          evidence: The guide
+          further_practice: None.
+          developing: Uses without image properties.
+          demonstrating: Uses and properties.
+        - name: Compares reflection types
+          outcome: s3-gsc-08-g
+          evidence: The guide
+          further_practice: Not compared.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Calculates reflection
+          outcome: s3-gsc-08-h
+          evidence: The calculations
+          further_practice: Not calculated.
+          developing: With errors.
+          demonstrating: Correct.
+        - name: Explains refraction
+          outcome: s3-gsc-08-i
+          evidence: The ray tracing
+          further_practice: Not explained.
+          developing: Cause or effects.
+          demonstrating: Cause and effects.
+        - name: States laws of refraction
+          outcome: s3-gsc-08-j
+          evidence: The guide
+          further_practice: Not stated.
+          developing: One law.
+          demonstrating: Both laws.
+        - name: Applies refraction
+          outcome: s3-gsc-08-k
+          evidence: The guide
+          further_practice: None.
+          developing: One use.
+          demonstrating: Several uses.
+
+  - code: s3-gsc-09
+    name: Ecosystems
+    term: 3
+    periods: 20
+    strand: Science and the Environment
+    pages: "42"
+    competency: The learner understands how living and non-living things relate to one another and the impact of human activities on the climate and environment.
+    outcomes:
+      - {code: s3-gsc-09-a, kinds: [u], text: "Identify and describe the different types of ecosystems."}
+      - {code: s3-gsc-09-b, kinds: [k, u], text: "Understand the terms habitat, niche, population, community, producer, consumer and decomposer."}
+      - {code: s3-gsc-09-c, kinds: [u], text: "Know the meaning of a food chain and a food web."}
+      - {code: s3-gsc-09-d, kinds: [k, u], text: "Assess the significance of food chains and food webs in different ecosystems."}
+      - {code: s3-gsc-09-e, kinds: [u, s], text: "Understand the flow of energy in a food chain."}
+      - {code: s3-gsc-09-f, kinds: [k, u], text: "Know the meaning of competition and state its types."}
+      - {code: s3-gsc-09-g, kinds: [u], text: "Understand the prey–predator relationship."}
+      - {code: s3-gsc-09-h, kinds: [k, u], text: "Understand the terms symbiosis, mutualism, commensalism and parasitism."}
+      - {code: s3-gsc-09-i, kinds: [k, u, v], text: "Identify common diseases caused by parasites in humans, livestock and crops, how they spread and how they can be controlled."}
+      - {code: s3-gsc-09-j, kinds: [u, k], text: "Analyse the adaptations of parasites to their way of life."}
+    activities:
+      - Visit a local ecosystem and identify its organisms and their roles.
+      - Build food chains and webs and discuss energy flow.
+      - Discuss competition, predation and symbiosis with local examples.
+      - Research parasitic diseases of people, livestock and crops.
+    assessment:
+      - Check food webs and field reports.
+      - Ask learners how removing a predator affects an ecosystem.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: The wetland near the school
+      situation: A wetland near the school is being drained for farming, and farmers report ticks on cattle and striga weed in maize. The district environment officer asks your class to study the wetland and explain why it matters.
+      support: Hand lenses, collecting jars, a quadrat, field guides, and pictures of ticks, tapeworms and striga.
+      tasks:
+        - Describe the wetland and compare it with a forest and a lake ecosystem.
+        - Identify a habitat, niche, population, community, producer, consumer and decomposer in the wetland.
+        - Build a food chain and a food web from your observations.
+        - Explain what would happen to the web if the wetland were drained.
+        - Explain how energy flows and is lost along a food chain.
+        - Give examples of competition and of prey and predator in the wetland.
+        - Explain symbiosis, mutualism, commensalism and parasitism with examples.
+        - Explain how ticks, tapeworms and striga spread and are controlled, and how they are adapted to their way of life.
+      output: A report for the environment officer.
+      materials: The listed equipment.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s3-gsc-09-a, s3-gsc-09-b, s3-gsc-09-c, s3-gsc-09-d, s3-gsc-09-e, s3-gsc-09-f, s3-gsc-09-g, s3-gsc-09-h, s3-gsc-09-i, s3-gsc-09-j]
+      skills: [critical-thinking, cooperation]
+      issues: [environment, health]
+      objective: Explains relationships in an ecosystem and the effect of people on it.
+      teacher_notes: Supervise learners near water at all times.
+      criteria:
+        - name: Describes ecosystems
+          outcome: s3-gsc-09-a
+          evidence: The report
+          further_practice: Not described.
+          developing: One ecosystem.
+          demonstrating: Three compared.
+        - name: Uses ecological terms
+          outcome: s3-gsc-09-b
+          evidence: The report
+          further_practice: Few.
+          developing: Some.
+          demonstrating: All with examples.
+        - name: Builds food chains and webs
+          outcome: s3-gsc-09-c
+          evidence: The diagrams
+          further_practice: None.
+          developing: A chain only.
+          demonstrating: A chain and a web.
+        - name: Explains the importance of food webs
+          outcome: s3-gsc-09-d
+          evidence: The report
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Explained with draining.
+        - name: Explains energy flow
+          outcome: s3-gsc-09-e
+          evidence: The report
+          further_practice: Not explained.
+          developing: Without losses.
+          demonstrating: With losses.
+        - name: Explains competition
+          outcome: s3-gsc-09-f
+          evidence: The report
+          further_practice: Not explained.
+          developing: Without types.
+          demonstrating: With types and examples.
+        - name: Explains prey and predator
+          outcome: s3-gsc-09-g
+          evidence: The report
+          further_practice: Not explained.
+          developing: Example only.
+          demonstrating: Relationship explained.
+        - name: Explains symbiosis
+          outcome: s3-gsc-09-h
+          evidence: The report
+          further_practice: Not explained.
+          developing: Some terms.
+          demonstrating: All terms with examples.
+        - name: Explains parasitic diseases
+          outcome: s3-gsc-09-i
+          evidence: The report
+          further_practice: Not explained.
+          developing: Without control.
+          demonstrating: Spread and control.
+        - name: Explains parasite adaptations
+          outcome: s3-gsc-09-j
+          evidence: The report
+          further_practice: None.
+          developing: One.
+          demonstrating: Several.
+
+projects:
+  - code: s3-gsc-project-1
+    title: Senses and movement in sport
+    type: scientific_investigation
+    problem: The school's sports teams want to train better and avoid injuries. Investigate how eyesight, hearing, joints and muscles affect performance.
+    background: Sense organs gather information; the skeleton, joints and muscles produce movement.
+    delivers: Investigation records, models, advice for the teams and a reflection.
+    materials: An eye chart, a whistle, a measuring tape, a stopwatch, models or charts of the eye, ear and skeleton.
+    weeks: 5
+    objectives:
+      - Test eyesight and reaction to sound in volunteers.
+      - Build a model of a joint and antagonistic muscles.
+      - Record cramps and their causes during training.
+      - Advise the teams.
+    safety: Tests are voluntary and gentle; nobody is pushed to exhaustion.
+    reflection: What did your investigation show that you did not expect?
+    topics: [s3-gsc-02]
+    outcomes: [s3-gsc-02-l, s3-gsc-02-m, s3-gsc-02-n, s3-gsc-02-o, s3-gsc-02-p, s3-gsc-02-q, s3-gsc-02-r, s3-gsc-02-s, s3-gsc-02-t, s3-gsc-02-u]
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    issues: [health]
+    objective: Investigates how the senses and skeleton support movement.
+    teacher_notes: Refer any learner with poor eyesight to the nurse.
+    milestones:
+      - {title: "Test", description: "Test eyesight and hearing.", evidence: observation_records}
+      - {title: "Model", description: "Build the joint model.", evidence: design_description}
+      - {title: "Record", description: "Record cramps in training.", evidence: data_calculations}
+      - {title: "Advise", description: "Advise the teams.", evidence: presentation_notes}
+    criteria:
+      - name: Labels the eye
+        outcome: s3-gsc-02-l
+        evidence: The model
+        further_practice: Not labelled.
+        developing: Parts without functions.
+        demonstrating: Parts and functions.
+      - name: Explains how the eye works
+        outcome: s3-gsc-02-m
+        evidence: The records
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains sight defects
+        outcome: s3-gsc-02-n
+        evidence: The records
+        further_practice: Not explained.
+        developing: Without correction.
+        demonstrating: With correction.
+      - name: Labels the ear
+        outcome: s3-gsc-02-o
+        evidence: The model
+        further_practice: Not labelled.
+        developing: Parts without functions.
+        demonstrating: Parts and functions.
+      - name: Explains hearing
+        outcome: s3-gsc-02-p
+        evidence: The records
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains skeletons
+        outcome: s3-gsc-02-q
+        evidence: The advice
+        further_practice: Not explained.
+        developing: Types only.
+        demonstrating: Types and functions.
+      - name: Describes the human skeleton
+        outcome: s3-gsc-02-r
+        evidence: The chart
+        further_practice: Not described.
+        developing: One division.
+        demonstrating: Both divisions.
+      - name: Explains joints
+        outcome: s3-gsc-02-s
+        evidence: The model
+        further_practice: Not explained.
+        developing: One type.
+        demonstrating: Types and functions.
+      - name: Explains muscle action
+        outcome: s3-gsc-02-t
+        evidence: The model
+        further_practice: Not shown.
+        developing: Shown without explanation.
+        demonstrating: Antagonistic action explained.
+      - name: Explains cramps
+        outcome: s3-gsc-02-u
+        evidence: The advice
+        further_practice: Not explained.
+        developing: Causes only.
+        demonstrating: Causes, effects and prevention.
+      - name: Reflects on the investigation
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: A surprise without reasons.
+        demonstrating: A surprise explained with data.
+
+  - code: s3-gsc-project-2
+    title: An adolescent health corner
+    type: community
+    problem: Learners in the school and nearby communities lack correct information on reproduction, pregnancy and baby care. Set up a health corner with accurate information.
+    background: Accurate knowledge of the reproductive system, pregnancy and care helps young people stay safe; abstinence is the only method recommended for young people.
+    delivers: Charts, a question box answered with a health worker, and a reflection.
+    materials: Chart paper, markers, a question box and health centre leaflets.
+    weeks: 6
+    objectives:
+      - Prepare charts on the reproductive systems, menstrual cycle and pregnancy.
+      - Prepare information on antenatal care, baby care and the risks of early pregnancy.
+      - Answer learners' questions with a health worker.
+      - Review the corner's usefulness.
+    safety: All materials are checked by the teacher and a health worker; questions are anonymous.
+    reflection: How did the health corner change what learners know, and how do you know?
+    topics: [s3-gsc-02]
+    outcomes: [s3-gsc-02-v, s3-gsc-02-w, s3-gsc-02-x, s3-gsc-02-y, s3-gsc-02-z, s3-gsc-02-aa, s3-gsc-02-ab, s3-gsc-02-ac, s3-gsc-02-ad]
+    skills: [communication, cooperation, critical-thinking]
+    issues: [health, life-skills]
+    objective: Shares accurate reproductive health information.
+    teacher_notes: Follow the school's guidance on sexuality education; abstinence is the only method recommended for young people.
+    milestones:
+      - {title: "Research", description: "Gather accurate information.", evidence: research_notes}
+      - {title: "Prepare", description: "Make the charts.", evidence: design_description}
+      - {title: "Answer", description: "Answer the question box.", evidence: progress_report}
+      - {title: "Review", description: "Review the corner.", evidence: presentation_notes}
+    criteria:
+      - name: Explains the reproductive systems
+        outcome: s3-gsc-02-v
+        evidence: The charts
+        further_practice: Not explained.
+        developing: Organs only.
+        demonstrating: Organs and roles.
+      - name: Compares gametes
+        outcome: s3-gsc-02-w
+        evidence: The charts
+        further_practice: Not compared.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains the menstrual cycle
+        outcome: s3-gsc-02-x
+        evidence: The charts
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains fertilisation and development
+        outcome: s3-gsc-02-y
+        evidence: The charts
+        further_practice: Not explained.
+        developing: Fertilisation only.
+        demonstrating: Up to birth.
+      - name: Explains antenatal care
+        outcome: s3-gsc-02-z
+        evidence: The charts
+        further_practice: Not explained.
+        developing: Without reasons.
+        demonstrating: With reasons.
+      - name: Explains early pregnancy factors
+        outcome: s3-gsc-02-aa
+        evidence: The answers
+        further_practice: None.
+        developing: Factors only.
+        demonstrating: Factors and prevention.
+      - name: Explains risks
+        outcome: s3-gsc-02-ab
+        evidence: The answers
+        further_practice: None.
+        developing: Some.
+        demonstrating: Clearly and sensitively.
+      - name: Explains baby care
+        outcome: s3-gsc-02-ac
+        evidence: The charts
+        further_practice: None.
+        developing: Some aspects.
+        demonstrating: All four aspects.
+      - name: Explains birth control
+        outcome: s3-gsc-02-ad
+        evidence: The answers
+        further_practice: Not explained.
+        developing: Methods without principles.
+        demonstrating: Principles and effectiveness, with abstinence for young people.
+      - name: Reflects on the health corner
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Claims change without evidence.
+        demonstrating: Shows change with evidence.

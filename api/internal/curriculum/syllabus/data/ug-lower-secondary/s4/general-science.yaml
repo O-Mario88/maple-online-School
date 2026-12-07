@@ -1,0 +1,1123 @@
+# S4 General Science: the NCDC Lower Secondary Curriculum General Science Syllabus (2019), Senior Four (pp. 43–49),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the
+# syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages;
+# the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity
+# of Integration and project is Maple's. The syllabus prints values and attitudes as "v/a", read as v (NR8). Several
+# topics restart their lettering for each part (Industrial Processes has seven runs); Maple letters each topic's
+# outcomes on in printed order. Sound Waves' outcome a prints no kind and is tagged by its verb. Industrial Processes'
+# fertiliser, petroleum, fermentation and soap outcomes, two of Sound Waves' echo outcomes and three of Basic
+# Electricity's cell outcomes are assessed by the class's projects, since an Activity of Integration holds at most 12
+# criteria. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: General Science
+source: ncdc-lsc-general-science-2019
+
+topics:
+  - code: s4-gsc-01
+    name: Pollution
+    term: 1
+    periods: 10
+    strand: Science and the Environment
+    pages: "43"
+    competency: The learner appreciates the importance of science in the management and conservation of the environment.
+    outcomes:
+      - {code: s4-gsc-01-a, kinds: [u], text: "Understand the meaning of air pollution."}
+      - {code: s4-gsc-01-b, kinds: [k], text: "Identify the major air pollutants and their sources."}
+      - {code: s4-gsc-01-c, kinds: [u, v], text: "Assess the different ways of preventing air pollution."}
+      - {code: s4-gsc-01-d, kinds: [k, u], text: "Understand the meaning of water pollution and identify the main water pollutants."}
+      - {code: s4-gsc-01-e, kinds: [u], text: "Analyse the effects of water pollution and suggest ways of preventing it."}
+      - {code: s4-gsc-01-f, kinds: [k, u], text: "Understand the term solid waste and identify different types of solid waste."}
+      - {code: s4-gsc-01-g, kinds: [u, v], text: "Appreciate the dangers of solid waste and suggest ways of managing it."}
+    activities:
+      - Survey sources of air, water and solid waste pollution around the school.
+      - Discuss the effects of pollution on people and the environment.
+      - Plan ways of preventing pollution and managing waste.
+    assessment:
+      - Check survey reports and waste management plans.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: Cleaning up Nakivubo channel
+      situation: Plastic bags, sewage and factory waste flow into a channel that drains into Lake Victoria, and smoke from burning rubbish hangs over nearby homes. The city's environment desk asks your class for a clean-up plan.
+      support: Pictures of the channel, a water sample in a clear bottle, a list of nearby factories and a map of rubbish dumps.
+      tasks:
+        - Explain air pollution and identify the air pollutants and their sources near the channel.
+        - Judge which ways of preventing the air pollution would work best.
+        - Explain water pollution and identify the pollutants in the channel.
+        - Explain the effects of the polluted water on people and the lake, and how to prevent them.
+        - Sort the solid waste into its types, explain its dangers and plan how to manage it.
+      output: A clean-up plan for the environment desk.
+      materials: The listed resources.
+      minutes: 80
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-gsc-01-a, s4-gsc-01-b, s4-gsc-01-c, s4-gsc-01-d, s4-gsc-01-e, s4-gsc-01-f, s4-gsc-01-g]
+      skills: [critical-thinking, communication]
+      issues: [environment, health]
+      objective: Plans to reduce pollution in a real place.
+      teacher_notes: Learners do not touch the water sample without gloves.
+      criteria:
+        - name: Explains air pollution
+          outcome: s4-gsc-01-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Identifies air pollutants
+          outcome: s4-gsc-01-b
+          evidence: The plan
+          further_practice: None.
+          developing: Without sources.
+          demonstrating: With sources.
+        - name: Judges air pollution prevention
+          outcome: s4-gsc-01-c
+          evidence: The plan
+          further_practice: None.
+          developing: Listed only.
+          demonstrating: Judged for the place.
+        - name: Identifies water pollutants
+          outcome: s4-gsc-01-d
+          evidence: The plan
+          further_practice: None.
+          developing: Some.
+          demonstrating: Explained with the main pollutants.
+        - name: Explains effects of water pollution
+          outcome: s4-gsc-01-e
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Effects only.
+          demonstrating: Effects and prevention.
+        - name: Sorts solid waste
+          outcome: s4-gsc-01-f
+          evidence: The plan
+          further_practice: Not sorted.
+          developing: Some types.
+          demonstrating: All types.
+        - name: Plans waste management
+          outcome: s4-gsc-01-g
+          evidence: The plan
+          further_practice: None.
+          developing: Dangers only.
+          demonstrating: Dangers and management.
+
+  - code: s4-gsc-02
+    name: Climate and Climate Change
+    term: 1
+    periods: 12
+    strand: Science and the Environment
+    pages: "43"
+    competency: The learner understands how climate changes affect life and how they can be mitigated.
+    outcomes:
+      - {code: s4-gsc-02-a, kinds: [u], text: "Compare weather and climate."}
+      - {code: s4-gsc-02-b, kinds: [k, u], text: "Know the weather measuring instruments and how each is used."}
+      - {code: s4-gsc-02-c, kinds: [u, s], text: "Demonstrate how to take measurements with weather instruments."}
+      - {code: s4-gsc-02-d, kinds: [u, v], text: "Analyse how human activities can lead to climate change."}
+      - {code: s4-gsc-02-e, kinds: [u, s], text: "Assess the effects of climate change on life and the environment, such as agriculture, settlement, vegetation and the water cycle."}
+      - {code: s4-gsc-02-f, kinds: [u, s], text: "Prepare a weather chart."}
+      - {code: s4-gsc-02-g, kinds: [u], text: "Relate climate to vegetation zones."}
+    activities:
+      - Use a rain gauge, thermometer, wind vane and barometer at a school weather station.
+      - Keep a weather chart for two weeks.
+      - Discuss how human activities change the climate and its effects in Uganda.
+    assessment:
+      - Check weather records and charts.
+      - Ask learners how climate change affects farmers in their area.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: The school weather station
+      situation: Farmers near the school complain that the rains no longer come when expected. The school is starting a weather station, and the district production office asks your class to record the weather and explain the changes.
+      support: A rain gauge, thermometers, a wind vane, a barometer or its picture, rainfall records for thirty years and a vegetation map of Uganda.
+      tasks:
+        - Explain the difference between weather and climate.
+        - Name each instrument, explain how it is used, and take readings for a week.
+        - Prepare a weather chart from your readings.
+        - Explain how human activities such as burning fuels and cutting forests change the climate.
+        - Use the thirty-year records to explain how climate change affects farming, settlement and water, and relate climate to Uganda's vegetation zones.
+      output: A weather chart and a report for the production office.
+      materials: The listed instruments and records.
+      minutes: 120
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s4-gsc-02-a, s4-gsc-02-b, s4-gsc-02-c, s4-gsc-02-d, s4-gsc-02-e, s4-gsc-02-f, s4-gsc-02-g]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [environment, socio-economic]
+      objective: Measures weather and explains climate change.
+      teacher_notes: Readings can be shared across groups through the week.
+      criteria:
+        - name: Compares weather and climate
+          outcome: s4-gsc-02-a
+          evidence: The report
+          further_practice: Confused.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Explains instruments
+          outcome: s4-gsc-02-b
+          evidence: The report
+          further_practice: None.
+          developing: Some.
+          demonstrating: All.
+        - name: Takes readings
+          outcome: s4-gsc-02-c
+          evidence: The readings
+          further_practice: Not taken.
+          developing: Some errors.
+          demonstrating: Accurate.
+        - name: Explains human causes
+          outcome: s4-gsc-02-d
+          evidence: The report
+          further_practice: None.
+          developing: One cause.
+          demonstrating: Several causes.
+        - name: Assesses effects
+          outcome: s4-gsc-02-e
+          evidence: The report
+          further_practice: None.
+          developing: Some effects.
+          demonstrating: Effects supported by the records.
+        - name: Prepares a weather chart
+          outcome: s4-gsc-02-f
+          evidence: The chart
+          further_practice: None.
+          developing: Incomplete.
+          demonstrating: Complete and clear.
+        - name: Relates climate to vegetation
+          outcome: s4-gsc-02-g
+          evidence: The report
+          further_practice: No link.
+          developing: One zone.
+          demonstrating: Several zones.
+
+  - code: s4-gsc-03
+    name: Conservation and Sustainable Use of the Environment
+    term: 1
+    periods: 20
+    strand: Science and the Environment
+    pages: "44"
+    competency: The learner appreciates the need to conserve the environment for future generations.
+    outcomes:
+      - {code: s4-gsc-03-a, kinds: [u], text: "Understand the meaning of a sustainable resource."}
+      - {code: s4-gsc-03-b, kinds: [k], text: "Know the renewable and non-renewable resources in Uganda."}
+      - {code: s4-gsc-03-c, kinds: [u], text: "Understand the importance of forests and water bodies in keeping ecosystems in balance."}
+      - {code: s4-gsc-03-d, kinds: [u], text: "Understand the need to conserve fossil fuels."}
+      - {code: s4-gsc-03-e, kinds: [u], text: "Analyse how wildlife, forest and fish resources can be maintained."}
+      - {code: s4-gsc-03-f, kinds: [u, v], text: "Appreciate the need for conservation programmes and the roles of communities in conservation."}
+    activities:
+      - Classify Uganda's resources as renewable or non-renewable.
+      - Discuss the roles of forests, wetlands and lakes.
+      - Research conservation programmes for wildlife, forests and fisheries.
+    assessment:
+      - Check resource classifications.
+      - Listen to learners' plans for community conservation.
+    skills: [critical-thinking, communication]
+    values: [patriotism, social-responsibility]
+    issues: [environment, citizenship]
+    integration:
+      title: Saving Mabira Forest
+      situation: A proposal to clear part of Mabira Forest for sugar cane divides the community, and fishermen on Lake Victoria report smaller catches. A youth parliament asks your class to prepare a position on sustainable use.
+      support: Facts on Mabira Forest, Lake Victoria fish catches, Uganda's oil, wildlife in national parks, and a map.
+      tasks:
+        - Explain what a sustainable resource is.
+        - Classify Uganda's resources as renewable or non-renewable.
+        - Explain the importance of Mabira Forest and Lake Victoria for ecosystem balance.
+        - Explain why fossil fuels such as Uganda's oil should be conserved.
+        - Propose how wildlife, forests and fish can be maintained, and the role of communities and programmes in conservation.
+      output: A position paper for the youth parliament.
+      materials: The listed resources.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-gsc-03-a, s4-gsc-03-b, s4-gsc-03-c, s4-gsc-03-d, s4-gsc-03-e, s4-gsc-03-f]
+      skills: [critical-thinking, communication]
+      issues: [environment, citizenship]
+      objective: Argues for sustainable use of Uganda's resources.
+      teacher_notes: Judge reasoning and evidence, not the side taken.
+      criteria:
+        - name: Explains sustainability
+          outcome: s4-gsc-03-a
+          evidence: The paper
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Classifies resources
+          outcome: s4-gsc-03-b
+          evidence: The paper
+          further_practice: Not classified.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Explains forests and water bodies
+          outcome: s4-gsc-03-c
+          evidence: The paper
+          further_practice: Not explained.
+          developing: One.
+          demonstrating: Both.
+        - name: Explains conserving fossil fuels
+          outcome: s4-gsc-03-d
+          evidence: The paper
+          further_practice: Not explained.
+          developing: Without reasons.
+          demonstrating: With reasons.
+        - name: Proposes maintenance of resources
+          outcome: s4-gsc-03-e
+          evidence: The paper
+          further_practice: None.
+          developing: One resource.
+          demonstrating: All three.
+        - name: Values community conservation
+          outcome: s4-gsc-03-f
+          evidence: The paper
+          further_practice: None.
+          developing: Programmes only.
+          demonstrating: Programmes and community roles.
+
+  - code: s4-gsc-04
+    name: Industrial Processes
+    term: 1
+    periods: 30
+    strand: Science in Industry
+    pages: "44–45"
+    competency: The learner understands how industrial processes produce useful materials which contribute greatly to the economic growth of Uganda as a nation.
+    outcomes:
+      - {code: s4-gsc-04-a, kinds: [k, u], text: "Know the common industrial materials in our homes and identify their uses."}
+      - {code: s4-gsc-04-b, kinds: [u], text: "Identify the factors that favour the establishment of particular industries."}
+      - {code: s4-gsc-04-c, kinds: [u], text: "Understand the contribution of industries to society."}
+      - {code: s4-gsc-04-d, kinds: [u, v], text: "Assess the problems arising from industrial development."}
+      - {code: s4-gsc-04-e, kinds: [k], text: "Know the ores from which iron, copper, sodium and aluminium are extracted."}
+      - {code: s4-gsc-04-f, kinds: [k, u], text: "Understand the steps in the extraction of copper, iron and sodium (details of the chemical reactions not required)."}
+      - {code: s4-gsc-04-g, kinds: [k], text: "Know the major mining centres in Uganda."}
+      - {code: s4-gsc-04-h, kinds: [u], text: "Understand the factors that favour the establishment of a metal plant."}
+      - {code: s4-gsc-04-i, kinds: [u], text: "Identify the uses of iron, copper and aluminium and explain why each is used in these ways."}
+      - {code: s4-gsc-04-j, kinds: [u], text: "Identify the raw materials for making ammonia industrially and how they are obtained."}
+      - {code: s4-gsc-04-k, kinds: [u], text: "Understand the commercial manufacture of ammonia."}
+      - {code: s4-gsc-04-l, kinds: [u], text: "Understand the importance of ammonia in the fertiliser industry."}
+      - {code: s4-gsc-04-m, kinds: [u], text: "Appreciate the potential dangers to the environment of using too much fertiliser."}
+      - {code: s4-gsc-04-n, kinds: [k], text: "Know other sources of industrial fertilisers used to improve crop growth."}
+      - {code: s4-gsc-04-o, kinds: [u], text: "Understand the process of manufacturing cement."}
+      - {code: s4-gsc-04-p, kinds: [k], text: "Know the changes that take place when cement sets."}
+      - {code: s4-gsc-04-q, kinds: [k, u], text: "Know what acid rain is and how it affects concrete."}
+      - {code: s4-gsc-04-r, kinds: [k], text: "Know the meaning of petroleum and its importance in industrial processes."}
+      - {code: s4-gsc-04-s, kinds: [u], text: "Understand how petroleum products are used and misused and the consequences of misuse."}
+      - {code: s4-gsc-04-t, kinds: [k, u], text: "Understand fermentation and its industrial use in producing ethanol and alcoholic drinks."}
+      - {code: s4-gsc-04-u, kinds: [u, s], text: "Understand how an alcoholic drink is made in the learner's community."}
+      - {code: s4-gsc-04-v, kinds: [u, v], text: "Appreciate the use and misuse of alcoholic drinks."}
+      - {code: s4-gsc-04-w, kinds: [u], text: "Know what soaps and detergents are."}
+      - {code: s4-gsc-04-x, kinds: [u], text: "Understand the industrial process of making soaps and detergents."}
+      - {code: s4-gsc-04-y, kinds: [u], text: "Understand how soap removes dirt from clothes."}
+      - {code: s4-gsc-04-z, kinds: [u, v], text: "Appreciate the dangers of using soaps and detergents."}
+    activities:
+      - List industrial materials at home and discuss where industries are set up and why.
+      - Research the extraction of copper and iron and Uganda's mining centres.
+      - Research ammonia, fertilisers, cement and petroleum products.
+      - Study fermentation and local brewing, and make soap.
+    assessment:
+      - Check research reports on industries.
+      - Ask learners to weigh the benefits and problems of a new factory.
+    skills: [critical-thinking, communication]
+    values: [patriotism, social-responsibility]
+    issues: [socio-economic, environment]
+    integration:
+      title: A new industry for the district
+      situation: Investors want to build a cement plant and reopen a copper mine near Kasese. The district council asks your class to explain how these industries work and weigh their benefits and problems.
+      support: Samples of household industrial products, pictures of ores, facts on Kilembe Mines and Hima Cement, cement powder, sand, water and vinegar.
+      tasks:
+        - List industrial materials in your homes and their uses.
+        - Explain why the district suits a cement plant and a mine, and how such industries help society.
+        - Name the ores of iron, copper, sodium and aluminium, and the main mining centres in Uganda.
+        - Explain the steps in extracting copper and iron, and what favours setting up a metal plant.
+        - Explain why iron, copper and aluminium are used as they are.
+        - Explain how cement is made and what happens as it sets, by mixing and setting a small block.
+        - Explain acid rain and test its effect on set cement with vinegar.
+        - Weigh the problems the industries could cause and advise the council.
+      output: Advice for the district council.
+      materials: The listed resources.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-gsc-04-a, s4-gsc-04-b, s4-gsc-04-c, s4-gsc-04-d, s4-gsc-04-e, s4-gsc-04-f, s4-gsc-04-g, s4-gsc-04-h, s4-gsc-04-i, s4-gsc-04-o, s4-gsc-04-p, s4-gsc-04-q]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, environment]
+      objective: Explains and weighs mining and cement industries.
+      teacher_notes: Learners wear gloves with cement. Fertiliser, petroleum, fermentation and soap are assessed by the class's projects.
+      criteria:
+        - name: Lists industrial materials
+          outcome: s4-gsc-04-a
+          evidence: The list
+          further_practice: Few.
+          developing: Without uses.
+          demonstrating: With uses.
+        - name: Explains where industries are set up
+          outcome: s4-gsc-04-b
+          evidence: The advice
+          further_practice: None.
+          developing: One factor.
+          demonstrating: Several factors.
+        - name: Explains contributions of industry
+          outcome: s4-gsc-04-c
+          evidence: The advice
+          further_practice: None.
+          developing: One.
+          demonstrating: Several.
+        - name: Weighs industrial problems
+          outcome: s4-gsc-04-d
+          evidence: The advice
+          further_practice: None.
+          developing: Problems only.
+          demonstrating: Problems weighed against benefits.
+        - name: Names ores
+          outcome: s4-gsc-04-e
+          evidence: The advice
+          further_practice: None.
+          developing: Some.
+          demonstrating: All four.
+        - name: Explains extraction
+          outcome: s4-gsc-04-f
+          evidence: The advice
+          further_practice: Not explained.
+          developing: One metal.
+          demonstrating: Both metals.
+        - name: Names mining centres
+          outcome: s4-gsc-04-g
+          evidence: The advice
+          further_practice: None.
+          developing: One.
+          demonstrating: Several.
+        - name: Explains siting a metal plant
+          outcome: s4-gsc-04-h
+          evidence: The advice
+          further_practice: None.
+          developing: One factor.
+          demonstrating: Several factors.
+        - name: Explains uses of metals
+          outcome: s4-gsc-04-i
+          evidence: The advice
+          further_practice: None.
+          developing: Uses without reasons.
+          demonstrating: Uses with reasons.
+        - name: Explains cement making
+          outcome: s4-gsc-04-o
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Explains setting
+          outcome: s4-gsc-04-p
+          evidence: The block
+          further_practice: Not explained.
+          developing: Observed only.
+          demonstrating: Changes explained.
+        - name: Explains acid rain on concrete
+          outcome: s4-gsc-04-q
+          evidence: The test
+          further_practice: Not explained.
+          developing: Observed only.
+          demonstrating: Explained.
+
+  - code: s4-gsc-05
+    name: Sound Waves
+    term: 2
+    periods: 12
+    strand: Science and Energy
+    pages: "46"
+    competency: The learner investigates the properties of transverse and longitudinal wave forms and appreciates that waves transmit energy.
+    outcomes:
+      - {code: s4-gsc-05-a, kinds: [k, u], text: "Understand the meaning of a wave and classify waves as mechanical or electromagnetic, transverse or longitudinal, and progressive or stationary."}
+      - {code: s4-gsc-05-b, kinds: [k, u], text: "Know how waves transfer energy and the basic features of waves: amplitude, wavelength, frequency, period and velocity."}
+      - {code: s4-gsc-05-c, kinds: [u, s], text: "Relate the frequency and period of a wave."}
+      - {code: s4-gsc-05-d, kinds: [u, s], text: "Use the wave equation v = λf to solve simple problems."}
+      - {code: s4-gsc-05-e, kinds: [u], text: "Understand how sound is produced and transmitted in terms of the particle theory."}
+      - {code: s4-gsc-05-f, kinds: [u, s], text: "Demonstrate that sound does not travel in a vacuum."}
+      - {code: s4-gsc-05-g, kinds: [u], text: "Understand why sound travels at different speeds in different states of matter."}
+      - {code: s4-gsc-05-h, kinds: [k, u], text: "Know the difference between loudness, pitch and noise and the factors that affect them."}
+      - {code: s4-gsc-05-i, kinds: [u, s], text: "Demonstrate the reflection and refraction of sound and compare them with those of light."}
+      - {code: s4-gsc-05-j, kinds: [u], text: "Understand the terms echo and reverberation."}
+      - {code: s4-gsc-05-k, kinds: [u, s], text: "Plan and carry out an activity to measure the speed of sound in air by the echo method and comment on the result."}
+      - {code: s4-gsc-05-l, kinds: [u, s], text: "Solve simple numerical problems on echoes."}
+      - {code: s4-gsc-05-m, kinds: [k], text: "Know the factors that affect the speed of sound in air."}
+      - {code: s4-gsc-05-n, kinds: [u, v], text: "Appreciate the applications of reflected sound waves."}
+    activities:
+      - Show waves with ropes, springs and water.
+      - Use tuning forks to explore pitch and loudness.
+      - Measure the speed of sound by the echo method.
+      - Discuss echoes and reverberation in halls.
+    assessment:
+      - Check wave equation and echo calculations.
+    skills: [mathematics-ict, cooperation]
+    values: [hard-work]
+    issues: [health]
+    integration:
+      title: Sound in the new school hall
+      situation: The new school hall echoes so badly that speeches cannot be heard, and the music club complains about noise from a nearby workshop. The head teacher asks your class to explain sound and suggest improvements.
+      support: A slinky spring, a rope, tuning forks, a drum, a bell jar picture, two wooden blocks, a stopwatch and a measuring tape.
+      tasks:
+        - Show different kinds of waves with the rope and slinky and classify them.
+        - Explain how waves carry energy and label amplitude, wavelength, frequency, period and velocity.
+        - Calculate the frequency, period and wavelength of a tuning fork's note.
+        - Explain with particles how the drum makes sound and why sound cannot cross a vacuum.
+        - Explain why sound travels faster through the wall than the air.
+        - Distinguish loudness, pitch and noise, and show how sound reflects and refracts compared with light.
+        - Explain echo and reverberation in the hall.
+        - Measure the speed of sound in air by the echo method, comment on your result and explain what affects it, then advise on the hall.
+      output: Advice for the head teacher with your results.
+      materials: The listed equipment.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s4-gsc-05-a, s4-gsc-05-b, s4-gsc-05-c, s4-gsc-05-d, s4-gsc-05-e, s4-gsc-05-f, s4-gsc-05-g, s4-gsc-05-h, s4-gsc-05-i, s4-gsc-05-j, s4-gsc-05-k, s4-gsc-05-m]
+      skills: [mathematics-ict, cooperation]
+      issues: [health]
+      objective: Explains waves and sound and improves a hall.
+      teacher_notes: Echo calculations and uses of reflected sound are assessed by the class's first project.
+      criteria:
+        - name: Classifies waves
+          outcome: s4-gsc-05-a
+          evidence: The demonstration
+          further_practice: Not classified.
+          developing: One way.
+          demonstrating: All three ways.
+        - name: Explains wave features
+          outcome: s4-gsc-05-b
+          evidence: The labels
+          further_practice: None.
+          developing: Some.
+          demonstrating: All with energy transfer.
+        - name: Relates frequency and period
+          outcome: s4-gsc-05-c
+          evidence: The calculation
+          further_practice: Not related.
+          developing: With errors.
+          demonstrating: Correct.
+        - name: Uses the wave equation
+          outcome: s4-gsc-05-d
+          evidence: The calculation
+          further_practice: Not used.
+          developing: With errors.
+          demonstrating: Correct.
+        - name: Explains sound production
+          outcome: s4-gsc-05-e
+          evidence: The drum
+          further_practice: Not explained.
+          developing: Without particles.
+          demonstrating: With particles.
+        - name: Explains sound and vacuum
+          outcome: s4-gsc-05-f
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Stated only.
+          demonstrating: Explained.
+        - name: Explains speed in different media
+          outcome: s4-gsc-05-g
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Distinguishes loudness, pitch and noise
+          outcome: s4-gsc-05-h
+          evidence: The advice
+          further_practice: Confused.
+          developing: Without factors.
+          demonstrating: With factors.
+        - name: Compares sound and light behaviour
+          outcome: s4-gsc-05-i
+          evidence: The demonstration
+          further_practice: Not compared.
+          developing: Reflection only.
+          demonstrating: Reflection and refraction.
+        - name: Explains echo and reverberation
+          outcome: s4-gsc-05-j
+          evidence: The advice
+          further_practice: Not explained.
+          developing: One.
+          demonstrating: Both.
+        - name: Measures the speed of sound
+          outcome: s4-gsc-05-k
+          evidence: The measurement
+          further_practice: Not measured.
+          developing: Far from 340 m/s.
+          demonstrating: Close to 340 m/s with comment.
+        - name: Explains factors affecting speed
+          outcome: s4-gsc-05-m
+          evidence: The advice
+          further_practice: None.
+          developing: One.
+          demonstrating: Several.
+
+  - code: s4-gsc-06
+    name: Magnetism and its Applications
+    term: 2
+    periods: 20
+    strand: Science and Technology
+    pages: "47"
+    competency: The learner knows the properties of magnets and appreciates that the earth is itself a magnet.
+    outcomes:
+      - {code: s4-gsc-06-a, kinds: [k, u], text: "Categorise materials as magnetic or non-magnetic using simple tests."}
+      - {code: s4-gsc-06-b, kinds: [u, s], text: "Demonstrate the test for a magnet."}
+      - {code: s4-gsc-06-c, kinds: [u, s], text: "Understand ferromagnetic and paramagnetic materials and state their applications."}
+      - {code: s4-gsc-06-d, kinds: [u, s, gs], text: "Demonstrate how like and unlike poles behave and use it to state the law of magnetism."}
+      - {code: s4-gsc-06-e, kinds: [k], text: "Know the general applications of magnets."}
+      - {code: s4-gsc-06-f, kinds: [u, s, gs], text: "Demonstrate how to magnetise a material by stroking and induction, using the domain theory."}
+      - {code: s4-gsc-06-g, kinds: [u, s], text: "Compare soft and hard magnetic materials and identify their applications."}
+      - {code: s4-gsc-06-h, kinds: [u], text: "Understand the methods of demagnetisation and how demagnetisation occurs."}
+    activities:
+      - Test materials with a magnet.
+      - Show attraction and repulsion between poles.
+      - Magnetise a needle and make a compass.
+      - Compare iron and steel as magnetic materials.
+    assessment:
+      - Check results of magnet tests.
+      - Ask learners why a compass points north.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: A compass for the scouts
+      situation: The school's scouts get lost on hikes because their only compass is broken, and a scrap dealer wants to sort metals quickly. Your class is asked to make compasses and explain magnetism.
+      support: Bar magnets, needles, iron and steel pins, aluminium, copper, plastic and wood, a cork, a basin of water, a coil and a cell.
+      tasks:
+        - Test the materials and sort them as magnetic or non-magnetic.
+        - Show how to tell a magnet from a piece of iron.
+        - Explain ferromagnetic and paramagnetic materials and their uses.
+        - Show how poles behave and state the law of magnetism.
+        - Explain how magnets are used at home, in the scrap yard and in industry.
+        - Magnetise a needle by stroking and by induction, and explain it with domains.
+        - Compare iron and steel pins and explain which suits a compass and which an electromagnet.
+        - Explain how magnets lose their magnetism and how to store the compass.
+      output: Working compasses and a guide for the scouts.
+      materials: The listed materials.
+      minutes: 100
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s4-gsc-06-a, s4-gsc-06-b, s4-gsc-06-c, s4-gsc-06-d, s4-gsc-06-e, s4-gsc-06-f, s4-gsc-06-g, s4-gsc-06-h]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills]
+      objective: Makes a compass and explains magnetism.
+      teacher_notes: Keep magnets away from phones and bank cards.
+      criteria:
+        - name: Sorts materials
+          outcome: s4-gsc-06-a
+          evidence: The tests
+          further_practice: Not sorted.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Tests for a magnet
+          outcome: s4-gsc-06-b
+          evidence: The test
+          further_practice: Not shown.
+          developing: Shown without reason.
+          demonstrating: Shown with repulsion as the test.
+        - name: Explains magnetic materials
+          outcome: s4-gsc-06-c
+          evidence: The guide
+          further_practice: Not explained.
+          developing: One kind.
+          demonstrating: Both kinds with uses.
+        - name: States the law of magnetism
+          outcome: s4-gsc-06-d
+          evidence: The demonstration
+          further_practice: Not stated.
+          developing: Shown without the law.
+          demonstrating: Shown and stated.
+        - name: Explains uses of magnets
+          outcome: s4-gsc-06-e
+          evidence: The guide
+          further_practice: None.
+          developing: One.
+          demonstrating: Several.
+        - name: Magnetises a needle
+          outcome: s4-gsc-06-f
+          evidence: The compass
+          further_practice: Not magnetised.
+          developing: One method.
+          demonstrating: Both methods explained by domains.
+        - name: Compares soft and hard materials
+          outcome: s4-gsc-06-g
+          evidence: The guide
+          further_practice: Not compared.
+          developing: Without uses.
+          demonstrating: With uses.
+        - name: Explains demagnetisation
+          outcome: s4-gsc-06-h
+          evidence: The guide
+          further_practice: Not explained.
+          developing: Methods only.
+          demonstrating: Methods and cause.
+
+  - code: s4-gsc-07
+    name: Basic Electricity
+    term: 2
+    periods: 40
+    strand: Science and Technology
+    pages: "48"
+    competency: The learner appreciates how electric current is generated and the limitations of the methods of generating electricity.
+    outcomes:
+      - {code: s4-gsc-07-a, kinds: [k, u], text: "Know the meaning of an electric cell and e.m.f. and outline the sources of e.m.f."}
+      - {code: s4-gsc-07-b, kinds: [u], text: "Know how e.m.f. is measured and its units."}
+      - {code: s4-gsc-07-c, kinds: [u, s], text: "Construct a simple cell and describe how it works."}
+      - {code: s4-gsc-07-d, kinds: [u, v], text: "Know the limitations of a simple cell and suggest improvements."}
+      - {code: s4-gsc-07-e, kinds: [u], text: "Compare primary and secondary cells."}
+      - {code: s4-gsc-07-f, kinds: [u, s], text: "Understand the structure and action of dry cells and accumulators."}
+      - {code: s4-gsc-07-g, kinds: [u], text: "Understand how an accumulator is charged and how to handle it properly."}
+      - {code: s4-gsc-07-h, kinds: [u, v], text: "Appreciate the different sources of electricity, with examples in Uganda."}
+      - {code: s4-gsc-07-i, kinds: [u], text: "Understand what electric current is, how it is measured, its units, what causes it and its effects."}
+      - {code: s4-gsc-07-j, kinds: [k, u], text: "Understand the meaning of an electric circuit and identify its components and types."}
+      - {code: s4-gsc-07-k, kinds: [u], text: "Categorise materials as conductors, semiconductors and insulators and identify their applications."}
+      - {code: s4-gsc-07-l, kinds: [k, u], text: "Compare a.c. and d.c. and explain the uses of inverters and rectifiers at home."}
+      - {code: s4-gsc-07-m, kinds: [k, u], text: "Identify common household appliances and whether they run on d.c. or a.c."}
+      - {code: s4-gsc-07-n, kinds: [u, v], text: "Know the importance of the components of domestic wiring."}
+      - {code: s4-gsc-07-o, kinds: [u, v], text: "Appreciate the methods of saving electricity."}
+    activities:
+      - Make a simple cell from fruit or metal plates and measure its e.m.f.
+      - Compare primary and secondary cells and discuss charging accumulators.
+      - Research Uganda's sources of electricity.
+      - Build circuits, test conductors and identify a.c. and d.c. appliances.
+      - Examine domestic wiring components and discuss saving electricity.
+    assessment:
+      - Check cells and circuits built.
+      - Ask learners which household appliances need an inverter on solar power.
+    skills: [creativity, critical-thinking]
+    values: [social-responsibility]
+    issues: [socio-economic, environment]
+    integration:
+      title: Electricity for a rural health centre
+      situation: A rural health centre has no grid supply and wants to use solar panels and batteries to run lights, a fridge and a radio. The in-charge asks your class to explain electricity and plan safely.
+      support: Lemons, zinc and copper strips, a voltmeter, an ammeter, bulbs, wires, a switch, samples of materials, appliance labels and pictures of a fuse box and a solar inverter.
+      tasks:
+        - Explain what a cell and e.m.f. are, and name sources of e.m.f.
+        - Make a lemon cell, measure its e.m.f., and explain how it works, its limits and how to improve it.
+        - Name Uganda's sources of electricity and their suitability for the health centre.
+        - Build a circuit with a bulb and switch, measure the current, and explain what causes current and its effects.
+        - Identify the circuit's components and draw series and parallel circuits.
+        - Sort materials as conductors, semiconductors or insulators and give uses of each.
+        - Compare a.c. and d.c., and explain which appliances need the inverter and what a rectifier does.
+        - Explain the role of the fuse, switch, earth wire and circuit breaker, and how the centre can save electricity.
+      output: An electricity plan for the health centre.
+      materials: The listed equipment.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s4-gsc-07-a, s4-gsc-07-b, s4-gsc-07-c, s4-gsc-07-d, s4-gsc-07-h, s4-gsc-07-i, s4-gsc-07-j, s4-gsc-07-k, s4-gsc-07-l, s4-gsc-07-m, s4-gsc-07-n, s4-gsc-07-o]
+      skills: [creativity, critical-thinking]
+      issues: [socio-economic, environment]
+      objective: Explains electricity and plans a safe supply.
+      teacher_notes: Use cells only; nothing is connected to the mains. Primary and secondary cells and accumulators are assessed by the class's second project.
+      criteria:
+        - name: Explains cells and e.m.f.
+          outcome: s4-gsc-07-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Without sources.
+          demonstrating: With sources.
+        - name: Measures e.m.f.
+          outcome: s4-gsc-07-b
+          evidence: The reading
+          further_practice: Not measured.
+          developing: Without units.
+          demonstrating: With units.
+        - name: Makes a simple cell
+          outcome: s4-gsc-07-c
+          evidence: The lemon cell
+          further_practice: Does not work.
+          developing: Works without explanation.
+          demonstrating: Works and is explained.
+        - name: Improves a simple cell
+          outcome: s4-gsc-07-d
+          evidence: The plan
+          further_practice: Not considered.
+          developing: Limits only.
+          demonstrating: Limits and improvements.
+        - name: Weighs sources of electricity
+          outcome: s4-gsc-07-h
+          evidence: The plan
+          further_practice: None.
+          developing: Listed only.
+          demonstrating: Weighed for the centre.
+        - name: Explains current
+          outcome: s4-gsc-07-i
+          evidence: The circuit
+          further_practice: Not measured.
+          developing: Measured without explanation.
+          demonstrating: Measured and explained.
+        - name: Explains circuits
+          outcome: s4-gsc-07-j
+          evidence: The diagrams
+          further_practice: None.
+          developing: One type.
+          demonstrating: Components and both types.
+        - name: Sorts materials electrically
+          outcome: s4-gsc-07-k
+          evidence: The sorting
+          further_practice: Not sorted.
+          developing: Without uses.
+          demonstrating: With uses.
+        - name: Compares a.c. and d.c.
+          outcome: s4-gsc-07-l
+          evidence: The plan
+          further_practice: Confused.
+          developing: Without inverters or rectifiers.
+          demonstrating: With both.
+        - name: Matches appliances to supply
+          outcome: s4-gsc-07-m
+          evidence: The plan
+          further_practice: Not matched.
+          developing: Some.
+          demonstrating: All.
+        - name: Explains domestic wiring
+          outcome: s4-gsc-07-n
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Some parts.
+          demonstrating: All parts.
+        - name: Saves electricity
+          outcome: s4-gsc-07-o
+          evidence: The plan
+          further_practice: None.
+          developing: General.
+          demonstrating: Specific to the centre.
+
+  - code: s4-gsc-08
+    name: Human Growth and Development
+    term: 3
+    periods: 30
+    strand: Science of the Human Body
+    pages: "49"
+    competency: The learner understands the physiological changes during growth and the emotional and psychological challenges of each stage.
+    outcomes:
+      - {code: s4-gsc-08-a, kinds: [k], text: "Know the difference between growth and development."}
+      - {code: s4-gsc-08-b, kinds: [u], text: "Understand the importance of mitosis."}
+      - {code: s4-gsc-08-c, kinds: [u, s], text: "Know the stages of physical and cognitive development in human life."}
+      - {code: s4-gsc-08-d, kinds: [u, s], text: "Relate the developmental stages of a child to significant features of behaviour at each stage."}
+      - {code: s4-gsc-08-e, kinds: [u], text: "Understand the deviant behaviour that may be associated with physiological changes."}
+      - {code: s4-gsc-08-f, kinds: [u, v], text: "Appreciate the physical, physiological and emotional changes of adolescence and puberty and the myths about them."}
+      - {code: s4-gsc-08-g, kinds: [u, v], text: "Appreciate the features of ageing."}
+    activities:
+      - Discuss growth and development and the role of mitosis.
+      - Observe and describe the stages of human development.
+      - Discuss the changes of adolescence and common myths.
+      - Discuss ageing and care for older people.
+    assessment:
+      - Check reports on development stages.
+      - Listen to learners correct common myths about puberty.
+    skills: [communication, critical-thinking]
+    values: [respect]
+    issues: [health, life-skills]
+    integration:
+      title: Growing up well
+      situation: A primary school's parents' day includes a talk on how children grow, and many parents believe myths about puberty. The primary head teacher asks your class to prepare the talk.
+      support: Growth charts, pictures of people at different ages, and a list of common myths about puberty.
+      tasks:
+        - Explain the difference between growth and development and the role of mitosis.
+        - Describe the stages of human development and the behaviour typical of each.
+        - Explain behaviour problems that can come with body changes, and how parents can help.
+        - Explain the changes of adolescence and correct the myths.
+        - Describe the features of ageing and how families can care for older people.
+      output: A talk for the parents' day.
+      materials: The listed resources.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s4-gsc-08-a, s4-gsc-08-b, s4-gsc-08-c, s4-gsc-08-d, s4-gsc-08-e, s4-gsc-08-f, s4-gsc-08-g]
+      skills: [communication, critical-thinking]
+      issues: [health, life-skills]
+      objective: Explains human growth and development to families.
+      teacher_notes: Handle puberty with care and respect for learners' privacy.
+      criteria:
+        - name: Distinguishes growth and development
+          outcome: s4-gsc-08-a
+          evidence: The talk
+          further_practice: Confused.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Explains mitosis
+          outcome: s4-gsc-08-b
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Importance explained.
+        - name: Describes stages of development
+          outcome: s4-gsc-08-c
+          evidence: The talk
+          further_practice: None.
+          developing: Some.
+          demonstrating: All with physical and cognitive features.
+        - name: Relates stages to behaviour
+          outcome: s4-gsc-08-d
+          evidence: The talk
+          further_practice: No link.
+          developing: Some.
+          demonstrating: Each stage.
+        - name: Explains deviant behaviour
+          outcome: s4-gsc-08-e
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Without help.
+          demonstrating: With how parents can help.
+        - name: Explains adolescence
+          outcome: s4-gsc-08-f
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Changes without myths.
+          demonstrating: Changes and myths corrected.
+        - name: Explains ageing
+          outcome: s4-gsc-08-g
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Features only.
+          demonstrating: Features and care.
+
+  - code: s4-gsc-09
+    name: Inheritance and Evolution
+    term: 3
+    periods: 30
+    strand: Science of the Human Body
+    pages: "49"
+    competency: The learner understands evolution, inheritance and variation and applies them correctly in scientific enquiries.
+    outcomes:
+      - {code: s4-gsc-09-a, kinds: [k], text: "Know which traits are inherited and which are not."}
+      - {code: s4-gsc-09-b, kinds: [k, u], text: "Understand variation, its types and causes."}
+      - {code: s4-gsc-09-c, kinds: [u], text: "Understand the meaning of monohybrid inheritance."}
+      - {code: s4-gsc-09-d, kinds: [k, u], text: "Know the terms used in monohybrid inheritance: gene, chromosome, allele, homozygous and heterozygous."}
+      - {code: s4-gsc-09-e, kinds: [u], text: "Understand sex determination in humans."}
+      - {code: s4-gsc-09-f, kinds: [k, u, v], text: "Appreciate how natural selection leads to evolution."}
+    activities:
+      - Survey inherited and acquired traits in the class.
+      - Measure variation in height and record tongue rolling.
+      - Work through monohybrid crosses and sex determination.
+      - Discuss natural selection with examples such as resistant insects.
+    assessment:
+      - Check genetic crosses.
+      - Ask learners why mosquitoes become resistant to insecticides.
+    skills: [mathematics-ict, critical-thinking]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: Why does malaria medicine stop working?
+      situation: Health workers say some malaria parasites and mosquitoes no longer respond to old treatments, and a family wonders why their children differ in height and sickle cell status. A health club asks your class to explain.
+      support: A tape measure, a family tree showing sickle cell trait, and facts on insecticide-resistant mosquitoes.
+      tasks:
+        - List traits in your class that are inherited and those that are not.
+        - Measure heights, draw a graph, and explain the types and causes of variation.
+        - Explain monohybrid inheritance and its terms using the family tree.
+        - Show how a baby's sex is decided.
+        - Explain how natural selection makes mosquitoes resistant to insecticides.
+      output: A report for the health club.
+      materials: The listed resources and graph paper.
+      minutes: 80
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s4-gsc-09-a, s4-gsc-09-b, s4-gsc-09-c, s4-gsc-09-d, s4-gsc-09-e, s4-gsc-09-f]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health]
+      objective: Explains inheritance, variation and evolution.
+      teacher_notes: Use the given family tree; never learners' own medical information.
+      criteria:
+        - name: Sorts inherited traits
+          outcome: s4-gsc-09-a
+          evidence: The list
+          further_practice: Not sorted.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Explains variation
+          outcome: s4-gsc-09-b
+          evidence: The graph
+          further_practice: Not explained.
+          developing: Types only.
+          demonstrating: Types and causes.
+        - name: Explains monohybrid inheritance
+          outcome: s4-gsc-09-c
+          evidence: The family tree
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: With a correct cross.
+        - name: Uses genetic terms
+          outcome: s4-gsc-09-d
+          evidence: The report
+          further_practice: Few.
+          developing: Some.
+          demonstrating: All correctly.
+        - name: Explains sex determination
+          outcome: s4-gsc-09-e
+          evidence: The diagram
+          further_practice: Not shown.
+          developing: Partly.
+          demonstrating: Correct.
+        - name: Explains natural selection
+          outcome: s4-gsc-09-f
+          evidence: The report
+          further_practice: Not explained.
+          developing: Without the example.
+          demonstrating: With the mosquito example.
+
+projects:
+  - code: s4-gsc-project-1
+    title: Oil, fertiliser and the land
+    type: environmental
+    problem: Oil is being developed in the Albertine region, and farmers around the school use more fertiliser every season. Investigate how these industries work and how to protect the land and water.
+    background: Seismic surveys find oil by timing echoes from rock layers; ammonia-based fertilisers raise yields but harm water when overused.
+    delivers: A research report, an echo-sounding calculation, an awareness poster and a reflection.
+    materials: Fact sheets on the Albertine oil fields and fertiliser use, a stopwatch, a measuring tape and chart paper.
+    weeks: 6
+    objectives:
+      - Research how ammonia and fertilisers are made and used.
+      - Research petroleum products and their misuse.
+      - Calculate depths from echo times as seismic surveys do.
+      - Make a poster on protecting land and water.
+    safety: Never handle fertiliser or fuel without gloves and supervision.
+    reflection: How should Uganda balance industry and the environment?
+    topics: [s4-gsc-04, s4-gsc-05]
+    outcomes: [s4-gsc-04-j, s4-gsc-04-k, s4-gsc-04-l, s4-gsc-04-m, s4-gsc-04-n, s4-gsc-04-r, s4-gsc-04-s, s4-gsc-05-l, s4-gsc-05-n]
+    skills: [critical-thinking, mathematics-ict, communication]
+    issues: [environment, socio-economic]
+    objective: Weighs the benefits and harms of fertiliser and oil industries.
+    teacher_notes: Use published facts; avoid taking sides on contested projects.
+    milestones:
+      - {title: "Research", description: "Research fertiliser and petroleum.", evidence: research_notes}
+      - {title: "Calculate", description: "Work out echo-sounding depths.", evidence: data_calculations}
+      - {title: "Design", description: "Design the poster.", evidence: design_description}
+      - {title: "Present", description: "Present the findings.", evidence: presentation_notes}
+    criteria:
+      - name: Identifies ammonia's raw materials
+        outcome: s4-gsc-04-j
+        evidence: The report
+        further_practice: None.
+        developing: Without sources.
+        demonstrating: With sources.
+      - name: Explains ammonia manufacture
+        outcome: s4-gsc-04-k
+        evidence: The report
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains ammonia in fertilisers
+        outcome: s4-gsc-04-l
+        evidence: The report
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains fertiliser dangers
+        outcome: s4-gsc-04-m
+        evidence: The poster
+        further_practice: None.
+        developing: One danger.
+        demonstrating: Several with prevention.
+      - name: Names other fertilisers
+        outcome: s4-gsc-04-n
+        evidence: The report
+        further_practice: None.
+        developing: One.
+        demonstrating: Several.
+      - name: Explains petroleum
+        outcome: s4-gsc-04-r
+        evidence: The report
+        further_practice: Not explained.
+        developing: Without importance.
+        demonstrating: With importance.
+      - name: Explains petroleum misuse
+        outcome: s4-gsc-04-s
+        evidence: The poster
+        further_practice: None.
+        developing: Uses only.
+        demonstrating: Uses, misuse and consequences.
+      - name: Calculates with echoes
+        outcome: s4-gsc-05-l
+        evidence: The calculations
+        further_practice: Not calculated.
+        developing: With errors.
+        demonstrating: Correct.
+      - name: Explains uses of reflected sound
+        outcome: s4-gsc-05-n
+        evidence: The report
+        further_practice: None.
+        developing: One use.
+        demonstrating: Seismic surveys and other uses.
+      - name: Reflects on industry and environment
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: A view without reasons.
+        demonstrating: A balanced view with evidence.
+
+  - code: s4-gsc-project-2
+    title: Small industries in our trading centre
+    type: research
+    problem: Small soap makers, local brewers and battery-charging kiosks provide jobs in the trading centre but face problems. Study how they work and advise them.
+    background: Soap making, fermentation and cell charging are industrial processes on a small scale.
+    delivers: Case studies of three small industries, advice for their owners and a reflection.
+    materials: Notebooks, a camera if allowed, a voltmeter, and samples of soap and detergent.
+    weeks: 5
+    objectives:
+      - Visit a soap maker and explain how soap is made and how it cleans.
+      - Study how a local drink is made by fermentation, and its use and misuse.
+      - Study how a charging kiosk uses dry cells and accumulators.
+      - Advise the owners on safety and quality.
+    safety: Visits are supervised and arranged with the owners; learners do not taste any drink.
+    reflection: What did the owners teach you that books did not?
+    topics: [s4-gsc-04, s4-gsc-07]
+    outcomes: [s4-gsc-04-t, s4-gsc-04-u, s4-gsc-04-v, s4-gsc-04-w, s4-gsc-04-x, s4-gsc-04-y, s4-gsc-04-z, s4-gsc-07-e, s4-gsc-07-f, s4-gsc-07-g]
+    skills: [communication, critical-thinking, cooperation]
+    issues: [socio-economic, health]
+    objective: Studies small industries and advises their owners.
+    teacher_notes: Obtain permission for each visit; the brewing study is observation only.
+    milestones:
+      - {title: "Plan", description: "Plan the visits and questions.", evidence: research_notes}
+      - {title: "Visit", description: "Visit the three industries.", evidence: observation_records}
+      - {title: "Analyse", description: "Write the case studies.", evidence: progress_report}
+      - {title: "Advise", description: "Present advice to owners.", evidence: presentation_notes}
+    criteria:
+      - name: Explains fermentation
+        outcome: s4-gsc-04-t
+        evidence: The case study
+        further_practice: Not explained.
+        developing: Without uses.
+        demonstrating: With industrial uses.
+      - name: Describes local brewing
+        outcome: s4-gsc-04-u
+        evidence: The case study
+        further_practice: Not described.
+        developing: Partly.
+        demonstrating: Step by step.
+      - name: Weighs alcohol use and misuse
+        outcome: s4-gsc-04-v
+        evidence: The advice
+        further_practice: Not weighed.
+        developing: One side.
+        demonstrating: Both with effects.
+      - name: Explains soaps and detergents
+        outcome: s4-gsc-04-w
+        evidence: The case study
+        further_practice: Not explained.
+        developing: One.
+        demonstrating: Both.
+      - name: Explains soap making
+        outcome: s4-gsc-04-x
+        evidence: The case study
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains how soap cleans
+        outcome: s4-gsc-04-y
+        evidence: The case study
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains dangers of soaps
+        outcome: s4-gsc-04-z
+        evidence: The advice
+        further_practice: None.
+        developing: One.
+        demonstrating: Several with care.
+      - name: Compares primary and secondary cells
+        outcome: s4-gsc-07-e
+        evidence: The case study
+        further_practice: Not compared.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains dry cells and accumulators
+        outcome: s4-gsc-07-f
+        evidence: The case study
+        further_practice: Not explained.
+        developing: One.
+        demonstrating: Both.
+      - name: Explains charging safely
+        outcome: s4-gsc-07-g
+        evidence: The advice
+        further_practice: Not explained.
+        developing: Charging only.
+        demonstrating: Charging and safe handling.
+      - name: Reflects on the study
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: A lesson without example.
+        demonstrating: A lesson with an example.

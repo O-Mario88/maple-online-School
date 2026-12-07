@@ -1,0 +1,1447 @@
+# S2 General Science: the NCDC Lower Secondary Curriculum General Science Syllabus (2019), Senior Two (pp. 23–33),
+# imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each topic keeps the
+# syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and printed pages;
+# the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity
+# of Integration and project is Maple's. The syllabus prints values and attitudes as "v/a", read as v (NR8). Most topics
+# restart their lettering for each part (Our Body Systems and their Functions I has six runs); Maple letters each
+# topic's outcomes on in printed order. Outcome 1 d prints no kind and is tagged by its verb; 4 a prints "(k,)", read as
+# k. Topic 8's circulation, gas exchange and anaerobic respiration outcomes, and two of Forces' gravity outcomes, are
+# assessed by the class's projects, since an Activity of Integration holds at most 12 criteria. Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: General Science
+source: ncdc-lsc-general-science-2019
+
+topics:
+  - code: s2-gsc-01
+    name: Chemical Reactions of Metals
+    term: 1
+    periods: 16
+    strand: Science in Industry
+    pages: "23"
+    competency: The learner understands that the reactions of metals can be represented as word equations, and their applications in everyday life.
+    outcomes:
+      - {code: s2-gsc-01-a, kinds: [u], text: "Understand the importance of word chemical equations."}
+      - {code: s2-gsc-01-b, kinds: [u], text: "Read and interpret word equations."}
+      - {code: s2-gsc-01-c, kinds: [u], text: "Understand the meaning of the reactivity series."}
+      - {code: s2-gsc-01-d, kinds: [u, s], text: "Use the reactivity series to predict how metals react with air, water and acids."}
+      - {code: s2-gsc-01-e, kinds: [u, v], text: "Understand how the occurrence and uses of metals depend on their properties, which depend on their position in the reactivity series."}
+      - {code: s2-gsc-01-f, kinds: [u], text: "Understand what alloys are."}
+      - {code: s2-gsc-01-g, kinds: [k, u], text: "Know the common alloys, their composition and their uses."}
+      - {code: s2-gsc-01-h, kinds: [u], text: "Compare the properties of common metals with their alloys."}
+    activities:
+      - Write and interpret word equations for reactions of metals.
+      - Observe how metals react with air, water and dilute acid and arrange them in a reactivity series.
+      - Relate the uses of metals to their reactivity.
+      - Compare pure metals with alloys such as steel, brass and solder.
+    assessment:
+      - Check word equations and the reactivity series.
+      - Ask learners to compare iron and steel for making knives and spoons.
+    skills: [critical-thinking, communication]
+    values: [honesty]
+    issues: [socio-economic]
+    integration:
+      title: Which metal for the job?
+      situation: A jua kali workshop makes cooking pots, roofing, hoes and jewellery. The owner wants to know why some metals corrode and which metals and alloys suit each product.
+      support: Small pieces of magnesium, zinc, iron and copper, dilute hydrochloric acid, water, steel wool, a brass key, solder and a list of the workshop's products.
+      tasks:
+        - Explain why word equations are useful to the workshop.
+        - React the metals with water and acid and write and interpret word equations for the reactions.
+        - Arrange the metals in a reactivity series and explain what it shows.
+        - Predict how each metal would react with air, water and acid.
+        - Explain how each metal's reactivity affects where it is found and what it is used for.
+        - Explain what an alloy is and name the alloys on the bench, their make-up and uses.
+        - Compare iron with steel and copper with brass, and advise the owner which material to use for each product.
+      output: Advice for the workshop owner with your equations and results.
+      materials: The listed materials, test tubes and goggles.
+      minutes: 100
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s2-gsc-01-a, s2-gsc-01-b, s2-gsc-01-c, s2-gsc-01-d, s2-gsc-01-e, s2-gsc-01-f, s2-gsc-01-g, s2-gsc-01-h]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses the reactivity series to choose metals and alloys.
+      teacher_notes: Use small pieces and dilute acid; the teacher handles the magnesium.
+      criteria:
+        - name: Explains word equations
+          outcome: s2-gsc-01-a
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Named without their use.
+          demonstrating: Their use is explained.
+        - name: Writes and reads word equations
+          outcome: s2-gsc-01-b
+          evidence: The equations
+          further_practice: None correct.
+          developing: Some correct.
+          demonstrating: All correct and interpreted.
+        - name: Explains the reactivity series
+          outcome: s2-gsc-01-c
+          evidence: The series
+          further_practice: Not arranged.
+          developing: Arranged without meaning.
+          demonstrating: Arranged and explained.
+        - name: Predicts reactions
+          outcome: s2-gsc-01-d
+          evidence: The predictions
+          further_practice: None made.
+          developing: Some correct.
+          demonstrating: All consistent with the series.
+        - name: Links reactivity to occurrence and use
+          outcome: s2-gsc-01-e
+          evidence: The advice
+          further_practice: No link.
+          developing: Uses only.
+          demonstrating: Occurrence and uses linked to reactivity.
+        - name: Explains alloys
+          outcome: s2-gsc-01-f
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Defined without examples.
+          demonstrating: Defined with examples.
+        - name: Knows common alloys
+          outcome: s2-gsc-01-g
+          evidence: The list
+          further_practice: None named.
+          developing: Named without make-up or uses.
+          demonstrating: Make-up and uses given.
+        - name: Compares metals and alloys
+          outcome: s2-gsc-01-h
+          evidence: The advice
+          further_practice: No comparison.
+          developing: One comparison.
+          demonstrating: Both comparisons support the advice.
+
+  - code: s2-gsc-02
+    name: Structure of Atoms
+    term: 1
+    periods: 12
+    strand: Science in Industry
+    pages: "24"
+    competency: The learner appreciates that the smallest units of matter are atoms, which are sub-divided into smaller particles, and the orderliness and uniqueness of atomic structure.
+    outcomes:
+      - {code: s2-gsc-02-a, kinds: [k], text: "Understand the meaning of an atom."}
+      - {code: s2-gsc-02-b, kinds: [k, u], text: "Understand the Dalton and Rutherford atomic models."}
+      - {code: s2-gsc-02-c, kinds: [k, u], text: "Represent the structure of the atom and label the subatomic particles."}
+      - {code: s2-gsc-02-d, kinds: [k, u], text: "Understand the meaning of mass number, atomic number, isotope and ion using standard representation."}
+      - {code: s2-gsc-02-e, kinds: [u], text: "Compare atoms of different elements."}
+      - {code: s2-gsc-02-f, kinds: [u, s], text: "Show by electronic configuration the arrangement of electrons in atoms of the first twenty elements."}
+    activities:
+      - Compare the Dalton and Rutherford models of the atom.
+      - Draw and label atoms and their subatomic particles.
+      - Write the electronic structures of the first twenty elements.
+    assessment:
+      - Check that electron configurations are correct.
+      - Observe co-operation as learners build models.
+    skills: [creativity, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Models of the atom for the science fair
+      situation: The district science fair asks each school to show visitors what atoms are made of. Your class is to build models and a display.
+      support: Beads or seeds of three colours, wire, card, and the atomic and mass numbers of the first twenty elements.
+      tasks:
+        - Explain what an atom is.
+        - Compare the Dalton and Rutherford models with sketches.
+        - Build a model atom and label its subatomic particles.
+        - Write two elements in standard notation, and show an isotope and an ion of one.
+        - Compare the atoms of two different elements.
+        - Write the electronic configurations of the first twenty elements.
+      output: Models and a display card for each.
+      materials: The listed materials.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-gsc-02-a, s2-gsc-02-b, s2-gsc-02-c, s2-gsc-02-d, s2-gsc-02-e, s2-gsc-02-f]
+      skills: [creativity, cooperation]
+      issues: [life-skills]
+      objective: Models atomic structure and electron arrangement.
+      teacher_notes: Any local materials can stand for the particles.
+      criteria:
+        - name: Explains an atom
+          outcome: s2-gsc-02-a
+          evidence: The display
+          further_practice: Not explained.
+          developing: Partly explained.
+          demonstrating: Explained clearly.
+        - name: Compares atomic models
+          outcome: s2-gsc-02-b
+          evidence: The sketches
+          further_practice: Not compared.
+          developing: One model described.
+          demonstrating: Both described and compared.
+        - name: Models the atom
+          outcome: s2-gsc-02-c
+          evidence: The model
+          further_practice: Not labelled.
+          developing: Labels have errors.
+          demonstrating: Correct and labelled.
+        - name: Uses standard notation
+          outcome: s2-gsc-02-d
+          evidence: The notation
+          further_practice: Not used.
+          developing: Used without isotope or ion.
+          demonstrating: Notation, isotope and ion correct.
+        - name: Compares atoms
+          outcome: s2-gsc-02-e
+          evidence: The display
+          further_practice: Not compared.
+          developing: One difference.
+          demonstrating: Differences explained.
+        - name: Writes electronic configurations
+          outcome: s2-gsc-02-f
+          evidence: The configurations
+          further_practice: Mostly wrong.
+          developing: Some correct.
+          demonstrating: All twenty correct.
+
+  - code: s2-gsc-03
+    name: Nature of Soil and Soil Conservation
+    term: 1
+    periods: 24
+    strand: Science in Agriculture
+    pages: "25"
+    competency: The learner appreciates soil components and properties in relation to their contribution to the life of living organisms, and the need to conserve soil.
+    outcomes:
+      - {code: s2-gsc-03-a, kinds: [u], text: "Understand what soil is and explain its importance for life on earth."}
+      - {code: s2-gsc-03-b, kinds: [k, u], text: "Know the soil constituents and identify their functions."}
+      - {code: s2-gsc-03-c, kinds: [k], text: "Know and state the types of soil."}
+      - {code: s2-gsc-03-d, kinds: [u], text: "Compare water retention, drainage and capillarity in different soil samples."}
+      - {code: s2-gsc-03-e, kinds: [u], text: "Describe a test to find the pH of a soil sample."}
+      - {code: s2-gsc-03-f, kinds: [u, s], text: "Design experiments to find the percentage of air, water and humus in a soil sample."}
+      - {code: s2-gsc-03-g, kinds: [k], text: "Know the features of a fertile soil."}
+      - {code: s2-gsc-03-h, kinds: [k, u], text: "Understand the meaning of soil erosion and identify its agents and types."}
+      - {code: s2-gsc-03-i, kinds: [u, v], text: "Assess the causes of loss of soil fertility."}
+      - {code: s2-gsc-03-j, kinds: [u, s, v], text: "Analyse the effectiveness of the methods of soil conservation."}
+    activities:
+      - Separate soil into its constituents and compare sand, clay and loam.
+      - Compare drainage, retention and capillarity of soil samples.
+      - Find the pH of soil and its percentage of air, water and humus.
+      - Discuss soil erosion, loss of fertility and conservation methods.
+    assessment:
+      - Check experimental reports on soil properties.
+      - Ask learners to recommend conservation measures for a hillside farm.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: Saving the hillside farms
+      situation: Farmers on the slopes near Kabale report falling harvests and gullies forming after heavy rain. The sub-county agricultural officer asks your class to study the soil and advise the farmers.
+      support: Samples of sand, clay and loam, funnels, cotton wool, measuring cylinders, universal indicator, a balance, an oven or sun, and pictures of terraces and gullies.
+      tasks:
+        - Explain what soil is and why it matters to life.
+        - Separate a soil sample into its constituents and give the function of each.
+        - Identify the three soil types.
+        - Compare drainage, retention and capillarity in the three samples.
+        - Find the pH of the farm soil.
+        - Find the percentage of water, air and humus in a sample.
+        - List the features of a fertile soil and compare the farm soil with them.
+        - Explain the types and agents of erosion in the pictures.
+        - Explain why the farms are losing fertility.
+        - Judge which conservation methods would work best on the slopes.
+      output: A report and advice for the agricultural officer.
+      materials: The listed apparatus and samples.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-gsc-03-a, s2-gsc-03-b, s2-gsc-03-c, s2-gsc-03-d, s2-gsc-03-e, s2-gsc-03-f, s2-gsc-03-g, s2-gsc-03-h, s2-gsc-03-i, s2-gsc-03-j]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment, socio-economic]
+      objective: Tests soil and recommends conservation.
+      teacher_notes: Use real soil samples; the syllabus asks for actual soil types in experiments.
+      criteria:
+        - name: Explains soil
+          outcome: s2-gsc-03-a
+          evidence: The report
+          further_practice: Not explained.
+          developing: Defined without importance.
+          demonstrating: Defined with its importance.
+        - name: Identifies constituents
+          outcome: s2-gsc-03-b
+          evidence: The separation
+          further_practice: Not separated.
+          developing: Separated without functions.
+          demonstrating: Separated with functions.
+        - name: Identifies soil types
+          outcome: s2-gsc-03-c
+          evidence: The samples
+          further_practice: Not identified.
+          developing: Some identified.
+          demonstrating: All identified.
+        - name: Compares soil properties
+          outcome: s2-gsc-03-d
+          evidence: The results
+          further_practice: Not compared.
+          developing: One property compared.
+          demonstrating: All three compared.
+        - name: Tests pH
+          outcome: s2-gsc-03-e
+          evidence: The test
+          further_practice: Not tested.
+          developing: Tested without interpretation.
+          demonstrating: Tested and interpreted.
+        - name: Finds soil composition
+          outcome: s2-gsc-03-f
+          evidence: The calculations
+          further_practice: Not found.
+          developing: One percentage found.
+          demonstrating: All three found.
+        - name: Judges fertility
+          outcome: s2-gsc-03-g
+          evidence: The comparison
+          further_practice: No features.
+          developing: Features listed only.
+          demonstrating: Features used to judge the soil.
+        - name: Explains erosion
+          outcome: s2-gsc-03-h
+          evidence: The report
+          further_practice: Not explained.
+          developing: Types or agents only.
+          demonstrating: Types and agents explained.
+        - name: Explains loss of fertility
+          outcome: s2-gsc-03-i
+          evidence: The report
+          further_practice: No cause.
+          developing: Causes listed.
+          demonstrating: Causes explained for these farms.
+        - name: Recommends conservation
+          outcome: s2-gsc-03-j
+          evidence: The advice
+          further_practice: None.
+          developing: Methods without judgement.
+          demonstrating: Methods judged for the slopes.
+
+  - code: s2-gsc-04
+    name: Recycling of Materials
+    term: 1
+    periods: 20
+    strand: Science and the Environment
+    pages: "26"
+    competency: The learner appreciates how vital substances are recycled to maintain life.
+    outcomes:
+      - {code: s2-gsc-04-a, kinds: [k], text: "Know the sources of water as a natural resource, its physical and chemical properties and its importance in everyday life."}
+      - {code: s2-gsc-04-b, kinds: [u], text: "Understand the role of the sun in driving the water cycle and draw the water cycle."}
+      - {code: s2-gsc-04-c, kinds: [u], text: "Understand the processes of water and sewage treatment."}
+      - {code: s2-gsc-04-d, kinds: [u], text: "Apply knowledge of the action of putrefying bacteria to the treatment of pit latrines."}
+      - {code: s2-gsc-04-e, kinds: [u], text: "Understand the meaning of the carbon cycle."}
+      - {code: s2-gsc-04-f, kinds: [u], text: "Understand the role of fungi and bacteria in the decay of organic waste and draw the exchange of carbon among organisms."}
+      - {code: s2-gsc-04-g, kinds: [u], text: "Prepare organic fertilisers by recycling plant waste."}
+      - {code: s2-gsc-04-h, kinds: [k, u], text: "Understand the meaning of the nitrogen cycle."}
+      - {code: s2-gsc-04-i, kinds: [u], text: "Analyse the processes by which nitrogen is fixed in and removed from the soil."}
+    activities:
+      - Draw the water cycle and explain the sun's role.
+      - Visit or research a water or sewage treatment works.
+      - Make compost from plant waste.
+      - Draw the carbon and nitrogen cycles and research nitrogen fixation.
+    assessment:
+      - Check cycle diagrams and compost reports.
+      - Ask learners how living things depend on nature's cycles.
+    skills: [critical-thinking, cooperation]
+    values: [social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: Waste and water at the school
+      situation: The school's pit latrines fill quickly, its compound waste is burnt and its tap water is sometimes dirty. The school's environment committee asks your class to explain nature's cycles and how the school can use them.
+      support: A diagram of a water treatment works, garden waste, a compost pit site, bean roots with nodules and a water sample.
+      tasks:
+        - Name the sources of water at the school, describe the water's properties and explain its uses.
+        - Draw the water cycle and explain how the sun drives it.
+        - Explain how water and sewage are treated.
+        - Explain how bacteria break down waste in a pit latrine and how to help them.
+        - Draw the carbon cycle and explain the role of fungi and bacteria in decay.
+        - Start a compost heap from the garden waste.
+        - Draw the nitrogen cycle and explain how nitrogen is fixed and lost, using the bean nodules.
+      output: Advice for the environment committee and a compost heap.
+      materials: The listed resources and tools.
+      minutes: 100
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s2-gsc-04-a, s2-gsc-04-b, s2-gsc-04-c, s2-gsc-04-d, s2-gsc-04-e, s2-gsc-04-f, s2-gsc-04-g, s2-gsc-04-h, s2-gsc-04-i]
+      skills: [critical-thinking, cooperation]
+      issues: [environment, health]
+      objective: Explains and applies the water, carbon and nitrogen cycles.
+      teacher_notes: Learners wear gloves when handling waste.
+      criteria:
+        - name: Describes water as a resource
+          outcome: s2-gsc-04-a
+          evidence: The advice
+          further_practice: Not described.
+          developing: Sources only.
+          demonstrating: Sources, properties and uses described.
+        - name: Explains the water cycle
+          outcome: s2-gsc-04-b
+          evidence: The diagram
+          further_practice: No diagram.
+          developing: Diagram without the sun's role.
+          demonstrating: Diagram with the sun's role.
+        - name: Explains water and sewage treatment
+          outcome: s2-gsc-04-c
+          evidence: The advice
+          further_practice: Not explained.
+          developing: One process.
+          demonstrating: Both processes.
+        - name: Applies decay to pit latrines
+          outcome: s2-gsc-04-d
+          evidence: The advice
+          further_practice: Not applied.
+          developing: Bacteria named only.
+          demonstrating: Bacteria's action and care explained.
+        - name: Explains the carbon cycle
+          outcome: s2-gsc-04-e
+          evidence: The diagram
+          further_practice: Not explained.
+          developing: Partly correct.
+          demonstrating: Correct.
+        - name: Explains decay
+          outcome: s2-gsc-04-f
+          evidence: The diagram
+          further_practice: Not explained.
+          developing: Named without role.
+          demonstrating: Role in carbon exchange shown.
+        - name: Makes compost
+          outcome: s2-gsc-04-g
+          evidence: The compost heap
+          further_practice: Not made.
+          developing: Made without layering.
+          demonstrating: Made correctly.
+        - name: Explains the nitrogen cycle
+          outcome: s2-gsc-04-h
+          evidence: The diagram
+          further_practice: Not explained.
+          developing: Partly correct.
+          demonstrating: Correct.
+        - name: Explains fixation and loss
+          outcome: s2-gsc-04-i
+          evidence: The diagram
+          further_practice: Not explained.
+          developing: Fixation or loss only.
+          demonstrating: Both explained with the nodules.
+
+  - code: s2-gsc-05
+    name: Nutrition in Green Plants
+    term: 2
+    periods: 12
+    strand: Science in Agriculture
+    pages: "27"
+    competency: The learner understands that plants are capable of making their own food from simple compounds like water and carbon dioxide.
+    outcomes:
+      - {code: s2-gsc-05-a, kinds: [u], text: "Understand the process of photosynthesis."}
+      - {code: s2-gsc-05-b, kinds: [k], text: "Know the raw materials, conditions and products of photosynthesis."}
+      - {code: s2-gsc-05-c, kinds: [u, s], text: "Demonstrate that photosynthesis takes place in a leaf."}
+      - {code: s2-gsc-05-d, kinds: [u, s], text: "Understand the adaptations of a leaf for photosynthesis."}
+    activities:
+      - Test a leaf for starch.
+      - Investigate the need for light, carbon dioxide and chlorophyll.
+      - Observe the features of a leaf that suit photosynthesis.
+    assessment:
+      - Check starch test reports.
+      - Ask learners why plants in shade grow poorly.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Why are the shaded beans poor?
+      situation: Beans planted under a mango tree at school grow thin and yellow, while those in the open do well. The agriculture club asks your class to explain why.
+      support: Leaves from sunlit and shaded plants, a variegated leaf, iodine, alcohol, a water bath and a hand lens.
+      tasks:
+        - Explain photosynthesis and its raw materials, conditions and products.
+        - Test the sunlit, shaded and variegated leaves for starch.
+        - Explain how the leaf's features suit photosynthesis, and advise the club.
+      output: A report for the agriculture club.
+      materials: The listed materials.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s2-gsc-05-a, s2-gsc-05-b, s2-gsc-05-c, s2-gsc-05-d]
+      skills: [critical-thinking, cooperation]
+      issues: [environment]
+      objective: Demonstrates and explains photosynthesis.
+      teacher_notes: Heat alcohol in a water bath only, never over a flame.
+      criteria:
+        - name: Explains photosynthesis
+          outcome: s2-gsc-05-a
+          evidence: The report
+          further_practice: Not explained.
+          developing: Partly explained.
+          demonstrating: Explained clearly.
+        - name: Knows raw materials, conditions and products
+          outcome: s2-gsc-05-b
+          evidence: The report
+          further_practice: Not given.
+          developing: Some given.
+          demonstrating: All given.
+        - name: Tests leaves for starch
+          outcome: s2-gsc-05-c
+          evidence: The tests
+          further_practice: Not done.
+          developing: Done without conclusions.
+          demonstrating: Done and linked to light and chlorophyll.
+        - name: Explains leaf adaptations
+          outcome: s2-gsc-05-d
+          evidence: The advice
+          further_practice: None.
+          developing: Features listed.
+          demonstrating: Features explained and advice follows.
+
+  - code: s2-gsc-06
+    name: Human Diet
+    term: 2
+    periods: 20
+    strand: Science for Health and Safety
+    pages: "27"
+    competency: The learner understands the implications of their diet and plans different diets for different categories of people.
+    outcomes:
+      - {code: s2-gsc-06-a, kinds: [k], text: "Know the meaning and purpose of nutrition."}
+      - {code: s2-gsc-06-b, kinds: [k], text: "Identify the different food nutrients, their sources and uses to humans."}
+      - {code: s2-gsc-06-c, kinds: [u], text: "Understand the various food deficiency symptoms."}
+      - {code: s2-gsc-06-d, kinds: [u, s, gs], text: "Analyse a balanced diet in relation to age, sex and a person's activity."}
+      - {code: s2-gsc-06-e, kinds: [u, s], text: "Calculate body mass index (BMI) and explain its implications."}
+      - {code: s2-gsc-06-f, kinds: [u, v], text: "Assess the dangers of common eating disorders and of using drugs such as diet pills and steroids to change body image."}
+      - {code: s2-gsc-06-g, kinds: [u, v], text: "Analyse the factors that lead to famine and hunger in some communities and suggest how famine may be minimised."}
+    activities:
+      - Test foods for nutrients and list their sources and uses.
+      - Plan balanced diets for different people.
+      - Calculate BMI and discuss what it means.
+      - Discuss eating disorders, body image and the causes of famine.
+    assessment:
+      - Check diet plans and BMI calculations.
+      - Listen to discussions on body image.
+    skills: [mathematics-ict, critical-thinking]
+    values: [respect]
+    issues: [health, socio-economic]
+    integration:
+      title: Planning the school menu
+      situation: The school nurse is worried that some boarders show signs of poor diet, some skip meals to lose weight, and the district has had a dry season. The nurse asks your class to plan a better weekly menu.
+      support: The current menu, a food table of nutrients, the heights and masses of four imaginary learners, and pictures of deficiency signs.
+      tasks:
+        - Explain what nutrition is and why we need it.
+        - Name the nutrients in the menu, their sources and uses.
+        - Match the deficiency signs in the pictures to missing nutrients.
+        - Plan balanced meals for a growing girl, an athlete boy and a teacher.
+        - Calculate and interpret the BMI of the four learners.
+        - Explain the dangers of skipping meals, eating disorders and diet pills.
+        - Explain how drought leads to hunger and suggest how the school and district can reduce it.
+      output: A new menu and a talk for the nurse.
+      materials: The listed resources and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s2-gsc-06-a, s2-gsc-06-b, s2-gsc-06-c, s2-gsc-06-d, s2-gsc-06-e, s2-gsc-06-f, s2-gsc-06-g]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [health, socio-economic]
+      objective: Plans balanced diets and explains diet-related risks.
+      teacher_notes: Use imaginary learners' data only; never weigh learners in class.
+      criteria:
+        - name: Explains nutrition
+          outcome: s2-gsc-06-a
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Defined without purpose.
+          demonstrating: Defined with purpose.
+        - name: Identifies nutrients
+          outcome: s2-gsc-06-b
+          evidence: The menu analysis
+          further_practice: Few named.
+          developing: Named without uses.
+          demonstrating: Sources and uses given.
+        - name: Recognises deficiencies
+          outcome: s2-gsc-06-c
+          evidence: The matching
+          further_practice: Not matched.
+          developing: Some matched.
+          demonstrating: All matched.
+        - name: Plans balanced diets
+          outcome: s2-gsc-06-d
+          evidence: The meals
+          further_practice: Not balanced.
+          developing: Balanced but not suited to each person.
+          demonstrating: Balanced and suited to each person.
+        - name: Calculates BMI
+          outcome: s2-gsc-06-e
+          evidence: The calculations
+          further_practice: Not calculated.
+          developing: Calculated without meaning.
+          demonstrating: Calculated and interpreted.
+        - name: Explains eating risks
+          outcome: s2-gsc-06-f
+          evidence: The talk
+          further_practice: Not explained.
+          developing: One risk.
+          demonstrating: Several risks explained respectfully.
+        - name: Explains famine
+          outcome: s2-gsc-06-g
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Causes only.
+          demonstrating: Causes and remedies.
+
+  - code: s2-gsc-07
+    name: Food Spoilage and Preservation
+    term: 2
+    periods: 10
+    strand: Science for Health and Safety
+    pages: "28"
+    competency: The learner recognises how food goes bad and the various methods of preserving different kinds of food.
+    outcomes:
+      - {code: s2-gsc-07-a, kinds: [k], text: "Know the causes of food spoilage."}
+      - {code: s2-gsc-07-b, kinds: [u], text: "Understand the factors that promote the growth of micro-organisms on food."}
+      - {code: s2-gsc-07-c, kinds: [u, v], text: "Assess the methods of preventing spoilage in foods such as milk, fish, meat, fruits, vegetables and cereals."}
+      - {code: s2-gsc-07-d, kinds: [u], text: "Understand the principles and methods of food preservation."}
+      - {code: s2-gsc-07-e, kinds: [u, s, gs, v], text: "Identify the symptoms of food poisoning and devise ways of helping someone who has food poisoning."}
+    activities:
+      - Observe bread, milk and fruit going bad under different conditions.
+      - Discuss how food is preserved in Ugandan homes.
+      - Discuss the signs of food poisoning and first aid for it.
+    assessment:
+      - Check observation records of spoilage.
+      - Ask learners to choose a preservation method for a given food.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [health, socio-economic]
+    integration:
+      title: Keeping the market's food fresh
+      situation: Traders at a busy market lose fish, milk and tomatoes to spoilage, and a family fell sick after eating leftover food. The market chairperson asks your class for advice.
+      support: Slices of bread kept dry, damp, warm and cold for a week, and pictures of smoking, salting, drying, cooling and canning.
+      tasks:
+        - Explain what causes food to spoil.
+        - Use the bread results to explain what helps micro-organisms grow.
+        - Choose a way to preserve milk, fish, meat, fruit, vegetables and cereals.
+        - Explain the principle behind each method.
+        - Describe the signs of food poisoning and how to help the family.
+      output: A leaflet for the market traders.
+      materials: The listed resources.
+      minutes: 60
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s2-gsc-07-a, s2-gsc-07-b, s2-gsc-07-c, s2-gsc-07-d, s2-gsc-07-e]
+      skills: [critical-thinking, communication]
+      issues: [health, socio-economic]
+      objective: Explains spoilage and recommends preservation.
+      teacher_notes: Keep mouldy samples in sealed bags; nobody tastes them.
+      criteria:
+        - name: Explains spoilage
+          outcome: s2-gsc-07-a
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: One cause.
+          demonstrating: Several causes.
+        - name: Explains growth of micro-organisms
+          outcome: s2-gsc-07-b
+          evidence: The bread results
+          further_practice: Not linked.
+          developing: One factor.
+          demonstrating: All factors linked to results.
+        - name: Chooses preservation methods
+          outcome: s2-gsc-07-c
+          evidence: The leaflet
+          further_practice: Not chosen.
+          developing: Some suitable.
+          demonstrating: All suitable.
+        - name: Explains preservation principles
+          outcome: s2-gsc-07-d
+          evidence: The leaflet
+          further_practice: Not explained.
+          developing: Some explained.
+          demonstrating: All explained.
+        - name: Responds to food poisoning
+          outcome: s2-gsc-07-e
+          evidence: The leaflet
+          further_practice: Not described.
+          developing: Signs only.
+          demonstrating: Signs and safe help described.
+
+  - code: s2-gsc-08
+    name: Our Body Systems and their Functions I
+    term: 2
+    periods: 20
+    strand: Science of the Human Body
+    pages: "28–29"
+    competency: The learner appreciates that the digestive, circulatory and respiratory systems perform different functions to sustain life.
+    outcomes:
+      - {code: s2-gsc-08-a, kinds: [k, u], text: "Know what enzymes are and understand their properties (details of how enzymes work not required)."}
+      - {code: s2-gsc-08-b, kinds: [u], text: "Understand the effect of pH and temperature on enzyme activity."}
+      - {code: s2-gsc-08-c, kinds: [u, s], text: "Understand the types, structures, arrangement and functions of teeth in humans."}
+      - {code: s2-gsc-08-d, kinds: [u, s], text: "Describe the care of teeth in humans."}
+      - {code: s2-gsc-08-e, kinds: [k], text: "Understand the parts of the digestive system and their functions."}
+      - {code: s2-gsc-08-f, kinds: [u], text: "Understand what happens during digestion and identify its products."}
+      - {code: s2-gsc-08-g, kinds: [u], text: "Understand how the end products of digestion are absorbed and assimilated."}
+      - {code: s2-gsc-08-h, kinds: [k], text: "Know the parts and organs that make up the human circulatory system."}
+      - {code: s2-gsc-08-i, kinds: [u], text: "Understand the structure of the heart and how it works."}
+      - {code: s2-gsc-08-j, kinds: [u], text: "Compare the structure and functions of arteries, veins and capillaries."}
+      - {code: s2-gsc-08-k, kinds: [k, u], text: "Know the components of blood and understand their functions."}
+      - {code: s2-gsc-08-l, kinds: [u], text: "Know the human blood groups and the importance of knowing one's blood group."}
+      - {code: s2-gsc-08-m, kinds: [u], text: "Understand the need for gas exchange in humans."}
+      - {code: s2-gsc-08-n, kinds: [u], text: "Understand the mechanism of gas exchange in humans."}
+      - {code: s2-gsc-08-o, kinds: [u], text: "Understand the adaptations of the lung as an organ of gas exchange and of the alveolus as a surface for gas exchange."}
+      - {code: s2-gsc-08-p, kinds: [u, s], text: "Analyse the differences in the percentage of gases in inhaled and exhaled air."}
+      - {code: s2-gsc-08-q, kinds: [k], text: "Know the meaning of respiration and explain the types of tissue respiration."}
+      - {code: s2-gsc-08-r, kinds: [k], text: "Know the importance of aerobic respiration."}
+      - {code: s2-gsc-08-s, kinds: [k, u], text: "Understand the process of aerobic respiration."}
+      - {code: s2-gsc-08-t, kinds: [u], text: "Understand the relationship between plants and animals in respiration and photosynthesis."}
+      - {code: s2-gsc-08-u, kinds: [k], text: "Know the word equation for anaerobic respiration in plants and animals."}
+      - {code: s2-gsc-08-v, kinds: [k], text: "Know the products of anaerobic respiration in plants and animals."}
+      - {code: s2-gsc-08-w, kinds: [k], text: "Identify the applications of anaerobic respiration in everyday life."}
+      - {code: s2-gsc-08-x, kinds: [u], text: "Understand the difference between aerobic and anaerobic respiration."}
+    activities:
+      - Identify the organs of digestion and their roles, and explain why biological washing powder works best in warm water.
+      - Examine teeth and discuss their care.
+      - Compare model blood vessels and explain the structure of the heart.
+      - Compare inhaled and exhaled air with lime water.
+      - Debate whether plants and animals could live independently of each other.
+      - Discuss uses of anaerobic respiration in brewing and baking.
+    assessment:
+      - Ask learners to explain the effect of pH and temperature on enzymes.
+      - Ask learners why ventricle walls differ in thickness and why veins have valves.
+      - Ask what happens when a person eats more energy than they need.
+    skills: [critical-thinking, communication]
+    values: [respect]
+    issues: [health]
+    integration:
+      title: From breakfast to energy
+      situation: A learner fainted during morning sports after skipping breakfast, and another has toothache. The school's health club asks your class to explain how food becomes energy in the body.
+      support: Starch solution, amylase or saliva, iodine, water baths at different temperatures, vinegar, models or charts of teeth and the digestive system, and a bean plant in light.
+      tasks:
+        - Test how amylase breaks down starch, and explain what enzymes are.
+        - Show the effect of temperature and of vinegar on the enzyme.
+        - Identify the types of teeth and their functions, and explain how to care for them.
+        - Trace a meal through the digestive system, giving each organ's role, the products of digestion and how they are absorbed and used.
+        - Explain how the body releases energy from food by aerobic respiration, and why it matters.
+        - Explain how plants and animals depend on each other through respiration and photosynthesis.
+      output: A health club talk with your results.
+      materials: The listed materials.
+      minutes: 120
+      evidence: [observations, written_report, recommended_solution]
+      outcomes: [s2-gsc-08-a, s2-gsc-08-b, s2-gsc-08-c, s2-gsc-08-d, s2-gsc-08-e, s2-gsc-08-f, s2-gsc-08-g, s2-gsc-08-q, s2-gsc-08-r, s2-gsc-08-s, s2-gsc-08-t]
+      skills: [critical-thinking, communication]
+      issues: [health]
+      objective: Explains digestion and aerobic respiration.
+      teacher_notes: Use commercial amylase if saliva is not appropriate. Circulation, gas exchange and anaerobic respiration are assessed by the class's projects.
+      criteria:
+        - name: Explains enzymes
+          outcome: s2-gsc-08-a
+          evidence: The starch test
+          further_practice: Not explained.
+          developing: Defined without properties.
+          demonstrating: Defined with properties.
+        - name: Shows the effect of pH and temperature
+          outcome: s2-gsc-08-b
+          evidence: The results
+          further_practice: Not shown.
+          developing: One factor.
+          demonstrating: Both factors explained.
+        - name: Explains teeth
+          outcome: s2-gsc-08-c
+          evidence: The talk
+          further_practice: Not identified.
+          developing: Types without functions.
+          demonstrating: Types, arrangement and functions.
+        - name: Explains dental care
+          outcome: s2-gsc-08-d
+          evidence: The talk
+          further_practice: No care given.
+          developing: Care without reasons.
+          demonstrating: Care with reasons.
+        - name: Identifies digestive organs
+          outcome: s2-gsc-08-e
+          evidence: The trace
+          further_practice: Few organs.
+          developing: Organs without roles.
+          demonstrating: Organs and roles.
+        - name: Explains digestion
+          outcome: s2-gsc-08-f
+          evidence: The trace
+          further_practice: Not explained.
+          developing: Without products.
+          demonstrating: With products.
+        - name: Explains absorption and use
+          outcome: s2-gsc-08-g
+          evidence: The trace
+          further_practice: Not explained.
+          developing: Absorption only.
+          demonstrating: Absorption and assimilation.
+        - name: Explains respiration
+          outcome: s2-gsc-08-q
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Defined only.
+          demonstrating: Defined with its types.
+        - name: Explains why aerobic respiration matters
+          outcome: s2-gsc-08-r
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Named only.
+          demonstrating: Linked to the fainting learner.
+        - name: Explains aerobic respiration
+          outcome: s2-gsc-08-s
+          evidence: The talk
+          further_practice: Not explained.
+          developing: Products without the process.
+          demonstrating: Process explained.
+        - name: Links respiration and photosynthesis
+          outcome: s2-gsc-08-t
+          evidence: The talk
+          further_practice: No link.
+          developing: One direction.
+          demonstrating: Both directions explained.
+
+  - code: s2-gsc-09
+    name: Forces
+    term: 2
+    periods: 10
+    strand: Science and Technology
+    pages: "30"
+    competency: The learner explores the nature and types of forces, how they affect objects, and their uses.
+    outcomes:
+      - {code: s2-gsc-09-a, kinds: [k, u], text: "Identify examples of push and pull forces in everyday life and use them to explain the meaning of force."}
+      - {code: s2-gsc-09-b, kinds: [k, u], text: "Know examples of forces and instances where they occur."}
+      - {code: s2-gsc-09-c, kinds: [k], text: "Know common examples of the effects of forces on objects."}
+      - {code: s2-gsc-09-d, kinds: [u], text: "Understand balanced and unbalanced forces and their effects in everyday life."}
+      - {code: s2-gsc-09-e, kinds: [u, s], text: "Solve numerical problems on the resultant of two or more linear and perpendicular forces acting on a body."}
+      - {code: s2-gsc-09-f, kinds: [u], text: "Understand the term friction."}
+      - {code: s2-gsc-09-g, kinds: [u], text: "Analyse the effects and uses of friction in everyday life."}
+      - {code: s2-gsc-09-h, kinds: [s], text: "Assess the factors that affect friction between two surfaces."}
+      - {code: s2-gsc-09-i, kinds: [u, v], text: "Devise ways of reducing or increasing friction."}
+      - {code: s2-gsc-09-j, kinds: [k, u], text: "Understand what gravity is and why it is less on the moon than on earth."}
+      - {code: s2-gsc-09-k, kinds: [u], text: "Understand why objects are attracted to the earth and why the earth revolves around the sun."}
+      - {code: s2-gsc-09-l, kinds: [u, s], text: "Measure the weight and mass of the same object and compare them."}
+      - {code: s2-gsc-09-m, kinds: [u, s], text: "Solve simple calculations involving the force of gravity."}
+      - {code: s2-gsc-09-n, kinds: [u, v], text: "Appreciate the importance of the force of gravity to life on earth."}
+    activities:
+      - Push and pull objects and describe the effects of forces.
+      - Find resultants of forces along a line and at right angles.
+      - Investigate the factors that affect friction between surfaces.
+      - Measure mass and weight and discuss gravity on the earth and moon.
+    assessment:
+      - Ask learners to explain greasing machines, worn tyres and writing on glass in terms of friction.
+      - Check resultant force calculations.
+    skills: [critical-thinking, mathematics-ict]
+    values: [social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: Bicycles and boda bodas in the rain
+      situation: Boda bodas skid on wet murram roads near the school, and a bicycle repairer complains of worn brake pads. The road safety club asks your class to explain the forces involved.
+      support: A wooden block, a spring balance, sandpaper, a smooth board, oil, a bicycle and pictures of worn and new tyres.
+      tasks:
+        - Show push and pull forces on the bicycle and explain what a force is.
+        - List the forces acting on a moving boda boda and the effects of each.
+        - Explain balanced and unbalanced forces when the boda boda moves steadily, speeds up and stops.
+        - Calculate the resultant of two people pushing a broken boda boda in line and at right angles.
+        - Explain what friction is and its uses and dangers on the road.
+        - Pull the block on different surfaces and describe what affects friction.
+        - Recommend ways to increase friction on wet roads and reduce it in the bicycle chain.
+        - Explain what gravity is, why it is weaker on the moon, why objects fall and why the earth orbits the sun, and why gravity matters to life.
+      output: A road safety poster with your results.
+      materials: The listed equipment.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-gsc-09-a, s2-gsc-09-b, s2-gsc-09-c, s2-gsc-09-d, s2-gsc-09-e, s2-gsc-09-f, s2-gsc-09-g, s2-gsc-09-h, s2-gsc-09-i, s2-gsc-09-j, s2-gsc-09-k, s2-gsc-09-n]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Explains forces, friction and gravity in road safety.
+      teacher_notes: Mass, weight and gravity calculations are assessed by the class's second project.
+      criteria:
+        - name: Explains force
+          outcome: s2-gsc-09-a
+          evidence: The demonstration
+          further_practice: Not explained.
+          developing: Examples only.
+          demonstrating: Explained from examples.
+        - name: Names forces
+          outcome: s2-gsc-09-b
+          evidence: The poster
+          further_practice: Few named.
+          developing: Named without instances.
+          demonstrating: Named with instances.
+        - name: Describes effects of forces
+          outcome: s2-gsc-09-c
+          evidence: The poster
+          further_practice: None.
+          developing: One effect.
+          demonstrating: Several effects.
+        - name: Explains balanced and unbalanced forces
+          outcome: s2-gsc-09-d
+          evidence: The poster
+          further_practice: Not explained.
+          developing: One case.
+          demonstrating: All three cases.
+        - name: Calculates resultants
+          outcome: s2-gsc-09-e
+          evidence: The calculations
+          further_practice: Not calculated.
+          developing: One correct.
+          demonstrating: Both correct.
+        - name: Explains friction
+          outcome: s2-gsc-09-f
+          evidence: The poster
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly.
+        - name: Weighs friction
+          outcome: s2-gsc-09-g
+          evidence: The poster
+          further_practice: Not weighed.
+          developing: Uses or dangers.
+          demonstrating: Both.
+        - name: Finds factors of friction
+          outcome: s2-gsc-09-h
+          evidence: The block results
+          further_practice: None.
+          developing: One factor.
+          demonstrating: Factors found fairly.
+        - name: Changes friction
+          outcome: s2-gsc-09-i
+          evidence: The recommendations
+          further_practice: None.
+          developing: One way.
+          demonstrating: Ways to increase and reduce.
+        - name: Explains gravity
+          outcome: s2-gsc-09-j
+          evidence: The poster
+          further_practice: Not explained.
+          developing: Without the moon.
+          demonstrating: With the moon.
+        - name: Explains attraction and orbit
+          outcome: s2-gsc-09-k
+          evidence: The poster
+          further_practice: Not explained.
+          developing: One explained.
+          demonstrating: Both explained.
+        - name: Values gravity
+          outcome: s2-gsc-09-n
+          evidence: The poster
+          further_practice: Not stated.
+          developing: Stated without reason.
+          demonstrating: Importance explained.
+
+  - code: s2-gsc-10
+    name: Work, Energy and Power
+    term: 3
+    periods: 14
+    strand: Science and Energy
+    pages: "31"
+    competency: The learner understands the relation between force, distance moved and time in relation to work, energy and power, and the various sources of energy.
+    outcomes:
+      - {code: s2-gsc-10-a, kinds: [k, u], text: "Understand the meaning of work, energy and power and state how they are related."}
+      - {code: s2-gsc-10-b, kinds: [k, u], text: "Know and define the units of work, energy and power."}
+      - {code: s2-gsc-10-c, kinds: [u], text: "Identify examples of work being done on an object in everyday life."}
+      - {code: s2-gsc-10-d, kinds: [u, s], text: "Solve simple numerical problems on work done and power developed."}
+      - {code: s2-gsc-10-e, kinds: [k], text: "Know the energy resources of Uganda."}
+      - {code: s2-gsc-10-f, kinds: [u], text: "Understand renewable and non-renewable energy sources and their effects on the environment."}
+      - {code: s2-gsc-10-g, kinds: [k, u], text: "Know the forms of energy and state the law of conservation of energy with examples."}
+      - {code: s2-gsc-10-h, kinds: [u], text: "Identify everyday examples of energy transformation."}
+      - {code: s2-gsc-10-i, kinds: [u, v], text: "Appreciate the various ways of conserving energy for the future."}
+      - {code: s2-gsc-10-j, kinds: [k, u], text: "Understand mechanical energy and describe how potential energy changes to kinetic energy and back."}
+      - {code: s2-gsc-10-k, kinds: [u], text: "Identify the energy changes in a swinging pendulum and other phenomena."}
+      - {code: s2-gsc-10-l, kinds: [u, s], text: "Solve simple numerical problems on mechanical energy."}
+    activities:
+      - Measure the work done and power developed climbing stairs.
+      - Research Uganda's energy resources and compare renewable and non-renewable sources.
+      - Identify energy changes in everyday devices and a swinging pendulum.
+      - Calculate potential and kinetic energy of falling objects.
+    assessment:
+      - Ask learners to calculate the kinetic energy of a falling brick.
+      - Check energy resource reports.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [environment, socio-economic]
+    integration:
+      title: Power for Uganda
+      situation: Uganda gets electricity from the Nile dams, solar farms and some diesel and biomass. A youth energy forum asks your class to explain energy and help choose the country's future sources.
+      support: A staircase, a stopwatch, a bathroom scale, a pendulum, and facts on Karuma and Bujagali dams, solar farms and charcoal use.
+      tasks:
+        - Explain work, energy and power, how they are related and their units.
+        - Give examples of work being done in a school day.
+        - Measure the work done and power developed running up the stairs.
+        - List Uganda's energy resources and sort them into renewable and non-renewable with their effects on the environment.
+        - Name the forms of energy, state the law of conservation of energy and give energy changes in everyday devices.
+        - Suggest ways the school and homes can save energy.
+        - Explain the energy changes of a swinging pendulum and of water falling at a dam.
+        - Calculate the potential energy of water at the top of a dam and its kinetic energy at the bottom.
+      output: A presentation for the youth energy forum.
+      materials: The listed equipment, data sheet and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-gsc-10-a, s2-gsc-10-b, s2-gsc-10-c, s2-gsc-10-d, s2-gsc-10-e, s2-gsc-10-f, s2-gsc-10-g, s2-gsc-10-h, s2-gsc-10-i, s2-gsc-10-j, s2-gsc-10-k, s2-gsc-10-l]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [environment, socio-economic]
+      objective: Uses work, energy and power to weigh Uganda's energy sources.
+      teacher_notes: Learners use their own mass if comfortable, or a given value.
+      criteria:
+        - name: Relates work, energy and power
+          outcome: s2-gsc-10-a
+          evidence: The presentation
+          further_practice: Not explained.
+          developing: Defined separately.
+          demonstrating: Defined and related.
+        - name: Uses units
+          outcome: s2-gsc-10-b
+          evidence: The presentation
+          further_practice: Wrong units.
+          developing: Some correct.
+          demonstrating: All defined correctly.
+        - name: Identifies work done
+          outcome: s2-gsc-10-c
+          evidence: The examples
+          further_practice: None.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Calculates work and power
+          outcome: s2-gsc-10-d
+          evidence: The stair results
+          further_practice: Not calculated.
+          developing: One correct.
+          demonstrating: Both correct.
+        - name: Lists Uganda's energy resources
+          outcome: s2-gsc-10-e
+          evidence: The list
+          further_practice: Few.
+          developing: Several.
+          demonstrating: Comprehensive.
+        - name: Compares renewable and non-renewable sources
+          outcome: s2-gsc-10-f
+          evidence: The sorting
+          further_practice: Not sorted.
+          developing: Sorted without effects.
+          demonstrating: Sorted with effects.
+        - name: Explains conservation of energy
+          outcome: s2-gsc-10-g
+          evidence: The presentation
+          further_practice: Not stated.
+          developing: Stated without examples.
+          demonstrating: Stated with examples.
+        - name: Identifies energy changes
+          outcome: s2-gsc-10-h
+          evidence: The presentation
+          further_practice: None.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Suggests energy saving
+          outcome: s2-gsc-10-i
+          evidence: The presentation
+          further_practice: None.
+          developing: Without reasons.
+          demonstrating: With reasons.
+        - name: Explains mechanical energy
+          outcome: s2-gsc-10-j
+          evidence: The presentation
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Changes explained both ways.
+        - name: Explains the pendulum
+          outcome: s2-gsc-10-k
+          evidence: The presentation
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Fully.
+        - name: Calculates mechanical energy
+          outcome: s2-gsc-10-l
+          evidence: The dam calculation
+          further_practice: Not calculated.
+          developing: One correct.
+          demonstrating: Both correct.
+
+  - code: s2-gsc-11
+    name: Turning Effect of Forces, Centre of Gravity and Stability
+    term: 3
+    periods: 20
+    strand: Science and Technology
+    pages: "32"
+    competency: The learner investigates how the turning effect of forces is related to the stability of bodies.
+    outcomes:
+      - {code: s2-gsc-11-a, kinds: [u], text: "Know daily applications of the turning effect of forces."}
+      - {code: s2-gsc-11-b, kinds: [u, s], text: "Investigate the factors that determine the turning effect."}
+      - {code: s2-gsc-11-c, kinds: [u], text: "Investigate balanced and unbalanced moments and their applications and deduce the meaning of equilibrium."}
+      - {code: s2-gsc-11-d, kinds: [u, s], text: "Verify the principle of moments and use it to find the mass or weight of rods and other objects experimentally."}
+      - {code: s2-gsc-11-e, kinds: [u, s], text: "Solve simple numerical problems on balanced moments."}
+      - {code: s2-gsc-11-f, kinds: [u, s], text: "Determine the centre of gravity of a uniform and non-uniform lamina."}
+      - {code: s2-gsc-11-g, kinds: [u, v], text: "Relate the position of the centre of gravity to the stability of objects and to the design of objects such as buses and racing cars."}
+      - {code: s2-gsc-11-h, kinds: [u], text: "Explore the general conditions for a body to be in mechanical equilibrium."}
+    activities:
+      - Use see-saws, spanners and doors to explore turning effects.
+      - Verify the principle of moments with a metre rule.
+      - Find the centre of gravity of laminas by the plumb-line method.
+      - Relate stability to the design of vehicles.
+    assessment:
+      - Check moment calculations.
+      - Ask learners why a loaded lorry may overturn on a bend.
+    skills: [mathematics-ict, critical-thinking]
+    values: [social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: Why do overloaded lorries overturn?
+      situation: Lorries carrying matooke stacked high often overturn on bends near the school. The district roads office asks your class to explain balance and stability.
+      support: A metre rule, a pivot, slotted masses, string, cardboard shapes, a plumb line, and a toy lorry with blocks.
+      tasks:
+        - Give everyday uses of turning forces such as spanners and see-saws.
+        - Show how the size of the force and its distance from the pivot affect turning.
+        - Balance the metre rule and explain balanced moments and equilibrium.
+        - Verify the principle of moments and use it to find the mass of an unknown object.
+        - Solve two balanced-moment problems.
+        - Find the centre of gravity of a regular and an irregular card.
+        - Load the toy lorry low and high and explain how the centre of gravity affects stability.
+        - State the conditions for equilibrium and advise on loading lorries.
+      output: Advice for the roads office with results.
+      materials: The listed equipment.
+      minutes: 100
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-gsc-11-a, s2-gsc-11-b, s2-gsc-11-c, s2-gsc-11-d, s2-gsc-11-e, s2-gsc-11-f, s2-gsc-11-g, s2-gsc-11-h]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [life-skills]
+      objective: Uses moments and centre of gravity to explain stability.
+      teacher_notes: Keep masses small and the rule low.
+      criteria:
+        - name: Gives uses of turning forces
+          outcome: s2-gsc-11-a
+          evidence: The advice
+          further_practice: None.
+          developing: One.
+          demonstrating: Several.
+        - name: Finds factors of turning
+          outcome: s2-gsc-11-b
+          evidence: The results
+          further_practice: None.
+          developing: One factor.
+          demonstrating: Both factors.
+        - name: Explains equilibrium
+          outcome: s2-gsc-11-c
+          evidence: The results
+          further_practice: Not explained.
+          developing: Balanced shown without meaning.
+          demonstrating: Equilibrium deduced.
+        - name: Verifies the principle of moments
+          outcome: s2-gsc-11-d
+          evidence: The results
+          further_practice: Not verified.
+          developing: Verified without the unknown mass.
+          demonstrating: Verified and the mass found.
+        - name: Solves moment problems
+          outcome: s2-gsc-11-e
+          evidence: The problems
+          further_practice: None correct.
+          developing: One correct.
+          demonstrating: Both correct.
+        - name: Finds centre of gravity
+          outcome: s2-gsc-11-f
+          evidence: The cards
+          further_practice: Not found.
+          developing: One found.
+          demonstrating: Both found.
+        - name: Relates centre of gravity to stability
+          outcome: s2-gsc-11-g
+          evidence: The toy lorry
+          further_practice: No link.
+          developing: Link without design.
+          demonstrating: Linked to design and loading.
+        - name: States conditions for equilibrium
+          outcome: s2-gsc-11-h
+          evidence: The advice
+          further_practice: Not stated.
+          developing: One condition.
+          demonstrating: Both conditions.
+
+  - code: s2-gsc-12
+    name: Simple Machines
+    term: 3
+    periods: 18
+    strand: Science and Technology
+    pages: "33"
+    competency: The learner investigates how simple machines make work easier, and their applications.
+    outcomes:
+      - {code: s2-gsc-12-a, kinds: [u], text: "Explain the term simple machine and the terms related to machines."}
+      - {code: s2-gsc-12-b, kinds: [u, s], text: "Demonstrate how levers, the wheel and axle, pulleys, the inclined plane, gears and the screw work and state their applications."}
+      - {code: s2-gsc-12-c, kinds: [u, s], text: "Solve simple numerical problems on mechanical advantage, velocity ratio, efficiency and power losses of simple machines."}
+      - {code: s2-gsc-12-d, kinds: [u, v], text: "Understand why practical machines cannot be 100% efficient and devise ways of making machines more efficient."}
+    activities:
+      - Use levers, pulleys, inclined planes and wheel and axle to lift loads.
+      - Measure effort and load to find mechanical advantage and efficiency.
+      - Discuss why machines waste energy and how to reduce it.
+    assessment:
+      - Check calculations of mechanical advantage, velocity ratio and efficiency.
+    skills: [mathematics-ict, creativity]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Lifting bricks at the building site
+      situation: Builders putting up a new classroom carry heavy bricks up a scaffold by hand. The site foreman asks your class which simple machine would help.
+      support: A pulley, string, a plank, a lever, a spring balance, masses and a bucket.
+      tasks:
+        - Explain what a simple machine is and the terms load, effort, mechanical advantage, velocity ratio and efficiency.
+        - Show how a lever, a pulley and an inclined plane each make lifting easier.
+        - Measure load, effort and distances for each machine and calculate their mechanical advantage, velocity ratio and efficiency.
+        - Explain why none is 100% efficient and advise the foreman how to choose and maintain a machine.
+      output: Advice for the foreman with results.
+      materials: The listed equipment and a calculator.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-gsc-12-a, s2-gsc-12-b, s2-gsc-12-c, s2-gsc-12-d]
+      skills: [mathematics-ict, creativity]
+      issues: [socio-economic]
+      objective: Chooses and evaluates simple machines.
+      teacher_notes: Keep loads light during the trials.
+      criteria:
+        - name: Explains machine terms
+          outcome: s2-gsc-12-a
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Some terms.
+          demonstrating: All terms.
+        - name: Demonstrates machines
+          outcome: s2-gsc-12-b
+          evidence: The demonstrations
+          further_practice: None works.
+          developing: One works.
+          demonstrating: All three work and uses are given.
+        - name: Calculates machine quantities
+          outcome: s2-gsc-12-c
+          evidence: The calculations
+          further_practice: Not calculated.
+          developing: Some correct.
+          demonstrating: All correct.
+        - name: Explains efficiency
+          outcome: s2-gsc-12-d
+          evidence: The advice
+          further_practice: Not explained.
+          developing: Losses without improvements.
+          demonstrating: Losses and improvements explained.
+
+  - code: s2-gsc-13
+    name: Heat Transfer
+    term: 3
+    periods: 20
+    strand: Science and Energy
+    pages: "33"
+    competency: The learner understands the modes of heat transfer and their applications.
+    outcomes:
+      - {code: s2-gsc-13-a, kinds: [u, s], text: "Investigate how heat is transferred by conduction and compare the rates of conduction in different solids."}
+      - {code: s2-gsc-13-b, kinds: [u], text: "Assess the applications of good and bad conductors."}
+      - {code: s2-gsc-13-c, kinds: [u], text: "Understand the everyday applications of convection in liquids and air."}
+      - {code: s2-gsc-13-d, kinds: [u, v], text: "Understand the causes and effects of convection currents in the atmosphere and their relation to weather and climate."}
+      - {code: s2-gsc-13-e, kinds: [u], text: "Understand heat conduction and convection in terms of the particle theory."}
+      - {code: s2-gsc-13-f, kinds: [u], text: "Understand how heat is transferred by radiation and design an experiment to compare radiation from different surfaces."}
+      - {code: s2-gsc-13-g, kinds: [u, v], text: "Identify examples of heat radiation in everyday life and their applications."}
+    activities:
+      - Compare conduction in rods of different metals.
+      - Observe convection in water and air.
+      - Compare heat radiated from dull and shiny surfaces.
+      - Relate land and sea breezes to convection.
+    assessment:
+      - Check reports on conduction and radiation experiments.
+      - Ask learners why cooking pots have wooden handles.
+    skills: [critical-thinking, creativity]
+    values: [hard-work]
+    issues: [environment, socio-economic]
+    integration:
+      title: An energy-saving cooking stove
+      situation: Families near the school spend much money on charcoal. A community group wants to design an energy-saving stove and asks your class to explain how heat moves.
+      support: Rods of copper, iron and glass, wax, potassium permanganate, a beaker, tins painted black and shiny, thermometers and a heat source.
+      tasks:
+        - Compare how well the rods conduct heat.
+        - Choose good and bad conductors for the stove and its handles.
+        - Show convection in water and explain where convection helps in cooking.
+        - Explain how convection causes land and sea breezes around Lake Victoria and affects weather.
+        - Explain conduction and convection with the particle theory.
+        - Compare heat radiated from the black and shiny tins.
+        - Explain how radiation is used in solar cookers and drying crops, and design the stove.
+      output: A stove design with results.
+      materials: The listed equipment.
+      minutes: 120
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s2-gsc-13-a, s2-gsc-13-b, s2-gsc-13-c, s2-gsc-13-d, s2-gsc-13-e, s2-gsc-13-f, s2-gsc-13-g]
+      skills: [critical-thinking, creativity]
+      issues: [environment, socio-economic]
+      objective: Applies heat transfer to stove design.
+      teacher_notes: The teacher handles the heat source.
+      criteria:
+        - name: Compares conduction
+          outcome: s2-gsc-13-a
+          evidence: The rod results
+          further_practice: Not compared.
+          developing: Compared without fair testing.
+          demonstrating: Compared fairly.
+        - name: Uses conductors and insulators
+          outcome: s2-gsc-13-b
+          evidence: The design
+          further_practice: Poor choices.
+          developing: Some good choices.
+          demonstrating: All choices justified.
+        - name: Applies convection
+          outcome: s2-gsc-13-c
+          evidence: The demonstration
+          further_practice: Not shown.
+          developing: Shown without use.
+          demonstrating: Shown and applied.
+        - name: Explains convection in weather
+          outcome: s2-gsc-13-d
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Breezes without weather.
+          demonstrating: Breezes and weather explained.
+        - name: Uses the particle theory
+          outcome: s2-gsc-13-e
+          evidence: The explanation
+          further_practice: Not used.
+          developing: One mode.
+          demonstrating: Both modes.
+        - name: Compares radiation
+          outcome: s2-gsc-13-f
+          evidence: The tin results
+          further_practice: Not compared.
+          developing: Compared without fair testing.
+          demonstrating: Compared fairly.
+        - name: Applies radiation
+          outcome: s2-gsc-13-g
+          evidence: The design
+          further_practice: Not applied.
+          developing: One use.
+          demonstrating: Several uses in the design.
+
+projects:
+  - code: s2-gsc-project-1
+    title: Healthy hearts and lungs
+    type: community
+    problem: Many people in the community do not know their blood group, and smoking and smoky kitchens harm breathing. Run a health awareness day on the heart, blood and lungs.
+    background: The heart, blood and lungs work together to supply oxygen to the body; blood donation saves lives.
+    delivers: Models, a health day programme, posters and a reflection.
+    materials: Rubber tubes, a pig or goat heart if available, lime water, straws, chart paper and markers.
+    weeks: 5
+    objectives:
+      - Build models of the heart, blood vessels and lungs.
+      - Compare inhaled and exhaled air.
+      - Prepare posters on blood, blood groups and donation.
+      - Hold the health awareness day.
+    safety: Wash hands after handling animal organs; never share straws.
+    reflection: What did people at the health day most want to know, and why?
+    topics: [s2-gsc-08]
+    outcomes: [s2-gsc-08-h, s2-gsc-08-i, s2-gsc-08-j, s2-gsc-08-k, s2-gsc-08-l, s2-gsc-08-m, s2-gsc-08-n, s2-gsc-08-o, s2-gsc-08-p]
+    skills: [communication, cooperation, creativity]
+    issues: [health]
+    objective: Explains circulation and gas exchange to the community.
+    teacher_notes: Invite a health worker from the blood bank if possible.
+    milestones:
+      - {title: "Model", description: "Build the models.", evidence: design_description}
+      - {title: "Test", description: "Compare inhaled and exhaled air.", evidence: observation_records}
+      - {title: "Prepare", description: "Make the posters.", evidence: research_notes}
+      - {title: "Present", description: "Hold the health day.", evidence: presentation_notes}
+    criteria:
+      - name: Identifies the circulatory system
+        outcome: s2-gsc-08-h
+        evidence: The models
+        further_practice: Not identified.
+        developing: Some parts.
+        demonstrating: All parts.
+      - name: Explains the heart
+        outcome: s2-gsc-08-i
+        evidence: The model
+        further_practice: Not explained.
+        developing: Structure only.
+        demonstrating: Structure and working.
+      - name: Compares blood vessels
+        outcome: s2-gsc-08-j
+        evidence: The tube models
+        further_practice: Not compared.
+        developing: Structure only.
+        demonstrating: Structure and function.
+      - name: Explains blood
+        outcome: s2-gsc-08-k
+        evidence: The posters
+        further_practice: Not explained.
+        developing: Components only.
+        demonstrating: Components and functions.
+      - name: Explains blood groups
+        outcome: s2-gsc-08-l
+        evidence: The posters
+        further_practice: Not explained.
+        developing: Groups only.
+        demonstrating: Groups and why they matter.
+      - name: Explains the need for gas exchange
+        outcome: s2-gsc-08-m
+        evidence: The posters
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly.
+      - name: Explains breathing
+        outcome: s2-gsc-08-n
+        evidence: The lung model
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Mechanism explained.
+      - name: Explains lung adaptations
+        outcome: s2-gsc-08-o
+        evidence: The posters
+        further_practice: None.
+        developing: Some.
+        demonstrating: Lung and alveolus adaptations.
+      - name: Compares inhaled and exhaled air
+        outcome: s2-gsc-08-p
+        evidence: The test
+        further_practice: Not compared.
+        developing: Compared without percentages.
+        demonstrating: Compared with percentages.
+      - name: Reflects on the health day
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the day.
+
+  - code: s2-gsc-project-2
+    title: A yoghurt business
+    type: entrepreneurship
+    problem: Milk spoils quickly at local dairies. Start a small yoghurt business that uses anaerobic respiration and sells cups of a fair, accurate mass.
+    background: Bacteria turn milk into yoghurt by anaerobic respiration; customers pay by mass, while scales measure weight.
+    delivers: Yoghurt samples, a costed business plan and a reflection.
+    materials: Milk, live yoghurt starter, a pan, a thermometer, clean cups, a spring balance and a beam balance.
+    weeks: 5
+    objectives:
+      - Make yoghurt and record the conditions.
+      - Explain the respiration involved.
+      - Weigh and price the cups fairly.
+      - Present a business plan.
+    safety: Boil the milk and keep everything clean; only the teacher decides whether samples are safe to taste.
+    reflection: What did running the business teach you about science and fairness?
+    topics: [s2-gsc-08, s2-gsc-09]
+    outcomes: [s2-gsc-08-u, s2-gsc-08-v, s2-gsc-08-w, s2-gsc-08-x, s2-gsc-09-l, s2-gsc-09-m]
+    skills: [mathematics-ict, creativity, cooperation]
+    issues: [socio-economic, health]
+    objective: Runs a business that uses anaerobic respiration and fair measurement.
+    teacher_notes: Pair with the food spoilage topic for hygiene.
+    milestones:
+      - {title: "Make", description: "Make yoghurt.", evidence: observation_records}
+      - {title: "Explain", description: "Explain the respiration.", evidence: research_notes}
+      - {title: "Measure", description: "Weigh and price the cups.", evidence: data_calculations}
+      - {title: "Present", description: "Present the plan.", evidence: presentation_notes}
+    criteria:
+      - name: Writes the word equation
+        outcome: s2-gsc-08-u
+        evidence: The explanation
+        further_practice: Not written.
+        developing: Partly correct.
+        demonstrating: Correct for plants and animals.
+      - name: Names the products
+        outcome: s2-gsc-08-v
+        evidence: The explanation
+        further_practice: Not named.
+        developing: One organism.
+        demonstrating: Both.
+      - name: Applies anaerobic respiration
+        outcome: s2-gsc-08-w
+        evidence: The yoghurt
+        further_practice: No application.
+        developing: Yoghurt only.
+        demonstrating: Yoghurt and other uses.
+      - name: Compares aerobic and anaerobic respiration
+        outcome: s2-gsc-08-x
+        evidence: The explanation
+        further_practice: Not compared.
+        developing: One difference.
+        demonstrating: Several differences.
+      - name: Compares mass and weight
+        outcome: s2-gsc-09-l
+        evidence: The weighing
+        further_practice: Not compared.
+        developing: Measured without comparison.
+        demonstrating: Measured and compared.
+      - name: Calculates with gravity
+        outcome: s2-gsc-09-m
+        evidence: The calculations
+        further_practice: Not calculated.
+        developing: With errors.
+        demonstrating: Correct.
+      - name: Reflects on the business
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: A lesson without example.
+        demonstrating: A lesson with an example.
