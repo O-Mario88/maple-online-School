@@ -1,0 +1,711 @@
+# S1 Technology and Design: the NCDC Lower Secondary Curriculum Technology and Design Syllabus (2019), Senior One
+# (pp. 14–19), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each
+# topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds
+# and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's
+# own, and each Activity of Integration and project is Maple's. The syllabus numbers its topics 1 to 32 across the
+# four years; Maple numbers each class's from 01 (S1 holds topics 1 to 9). The Design Process's heading omits its term
+# number, so the planner's Term 1 is kept, and Health, Safety, Security and Environment's outcome d prints no kind and
+# is tagged u by its verb (NR8). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Technology and Design
+source: ncdc-lsc-td-2019
+
+topics:
+  - code: s1-td-01
+    name: Introduction to Design
+    term: 1
+    periods: 10
+    strand: Design Application
+    pages: "14"
+    competency: The learner understands basic design concepts and how they apply in daily life.
+    outcomes:
+      - {code: s1-td-01-a, kinds: [k], text: "Develop an appreciation of function in the design world."}
+      - {code: s1-td-01-b, kinds: [k, u], text: "Use the basic elements and principles of design."}
+      - {code: s1-td-01-c, kinds: [k, u, s], text: "Demonstrate awareness of environmental considerations related to sustainable material use, production methods and after-use disposal."}
+    activities:
+      - Discuss the design of everyday objects nearby and chart their features against their functions.
+      - Discuss the elements of design, such as line, shape, colour and texture, and the common materials and their sources.
+      - Research the elements and principles of design and make a visual aid explaining each.
+      - Discuss sustainable materials, cultural influences on design and safe disposal, and report the key points.
+    assessment:
+      - Listen to discussions and ask probing questions.
+      - Observe group and pair work so that all take part.
+      - Evaluate the charts, visual aids and reports.
+    skills: [critical-thinking, creativity, communication]
+    values: [creativity, social-responsibility]
+    issues: [environment]
+    integration:
+      title: The broken classroom chair
+      situation: The school throws away dozens of broken plastic chairs every year. The head teacher asks whether a better chair could be designed from local materials.
+      support: A broken plastic chair, a wooden chair and photographs of chairs from local workshops.
+      tasks:
+        - Compare the two chairs and explain how each one's design serves its function.
+        - Identify the elements and principles of design in each chair.
+        - Explain the environmental effects of each chair's materials, making and disposal.
+        - Sketch an improved chair and label how it uses the elements and principles of design.
+        - Explain how the new chair could be repaired, reused or recycled at the end of its life.
+      output: An annotated sketch and a short comparison report.
+      materials: The chairs, photographs, paper, pencils and colours.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-td-01-a, s1-td-01-b, s1-td-01-c]
+      skills: [critical-thinking, creativity]
+      issues: [environment]
+      objective: Analyses and improves a familiar product's design.
+      teacher_notes: Accept any well-reasoned design; the sketch need not be to scale.
+      criteria:
+        - name: Explains function
+          outcome: s1-td-01-a
+          evidence: The comparison
+          further_practice: Not linked to function.
+          developing: Some features linked.
+          demonstrating: Features clearly linked to function.
+        - name: Uses elements and principles
+          outcome: s1-td-01-b
+          evidence: The sketch
+          further_practice: Not identified.
+          developing: Some identified.
+          demonstrating: Identified and used in the new design.
+        - name: Considers the environment
+          outcome: s1-td-01-c
+          evidence: The report
+          further_practice: Not considered.
+          developing: Materials or disposal only.
+          demonstrating: Materials, making and disposal considered.
+
+  - code: s1-td-02
+    name: The Design Process
+    term: 1
+    periods: 10
+    strand: Design Application
+    pages: "15"
+    competency: The learner understands the needs of the community in relation to design and the correct use of tools and materials.
+    outcomes:
+      - {code: s1-td-02-a, kinds: [k, u], text: "Understand the community's needs regarding the design of a particular resource or facility, such as a bus shelter, library, water station, market or recycling centre."}
+      - {code: s1-td-02-b, kinds: [k, u, s], text: "Make appropriate design decisions."}
+      - {code: s1-td-02-c, kinds: [k, u, s], text: "Use exploration, experimentation, reflection and revision when producing a variety of models or mock-ups."}
+    activities:
+      - Research and report on a community need for a facility.
+      - Write a design brief and specification for the chosen facility.
+      - Generate ideas with notes, thumbnail sketches and scaled drawings, and revise them after peer feedback.
+      - Choose materials, make and test a model or mock-up, and evaluate it against the specification.
+    assessment:
+      - Listen and prompt as learners work.
+      - Observe pair and group work and guide against misconceptions.
+      - Evaluate the reports, briefs, sketches and models.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [social-responsibility, creativity]
+    issues: [citizenship, environment]
+    integration:
+      title: A water point for the market
+      situation: Traders at a busy market fetch water from a stream, and the ground around the only tap turns to mud. The market committee wants a better water point.
+      support: A description of the market, the number of traders, a photograph of the tap and a list of available materials.
+      tasks:
+        - Identify what the traders need from a water point and write them as a design brief.
+        - Sketch three ideas and choose one, giving reasons.
+        - Make a model of the chosen design from card or scrap materials.
+        - Test the model against the brief and note how to improve it.
+        - Revise the design and present the final version.
+      output: A design brief, sketches, a model and a short evaluation.
+      materials: Card, scrap materials, glue, scissors, rulers and pencils.
+      minutes: 120
+      evidence: [written_report, recommended_solution, observations]
+      outcomes: [s1-td-02-a, s1-td-02-b, s1-td-02-c]
+      skills: [creativity, critical-thinking]
+      issues: [citizenship, health]
+      objective: Uses the design process to meet a community need.
+      teacher_notes: Keep models small; assess the process as much as the product.
+      criteria:
+        - name: Identifies the community's need
+          outcome: s1-td-02-a
+          evidence: The design brief
+          further_practice: Need unclear.
+          developing: Some needs.
+          demonstrating: Clear brief from the traders' needs.
+        - name: Makes design decisions
+          outcome: s1-td-02-b
+          evidence: The sketches
+          further_practice: No reasons.
+          developing: Some reasons.
+          demonstrating: Choice justified against the brief.
+        - name: Explores, tests and revises
+          outcome: s1-td-02-c
+          evidence: The model and evaluation
+          further_practice: No testing.
+          developing: Tested, not revised.
+          demonstrating: Tested, revised and explained.
+
+  - code: s1-td-03
+    name: Introduction to Drawing
+    term: 1
+    periods: 4
+    strand: Design and Drawing
+    pages: "16"
+    competency: The learner understands the basic engineering drawing equipment and the skills of using it.
+    outcomes:
+      - {code: s1-td-03-a, kinds: [k, s], text: "Use basic drawing equipment and properly lay out drawing paper."}
+      - {code: s1-td-03-b, kinds: [k, s], text: "Use lines to construct primary and secondary angles."}
+    activities:
+      - Research engineering drawing equipment and how to use it.
+      - Watch good practice in laying out paper and drawing lines, then practise.
+      - Discuss types of angles and construct them.
+    assessment:
+      - Observe the use of equipment as learners lay out paper and draw.
+      - Evaluate the precision of the lines and angles.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: A drawing sheet for the workshop
+      situation: The workshop needs a standard drawing sheet so that every class lays out its drawings the same way.
+      support: A blank A4 or A3 sheet, a sample title block and a list of angles the workshop uses often.
+      tasks:
+        - Lay out the sheet with a border and title block.
+        - Draw the types of line used in engineering drawing and label each.
+        - Construct 90, 60, 45 and 30 degree angles and two secondary angles with instruments.
+      output: A completed drawing sheet.
+      materials: Drawing board, T-square, set squares, compasses, pencils and paper.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [s1-td-03-a, s1-td-03-b]
+      skills: [mathematics-ict]
+      issues: [life-skills]
+      objective: Uses drawing equipment accurately to lay out and construct.
+      teacher_notes: Check the angles with a protractor afterwards.
+      criteria:
+        - name: Lays out the sheet
+          outcome: s1-td-03-a
+          evidence: The sheet
+          further_practice: Untidy layout.
+          developing: Minor errors.
+          demonstrating: Neat border, title block and lines.
+        - name: Constructs angles
+          outcome: s1-td-03-b
+          evidence: The sheet
+          further_practice: Inaccurate.
+          developing: Some accurate.
+          demonstrating: All accurate and neat.
+
+  - code: s1-td-04
+    name: Basic Shapes
+    term: 2
+    periods: 10
+    strand: Design and Drawing
+    pages: "16"
+    competency: The learner understands the shapes used in design.
+    outcomes:
+      - {code: s1-td-04-a, kinds: [k, u, v], text: "Appreciate common shapes and their features as used in design."}
+      - {code: s1-td-04-b, kinds: [k, s], text: "Construct different shapes used in design."}
+      - {code: s1-td-04-c, kinds: [k, s, u], text: "Make models or mock-ups of shapes used in design."}
+    activities:
+      - Research the common shapes used in design and their features.
+      - Practise constructing triangles, circles, quadrilaterals and polygons.
+      - Make models of shapes from available materials.
+    assessment:
+      - Observe learners constructing shapes.
+      - Listen to discussions of shapes in design.
+      - Critique the precision of drawings and models.
+    skills: [mathematics-ict, creativity]
+    values: [creativity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: A sign for the school gate
+      situation: The school wants a new sign at its gate built from simple geometric shapes that are easy to cut from metal or wood.
+      support: The school's name and motto, photographs of signs in town and the materials available.
+      tasks:
+        - Identify the shapes used in the photographed signs and explain why they suit their purpose.
+        - Construct the shapes for the new sign with instruments.
+        - Make a small card model of the sign.
+      output: Constructions and a card model of the sign.
+      materials: Drawing instruments, card, scissors and glue.
+      minutes: 80
+      evidence: [observations, recommended_solution]
+      outcomes: [s1-td-04-a, s1-td-04-b, s1-td-04-c]
+      skills: [creativity, mathematics-ict]
+      issues: [life-skills]
+      objective: Uses geometric shapes in a simple design.
+      teacher_notes: Let learners choose any regular polygons.
+      criteria:
+        - name: Appreciates shapes
+          outcome: s1-td-04-a
+          evidence: The explanation
+          further_practice: Shapes not identified.
+          developing: Identified only.
+          demonstrating: Suitability explained.
+        - name: Constructs shapes
+          outcome: s1-td-04-b
+          evidence: The constructions
+          further_practice: Inaccurate.
+          developing: Some accurate.
+          demonstrating: Accurate with construction lines.
+        - name: Makes a model
+          outcome: s1-td-04-c
+          evidence: The model
+          further_practice: Incomplete.
+          developing: Rough.
+          demonstrating: Neat and true to the drawing.
+
+  - code: s1-td-05
+    name: Tangents to Circles
+    term: 2
+    periods: 10
+    strand: Design and Drawing
+    pages: "17"
+    competency: The learner identifies, constructs and applies tangents in design and drawing.
+    outcomes:
+      - {code: s1-td-05-a, kinds: [k], text: "Identify tangents used in design."}
+      - {code: s1-td-05-b, kinds: [k, s], text: "Construct different tangents."}
+      - {code: s1-td-05-c, kinds: [k, s, u], text: "Make models or mock-ups to show how tangents are applied in design in day-to-day life."}
+    activities:
+      - Research tangents in design, such as belts and pulleys.
+      - Construct external and internal tangents to circles.
+      - Make models of pulleys or conveyors that show tangents in use.
+    assessment:
+      - Observe the constructions and model making.
+      - Assess the drawings and models.
+    skills: [mathematics-ict, creativity]
+    values: [hard-work, creativity]
+    issues: [life-skills]
+    integration:
+      title: The maize mill belt
+      situation: The belt on a village maize mill keeps slipping off its pulleys. The miller asks how the belt should run between the engine and the mill.
+      support: A sketch of the mill with the sizes of the two pulleys and the distance between them.
+      tasks:
+        - Identify the tangents in the mill's belt drive and in two other machines.
+        - Construct the open belt and the crossed belt between the two pulleys to scale.
+        - Make a model of the belt drive with card discs and string.
+      output: Scale constructions and a working model.
+      materials: Drawing instruments, card, string, pins and a board.
+      minutes: 80
+      evidence: [observations]
+      outcomes: [s1-td-05-a, s1-td-05-b, s1-td-05-c]
+      skills: [mathematics-ict, creativity]
+      issues: [life-skills]
+      objective: Constructs and applies tangents to a machine.
+      teacher_notes: A simple scale such as 1:10 is enough.
+      criteria:
+        - name: Identifies tangents
+          outcome: s1-td-05-a
+          evidence: The notes
+          further_practice: Not identified.
+          developing: In the mill only.
+          demonstrating: In the mill and other machines.
+        - name: Constructs tangents
+          outcome: s1-td-05-b
+          evidence: The constructions
+          further_practice: Inaccurate.
+          developing: One belt correct.
+          demonstrating: Both belts accurate.
+        - name: Models the drive
+          outcome: s1-td-05-c
+          evidence: The model
+          further_practice: Does not work.
+          developing: Works roughly.
+          demonstrating: Works and matches the drawing.
+
+  - code: s1-td-06
+    name: Health, Safety, Security and Environment
+    term: 2
+    periods: 4
+    strand: Technology in the Making
+    pages: "17"
+    competency: The learner applies health and safety rules, and respect for the environment, while making a product in a workplace.
+    outcomes:
+      - {code: s1-td-06-a, kinds: [k, u, s], text: "Demonstrate an understanding of health and safety practices associated with the use of materials, tools and machines in design."}
+      - {code: s1-td-06-b, kinds: [k, u, s], text: "Demonstrate an understanding of how to give first aid for accidents affecting different parts of the body."}
+      - {code: s1-td-06-c, kinds: [k, u, s], text: "Demonstrate an understanding of how the production of design works can affect the environment, and apply environmentally responsible practices."}
+      - {code: s1-td-06-d, kinds: [u], text: "Demonstrate an understanding of the security of materials, tools and equipment."}
+    activities:
+      - Practise the correct use of tools and machines while making a simple item such as a tool rack.
+      - Sketch and annotate a human figure to show what needs protecting at work, and list workshop risks.
+      - Research and demonstrate first aid for workshop accidents.
+      - Chart the safe, responsible use and disposal of materials, and show how to keep tools and materials secure.
+    assessment:
+      - Listen to discussions and question understanding.
+      - Evaluate the annotated diagrams, reports, charts and first aid demonstrations.
+      - Observe how learners secure tools and materials.
+    skills: [critical-thinking, communication, cooperation]
+    values: [social-responsibility, integrity]
+    issues: [health, environment]
+    integration:
+      title: An accident in the workshop
+      situation: In a school workshop, a learner cut a hand on an unguarded saw, offcuts and paint tins lie in the yard, and several tools have gone missing.
+      support: A plan of the workshop, a list of its tools and machines, and the accident report.
+      tasks:
+        - List the hazards in the workshop and the safety practice for each tool and machine.
+        - Describe the first aid for the cut and for one other likely accident.
+        - Explain how the workshop is harming the environment and plan responsible disposal of its waste.
+        - Plan how to keep tools, equipment and materials secure.
+      output: A workshop safety, environment and security plan.
+      materials: The plan, the tool list, the report, paper and pens.
+      minutes: 80
+      evidence: [written_report, recommended_solution]
+      outcomes: [s1-td-06-a, s1-td-06-b, s1-td-06-c, s1-td-06-d]
+      skills: [critical-thinking, communication]
+      issues: [health, environment]
+      objective: Plans a safe, secure and responsible workshop.
+      teacher_notes: A first aid demonstration may be observed alongside the plan.
+      criteria:
+        - name: Applies health and safety
+          outcome: s1-td-06-a
+          evidence: The plan
+          further_practice: Few hazards.
+          developing: Hazards without practice.
+          demonstrating: Hazards and safe practice for each.
+        - name: Gives first aid
+          outcome: s1-td-06-b
+          evidence: The plan or demonstration
+          further_practice: Unsafe.
+          developing: Mostly correct.
+          demonstrating: Correct steps for both.
+        - name: Protects the environment
+          outcome: s1-td-06-c
+          evidence: The plan
+          further_practice: Not considered.
+          developing: Some waste.
+          demonstrating: All waste disposed of responsibly.
+        - name: Keeps the workshop secure
+          outcome: s1-td-06-d
+          evidence: The plan
+          further_practice: Not planned.
+          developing: Some measures.
+          demonstrating: Practical measures for all items.
+
+  - code: s1-td-07
+    name: Tools
+    term: 3
+    periods: 8
+    strand: Technology in the Making
+    pages: "18"
+    competency: The learner uses measuring tools accurately and maintains common marking-out tools.
+    outcomes:
+      - {code: s1-td-07-a, kinds: [k, u], text: "Demonstrate the proper use and maintenance of tools used for marking out."}
+      - {code: s1-td-07-b, kinds: [k, s], text: "Demonstrate accuracy while using measuring tools."}
+    activities:
+      - Identify marking-out tools, such as scribers, try squares and marking gauges, and practise using them on wood, metal and plastic.
+      - Practise and report on caring for rules, tape measures, calipers and marking-out tools.
+    assessment:
+      - Observe the use of marking-out tools.
+      - Evaluate the marking out and the reports on care of equipment.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: Shelves that do not fit
+      situation: A carpenter's apprentice cut shelf boards that were all different lengths because the tape measure was bent and the pencil lines were thick.
+      support: A shelf drawing with dimensions, offcuts of wood and metal, and the workshop's measuring and marking tools.
+      tasks:
+        - Explain which tools should be used to mark out the boards and how to care for them.
+        - Measure and mark out two shelf boards to the drawing.
+        - Check the marking with a second tool and record any errors.
+      output: Two accurately marked boards and a short note on tool care.
+      materials: Wood offcuts, rule, tape measure, try square, marking gauge and scriber.
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [s1-td-07-a, s1-td-07-b]
+      skills: [mathematics-ict]
+      issues: [life-skills]
+      objective: Measures and marks out accurately with well-kept tools.
+      teacher_notes: Allow a tolerance of 1 mm.
+      criteria:
+        - name: Uses and cares for marking tools
+          outcome: s1-td-07-a
+          evidence: The note and observation
+          further_practice: Wrong tools.
+          developing: Right tools, care unclear.
+          demonstrating: Right tools used and cared for.
+        - name: Measures accurately
+          outcome: s1-td-07-b
+          evidence: The boards
+          further_practice: Outside tolerance.
+          developing: One board accurate.
+          demonstrating: Both within tolerance and checked.
+
+  - code: s1-td-08
+    name: Materials
+    term: 3
+    periods: 8
+    strand: Technology in the Making
+    pages: "18"
+    competency: The learner understands the nature of materials and uses them correctly in design.
+    outcomes:
+      - {code: s1-td-08-a, kinds: [k, u], text: "Understand the nature and properties of common materials used in design."}
+      - {code: s1-td-08-b, kinds: [k, s, u], text: "Use and manipulate common design materials in design work."}
+    activities:
+      - Research the properties of wood, clay, metal and plastics.
+      - Make simple models while exploring how each material can be worked.
+    assessment:
+      - Observe the choice of materials and techniques.
+      - Evaluate the charts, tables and models.
+    skills: [critical-thinking, creativity]
+    values: [hard-work, creativity]
+    issues: [environment]
+    integration:
+      title: A pencil holder for the stationery shop
+      situation: A stationery shop wants a pencil holder it can sell, made from a local material and strong enough to last.
+      support: Samples of wood, clay, tin sheet and plastic bottles, and the shop's price limit.
+      tasks:
+        - Compare the properties of the four materials for a pencil holder.
+        - Choose a material and explain the choice.
+        - Make the pencil holder, working the material correctly.
+      output: A pencil holder and a short comparison table.
+      materials: The samples, cutting and shaping tools, adhesives and finishes.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s1-td-08-a, s1-td-08-b]
+      skills: [creativity, critical-thinking]
+      issues: [environment]
+      objective: Chooses and works a material to suit a product.
+      teacher_notes: Encourage reuse of waste materials.
+      criteria:
+        - name: Explains material properties
+          outcome: s1-td-08-a
+          evidence: The comparison table
+          further_practice: Inaccurate.
+          developing: Some properties.
+          demonstrating: Properties compared and choice justified.
+        - name: Works the material
+          outcome: s1-td-08-b
+          evidence: The pencil holder
+          further_practice: Poorly made.
+          developing: Usable.
+          demonstrating: Well made and finished.
+
+  - code: s1-td-09
+    name: Making Processes
+    term: 3
+    periods: 8
+    strand: Technology in the Making
+    pages: "19"
+    competency: The learner applies the design process when making a product.
+    outcomes:
+      - {code: s1-td-09-a, kinds: [k, u, s], text: "Demonstrate the correct use of tools and simple machines."}
+      - {code: s1-td-09-b, kinds: [k, u, s], text: "Use and follow the procedure for making a product from a specific design."}
+    activities:
+      - Measure and mark out objects of various shapes and sizes.
+      - Follow a design to cut, bend or fold, join and assemble a product with suitable tools.
+    assessment:
+      - Observe marking out, measuring and making.
+      - Evaluate each step and the finished article.
+    skills: [creativity, cooperation, mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: A dustpan for the classroom
+      situation: Every classroom needs a dustpan, and the school would rather make them than buy them.
+      support: A working drawing of a simple dustpan and sheet metal or plywood offcuts.
+      tasks:
+        - Plan the making steps and the tools for each from the drawing.
+        - Mark out, cut, bend and join the dustpan, using the tools safely.
+        - Check the dustpan against the drawing and note any changes needed.
+      output: A dustpan and a planned sequence of operations.
+      materials: Sheet metal or plywood, snips or saw, folding bars, rivets or nails and a hammer.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s1-td-09-a, s1-td-09-b]
+      skills: [creativity, mathematics-ict]
+      issues: [life-skills]
+      objective: Makes a product from a design using tools correctly.
+      teacher_notes: Deburr sheet metal edges before handling.
+      criteria:
+        - name: Uses tools correctly
+          outcome: s1-td-09-a
+          evidence: Observation
+          further_practice: Unsafe or wrong.
+          developing: Mostly correct.
+          demonstrating: Correct and safe throughout.
+        - name: Follows the procedure
+          outcome: s1-td-09-b
+          evidence: The plan and dustpan
+          further_practice: Steps skipped.
+          developing: Some steps out of order.
+          demonstrating: Steps followed; product matches the drawing.
+
+projects:
+  - code: s1-td-project-1
+    title: A shelter for waiting parents
+    type: technology_design
+    problem: Parents waiting at the school gate stand in the sun and rain. Design a shelter for them and build a scale model to present to the school committee.
+    background: The design process turns a community need into a brief, ideas, a model and an evaluation.
+    delivers: A design brief, sketches, scaled drawings, a model and a reflection.
+    materials: Card, scrap wood, wire, glue, drawing instruments and paint.
+    weeks: 6
+    objectives:
+      - Research what waiting parents need.
+      - Write a brief and develop ideas.
+      - Draw and model the chosen design.
+      - Evaluate the model and present it.
+    safety: Use cutting tools under supervision and keep glue away from the eyes.
+    reflection: How did feedback from parents and classmates change your design?
+    topics: [s1-td-01, s1-td-02, s1-td-04, s1-td-05]
+    outcomes: [s1-td-01-a, s1-td-01-b, s1-td-01-c, s1-td-02-a, s1-td-02-b, s1-td-02-c, s1-td-04-b, s1-td-04-c, s1-td-05-c]
+    skills: [creativity, critical-thinking, communication]
+    issues: [citizenship, environment]
+    objective: Designs a community facility through the full design process.
+    teacher_notes: Invite a parent or committee member to hear the presentations.
+    milestones:
+      - {title: "Research", description: "Interview parents and record their needs.", evidence: research_notes}
+      - {title: "Ideas", description: "Write the brief and sketch ideas.", evidence: design_description}
+      - {title: "Model", description: "Draw and build the model, recording changes.", evidence: progress_report}
+      - {title: "Presentation", description: "Present and evaluate the design.", evidence: presentation_notes}
+    criteria:
+      - name: Designs for function
+        outcome: s1-td-01-a
+        evidence: The design description
+        further_practice: Function ignored.
+        developing: Some features serve the need.
+        demonstrating: Every feature serves the need.
+      - name: Uses design elements and principles
+        outcome: s1-td-01-b
+        evidence: The drawings
+        further_practice: Not used.
+        developing: Some used.
+        demonstrating: Used well and explained.
+      - name: Chooses sustainable materials
+        outcome: s1-td-01-c
+        evidence: The design description
+        further_practice: Not considered.
+        developing: Partly.
+        demonstrating: Sustainable choices explained.
+      - name: Identifies the need
+        outcome: s1-td-02-a
+        evidence: The research notes
+        further_practice: Need unclear.
+        developing: Some needs.
+        demonstrating: Clear needs from research.
+      - name: Makes design decisions
+        outcome: s1-td-02-b
+        evidence: The design description
+        further_practice: No reasons.
+        developing: Some reasons.
+        demonstrating: Decisions justified.
+      - name: Explores and revises
+        outcome: s1-td-02-c
+        evidence: The progress report
+        further_practice: No revision.
+        developing: Some revision.
+        demonstrating: Revised in response to testing.
+      - name: Constructs shapes
+        outcome: s1-td-04-b
+        evidence: The drawings
+        further_practice: Inaccurate.
+        developing: Some accurate.
+        demonstrating: Accurate.
+      - name: Models shapes
+        outcome: s1-td-04-c
+        evidence: The model
+        further_practice: Incomplete.
+        developing: Rough.
+        demonstrating: Neat and accurate.
+      - name: Applies tangents
+        outcome: s1-td-05-c
+        evidence: The model
+        further_practice: Not used.
+        developing: Used roughly.
+        demonstrating: Curved parts drawn and made with tangents.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s1-td-project-2
+    title: A safe tool rack for the workshop
+    type: technology_design
+    problem: Tools in the school workshop lie on benches, get lost and cause accidents. Make a tool rack that keeps them safe, secure and easy to find.
+    background: Making a useful product brings together safe working, marking out, materials and making processes.
+    delivers: A working drawing, a tool rack, a safety checklist and a reflection.
+    materials: Wood or metal offcuts, nails, screws, hooks, a lock, marking-out and cutting tools.
+    weeks: 5
+    objectives:
+      - List the tools to be stored and their safety needs.
+      - Draw the rack and choose its materials.
+      - Mark out, cut and assemble the rack.
+      - Install it and write its safety checklist.
+    safety: Wear protective clothing, use guards and keep first aid at hand.
+    reflection: What did making the rack teach you about working safely and accurately?
+    topics: [s1-td-03, s1-td-06, s1-td-07, s1-td-08, s1-td-09]
+    outcomes: [s1-td-03-a, s1-td-03-b, s1-td-06-a, s1-td-06-b, s1-td-06-c, s1-td-06-d, s1-td-07-a, s1-td-07-b, s1-td-08-a, s1-td-08-b, s1-td-09-a]
+    skills: [cooperation, mathematics-ict, critical-thinking]
+    issues: [health, life-skills]
+    objective: Makes a safe, secure tool rack for the workshop.
+    teacher_notes: The rack may be a class product with tasks shared out.
+    milestones:
+      - {title: "Survey", description: "List the tools and their storage needs.", evidence: observation_records}
+      - {title: "Drawing", description: "Draw the rack and choose materials.", evidence: design_description}
+      - {title: "Making", description: "Mark out, cut and assemble, recording progress.", evidence: progress_report}
+      - {title: "Hand-over", description: "Install the rack and present the checklist.", evidence: presentation_notes}
+    criteria:
+      - name: Lays out the drawing
+        outcome: s1-td-03-a
+        evidence: The drawing
+        further_practice: Untidy.
+        developing: Minor errors.
+        demonstrating: Neat and complete.
+      - name: Constructs angles
+        outcome: s1-td-03-b
+        evidence: The drawing
+        further_practice: Inaccurate.
+        developing: Some accurate.
+        demonstrating: Accurate.
+      - name: Works safely
+        outcome: s1-td-06-a
+        evidence: The checklist
+        further_practice: Unsafe practice.
+        developing: Some rules.
+        demonstrating: Safe practice throughout.
+      - name: Prepares for first aid
+        outcome: s1-td-06-b
+        evidence: The checklist
+        further_practice: Not included.
+        developing: General.
+        demonstrating: Specific first aid steps.
+      - name: Disposes of waste responsibly
+        outcome: s1-td-06-c
+        evidence: The progress report
+        further_practice: Not done.
+        developing: Some waste.
+        demonstrating: Offcuts reused or disposed of well.
+      - name: Secures tools
+        outcome: s1-td-06-d
+        evidence: The rack
+        further_practice: Not secure.
+        developing: Partly.
+        demonstrating: Every tool secured.
+      - name: Marks out accurately
+        outcome: s1-td-07-a
+        evidence: The progress report
+        further_practice: Inaccurate.
+        developing: Minor errors.
+        demonstrating: Accurate with tools cared for.
+      - name: Measures accurately
+        outcome: s1-td-07-b
+        evidence: The rack
+        further_practice: Parts do not fit.
+        developing: Minor gaps.
+        demonstrating: Parts fit well.
+      - name: Chooses materials
+        outcome: s1-td-08-a
+        evidence: The design description
+        further_practice: Unsuitable.
+        developing: Suitable, reasons thin.
+        demonstrating: Suitable and justified.
+      - name: Works the materials
+        outcome: s1-td-08-b
+        evidence: The rack
+        further_practice: Poorly made.
+        developing: Usable.
+        demonstrating: Well made.
+      - name: Uses tools and machines
+        outcome: s1-td-09-a
+        evidence: The progress report
+        further_practice: Wrong tools.
+        developing: Mostly correct.
+        demonstrating: Correct and safe.
+      - name: Reflects on the making
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

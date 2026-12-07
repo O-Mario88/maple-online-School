@@ -1,0 +1,536 @@
+# S2 Technology and Design: the NCDC Lower Secondary Curriculum Technology and Design Syllabus (2019), Senior Two
+# (pp. 19–23), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each
+# topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds
+# and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's
+# own, and each Activity of Integration and project is Maple's. The syllabus numbers its topics 1 to 32 across the
+# four years; Maple numbers each class's from 01 (S2 holds topics 10 to 16). Enlargement and Reduction is the planner's
+# "Enlargement and reproduction". Transformation and Pictorial Drawing print competencies about 3D and orthographic
+# drawing, kept as printed. Engineering Materials letters its two outcomes d and e, and Maple keeps the printed letters
+# (NR8). Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Technology and Design
+source: ncdc-lsc-td-2019
+
+topics:
+  - code: s2-td-01
+    name: Enlargement and Reduction
+    term: 1
+    periods: 8
+    strand: Design and Drawing
+    pages: "19"
+    competency: The learner understands the concept of scale in plotting and making objects of the same shape in varying sizes.
+    outcomes:
+      - {code: s2-td-01-a, kinds: [k, u], text: "Demonstrate an understanding of scaling with respect to shape, size and space."}
+      - {code: s2-td-01-b, kinds: [k, u, s], text: "Construct the same shape in different sizes in a given ratio of area or sides."}
+    activities:
+      - Draw a given shape enlarged and reduced to show the concepts.
+      - Make models of shapes to represent enlargement and reduction.
+    assessment:
+      - Observe the drawing and model making.
+      - Evaluate the finished drawings and models.
+    skills: [mathematics-ict, creativity]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: A logo for every size
+      situation: A women's group needs its logo painted large on its shop wall and printed small on its product labels.
+      support: The logo drawn on a 50 mm square, the wall space and the label size.
+      tasks:
+        - Explain how scaling changes the logo's size but keeps its shape.
+        - Work out the scale factors for the wall and the label.
+        - Construct the enlarged and reduced logo by a geometric method.
+      output: The logo at three sizes with the scale factors.
+      materials: Drawing instruments, squared paper and a calculator.
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [s2-td-01-a, s2-td-01-b]
+      skills: [mathematics-ict, creativity]
+      issues: [socio-economic]
+      objective: Enlarges and reduces a design to scale.
+      teacher_notes: The wall version may be drawn at a reduced scale on paper.
+      criteria:
+        - name: Explains scaling
+          outcome: s2-td-01-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Size or shape only.
+          demonstrating: Size, shape and space explained.
+        - name: Constructs to ratio
+          outcome: s2-td-01-b
+          evidence: The drawings
+          further_practice: Shape distorted.
+          developing: One size correct.
+          demonstrating: Both sizes accurate.
+
+  - code: s2-td-02
+    name: Transformation
+    term: 1
+    periods: 8
+    strand: Design and Drawing
+    pages: "20"
+    competency: The learner represents objects in three dimensions (3D).
+    outcomes:
+      - {code: s2-td-02-a, kinds: [k, u, s], text: "Construct different shapes of the same area."}
+    activities:
+      - Transform a polygon into a triangle, rectangle or square of the same area.
+      - Make cut-outs of different shapes of equal area and report on them.
+      - Discuss the use of transformation in daily life, such as dividing land into plots.
+    assessment:
+      - Listen to discussions and question understanding.
+      - Evaluate the drawings and cut-outs.
+    skills: [mathematics-ict, critical-thinking]
+    values: [justice, hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Sharing the family plot
+      situation: A family owns a plot shaped like an irregular pentagon and wants to swap it for a square plot of the same area in a new settlement.
+      support: A scale drawing of the pentagonal plot.
+      tasks:
+        - Transform the pentagon into a triangle of the same area.
+        - Transform the triangle into a square of the same area.
+        - Check the areas by measurement and calculation.
+      output: The constructions and the area check.
+      materials: Drawing instruments, the plot drawing and a calculator.
+      minutes: 80
+      evidence: [observations, data_calculations]
+      outcomes: [s2-td-02-a]
+      skills: [mathematics-ict, critical-thinking]
+      issues: [socio-economic]
+      objective: Transforms a shape into another of equal area.
+      teacher_notes: Accept small differences from rounding.
+      criteria:
+        - name: Constructs equal areas
+          outcome: s2-td-02-a
+          evidence: The constructions and check
+          further_practice: Areas differ.
+          developing: One step correct.
+          demonstrating: Both steps correct and checked.
+
+  - code: s2-td-03
+    name: Pictorial Drawing
+    term: 1
+    periods: 8
+    strand: Design and Drawing
+    pages: "20"
+    competency: The learner interprets and transforms three-dimensional (3D) objects into two-dimensional (2D) views (orthographic projection).
+    outcomes:
+      - {code: s2-td-03-a, kinds: [k, u, s], text: "Use geometric principles to construct three-dimensional blocks."}
+      - {code: s2-td-03-b, kinds: [k, u, v], text: "Appreciate the value of three-dimensional drawings in daily applications."}
+    activities:
+      - Research and report on the principles of pictorial drawing.
+      - Draw full, cut and curved blocks in isometric and oblique projection.
+      - Make models of 3D objects and sketch simple objects such as houses and boxes.
+    assessment:
+      - Evaluate and inspect the drawings, models and sketches.
+    skills: [mathematics-ict, creativity, communication]
+    values: [creativity, hard-work]
+    issues: [life-skills]
+    integration:
+      title: A picture for the furniture catalogue
+      situation: A local carpenter wants pictures of a stool and a bookshelf for a catalogue that customers can understand at a glance.
+      support: Measurements of the stool and bookshelf.
+      tasks:
+        - Draw the stool in isometric projection.
+        - Draw the bookshelf in oblique projection.
+        - Explain why pictorial drawings help the carpenter's customers.
+      output: Two pictorial drawings with a short explanation.
+      materials: Drawing instruments, isometric paper and pencils.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-td-03-a, s2-td-03-b]
+      skills: [mathematics-ict, communication]
+      issues: [socio-economic]
+      objective: Draws products pictorially for customers.
+      teacher_notes: Simplify the furniture to blocks if needed.
+      criteria:
+        - name: Constructs 3D blocks
+          outcome: s2-td-03-a
+          evidence: The drawings
+          further_practice: Inaccurate.
+          developing: One accurate.
+          demonstrating: Both accurate.
+        - name: Explains the value of 3D drawing
+          outcome: s2-td-03-b
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: General.
+          demonstrating: Clear and specific.
+
+  - code: s2-td-04
+    name: Orthographic Projections
+    term: 2
+    periods: 12
+    strand: Design and Drawing
+    pages: "21"
+    competency: The learner interprets and transforms three-dimensional (3D) objects into two-dimensional (2D) views (orthographic projection).
+    outcomes:
+      - {code: s2-td-04-a, kinds: [k, u, s], text: "Use standard principles to make orthographic drawings of solid objects."}
+      - {code: s2-td-04-b, kinds: [k, u], text: "Understand three-dimensional drawing in daily applications."}
+    activities:
+      - Research and report on the principles of orthographic projection.
+      - Draw the front, plan and end views of objects.
+      - Interpret orthographic drawings using their symbols.
+    assessment:
+      - Listen to discussions and ask probing questions.
+      - Evaluate the reports, drawings and interpretations.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Drawings for the welder
+      situation: A welder has been asked to make a metal step for a minibus but has only a photograph to work from.
+      support: A photograph and a pictorial sketch of the step with its dimensions.
+      tasks:
+        - Draw the front view, plan and end view of the step to scale.
+        - Add dimensions and the projection symbol.
+        - Explain how the welder will read the views to make the step.
+      output: An orthographic drawing with a short explanation.
+      materials: Drawing instruments and paper.
+      minutes: 80
+      evidence: [observations, written_report]
+      outcomes: [s2-td-04-a, s2-td-04-b]
+      skills: [mathematics-ict, communication]
+      issues: [life-skills]
+      objective: Produces working views of an object.
+      teacher_notes: Use first angle projection unless the class has learnt both.
+      criteria:
+        - name: Draws orthographic views
+          outcome: s2-td-04-a
+          evidence: The drawing
+          further_practice: Views wrong.
+          developing: Minor errors.
+          demonstrating: Correct, aligned and dimensioned.
+        - name: Explains the use of the views
+          outcome: s2-td-04-b
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Clearly explained.
+
+  - code: s2-td-05
+    name: Mechanical Systems
+    term: 2
+    periods: 12
+    strand: Technology in the Making
+    pages: "21"
+    competency: The learner identifies and models components and systems of simple machines.
+    outcomes:
+      - {code: s2-td-05-a, kinds: [k, u, s], text: "Identify the different components of simple machines."}
+      - {code: s2-td-05-b, kinds: [k, u, s], text: "Illustrate the different components of simple machines and describe their applications."}
+      - {code: s2-td-05-c, kinds: [k, u, s], text: "Model components of simple machines."}
+    activities:
+      - Research what a simple machine is.
+      - Identify the components of levers, pulleys, gears and bicycles.
+      - Draw and annotate the components to explain their functions.
+      - Measure, mark, cut and join parts to model a simple machine.
+    assessment:
+      - Listen to discussions and question learners.
+      - Evaluate the reports, drawings and models.
+    skills: [critical-thinking, creativity, mathematics-ict]
+    values: [hard-work, creativity]
+    issues: [life-skills]
+    integration:
+      title: Lifting water from the well
+      situation: Families at a deep well pull up heavy buckets by hand, and children struggle to help.
+      support: The depth of the well, the weight of a full bucket and pictures of a pulley and a windlass.
+      tasks:
+        - Identify the machine components that could make lifting easier.
+        - Draw and annotate the components of a pulley and a windlass and describe how each helps.
+        - Make a working model of one lifting machine.
+      output: Annotated drawings and a working model.
+      materials: Card, wood offcuts, string, cotton reels, nails and glue.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s2-td-05-a, s2-td-05-b, s2-td-05-c]
+      skills: [creativity, critical-thinking]
+      issues: [health, life-skills]
+      objective: Applies simple machines to a community task.
+      teacher_notes: Test models with a small weight.
+      criteria:
+        - name: Identifies components
+          outcome: s2-td-05-a
+          evidence: The drawings
+          further_practice: Not identified.
+          developing: Some.
+          demonstrating: All main components.
+        - name: Illustrates and explains
+          outcome: s2-td-05-b
+          evidence: The drawings
+          further_practice: Unclear.
+          developing: Drawn, not explained.
+          demonstrating: Drawn and explained.
+        - name: Models a machine
+          outcome: s2-td-05-c
+          evidence: The model
+          further_practice: Does not work.
+          developing: Works poorly.
+          demonstrating: Works and lifts the weight.
+
+  - code: s2-td-06
+    name: Tools
+    term: 3
+    periods: 12
+    strand: Technology in the Making
+    pages: "22"
+    competency: The learner uses the different cutting, shaping and holding (clamping) tools and devices.
+    outcomes:
+      - {code: s2-td-06-a, kinds: [k, s], text: "Apply different cutting tools appropriately."}
+      - {code: s2-td-06-b, kinds: [k, u, s], text: "Use holding (clamping) tools and devices to secure materials correctly."}
+      - {code: s2-td-06-c, kinds: [k, s, u], text: "Use shaping tools correctly."}
+    activities:
+      - Research cutting, holding and shaping tools, their features and uses, and report with illustrations.
+      - Select and use each kind of tool in practical work.
+      - Research and report on the safe maintenance of the tools.
+    assessment:
+      - Observe the tools in use.
+      - Evaluate the reports and the practical products.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work, integrity]
+    issues: [health, life-skills]
+    integration:
+      title: A coat hook for the dormitory
+      situation: The dormitory needs coat hooks, and the workshop has flat bar and wood offcuts.
+      support: A drawing of a hook on a wooden backing plate.
+      tasks:
+        - Choose and use cutting tools to cut the bar and backing plate.
+        - Clamp the work securely for each operation.
+        - Shape the hook and the edges of the backing plate with suitable tools.
+        - Explain the care each tool needs afterwards.
+      output: A finished coat hook and a tool note.
+      materials: Flat bar, wood, hacksaw, tenon saw, vice, clamps, files, rasps and a bending jig.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s2-td-06-a, s2-td-06-b, s2-td-06-c]
+      skills: [critical-thinking]
+      issues: [health, life-skills]
+      objective: Uses cutting, holding and shaping tools correctly.
+      teacher_notes: Check that work is clamped before any cutting begins.
+      criteria:
+        - name: Uses cutting tools
+          outcome: s2-td-06-a
+          evidence: Observation
+          further_practice: Wrong or unsafe.
+          developing: Mostly correct.
+          demonstrating: Correct, accurate cuts.
+        - name: Holds work securely
+          outcome: s2-td-06-b
+          evidence: Observation
+          further_practice: Work loose.
+          developing: Some operations secured.
+          demonstrating: Secured for every operation.
+        - name: Uses shaping tools
+          outcome: s2-td-06-c
+          evidence: The hook
+          further_practice: Rough.
+          developing: Acceptable.
+          demonstrating: Smooth and true to the drawing.
+
+  - code: s2-td-07
+    name: Engineering Materials
+    term: 3
+    periods: 12
+    strand: Technology in the Making
+    pages: "23"
+    competency: The learner selects and appropriately uses engineering materials.
+    outcomes:
+      - {code: s2-td-07-d, kinds: [k, u], text: "Classify engineering materials correctly and identify their properties."}
+      - {code: s2-td-07-e, kinds: [k, u, s], text: "Use engineering materials appropriately."}
+    activities:
+      - Research the meaning of engineering materials and report on their classes and properties.
+      - Collect and classify samples of materials from the local area.
+      - Sort materials by use, such as book racks, benches, stoves, containers, insulators, pipes and cables.
+    assessment:
+      - Observe and listen as learners classify materials.
+      - Evaluate the reports, classifications and sorting exercise.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Benches for the dining hall
+      situation: The dining hall needs twenty new benches. The suppliers offer hardwood, softwood, steel tube and recycled plastic.
+      support: Samples or pictures of the four materials with their prices.
+      tasks:
+        - Classify the four materials and state their properties.
+        - Choose the material for the benches and explain the choice.
+        - Make a test joint or small part from the chosen material.
+      output: A classification table, a recommendation and a test piece.
+      materials: Material samples, tools for each material and the price list.
+      minutes: 80
+      evidence: [written_report, recommended_solution, observations]
+      outcomes: [s2-td-07-d, s2-td-07-e]
+      skills: [critical-thinking]
+      issues: [environment, socio-economic]
+      objective: Selects and uses a material for a purpose.
+      teacher_notes: A simple halving joint is enough for the test piece.
+      criteria:
+        - name: Classifies materials
+          outcome: s2-td-07-d
+          evidence: The table
+          further_practice: Wrong classes.
+          developing: Classes without properties.
+          demonstrating: Classes and properties correct.
+        - name: Uses materials appropriately
+          outcome: s2-td-07-e
+          evidence: The recommendation and test piece
+          further_practice: Unsuitable.
+          developing: Suitable, poorly worked.
+          demonstrating: Suitable and well worked.
+
+projects:
+  - code: s2-td-project-1
+    title: Illustrated instructions for a simple machine
+    type: technology_design
+    problem: A local workshop repairs bicycles and wheelbarrows, but its new apprentices cannot read the drawings. Produce pictorial and orthographic drawings and a model of one machine part to train them.
+    background: Pictorial and orthographic drawings, drawn to scale, are how makers share designs.
+    delivers: A set of drawings, a model and a reflection.
+    materials: Drawing instruments, paper, card, wood offcuts and glue.
+    weeks: 5
+    objectives:
+      - Choose a machine part and study it.
+      - Draw it pictorially and orthographically to scale.
+      - Model the part.
+      - Present the set to the workshop.
+    safety: Handle machine parts with care and use cutting tools under supervision.
+    reflection: Which kind of drawing did the apprentices find most useful, and why?
+    topics: [s2-td-01, s2-td-03, s2-td-04, s2-td-05]
+    outcomes: [s2-td-01-a, s2-td-01-b, s2-td-03-a, s2-td-03-b, s2-td-04-a, s2-td-04-b, s2-td-05-a, s2-td-05-b, s2-td-05-c]
+    skills: [communication, mathematics-ict, creativity]
+    issues: [life-skills, socio-economic]
+    objective: Communicates a machine part through drawings and a model.
+    teacher_notes: A pedal, a wheel hub or a lever makes a good subject.
+    milestones:
+      - {title: "Study", description: "Study and measure the part.", evidence: observation_records}
+      - {title: "Drawings", description: "Produce the pictorial and orthographic drawings.", evidence: design_description}
+      - {title: "Model", description: "Build the model and record progress.", evidence: progress_report}
+      - {title: "Presentation", description: "Present the set to the workshop.", evidence: presentation_notes}
+    criteria:
+      - name: Explains the scale used
+        outcome: s2-td-01-a
+        evidence: The drawings
+        further_practice: No scale.
+        developing: Scale stated only.
+        demonstrating: Scale chosen and explained.
+      - name: Draws to scale
+        outcome: s2-td-01-b
+        evidence: The drawings
+        further_practice: Inaccurate.
+        developing: Minor errors.
+        demonstrating: Accurate.
+      - name: Draws pictorially
+        outcome: s2-td-03-a
+        evidence: The drawings
+        further_practice: Inaccurate.
+        developing: Minor errors.
+        demonstrating: Accurate and clear.
+      - name: Values pictorial drawing
+        outcome: s2-td-03-b
+        evidence: The presentation notes
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Linked to the apprentices' needs.
+      - name: Draws orthographic views
+        outcome: s2-td-04-a
+        evidence: The drawings
+        further_practice: Views wrong.
+        developing: Minor errors.
+        demonstrating: Correct and dimensioned.
+      - name: Explains reading the views
+        outcome: s2-td-04-b
+        evidence: The presentation notes
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly explained.
+      - name: Identifies components
+        outcome: s2-td-05-a
+        evidence: The observation records
+        further_practice: Not identified.
+        developing: Some.
+        demonstrating: All.
+      - name: Illustrates components
+        outcome: s2-td-05-b
+        evidence: The drawings
+        further_practice: Unclear.
+        developing: Drawn only.
+        demonstrating: Drawn and explained.
+      - name: Models the part
+        outcome: s2-td-05-c
+        evidence: The model
+        further_practice: Incomplete.
+        developing: Rough.
+        demonstrating: Accurate and clear.
+      - name: Reflects on the drawings
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s2-td-project-2
+    title: Furniture from local materials
+    type: technology_design
+    problem: Classrooms lack shelves for books and bags. Design and make a small shelf unit from local or recycled materials, cut to equal-area panels where possible to reduce waste.
+    background: Choosing materials, using tools correctly and planning cuts carefully make sound, economical furniture.
+    delivers: A design, a shelf unit, a cutting list and a reflection.
+    materials: Timber, plywood or recycled boards, saws, clamps, planes, files, nails, screws and finish.
+    weeks: 6
+    objectives:
+      - Choose suitable materials.
+      - Plan the cutting to reduce waste.
+      - Cut, hold and shape the parts correctly.
+      - Assemble, finish and hand over the unit.
+    safety: Clamp all work, use guards and wear eye protection when shaping.
+    reflection: How did your choice of materials and tools affect the finished shelf?
+    topics: [s2-td-02, s2-td-06, s2-td-07]
+    outcomes: [s2-td-02-a, s2-td-06-a, s2-td-06-b, s2-td-06-c, s2-td-07-d, s2-td-07-e]
+    skills: [cooperation, critical-thinking, mathematics-ict]
+    issues: [environment, life-skills]
+    objective: Makes useful furniture with sound materials and tool use.
+    teacher_notes: Groups may make one unit each for their own classroom.
+    milestones:
+      - {title: "Materials", description: "Investigate and choose the materials.", evidence: research_notes}
+      - {title: "Design", description: "Draw the unit and the cutting plan.", evidence: design_description}
+      - {title: "Making", description: "Cut, shape and assemble, recording progress.", evidence: progress_report}
+      - {title: "Hand-over", description: "Present the finished unit.", evidence: presentation_notes}
+    criteria:
+      - name: Plans equal-area panels
+        outcome: s2-td-02-a
+        evidence: The cutting plan
+        further_practice: Wasteful.
+        developing: Some planning.
+        demonstrating: Efficient, equal-area plan.
+      - name: Cuts accurately
+        outcome: s2-td-06-a
+        evidence: The progress report
+        further_practice: Inaccurate.
+        developing: Minor errors.
+        demonstrating: Accurate.
+      - name: Holds work securely
+        outcome: s2-td-06-b
+        evidence: The progress report
+        further_practice: Unsafe.
+        developing: Mostly.
+        demonstrating: Always.
+      - name: Shapes parts
+        outcome: s2-td-06-c
+        evidence: The unit
+        further_practice: Rough.
+        developing: Acceptable.
+        demonstrating: Smooth and true.
+      - name: Classifies materials
+        outcome: s2-td-07-d
+        evidence: The research notes
+        further_practice: Wrong.
+        developing: Partly.
+        demonstrating: Correct with properties.
+      - name: Uses materials well
+        outcome: s2-td-07-e
+        evidence: The unit
+        further_practice: Unsuitable.
+        developing: Suitable.
+        demonstrating: Suitable and well used.
+      - name: Reflects on the making
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

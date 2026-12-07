@@ -1,0 +1,550 @@
+# S4 Technology and Design: the NCDC Lower Secondary Curriculum Technology and Design Syllabus (2019), Senior Four
+# (pp. 32–38), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each
+# topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds
+# and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's
+# own, and each Activity of Integration and project is Maple's. The syllabus numbers its topics 1 to 32 across the
+# four years; Maple numbers each class's from 01 (S4 holds topics 27 to 32). Maintenance and Repair of Simple Machines
+# prints outcome b without a kind, tagged u by its verb (NR8), and heads its sewing machine activities "Sawing
+# machines". Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Technology and Design
+source: ncdc-lsc-td-2019
+
+topics:
+  - code: s4-td-01
+    name: Sectioning
+    term: 1
+    periods: 24
+    strand: Design and Drawing
+    pages: "32"
+    competency: The learner demonstrates the sectioning principles used in engineering design and drawing.
+    outcomes:
+      - {code: s4-td-01-a, kinds: [k, u], text: "Understand the principles of sectioning used in engineering design and drawing."}
+      - {code: s4-td-01-b, kinds: [k, u, s], text: "Design sectioned engineering drawings."}
+      - {code: s4-td-01-c, kinds: [k, u, s], text: "Design models of sectioned objects."}
+    activities:
+      - Discuss why and how objects are sectioned in engineering drawing.
+      - Produce sectioned engineering drawings in pairs.
+      - Make models of objects from simple sectioned drawings.
+    assessment:
+      - Observe the drawings and models.
+      - Evaluate the sectioned drawings.
+    skills: [mathematics-ict, critical-thinking]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Inside the pulley block
+      situation: A garage mechanic cannot see how a pulley block is built inside and wants a drawing that shows its hidden parts.
+      support: A pictorial drawing of the pulley block with dimensions.
+      tasks:
+        - Explain why a sectional view suits this object and which parts are not sectioned.
+        - Draw a full sectional front view and an end view to scale.
+        - Make a card model cut along the section plane.
+      output: A sectioned drawing and a model.
+      materials: Drawing instruments, paper, card and glue.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-td-01-a, s4-td-01-b, s4-td-01-c]
+      skills: [mathematics-ict]
+      issues: [life-skills]
+      objective: Shows an object's interior with sectional views.
+      teacher_notes: Check hatching and the cutting plane line.
+      criteria:
+        - name: Explains sectioning
+          outcome: s4-td-01-a
+          evidence: The explanation
+          further_practice: Not explained.
+          developing: Partly.
+          demonstrating: Principles and exceptions explained.
+        - name: Draws the section
+          outcome: s4-td-01-b
+          evidence: The drawing
+          further_practice: Wrong.
+          developing: Minor errors.
+          demonstrating: Correct hatching and views.
+        - name: Models the section
+          outcome: s4-td-01-c
+          evidence: The model
+          further_practice: Incomplete.
+          developing: Rough.
+          demonstrating: Matches the drawing.
+
+  - code: s4-td-02
+    name: Surface Development of Solids
+    term: 1
+    periods: 24
+    strand: Design and Drawing
+    pages: "32"
+    competency: The learner distinguishes and applies methods of development in engineering drawings.
+    outcomes:
+      - {code: s4-td-02-a, kinds: [k, u, s], text: "Identify and use development in engineering drawing."}
+      - {code: s4-td-02-b, kinds: [k, u, s], text: "Construct engineering drawings showing the development of solids."}
+      - {code: s4-td-02-c, kinds: [k, s, u], text: "Create models showing the application of development."}
+    activities:
+      - Research and report on the methods of developing solids.
+      - Draw developments by parallel line and radial line methods.
+      - Make simple models that apply development.
+    assessment:
+      - Observe the drawing and model making.
+      - Evaluate the developments and models.
+    skills: [mathematics-ict, creativity]
+    values: [hard-work, creativity]
+    issues: [environment, life-skills]
+    integration:
+      title: A funnel and a bin from tin sheet
+      situation: A tinsmith makes funnels and dustbins from flat sheet but wastes a lot of metal because the patterns are guessed.
+      support: Drawings of a conical funnel and a cylindrical bin with their sizes.
+      tasks:
+        - Identify which development method suits each product.
+        - Draw the development of the bin by parallel lines and of the funnel by radial lines.
+        - Cut the developments from card and fold them into models.
+      output: Two developments and two card models.
+      materials: Drawing instruments, card, scissors and tape.
+      minutes: 120
+      evidence: [observations]
+      outcomes: [s4-td-02-a, s4-td-02-b, s4-td-02-c]
+      skills: [mathematics-ict, creativity]
+      issues: [environment]
+      objective: Develops patterns for sheet products.
+      teacher_notes: Add a seam allowance if learners are ready.
+      criteria:
+        - name: Chooses the method
+          outcome: s4-td-02-a
+          evidence: The drawings
+          further_practice: Wrong method.
+          developing: One correct.
+          demonstrating: Both correct and explained.
+        - name: Constructs developments
+          outcome: s4-td-02-b
+          evidence: The drawings
+          further_practice: Inaccurate.
+          developing: One accurate.
+          demonstrating: Both accurate.
+        - name: Models the products
+          outcome: s4-td-02-c
+          evidence: The models
+          further_practice: Do not close.
+          developing: Close roughly.
+          demonstrating: Close neatly to shape.
+
+  - code: s4-td-03
+    name: Electricity and Electronics
+    term: 2
+    periods: 16
+    strand: Technology in the Making
+    pages: "33"
+    competency: The learner repairs basic electronic components and carries out basic domestic wiring for simple houses in the community.
+    outcomes:
+      - {code: s4-td-03-a, kinds: [k, u], text: "Understand electrical installation tools and their uses."}
+      - {code: s4-td-03-b, kinds: [k, u], text: "Understand and produce simple wiring diagrams."}
+      - {code: s4-td-03-c, kinds: [k, u, s], text: "Carry out wiring, or model the wiring, of simple houses."}
+      - {code: s4-td-03-d, kinds: [k, u], text: "Understand the tools used in electronics."}
+      - {code: s4-td-03-e, kinds: [k, u], text: "Understand electronic components and their symbols."}
+      - {code: s4-td-03-f, kinds: [k, u, s], text: "Practise basic repair of simple electronic components."}
+    activities:
+      - Research the basic terms and principles of electricity and its uses in the community.
+      - Identify electrical installation tools, draw electrical symbols and wiring diagrams, and model the wiring of a simple house.
+      - Identify electronics tools, draw component symbols and simple diagrams.
+      - Troubleshoot simple electronic devices and carry out basic repairs.
+    assessment:
+      - Observe the wiring and repairs for safe practice.
+      - Evaluate the diagrams and reports.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work, integrity]
+    issues: [health, life-skills]
+    integration:
+      title: Wiring a shop
+      situation: A trader is opening a small shop with two lights, two sockets and a security light, and has a radio that no longer works.
+      support: A floor plan of the shop, a list of available tools and components, and the faulty radio or a simple circuit board.
+      tasks:
+        - Name the installation tools needed and their uses.
+        - Draw the wiring diagram for the shop with standard symbols.
+        - Wire a model board for the shop.
+        - Name the electronics tools and the components on the radio's board with their symbols.
+        - Find and repair a simple fault on the board.
+      output: A wiring diagram, a wired model board and a repair record.
+      materials: Model board, cable, switches, sockets, lamp holders, multimeter, soldering iron and components.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s4-td-03-a, s4-td-03-b, s4-td-03-c, s4-td-03-d, s4-td-03-e, s4-td-03-f]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health, life-skills]
+      objective: Plans and models domestic wiring and repairs electronics.
+      teacher_notes: Use low-voltage supplies only.
+      criteria:
+        - name: Knows installation tools
+          outcome: s4-td-03-a
+          evidence: The record
+          further_practice: Few named.
+          developing: Named without uses.
+          demonstrating: Named with uses.
+        - name: Draws the wiring diagram
+          outcome: s4-td-03-b
+          evidence: The diagram
+          further_practice: Wrong.
+          developing: Minor errors.
+          demonstrating: Correct with standard symbols.
+        - name: Wires the board
+          outcome: s4-td-03-c
+          evidence: The board
+          further_practice: Does not work.
+          developing: Works, untidy.
+          demonstrating: Works, neat and safe.
+        - name: Knows electronics tools
+          outcome: s4-td-03-d
+          evidence: The record
+          further_practice: Few named.
+          developing: Named without uses.
+          demonstrating: Named with uses.
+        - name: Identifies components
+          outcome: s4-td-03-e
+          evidence: The record
+          further_practice: Few.
+          developing: Some with symbols.
+          demonstrating: All with symbols.
+        - name: Repairs a fault
+          outcome: s4-td-03-f
+          evidence: Observation
+          further_practice: Not found.
+          developing: Found, not repaired.
+          demonstrating: Found and repaired safely.
+
+  - code: s4-td-04
+    name: Construction Practice
+    term: 2
+    periods: 16
+    strand: Technology in the Making
+    pages: "34"
+    competency: The learner demonstrates the basic skills of constructing domestic structures with mono-pitched roofs.
+    outcomes:
+      - {code: s4-td-04-a, kinds: [k, u, s], text: "Prepare mortar for building, and identify and use building tools."}
+      - {code: s4-td-04-b, kinds: [k, s], text: "Practise basic bricklaying for simple structures."}
+      - {code: s4-td-04-c, kinds: [k, u], text: "Understand materials and tools for roofing."}
+      - {code: s4-td-04-d, kinds: [k, u, s], text: "Practise mono-pitched roofing of simple domestic structures."}
+    activities:
+      - Identify building tools and materials and how each is used.
+      - Prepare mortar and practise bricklaying, with a diagram of good practice.
+      - Select roofing materials and tools and explain the choices.
+      - Watch and then practise building a mono-pitched roof.
+    assessment:
+      - Observe mortar mixing, bricklaying and roofing.
+      - Evaluate the reports and diagrams.
+    skills: [cooperation, mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [health, socio-economic]
+    integration:
+      title: A store for the school garden
+      situation: The school garden needs a small brick store with a mono-pitched roof for its tools.
+      support: A plan of the store, quantities of bricks, cement, sand, timber and iron sheets, and the tools available.
+      tasks:
+        - Name the building tools and mix mortar in the right proportions.
+        - Lay a short wall section with a correct bond and level courses.
+        - Choose roofing materials and tools and explain the choice.
+        - Build a model or a section of the mono-pitched roof.
+      output: A wall section, a roof section or model and a short record.
+      materials: Bricks, cement, sand, water, trowel, spirit level, line, timber, iron sheets and nails.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s4-td-04-a, s4-td-04-b, s4-td-04-c, s4-td-04-d]
+      skills: [cooperation, mathematics-ict]
+      issues: [health, socio-economic]
+      objective: Builds a simple structure with sound practice.
+      teacher_notes: Wear gloves when handling cement.
+      criteria:
+        - name: Mixes mortar and uses tools
+          outcome: s4-td-04-a
+          evidence: Observation
+          further_practice: Wrong mix.
+          developing: Mix correct, tools misused.
+          demonstrating: Correct mix and tool use.
+        - name: Lays bricks
+          outcome: s4-td-04-b
+          evidence: The wall section
+          further_practice: Not level.
+          developing: Minor faults.
+          demonstrating: Level, plumb and bonded.
+        - name: Chooses roofing materials
+          outcome: s4-td-04-c
+          evidence: The record
+          further_practice: Unsuitable.
+          developing: Suitable, reasons thin.
+          demonstrating: Suitable and justified.
+        - name: Builds the roof
+          outcome: s4-td-04-d
+          evidence: The roof section
+          further_practice: Unsound.
+          developing: Acceptable.
+          demonstrating: Correct pitch and fixing.
+
+  - code: s4-td-05
+    name: Electronics
+    term: 2
+    periods: 16
+    strand: Technology in the Making
+    pages: "35"
+    competency: The learner carries out basic repairs of domestic analogue electronic appliances.
+    outcomes:
+      - {code: s4-td-05-a, kinds: [k, s], text: "Demonstrate an understanding of electronics in domestic appliances."}
+    activities:
+      - Research the uses and types of electronic appliances and discuss them in class.
+      - Identify domestic analogue appliances and the instruments used to repair them.
+      - Draw component layouts and identify common faults.
+      - Practise basic maintenance of appliances such as flat irons, kettles, televisions and clocks.
+    assessment:
+      - Observe participation in discussion.
+      - Assess the accuracy of illustrations.
+      - Observe repair and maintenance practice.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work, honesty]
+    issues: [health, socio-economic, environment]
+    integration:
+      title: The repair corner
+      situation: Neighbours bring a kettle that does not heat, a flat iron that trips the power and a wall clock that has stopped.
+      support: The appliances or pictures of them, and the workshop's test instruments.
+      tasks:
+        - Explain how each appliance works electronically.
+        - Draw the component layout of one appliance and mark the likely fault.
+        - Test and repair one appliance safely.
+        - Advise the owner on safe use and disposal of faulty parts.
+      output: A layout diagram, a repaired appliance and a repair note.
+      materials: Multimeter, screwdrivers, soldering iron, spare elements and fuses.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s4-td-05-a]
+      skills: [critical-thinking]
+      issues: [health, environment]
+      objective: Diagnoses and repairs domestic appliances safely.
+      teacher_notes: Appliances must be unplugged before any work begins.
+      criteria:
+        - name: Understands appliance electronics
+          outcome: s4-td-05-a
+          evidence: The diagram and repair
+          further_practice: Fault not found.
+          developing: Fault found, not repaired.
+          demonstrating: Explained, found and safely repaired.
+
+  - code: s4-td-06
+    name: Maintenance and Repair of Simple Machines
+    term: 3
+    periods: 40
+    strand: Technology in the Making
+    pages: "36–38"
+    competency: The learner maintains and repairs simple machines used in the community.
+    outcomes:
+      - {code: s4-td-06-a, kinds: [k, u], text: "Understand basic machines."}
+      - {code: s4-td-06-b, kinds: [u], text: "Demonstrate an understanding of the principle of the working of machines."}
+      - {code: s4-td-06-c, kinds: [s, k, u], text: "Demonstrate an understanding of the maintenance and repair of machines."}
+    activities:
+      - Discuss the simple machines used in the community, such as sewing machines, wheelbarrows and mowers.
+      - Identify each machine's parts, its working principle and the parts that need maintenance.
+      - Discuss the safety precautions for using and maintaining each machine.
+      - Use the machines and carry out preventive and corrective maintenance safely.
+    assessment:
+      - Observe contributions to discussion and assess understanding of safety.
+      - Evaluate the illustrations of machine parts.
+      - Observe learners using and maintaining the machines.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, social-responsibility]
+    issues: [health, socio-economic]
+    integration:
+      title: Machines for the community workshop
+      situation: A community workshop has a sewing machine that skips stitches, a wheelbarrow with a wobbly wheel and a mower that is hard to push.
+      support: The three machines or pictures of them, their manuals and maintenance materials.
+      tasks:
+        - Explain what each machine does and the main parts it is made of.
+        - Explain the working principle of each machine.
+        - Inspect the machines and list the maintenance each needs.
+        - Carry out preventive and corrective maintenance on one machine safely.
+      output: A maintenance plan for the three machines and one maintained machine.
+      materials: The machines, oil, grease, spanners, screwdrivers and spare parts.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s4-td-06-a, s4-td-06-b, s4-td-06-c]
+      skills: [cooperation, critical-thinking]
+      issues: [health, socio-economic]
+      objective: Maintains and repairs simple community machines.
+      teacher_notes: Isolate blades and needles before maintenance.
+      criteria:
+        - name: Understands the machines
+          outcome: s4-td-06-a
+          evidence: The plan
+          further_practice: Not explained.
+          developing: Some parts.
+          demonstrating: Purpose and parts explained.
+        - name: Explains working principles
+          outcome: s4-td-06-b
+          evidence: The plan
+          further_practice: Not explained.
+          developing: One machine.
+          demonstrating: All three explained.
+        - name: Maintains and repairs
+          outcome: s4-td-06-c
+          evidence: Observation and plan
+          further_practice: Not done.
+          developing: Partly done.
+          demonstrating: Done correctly and safely.
+
+projects:
+  - code: s4-td-project-1
+    title: A sheet metal and drawing workshop
+    type: technology_design
+    problem: Local tinsmiths and carpenters work without drawings and waste material. Produce sectioned drawings and development patterns for three products they make, and make one product from the pattern.
+    background: Sectional views and developments let makers plan accurately and save material.
+    delivers: Drawings, patterns, a finished product and a reflection.
+    materials: Drawing instruments, card, tin sheet, snips and folding tools.
+    weeks: 6
+    objectives:
+      - Choose three products with the makers.
+      - Draw sectional views of them.
+      - Develop patterns for the sheet products.
+      - Make one product from its pattern.
+    safety: Deburr metal edges and use snips with care.
+    reflection: How much material did the patterns save, and how do you know?
+    topics: [s4-td-01, s4-td-02]
+    outcomes: [s4-td-01-a, s4-td-01-b, s4-td-01-c, s4-td-02-a, s4-td-02-b, s4-td-02-c]
+    skills: [mathematics-ict, creativity, communication]
+    issues: [environment, socio-economic]
+    objective: Helps local makers with drawings and patterns.
+    teacher_notes: A funnel, a bucket and a dustpan are good choices.
+    milestones:
+      - {title: "Products", description: "Choose and measure the products with the makers.", evidence: research_notes}
+      - {title: "Drawings", description: "Draw the sections and developments.", evidence: design_description}
+      - {title: "Making", description: "Make one product and record the material used.", evidence: data_calculations}
+      - {title: "Presentation", description: "Present the drawings and product to the makers.", evidence: presentation_notes}
+    criteria:
+      - name: Explains sectioning
+        outcome: s4-td-01-a
+        evidence: The presentation notes
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly explained.
+      - name: Draws sections
+        outcome: s4-td-01-b
+        evidence: The drawings
+        further_practice: Wrong.
+        developing: Minor errors.
+        demonstrating: Correct.
+      - name: Models sections
+        outcome: s4-td-01-c
+        evidence: The design description
+        further_practice: None.
+        developing: Rough.
+        demonstrating: Accurate.
+      - name: Chooses development methods
+        outcome: s4-td-02-a
+        evidence: The drawings
+        further_practice: Wrong.
+        developing: Some correct.
+        demonstrating: All correct.
+      - name: Constructs developments
+        outcome: s4-td-02-b
+        evidence: The patterns
+        further_practice: Inaccurate.
+        developing: Minor errors.
+        demonstrating: Accurate.
+      - name: Makes from the pattern
+        outcome: s4-td-02-c
+        evidence: The product
+        further_practice: Does not fit.
+        developing: Rough fit.
+        demonstrating: Neat and true.
+      - name: Reflects on the savings
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s4-td-project-2
+    title: A community fix-it day
+    type: community
+    problem: Homes near the school have faulty wiring, broken appliances, cracked walls and neglected machines. Hold a supervised fix-it day that repairs what is safe to repair and advises on the rest.
+    background: Electrical, electronic, building and maintenance skills can make homes safer and save families money.
+    delivers: A job record, repaired items, advice sheets and a reflection.
+    materials: Electrical and electronics tools, building tools, mortar materials, maintenance materials and spare parts.
+    weeks: 6
+    objectives:
+      - Survey the repairs households need.
+      - Plan safe jobs and the materials for them.
+      - Carry out repairs under supervision.
+      - Advise households on safe use and upkeep.
+    safety: Work only under a qualified supervisor, isolate power before electrical work and never work on mains wiring alone.
+    reflection: What did the community need most, and how did your skills help?
+    topics: [s4-td-03, s4-td-04, s4-td-05, s4-td-06]
+    outcomes: [s4-td-03-a, s4-td-03-b, s4-td-03-c, s4-td-03-f, s4-td-04-a, s4-td-04-b, s4-td-05-a, s4-td-06-a, s4-td-06-b, s4-td-06-c]
+    skills: [cooperation, communication, critical-thinking]
+    issues: [health, citizenship, socio-economic]
+    objective: Serves the community with safe repairs.
+    teacher_notes: Invite a local electrician or mason to supervise.
+    milestones:
+      - {title: "Survey", description: "Survey households' repair needs.", evidence: research_notes}
+      - {title: "Plan", description: "Plan jobs, materials and safety.", evidence: design_description}
+      - {title: "Fix-it day", description: "Carry out and record the repairs.", evidence: observation_records}
+      - {title: "Report", description: "Present the work done and advice given.", evidence: presentation_notes}
+    criteria:
+      - name: Uses installation tools
+        outcome: s4-td-03-a
+        evidence: The job record
+        further_practice: Wrong tools.
+        developing: Mostly correct.
+        demonstrating: Correct and safe.
+      - name: Reads and draws wiring diagrams
+        outcome: s4-td-03-b
+        evidence: The advice sheets
+        further_practice: Wrong.
+        developing: Minor errors.
+        demonstrating: Correct.
+      - name: Repairs wiring
+        outcome: s4-td-03-c
+        evidence: Observation
+        further_practice: Unsafe.
+        developing: Acceptable.
+        demonstrating: Neat and safe.
+      - name: Repairs electronic components
+        outcome: s4-td-03-f
+        evidence: The job record
+        further_practice: Not repaired.
+        developing: Some repaired.
+        demonstrating: Repaired safely.
+      - name: Uses mortar and building tools
+        outcome: s4-td-04-a
+        evidence: Observation
+        further_practice: Wrong mix.
+        developing: Acceptable.
+        demonstrating: Correct.
+      - name: Repairs brickwork
+        outcome: s4-td-04-b
+        evidence: The job record
+        further_practice: Poor.
+        developing: Acceptable.
+        demonstrating: Sound and neat.
+      - name: Repairs appliances
+        outcome: s4-td-05-a
+        evidence: The job record
+        further_practice: Not repaired.
+        developing: Some.
+        demonstrating: Repaired and advice given.
+      - name: Explains the machines
+        outcome: s4-td-06-a
+        evidence: The advice sheets
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly explained.
+      - name: Explains how machines work
+        outcome: s4-td-06-b
+        evidence: The advice sheets
+        further_practice: Not explained.
+        developing: Partly.
+        demonstrating: Clearly explained.
+      - name: Maintains machines
+        outcome: s4-td-06-c
+        evidence: The job record
+        further_practice: Not done.
+        developing: Partly.
+        demonstrating: Done correctly.
+      - name: Reflects on the day
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.

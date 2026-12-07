@@ -117,6 +117,7 @@ func TestImportPlacesLowerSecondarySyllabusesOnTheOfficialFramework(t *testing.T
 		{"History and Political Education", "history-and-political-education", "hpe", "ncdc-lsc-hpe-2019", 33},
 		{"Information and Communication Technology", "information-and-communication-technology", "ict", "ncdc-lsc-ict-2019", 16},
 		{"Nutrition and Food Technology", "nutrition-and-food-technology", "nft", "ncdc-lsc-nft-2019", 26},
+		{"Technology and Design", "technology-and-design", "td", "ncdc-lsc-td-2019", 32},
 	} {
 		t.Run(c.subject, func(t *testing.T) {
 			assertOfficialImport(t, c.file, c.code, c.source, c.topics)

@@ -1,0 +1,726 @@
+# S3 Technology and Design: the NCDC Lower Secondary Curriculum Technology and Design Syllabus (2019), Senior Three
+# (pp. 23–31), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each
+# topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds
+# and printed pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's
+# own, and each Activity of Integration and project is Maple's. The syllabus numbers its topics 1 to 32 across the
+# four years; Maple numbers each class's from 01 (S3 holds topics 17 to 26). Building Drawing prints outcome b's kinds
+# as "(k, u. s)", read as k, u and s (NR8), and Maintenance of Simple Machines keeps the planner's plural where the
+# heading prints "Machine". Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Technology and Design
+source: ncdc-lsc-td-2019
+
+topics:
+  - code: s3-td-01
+    name: Loci
+    term: 1
+    periods: 24
+    strand: Design and Drawing
+    pages: "23"
+    competency: The learner constructs and applies different loci in the design of curved products.
+    outcomes:
+      - {code: s3-td-01-a, kinds: [k, u], text: "Understand the concept and applications of loci."}
+      - {code: s3-td-01-b, kinds: [k, u, s], text: "Construct various loci: the ellipse, parabola, hyperbola and simple mechanisms."}
+    activities:
+      - Watch demonstrations of loci and research their applications, presenting the findings.
+      - Construct different loci in pairs.
+      - Identify loci in objects such as rackets, swimming pools and dish aerials, and make simple models of them.
+    assessment:
+      - Observe the constructions and models.
+      - Evaluate the drawings and presentations.
+    skills: [mathematics-ict, creativity]
+    values: [hard-work, creativity]
+    issues: [life-skills]
+    integration:
+      title: A solar cooker reflector
+      situation: A youth group wants to build a parabolic solar cooker and an elliptical table for its meeting room, but no one knows how to set out the curves.
+      support: The cooker's width and depth, the table's length and width, and a picture of a crank-driven water pump.
+      tasks:
+        - Explain what a locus is and where these curves are used.
+        - Construct the parabola for the reflector to scale.
+        - Construct the ellipse for the table top.
+        - Plot the locus of a point on the pump's crank mechanism.
+      output: Three constructions with notes on their use.
+      materials: Drawing instruments, paper and a calculator.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-td-01-a, s3-td-01-b]
+      skills: [mathematics-ict, creativity]
+      issues: [environment, life-skills]
+      objective: Constructs loci for real products.
+      teacher_notes: Any standard construction method is acceptable.
+      criteria:
+        - name: Explains loci
+          outcome: s3-td-01-a
+          evidence: The notes
+          further_practice: Not explained.
+          developing: Concept only.
+          demonstrating: Concept and uses explained.
+        - name: Constructs loci
+          outcome: s3-td-01-b
+          evidence: The constructions
+          further_practice: Inaccurate.
+          developing: Some accurate.
+          demonstrating: All accurate and smooth.
+
+  - code: s3-td-02
+    name: Plain and Diagonal Scales
+    term: 1
+    periods: 24
+    strand: Design and Drawing
+    pages: "24"
+    competency: The learner distinguishes and applies scales.
+    outcomes:
+      - {code: s3-td-02-a, kinds: [k, u, s], text: "Apply knowledge of scale and proportion in area representations."}
+    activities:
+      - Work out the representative fraction of plain and diagonal scales and construct them.
+      - Use the scales to make working drawings.
+    assessment:
+      - Observe the calculations, constructions and drawings.
+    skills: [mathematics-ict]
+    values: [hard-work, integrity]
+    issues: [life-skills]
+    integration:
+      title: Mapping the school farm
+      situation: The school farm's plots must be drawn on one sheet for the bursar, but the land is 400 m long and the sheet is A3.
+      support: Field measurements of the farm and its plots.
+      tasks:
+        - Work out a suitable representative fraction.
+        - Construct a plain scale and a diagonal scale for it.
+        - Draw the farm plan using the scales and read off two distances to check them.
+      output: Two scales and a scaled farm plan.
+      materials: Drawing instruments, A3 paper and a calculator.
+      minutes: 120
+      evidence: [observations, data_calculations]
+      outcomes: [s3-td-02-a]
+      skills: [mathematics-ict]
+      issues: [life-skills]
+      objective: Uses scales to represent an area accurately.
+      teacher_notes: Use real measurements of the school land if available.
+      criteria:
+        - name: Applies scale and proportion
+          outcome: s3-td-02-a
+          evidence: The scales and plan
+          further_practice: Wrong fraction or scale.
+          developing: Scales correct, plan errors.
+          demonstrating: Correct scales and accurate plan.
+
+  - code: s3-td-03
+    name: Further Orthographic Projections
+    term: 2
+    periods: 12
+    strand: Design and Drawing
+    pages: "24"
+    competency: The learner applies first and third angle orthographic projection in the production of working drawings.
+    outcomes:
+      - {code: s3-td-03-a, kinds: [k, u, s], text: "Make representations of objects using different projections."}
+    activities:
+      - Research and demonstrate the principles of first and third angle projection.
+      - Draw full, cut and curved blocks in both projections.
+      - Convert orthographic views into pictorial views and present the differences between the two projections.
+    assessment:
+      - Observe the drawings and conversions.
+      - Evaluate the presentations.
+    skills: [mathematics-ict, communication]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: An order from abroad
+      situation: A Ugandan workshop has an order for wooden brackets from a buyer who reads only third angle drawings, while the workshop's own drawings are in first angle.
+      support: A first angle drawing of the bracket.
+      tasks:
+        - Redraw the bracket in third angle projection with the correct symbol.
+        - Draw the bracket pictorially from the views.
+        - Explain the difference between the two projections to the workshop.
+      output: Third angle and pictorial drawings with a short explanation.
+      materials: Drawing instruments and paper.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-td-03-a]
+      skills: [mathematics-ict, communication]
+      issues: [socio-economic]
+      objective: Converts between projections for a customer.
+      teacher_notes: A bracket with one curved and one cut face works well.
+      criteria:
+        - name: Represents the object in different projections
+          outcome: s3-td-03-a
+          evidence: The drawings
+          further_practice: Views wrong.
+          developing: One projection correct.
+          demonstrating: Both projections and pictorial correct.
+
+  - code: s3-td-04
+    name: Building Drawing
+    term: 2
+    periods: 12
+    strand: Design and Drawing
+    pages: "25"
+    competency: The learner interprets, draws and makes models of simple buildings.
+    outcomes:
+      - {code: s3-td-04-a, kinds: [k, u, s], text: "Demonstrate knowledge of the construction of simple structures, as models, using symbols and conventions."}
+      - {code: s3-td-04-b, kinds: [k, u, s], text: "Use scales in building drawings."}
+      - {code: s3-td-04-c, kinds: [k, s], text: "Make models of simple buildings or houses."}
+    activities:
+      - Research and demonstrate the conventions and symbols of building drawing and the scales used.
+      - Design and draw simple building plans and evaluate one another's designs.
+      - Draw elevations, plans, sections and pictorial views of houses.
+      - Make scale models of simple buildings from local materials.
+    assessment:
+      - Observe the drawing and model making.
+      - Evaluate the plans, views and models.
+    skills: [mathematics-ict, creativity, cooperation]
+    values: [creativity, hard-work]
+    issues: [life-skills, socio-economic]
+    integration:
+      title: A two-roomed house for a teacher
+      situation: A rural school wants to build a two-roomed house for a new teacher and needs drawings to show the builder.
+      support: The plot size, the budget and a list of rooms and fittings.
+      tasks:
+        - Draw the floor plan using building symbols and conventions.
+        - Draw the front elevation to a suitable scale.
+        - Make a card model of the house to the same scale.
+      output: A floor plan, an elevation and a model.
+      materials: Drawing instruments, paper, card, glue and a cutter.
+      minutes: 160
+      evidence: [observations, recommended_solution]
+      outcomes: [s3-td-04-a, s3-td-04-b, s3-td-04-c]
+      skills: [creativity, mathematics-ict]
+      issues: [socio-economic]
+      objective: Produces building drawings and a model for a client.
+      teacher_notes: A scale of 1:50 suits the plan and model.
+      criteria:
+        - name: Uses symbols and conventions
+          outcome: s3-td-04-a
+          evidence: The plan
+          further_practice: Few symbols.
+          developing: Some errors.
+          demonstrating: Correct throughout.
+        - name: Uses scale
+          outcome: s3-td-04-b
+          evidence: The drawings
+          further_practice: Not to scale.
+          developing: Minor errors.
+          demonstrating: Accurate and stated.
+        - name: Models the building
+          outcome: s3-td-04-c
+          evidence: The model
+          further_practice: Incomplete.
+          developing: Rough.
+          demonstrating: Neat and to scale.
+
+  - code: s3-td-05
+    name: Mechanical Drawing
+    term: 2
+    periods: 12
+    strand: Design and Drawing
+    pages: "26"
+    competency: The learner uses the different features and conventions to interpret and produce mechanical engineering assembly drawings and models.
+    outcomes:
+      - {code: s3-td-05-a, kinds: [k, u], text: "Use conventions and features in mechanical engineering assembly drawings."}
+      - {code: s3-td-05-b, kinds: [k, s, u], text: "Make models of some simple mechanical components."}
+    activities:
+      - Practise paper layouts and the conventions of mechanical assembly drawings.
+      - Sketch machine parts such as fasteners, shafts, bushes, pulleys and brackets.
+      - Construct and section assembly drawings with their main dimensions.
+      - Make models of simple mechanical components.
+    assessment:
+      - Observe the drawings and models and guide as needed.
+      - Evaluate the assembly drawings.
+    skills: [mathematics-ict, creativity]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: The wheelbarrow wheel
+      situation: A local workshop wants to make its own wheelbarrow wheel assemblies but needs a drawing that shows how the parts fit.
+      support: A wheel, axle, bush, washers and split pin, or pictures of them with sizes.
+      tasks:
+        - Sketch each part with its dimensions.
+        - Produce a sectioned assembly drawing using the correct conventions.
+        - Make a model of the bush and axle assembly.
+      output: Sketches, an assembly drawing and a model.
+      materials: Drawing instruments, paper, wood dowel, card and glue.
+      minutes: 120
+      evidence: [observations]
+      outcomes: [s3-td-05-a, s3-td-05-b]
+      skills: [mathematics-ict, creativity]
+      issues: [life-skills]
+      objective: Produces an assembly drawing and model of a component.
+      teacher_notes: Show conventions for threads and hidden parts.
+      criteria:
+        - name: Uses drawing conventions
+          outcome: s3-td-05-a
+          evidence: The assembly drawing
+          further_practice: Conventions missing.
+          developing: Some errors.
+          demonstrating: Correct and clear.
+        - name: Models the component
+          outcome: s3-td-05-b
+          evidence: The model
+          further_practice: Incomplete.
+          developing: Rough.
+          demonstrating: Accurate and fits together.
+
+  - code: s3-td-06
+    name: Material Preservation and Protection
+    term: 2
+    periods: 12
+    strand: Technology in the Making
+    pages: "27"
+    competency: The learner demonstrates an awareness of the techniques used in the preservation and protection of engineering materials.
+    outcomes:
+      - {code: s3-td-06-a, kinds: [k, u], text: "Identify the common defects in engineering materials."}
+      - {code: s3-td-06-b, kinds: [k, u, s], text: "Understand the classification of chemicals used in the preservation of engineering materials."}
+      - {code: s3-td-06-c, kinds: [k, s, u], text: "Use appropriate techniques to apply preservatives and protect engineering materials."}
+    activities:
+      - Research common engineering materials, their defects and remedies.
+      - Produce a graphic on the properties of a good preservative.
+      - Classify the chemicals and methods used to preserve materials, and apply them safely.
+    assessment:
+      - Observe the activities and guide as needed.
+      - Evaluate the reports, graphics and treated samples.
+    skills: [critical-thinking, cooperation]
+    values: [hard-work, social-responsibility]
+    issues: [environment, health]
+    integration:
+      title: The rotting school gate
+      situation: The school's wooden gate posts are rotting and full of termites, and the metal gate is rusting.
+      support: Photographs of the gate, samples of the timber and metal, and a list of available preservatives and paints.
+      tasks:
+        - Identify the defects in the timber and the metal and their causes.
+        - Classify the available preservatives and explain which suits each material.
+        - Treat a timber sample and protect a metal sample safely.
+      output: Treated samples and a maintenance note for the gate.
+      materials: Timber and metal samples, wire brush, preservatives, primer, paint, brushes and protective gear.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-td-06-a, s3-td-06-b, s3-td-06-c]
+      skills: [critical-thinking]
+      issues: [environment, health]
+      objective: Diagnoses and treats defects in materials.
+      teacher_notes: Work outdoors with gloves and masks.
+      criteria:
+        - name: Identifies defects
+          outcome: s3-td-06-a
+          evidence: The note
+          further_practice: Not identified.
+          developing: Defects without causes.
+          demonstrating: Defects and causes.
+        - name: Classifies preservatives
+          outcome: s3-td-06-b
+          evidence: The note
+          further_practice: Wrong.
+          developing: Partly.
+          demonstrating: Correct and matched to materials.
+        - name: Applies preservatives
+          outcome: s3-td-06-c
+          evidence: The samples
+          further_practice: Poorly applied.
+          developing: Acceptable.
+          demonstrating: Even, safe and well prepared.
+
+  - code: s3-td-07
+    name: Making Processes
+    term: 3
+    periods: 12
+    strand: Technology in the Making
+    pages: "28"
+    competency: The learner cuts, shapes and assembles engineering articles correctly.
+    outcomes:
+      - {code: s3-td-07-a, kinds: [k, u, s], text: "Carry out the different cutting processes."}
+      - {code: s3-td-07-b, kinds: [k, s], text: "Carry out the different shaping processes."}
+      - {code: s3-td-07-c, kinds: [k, s, u], text: "Carry out the fabrication and assembly of engineering components."}
+    activities:
+      - Research and classify cutting processes and the safety, security and environmental points for each.
+      - Observe metal cooling methods and coolants, then cut materials using coolants.
+      - Discuss and carry out shaping processes safely.
+      - Research assembly and its tools, then make and assemble simple components.
+    assessment:
+      - Observe each process for safe, correct practice.
+      - Evaluate the reports and components.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [health, environment]
+    integration:
+      title: A charcoal stove for the canteen
+      situation: The canteen needs a small metal charcoal stove for keeping tea hot.
+      support: A working drawing of the stove and sheet metal offcuts.
+      tasks:
+        - Cut the parts from sheet metal using suitable processes and coolant where needed.
+        - Shape the body and grate.
+        - Assemble the stove with rivets or bolts.
+        - Note the safety measures taken at each step.
+      output: An assembled stove and a process record.
+      materials: Sheet metal, snips, hacksaw, drill, files, folding bars, rivets and protective gear.
+      minutes: 200
+      evidence: [observations, written_report]
+      outcomes: [s3-td-07-a, s3-td-07-b, s3-td-07-c]
+      skills: [cooperation]
+      issues: [health]
+      objective: Makes a product through cutting, shaping and assembly.
+      teacher_notes: May run over several lessons.
+      criteria:
+        - name: Cuts the parts
+          outcome: s3-td-07-a
+          evidence: Observation
+          further_practice: Inaccurate or unsafe.
+          developing: Some errors.
+          demonstrating: Accurate and safe.
+        - name: Shapes the parts
+          outcome: s3-td-07-b
+          evidence: The stove
+          further_practice: Poorly shaped.
+          developing: Acceptable.
+          demonstrating: True to the drawing.
+        - name: Assembles the stove
+          outcome: s3-td-07-c
+          evidence: The stove
+          further_practice: Loose or incomplete.
+          developing: Assembled with gaps.
+          demonstrating: Firm and complete.
+
+  - code: s3-td-08
+    name: Materials Joining
+    term: 3
+    periods: 12
+    strand: Technology in the Making
+    pages: "29"
+    competency: The learner joins components and materials using different joining methods.
+    outcomes:
+      - {code: s3-td-08-a, kinds: [k, s, u], text: "Apply knowledge of different adhesives."}
+      - {code: s3-td-08-b, kinds: [k, s, u], text: "Apply knowledge of different types of fasteners."}
+      - {code: s3-td-08-c, kinds: [k, s, u], text: "Carry out soldering, brazing and welding."}
+    activities:
+      - Research types of adhesives, their dangers and safety precautions, and join articles with them.
+      - Research fasteners and practise fastening methods.
+      - Watch demonstrations of brazing, soldering and welding, discuss their merits and practise them safely.
+    assessment:
+      - Observe the joining methods for safe practice.
+      - Evaluate the joined articles.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, integrity]
+    issues: [health]
+    integration:
+      title: Repairs for the school
+      situation: The school has a broken chair seat, a loose door hinge and a cracked metal bed frame waiting for repair.
+      support: The three items or pictures of them, and the workshop's adhesives, fasteners and joining equipment.
+      tasks:
+        - Choose an adhesive for the chair seat and repair it.
+        - Choose fasteners for the hinge and fix it.
+        - Choose soldering, brazing or welding for the bed frame and explain the choice, then join a test piece.
+        - Note the safety precautions for each method.
+      output: Repaired items or test pieces and a repair record.
+      materials: Adhesives, screws, bolts, rivets, a soldering iron, brazing or welding equipment and protective gear.
+      minutes: 160
+      evidence: [observations, written_report]
+      outcomes: [s3-td-08-a, s3-td-08-b, s3-td-08-c]
+      skills: [critical-thinking]
+      issues: [health]
+      objective: Selects and applies suitable joining methods.
+      teacher_notes: Welding is done only under direct supervision.
+      criteria:
+        - name: Uses adhesives
+          outcome: s3-td-08-a
+          evidence: The chair seat
+          further_practice: Wrong adhesive.
+          developing: Weak joint.
+          demonstrating: Suitable and strong.
+        - name: Uses fasteners
+          outcome: s3-td-08-b
+          evidence: The hinge
+          further_practice: Loose.
+          developing: Acceptable.
+          demonstrating: Suitable and firm.
+        - name: Solders, brazes or welds
+          outcome: s3-td-08-c
+          evidence: The test piece
+          further_practice: Failed or unsafe.
+          developing: Weak joint.
+          demonstrating: Sound joint, method justified.
+
+  - code: s3-td-09
+    name: Renewable Energy
+    term: 3
+    periods: 12
+    strand: Technology in the Making
+    pages: "30"
+    competency: The learner determines a community's energy needs and provides basic bioenergy and solar energy solutions for simple domestic houses.
+    outcomes:
+      - {code: s3-td-09-a, kinds: [k, u, v], text: "Appreciate the renewable energy resources in Uganda."}
+      - {code: s3-td-09-b, kinds: [k, u, s], text: "Demonstrate the making of briquettes and simple energy-saving stoves."}
+      - {code: s3-td-09-c, kinds: [k, u, s, v], text: "Understand the basic solar requirements for a simple domestic house."}
+    activities:
+      - Research Uganda's renewable energy resources and local biomass, and their sustainability.
+      - Make briquettes from biomass and an energy-saving stove, with annotated diagrams.
+      - Research solar energy, identify the parts of a domestic solar system and size one for a simple house.
+      - Watch and report on solar system maintenance.
+    assessment:
+      - Observe the making of briquettes and stoves.
+      - Evaluate the reports, diagrams and solar sizing.
+    skills: [critical-thinking, creativity, mathematics-ict]
+    values: [social-responsibility, patriotism]
+    issues: [environment, socio-economic]
+    integration:
+      title: Energy for a rural home
+      situation: A family in a village without grid power cooks on firewood that is getting scarce and lights the house with a kerosene lamp.
+      support: The family's daily cooking and lighting needs, local crop waste, and prices of solar panels, batteries and lamps.
+      tasks:
+        - Identify the renewable energy resources available to the family.
+        - Make briquettes from crop waste and a model energy-saving stove.
+        - Size a simple solar system for the family's lighting and phone charging.
+        - Explain the benefits to the family and the environment.
+      output: Briquettes, a stove model, a solar sizing sheet and a short report.
+      materials: Crop waste, a press or mould, clay, tins and a calculator.
+      minutes: 200
+      evidence: [observations, data_calculations, written_report]
+      outcomes: [s3-td-09-a, s3-td-09-b, s3-td-09-c]
+      skills: [creativity, mathematics-ict]
+      issues: [environment, socio-economic]
+      objective: Provides renewable energy solutions for a home.
+      teacher_notes: Briquettes need several days to dry; plan the timing.
+      criteria:
+        - name: Appreciates renewable resources
+          outcome: s3-td-09-a
+          evidence: The report
+          further_practice: Not identified.
+          developing: Some resources.
+          demonstrating: Resources and benefits explained.
+        - name: Makes briquettes and a stove
+          outcome: s3-td-09-b
+          evidence: The products
+          further_practice: Not working.
+          developing: One done well.
+          demonstrating: Both done well.
+        - name: Sizes a solar system
+          outcome: s3-td-09-c
+          evidence: The sizing sheet
+          further_practice: Wrong.
+          developing: Minor errors.
+          demonstrating: Correct and explained.
+
+  - code: s3-td-10
+    name: Maintenance of Simple Machines
+    term: 3
+    periods: 12
+    strand: Technology in the Making
+    pages: "31"
+    competency: The learner uses and maintains simple machines in the community.
+    outcomes:
+      - {code: s3-td-10-a, kinds: [k, u, s], text: "Use the simple machines found in the community safely."}
+      - {code: s3-td-10-b, kinds: [k, u, s], text: "Use appropriate skills to carry out basic maintenance and repair of simple machines."}
+    activities:
+      - Identify the simple machines used in the community and report on them.
+      - Watch demonstrations of their working principles and discuss safety in their use.
+      - Discuss the forms of maintenance and repair, then maintain simple machines safely.
+    assessment:
+      - Observe safe use and maintenance.
+      - Evaluate the reports.
+    skills: [cooperation, critical-thinking]
+    values: [hard-work, social-responsibility]
+    issues: [health, socio-economic]
+    integration:
+      title: The farm's hand tools and pump
+      situation: The school farm's treadle pump is stiff, its wheelbarrow squeaks and its hoes are blunt, and a learner was hurt using the pump.
+      support: The pump, wheelbarrow and hoes, or pictures of them, and basic maintenance materials.
+      tasks:
+        - Explain how to use each machine safely.
+        - Inspect each and list the maintenance it needs.
+        - Carry out the maintenance and a simple repair.
+      output: Maintained machines and a maintenance log.
+      materials: Oil, grease, spanners, a file, a grinding stone and spare parts.
+      minutes: 120
+      evidence: [observations, written_report]
+      outcomes: [s3-td-10-a, s3-td-10-b]
+      skills: [cooperation]
+      issues: [health, socio-economic]
+      objective: Uses and maintains simple machines safely.
+      teacher_notes: Isolate moving parts before maintenance.
+      criteria:
+        - name: Uses machines safely
+          outcome: s3-td-10-a
+          evidence: Observation
+          further_practice: Unsafe.
+          developing: Mostly safe.
+          demonstrating: Safe throughout.
+        - name: Maintains and repairs
+          outcome: s3-td-10-b
+          evidence: The machines and log
+          further_practice: Not done.
+          developing: Partly done.
+          demonstrating: Done correctly and recorded.
+
+projects:
+  - code: s3-td-project-1
+    title: A model house with solar power
+    type: technology_design
+    problem: Many homes near the school have no electricity and are drawn and built without plans. Design a low-cost house, draw it to scale and build a model powered by a small solar panel.
+    background: Building drawing, scales, materials and renewable energy together produce better, safer homes.
+    delivers: Building drawings, a scale model with working solar lighting, and a reflection.
+    materials: Drawing instruments, card or plywood, preservative, glue, a small solar panel, LEDs and wire.
+    weeks: 7
+    objectives:
+      - Survey local house designs and needs.
+      - Draw plans and elevations to scale.
+      - Build and protect the model.
+      - Fit and test the solar lighting.
+    safety: Use cutting tools under supervision and treat materials outdoors.
+    reflection: How could your design help a real family?
+    topics: [s3-td-02, s3-td-04, s3-td-06, s3-td-09]
+    outcomes: [s3-td-02-a, s3-td-04-a, s3-td-04-b, s3-td-04-c, s3-td-06-c, s3-td-09-a, s3-td-09-c]
+    skills: [creativity, mathematics-ict, cooperation]
+    issues: [environment, socio-economic]
+    objective: Designs and models a solar-lit low-cost house.
+    teacher_notes: Groups may each design a different room layout.
+    milestones:
+      - {title: "Survey", description: "Survey local houses and needs.", evidence: research_notes}
+      - {title: "Drawings", description: "Draw the plans and elevations.", evidence: design_description}
+      - {title: "Model", description: "Build, protect and wire the model.", evidence: progress_report}
+      - {title: "Presentation", description: "Present and demonstrate the model.", evidence: presentation_notes}
+    criteria:
+      - name: Uses scale
+        outcome: s3-td-02-a
+        evidence: The drawings
+        further_practice: Not to scale.
+        developing: Minor errors.
+        demonstrating: Accurate.
+      - name: Uses building conventions
+        outcome: s3-td-04-a
+        evidence: The drawings
+        further_practice: Missing.
+        developing: Some errors.
+        demonstrating: Correct.
+      - name: Uses scales in building drawings
+        outcome: s3-td-04-b
+        evidence: The drawings
+        further_practice: Inconsistent.
+        developing: Mostly consistent.
+        demonstrating: Consistent and stated.
+      - name: Builds the model
+        outcome: s3-td-04-c
+        evidence: The model
+        further_practice: Incomplete.
+        developing: Rough.
+        demonstrating: Neat and to scale.
+      - name: Protects the materials
+        outcome: s3-td-06-c
+        evidence: The progress report
+        further_practice: Not protected.
+        developing: Partly.
+        demonstrating: Suitably protected.
+      - name: Explains renewable choices
+        outcome: s3-td-09-a
+        evidence: The presentation notes
+        further_practice: Not explained.
+        developing: General.
+        demonstrating: Clear benefits.
+      - name: Sizes the solar lighting
+        outcome: s3-td-09-c
+        evidence: The model
+        further_practice: Not working.
+        developing: Works poorly.
+        demonstrating: Works and sized correctly.
+      - name: Reflects on the design
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
+
+  - code: s3-td-project-2
+    title: A workshop repair service
+    type: entrepreneurship
+    problem: Broken furniture, tools and simple machines pile up around the school and community. Run a repair service that fixes them, documented with drawings, and charge a small fee.
+    background: Drawing, making processes, joining and maintenance skills can earn an income while reducing waste.
+    delivers: Repaired items, drawings of repaired parts, a job and income record, and a reflection.
+    materials: Drawing instruments, workshop tools, adhesives, fasteners, joining equipment and spare parts.
+    weeks: 6
+    objectives:
+      - Collect repair jobs and price them.
+      - Draw the parts to be made or repaired.
+      - Carry out the repairs safely.
+      - Keep records and review the service.
+    safety: Follow workshop rules, wear protective gear and isolate machines before repair.
+    reflection: What did running the service teach you about quality and customers?
+    topics: [s3-td-01, s3-td-03, s3-td-05, s3-td-07, s3-td-08, s3-td-10]
+    outcomes: [s3-td-01-b, s3-td-03-a, s3-td-05-a, s3-td-05-b, s3-td-07-a, s3-td-07-c, s3-td-08-a, s3-td-08-b, s3-td-08-c, s3-td-10-a, s3-td-10-b]
+    skills: [cooperation, critical-thinking, mathematics-ict]
+    issues: [socio-economic, environment]
+    objective: Runs a small repair service with sound drawing and making.
+    teacher_notes: Agree prices and which jobs are safe for learners.
+    milestones:
+      - {title: "Jobs", description: "Collect and record repair jobs.", evidence: research_notes}
+      - {title: "Drawings", description: "Draw the parts to be repaired or made.", evidence: design_description}
+      - {title: "Repairs", description: "Carry out repairs and record costs.", evidence: data_calculations}
+      - {title: "Review", description: "Present the jobs done and income.", evidence: presentation_notes}
+    criteria:
+      - name: Constructs curved parts
+        outcome: s3-td-01-b
+        evidence: The drawings
+        further_practice: Not attempted.
+        developing: Rough.
+        demonstrating: Accurate loci where needed.
+      - name: Draws in projection
+        outcome: s3-td-03-a
+        evidence: The drawings
+        further_practice: Views wrong.
+        developing: Minor errors.
+        demonstrating: Correct.
+      - name: Uses assembly conventions
+        outcome: s3-td-05-a
+        evidence: The drawings
+        further_practice: Missing.
+        developing: Some errors.
+        demonstrating: Correct.
+      - name: Models components
+        outcome: s3-td-05-b
+        evidence: The design description
+        further_practice: None.
+        developing: Rough.
+        demonstrating: Accurate.
+      - name: Cuts parts
+        outcome: s3-td-07-a
+        evidence: The repaired items
+        further_practice: Inaccurate.
+        developing: Acceptable.
+        demonstrating: Accurate.
+      - name: Assembles parts
+        outcome: s3-td-07-c
+        evidence: The repaired items
+        further_practice: Loose.
+        developing: Acceptable.
+        demonstrating: Firm.
+      - name: Uses adhesives
+        outcome: s3-td-08-a
+        evidence: The job record
+        further_practice: Wrong choice.
+        developing: Acceptable.
+        demonstrating: Well chosen.
+      - name: Uses fasteners
+        outcome: s3-td-08-b
+        evidence: The job record
+        further_practice: Wrong choice.
+        developing: Acceptable.
+        demonstrating: Well chosen.
+      - name: Solders, brazes or welds
+        outcome: s3-td-08-c
+        evidence: The repaired items
+        further_practice: Weak joints.
+        developing: Acceptable.
+        demonstrating: Sound joints.
+      - name: Uses machines safely
+        outcome: s3-td-10-a
+        evidence: The job record
+        further_practice: Unsafe.
+        developing: Mostly safe.
+        demonstrating: Safe throughout.
+      - name: Maintains machines
+        outcome: s3-td-10-b
+        evidence: The repaired items
+        further_practice: Not done.
+        developing: Partly.
+        demonstrating: Done well.
+      - name: Reflects on the service
+        evidence: The reflection
+        further_practice: Describes only.
+        developing: Gives an answer without reason.
+        demonstrating: Explains with examples from the work.
