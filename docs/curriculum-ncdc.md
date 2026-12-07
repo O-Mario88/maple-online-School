@@ -120,7 +120,7 @@ Each phase ships on its own, in order. When one is built, the next starts.
 | N5. Advanced Secondary curriculum | Import the ten 2025 syllabuses held. Map topics to constructs. Bring in the Assessment Framework: an end-of-topic Activity of Integration scored by bases of assessment (4 to 1), performance levels, construct weights and the A–E subject grade with construct descriptors. Use the ten subject guidelines' grade descriptors and sample-item rubrics. School scores are never presented as UNEB results. | Built: planned in section 11; N5a built, all ten syllabuses imported (Biology, Chemistry, Agriculture, Food and Nutrition, Clothing and Textiles, Economics, CRE, Entrepreneurship Education, Geography and General Paper); N5b built, constructs stored, topics linked and both shown on the Curriculum page, the topic page, schemes of work and Coverage; N5c built, an S5–S6 Activity of Integration scored on bases of assessment for the construct it assesses in the builder, Marking and the learner's page; N5d built, each construct's level, weight and descriptor and the A–E subject grade on the learner's Progress page, the report card and the class's marks; N5e built, Maple's own 119 items on bases of assessment, one for every topic of all ten subjects; Entrepreneurship Education's, Geography's and General Paper's count towards no construct until their guidelines are held |
 | N6. Textbooks and teacher's guides | From the Textbook Specification and the S1 prototypes: the structure Maple's own learner books and teacher guides follow (chapter opening, activities, Activity of Integration, glossary, teacher notes), checked in the content development queue (CBC 7b) and the library review (6c). Quality checks follow NCDC's illustration and layout process. | Planned in section 12: N6a the book plan, N6b chapter structure, N6c the staged review and N6d books in use; N6a built, a class's books and chapters under Curriculum review's Development with chapter tasks for either book; N6b built, a Maple book chapter submitted with its parts confirmed and teacher's guides kept from learners and parents; N6c built, a Maple book reviewed in four stages, each decided by someone other than its author and the stage before, with quality assurance's score out of 100; N6d built, a topic's approved chapter opens from the learner's topic and the subject library, and a scheme of work and lesson plan offer the chapter and its teacher's guide; N6 done |
 | N7. Primary completed | P4 Mathematics (primary plan P6). Primary Activities of Integration and projects checked against the Lower Secondary item format from N4. P4 Kiswahili stays guidance until Maple offers the subject. | Planned in section 13: N7a P4 Mathematics in the format from the start, N7b P7 and P6's items and N7c P5 and P4's items brought to N4's format; N7a built, P4 Mathematics's 12 topics with their Activities of Integration on the score grid and two projects with driving questions; N7b built, the 185 Activities of Integration of P7 and P6 on the score grid and their 28 projects led by driving questions and ending in a presentation; N7c built, P5's 107 and P4's other 26 Activities of Integration on the score grid and their projects led by driving questions, with the format test reading every primary file. Built |
-| N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned |
+| N8. School life | Co-curricular time (2:55–4:30 pm) recorded and reported as the guideline sets out. Guidance and counselling integration for staff. | Planned in section 14: N8a a school's co-curricular programme and the record a patron keeps, N8b that record in the portfolio and term report, N8c a guidance and counselling guide for staff and a confidential counselling record |
 
 ## 6. N1: what this change builds
 
@@ -977,3 +977,95 @@ result.
 - Every primary Activity of Integration has a grid with all ten descriptions, written for its task.
 - Every primary project has a driving question of at most 300 characters and a milestone where the learner presents.
 - P4 Mathematics matches its book's topics, terms and periods, with no text of the book stored.
+
+## 14. N8: what this change builds
+
+N8 brings school life after lessons into Maple: the co-curricular time the Lower Secondary timetable keeps from 2:55
+to 4:30 pm, recorded and reported as NCDC's guideline sets out, and guidance and counselling for the staff who give
+it. It comes in three parts, each shipped on its own: N8a sets up a school's co-curricular programme and the record
+a patron keeps for each learner, N8b carries that record to the learner's portfolio and term report, and N8c gives
+counsellors and teachers a guide in Maple's words and a confidential record of the sessions they hold.
+
+### What the documents set
+
+- **Guidelines on the Utilisation of School Time between 2:55 pm and 4:30 pm** (NCDC 2024, ISBN 978-9970-494-70-5,
+  `ncdc-lsc-school-time-2024`) keep that time for co-curricular work: learner-led, facilitated by a teacher, and
+  meant to build the competencies lessons do not reach (pp. 1–2). It names eight kinds of activity, self-study,
+  debates, project work, clubs and societies, games and sports, community work, field visits and guidance and
+  counselling, and says how each is run (pp. 3–12): debate topics shared in advance, community work on a roster
+  that gives every learner a turn, field visits prepared with the site, tasks, tools and safety rules and followed by
+  a reflection, and counselling in a private place during co-curricular time. Clubs fall in six areas: academic,
+  humanitarian and service, environment and sustainability, entrepreneurship and innovation, arts, culture and
+  media, and sports and wellness (pp. 6–8), and learners should join more than one over their school years.
+- **Recording** (pp. 12–14): co-curricular work is described, not scored or graded. A school keeps a record for each
+  learner of attendance, participation, interest, teamwork, initiative, leadership, skills and conduct, and the
+  guideline's checklist gives each area its own three or four words (attendance and punctuality, for example, runs
+  from excellent to needs improvement, and leadership from strong to not demonstrated), with a comment, who assessed
+  and when. The record joins the learner's portfolio and is used to recognise effort, talents and merit.
+- **Integration of Guidance and Counselling** (NCDC 2019, Accelerated Education Programme,
+  `ncdc-aep-guidance-counselling-2019`) is a resource book for teachers of learners who have lived through conflict
+  and displacement. Its text layer is unreadable, so it is read with on-device OCR as PR8 set. It covers the aims of
+  guidance and counselling, the life skills of knowing oneself, living with others and making decisions, how
+  learners differ, HIV and substance abuse, and the counselling session in three stages, opening, gathering
+  information with the learner's permission to take notes, and ending with a plan, a referral where the counsellor
+  cannot help, and a follow-up (pp. 35–36); then the counsellor's attitudes and skills, confidentiality, referral,
+  follow-up and closing, and individual and group counselling (pp. 36–44).
+
+### What Maple has
+
+- A school's timetable (`scheduling_timetableslot`), daily class register (`attendance_dailyregister`), term report
+  card (`grading_reportcard` with the class teacher's and head teacher's remarks) and the learner's portfolio from
+  7c; Admin › Academics with the school's subject offerings (6a) and accommodations (6b); Teach › Class spaces for a
+  teacher's groups; and the counsellor role, which reaches the teacher pages. There is no co-curricular activity,
+  membership or record, and no counselling record: the only counselling in Maple is Career Compass's call with a
+  career counsellor, which is a different service.
+- Students never use AI (the operational AI mandate), and nothing in N8 changes that.
+
+### N8a: a school's co-curricular programme and record
+
+- A school leader sets up the programme in Admin › Academics beside the subject offerings: each activity of one of
+  the eight kinds (a club also has its area), its patron or patrons from the school's staff, the classes it is open
+  to and when it meets. The Lower Secondary timetable shows the 2:55–4:30 pm block with the activities that meet in
+  it; a primary school sets its own time.
+- Learners join or are placed by the patron; a learner may belong to several activities, and the programme shows
+  which learners belong to none, so the school can follow the guideline's advice that every learner takes part.
+- The patron keeps the activity in Teach › Class spaces, where their classes already are: who came to each meeting,
+  and once a term each member's record on the guideline's eight areas, each on its own words, with a comment. A
+  roster takes community work and field visits in turns, and a field visit holds its preparation (site, tasks,
+  tools, safety rules and the parents' consent) and its reflection.
+- **Built when:** a school can run its programme, a patron can take a meeting's attendance and write the term's
+  record, and nothing in it is a score, a grade or a mark.
+
+### N8b: the record in the portfolio and the term report
+
+- The learner's portfolio in Learn › Progress gains the co-curricular record: the activities they belong to, what
+  their patrons wrote each term in the guideline's words, and any responsibility or commendation the school gave.
+  Parents see it on the child's progress as they see the rest.
+- The term report card carries a short co-curricular section from the same record, beside the class teacher's
+  remarks, and Report Cards shows a school leader which learners have no record before the term's cards are
+  published.
+- **Built when:** the record a patron writes appears, unchanged and unscored, on the learner's portfolio, the
+  parent's view and the term report.
+
+### N8c: guidance and counselling for staff
+
+- A guide for counsellors and teachers, in Maple's words with page references, never NCDC's text: the three stages
+  of a session, the counsellor's attitudes and skills, confidentiality, when and how to refer, follow-up and
+  closing, individual and group counselling, and the life skills the book sets out. It sits with the teacher guides
+  in the library (N6b), hidden from learners, and Teach › Class spaces links to it.
+- A confidential counselling record for the counsellor role and the teachers a school names to counsel: the learner,
+  the date, individual or group, the area (academic, career or psychosocial, the guideline's three), whether the
+  learner agreed to notes being kept, a short plan, any referral and the follow-up date. Only its author reads the
+  notes; a school leader sees how many sessions were held and which follow-ups are due, never what was said.
+  Nothing in it reaches a learner, a parent, a report, the School Network or any AI, and a concern for a child's
+  safety goes through Safeguarding & Support as it does today.
+- Sessions are booked in the co-curricular time, so counselling stays out of lessons as the guideline asks.
+- **Built when:** a counsellor can hold, record and follow up a session that no one else can read, and every
+  member of staff can open the guide.
+
+### Checks
+
+- Co-curricular work is never shown as a score, grade or mark anywhere a learner, parent or report sees it.
+- A counselling note is readable by its author alone, and the API refuses it to every other role, school leaders
+  included; tests prove each refusal.
+- No NCDC text is stored: the guide and every label are in Maple's words, with the guideline's page references.
