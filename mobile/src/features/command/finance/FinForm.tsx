@@ -21,8 +21,8 @@ export interface FormAsk {
   body?: string;
   fields: readonly Field[];
   confirm: string;
-  /** Returns an error to show, or nothing when it went through. */
-  onSubmit: (values: Readonly<Record<string, string>>) => string | undefined;
+  /** Returns an error to show, or nothing when it went through; a live page answers once the API has. */
+  onSubmit: (values: Readonly<Record<string, string>>) => string | undefined | Promise<string | undefined>;
 }
 
 const start = (fields: readonly Field[]) => Object.fromEntries(fields.map((f) => [f.key, f.initial ?? (f.kind === 'choice' ? (f.options?.[0] ?? '') : '')]));
@@ -35,12 +35,16 @@ export function FormModal({ ask, onClose }: { ask: FormAsk | null; onClose: () =
 function Form({ ask, onClose }: { ask: FormAsk; onClose: () => void }) {
   const [values, setValues] = useState<Readonly<Record<string, string>>>(() => start(ask.fields));
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const set = (k: string, v: string) => {
     setValues((x) => ({ ...x, [k]: v }));
     setError('');
   };
-  const submit = () => {
-    const err = ask.onSubmit(values);
+  const submit = async () => {
+    if (busy) return;
+    setBusy(true);
+    const err = await ask.onSubmit(values);
+    setBusy(false);
     if (err) return setError(err);
     onClose();
   };
@@ -89,7 +93,7 @@ function Form({ ask, onClose }: { ask: FormAsk; onClose: () => void }) {
           </ScrollView>
           <View style={styles.btns}>
             <Btn label="Cancel" kind="outline" onPress={onClose} height={44} style={styles.flex} />
-            <Pressable style={styles.confirm} onPress={submit} accessibilityRole="button" accessibilityLabel={ask.confirm}>
+            <Pressable style={styles.confirm} onPress={() => void submit()} accessibilityRole="button" accessibilityLabel={ask.confirm} accessibilityState={{ busy }}>
               <Text style={styles.confirmText}>{ask.confirm}</Text>
             </Pressable>
           </View>

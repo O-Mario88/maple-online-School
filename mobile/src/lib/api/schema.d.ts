@@ -3635,6 +3635,237 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/expenses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the bills Maple itself pays (platform admins)
+         * @description Maple's own bills, newest first (at most 500), each with its approval trail, and figures counted from them in UGX (whole shillings): what is still to pay (overdue, due within 7 days, due within 30), this year's bills, what was spent and paid, spending by category and by month for the last 12 months. No-store.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Maple's bills */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleExpenses"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: record one of Maple's bills
+         * @description Numbered EXP-<year>-<n>. A bill from UGX 500,000 needs its receipt or invoice. Bills over UGX 10,000,000 need two different approvers; the person who recorded a bill cannot approve it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleExpenseNew"];
+                };
+            };
+            responses: {
+                /** @description The bill, waiting for approval */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleExpense"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/expenses/{ref}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: approve a bill
+         * @description 409 not_pending when it isn't waiting, own_expense for the person who recorded it, already_approved for a second approval by the same person.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bill */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleExpense"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The bill can't be approved now */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/expenses/{ref}/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: mark an approved bill paid
+         * @description 409 not_approved until it is approved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bill */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleExpense"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The bill isn't approved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/expenses/{ref}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: reject a bill, with the reason
+         * @description 409 already_paid for a paid bill, not_pending for one rejected already.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The bill */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleExpense"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The bill can't be rejected now */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/full-tree/": {
         parameters: {
             query?: never;
@@ -24884,6 +25115,79 @@ export interface components {
                 /** Format: date-time */
                 completed_at: string | null;
             }[];
+        };
+        /** @enum {string} */
+        MapleExpenseCategory: "Cloud & Infra" | "Software & AI" | "Salaries & Benefits" | "Marketing & Growth" | "Contractors & Services" | "Admin & Operations";
+        MapleExpenseNew: {
+            description: string;
+            category: components["schemas"]["MapleExpenseCategory"];
+            vendor: string;
+            cost_centre: string;
+            /** Format: int64 */
+            amount_ugx: number;
+            /** Format: date */
+            due_on: string;
+            /** @description The receipt or invoice is attached; required from UGX 500,000 */
+            receipt: boolean;
+        };
+        MapleExpense: {
+            /** @example EXP-2026-1843 */
+            ref: string;
+            /** Format: date */
+            recorded_on: string;
+            description: string;
+            category: components["schemas"]["MapleExpenseCategory"];
+            vendor: string;
+            cost_centre: string;
+            /** Format: int64 */
+            amount_ugx: number;
+            /** Format: date */
+            due_on: string;
+            receipt: boolean;
+            /** @enum {string} */
+            status: "pending" | "approved" | "paid" | "rejected";
+            /** @description 1, or 2 over UGX 10,000,000 */
+            approvals_needed: number;
+            approvals: number;
+            steps: {
+                by: string;
+                /** @enum {string} */
+                action: "recorded" | "approved" | "paid" | "rejected";
+                /** @description Why it was rejected, or empty */
+                note: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        MapleExpenseAmount: {
+            /** @description A category, or a month as YYYY-MM */
+            label: string;
+            /** Format: int64 */
+            amount_ugx: number;
+        };
+        MapleExpenses: {
+            /** Format: date */
+            as_of: string;
+            expenses: components["schemas"]["MapleExpense"][];
+            payable: {
+                /** Format: int64 */
+                total: number;
+                /** Format: int64 */
+                overdue: number;
+                /** Format: int64 */
+                due_week: number;
+                /** Format: int64 */
+                due_month: number;
+            };
+            year: {
+                count: number;
+                /** Format: int64 */
+                spent: number;
+                /** Format: int64 */
+                paid: number;
+            };
+            by_category: components["schemas"]["MapleExpenseAmount"][];
+            by_month: components["schemas"]["MapleExpenseAmount"][];
         };
         PayLinkIssued: {
             /** @description Shown once */

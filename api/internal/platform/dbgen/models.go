@@ -1484,6 +1484,31 @@ type LiveSessionsSessionreminder struct {
 	SessionID int64
 }
 
+type MapleExpense struct {
+	ID          int64
+	Ref         string
+	RecordedOn  pgtype.Date
+	Description string
+	Category    string
+	Vendor      string
+	CostCentre  string
+	AmountUgx   int64
+	DueOn       pgtype.Date
+	Receipt     bool
+	Status      string
+	CreatedAt   pgtype.Timestamptz
+}
+
+type MapleExpenseStep struct {
+	ID        int64
+	ExpenseID int64
+	ByUserID  pgtype.Int8
+	ByName    string
+	Action    string
+	Note      string
+	At        pgtype.Timestamptz
+}
+
 type MarketplacePayoutrequest struct {
 	ID          int64
 	NetPayable  pgtype.Numeric

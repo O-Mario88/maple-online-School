@@ -1238,6 +1238,85 @@ paths:
               schema: { $ref: "#/components/schemas/CommandTransactions" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/expenses/:
+    get:
+      summary: "Maple Command: the bills Maple itself pays (platform admins)"
+      description: >-
+        Maple's own bills, newest first (at most 500), each with its approval trail, and figures counted from them in
+        UGX (whole shillings): what is still to pay (overdue, due within 7 days, due within 30), this year's bills, what
+        was spent and paid, spending by category and by month for the last 12 months. No-store.
+      responses:
+        "200":
+          description: Maple's bills
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleExpenses" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: record one of Maple's bills"
+      description: >-
+        Numbered EXP-<year>-<n>. A bill from UGX 500,000 needs its receipt or invoice. Bills over UGX 10,000,000 need two
+        different approvers; the person who recorded a bill cannot approve it.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleExpenseNew" } } }
+      responses:
+        "201":
+          description: The bill, waiting for approval
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleExpense" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/expenses/{ref}/approve/:
+    post:
+      summary: "Maple Command: approve a bill"
+      description: >-
+        409 not_pending when it isn't waiting, own_expense for the person who recorded it, already_approved for a
+        second approval by the same person.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string, example: EXP-2026-1843 } }]
+      responses:
+        "200":
+          description: The bill
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleExpense" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The bill can't be approved now, see the code }
+  /api/v1/command/expenses/{ref}/pay/:
+    post:
+      summary: "Maple Command: mark an approved bill paid"
+      description: 409 not_approved until it is approved.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The bill
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleExpense" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The bill isn't approved }
+  /api/v1/command/expenses/{ref}/reject/:
+    post:
+      summary: "Maple Command: reject a bill, with the reason"
+      description: 409 already_paid for a paid bill, not_pending for one rejected already.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The bill
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleExpense" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The bill can't be rejected now, see the code }
   /api/v1/curriculum/full-tree/:
     get:
       summary: The course catalog (levels, classes, terms, subjects, topics, lessons)
@@ -12780,6 +12859,75 @@ components:
               failure_reason: { type: string }
               created_at: { type: string, format: date-time }
               completed_at: { type: string, format: date-time, nullable: true }
+    MapleExpenseCategory:
+      type: string
+      enum: ["Cloud & Infra", "Software & AI", "Salaries & Benefits", "Marketing & Growth", "Contractors & Services", "Admin & Operations"]
+    MapleExpenseNew:
+      type: object
+      required: [description, category, vendor, cost_centre, amount_ugx, due_on, receipt]
+      properties:
+        description: { type: string, maxLength: 200 }
+        category: { $ref: "#/components/schemas/MapleExpenseCategory" }
+        vendor: { type: string, maxLength: 120 }
+        cost_centre: { type: string, maxLength: 60 }
+        amount_ugx: { type: integer, format: int64, minimum: 1 }
+        due_on: { type: string, format: date }
+        receipt: { type: boolean, description: "The receipt or invoice is attached; required from UGX 500,000" }
+    MapleExpense:
+      type: object
+      required: [ref, recorded_on, description, category, vendor, cost_centre, amount_ugx, due_on, receipt, status, approvals_needed, approvals, steps]
+      properties:
+        ref: { type: string, example: EXP-2026-1843 }
+        recorded_on: { type: string, format: date }
+        description: { type: string }
+        category: { $ref: "#/components/schemas/MapleExpenseCategory" }
+        vendor: { type: string }
+        cost_centre: { type: string }
+        amount_ugx: { type: integer, format: int64 }
+        due_on: { type: string, format: date }
+        receipt: { type: boolean }
+        status: { type: string, enum: [pending, approved, paid, rejected] }
+        approvals_needed: { type: integer, description: "1, or 2 over UGX 10,000,000" }
+        approvals: { type: integer }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [by, action, note, at]
+            properties:
+              by: { type: string }
+              action: { type: string, enum: [recorded, approved, paid, rejected] }
+              note: { type: string, description: "Why it was rejected, or empty" }
+              at: { type: string, format: date-time }
+    MapleExpenseAmount:
+      type: object
+      required: [label, amount_ugx]
+      properties:
+        label: { type: string, description: "A category, or a month as YYYY-MM" }
+        amount_ugx: { type: integer, format: int64 }
+    MapleExpenses:
+      type: object
+      required: [as_of, expenses, payable, year, by_category, by_month]
+      properties:
+        as_of: { type: string, format: date }
+        expenses: { type: array, items: { $ref: "#/components/schemas/MapleExpense" } }
+        payable:
+          type: object
+          required: [total, overdue, due_week, due_month]
+          properties:
+            total: { type: integer, format: int64 }
+            overdue: { type: integer, format: int64 }
+            due_week: { type: integer, format: int64 }
+            due_month: { type: integer, format: int64 }
+        year:
+          type: object
+          required: [count, spent, paid]
+          properties:
+            count: { type: integer }
+            spent: { type: integer, format: int64 }
+            paid: { type: integer, format: int64 }
+        by_category: { type: array, items: { $ref: "#/components/schemas/MapleExpenseAmount" } }
+        by_month: { type: array, items: { $ref: "#/components/schemas/MapleExpenseAmount" } }
     PayLinkIssued:
       type: object
       required: [token, path, expires_at]

@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/account"
+	"github.com/O-Mario88/maple-online-School/api/internal/books"
 	"github.com/O-Mario88/maple-online-School/api/internal/bootcamps"
 	"github.com/O-Mario88/maple-online-School/api/internal/careercounselling"
 	"github.com/O-Mario88/maple-online-School/api/internal/careers"
@@ -147,6 +148,8 @@ func run() error {
 	modules = append(modules, quicksignin.NewHandler(pool, tokens, signedIn).Mount)
 	// One-to-one career counselling: a learner books a checked counsellor and meets them in a private video room.
 	modules = append(modules, careercounselling.NewHandler(pool, signedIn).Mount)
+	// Maple's own books: the expenses and bills Maple itself pays, for its admins.
+	modules = append(modules, books.NewHandler(pool, signedIn).Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)

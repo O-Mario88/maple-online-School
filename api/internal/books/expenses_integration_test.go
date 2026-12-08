@@ -1,0 +1,195 @@
+package books_test
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/books"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+const expensesPath = "/api/v1/command/expenses/"
+
+func world(t *testing.T) *testkit.World {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	w.Auth.Mount(r)
+	books.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	return w
+}
+
+// cleanUp removes the bills these admins recorded when the test ends.
+func cleanUp(t *testing.T, w *testkit.World, admins ...int64) {
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_expenses WHERE id IN (
+			SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`, admins)
+	})
+}
+
+func record(t *testing.T, w *testkit.World, admin int64, body map[string]any) map[string]any {
+	t.Helper()
+	code, got := w.Call(admin, http.MethodPost, expensesPath, body)
+	if code != http.StatusCreated {
+		t.Fatalf("record %v: %d %v", body, code, got)
+	}
+	return got
+}
+
+func find(t *testing.T, w *testkit.World, admin int64, ref string) map[string]any {
+	t.Helper()
+	code, page := w.Call(admin, http.MethodGet, expensesPath, nil)
+	if code != http.StatusOK {
+		t.Fatalf("list: %d %v", code, page)
+	}
+	for _, x := range page["expenses"].([]any) {
+		if e := x.(map[string]any); e["ref"] == ref {
+			return e
+		}
+	}
+	t.Fatalf("%s is not listed", ref)
+	return nil
+}
+
+func bill(amount int, receipt bool) map[string]any {
+	return map[string]any{
+		"description": "Cloud hosting", "category": "Cloud & Infra", "vendor": "Test Cloud Ltd", "cost_centre": "Technology",
+		"amount_ugx": amount, "due_on": time.Now().AddDate(0, 0, 3).Format(time.DateOnly), "receipt": receipt,
+	}
+}
+
+func TestOnlyMapleAdminsSeeOrRecordMaplesExpenses(t *testing.T) {
+	w := world(t)
+	for _, role := range []string{"student", "teacher", "parent"} {
+		someone := w.Person(role, "", 0)
+		if code, _ := w.Call(someone, http.MethodGet, expensesPath, nil); code != http.StatusForbidden {
+			t.Errorf("a %s reads Maple's expenses: %d", role, code)
+		}
+		if code, _ := w.Call(someone, http.MethodPost, expensesPath, bill(1000, false)); code != http.StatusForbidden {
+			t.Errorf("a %s records an expense: %d", role, code)
+		}
+	}
+	if code, _ := w.Call(0, http.MethodGet, expensesPath, nil); code != http.StatusUnauthorized {
+		t.Errorf("signed out: %d", code)
+	}
+}
+
+func TestAnAdminRecordsAnExpenseThatNeedsAReceiptFromHalfAMillion(t *testing.T) {
+	w := world(t)
+	admin := w.Person("admin", "", 0)
+	cleanUp(t, w, admin)
+
+	if code, got := w.Call(admin, http.MethodPost, expensesPath, bill(500_000, false)); code != http.StatusBadRequest {
+		t.Errorf("UGX 500,000 with no receipt: %d %v", code, got)
+	}
+	for _, bad := range []map[string]any{
+		{"vendor": ""}, {"cost_centre": ""}, {"amount_ugx": 0}, {"category": "Snacks"}, {"due_on": "soon"},
+	} {
+		body := bill(1000, false)
+		for k, v := range bad {
+			body[k] = v
+		}
+		if code, _ := w.Call(admin, http.MethodPost, expensesPath, body); code != http.StatusBadRequest {
+			t.Errorf("%v: want 400, got %d", bad, code)
+		}
+	}
+
+	small := record(t, w, admin, bill(499_000, false))
+	ref := fmt.Sprint(small["ref"])
+	if small["status"] != "pending" || small["approvals_needed"] != float64(1) || small["amount_ugx"] != float64(499_000) {
+		t.Errorf("a small bill waits for one approval: %v", small)
+	}
+	if want := fmt.Sprintf("EXP-%d-", time.Now().Year()); len(ref) < len(want) || ref[:len(want)] != want {
+		t.Errorf("the bill gets this year's number: %s", ref)
+	}
+	steps := small["steps"].([]any)
+	if len(steps) != 1 || steps[0].(map[string]any)["action"] != "recorded" || steps[0].(map[string]any)["by"] == "" {
+		t.Errorf("the trail starts with who recorded it: %v", steps)
+	}
+	next := record(t, w, admin, bill(2000, false))
+	if next["ref"] == ref {
+		t.Errorf("each bill gets its own number: %v", next["ref"])
+	}
+
+	code, page := w.Call(admin, http.MethodGet, expensesPath, nil)
+	if code != http.StatusOK {
+		t.Fatalf("list: %d %v", code, page)
+	}
+	payable := page["payable"].(map[string]any)
+	if payable["total"].(float64) < 501_000 || payable["due_week"].(float64) < 501_000 {
+		t.Errorf("both bills are owed this week: %v", payable)
+	}
+}
+
+func TestABigBillNeedsTwoOtherAdminsBeforeItIsPaid(t *testing.T) {
+	w := world(t)
+	recorder, first, second := w.Person("admin", "", 0), w.Person("admin", "", 0), w.Person("admin", "", 0)
+	cleanUp(t, w, recorder)
+	big := record(t, w, recorder, bill(48_000_000, true))
+	ref := fmt.Sprint(big["ref"])
+	path := expensesPath + ref + "/"
+	if big["approvals_needed"] != float64(2) {
+		t.Fatalf("a bill above UGX 10,000,000 needs two approvers: %v", big)
+	}
+
+	if code, got := w.Call(recorder, http.MethodPost, path+"pay/", nil); code != http.StatusConflict || got["code"] != "not_approved" {
+		t.Errorf("paying an unapproved bill: %d %v", code, got)
+	}
+	if code, got := w.Call(recorder, http.MethodPost, path+"approve/", nil); code != http.StatusConflict || got["code"] != "own_expense" {
+		t.Errorf("approving your own bill: %d %v", code, got)
+	}
+	if code, got := w.Call(first, http.MethodPost, path+"approve/", nil); code != http.StatusOK || got["status"] != "pending" || got["approvals"] != float64(1) {
+		t.Errorf("the first of two approvals: %d %v", code, got)
+	}
+	if code, got := w.Call(first, http.MethodPost, path+"approve/", nil); code != http.StatusConflict || got["code"] != "already_approved" {
+		t.Errorf("approving twice: %d %v", code, got)
+	}
+	if code, got := w.Call(second, http.MethodPost, path+"approve/", nil); code != http.StatusOK || got["status"] != "approved" {
+		t.Errorf("the second approval: %d %v", code, got)
+	}
+	if code, got := w.Call(second, http.MethodPost, path+"approve/", nil); code != http.StatusConflict || got["code"] != "not_pending" {
+		t.Errorf("approving an approved bill: %d %v", code, got)
+	}
+	if code, got := w.Call(first, http.MethodPost, path+"pay/", nil); code != http.StatusOK || got["status"] != "paid" {
+		t.Errorf("paying the approved bill: %d %v", code, got)
+	}
+	if code, got := w.Call(first, http.MethodPost, path+"reject/", map[string]any{"reason": "Too late"}); code != http.StatusConflict || got["code"] != "already_paid" {
+		t.Errorf("rejecting a paid bill: %d %v", code, got)
+	}
+
+	e := find(t, w, recorder, ref)
+	actions := []string{}
+	for _, s := range e["steps"].([]any) {
+		actions = append(actions, fmt.Sprint(s.(map[string]any)["action"]))
+	}
+	if fmt.Sprint(actions) != "[recorded approved approved paid]" {
+		t.Errorf("the trail from recording to payment: %v", actions)
+	}
+	if code, _ := w.Call(first, http.MethodPost, expensesPath+"EXP-1999-0001/approve/", nil); code != http.StatusNotFound {
+		t.Errorf("an unknown bill: %d", code)
+	}
+}
+
+func TestARejectedBillGivesItsReasonAndLeavesWhatIsOwed(t *testing.T) {
+	w := world(t)
+	recorder, other := w.Person("admin", "", 0), w.Person("admin", "", 0)
+	cleanUp(t, w, recorder)
+	ref := fmt.Sprint(record(t, w, recorder, bill(3000, false))["ref"])
+	path := expensesPath + ref + "/reject/"
+	if code, _ := w.Call(other, http.MethodPost, path, map[string]any{"reason": "  "}); code != http.StatusBadRequest {
+		t.Errorf("rejecting with no reason: %d", code)
+	}
+	code, got := w.Call(other, http.MethodPost, path, map[string]any{"reason": "Duplicate invoice"})
+	if code != http.StatusOK || got["status"] != "rejected" {
+		t.Fatalf("reject: %d %v", code, got)
+	}
+	steps := got["steps"].([]any)
+	if last := steps[len(steps)-1].(map[string]any); last["action"] != "rejected" || last["note"] != "Duplicate invoice" {
+		t.Errorf("the reason stays on the trail: %v", last)
+	}
+}
