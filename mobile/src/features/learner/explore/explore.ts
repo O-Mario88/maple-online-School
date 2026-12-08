@@ -48,6 +48,8 @@ export function offeringSize(kind: Kind, n: number): string {
 
 export interface Filter {
   curriculum?: Curriculum;
+  /** One class, as the offering's level names it (S3). */
+  level?: string;
   kind?: Kind;
   subject?: string;
   query?: string;
@@ -59,8 +61,20 @@ export const inCurriculum = (x: Offering, c: Curriculum): boolean => x.curriculu
 export function filterCourses<T extends Offering>(list: readonly T[], f: Filter): readonly T[] {
   const q = f.query?.trim().toLowerCase();
   return list
-    .filter((x) => (!f.curriculum || inCurriculum(x, f.curriculum)) && (!f.kind || x.kind === f.kind) && (!f.subject || x.subject === f.subject) && (!q || `${x.title} ${x.subject} ${x.curriculum} ${x.level}`.toLowerCase().includes(q)))
+    .filter(
+      (x) =>
+        (!f.curriculum || inCurriculum(x, f.curriculum)) &&
+        (!f.level || x.level === f.level) &&
+        (!f.kind || x.kind === f.kind) &&
+        (!f.subject || x.subject === f.subject) &&
+        (!q || `${x.title} ${x.subject} ${x.curriculum} ${x.level}`.toLowerCase().includes(q)),
+    )
     .sort((a, b) => b.popularity - a.popularity);
+}
+
+/** The classes a curriculum's offerings are for, each once, in the order they first appear. */
+export function classLevels(list: readonly Offering[], curriculum: Curriculum): string[] {
+  return [...new Set(list.filter((x) => inCurriculum(x, curriculum)).map((x) => x.level).filter(Boolean))];
 }
 
 export const continueLearning = <T extends Offering>(list: readonly T[]): readonly T[] => list.filter((x) => x.progress > 0 && x.progress < 1).sort((a, b) => b.progress - a.progress);

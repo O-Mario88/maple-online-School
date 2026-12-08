@@ -13,7 +13,7 @@ import { guestGreeting } from '@/lib/access/guest';
 import { useOpenLiveRoom } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
 
-import { continueLearning, type Curriculum, dayLabel, exploreRows, filterCourses, goalsDone, inCurriculum, justForYou, type Kind, liveNow, type Row, type RowKey, toggleGoal, upcoming } from './explore';
+import { classLevels, continueLearning, type Curriculum, dayLabel, exploreRows, filterCourses, goalsDone, inCurriculum, justForYou, type Kind, liveNow, type Row, type RowKey, toggleGoal, upcoming } from './explore';
 import type { ExploreCategory, ExploreCourse, ExploreLive, ExplorePage } from './explore-data';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -49,13 +49,23 @@ function Photo({ source, style }: { source: Picture | null; style: object }) {
 }
 
 export function useExplore(d: ExplorePage) {
-  const [curriculum, setCurriculum] = useState<Curriculum>(d.myCurriculum);
+  const [curriculum, pickCurriculum] = useState<Curriculum>(d.myCurriculum);
+  const [classLevel, setClassLevel] = useState<string | undefined>(undefined);
   const [kind, setKind] = useState<Kind | undefined>(undefined);
   const [subject, setSubject] = useState<string | undefined>(undefined);
   const [query, setQuery] = useState('');
   const [goals, setGoals] = useState(d.goals);
-  const popular = useMemo(() => filterCourses(d.catalogue, { curriculum, kind, subject, query }), [d.catalogue, curriculum, kind, subject, query]);
-  const rows = useMemo(() => exploreRows(d.catalogue, { curriculum, weakest: d.weakest, now: d.NOW }), [d.catalogue, curriculum, d.weakest, d.NOW]);
+  /** A class belongs to one curriculum, so choosing another curriculum shows all its classes again. */
+  const setCurriculum = (c: Curriculum) => {
+    pickCurriculum(c);
+    setClassLevel(undefined);
+  };
+  const levels = useMemo(() => classLevels(d.catalogue, curriculum), [d.catalogue, curriculum]);
+  const popular = useMemo(() => filterCourses(d.catalogue, { curriculum, level: classLevel, kind, subject, query }), [d.catalogue, curriculum, classLevel, kind, subject, query]);
+  const rows = useMemo(
+    () => exploreRows(classLevel ? d.catalogue.filter((c) => c.level === classLevel) : d.catalogue, { curriculum, weakest: d.weakest, now: d.NOW }),
+    [d.catalogue, curriculum, classLevel, d.weakest, d.NOW],
+  );
   const [more, setMore] = useState<RowKey | null>(null);
   const toggleMore = (k: RowKey) => setMore((x) => (x === k ? null : k));
   const resume = continueLearning(d.catalogue);
@@ -87,13 +97,14 @@ export function useExplore(d: ExplorePage) {
     router.push(`/learn/live-room?id=${s.id}`);
   };
   const remind = (s: Live) => toast(`We will remind you 10 minutes before ${s.title} (${dayTime(s.start, d.NOW)}).`);
-  const filters = [kind, subject, query.trim() && `“${query.trim()}”`].filter(Boolean).join(' • ');
+  const filters = [classLevel, kind, subject, query.trim() && `“${query.trim()}”`].filter(Boolean).join(' • ');
   const reset = () => {
+    setClassLevel(undefined);
     setKind(undefined);
     setSubject(undefined);
     setQuery('');
   };
-  return { d, curriculum, setCurriculum, kind, pickCategory, subject, pickSubject, query, setQuery, goals, flip, g, popular, rows, more, toggleMore, resume, forYou, now, next, count, subjectCount, open, join, remind, filters, reset };
+  return { d, curriculum, setCurriculum, classLevel, setClassLevel, levels, kind, pickCategory, subject, pickSubject, query, setQuery, goals, flip, g, popular, rows, more, toggleMore, resume, forYou, now, next, count, subjectCount, open, join, remind, filters, reset };
 }
 type U = ReturnType<typeof useExplore>;
 
@@ -112,18 +123,33 @@ function Head({ title, link, onLink }: { title: string; link?: string; onLink?: 
   );
 }
 
+/** One choice in a row of tabs: a curriculum or a class. */
+function ChoiceTab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable style={[styles.chip, on && styles.chipOn]} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+      <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The curricula, then the chosen curriculum's classes when it has more than one. */
 function Curricula({ u }: { u: U }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-      {u.d.curricula.map((c) => {
-        const on = c === u.curriculum;
-        return (
-          <Pressable key={c} style={[styles.chip, on && styles.chipOn]} onPress={() => u.setCurriculum(c)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-            <Text style={[styles.chipText, on && styles.chipTextOn]}>{c}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+        {u.d.curricula.map((c) => (
+          <ChoiceTab key={c} label={c} on={c === u.curriculum} onPress={() => u.setCurriculum(c)} />
+        ))}
+      </ScrollView>
+      {u.levels.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+          <ChoiceTab label="All classes" on={!u.classLevel} onPress={() => u.setClassLevel(undefined)} />
+          {u.levels.map((lv) => (
+            <ChoiceTab key={lv} label={lv} on={lv === u.classLevel} onPress={() => u.setClassLevel(lv === u.classLevel ? undefined : lv)} />
+          ))}
+        </ScrollView>
+      ) : null}
+    </>
   );
 }
 
@@ -320,7 +346,7 @@ function Resume({ u, phone = false }: { u: U; phone?: boolean }) {
 function Subjects({ u, phone = false }: { u: U; phone?: boolean }) {
   return (
     <View style={phone ? styles.phoneBlock : styles.card}>
-      <Head title="Explore by Subject" />
+      <Head title="Explore by Subject" link="All Subjects" onLink={() => router.push('/learn/subjects')} />
       <View style={styles.subjects}>
         {u.d.subjects.map((s) => {
           const t = TONES[s.tone];

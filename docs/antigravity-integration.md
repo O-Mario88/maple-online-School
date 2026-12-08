@@ -68,6 +68,7 @@ standing rule).
 | D18 | Sample data | The design build's sample subject marks typed their grades in, and four of five disagreed with the API's scale (86 "A Outstanding", 92 "A* Exceptional", 78 and 71 "B Satisfactory"); a class's marks answered with one learner's four subjects; a sample class was called "Form 3", which is not Uganda's naming. (D17 is the rule that a page is one implementation on API data, so the defects skip that number.) | Medium (wrong grades in the sample) | Fixed in the sample messages and marks commit: each total and grade is worked out by the API's scale, a class's marks are that class's learners, and the class is "Senior 5 Mathematics" |
 | D19 | Sample data | Sample material was relabelled as NCDC's or UNEB's: the Shorts page "aligned to Uganda NCDC subjects", video lesson levels "Senior 2 (NCDC)" and "Primary 7 (Maple CBC)" and a lesson "(NCDC Practical)", the exam simulator's crumbs "Uganda NCDC › UNEB UCE" and "UNEB UCE construct exam", sample projects "Aligned to … the NCDC Cross-Cutting Issue", and a sample assignment's feedback "Strong NCDC competency working" (its subject field also held a class and topic). | High (provenance, as D7) | The Shorts subject filter, its subject link and the sample clips and video lessons by class are integrated with plain labels ("Senior 2"); the exam simulator, sample projects and sample assignment changes are not integrated |
 | D20 | Learner home | (a) The hero named the curriculum "UGANDA NCDC" when the API named none and claimed "official NCDC topics". (b) A subject's "topics done" was its lessons watched, capped at its topic count, and with no marks each subject's bar became lessons watched out of lessons, putting engagement where the marks' scores were. (c) A subject tile opened its subject by a slug of the marks' class title ("Senior 3 Mathematics"), which is no subject of the learner's. (d) The tile was named "Open … subject resources" rather than by what it shows. (e) The approved design's quick links (My Classes, Download Resources, Help Center, Contact Support) and "Continue Learning" to the course were replaced. | High (a, b), Medium (c–e) | Only the prompt for a learner with no class is integrated, in Maple's words; (a)–(e) are not |
+| D21 | Explore | (a) The hero said "Uganda NCDC learning content" and every sample course's badge read "NCDC • level", calling Maple's and teachers' courses NCDC's. (b) A subject tile stopped narrowing the list and opened a subject page instead, named "Open … subject resources" rather than by what it shows. (c) The class tabs had no tab list (nor had the curriculum tabs before). | High (a), Medium (b, c) | The class filter and the All Subjects link are integrated, with both rows of tabs in tab lists; (a) and (b) are not |
 
 ## Integration plan
 
@@ -100,8 +101,9 @@ What is not yet integrated stays uncommitted in the checkout, untouched.
 | Learner assignments (alignment, project work, subjects) | Integrated; D16 fixed | `6f02504` |
 | Sample messages (folders, read state, recipients) and subject marks in the API's shape | Integrated; D18 fixed | `1c1e867` |
 | Shorts subject filter; sample clips and video lessons by class | Integrated with D19's labels removed; the sample exam, projects and assignments not integrated (D19) | `67e50cc` |
-| Learner home: the prompt to choose a class and subjects | Integrated; the rest not integrated (D20) | see `git log` |
-| Learner explore; curriculum cards | D7, D9 open; not yet committed | |
+| Learner home: the prompt to choose a class and subjects | Integrated; the rest not integrated (D20) | `8ab76ec` |
+| Explore: class filter, All Subjects link | Integrated; the rest not integrated (D21) | see `git log` |
+| Curriculum cards on the school and Command homes | D7, D9 open; not yet committed | |
 | Mastery and collaborative intelligence | Blocked on D3–D6; not committed | |
 
 ## CI on `quality-phase-0`

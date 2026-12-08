@@ -1,4 +1,4 @@
-import { continueLearning, dayLabel, exploreRows, offeringSize, filterCourses, goalsDone, justForYou, liveNow, type Offering, toggleGoal, upcoming } from './explore';
+import { classLevels, continueLearning, dayLabel, exploreRows, offeringSize, filterCourses, goalsDone, justForYou, liveNow, type Offering, toggleGoal, upcoming } from './explore';
 
 const o = (over: Partial<Offering>): Offering => ({ id: 'x', title: 'Subject', kind: 'Subjects', curriculum: 'UNEB', subject: 'Mathematics', level: 'S3', rating: 4.8, popularity: 100, learners: null, progress: 0, ...over });
 const LIST: readonly Offering[] = [
@@ -15,6 +15,13 @@ describe('finding something to learn', () => {
     expect(filterCourses(LIST, { curriculum: 'UNEB', kind: 'Past Papers' }).map((x) => x.id)).toEqual(['c']);
     expect(filterCourses(LIST, { subject: 'Biology' }).map((x) => x.id)).toEqual(['e', 'c']);
     expect(filterCourses(LIST, { query: 'chem' }).map((x) => x.id)).toEqual(['b']);
+  });
+
+  test('narrows to one class, and offers each class of the curriculum once', () => {
+    const list = [...LIST, o({ id: 'f', title: 'UNEB Biology S4', subject: 'Biology', level: 'S4', popularity: 50 })];
+    expect(filterCourses(list, { curriculum: 'UNEB', level: 'S4' }).map((x) => x.id)).toEqual(['f']);
+    expect(classLevels(list, 'UNEB')).toEqual(['S3', 'S4']);
+    expect(classLevels(list, 'KCSE')).toEqual(['S3']);
   });
 
   test('continue learning is what is started and not finished, furthest along first', () => {
