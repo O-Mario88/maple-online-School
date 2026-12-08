@@ -21,10 +21,8 @@ export const UNBUILT: readonly string[] = [
   '/command/finance/tax',
   // Old addresses that only redirect into a held page.
   '/command/revenue',
-  '/consent',
   '/counseling/[session]',
   '/design-system',
-  '/guardian-consent',
   '/learn/billing',
   '/qr-login',
   '/qr-sign-in',

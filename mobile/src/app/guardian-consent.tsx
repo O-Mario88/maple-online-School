@@ -5,12 +5,15 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { Button, EmptyState, Field, Loading } from '@/components/ui';
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
+import { type ConsentStatus, useAskGuardian, useConsentStatus } from '@/features/auth/consent/consent-api';
 import { type Channel, ChannelPicker, CHANNELS, type Consent, CONSENT_STEPS, ContactField, MessageBox, WhyBox } from '@/features/auth/consent/ConsentParts';
 import { FlowSteps } from '@/features/auth/FlowSteps';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
+import { API_URL } from '@/lib/api/client';
+import { useAuth } from '@/lib/auth/auth-context';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -19,6 +22,7 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
 
 const DESKTOP_MIN = 900;
+const LIVE_MAX = 1142;
 // The reference's desktop frame: 1178 × 1010 (bar at (18, 14), photo panel at (18, 142), middle column x 398–902, right x 913–1153).
 const REF_W = 1178;
 const REF_H = 1010;
@@ -29,11 +33,6 @@ const NEXT: readonly { icon: IconName; title: string; body: string; done?: boole
   { icon: 'person', title: '3. You can start learning', body: 'Once approved, you’ll get a notification and can log in.' },
 ];
 const FOR_PARENTS = ['Quick and easy approval (takes less than 2 minutes)', 'Control what your child can access', 'Keep your child safe online', 'Receive important updates about their learning', 'You can change permissions anytime'] as const;
-const PROMISES: readonly { icon: IconName; title: string; body: string }[] = [
-  { icon: 'shield', title: 'We keep learners safe', body: 'Parental consent helps us create a secure and age-appropriate experience.' },
-  { icon: 'people', title: 'You’re in control', body: 'Parents can manage permissions and privacy settings anytime.' },
-  { icon: 'lock', title: 'Trusted by schools', body: 'Used by thousands of families and schools across Uganda and beyond.' },
-];
 
 function useConsentForm(c: Consent) {
   const [channel, setChannel] = useState<Channel>('whatsapp');
@@ -110,7 +109,7 @@ function Desktop({ c, f }: { c: Consent; f: Form }) {
       <View style={styles.panel}>
         <Image source={c.art.panel} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A smiling learner in school uniform" />
         <View style={styles.promises}>
-          {PROMISES.map((p, i) => (
+          {c.promises.map((p, i) => (
             <View key={p.title} style={[styles.promise, i > 0 && styles.promiseRule]}>
               <Icon name={p.icon} size={34} color={Brand.surface} />
               <Text style={styles.promiseTitle}>{p.title}</Text>
@@ -183,11 +182,186 @@ function Phone({ c, f }: { c: Consent; f: Form }) {
   );
 }
 
-/** Inventory 4: a young learner asks a parent or guardian to approve their account (age gate), built to its reference. */
+// ---- a real build: the learner's request on the API, sent by email only ----
+
+/** The pictures the real page draws, stored with the site's (site_assets, by the design seed). */
+const picture = (key: string) => ({ uri: `${API_URL}/api/v1/site/assets/consent/${key}` });
+const LIVE_NEXT: readonly { icon: IconName; title: string; body: string }[] = [
+  { icon: 'mail', title: '1. We email them a link', body: 'Your parent or guardian gets a private link by email.' },
+  { icon: 'check', title: '2. They agree', body: 'They open the link, give their name and agree. No account is needed.' },
+  { icon: 'person', title: '3. You can start learning', body: 'Once they agree, sign in and your account is open.' },
+];
+const LIVE_FOR_PARENTS = ['Answer in a minute, from any device', 'No account or password needed', 'The link works once and lasts 7 days', 'Say no and the account stays closed'] as const;
+const LIVE_PROMISES: readonly { icon: IconName; title: string; body: string }[] = [
+  { icon: 'shield', title: 'We keep learners safe', body: 'A parent or guardian agrees before a learner under 18 can start.' },
+  { icon: 'people', title: 'They decide', body: 'Your parent or guardian agrees or says no from the link.' },
+  { icon: 'lock', title: 'A private link', body: 'Only your parent or guardian gets it, and it works once.' },
+];
+const DEFAULT_NOTE = "Hi! I'm creating my Maple account for online learning. Please approve it so I can start learning.";
+
+const untilDay = (at?: string) => (at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+/** Where the newest request stands, in the learner's words. */
+function standing(c: ConsentStatus): string | null {
+  if (c.status === 'pending') return `We sent a link to ${c.sent_to ?? 'your parent or guardian'}. It works until ${untilDay(c.expires_at)}.`;
+  if (c.status === 'declined') return 'Your parent or guardian said no. You can ask them again, or ask another parent or guardian.';
+  if (c.status === 'expired') return 'Your last link expired before they answered. Send a new one.';
+  return null;
+}
+
+function LiveAsk({ consent, phone }: { consent: ConsentStatus; phone: boolean }) {
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState(DEFAULT_NOTE);
+  const [sent, setSent] = useState<string | null>(null);
+  const ask = useAskGuardian();
+  const send = async () => {
+    const made = await ask.submit({ email: email.trim(), message: message.trim() });
+    if (made.status === 'done') setSent(`We sent a link to ${made.value.sent_to ?? email.trim()}. It works until ${untilDay(made.value.expires_at)}.`);
+  };
+  const note = sent ?? standing(consent);
+  const again = sent !== null || consent.status === 'pending';
+  return (
+    <View style={styles.gap16}>
+      <Text style={[styles.h, phone && styles.hP]}>Send a link to your parent or guardian</Text>
+      <Text style={[styles.hSub, phone && styles.hSubP]}>We’ll email them a private link to agree to your account.</Text>
+      {note ? (
+        <Text style={styles.sent} accessibilityLiveRegion="polite">
+          {note}
+        </Text>
+      ) : null}
+      <Field label="Parent or guardian’s email address" placeholder="parent@example.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <MessageBox value={message} onChange={setMessage} phone={phone} />
+      {ask.error ? <Text style={styles.error}>{ask.error.message}</Text> : null}
+      <Button label={again ? 'Send again' : 'Send verification link'} icon="send" onPress={send} busy={ask.busy} disabled={email.trim() === ''} />
+    </View>
+  );
+}
+
+/** What the middle of the page holds: the form, or why there is none. */
+function LiveSend({ phone }: { phone: boolean }) {
+  const { status, signOut } = useAuth();
+  const signedIn = status === 'signedIn';
+  const state = useConsentStatus(signedIn);
+  if (!signedIn)
+    return <EmptyState icon="lock" title="Sign in to ask your parent or guardian" body="Sign in with the account you made, and we’ll help you send them a link." action={<Button label="Sign in" onPress={() => router.replace('/sign-in')} />} />;
+  if (state.status === 'loading') return <Loading label="Loading your request" />;
+  if (state.status === 'failed')
+    return <EmptyState icon="alert" title="Your request didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={state.retry} />} />;
+  if (state.consent.status === 'approved' || state.consent.status === 'not_required')
+    return <EmptyState icon="check" title="Your account is open" body="You don’t need to ask anyone. Go ahead and start learning." action={<Button label="Go to Maple" onPress={() => router.replace('/')} />} />;
+  return (
+    <>
+      <LiveAsk consent={state.consent} phone={phone} />
+      <Button label="Sign out" variant="ghost" compact onPress={() => void signOut()} />
+    </>
+  );
+}
+
+function LiveHeading({ phone }: { phone: boolean }) {
+  return (
+    <>
+      <View style={styles.headRow}>
+        <Image decorative source={picture('header.png')} style={phone ? styles.headIconP : styles.headIcon} />
+        <Text style={[styles.eyebrow, phone && styles.eyebrowP]}>GUARDIAN CONSENT REQUIRED</Text>
+      </View>
+      <Text style={[styles.title, phone && styles.titleP]} {...PAGE_TITLE}>
+        Let’s get your parent or guardian’s permission
+      </Text>
+      <Text style={[styles.body, phone && styles.bodyP]}>Because you’re under 18, a parent or guardian needs to agree before you can use Maple. We’ll email them a link.</Text>
+    </>
+  );
+}
+
+function LiveSide() {
+  return (
+    <>
+      <View style={styles.liveCard}>
+        <Text style={styles.sideTitle}>What happens next?</Text>
+        {LIVE_NEXT.map((n) => (
+          <View key={n.title} style={styles.nextRow}>
+            <View style={styles.nextIcon}>
+              <Icon name={n.icon} size={18} color={Brand.blue} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.nextTitle}>{n.title}</Text>
+              <Text style={styles.nextBody}>{n.body}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <View style={[styles.liveCard, styles.gapChecks]}>
+        <Text style={styles.sideTitle}>For Parents & Guardians</Text>
+        {LIVE_FOR_PARENTS.map((t) => (
+          <View key={t} style={styles.check}>
+            <Icon name="check" size={18} color={Maple.successText} />
+            <Text style={styles.checkText}>{t}</Text>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+function LivePanel() {
+  return (
+    <View style={styles.livePanel}>
+      <Image source={picture('panel.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A smiling learner in school uniform" />
+      <View style={styles.livePromises}>
+        {LIVE_PROMISES.map((p, i) => (
+          <View key={p.title} style={[styles.promise, i > 0 && styles.promiseRule]}>
+            <Icon name={p.icon} size={30} color={Brand.surface} />
+            <Text style={styles.promiseTitle}>{p.title}</Text>
+            <Text style={styles.promiseBody}>{p.body}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** A real build: the signed-in learner's request to a guardian, on the API, in the reference's layout. */
+function LiveGuardianConsent() {
+  const { width } = useWindowDimensions();
+  const desktop = width >= DESKTOP_MIN;
+  return (
+    <LightOnly>
+      <SafeAreaView style={desktop ? styles.sky : styles.phoneSafe} edges={['top', 'left', 'right']}>
+        {desktop ? null : <AuthPhoneTop />}
+        <PageScroll contentContainerStyle={desktop ? styles.liveDesk : styles.phone} keyboardShouldPersistTaps="handled">
+          {desktop ? <AuthTopBar width={Math.min(LIVE_MAX, width - 36)} /> : null}
+          <View style={desktop ? styles.liveRow : styles.liveStack}>
+            {desktop ? <LivePanel /> : null}
+            <View style={desktop ? styles.liveMain : styles.liveStack}>
+              <View style={[styles.liveCard, !desktop && styles.liveCardP]}>
+                <LiveHeading phone={!desktop} />
+                <View style={styles.whyWrap}>
+                  <WhyBox phone={!desktop} />
+                </View>
+              </View>
+              <View style={[styles.liveCard, !desktop && styles.liveCardP]}>
+                <LiveSend phone={!desktop} />
+              </View>
+            </View>
+            {desktop ? (
+              <View style={styles.liveSide}>
+                <LiveSide />
+              </View>
+            ) : null}
+          </View>
+        </PageScroll>
+      </SafeAreaView>
+    </LightOnly>
+  );
+}
+
+/**
+ * Inventory 4: a young learner asks a parent or guardian to approve their account (age gate), built to its
+ * reference. A design build draws the sample (WhatsApp, email or SMS); a real build asks by email on the API,
+ * since Maple has no WhatsApp or SMS sender.
+ */
 export default function GuardianConsentScreen() {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
-  if (!mock) return <PreviewScreen title="Guardian consent">{() => null}</PreviewScreen>;
+  if (!mock) return <LiveGuardianConsent />;
   return <ConsentScreen c={mock.publicPages.guardianConsent} desktop={width >= DESKTOP_MIN} />;
 }
 
@@ -256,4 +430,15 @@ const styles = StyleSheet.create({
   phoneSafe: { flex: 1, backgroundColor: Maple.blueSoft },
   phone: { gap: 14, padding: 16, paddingBottom: 32 },
   sendP: { height: 50, marginTop: 4 },
+  error: { fontSize: 12.5, color: Maple.errorText },
+  liveDesk: { alignItems: 'center', gap: 14, padding: 18, paddingBottom: 32 },
+  liveRow: { width: '100%', maxWidth: LIVE_MAX, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  liveStack: { gap: 14 },
+  livePanel: { width: 370, height: 760, overflow: 'hidden', borderRadius: 14 },
+  livePromises: { position: 'absolute', left: 0, right: 0, bottom: 32, flexDirection: 'row' },
+  liveMain: { flex: 1, minWidth: 0, gap: 12 },
+  liveSide: { width: 240, gap: 12 },
+  liveCard: { borderRadius: 10, backgroundColor: Brand.surface, padding: 18 },
+  liveCardP: { padding: 16 },
+  gapChecks: { gap: 11 },
 });

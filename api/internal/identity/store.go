@@ -77,13 +77,14 @@ func toUser(row dbgen.UserByIDRow, err error) (User, error) {
 		return User{}, fmt.Errorf("query user: %w", err)
 	}
 	return User{
-		ID:            row.ID,
-		Email:         row.Email,
-		FullName:      row.FullName,
-		Role:          row.Role,
-		CountryCode:   row.CountryCode,
-		PasswordHash:  row.Password,
-		IsActive:      row.IsActive,
-		EmailVerified: row.EmailVerified,
+		ID:             row.ID,
+		Email:          row.Email,
+		FullName:       row.FullName,
+		Role:           row.Role,
+		CountryCode:    row.CountryCode,
+		PasswordHash:   row.Password,
+		IsActive:       row.IsActive,
+		EmailVerified:  row.EmailVerified,
+		GuardianStatus: row.GuardianStatus,
 	}, nil
 }

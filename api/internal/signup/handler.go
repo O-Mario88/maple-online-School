@@ -40,6 +40,10 @@ type Store interface {
 	AccountByEmail(ctx context.Context, email string) (Account, error)
 	MarkVerified(ctx context.Context, id int64) error
 	SetPassword(ctx context.Context, id int64, hash string) error
+	AskGuardian(ctx context.Context, learner int64, email, note string, tokenHash []byte, expires time.Time) (time.Time, error)
+	LatestConsentRequest(ctx context.Context, learner int64) (ConsentRequest, error)
+	ConsentLink(ctx context.Context, tokenHash []byte) (ConsentLink, error)
+	DecideConsent(ctx context.Context, link ConsentLink, decision, guardianName string) error
 }
 
 // Handler serves sign-up, email verification and password reset.
@@ -120,8 +124,8 @@ func (a NewAccount) under18(now time.Time) bool {
 	return a.Role == "student" && a.DateOfBirth != nil && a.DateOfBirth.After(now.UTC().AddDate(-adultAge, 0, 0))
 }
 
-// under18 refuses a learner's own sign-up: until guardian consent exists (T-44), under-18s join
-// through their school or a parent (D5).
+// under18 refuses a learner's onboarding by someone else when they are under 18: they sign up themselves and
+// ask a parent or guardian, or join through their school (D5).
 func under18(w http.ResponseWriter) {
 	httpx.WriteError(w, http.StatusForbidden, "under_18_invite_required", "Learners under 18 join through an invitation from their school or a parent account.")
 }
@@ -141,10 +145,8 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, msg)
 		return
 	}
-	if a.under18(h.now()) {
-		under18(w)
-		return
-	}
+	// A learner under 18 signs up and waits for a parent or guardian to agree (guardian consent, T-44).
+	a.GuardianPending = a.under18(h.now())
 	acct, err := h.store.CreateAccount(r.Context(), a)
 	if errors.Is(err, ErrEmailTaken) {
 		badRequest(w, "An account with this email already exists. Sign in or reset your password.")
@@ -157,8 +159,15 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	h.sendActivation(r.Context(), acct)
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"id": acct.ID, "email": acct.Email, "full_name": acct.FullName, "role": a.Role,
-		"country_code": a.CountryCode, "email_verified": false,
+		"country_code": a.CountryCode, "email_verified": false, "guardian_status": guardianStatus(a),
 	})
+}
+
+func guardianStatus(a NewAccount) string {
+	if a.GuardianPending {
+		return identity.GuardianPending
+	}
+	return "not_required"
 }
 
 func (h *Handler) onboardStudent(w http.ResponseWriter, r *http.Request) {

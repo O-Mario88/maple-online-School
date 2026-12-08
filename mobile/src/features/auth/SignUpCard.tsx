@@ -94,7 +94,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     return data;
   });
   const busy = register.busy;
-  const [done, setDone] = useState<{ email: string; pendingVerification: boolean } | null>(null);
+  const [done, setDone] = useState<{ email: string; pendingVerification: boolean; needsGuardian: boolean } | null>(null);
   const learner = role === 'learner';
 
   async function submit() {
@@ -115,7 +115,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     if (made.status === 'failed') return setProblem(made.error.message);
     if (made.status !== 'done') return;
     const data = made.value;
-    setDone({ email: data.email, pendingVerification: accountRole === 'teacher' || accountRole === 'institution' });
+    setDone({ email: data.email, pendingVerification: accountRole === 'teacher' || accountRole === 'institution', needsGuardian: data.guardian_status === 'pending' });
   }
 
   if (done) {
@@ -126,6 +126,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
         <Text style={[styles.sub, p && styles.subP]}>{`We sent an activation link to ${done.email}. Open it to finish, then sign in.`}</Text>
         {done.pendingVerification ? (
           <Text style={[styles.sub, p && styles.subP]}>Your account is pending Maple verification before you can post, create a school or invite members.</Text>
+        ) : null}
+        {done.needsGuardian ? (
+          <Text style={[styles.sub, p && styles.subP]}>Because you’re under 18, a parent or guardian needs to agree before you can start. When you sign in, we’ll help you send them a link.</Text>
         ) : null}
         <Pressable style={styles.primary} onPress={() => router.replace('/sign-in')} accessibilityRole="button">
           <Text style={styles.primaryText}>Go to sign in</Text>

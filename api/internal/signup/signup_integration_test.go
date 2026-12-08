@@ -266,14 +266,18 @@ func TestInvitationSetsAPasswordAndVerifiesTheEmail(t *testing.T) {
 func TestUnder18AndVerificationState(t *testing.T) {
 	e := newEnv(t)
 
-	// Under-18 self-sign-up is refused (D5 / SP-003).
+	// An under-18 learner signs up and waits for a parent or guardian (guardian consent, T-44).
 	childEmail := e.email(t, "child14")
 	code, res := e.post("/api/v1/auth/register/", map[string]any{
 		"email": childEmail, "full_name": "Child Learner", "country_code": "UG",
 		"password": strong, "role": "student", "date_of_birth": "2012-05-14",
 	})
-	if code != http.StatusForbidden {
-		t.Fatalf("under-18 learner self-sign-up must be refused 403, got %d %v", code, res)
+	if code != http.StatusCreated || res["guardian_status"] != "pending" {
+		t.Fatalf("an under-18 learner signs up and waits for a guardian, got %d %v", code, res)
+	}
+	var guardian string
+	if err := e.w.Pool.QueryRow(t.Context(), `SELECT guardian_status FROM accounts_user WHERE lower(email) = lower($1)`, childEmail).Scan(&guardian); err != nil || guardian != "pending" {
+		t.Errorf("the account waits for a guardian: %q %v", guardian, err)
 	}
 
 	// A learner must give a date of birth, or the under-18 hold could be skipped by leaving it out.

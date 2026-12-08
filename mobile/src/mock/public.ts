@@ -586,6 +586,11 @@ export const guardianConsent = {
   dialCode: '+256',
   defaultMessage: "Hi! I'm creating my Maple account for online learning. Please approve it so I can start learning.",
   expiresDays: 7,
+  promises: [
+    { icon: 'shield' as const, title: 'We keep learners safe', body: 'Parental consent helps us create a secure and age-appropriate experience.' },
+    { icon: 'people' as const, title: 'You’re in control', body: 'Parents can manage permissions and privacy settings anytime.' },
+    { icon: 'lock' as const, title: 'Trusted by schools', body: 'Used by thousands of families and schools across Uganda and beyond.' },
+  ],
 };
 
 /** The 3-step onboarding wizard (persona, country and curriculum, grade and subjects). */

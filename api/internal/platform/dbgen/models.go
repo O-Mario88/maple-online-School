@@ -1005,6 +1005,21 @@ type GradingSubjectgrade struct {
 	TermID          int64
 }
 
+type GuardianConsentRequest struct {
+	ID            int64
+	LearnerID     int64
+	GuardianEmail string
+	Message       string
+	TokenHash     []byte
+	ExpiresAt     pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	ReplacedAt    pgtype.Timestamptz
+	DecidedAt     pgtype.Timestamptz
+	Decision      pgtype.Text
+	GuardianName  string
+	TermsVersion  string
+}
+
 type IdempotentRequest struct {
 	UserID      int64
 	Key         string

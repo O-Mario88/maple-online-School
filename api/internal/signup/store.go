@@ -22,6 +22,8 @@ var (
 type NewAccount struct {
 	Email, FullName, CountryCode, Role, PasswordHash string
 	DateOfBirth                                      *time.Time
+	// GuardianPending marks a learner under 18 who must wait for a parent or guardian to agree.
+	GuardianPending bool
 }
 
 // ParentInput is the parent named during student onboarding.
@@ -77,6 +79,11 @@ func createIn(ctx context.Context, q *dbgen.Queries, a NewAccount) (Account, int
 	})
 	if err != nil {
 		return Account{}, 0, fmt.Errorf("create account: %w", err)
+	}
+	if a.GuardianPending {
+		if err := q.SetPendingGuardian(ctx, id); err != nil {
+			return Account{}, 0, fmt.Errorf("mark guardian pending: %w", err)
+		}
 	}
 	var profile int64
 	switch a.Role {

@@ -3898,7 +3898,11 @@ paths:
   /api/v1/auth/register/:
     post:
       summary: Create a student, teacher or school-admin account
-      description: Sends an activation link by email. Administrators are never created here; parents are added through onboard-student.
+      description: >-
+        Sends an activation link by email. Administrators are never created here; parents are added through onboard-student.
+        A learner under 18 is created with guardian_status "pending": until a parent or guardian agrees through
+        /api/v1/guardian-consent/, every signed-in route except /api/v1/auth/me/ and the consent request answers 403
+        guardian_consent_required.
       security: []
       requestBody:
         required: true
@@ -3912,7 +3916,6 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SignUpResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "403": { description: "A student under 18 (under_18_invite_required): learners under 18 join through their school or a parent" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/auth/onboard-student/:
     post:
@@ -3932,6 +3935,89 @@ paths:
               schema: { $ref: "#/components/schemas/AuthMessage" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { description: "A student under 18 (under_18_invite_required): learners under 18 join through their school or a parent" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/guardian-consent/:
+    get:
+      summary: "A learner's request to a parent or guardian: who it went to and whether they answered"
+      responses:
+        "200":
+          description: The newest request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuardianConsentStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: "A learner under 18 asks a parent or guardian to agree, by email"
+      description: >-
+        Emails the guardian a private link to /consent that lasts 7 days and works once. Asking again replaces the open
+        link. Only a hash of the token is kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                message: { type: string, maxLength: 500, description: A note to the guardian, put in the email }
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuardianConsentStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { description: The account isn't waiting for a guardian }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/guardian-consent/{token}/:
+    parameters: [{ name: token, in: path, required: true, description: The token in the emailed link, schema: { type: string } }]
+    get:
+      summary: "What a guardian's link asks (no sign-in): whose account, their age and school"
+      security: []
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuardianConsentLink" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link was replaced, already used or has expired
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/guardian-consent/{token}/decision/:
+    parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: "The guardian agrees or declines (no sign-in); agreeing opens the learner's account"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agree, guardian_name]
+              properties:
+                agree: { type: boolean }
+                guardian_name: { type: string, maxLength: 120 }
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, learner]
+                properties:
+                  status: { type: string, enum: [approved, declined] }
+                  learner: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link was replaced, already used or has expired
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/auth/activate/:
     post:
@@ -11248,6 +11334,7 @@ components:
         full_name: { type: string }
         role: { $ref: "#/components/schemas/Role" }
         country_code: { type: string }
+        guardian_status: { $ref: "#/components/schemas/GuardianStatus" }
         memberships:
           type: array
           items: { $ref: "#/components/schemas/Membership" }
@@ -11420,6 +11507,30 @@ components:
         role: { type: string }
         country_code: { type: string }
         email_verified: { type: boolean }
+        guardian_status: { $ref: "#/components/schemas/GuardianStatus" }
+    GuardianStatus:
+      type: string
+      description: '"pending" while a learner under 18 waits for a parent or guardian to agree'
+      enum: [not_required, pending, approved]
+    GuardianConsentStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: The newest request's state; not_required or approved when the account isn't waiting
+          enum: [not_required, approved, not_asked, pending, declined, expired]
+        sent_to: { type: string, description: "Where the link went, masked (g***@example.com)" }
+        expires_at: { type: string, format: date-time }
+    GuardianConsentLink:
+      type: object
+      required: [learner, school, status, expires_at]
+      properties:
+        learner: { type: string, description: The learner's first name }
+        age: { type: integer, description: Their age today, from their date of birth }
+        school: { type: string, description: Their school, or empty }
+        status: { type: string, enum: [pending] }
+        expires_at: { type: string, format: date-time }
     OnboardStudentInput:
       type: object
       required: [student, parent]

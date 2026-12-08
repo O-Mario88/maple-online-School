@@ -5,6 +5,7 @@ import { SwitcherProvider } from '@/components/shell/ContextSwitcher';
 import { PortalScreen } from '@/components/shell/PortalScreen';
 import { ScreenBoundary } from '@/components/shell/ScreenBoundary';
 import { AccessProvider } from '@/lib/access/access-context';
+import { GuardianGate } from '@/lib/auth/guardian-gate';
 import { PortalProvider } from '@/lib/portal-context';
 import { useReducedMotion } from '@/lib/motion';
 import { routePath } from '@/lib/portal-frame';
@@ -17,27 +18,29 @@ const LIVE_ROOMS: readonly string[] = ['teach/host', 'teach/live-host/[sessionId
 export default function SignedInLayout() {
   const still = useReducedMotion();
   return (
-    <PortalProvider>
-      <SwitcherProvider>
-        <AccessProvider>
-          <AppShell>
-            {/* Each screen gets its portal's frame (when the page doesn't draw it) and its own error boundary, */}
-            {/* so a crash replaces only that page and the frame stays. The frame is chosen from the screen's own route. */}
-            <Stack
-              screenOptions={({ route }) => ({ headerShown: false, animation: still ? 'none' : 'fade', gestureEnabled: !LIVE_ROOMS.includes(route.name) })}
-              screenLayout={({ route, children }) => {
-                const params = route.params as Readonly<Record<string, unknown>> | undefined;
-                const id = params?.id;
-                return (
-                  <PortalScreen path={routePath(route.name, params)} courseId={typeof id === 'string' ? id : undefined}>
-                    <ScreenBoundary>{children}</ScreenBoundary>
-                  </PortalScreen>
-                );
-              }}
-            />
-          </AppShell>
-        </AccessProvider>
-      </SwitcherProvider>
-    </PortalProvider>
+    <GuardianGate>
+      <PortalProvider>
+        <SwitcherProvider>
+          <AccessProvider>
+            <AppShell>
+              {/* Each screen gets its portal's frame (when the page doesn't draw it) and its own error boundary, */}
+              {/* so a crash replaces only that page and the frame stays. The frame is chosen from the screen's own route. */}
+              <Stack
+                screenOptions={({ route }) => ({ headerShown: false, animation: still ? 'none' : 'fade', gestureEnabled: !LIVE_ROOMS.includes(route.name) })}
+                screenLayout={({ route, children }) => {
+                  const params = route.params as Readonly<Record<string, unknown>> | undefined;
+                  const id = params?.id;
+                  return (
+                    <PortalScreen path={routePath(route.name, params)} courseId={typeof id === 'string' ? id : undefined}>
+                      <ScreenBoundary>{children}</ScreenBoundary>
+                    </PortalScreen>
+                  );
+                }}
+              />
+            </AppShell>
+          </AccessProvider>
+        </SwitcherProvider>
+      </PortalProvider>
+    </GuardianGate>
   );
 }

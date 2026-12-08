@@ -326,7 +326,7 @@
  },
  {
   "route": "/consent",
-  "url": "/consent",
+  "url": "/consent?token=MCA5NtU2Yyga7KUe8L2vSoywPcevS9LaV7ZmYyU_F68",
   "role": "NONE"
  },
  {

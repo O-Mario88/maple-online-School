@@ -151,13 +151,14 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, Me{
-		ID:          user.ID,
-		Email:       user.Email,
-		FullName:    user.FullName,
-		Role:        user.Role,
-		CountryCode: user.CountryCode,
-		Memberships: nonNil(memberships),
-		Children:    nonNil(children),
+		ID:             user.ID,
+		Email:          user.Email,
+		FullName:       user.FullName,
+		Role:           user.Role,
+		CountryCode:    user.CountryCode,
+		GuardianStatus: user.GuardianStatus,
+		Memberships:    nonNil(memberships),
+		Children:       nonNil(children),
 	})
 }
 
@@ -208,8 +209,21 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 			h.serverError(w, "look up user", err)
 			return
 		}
+		if user.GuardianStatus == GuardianPending && !openWhilePending(r.URL.Path) {
+			httpx.WriteError(w, http.StatusForbidden, "guardian_consent_required", "Your parent or guardian needs to agree before you can use Maple.")
+			return
+		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, user)))
 	})
+}
+
+// GuardianPending is the guardian status of a learner under 18 whose parent or guardian hasn't agreed yet.
+const GuardianPending = "pending"
+
+// openWhilePending says which signed-in paths a learner waiting for a guardian may use: who they are, and asking
+// a guardian.
+func openWhilePending(path string) bool {
+	return path == "/api/v1/auth/me/" || strings.HasPrefix(path, "/api/v1/guardian-consent/")
 }
 
 // UserFrom returns the user RequireUser stored on the request context.

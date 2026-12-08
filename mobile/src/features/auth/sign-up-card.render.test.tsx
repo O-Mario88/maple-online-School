@@ -5,9 +5,11 @@
  * Its class list is the classes Maple teaches, Primary 4 to Senior 6 (docs/curriculum-ncdc.md, N1).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/mock', () => ({ ...jest.requireActual('@/lib/mock'), MOCK_DATA: false, mockData: () => null, mockApi: () => null }));
+const mockPost = jest.fn();
+jest.mock('@/lib/api/client', () => ({ ...jest.requireActual('@/lib/api/client'), api: { POST: (...args: unknown[]) => mockPost(...args) } }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
@@ -39,5 +41,26 @@ describe('sign-up card in a real build', () => {
     expect(screen.getAllByText(/^(Primary|Senior) \d$/)).toHaveLength(10);
     for (const level of ['Primary 4', 'Primary 7', 'Senior 1', 'Senior 6']) expect(screen.getByText(level)).toBeTruthy();
     for (const level of ['Primary 1', 'Primary 2', 'Primary 3']) expect(screen.queryByText(level)).toBeNull();
+  });
+
+  it('signs a learner under 18 up and tells them a parent or guardian agrees next', async () => {
+    mockPost.mockResolvedValue({ data: { id: 7, email: 'joseph@school.test', full_name: 'Joseph Nakato', role: 'student', country_code: 'UG', email_verified: false, guardian_status: 'pending' } });
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SignUpCard />
+      </QueryClientProvider>,
+    );
+    await fireEvent.changeText(screen.getByLabelText('First name'), 'Joseph');
+    await fireEvent.changeText(screen.getByLabelText('Last name'), 'Nakato');
+    await fireEvent.press(screen.getByText('Select your class/grade'));
+    await fireEvent.press(screen.getByText('Primary 6'));
+    const born = new Date().getFullYear() - 12;
+    await fireEvent.changeText(screen.getByLabelText('Date of birth, day month year'), `0101${born}`);
+    await fireEvent.changeText(screen.getByLabelText('Email address'), 'joseph@school.test');
+    await fireEvent.changeText(screen.getByLabelText('Create password'), 'Kampala-Rains-2026');
+    await fireEvent.press(screen.getAllByText('Create Account')[0]);
+    await waitFor(() => expect(screen.getByText('Check your email')).toBeTruthy());
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/auth/register/', expect.objectContaining({ body: expect.objectContaining({ date_of_birth: `${born}-01-01` }) }));
+    expect(screen.getByText(/parent or guardian/i)).toBeTruthy();
   });
 });

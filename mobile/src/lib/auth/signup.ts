@@ -89,7 +89,10 @@ export interface NewAccountForm {
   password: string;
 }
 
-/** The first thing to fix on the sign-up page, or null when it's ready. Learners also give a class and date of birth. */
+/**
+ * The first thing to fix on the sign-up page, or null when it's ready. Learners also give a class and date of birth;
+ * one under 18 signs up and then asks a parent or guardian to agree (guardian consent).
+ */
 export function newAccountProblem(f: NewAccountForm, today: Date): string | null {
   if (!f.first.trim()) return 'Enter your first name.';
   if (!f.last.trim()) return 'Enter your last name.';
@@ -97,7 +100,6 @@ export function newAccountProblem(f: NewAccountForm, today: Date): string | null
     if (!f.grade) return 'Choose your class or grade.';
     const dob = parseDob(f.dob, today);
     if ('problem' in dob) return dob.problem;
-    if (needsGuardian(dob.age)) return 'Learners under 18 join through an invitation from their school or a parent account.';
   }
   return signUpProblem({ email: f.email, fullName: `${f.first.trim()} ${f.last.trim()}`, password: f.password, confirm: f.password });
 }

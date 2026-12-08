@@ -11621,7 +11621,7 @@ export interface paths {
         put?: never;
         /**
          * Create a student, teacher or school-admin account
-         * @description Sends an activation link by email. Administrators are never created here; parents are added through onboard-student.
+         * @description Sends an activation link by email. Administrators are never created here; parents are added through onboard-student. A learner under 18 is created with guardian_status "pending": until a parent or guardian agrees through /api/v1/guardian-consent/, every signed-in route except /api/v1/auth/me/ and the consent request answers 403 guardian_consent_required.
          */
         post: {
             parameters: {
@@ -11646,13 +11646,6 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description A student under 18 (under_18_invite_required): learners under 18 join through their school or a parent */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 429: components["responses"]["TooManyRequests"];
             };
         };
@@ -11704,6 +11697,201 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guardian-consent/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A learner's request to a parent or guardian: who it went to and whether they answered */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The newest request */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuardianConsentStatus"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * A learner under 18 asks a parent or guardian to agree, by email
+         * @description Emails the guardian a private link to /consent that lasts 7 days and works once. Asking again replaces the open link. Only a hash of the token is kept.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        /** @description A note to the guardian */
+                        message?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuardianConsentStatus"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description The account isn't waiting for a guardian */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guardian-consent/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token in the emailed link */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** What a guardian's link asks (no sign-in): whose account, their age and school */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in the emailed link */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The request */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuardianConsentLink"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The link was replaced, already used or has expired */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guardian-consent/{token}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The guardian agrees or declines (no sign-in); agreeing opens the learner's account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        agree: boolean;
+                        guardian_name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "approved" | "declined";
+                            learner: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The link was replaced, already used or has expired */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
                 };
                 429: components["responses"]["TooManyRequests"];
             };
@@ -22787,6 +22975,7 @@ export interface components {
             full_name: string;
             role: components["schemas"]["Role"];
             country_code: string;
+            guardian_status?: components["schemas"]["GuardianStatus"];
             memberships: components["schemas"]["Membership"][];
             /** @description Only children linked through an approved guardian link */
             children: components["schemas"]["Child"][];
@@ -22973,6 +23162,35 @@ export interface components {
             role: string;
             country_code: string;
             email_verified: boolean;
+            guardian_status?: components["schemas"]["GuardianStatus"];
+        };
+        /**
+         * @description "pending" while a learner under 18 waits for a parent or guardian to agree
+         * @enum {string}
+         */
+        GuardianStatus: "not_required" | "pending" | "approved";
+        GuardianConsentStatus: {
+            /**
+             * @description The newest request's state; not_required or approved when the account isn't waiting
+             * @enum {string}
+             */
+            status: "not_required" | "approved" | "not_asked" | "pending" | "declined" | "expired";
+            /** @description Where the link went, masked (g***@example.com) */
+            sent_to?: string;
+            /** Format: date-time */
+            expires_at?: string;
+        };
+        GuardianConsentLink: {
+            /** @description The learner's first name */
+            learner: string;
+            /** @description Their age today */
+            age?: number;
+            /** @description Their school */
+            school: string;
+            /** @enum {string} */
+            status: "pending";
+            /** Format: date-time */
+            expires_at: string;
         };
         OnboardStudentInput: {
             student: {
