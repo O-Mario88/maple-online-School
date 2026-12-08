@@ -1,9 +1,10 @@
-# CBC programme: test register (phase 8b)
+# CBC programme: test register (phases 8b and 8c)
 
 This register records every test in specification §72–74, each check in §75–79, and the §80 migration checks. For
 each one it gives the automated test that proves it, where that test runs and what happened when it ran. It is
-part 8b of [curriculum-cbc.md](curriculum-cbc.md) §12. Part 8c adds the runs on desktop web, phone web, tablet
-width and the iOS simulator. Part 8d's report is built from this register.
+part 8b of [curriculum-cbc.md](curriculum-cbc.md) §12. Part 8c adds §81, a learner's journeys run through the
+screens on desktop web, phone web, tablet width, the iOS simulator and an Android emulator. Part 8d's report is
+built from this register.
 
 ## How to read it
 
@@ -14,8 +15,8 @@ width and the iOS simulator. Part 8d's report is built from this register.
   - **API** is a Go integration test. It calls the real HTTP handlers on a Postgres database with the migrations
     applied.
   - **App** is a Jest test of the app's screens or logic, rendered with React Native Testing Library.
-  - Neither one is a person using a browser or a phone. Those runs are 8c, and until 8c records them, each row's
-    desktop web, phone web, iOS and Android runs are **Not Run**.
+  - Neither one is a person using a browser or a phone. Those runs are in *§81 Cross-platform runs*: they go
+    through the screens §81 names on each platform, and a row above is not run on a platform unless §81 says so.
 - **Status** uses only the specification's four words:
   - **Pass:** the named tests prove the expected result and passed in this run.
   - **Fail:** the expected result is not met, usually because the capability is not built.
@@ -37,18 +38,18 @@ width and the iOS simulator. Part 8d's report is built from this register.
 
 | Status | §72–74 (41 tests) | §75–79 checks (54) | §80 checks (12) |
 |---|---|---|---|
-| Pass | 40 | 47 | 12 |
+| Pass | 41 | 47 | 12 |
 | Fail | 0 | 1 | 0 |
 | Blocked | 0 | 6 | 0 |
-| Not Run | 1 | 0 | 0 |
+| Not Run | 0 | 0 | 0 |
 
-These counts are for the automated level only. Each row's runs on desktop web, phone web, iOS and Android are Not
-Run until 8c.
+These counts are for the automated level, with NAV-12 from 8c's runs. The runs through screens on each platform
+are counted in *§81 Cross-platform runs*.
 
 - **Fail:** §76 *Evidence uploads work*. A project's evidence is written text only.
 - **Blocked:** six §79 checks that need the phone app's protected offline reader, player and sync. They wait for
   the development builds and the video decision.
-- **Not Run:** NAV-12, the return journey. It is a run through screens, and that is 8c.
+- **NAV-12**, the return journey, was Not Run in 8b because it is a run through screens. It passed in 8c (§81).
 - **Added in 8b:** four tests closed gaps no test covered:
   - CBC-03 and CBC-05: Senior 2 and Senior 4.
   - CBC-09: a new curriculum version.
@@ -93,8 +94,8 @@ Run until 8c.
 
 ## §74 Navigation tests
 
-In this table, Pass means the screen or route does the right thing under test. A person clicking through it on
-each platform is 8c.
+In this table, Pass means the screen or route does the right thing under test. The runs through the screens on
+each platform are in *§81 Cross-platform runs*.
 
 | ID | Test | Expected | Proved by | Platform | Status | Defect / corrective action |
 |---|---|---|---|---|---|---|
@@ -109,7 +110,7 @@ each platform is 8c.
 | NAV-09 | Open exercise | Practice workspace opens | app: `exercise.test.ts` "opens only one of the subject's exercises from the address" | App | Pass | |
 | NAV-10 | Open Activity of Integration | Correct integration workspace opens | app: `activity.test.ts` "is one of the subject's, or none"; `sub/activities_it` (another subject's address is 404) | App, API | Pass | |
 | NAV-11 | Open project | Correct project workspace opens | app: `project.test.ts` "reads the project in the address" | App | Pass | |
-| NAV-12 | Return from resource | Original subject or topic context is restored | The subject's tab and topic are held in the address (`SubjectLibrary.render.test.tsx` sets `topic`), so going back returns to them. No automated test goes forward and back | — | Not Run | Run as a journey in 8c on each platform |
+| NAV-12 | Return from resource | Original subject or topic context is restored | The subject's tab and topic are held in the address (`SubjectLibrary.render.test.tsx` sets `topic`), so going back returns to them. 8c: `e2e/real/cbc-journeys.spec.ts` opens a recorded lesson and goes back to the subject's Video Lessons tab at desktop, tablet and phone width; on the iOS simulator and the Android emulator Back did the same (§81) | Web, iOS, Android | Pass | |
 | NAV-13 | Select main Subjects navigation again | Complete Subject Library opens | app: `SubjectLibrary.render.test.tsx` | App | Pass | |
 | NAV-14 | Switch academic class | Correct new academic context appears | app: `features/learner/account/account.test.ts` "moves the set-up to another class"; `sub/subjects_it` TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects | App, API | Pass | |
 | NAV-15 | Switch learner account | No previous learner's private data is exposed | app: `lib/auth/auth-context.render.test.tsx` (new in 8b: signing out, or the API ending the session, leaves the query cache empty for the next learner); each API route reads only the signed-in learner (the `_it` refusals above) | App, API | Pass | |
@@ -229,8 +230,93 @@ on a copy of the design database kept all 1,207 recorded rows through the migrat
 | Ambiguous resource mappings are flagged | `dryrun` report (misclassified, more than one level, aligned with no mapping) | API | Pass | |
 | Migration can be rolled back safely | `dryrun_it`; `postgres_test` TestADatabaseMigratesToAVersionAndRollsBackToIt | API | Pass | On a database with Primary adaptation imported, 00072 refuses to roll back; the way back for a live database is its backup. A backup of the live database has not been dry-run (§13) |
 
+## §81 Cross-platform runs
+
+§81 asks for the critical journeys on desktop web, mobile web, iPhone, Android and tablet layouts, and says a
+native feature is not passed because it works in a desktop browser. 8c ran a learner's journeys through the
+screens, on 2026-12-08, on the committed tree. The data was a scratch copy of the design database. The learner
+was the design learner, in Biology, Senior 3, whose subject has topics, recorded lessons, Activities of
+Integration and projects.
+
+- **Desktop web (1440 wide), tablet (820 × 1180, touch) and phone web (390 wide)** are automated:
+  `mobile/e2e/real/cbc-journeys.spec.ts`, run with `scripts/test-real.mjs` on the exported web build against
+  the API.
+  - On each width it goes from the Subjects menu to the Subject Library and the subject page. It opens a
+    recorded lesson and goes back, and opens an exercise, an Activity of Integration and a project from their
+    addresses. It opens the learner's assignments, past papers, library and progress, then a teacher's page.
+  - Every page is checked for a crash, an error, text that should not show and sideways scrolling, and scanned
+    with axe-core (WCAG 2.0–2.2 A and AA). The exercise it opens is written by the design teacher through the
+    API and deleted afterwards.
+  - It passed: 30 pages opened at the three widths, and none scrolled sideways.
+  - The digital reader with a book Maple holds is `e2e/real/reader.spec.ts`, which passed on desktop and phone
+    web.
+- **iPhone** is the iOS simulator (iPhone 18 Pro, iOS 27.0) running the committed app in Expo Go against the
+  same API. The same journey was done by hand, with a screenshot of each step, then signing out.
+- **Android** is an emulator (Pixel, Android 16) running the committed app in Expo Go. The same pages were opened
+  by their addresses, with a screenshot of each, then a recorded lesson and the Back key.
+  - The emulator was slow enough on this machine for Android to show *isn't responding* while pages loaded. Each
+    page was read once it had drawn.
+- **Physical iPhone and Android** were not run: **Blocked** until devices and development builds exist.
+
+| §81 check | Desktop web | Phone web | Tablet | iOS simulator | Android emulator | Defect / corrective action |
+|---|---|---|---|---|---|---|
+| Curriculum navigation | Pass | Pass | Pass | Pass | Pass | |
+| Subject selection | Pass | Pass | Pass | Pass | Pass | |
+| Resource discovery | Pass | Pass | Pass | Pass | Pass | The subject page's tabs list its lessons, exercises, activities and projects |
+| Digital reader | Pass | Pass | Not Run | Not Run | Not Run | The native runs opened books held as links, which open outside the app. Run a book Maple holds at tablet width and in the native apps |
+| Video playback | Blocked | Blocked | Blocked | Blocked | Blocked | The lesson opens on every platform with *Play the recording … opens in your browser*. Maple has no player of its own: decision 1 in [offline-learning.md](offline-learning.md) §4 |
+| Exercises | Pass | Pass | Pass | Pass | Pass | On Android the exercise opened with its title, question count and *Not tried yet*; the emulator did not scroll to the question |
+| Assignments | Pass | Pass | Pass | Pass | Pass | |
+| Past-paper practice | Not Run | Not Run | Not Run | Not Run | Not Run | The past papers open with *Start Practice* on every platform, but no paper was attempted through the screens (NAV-07 is proved at the app level). Add starting a paper to the journeys |
+| Activities of Integration | Pass | Pass | Pass | Pass | Pass | |
+| Project work | Pass | Pass | Pass | Pass | Pass | |
+| Learning progress | Pass | Pass | Pass | Pass | Pass | |
+| Responsive layout | Pass | Pass | Pass | Pass | Pass | No page scrolled sideways at any width; no native screen was cut off |
+| Accessibility | Fail | Fail | Fail | Not Run | Not Run | axe finds critical or serious problems on every learner page on desktop, and on all but Progress at tablet and phone width, below. No screen reader was run on the native apps |
+| Authorization | Pass | Pass | Pass | Pass | Pass | A teacher's page shows *This page isn't part of your account*; see below for the API |
+| Secure offline functionality | Blocked | Blocked | Blocked | Blocked | Blocked | As §79: the protected reader, player and sync wait for development builds and decision 1 |
+| NAV-12 Return from resource | Pass | Pass | Pass | Pass | Pass | Back from a recorded lesson returns to the subject's Video Lessons tab |
+| NAV-15 Switch learner account | Not Run | Not Run | Not Run | Pass | Not Run | Proved at the app level (§74). On iOS, signing out left an empty sign-in form, and a learner page's address opened only sign-in |
+
+Counted by cell, the 85 runs are 58 Pass, 3 Fail, 10 Blocked and 14 Not Run, and the physical devices are
+Blocked.
+
+**Accessibility.** axe's critical and serious findings, in nodes, on each learner page:
+
+| Page | Desktop critical | Desktop serious | Tablet serious | Phone serious |
+|---|---|---|---|---|
+| Subject Library | 1 | 25 | 3 | 3 |
+| Subject page | 1 | 14 | 18 | 14 |
+| Recorded lesson | 1 | 1 | 1 | 1 |
+| Exercise | 1 | 16 | 16 | 16 |
+| Activity of Integration | 1 | 13 | 13 | 13 |
+| Project | 1 | 13 | 13 | 13 |
+| Assignments | 1 | 3 | 3 | 3 |
+| Past papers | 2 | 2 | 3 | 1 |
+| Library | 11 | 0 | 1 | 1 |
+| Learning progress | 1 | 0 | 0 | 0 |
+
+- Tablet and phone have no critical findings.
+- On desktop, `aria-required-children` (one node on every page, two on Past papers) and, in the Library,
+  `aria-required-parent` (ten nodes) are critical. The same node on every page points at the desktop frame
+  rather than a page, but the run kept counts, not the nodes, so which element it is is still to be read.
+- The serious ones are low colour contrast (the subject page and its exercise, activity and project panels, six
+  to ten nodes each), an accessible name that does not match the visible label (up to 17 nodes in the desktop
+  Subject Library), one prohibited ARIA attribute in the Subject Library and one small touch target in the
+  Library.
+- Corrective action: fix by rule, starting with the critical one on every desktop page. Gate G13 (`e2e/real/axe.spec.ts`
+  and `limits.json`) already stops the app-wide counts from growing; lower its limits as each rule is fixed.
+
+**Authorization at the API.** In the same run, a learner asking for a class they are not in gets 404. A learner
+writing an exercise gets 403, and 400 (*You don't teach at that school.*) when the request names the class's
+school. Either way no exercise is made. The two refusals answer with different codes. That is not a leak, but a
+learner naming a school could get 403 too.
+
 ## Not Run here, and where it runs
 
-- Every row on desktop web, phone web, tablet width and the iOS simulator is 8c.
-- Physical iPhone and Android stay **Blocked** until devices and builds exist.
-- NAV-12 is Not Run until 8c.
+- §81's runs are a learner's journeys. A teacher's, parent's or school leader's screens were not run through on
+  each platform; their tables above are proved at the API and app levels only.
+- Physical iPhone and Android stay **Blocked** until devices and development builds exist. A simulator or an
+  emulator runs the app in Expo Go, which is not the app a learner installs, and has no protected storage to test.
+- The digital reader with a book Maple holds was run on desktop and phone web (`e2e/real/reader.spec.ts`), not at
+  tablet width or in the native apps, which opened books held as links.

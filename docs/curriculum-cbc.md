@@ -96,7 +96,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, 7c, learner progress and portfolio, 7d, parent reporting and teacher recommendations, and 7e, school academic oversight, built |
-| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | In parts (§12): 8a, the migration dry run, and 8b, the test register, built; 8c, the cross-platform runs, is next |
+| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | In parts (§12): 8a, the migration dry run, 8b, the test register, and 8c, the cross-platform runs, built; 8d, the implementation report, is next |
 
 ## 6. Phase 2a: what this change builds
 
@@ -1194,8 +1194,8 @@ learners, teachers or schools. It is built in parts, each its own change:
 |---|---|---|---|
 | 8a. Migration dry run | §63–65, 80, 89 | A command run on a restored copy of the database, never the live one: it records every record §65 keeps (learners, schools, subject registrations, teachers, content, reading places, bookmarks, notes, assignments, exam attempts, assessments, progress, subscriptions, teacher pay) by id, applies the build's migrations, checks each record is still there and unchanged where it must be, counts the resources by §64 status and lists the ambiguous ones, rolls back to where it started and checks again, and writes the report §65 asks for | Built 2026-12-08 |
 | 8b. Test register | §71–79 | Every CBC, RES and NAV test and each check in §75–79 with the automated test that proves it, new tests where none does, and its result; a test not run is never marked passed | Built 2026-12-08 |
-| 8c. Cross-platform runs | §81 | The critical journeys on desktop web, phone web, tablet width and the iOS simulator, each recorded per platform with evidence; physical iPhone and Android stay Blocked until run on devices | Next |
-| 8d. Implementation report | §89, 92 | The report §92 asks for, from the dry run's counts, the register and the runs: sources, versions, rules, counts of topics, outcomes and resources by status, changes made, results, measurements, screenshots, limits and the questions still open, with the rollout and rollback steps. Academic review and production approval stay with Edwin | Planned |
+| 8c. Cross-platform runs | §81 | The critical journeys on desktop web, phone web, tablet width, the iOS simulator and an Android emulator, each recorded per platform with evidence; physical iPhone and Android stay Blocked until run on devices | Built 2026-12-08 |
+| 8d. Implementation report | §89, 92 | The report §92 asks for, from the dry run's counts, the register and the runs: sources, versions, rules, counts of topics, outcomes and resources by status, changes made, results, measurements, screenshots, limits and the questions still open, with the rollout and rollback steps. Academic review and production approval stay with Edwin | Next |
 
 ### 8a: what this change builds
 
@@ -1286,10 +1286,56 @@ and runs them. It changes nothing a learner, teacher or school sees.
   nothing.
 - The whole run, with each suite's totals, is in the register's *Results*.
 
+### 8c: what this change builds
+
+§81 asks for a learner's critical journeys on every platform Maple runs on, and says a native feature does not
+pass because it works in a desktop browser. 8c runs them and records each platform apart, in the register's new
+section *§81 Cross-platform runs*. It changes nothing a learner, teacher or school sees.
+
+1. **`mobile/e2e/real/cbc-journeys.spec.ts`**, a real-build test that runs at desktop width (1440), tablet width
+   (820, touch) and phone width (390).
+   - The design learner goes from the Subjects menu to the Subject Library and a subject. They open a recorded
+     lesson and go back to the same tab (NAV-12), then an exercise, an Activity of Integration and a project.
+     Then they open their assignments, past papers, library and progress, and are refused a teacher's page.
+   - Every page is checked for a crash, an error, text that should not show and sideways scrolling, and is
+     scanned with axe-core.
+   - The API refuses the learner another class's subject, and refuses them writing an exercise.
+   - The one exercise the journey needs is written by the design teacher and deleted afterwards.
+2. **The same journey on the iOS simulator and an Android emulator**, in Expo Go, with a screenshot of each step.
+   iOS also signed out. Physical devices stay Blocked until they and the development builds exist.
+3. **What the runs found.**
+   - Of 85 checks by platform, 58 pass, 3 fail, 10 are Blocked and 14 were not run.
+   - Navigation, subjects, resources, exercises, assignments, Activities of Integration, projects, progress,
+     layout and authorization pass everywhere. NAV-12 passes everywhere.
+   - Accessibility fails at all three web widths. axe finds critical problems on desktop (one node on every page,
+     eleven in the Library) and serious ones, mostly colour contrast and names that do not match their labels.
+     Gate G13 keeps them from growing; the register lists them by page.
+   - Video playback is Blocked: a lesson opens its recording in the browser, and Maple has no player of its own
+     until the video decision. Secure offline is Blocked, as in §79.
+   - Not run:
+     - attempting a past paper through the screens;
+     - the reader with a book Maple holds at tablet width or in the native apps;
+     - a screen reader on the native apps;
+     - NAV-15 on any platform but iOS.
+   - A learner who names a school when writing an exercise is refused with 400 rather than 403. No exercise is
+     made.
+
+### 8c: checks
+
+- Real build: `cbc-journeys.spec.ts` passed at the three widths, `reader.spec.ts` and `subject-library.spec.ts`
+  passed. All three ran against the committed API on a scratch copy of the design database, dropped afterwards.
+- iOS simulator (iPhone 18 Pro, iOS 27.0) and Android emulator (Android 16), each step read from its screenshot.
+  The register gives the result for each.
+
 ## 13. Held, and why
 
 - Project evidence uploads (§76) fail in the register until upload signing is built (photos, below). Six offline
-  checks (§79) are Blocked until the development builds and the video decision. NAV-12 waits for 8c.
+  checks (§79) and §81's video playback and secure offline are Blocked until the development builds and the video
+  decision.
+- §81's accessibility fails on the web: the critical and serious axe findings on learner pages, listed by page in
+  the register, are to be fixed by rule, with gate G13's limits lowered as each is fixed.
+- Not run in 8c: attempting a past paper through the screens, the reader with a book Maple holds at tablet width
+  and in the native apps, a screen reader on the native apps, and the physical iPhone and Android.
 - The dry run has been run on the design database, not on a backup of the live one: that needs the backup, an
   isolated database to restore it to and Edwin's deployment approval (§65), and its report goes into 8d.
 - Curriculum delivery by teacher is by class teacher: a class records one teacher, so a subject teacher's own row
