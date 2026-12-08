@@ -2,6 +2,7 @@
  * NAV-15 (docs/curriculum-cbc-tests.md): switching learner accounts on one device never shows the next
  * learner what the last one's pages loaded. Signing out, or a session the API ends, empties the cache.
  */
+import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
@@ -25,11 +26,14 @@ jest.mock('@/lib/mock', () => ({ DESIGN_DATA: false, mockApi: () => null }));
 import { AuthProvider, useAuth } from './auth-context';
 
 const PROGRESS = ['learner', 'progress'];
-let signOut: () => Promise<void> = async () => {};
+/** The provider's sign-out, kept by the probe after each render (in an effect, so rendering stays pure). */
+const latest: { signOut: () => Promise<void> } = { signOut: async () => {} };
 
 function Probe() {
   const auth = useAuth();
-  signOut = auth.signOut;
+  useEffect(() => {
+    latest.signOut = auth.signOut;
+  });
   return <Text>{auth.status}</Text>;
 }
 
@@ -49,7 +53,7 @@ async function signedIn() {
 
 test('signing out leaves nothing of the last learner for the next one to see', async () => {
   const client = await signedIn();
-  await act(async () => signOut());
+  await act(async () => latest.signOut());
   expect(screen.getByText('signedOut')).toBeTruthy();
   expect(client.getQueryData(PROGRESS)).toBeUndefined();
   expect(client.getQueryCache().getAll()).toHaveLength(0);
