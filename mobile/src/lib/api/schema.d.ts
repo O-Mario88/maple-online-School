@@ -13582,6 +13582,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoices/{id}/pay-link/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a payment link for an invoice that still owes money (the school's headteacher, deputy or registrar)
+         * @description Whoever pays the family's fees opens the link without signing in (/pay/<token>). The token is shown once and only its hash is stored; the link lasts two weeks.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The new link */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLinkIssued"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/payments/": {
         parameters: {
             query?: never;
@@ -15277,6 +15323,188 @@ export interface paths {
                 };
                 404: components["responses"]["NotFound"];
                 /** @description The link has expired */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pay-links/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token in the link the school sent */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** An invoice's payment link (no sign-in): the school, the learner, the fees, what is still owed and the methods Maple collects */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in the link the school sent */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invoice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLink"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The link has expired, or the school cancelled the invoice */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pay-links/{token}/checkout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay the link's invoice by mobile money or card (no sign-in)
+         * @description Starts a collection with the provider, as the signed-in checkout does; it completes when the provider's signed webhook confirms it. The idempotency key counts within the link.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A unique key per payment attempt; a retry with the same key returns the first result */
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_minor: number;
+                        /** @enum {string} */
+                        method: "mtn_momo" | "airtel_money" | "card";
+                        /** @description The mobile money number; not needed for a card */
+                        phone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Pending until the provider confirms */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLinkPayment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The link has expired, or the school cancelled the invoice */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+                /** @description This payment method isn't connected yet */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pay-links/{token}/payments/{payment}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                payment: number;
+            };
+            cookie?: never;
+        };
+        /** A payment made from the link (no sign-in): pending, or its receipt once the provider confirms it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                    payment: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLinkPayment"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The link has expired, or the school cancelled the invoice */
                 410: {
                     headers: {
                         [name: string]: unknown;
@@ -23579,6 +23807,64 @@ export interface components {
              * @description When the earlier payment was entered
              */
             recorded_at: string;
+        };
+        PayLinkIssued: {
+            /** @description Shown once */
+            token: string;
+            /** @description The app address to send, /pay/<token> */
+            path: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        PayLink: {
+            school: string;
+            learner: string;
+            /** @description The invoice number */
+            invoice: string;
+            /** @description The invoice's term, or empty */
+            term: string;
+            currency: string;
+            /** Format: int64 */
+            total_minor: number;
+            /** Format: int64 */
+            paid_minor: number;
+            /**
+             * Format: int64
+             * @description What bursaries and scholarships waived
+             */
+            credited_minor: number;
+            /** Format: int64 */
+            balance_minor: number;
+            /** @enum {string} */
+            status: "issued" | "partially_paid" | "paid";
+            /** Format: date */
+            due_date: string | null;
+            lines: {
+                description: string;
+                /** Format: int64 */
+                amount_minor: number;
+            }[];
+            /** @description The methods a provider collects, in the order to offer them */
+            methods: ("mtn_momo" | "airtel_money" | "card")[];
+            /** Format: date-time */
+            expires_at: string;
+        };
+        PayLinkPayment: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "pending" | "successful" | "failed";
+            /** Format: int64 */
+            amount_minor: number;
+            currency: string;
+            /** @enum {string} */
+            method: "mtn_momo" | "airtel_money" | "card";
+            receipt_number: string | null;
+            failure_reason: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
         };
         Payment: {
             /** Format: int64 */

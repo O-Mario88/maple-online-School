@@ -4586,6 +4586,22 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Invoice" }
         "409": { description: The invoice has payments }
+  /api/v1/finance/invoices/{id}/pay-link/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Send a payment link for an invoice that still owes money (the school's headteacher, deputy or registrar)
+      description: >-
+        Whoever pays the family's fees opens the link without signing in (/pay/<token>). The token is shown once and only
+        its hash is stored; the link lasts two weeks.
+      responses:
+        "201":
+          description: The new link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayLinkIssued" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/finance/payments/:
     get:
       summary: A school's payments, newest first (finance staff)
@@ -5131,6 +5147,73 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "410":
           description: The link has expired
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/pay-links/{token}/:
+    parameters: [{ name: token, in: path, required: true, description: The token in the link the school sent, schema: { type: string } }]
+    get:
+      summary: "An invoice's payment link (no sign-in): the school, the learner, the fees, what is still owed and the methods Maple collects"
+      security: []
+      responses:
+        "200":
+          description: The invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayLink" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link has expired, or the school cancelled the invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/pay-links/{token}/checkout/:
+    parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: "Pay the link's invoice by mobile money or card (no sign-in)"
+      description: >-
+        Starts a collection with the provider, as the signed-in checkout does; it completes when the provider's signed
+        webhook confirms it. The idempotency key counts within the link.
+      security: []
+      parameters: [{ name: Idempotency-Key, in: header, required: true, description: "A unique key per payment attempt; a retry with the same key returns the first result", schema: { type: string, maxLength: 100 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_minor, method]
+              properties:
+                amount_minor: { type: integer, format: int64 }
+                method: { type: string, enum: [mtn_momo, airtel_money, card] }
+                phone: { type: string, description: The mobile money number; not needed for a card }
+      responses:
+        "202":
+          description: Pending until the provider confirms
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayLinkPayment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link has expired, or the school cancelled the invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { description: This payment method isn't connected yet }
+  /api/v1/pay-links/{token}/payments/{payment}/:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+      - { name: payment, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: "A payment made from the link (no sign-in): pending, or its receipt once the provider confirms it"
+      security: []
+      responses:
+        "200":
+          description: The payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayLinkPayment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link has expired, or the school cancelled the invoice
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/bootcamps/next/:
@@ -12136,6 +12219,54 @@ components:
         detail: { type: string }
         receipt_number: { type: string, description: The earlier payment's receipt }
         recorded_at: { type: string, format: date-time, description: When the earlier payment was entered }
+    PayLinkIssued:
+      type: object
+      required: [token, path, expires_at]
+      properties:
+        token: { type: string, description: Shown once }
+        path: { type: string, description: "The app address to send, /pay/<token>" }
+        expires_at: { type: string, format: date-time }
+    PayLink:
+      type: object
+      required: [school, learner, invoice, term, currency, total_minor, paid_minor, credited_minor, balance_minor, status, due_date, lines, methods, expires_at]
+      properties:
+        school: { type: string }
+        learner: { type: string }
+        invoice: { type: string, description: The invoice number }
+        term: { type: string, description: "The invoice's term, or empty" }
+        currency: { type: string }
+        total_minor: { type: integer, format: int64 }
+        paid_minor: { type: integer, format: int64 }
+        credited_minor: { type: integer, format: int64, description: What bursaries and scholarships waived }
+        balance_minor: { type: integer, format: int64 }
+        status: { type: string, enum: [issued, partially_paid, paid] }
+        due_date: { type: string, format: date, nullable: true }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [description, amount_minor]
+            properties:
+              description: { type: string }
+              amount_minor: { type: integer, format: int64 }
+        methods:
+          type: array
+          description: The methods a provider collects, in the order to offer them
+          items: { type: string, enum: [mtn_momo, airtel_money, card] }
+        expires_at: { type: string, format: date-time }
+    PayLinkPayment:
+      type: object
+      required: [id, status, amount_minor, currency, method, receipt_number, failure_reason, created_at, completed_at]
+      properties:
+        id: { type: integer, format: int64 }
+        status: { type: string, enum: [pending, successful, failed] }
+        amount_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        method: { type: string, enum: [mtn_momo, airtel_money, card] }
+        receipt_number: { type: string, nullable: true }
+        failure_reason: { type: string }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
     Payment:
       type: object
       required: [id, school, school_name, student, student_name, invoice, invoice_number, amount_minor, currency, method, status, receipt_number, created_at]

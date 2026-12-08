@@ -34,7 +34,9 @@ export interface ReceiptData {
   learner: string;
   method: string;
   payer: string;
-  amountUGX: number;
+  /** In the currency's smallest unit, which for shillings is the shilling. */
+  amount: number;
+  currency: string;
   paidAt: string;
 }
 
@@ -43,26 +45,30 @@ function paidWith(r: ReceiptData): string {
   return r.payer && r.payer !== r.method ? `${r.method} (${r.payer})` : r.method;
 }
 
-function receiptText(r: ReceiptData): string {
+function receiptText(r: ReceiptData, sample: boolean): string {
   return [
     'MAPLE GLOBAL ONLINE SCHOOL: PAYMENT RECEIPT',
     `Receipt: ${r.receipt}`,
     `Invoice: ${r.invoice}`,
     `Learner: ${r.learner}`,
-    `Amount: ${formatMoney(r.amountUGX, 'UGX')}`,
+    `Amount: ${formatMoney(r.amount, r.currency)}`,
     `Paid with: ${paidWith(r)}`,
     `Date: ${r.paidAt}`,
-    `Verify: maple.school/verify/${r.receipt}`,
+    // Nothing checks a receipt by its code yet, so only the sample's carries one.
+    ...(sample ? [`Verify: maple.school/verify/${r.receipt}`] : []),
   ].join('\n');
 }
 
-/** The paid state: amount, details, a scannable receipt code, and an instant download. */
-export function Receipt({ r }: { r: ReceiptData }) {
+/**
+ * The paid state: amount, details and an instant download. The sample's receipt also draws a stand-in code
+ * to scan; a real one doesn't, as nothing checks a receipt by its code yet.
+ */
+export function Receipt({ r, sample }: { r: ReceiptData; sample: boolean }) {
   const [saved, setSaved] = useState(false);
   const seed = seedOf(r.receipt);
 
   const download = async () => {
-    const text = receiptText(r);
+    const text = receiptText(r, sample);
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
       const a = document.createElement('a');
@@ -82,15 +88,17 @@ export function Receipt({ r }: { r: ReceiptData }) {
         <Icon name="check" size={34} color={Brand.surface} />
       </View>
       <Text style={styles.title}>Payment received</Text>
-      <Text style={styles.amount}>{formatMoney(r.amountUGX, 'UGX')}</Text>
+      <Text style={styles.amount}>{formatMoney(r.amount, r.currency)}</Text>
       <Text style={styles.body}>{`${paidWith(r)} · ${r.paidAt}`}</Text>
-      <View style={styles.qr} accessible accessibilityLabel={`Receipt code for ${r.receipt}`}>
-        {Array.from({ length: GRID * GRID }, (_, i) => (
-          <View key={i} style={[styles.cell, cellOn(seed, i) && styles.cellOn]} />
-        ))}
-      </View>
+      {sample ? (
+        <View style={styles.qr} accessible accessibilityLabel={`Receipt code for ${r.receipt}`}>
+          {Array.from({ length: GRID * GRID }, (_, i) => (
+            <View key={i} style={[styles.cell, cellOn(seed, i) && styles.cellOn]} />
+          ))}
+        </View>
+      ) : null}
       <Text style={styles.receiptNo}>{r.receipt}</Text>
-      <Text style={styles.muted}>Scan to check this receipt. The school has been told.</Text>
+      <Text style={styles.muted}>{sample ? 'Scan to check this receipt. The school has been told.' : 'The payment is on the school’s ledger.'}</Text>
       <Pressable style={styles.download} onPress={download} accessibilityRole="button">
         <Icon name="download" size={18} color={Brand.surface} />
         <Text style={styles.downloadText}>{saved ? 'Receipt downloaded ✓' : 'Download Receipt'}</Text>

@@ -50,6 +50,8 @@
   "/new-assignment",
   "/p/digest/[token]",
   "/past-papers/[board]/[subject]/[year]",
+  "/pay",
+  "/pay/[token]",
   "/plans",
   "/pricing",
   "/register/[id]",

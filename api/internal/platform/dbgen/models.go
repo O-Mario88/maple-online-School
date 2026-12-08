@@ -923,6 +923,15 @@ type FinJournal struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type FinPayLink struct {
+	ID        int64
+	TokenHash []byte
+	InvoiceID int64
+	IssuedBy  pgtype.Int8
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
 type FinPayment struct {
 	ID                int64
 	SchoolID          int64

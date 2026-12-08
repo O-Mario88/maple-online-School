@@ -45,6 +45,8 @@ type Store interface {
 	Confirm(ctx context.Context, provider, ref string, succeeded bool, amount int64, currency, reason string) error
 	ReversePayment(ctx context.Context, paymentID int64, reason string, by int64) error
 	Payment(ctx context.Context, id int64) (Payment, error)
+	AddPayLink(ctx context.Context, invoice int64, tokenHash []byte, by int64, expires time.Time) (time.Time, error)
+	PayLink(ctx context.Context, tokenHash []byte) (PayLink, error)
 	SchoolPayments(ctx context.Context, school int64, page httpx.Page) ([]Payment, int64, error)
 	RemindArrears(ctx context.Context, school int64) (Reminders, error)
 	Installments(ctx context.Context, school int64, term *int64) ([]Installment, error)
@@ -73,8 +75,10 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler, paymen
 // valid signature; everything else needs a signed-in user.
 func (h *Handler) Mount(r chi.Router) {
 	r.With(httpx.RateLimit(webhookLimit, webhookWindow)).Post(prefix+"webhooks/{provider}/", h.webhook)
+	h.mountPayLinks(r)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
+		r.Post(prefix+"invoices/{id}/pay-link/", h.issuePayLink)
 		r.Get(prefix+"fee-items/", h.listFeeItems)
 		r.Post(prefix+"fee-items/", h.createFeeItem)
 		r.Post(prefix+"invoices/generate/", h.generate)
@@ -456,40 +460,61 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in paymentInput
-	if err := httpx.DecodeJSON(r, &in); err != nil || !validAmount(in.AmountMinor) || !slices.Contains(providerMethods, in.Method) {
-		badRequest(w, "Send the invoice, amount_minor and a method of mtn_momo, airtel_money or card.")
-		return
-	}
-	in.Phone = strings.ReplaceAll(strings.TrimSpace(in.Phone), " ", "")
-	if in.Method != "card" && !phoneNumber.MatchString(in.Phone) {
-		badRequest(w, "Enter the mobile money number, for example +256772000111.")
+	in, ok := decodeCharge(w, r, "Send the invoice, amount_minor and a method of mtn_momo, airtel_money or card.")
+	if !ok {
 		return
 	}
 	inv, ok := h.visibleInvoice(w, r, v, in.Invoice)
 	if !ok {
 		return
 	}
+	paymentID, ok := h.startCharge(w, r, inv, in, key, v.UserID)
+	if !ok {
+		return
+	}
+	h.respondPayment(w, r, paymentID, http.StatusAccepted)
+}
+
+// decodeCharge reads a mobile money or card payment's amount, method and number; it answers for itself
+// (with ask) when they can't be paid.
+func decodeCharge(w http.ResponseWriter, r *http.Request, ask string) (paymentInput, bool) {
+	var in paymentInput
+	if err := httpx.DecodeJSON(r, &in); err != nil || !validAmount(in.AmountMinor) || !slices.Contains(providerMethods, in.Method) {
+		badRequest(w, ask)
+		return paymentInput{}, false
+	}
+	in.Phone = strings.ReplaceAll(strings.TrimSpace(in.Phone), " ", "")
+	if in.Method != "card" && !phoneNumber.MatchString(in.Phone) {
+		badRequest(w, "Enter the mobile money number, for example +256772000111.")
+		return paymentInput{}, false
+	}
+	return in, true
+}
+
+// startCharge records a pending payment on the invoice and asks the method's provider to collect it.
+// The same idempotency key returns the first payment and charges nothing again. by is who started it,
+// or 0 for a family paying from a pay link without signing in. It answers for itself when it can't.
+func (h *Handler) startCharge(w http.ResponseWriter, r *http.Request, inv Invoice, in paymentInput, key string, by int64) (int64, bool) {
 	if inv.Status == "void" || inv.Status == "paid" || in.AmountMinor > inv.BalanceMinor {
 		badRequest(w, "Pay up to the invoice's balance.")
-		return
+		return 0, false
 	}
 	provider, ok := h.payments.Providers[in.Method]
 	if !ok {
 		httpx.WriteError(w, http.StatusServiceUnavailable, "not_configured", "This payment method isn't connected yet. Pay at the school or try another method.")
-		return
+		return 0, false
 	}
 	paymentID, created, err := h.store.RecordPayment(r.Context(), NewPayment{
 		Invoice: inv, AmountMinor: in.AmountMinor, Method: in.Method, Status: statusPending, Phone: in.Phone,
-		Provider: provider.Name(), IdempotencyKey: key, By: v.UserID,
+		Provider: provider.Name(), IdempotencyKey: key, By: by,
 	})
 	if errors.Is(err, ErrExceedsBalance) {
 		badRequest(w, "Pay up to the invoice's balance.")
-		return
+		return 0, false
 	}
 	if err != nil {
 		serverError(w, "start payment", err)
-		return
+		return 0, false
 	}
 	if created {
 		ref, err := provider.Charge(r.Context(), Charge{PaymentID: paymentID, AmountMinor: in.AmountMinor, Currency: inv.Currency, Phone: in.Phone, Method: in.Method})
@@ -501,7 +526,7 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 			_ = h.store.FailPayment(r.Context(), paymentID, "The payment provider didn't accept the request.")
 		}
 	}
-	h.respondPayment(w, r, paymentID, http.StatusAccepted)
+	return paymentID, true
 }
 
 type webhookBody struct {

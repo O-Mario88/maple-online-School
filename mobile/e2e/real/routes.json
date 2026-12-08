@@ -795,6 +795,11 @@
   "role": "NONE"
  },
  {
+  "route": "/pay/[token]",
+  "url": "/pay/BegzIqZ8Cw6h6dkmjr9WO7zkCK-MNlBFrVMNVneBt2E",
+  "role": "NONE"
+ },
+ {
   "route": "/plans",
   "url": "/plans",
   "role": "STUDENT"
