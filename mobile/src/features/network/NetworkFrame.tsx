@@ -149,7 +149,8 @@ export function NetworkFrame({ person, account, sections, active, search, roles,
         <Brand />
         <RoleSwitch person={person} roles={roles} />
         {sections.map((sec, i) => (
-          <View key={sec.title ?? i} style={i > 0 ? s.section : undefined} accessibilityRole="menu">
+          // Each section is a set of links, so it is a navigation landmark; a menu may hold only menu items.
+          <View key={sec.title ?? i} style={i > 0 ? s.section : undefined} accessibilityRole="navigation" accessibilityLabel={sec.title ?? 'Network'}>
             {sec.title ? <Text style={s.sectionTitle}>{sec.title}</Text> : null}
             {sec.items.map((item) => {
               const on = item.key === active;

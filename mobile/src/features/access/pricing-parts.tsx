@@ -125,7 +125,7 @@ export function PlanIcon({ plan, size }: { plan: PayPlan; size: number }) {
   );
 }
 
-/** The gold "Most Popular" badge. */
+/** The gold "Most Popular" badge, on the darker warning gold so its white words reach 4.5:1. */
 export function Popular({ size, height }: { size: number; height: number }) {
   return (
     <View style={[s.popular, { height, paddingHorizontal: height * 0.55, borderRadius: height / 2 }]}>
@@ -139,6 +139,6 @@ const s = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderRadius: 999 },
   pillText: { fontWeight: '600' },
   planIcon: { alignItems: 'center', justifyContent: 'center' },
-  popular: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.gold },
+  popular: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Maple.warningText },
   popularText: { fontWeight: '600', color: C.white },
 });

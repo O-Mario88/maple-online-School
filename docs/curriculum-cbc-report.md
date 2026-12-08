@@ -309,9 +309,8 @@ These are [curriculum-cbc.md](curriculum-cbc.md) §13, in short:
 
 - **Uploads.** Project evidence uploads and photos wait for upload signing.
 - **Offline.** The protected offline reader, player and sync wait for development builds and the video decision.
-- **Accessibility.** The web learner pages pass axe. Pages outside the learner journey (home, schools, network,
-  plans, messages, school onboarding) still have findings, held at gate G13's limits, and no screen reader has
-  been run on the native apps.
+- **Accessibility.** Every served web page passes axe with no critical or serious finding, at desktop and phone
+  width (gate G13's limits are 0). No screen reader has been run on the native apps.
 - **Live migration.** No live backup has been dry-run.
 - **Delivery records.**
   - Delivery is by class teacher until Maple records who teaches which subject in which class.

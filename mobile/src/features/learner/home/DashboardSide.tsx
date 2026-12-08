@@ -91,7 +91,7 @@ export function StreakCard({ d }: { d: D }) {
       </View>
       <Tinted role="kpi" color={Palette.orange600}>{`${d.streak.days} ${d.streak.days === 1 ? 'day' : 'days'}`}</Tinted>
       <Type role="bodySecondary">{streakMessage(d.streak)}</Type>
-      <View style={s.dots} accessibilityLabel={`${d.streak.days} of ${target} days`}>
+      <View style={s.dots} accessible accessibilityRole="image" accessibilityLabel={`${d.streak.days} of ${target} days`}>
         {Array.from({ length: total }, (_, i) => (
           <View key={i} style={[s.dot, i < filled && s.dotOn]}>
             {i < filled ? <Icon name="check" size={12} color={Maple.white} /> : null}

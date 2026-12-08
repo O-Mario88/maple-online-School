@@ -67,7 +67,7 @@ function statTiles(d: D, wide: boolean): StatTile[] {
       soft: Maple.blueSoft,
       href: '/learn/progress',
     },
-    { key: 'todo', icon: 'clipboard', label: wide ? 'Assignments' : 'Work', value: String(d.toDo), sub: 'To do', color: Palette.orange600, soft: Palette.orange100, href: '/learn/assignments' },
+    { key: 'todo', icon: 'clipboard', label: wide ? 'Assignments' : 'Work', value: String(d.toDo), sub: 'To do', color: Palette.orange700, soft: Palette.orange100, href: '/learn/assignments' },
     { key: 'marked', icon: 'check', label: 'Marked', value: String(d.marked), sub: 'This term', color: Maple.successText, soft: Maple.successSoft, href: '/learn/assignments' },
     {
       key: 'classes',
@@ -194,7 +194,7 @@ export function SubjectsCard({ d, wide }: { d: D; wide: boolean }) {
       ) : wide ? (
         <View style={s.subjects}>{tiles}</View>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.subjectsRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.subjectsRow} focusable role="region" accessibilityLabel="My Subjects">
           {tiles}
         </ScrollView>
       )}

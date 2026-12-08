@@ -325,8 +325,17 @@ devices are Blocked.
   and a recorded lesson, at three widths). `cbc-journeys.spec.ts` and `subject-library.spec.ts` pass, with no
   findings on any of the journey's 30 pages.
 - Gate G13's app-wide limits are lowered to the new counts: desktop critical 42 to 14 and serious 85 to 17,
-  phone serious 22 to 14, phone critical 3. What remains is on pages outside the CBC learner journey: the home
+  phone serious 22 to 14, phone critical 3. What remained was on pages outside the CBC learner journey: the home
   page, schools, network, plans, messages and school onboarding.
+- Those were fixed next, and G13's axe limits are now 0 at both widths: on every served page, as its owner, axe
+  finds no critical or serious node. The public top bar's links and the School Network's sidebar sections are
+  navigation landmarks rather than a menubar and menus; the school lists on Schools sit in their tablist; the
+  streak dots, a school's crest and a campus tile with no photo are named pictures; the home page's *To do*
+  uses the darker orange (4.58:1 on its tint) and the *Most Popular* badge the darker warning gold (5.19:1 with
+  white); the school set-up steps are buttons that each say where they stand, not a progress bar holding
+  buttons; the live class's *Join Class* button is read as "Join Class:" and the class; and the message thread,
+  the Academics counts strip and the phone home's subjects strip take focus so they can be scrolled from the
+  keyboard.
 
 **Authorization at the API.** In the same run, a learner asking for a class they are not in gets 404. A learner
 writing an exercise gets 403, and 400 (*You don't teach at that school.*) when the request names the class's

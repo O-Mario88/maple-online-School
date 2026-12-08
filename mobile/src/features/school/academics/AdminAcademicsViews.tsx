@@ -147,8 +147,9 @@ function TableCard({ t, act }: { t: AcademicsTable; act?: AcademicsActions }) {
 /** The counts, each on its own card: campuses, years, terms, grade levels, subjects, scales and competency areas, and in real builds the co-curricular activities, counselling sessions and classes whose curriculum delivery leaders read. */
 function Stats({ a }: { a: Academics }) {
   // Each part keeps its designed width; when a school's leaders have more parts than fit, the strip scrolls sideways.
+  // The cards hold nothing to tab to, so the strip takes focus itself and can be scrolled from the keyboard.
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.statsScroll} contentContainerStyle={styles.stats}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.statsScroll} contentContainerStyle={styles.stats} focusable role="region" accessibilityLabel="School counts">
       {a.sections.map((s) => {
         const part = PART[s.key] ?? PART.campuses;
         return (

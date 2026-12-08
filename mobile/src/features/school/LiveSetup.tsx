@@ -94,13 +94,18 @@ export function LiveSetup() {
 
   return (
     <Screen width="wide" title="Set up your school" subtitle="A few minutes. You can come back to any step.">
-      <View style={styles.steps} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: STEPS.length, now: step + 1 }}>
+      {/* The steps are buttons, so the row is not a progress bar (which may hold nothing focusable); each step says where it stands. */}
+      <View style={styles.steps}>
         {STEPS.map((label, i) => (
           <View key={label} style={styles.step}>
             <View style={[styles.dot, i < step && styles.dotDone, i === step && styles.dotOn]}>
               <Text style={[styles.dotText, i <= step && styles.dotTextOn]}>{i < step ? '✓' : i + 1}</Text>
             </View>
-            <Text style={[styles.stepLabel, i === step && styles.stepLabelOn]} onPress={() => setStep(i)} accessibilityRole="button">
+            <Text
+              style={[styles.stepLabel, i === step && styles.stepLabelOn]}
+              onPress={() => setStep(i)}
+              accessibilityRole="button"
+              accessibilityLabel={`${label}, step ${i + 1} of ${STEPS.length}${i === step ? ', current' : i < step ? ', done' : ''}`}>
               {label}
             </Text>
           </View>

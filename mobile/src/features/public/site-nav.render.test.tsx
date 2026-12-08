@@ -74,4 +74,12 @@ describe('the public top bar', () => {
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Get started' })).toBeTruthy();
   });
+
+  it('puts the section links in a navigation landmark, since a menubar may hold only menu items (axe aria-required-children)', async () => {
+    await render(<HomeNav active="Home" />);
+    let list = screen.getByRole('link', { name: 'Home' }).parent;
+    while (list && list.props.accessibilityRole === undefined) list = list.parent;
+    expect(list?.props.accessibilityRole).toBe('navigation');
+    expect(list?.props.accessibilityLabel).toBe('Main');
+  });
 });

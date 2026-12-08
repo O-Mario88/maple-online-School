@@ -145,7 +145,7 @@ function Categories({ x, phone = false }: { x: SN; phone?: boolean }) {
 function ListBar({ x, phone = false }: { x: SN; phone?: boolean }) {
   return (
     <View style={[s.listBar, phone && s.listBarP]}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.listTabs}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.listTabs} accessibilityRole="tablist">
         {LISTS.map((t) => {
           const on = x.list === t.key;
           return (

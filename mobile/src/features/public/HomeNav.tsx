@@ -105,7 +105,7 @@ function WideBar({ active }: { active?: SiteSection }) {
   return (
     <View style={styles.bar} role="banner">
       <Logo />
-      <View style={styles.links} accessibilityRole="menubar">
+      <View style={styles.links} accessibilityRole="navigation" accessibilityLabel="Main">
         {LINKS.map((l) => {
           const on = l === active;
           return (

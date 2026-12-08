@@ -52,7 +52,7 @@ function LiveNow({ s }: { s: LiveSession }) {
       </View>
       <Text style={styles.liveTitle}>{s.title}</Text>
       <Text style={styles.liveMeta}>{[s.hostName, `${s.duration_minutes} min`].filter(Boolean).join(' · ')}</Text>
-      <Pressable style={styles.join} onPress={() => void room.open(s.id)} disabled={room.busy} accessibilityRole="button" accessibilityLabel={`Join ${s.title}`} accessibilityState={{ busy: room.busy }}>
+      <Pressable style={styles.join} onPress={() => void room.open(s.id)} disabled={room.busy} accessibilityRole="button" accessibilityLabel={`Join Class: ${s.title}`} accessibilityState={{ busy: room.busy }}>
         <Icon name="live" size={16} color={BLUE} />
         <Text style={styles.joinText}>Join Class</Text>
       </Pressable>

@@ -37,7 +37,7 @@ export function Crest({ c, size = 40 }: { c: SchoolCard; size?: number }) {
     .map((w) => w[0].toUpperCase())
     .join('');
   return (
-    <View style={[s.initials, { width: size, height: size, borderRadius: size / 4 }]} accessibilityLabel={`${c.name} crest`}>
+    <View style={[s.initials, { width: size, height: size, borderRadius: size / 4 }]} accessible accessibilityRole="image" accessibilityLabel={`${c.name} crest`}>
       <Text style={[s.initialsText, { fontSize: size * 0.38 }]}>{initials}</Text>
     </View>
   );
@@ -47,7 +47,7 @@ export function Crest({ c, size = 40 }: { c: SchoolCard; size?: number }) {
 export function Campus({ c, style }: { c: SchoolCard; style: object[] }) {
   if (c.photo) return <Image source={c.photo} style={style} contentFit="cover" accessibilityLabel={`${c.name} campus`} />;
   return (
-    <View style={[...style, s.campusBlank]} accessibilityLabel={`${c.name} campus photo not added yet`}>
+    <View style={[...style, s.campusBlank]} accessible accessibilityRole="image" accessibilityLabel={`${c.name} campus photo not added yet`}>
       <Icon name="building" size={34} color={BRAND_BLUE} />
     </View>
   );

@@ -64,7 +64,15 @@ function Header({ t, onBack }: { t: Thread; onBack?: () => void }) {
 function Body({ t, meId, meName }: { t: Thread; meId: number | undefined; meName: string }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
-    <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.body} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+    <ScrollView
+      ref={scroll}
+      style={styles.flex}
+      contentContainerStyle={styles.body}
+      // The thread scrolls but holds nothing to tab to, so it takes focus itself for keyboard scrolling (axe scrollable-region-focusable).
+      focusable
+      role="log"
+      accessibilityLabel="Messages"
+      onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
       {t.messages.length === 0 ? <Text style={styles.day}>No messages yet.</Text> : null}
       {byDay(t.messages).map((d) => (
         <View key={d.key} style={styles.dayGroup}>
