@@ -202,6 +202,11 @@ func run() error {
 		return fmt.Errorf("career counselling: %w", err)
 	}
 	fmt.Printf("Stored %d career counsellors, their times and the design learner's session.\n", counsellors)
+	shortClips, err := seedShorts(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("maple shorts: %w", err)
+	}
+	fmt.Printf("Stored Maple Shorts, with %d clips and their pictures.\n", shortClips)
 	learnerCourse, err := seedLearnerCourse(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner course: %w", err)

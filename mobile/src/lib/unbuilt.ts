@@ -23,7 +23,6 @@ export const UNBUILT: readonly string[] = [
   '/command/revenue',
   '/design-system',
   '/learn/billing',
-  '/shorts',
 ];
 
 function matches(pattern: string, path: string): boolean {

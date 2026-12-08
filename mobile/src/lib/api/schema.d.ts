@@ -17507,6 +17507,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/shorts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Shorts (no sign-in), the clips Maple lists with their topics and the page's promises
+         * @description Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order. Nothing counts who watched, liked, commented on or shared a short, so no such figure is sent. Not found until Maple writes the page.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Maple Shorts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteShorts"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/past-papers/{board}/{subject}/{year}/": {
         parameters: {
             query?: never;
@@ -20784,6 +20824,38 @@ export interface components {
             registrations: {
                 [key: string]: "registered" | "interested";
             };
+        };
+        SiteShorts: {
+            /** @description The topic chips; the first is For You, which shows every clip */
+            topics: string[];
+            promises: string[];
+            hero_photo_url: string | null;
+            clips: {
+                id: string;
+                title: string;
+                topic: string;
+                /** @description The curriculum it follows, or Any */
+                board: string;
+                level: string;
+                subject: string;
+                /** @description Revision tip, Concept explanation, Past paper solution and so on */
+                type: string;
+                language: string;
+                teacher: string;
+                teacher_title: string;
+                meta: string;
+                caption: {
+                    lead: string;
+                    highlight: string;
+                    tail: string;
+                };
+                /** @description A #rrggbb colour, or empty */
+                tint: string;
+                emoji: string;
+                description: string;
+                tags: string[];
+                photo_url: string | null;
+            }[];
         };
         SiteHelp: {
             topics: {

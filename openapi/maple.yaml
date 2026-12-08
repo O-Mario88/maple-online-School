@@ -5939,6 +5939,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteSchoolsPricing" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/shorts/:
+    get:
+      summary: Maple Shorts (no sign-in), the clips Maple lists with their topics and the page's promises
+      description: "Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order. Nothing counts who watched, liked, commented on or shared a short, so no such figure is sent. Not found until Maple writes the page."
+      security: []
+      responses:
+        "200":
+          description: Maple Shorts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteShorts" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/past-papers/{board}/{subject}/{year}/:
     parameters:
       - { name: board, in: path, required: true, schema: { type: string }, description: "The board's address, any letter case (uneb-uce)" }
@@ -8741,6 +8753,42 @@ components:
         registrations:
           type: object
           additionalProperties: { type: string, enum: [registered, interested] }
+    SiteShorts:
+      type: object
+      required: [topics, promises, hero_photo_url, clips]
+      properties:
+        topics: { type: array, items: { type: string }, description: "The topic chips; the first is For You, which shows every clip" }
+        promises: { type: array, items: { type: string } }
+        hero_photo_url: { type: string, nullable: true }
+        clips:
+          type: array
+          items:
+            type: object
+            required: [id, title, topic, board, level, subject, type, language, teacher, teacher_title, meta, caption, tint, emoji, description, tags, photo_url]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              topic: { type: string }
+              board: { type: string, description: "The curriculum it follows, or Any" }
+              level: { type: string }
+              subject: { type: string }
+              type: { type: string, description: "Revision tip, Concept explanation, Past paper solution and so on" }
+              language: { type: string }
+              teacher: { type: string }
+              teacher_title: { type: string }
+              meta: { type: string }
+              caption:
+                type: object
+                required: [lead, highlight, tail]
+                properties:
+                  lead: { type: string }
+                  highlight: { type: string }
+                  tail: { type: string }
+              tint: { type: string, description: "A #rrggbb colour, or empty" }
+              emoji: { type: string }
+              description: { type: string }
+              tags: { type: array, items: { type: string } }
+              photo_url: { type: string, nullable: true }
     SiteHelp:
       type: object
       required: [topics]
